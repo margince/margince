@@ -10389,7 +10389,7 @@ export interface paths {
          * Change a list's name, purpose, filter, sharing, team or steward.
          * @description Needs list authority: the list's steward, or a seat with the list update grant that reads
          *     every row. `version` must be the one the caller read; a list changed since answers `409`.
-         *     An archived list is read-only (`409 record_archived`). Every change is recorded as a revision.
+         *     An archived list is read-only (`409`). Every change is recorded as a revision.
          */
         patch: operations["updateList"];
         trace?: never;
@@ -14318,7 +14318,7 @@ export interface paths {
          *     signs with your company's template (`/email-signature-template`). Its `country`,
          *     `default_language`, bank details and `imprint` are its own.
          *
-         *     An archived entity is refused as `409 record_archived`.
+         *     An archived entity is refused as 404.
          */
         patch: operations["updateLegalEntity"];
         trace?: never;
@@ -22012,8 +22012,7 @@ export interface paths {
          *     Offboarding a colleague never does this. A feed stops only when somebody archives its
          *     member. Publishes `user.deactivated`.
          *
-         *     Answers 404 for an id that is not a service member. Archiving an archived one changes
-         *     nothing and answers 204 again.
+         *     Answers 404 for an id that is not a live service member, including one already archived.
          */
         post: operations["archiveServiceMember"];
         delete?: never;
@@ -27438,8 +27437,7 @@ export interface paths {
          * @description Soft-deletes the attachment: the row is archived and it disappears from
          *     listings and downloads. The object bytes are retained and purged by the
          *     Art. 17 erasure / retention path, matching how every archived record's
-         *     data persists until erasure. Archiving an archived attachment changes
-         *     nothing and answers 204 again; an invisible one is 404.
+         *     data persists until erasure. Already-archived or invisible → 404.
          */
         delete: operations["deleteAttachment"];
         options?: never;
@@ -28850,6 +28848,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description The `Retry-After` header: whole seconds to wait before sending the same request again.
+         *     Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+         *     `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
+         */
+        RetryAfterSeconds: number;
         /** @enum {string} */
         ChatNetwork: "whatsapp" | "telegram" | "zalo";
         ChatIdentity: {
@@ -68079,6 +68083,50 @@ export interface components {
          */
         WriteContention: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description The call changed nothing, and the same call sent again after `Retry-After` may succeed.
+         *     `code` says why. `write_contention`: the write met concurrent work on the same records.
+         *     `request_timed_out`: the server stopped the request for time; if it had already saved, a
+         *     retry under the same Idempotency-Key answers `409 idempotency_key_failed`.
+         *     `idempotency_unavailable`: the agent tool's retry key could not be recorded, so the call
+         *     was not run.
+         */
+        RetryLater: {
+            headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+         *     the first request under the key is still running; send the same request again after
+         *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+         *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+         *     started; check whether it took effect before you retry under a new key.
+         */
+        IdempotencyKeyRefused: {
+            headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Every picture decode stayed busy (`pictures_busy`); send the same file again after `Retry-After`. */
+        PicturesBusy: {
+            headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68161,15 +68209,17 @@ export interface components {
         /** @description `name_taken`: another entry of this list already holds the name, compared trimmed and ignoring case; the detail names it. Any other state conflict answers its own code. */
         NameTakenConflict: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision, or `record_archived`, a change to an archived record). */
+        /** @description State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision). */
         Conflict: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68187,6 +68237,7 @@ export interface components {
          */
         SendRefused: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68199,6 +68250,7 @@ export interface components {
          */
         ControllerMailRefused: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68208,6 +68260,7 @@ export interface components {
         /** @description Optimistic-lock failure — the entity changed since the version in If-Match (`code: version_skew`). */
         VersionConflict: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -70004,6 +70057,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -70011,6 +70065,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     quickCaptureContact: {
@@ -70075,6 +70130,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -70082,6 +70138,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     importVCards: {
@@ -70307,6 +70364,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     mergeContact: {
@@ -70381,6 +70439,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     linkContactEmployer: {
@@ -70446,6 +70505,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -70453,6 +70513,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getContact360: {
@@ -71634,6 +71695,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     disconnectProvider: {
@@ -71723,6 +71785,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteProviderData: {
@@ -71805,6 +71868,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getContactEnrichmentRun: {
@@ -72100,6 +72164,7 @@ export interface operations {
             /** @description A domain already maps to another company. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -72107,6 +72172,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getCompanyForAddress: {
@@ -72261,6 +72327,7 @@ export interface operations {
             /** @description A state conflict (a concurrent edit or a duplicate). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -72268,6 +72335,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rejectCompany: {
@@ -72336,6 +72404,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     mergeCompany: {
@@ -72418,6 +72487,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getCompanyHierarchyRollup: {
@@ -72846,6 +72916,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCompanyLinkCandidates: {
@@ -72933,6 +73004,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getCompanyDossier: {
@@ -73552,6 +73624,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     scrapeCompany: {
@@ -74447,6 +74520,7 @@ export interface operations {
             /** @description The company already states this fact; confirm or correct it instead. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -74454,6 +74528,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCompanyProfileFields: {
@@ -74624,6 +74699,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deletePartnerStage: {
@@ -74708,6 +74784,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCommissionEntries: {
@@ -75191,6 +75268,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     dismissDealSuggestion: {
@@ -75251,6 +75329,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listDeals: {
@@ -75473,6 +75552,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             /** @description Validation error (e.g. stage not in pipeline, lost without lost_reason). */
             422: {
                 headers: {
@@ -75482,6 +75562,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     listSlippingDeals: {
@@ -75584,6 +75665,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getDeal: {
@@ -75710,6 +75792,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     advanceDeal: {
@@ -75793,7 +75876,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     moveDealPipeline: {
@@ -75963,6 +76048,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     mergeDeal: {
@@ -76046,6 +76132,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listDealStakeholders: {
@@ -76595,6 +76682,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     recordSalesDecisionOutcome: {
@@ -76852,6 +76940,7 @@ export interface operations {
             /** @description Another project already has this source_system and source_id. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -76859,6 +76948,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     previewBulkChange: {
@@ -76940,6 +77030,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
             /** @description The change would take this agent past its write budget for the window. */
             429: {
@@ -76950,6 +77041,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     getBulkChange: {
@@ -77070,6 +77162,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     getProjectKeyPreview: {
@@ -77149,7 +77242,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getProject: {
@@ -77297,6 +77392,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     advanceProjectPhase: {
@@ -77382,6 +77478,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     prepareProjectHandoff: {
@@ -77536,6 +77633,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     correctProjectHealthAssessment: {
@@ -77596,6 +77694,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     undoProjectHealthAssessment: {
@@ -77652,6 +77751,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listProjectStakeholders: {
@@ -77912,6 +78012,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getPipeline: {
@@ -78030,6 +78131,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     restorePipeline: {
@@ -78113,6 +78215,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     reorderStages: {
@@ -78181,6 +78284,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listStages: {
@@ -78262,6 +78366,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getStage: {
@@ -78388,6 +78493,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     acceptAppliedDealChange: {
@@ -78640,7 +78746,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     archiveStageExitCriterion: {
@@ -78894,7 +79002,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listActivities: {
@@ -79059,7 +79169,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getActivityDealFiling: {
@@ -79241,6 +79353,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getEmailPresentation: {
@@ -79817,6 +79930,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLinkTypes: {
@@ -80187,7 +80301,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     relinkActivities: {
@@ -80243,7 +80359,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     readTranscriptForNextSteps: {
@@ -80639,7 +80757,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     sendCompanyEmail: {
@@ -80733,7 +80851,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listScheduledSends: {
@@ -81105,7 +81223,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
             422: components["responses"]["ValidationError"];
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getPublicRecordPreview: {
@@ -81475,7 +81593,9 @@ export interface operations {
                     };
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
             /** @description The operation could not be completed. */
             default: {
                 headers: {
@@ -82080,8 +82200,10 @@ export interface operations {
                     "application/json": components["schemas"]["MeetingInvitation"];
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
             /** @description The operation could not be completed. */
             default: {
                 headers: {
@@ -82314,6 +82436,7 @@ export interface operations {
             /** @description Slot no longer available (`code: slot_taken`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -82322,6 +82445,7 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getPublicAvailability: {
@@ -82486,6 +82610,7 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
         };
     };
     requestBookingReturn: {
@@ -83810,6 +83935,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -83817,6 +83943,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     assignLeads: {
@@ -84117,6 +84244,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84124,6 +84252,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     promoteLead: {
@@ -84206,6 +84335,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84229,6 +84359,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     linkLeadCompany: {
@@ -84311,6 +84442,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     previewLeadPromotion: {
@@ -84409,6 +84541,7 @@ export interface operations {
             /** @description Lead was never promoted, has already been demoted, a live lead now holds its email (`duplicate_email`), or a live contact now holds its email or profile (`contact_holds_email`, with `existing_id` and `field` when the caller can read that contact). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84428,6 +84561,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     reopenLead: {
@@ -84488,6 +84622,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84495,6 +84630,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     acceptPartnerLead: {
@@ -84551,6 +84687,7 @@ export interface operations {
             /** @description The lead was already accepted for its partner (`already_accepted`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84558,6 +84695,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     explainLeadScore: {
@@ -84832,6 +84970,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteLeadOrigin: {
@@ -84916,6 +85055,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listAcquisitionSources: {
@@ -84992,6 +85132,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateAcquisitionSource: {
@@ -85059,6 +85200,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLossReasons: {
@@ -85135,6 +85277,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateLossReason: {
@@ -85202,6 +85345,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLegacyLossReasons: {
@@ -85285,6 +85429,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     applyLegacyLossReasons: {
@@ -85388,6 +85533,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateRecordRole: {
@@ -85447,6 +85593,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listRecordAssignments: {
@@ -85532,6 +85679,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     archiveRecordAssignment: {
@@ -85616,6 +85764,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLeadDisqualifyReasons: {
@@ -85692,6 +85841,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteLeadDisqualifyReason: {
@@ -85776,6 +85926,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listRelationships: {
@@ -86798,7 +86949,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getReportingReport: {
@@ -87545,6 +87698,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     discardSalesGoalDraft: {
@@ -87668,6 +87822,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawSalesGoalPlan: {
@@ -91387,7 +91542,6 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -92627,6 +92781,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     messageOnboardingCompany: {
@@ -92834,15 +92989,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteAnchorCompanyLogo: {
@@ -92932,15 +93079,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteAnchorCompanyLogoIcon: {
@@ -93231,15 +93370,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteLegalEntityLogo: {
@@ -93472,7 +93603,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getAnchorCompanySiteRead: {
@@ -93633,6 +93766,7 @@ export interface operations {
             /** @description The draft cannot be confirmed as submitted, and `code` says which of the three it is: `already_confirmed` (this dossier was confirmed already — reload the company), `not_confirmable` (the read has produced no draft yet — wait for it or start a new one), or `version_skew` (the draft moved since it was reviewed — inspect it again). It is also `setting_locked_by_boot_source` when the draft renames the company and a boot source sets `installation.name`. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -93640,6 +93774,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listConnectors: {
@@ -95807,6 +95942,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     undoMeetingReady: {
@@ -95854,6 +95990,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getTeamBoard: {
@@ -98744,6 +98881,7 @@ export interface operations {
             /** @description Already decided (approved/rejected). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -98751,6 +98889,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rejectApproval: {
@@ -98999,7 +99138,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getDataSubjectRequestDeadline: {
@@ -99486,6 +99627,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     correctCommunicationWording: {
@@ -100001,6 +100143,7 @@ export interface operations {
             /** @description The slug already exists in your company, or the derived column name is taken platform-wide (the physical column namespace on a shared core table is global). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -100025,7 +100168,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     renameCustomField: {
@@ -100094,6 +100237,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCustomFieldLiveLists: {
@@ -100218,7 +100362,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateCustomFieldOptions: {
@@ -100288,6 +100434,7 @@ export interface operations {
             /** @description The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, or a record that holds one is under a retention hold. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -100312,7 +100459,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listConsentPurposes: {
@@ -100680,11 +100827,13 @@ export interface operations {
             /** @description The record is no longer restricted — the window elapsed and the suspended erasure already completed, or another administrator released it first. Re-read the list; there is nothing left to release. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     pinActivityToFloor: {
@@ -100743,11 +100892,13 @@ export interface operations {
             /** @description The record is already restricted. Pinning is not a way to extend a window already running. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listArchivedActivities: {
@@ -100849,7 +101000,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLegalHolds: {
@@ -100950,11 +101103,13 @@ export interface operations {
             /** @description The record is already held. Placing is not a way to restate a hold already running. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     liftLegalHold: {
@@ -101014,11 +101169,13 @@ export interface operations {
             /** @description The record is not held. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listRetentionPolicies: {
@@ -101212,7 +101369,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     suppressContact: {
@@ -101624,6 +101783,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     publishCapturedContact: {
@@ -101753,6 +101913,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["ControllerMailRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     requestDetailsConfirmation: {
@@ -101824,6 +101985,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     recordQualifyingEvent: {
@@ -102169,6 +102331,7 @@ export interface operations {
             /** @description Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `transfer_pending`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102176,6 +102339,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawOwnershipRequest: {
@@ -102303,6 +102467,7 @@ export interface operations {
             /** @description Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `declined`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102310,6 +102475,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawEditAccessRequest: {
@@ -102441,6 +102607,7 @@ export interface operations {
             /** @description Another handover of this record is open (`code`: `transfer_pending`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102448,6 +102615,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawOwnershipOffer: {
@@ -102604,7 +102772,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     revokeRecordGrant: {
@@ -102770,6 +102940,7 @@ export interface operations {
             /** @description Refused, with the reason distinguished by the problem `code`: `already_invited` (a member with this email exists and is still waiting on an invitation; resend it with `POST /users/{id}/resend-invite`. Answered only to a caller who may read `user_admin`; any other caller is answered `email_taken` or the seat refusal, as for any other taken address), `email_taken` (a member with this email already exists), `no_delivery_channel` (this installation has neither an outbound-email channel nor a public base URL, so neither the mailed link nor an admin-issued one could reach the member — an invite would create an ACTIVE account nobody could ever sign in as), or `company_not_described` (this installation has not yet saved its own company through `PUT /company`; the onboarding gate holds every admin on the company form until it is saved, so no seat of any role is added before then, and a client may read any non-admin seat as proof that the company exists. Asked after the caller's grant, so a caller who may not invite is answered 403 either way). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102777,6 +102948,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getMember: {
@@ -103024,6 +103196,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     removeMember: {
@@ -103582,7 +103755,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listUserSessions: {
@@ -103774,6 +103949,7 @@ export interface operations {
             /** @description Refused, with the reason distinguished by the problem `code`: `mail_unavailable` (this installation has no outbound relay or no link origin, so nothing can be mailed; `issueUserPasswordLink` is the way then), `member_not_invited` (the member has already set a password, or is suspended or deactivated), or `archived_role_held` (the member holds an archived role; an admin gives them a live role first). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -103790,6 +103966,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     listRoles: {
@@ -104418,6 +104595,7 @@ export interface operations {
             };
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getVoiceProfile: {
@@ -104606,6 +104784,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             /**
              * @description Unusable input. details.errors[].code is stable and voiceable:
              *     unattributed_transcript, speaker_label_required, speaker_not_found,
@@ -104619,6 +104798,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     previewVoiceCorpusSource: {
@@ -104716,7 +104896,9 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteVoiceCorpusSource: {
@@ -104857,6 +105039,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     createVoiceBuild: {
@@ -104915,6 +105098,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getVoiceBuild: {
@@ -105048,6 +105232,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rejectVoiceProfileVersion: {
@@ -105112,6 +105297,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rollbackVoiceProfileVersion: {
@@ -105168,6 +105354,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listVoiceProfileDeltas: {
@@ -105292,7 +105479,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listProducts: {
@@ -105410,6 +105599,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getProduct: {
@@ -105714,6 +105904,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getDealRoom: {
@@ -106527,6 +106718,7 @@ export interface operations {
             /** @description A template with this name already exists, or a default already exists for this locale. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -106534,6 +106726,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getOfferTemplate: {
@@ -106629,6 +106822,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     archiveOfferTemplate: {
@@ -106796,6 +106990,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateActivityReviewTemplate: {
@@ -106925,7 +107120,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getOffer: {
@@ -107218,7 +107415,9 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     acceptOffer: {
@@ -107344,7 +107543,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     renderOffer: {
@@ -107410,6 +107611,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     downloadOfferPdf: {
@@ -107561,7 +107763,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getSignal: {
@@ -107676,8 +107880,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     resolveSignal: {
@@ -107730,6 +107935,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             /** @description The signal has no raw_ref to resolve, or is already terminally resolved/dropped. */
             422: {
                 headers: {
@@ -107739,6 +107945,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     getSignalWarmth: {
@@ -108466,7 +108673,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listForecastShares: {
@@ -110951,15 +111160,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteMyAvatar: {
@@ -111190,7 +111391,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getContract: {
@@ -112593,6 +112796,7 @@ export interface operations {
             /** @description The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -112600,6 +112804,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     confirmCompanyProfileField: {
@@ -112676,6 +112881,7 @@ export interface operations {
             /** @description The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -112683,6 +112889,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteCompanyFact: {
@@ -112760,6 +112967,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateCompanyFact: {
@@ -112843,6 +113051,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     confirmCompanyFact: {
@@ -112922,6 +113131,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCorpora: {

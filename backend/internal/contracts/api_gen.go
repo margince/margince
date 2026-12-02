@@ -68448,6 +68448,11 @@ type RetentionSettings struct {
 	RetainOnly bool `json:"retain_only"`
 }
 
+// RetryAfterSeconds The `Retry-After` header: whole seconds to wait before sending the same request again.
+// Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+// `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
+type RetryAfterSeconds = int
+
 // ReviewChannelDeliveryRequest defines model for ReviewChannelDeliveryRequest.
 type ReviewChannelDeliveryRequest struct {
 	Acknowledged bool                               `json:"acknowledged"`
@@ -79428,6 +79433,9 @@ type FileNotFound = Problem
 // Forbidden RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type Forbidden = Problem
 
+// IdempotencyKeyRefused RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type IdempotencyKeyRefused = Problem
+
 // NameTakenConflict RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type NameTakenConflict = Problem
 
@@ -79443,11 +79451,17 @@ type PayloadTooLarge = Problem
 // PermissionDenied RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type PermissionDenied = Problem
 
+// PicturesBusy RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type PicturesBusy = Problem
+
 // RetentionHeld RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type RetentionHeld = Problem
 
 // Retired RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type Retired = Problem
+
+// RetryLater RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type RetryLater = Problem
 
 // RoleCannotCapture RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type RoleCannotCapture = Problem
