@@ -118,16 +118,15 @@ describe("the Commitments card's due pill", () => {
     expect(screen.getByText("Due today")).toBeTruthy();
   });
 
-  it("keeps a promise still hours away under today, not tomorrow", () => {
-    renderDue(at(11 * HOUR));
+  it("keeps a promise later on the reader's own day under today", () => {
+    renderDue(at(2 * HOUR));
     expect(screen.getByText("Due today")).toBeTruthy();
   });
 
-  it("names tomorrow only for the day after this one", () => {
+  it("names a later day by its date, never by a count of days", () => {
     renderDue(at(26 * HOUR));
-    expect(
-      screen.getByText(englishCopy["worklist.dueGroup.tomorrow"]),
-    ).toBeTruthy();
+    expect(screen.getByText("Due 26 Aug")).toBeTruthy();
+    expect(screen.queryByText(/today|tomorrow|in \d+ days/i)).toBeNull();
   });
 
   it("reads an unreadable due instant as no date at all", () => {
@@ -185,7 +184,7 @@ describe("the Commitments card's rows", () => {
     expect(screen.queryByText(/Overdue/)).toBeNull();
   });
 
-  it("leaves a promise that became an open task to the task", () => {
+  it("lists a promise that became an open task once, as the task with its words", () => {
     const view = viewWith([claim({ task_activity_id: "t-1" })]);
     view.next_steps = {
       data: [
@@ -203,7 +202,11 @@ describe("the Commitments card's rows", () => {
       page: { has_more: false },
     };
     renderCard(view);
-    expect(screen.queryByText(/Send the pilot quote/)).toBeNull();
+    expect(screen.getAllByText(/Send the pilot quote/)).toHaveLength(1);
+    expect(
+      screen.getByRole("button", { name: "Send the pilot quote" }),
+    ).toBeTruthy();
+    expect(screen.getByText("“I'll send the quote on Monday.”")).toBeTruthy();
   });
 
   it("keeps a promise whose open task is past the next steps cap, and drops one whose task is closed", () => {
@@ -229,14 +232,25 @@ describe("the Commitments card's rows", () => {
     expect(screen.getByText(/No commitments or questions/)).toBeTruthy();
   });
 
-  it("says the claims are hidden rather than absent when withheld", () => {
+  it("says the commitments are hidden rather than absent when withheld", () => {
+    renderCard({
+      ...viewWith([]),
+      claims: undefined,
+      sections_omitted: ["claims", "next_steps"],
+    });
+    expect(screen.getByText(englishCopy["state.withheld"])).toBeTruthy();
+    expect(screen.queryByText(/No commitments or questions/)).toBeNull();
+  });
+
+  it("says some commitments are hidden when only the claims are withheld", () => {
     renderCard({
       ...viewWith([]),
       claims: undefined,
       sections_omitted: ["claims"],
     });
-    expect(screen.getByText(englishCopy["state.withheld"])).toBeTruthy();
-    expect(screen.queryByText(/No commitments or questions/)).toBeNull();
+    expect(
+      screen.getByText(englishCopy["contact.commitments.partial"]),
+    ).toBeTruthy();
   });
 
   it("opens the task queue from All tasks", async () => {

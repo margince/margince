@@ -8650,6 +8650,27 @@ func (e Contact360EmploymentStartedPrecision) Valid() bool {
 	}
 }
 
+// Defines values for Contact360RelatedDealBasis.
+const (
+	Contact360RelatedDealBasisMeeting     Contact360RelatedDealBasis = "meeting"
+	Contact360RelatedDealBasisStakeholder Contact360RelatedDealBasis = "stakeholder"
+	Contact360RelatedDealBasisTask        Contact360RelatedDealBasis = "task"
+)
+
+// Valid indicates whether the value is a known member of the Contact360RelatedDealBasis enum.
+func (e Contact360RelatedDealBasis) Valid() bool {
+	switch e {
+	case Contact360RelatedDealBasisMeeting:
+		return true
+	case Contact360RelatedDealBasisStakeholder:
+		return true
+	case Contact360RelatedDealBasisTask:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ContactAcquisitionRequestKinds.
 const (
 	ContactAcquisitionRequestKindsInPersonPermission      ContactAcquisitionRequestKinds = "in_person_permission"
@@ -46953,7 +46974,7 @@ type Contact360 struct {
 	// Claims What was agreed, asked and decided in captured conversations (ADR-0097 D1) — one store behind the commitments card and the what-matters card, which differ only by kind. Every claim carries the activity it was read from and the verbatim snippet, so a reader can check it rather than trust it.
 	Claims *[]ConversationClaim `json:"claims,omitempty"`
 
-	// Commercial The open deal this contact sits on, with the money on it and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal — "no open deal" and "you may not see deals" are different facts.
+	// Commercial The open deals related to this contact, with the money on them and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal — "no open deal" and "you may not see deals" are different facts.
 	Commercial *Contact360Commercial `json:"commercial,omitempty"`
 
 	// Consent Per-purpose state. The proof log stays at `GET /contacts/{id}/consent` — this is the guard, not the ledger.
@@ -47106,18 +47127,21 @@ type Contact360LastTouchBasis string
 // Contact360SectionsOmitted defines model for Contact360.SectionsOmitted.
 type Contact360SectionsOmitted string
 
-// Contact360Commercial The commercial context around this contact: the open deal that matters most, the money
-// on it, their recorded seat, and who else is in the room.
+// Contact360Commercial The commercial context around this contact: the open deals related to them, the money
+// on each, their recorded seat, and who else is in the room.
 //
 // The role is stored relationship data, never inferred from a job title. A model may
 // propose one from an explicit statement, but it stays a 🟡 proposed field change until
 // a human confirms it.
 type Contact360Commercial struct {
-	// Committee The other stakeholders on the same deal, with their recorded roles. Capped: past a handful this is a company chart, and the question it answers is "who else do I have to convince". Empty means single-threaded, which is itself the finding.
+	// Committee The other stakeholders on the same deal, with their recorded roles; empty when the contact holds no seat on it. Capped: past a handful this is a company chart, and the question it answers is "who else do I have to convince". Empty means single-threaded, which is itself the finding.
 	Committee []Contact360CommitteeMember `json:"committee"`
 
-	// Deal The most relevant open deal, or null when there is none to show.
+	// Deal The open deal this contact holds a seat on that closes soonest: the first of `related_deals` when its basis is `stakeholder`. Null when the contact holds no seat.
 	Deal *Contact360CommercialDeal `json:"deal,omitempty"`
+
+	// RelatedDeals The open deals this reader may see that are tied to this contact: by a current stakeholder seat, or by a meeting or task filed to both the contact and the deal. One entry per deal. Deals with a seat come first, then by close date. A deal tied only through the contact's employer is not here. Capped; the Deals tab of the record and of the employer list the rest.
+	RelatedDeals []Contact360RelatedDeal `json:"related_deals"`
 
 	// Role This contact's recorded buying role on that deal — champion, economic_buyer, blocker, influencer, user by convention.
 	Role *string `json:"role,omitempty"`
@@ -47232,6 +47256,21 @@ type Contact360NextMeeting struct {
 	StartsAt         time.Time `json:"starts_at"`
 	Subject          *string   `json:"subject,omitempty"`
 }
+
+// Contact360RelatedDeal One open deal related to the contact, and the record that ties the two.
+type Contact360RelatedDeal struct {
+	// Basis What ties the deal to the contact. `stakeholder` is a current seat on the deal, and wins when there is one. Otherwise `meeting` is a meeting that was not canceled, and `task` a task, filed to both records; a meeting wins over a task.
+	Basis Contact360RelatedDealBasis `json:"basis"`
+
+	// Deal One open deal, with the figures a reader needs before a meeting.
+	Deal Contact360CommercialDeal `json:"deal"`
+
+	// Role The contact's recorded role on the seat. Null when the seat records none, and always null for a meeting or task basis: a shared meeting says nothing about authority.
+	Role *string `json:"role,omitempty"`
+}
+
+// Contact360RelatedDealBasis What ties the deal to the contact. `stakeholder` is a current seat on the deal, and wins when there is one. Otherwise `meeting` is a meeting that was not canceled, and `task` a task, filed to both records; a meeting wins over a task.
+type Contact360RelatedDealBasis string
 
 // Contact360SinceLastVisit What changed on this contact since the caller last acknowledged seeing them.
 // Read-only: the 360 never advances the baseline — `POST /contacts/{id}/view-ack` does.

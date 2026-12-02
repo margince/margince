@@ -20796,8 +20796,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.loops.overdueUnderDay": "Quá hạn chưa đến một ngày",
   "contact.loops.due": "Đến hạn {when}",
   "contact.loops.dueToday": "hôm nay",
-  "contact.loops.dueTomorrow": "ngày mai",
-  "contact.loops.dueInDays": "{count} ngày nữa",
   "contact.loops.waiting": "Đang chờ",
   "contact.loops.openBadge": "Đang mở",
 
@@ -23392,7 +23390,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiRates.remove.confirm": "Gỡ",
   "firstRun.ai.foot":
     "Chưa gửi gì tới nhà cung cấp cho đến khi bạn chọn Tiếp tục.",
-  "contact.card.dealTitle": "Deal do {name} quyết định",
+  "contact.card.relatedDeals": "Deal liên quan",
+  "contact.card.companyDeals": "Xem deal của công ty",
+  "contact.related.stakeholder": "Bên liên quan",
+  "contact.related.meeting": "Cuộc họp chung",
+  "contact.related.task": "Công việc chung",
+  "contact.commitments.partial": "Một số cam kết bị ẩn với vai trò hiện tại.",
+  "contact.commitments.capped":
+    "Còn công việc đang mở chưa hiện ở đây. Tất cả công việc liệt kê đủ.",
   "contact.card.deals": "Deal",
   "contact.card.openTasks": "Việc cần làm",
   "contact.moment.doneToast":
