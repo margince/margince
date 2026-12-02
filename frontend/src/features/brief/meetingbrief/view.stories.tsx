@@ -58,6 +58,13 @@ export const BuyerRequest: Story = {
   render: body({ kind: "ready", brief: briefWithRequest }),
 };
 
+/** The buyer's request in the dark theme: the call plan and the start line sit
+ *  on the dark surface. */
+export const BuyerRequestDark: Story = {
+  globals: { theme: "dark" },
+  render: body({ kind: "ready", brief: briefWithRequest }),
+};
+
 /** A cold record. Not an error — the foot still says when the brief was
  *  assembled, because a reader has to be able to tell "nothing recorded" from
  *  "not read yet". */

@@ -14283,7 +14283,8 @@ export interface paths {
          *
          *     A live entity, or the company itself, may have taken the name while this one was
          *     archived. That is refused as 409 `legal_entity_restore_name_taken`: rename the other
-         *     one first. A stale `If-Match` version is refused as 409 `version_skew`.
+         *     one first. A stale `If-Match` on an entity that is still archived is refused as 409
+         *     `version_skew`. An entity already in use answers as restored whatever version is named.
          */
         post: operations["restoreLegalEntity"];
         delete?: never;

@@ -95,7 +95,7 @@ type Section struct {
 	Sentences []Sentence
 }
 
-// Deterministic writes all nine sections from the assembled input alone.
+// Deterministic writes all eight sections from the assembled input alone.
 //
 // The order is the spec's and is not a rendering choice: goal and commitments
 // lead because burying the ask is the canonical prep failure, and company

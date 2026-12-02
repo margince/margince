@@ -64,7 +64,8 @@ place once it comes.
 
 `plan.readiness` is `outline` or `prepared`. `prepared` means the plan has an
 `intent` or an `objective`. It also carries at least one question or likely
-ask. `outline` is a plan with nothing to ask.
+ask. `outline` is a plan with no `intent` and no `objective`, or with nothing
+to ask.
 
 A client leads with the plan at `prepared`. At `outline` it keeps the cited
 summary in front, because a plan that is not complete should not hide the

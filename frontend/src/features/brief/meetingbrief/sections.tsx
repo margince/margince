@@ -1,12 +1,11 @@
-// The nine brief sections, arranged by what a reader does with them.
+// The eight brief sections, arranged by what a reader does with them.
 //
 // The server sends them in ADR-0097 D5's reading order and this file does not
 // re-sort that order for its own sake — it gives three of them a shape their
-// job earns and leaves the rest as panels. The goal leads because burying the
-// ask is the canonical prep failure. The risks take the warning tint because a
-// watch-out a reader scrolls past is a watch-out they walk in without. The
-// company background collapses because it is the one section that is context
-// rather than preparation.
+// job earns and leaves the rest as panels. The header is one glance line. The
+// goal leads because burying the ask is the canonical prep failure. The company
+// background collapses because it is the one section that is context rather
+// than preparation.
 //
 // A section the server did not send renders nothing at all: absent means the
 // section had nothing to say, and a heading over an empty space tells a reader
@@ -24,8 +23,8 @@ type BriefSection = components["schemas"]["MeetingBriefSection"];
 type SectionKind = BriefSection["kind"];
 
 // The order a reader reads them in, which is not the order they arrive in.
-// `goal` and `risks` are drawn by their own components above this list, and
-// `header` sits in the glance line, so the three are absent here.
+// `goal` and `company_context` are drawn by their own components, and `header`
+// sits in the glance line, so the three are absent here.
 const BODY_ORDER: SectionKind[] = [
   "what_changed",
   "commitments",
