@@ -81,13 +81,14 @@ The 5 tables owned by `finance`, as the migrations build them. [Back to the enti
 
 ## finance_external_customer
 
-10 columns · primary key `(id)` · referenced by 1 foreign key
+11 columns · primary key `(id)` · referenced by 1 foreign key
 
 | Column | Type | Required | What it is |
 |---|---|---|---|
 | `id` | `uuid`, default `uuidv7()` | yes | Primary key. |
 | `connection_id` | `uuid` | yes | Points at `finance_connection.id`. |
 | `display_name` | `text` | yes |  |
+| `domain` | `text` |  |  |
 | `external_customer_id` | `text` | yes |  |
 | `sync_hash` | `text` | yes |  |
 | `captured_by` | `text` | yes | Who or what wrote the row. Stamped by the server from the authenticated principal, never taken from the request body. |
@@ -114,8 +115,8 @@ The 5 tables owned by `finance`, as the migrations build them. [Back to the enti
 
 **Triggers**
 
-- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')`
-- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')`
+- `text_bound_insert`: `AFTER INSERT FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL, '{"domain": 20000, "source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"domain":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')`
+- `text_bound_update`: `AFTER UPDATE FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"domain": 20000, "source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}')) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"domain":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')`
 - `trg_finance_external_customer_updated`: `BEFORE UPDATE FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()`
 
 ## finance_invoice

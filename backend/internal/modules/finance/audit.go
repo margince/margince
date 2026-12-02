@@ -106,6 +106,7 @@ type paymentImage struct {
 // what it records is which name in the accounting source a link points at.
 type externalCustomerImage struct {
 	DisplayName string `json:"display_name"`
+	Domain      string `json:"domain,omitempty"`
 	SyncHash    string `json:"sync_hash"`
 }
 

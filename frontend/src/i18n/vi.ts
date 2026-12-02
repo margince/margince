@@ -4719,6 +4719,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Chưa kết nối hệ thống kế toán. Hóa đơn và hành vi thanh toán của khách hàng này sẽ hiện khi đã kết nối.",
   "finance.unmapped":
     "Đã kết nối, nhưng công ty này chưa được khớp với khách hàng nào trong hệ thống kế toán.",
+  "finance.match": "Khớp với khách hàng",
+  "finance.matchTitle": "Khớp với một khách hàng trong hệ thống kế toán",
+  "finance.matchList": "Khách hàng được gợi ý",
+  "finance.matchLink": "Liên kết",
+  "finance.matchLinked":
+    "Đã liên kết. Số liệu sẽ có sau lần đồng bộ tiếp theo.",
+  "finance.matchNone":
+    "Không có khách hàng nào trong hệ thống kế toán có cùng tên miền web hoặc tên với công ty này.",
+  "finance.matchSettings": "Liên kết trong phần cài đặt kế toán",
   "finance.netInvoiced": "Giá trị hóa đơn ròng · 12 tháng",
   "finance.coveragePeriod": "Hóa đơn phát hành từ {from} đến {to}",
   "finance.overdueRelationshipEnded": "Đã ẩn vì quan hệ đã kết thúc.",
@@ -19239,6 +19248,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "financeSource.linkTitle": "Liên kết {customer} với một công ty",
   "financeSource.findCompany": "Tìm công ty",
   "financeSource.cancel": "Hủy",
+  "financeSource.matches": "Gợi ý khớp",
+  "financeSource.matchesSub":
+    "Khách hàng chưa liên kết có cùng tên miền web hoặc cùng tên với một công ty. Chưa có gì được liên kết cho đến khi bạn xác nhận.",
+  "financeSource.matchesUnit": "gợi ý",
+  "financeSource.matchWhy": "Lý do",
+  "financeSource.matchReason.domain": "Cùng tên miền: {domain}",
+  "financeSource.matchReason.name": "Cùng tên",
+  "financeSource.noMatches": "Không có gợi ý",
+  "financeSource.noMatchesBody":
+    "Không có khách hàng chưa liên kết nào có cùng tên miền web hoặc cùng tên với một công ty bạn xem được.",
+  "financeSource.matchesConfirm": "Liên kết mục đã chọn",
+  "financeSource.matchesStale":
+    "Ai đó vừa liên kết một trong các khách hàng này, nên chưa có gì được liên kết. Hãy kiểm tra danh sách đã cập nhật và liên kết lại.",
+  "financeSource.matchesLinked_one": "Đã liên kết {count} khách hàng",
+  "financeSource.matchesLinked_other": "Đã liên kết {count} khách hàng",
 
   "webForms.title": "Biểu mẫu trang web",
   "webForms.sub":

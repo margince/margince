@@ -38,6 +38,9 @@ type Store struct {
 	// sources resolves the providers Connect can open; nil offers none.
 	sources    Sources
 	paymentAge PaymentAgeReader
+	// matcher finds the companies a source customer may be; nil serves no
+	// suggestions.
+	matcher CompanyMatcher
 }
 
 // BaseCurrencyFunc resolves the installation's reporting currency inside a
