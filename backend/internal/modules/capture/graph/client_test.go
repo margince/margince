@@ -9,6 +9,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -336,7 +337,7 @@ func TestThrottledCallMapsRateLimitWithRetryAfter(t *testing.T) {
 
 func TestEstimateAfterReadsODataCount(t *testing.T) {
 	_, api := newTestClients(t)
-	n, err := api.EstimateAfter(context.Background(), "access-2", time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC))
+	n, err := api.EstimateAfter(context.Background(), "access-2", time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC), HistoryFolders(nil))
 	if err != nil {
 		t.Fatalf("EstimateAfter: %v", err)
 	}
@@ -435,7 +436,7 @@ func TestGraphRefusalCarriesMicrosoftsErrorCode(t *testing.T) {
 	t.Cleanup(srv.Close)
 	api := NewAPI(srv.Client(), srv.URL)
 
-	_, err := api.EstimateAfter(context.Background(), "access", time.Time{})
+	_, err := api.EstimateAfter(context.Background(), "access", time.Time{}, HistoryFolders(nil))
 
 	if !errors.Is(err, ErrAuthRejected) {
 		t.Fatalf("err = %v, want ErrAuthRejected", err)
@@ -846,5 +847,38 @@ func TestAFolderScopedFetchOfAMovedMessageIsASkip(t *testing.T) {
 
 	if !errors.Is(err, connector.ErrSkip) {
 		t.Fatalf("GetMIME through the listed folder = %v, want a skip", err)
+	}
+}
+
+func TestEstimateAfterCountsArchiveOnlyWhenAsked(t *testing.T) {
+	_, api := newTestClients(t)
+	after := time.Date(2026, 1, 18, 0, 0, 0, 0, time.UTC)
+	base, err := api.EstimateAfter(context.Background(), "access-2", after, HistoryFolders(nil))
+	if err != nil {
+		t.Fatalf("EstimateAfter: %v", err)
+	}
+	withArchive, err := api.EstimateAfter(context.Background(), "access-2", after, HistoryFolders([]string{FolderArchive}))
+	if err != nil {
+		t.Fatalf("EstimateAfter with archive: %v", err)
+	}
+	if withArchive != base+2 {
+		t.Errorf("with archive = %d, want %d: one more folder of two", withArchive, base+2)
+	}
+}
+
+func TestHistoryFoldersKeepsJunkAndUnknownNamesOut(t *testing.T) {
+	got := HistoryFolders([]string{"junkemail", FolderArchive, FolderArchive})
+	want := []string{folderSent, folderInbox, FolderArchive}
+	if !slices.Equal(got, want) {
+		t.Errorf("HistoryFolders = %v, want %v", got, want)
+	}
+}
+
+func TestFolderIDMarksAMissingFolderAbsentAndKeepsItsClass(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	_, err := NewAPI(srv.Client(), srv.URL).FolderID(context.Background(), "access", FolderArchive)
+	if !errors.Is(err, errFolderAbsent) || !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("FolderID on a 404 = %v, want errFolderAbsent with its unreachable class kept", err)
 	}
 }

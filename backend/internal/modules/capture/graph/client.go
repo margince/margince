@@ -168,9 +168,10 @@ type API interface {
 	// A folder id fetches it only while it is still filed there; Graph answers
 	// 404 for a message moved out, which is a skip. "" fetches it anywhere.
 	GetMIME(ctx context.Context, accessToken, folderID, msgID string) (rfc822 []byte, err error)
-	// EstimateAfter counts the messages in the synced folders received on or
-	// after the given instant: the backfill preview's number.
-	EstimateAfter(ctx context.Context, accessToken string, after time.Time) (int, error)
+	// EstimateAfter counts the messages in the given folders received on or
+	// after the given instant: the preview's number. Pass HistoryFolders' list,
+	// which keeps Junk Email, Deleted Items and Drafts out.
+	EstimateAfter(ctx context.Context, accessToken string, after time.Time, folders []string) (int, error)
 	// ListAfter returns one page of messages received on or after the given
 	// instant; pageToken is the @odata.nextLink of the prior page ("" starts
 	// the walk).
@@ -416,9 +417,9 @@ func (a *httpAPI) GetMIME(ctx context.Context, accessToken, folderID, msgID stri
 	return body, nil
 }
 
-func (a *httpAPI) EstimateAfter(ctx context.Context, accessToken string, after time.Time) (int, error) {
+func (a *httpAPI) EstimateAfter(ctx context.Context, accessToken string, after time.Time, folders []string) (int, error) {
 	total := 0
-	for _, folder := range syncedFolders {
+	for _, folder := range folders {
 		n, err := a.countInFolder(ctx, accessToken, folder, receivedAfterFilter(after))
 		if err != nil {
 			return 0, err
@@ -475,13 +476,16 @@ func (a *httpAPI) FolderID(ctx context.Context, accessToken, wellKnown string) (
 		ID string `json:"id"`
 	}
 	q := url.Values{paramSelect: {"id"}}
-	if _, err := a.get(ctx, accessToken, a.root()+"/mailFolders/"+url.PathEscape(wellKnown)+"?"+q.Encode(), nil, &out); err != nil {
+	status, err := a.get(ctx, accessToken, a.root()+"/mailFolders/"+url.PathEscape(wellKnown)+"?"+q.Encode(), nil, &out)
+	if status == http.StatusNotFound {
+		return "", fmt.Errorf("graph: %s: %w: %w", wellKnown, err, errFolderAbsent)
+	}
+	if err != nil {
 		return "", err
 	}
 	if out.ID == "" {
-		// A 2xx that names no folder is not an answer. Returning "" would make
-		// the caller's parentFolderId comparison match two empty strings and
-		// read the ABSENCE of the signal as the signal.
+		// A 2xx that names no folder is not an answer: "" would make the caller's
+		// parentFolderId comparison match two empty strings.
 		return "", fmt.Errorf("graph: the mailbox reported no %s folder id: %w", wellKnown, ErrUnreachable)
 	}
 	return out.ID, nil
