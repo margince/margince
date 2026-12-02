@@ -9,6 +9,7 @@ import {
 import { daysPast } from "../../format/lateness";
 import { type Locale, type Translator, translatePlural } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { labelFor } from "../../lib/labelfor";
 import { dealRoleLabel } from "../../lib/recordlabels";
 import type { AutoKept, LooksKept } from "./claimlookskept";
 import type { TakenOver } from "./claimtakeover";
@@ -244,9 +245,9 @@ type RelatedDealsCard =
     }>;
 
 /**
- * The open deals tied to this contact, one row each, saying what ties them:
- * a seat, with its role only where one is recorded, or a meeting or task
- * filed to both. The wire says who holds which role and nothing about how
+ * The open deals tied to this contact, one row each, saying what ties them.
+ * A seat shows its role only where one is recorded. A meeting or task filed
+ * to both shows no role. The wire says who holds which role and nothing about how
  * engaged each seat is, so the foot says only what the roles say.
  */
 export function relatedDealsCard(
@@ -262,14 +263,14 @@ export function relatedDealsCard(
   const related = commercial.related_deals;
   const rows = related.map(({ deal, basis, role }): RelatedDealRow => {
     const roleWord = role ? dealRoleLabel(role, t) : "";
+    // The basis is an open enum: a newer server's basis reads as unknown.
+    const basisWord = t(labelFor(BASIS_WORD, basis));
     return {
       key: deal.deal_id,
       dealId: deal.deal_id,
       title: deal.title,
       sub: [
-        roleWord
-          ? `${t(BASIS_WORD[basis])}: ${roleWord}`
-          : t(BASIS_WORD[basis]),
+        roleWord ? `${basisWord}: ${roleWord}` : basisWord,
         deal.stage,
         // A close date is a date-only value, read in the record's zone so two
         // colleagues quote the same day.

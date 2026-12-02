@@ -5,9 +5,9 @@ package contact360
 
 // What is commercially at stake with this contact, and who else is in the room.
 //
-// The deal-roles section beside this one lists every seat this contact holds;
-// this answers the question the page opens with — which open deals this
-// contact is part of, what money is on them, and who else has to be convinced.
+// The deal-roles section beside this one lists every seat this contact holds.
+// This one lists the open deals the contact is part of, with their money and
+// who else has to be convinced.
 //
 // The role is always what the relationship edge RECORDS. It is never inferred
 // from a job title: a CFO is not automatically the economic buyer, and a page
@@ -99,18 +99,15 @@ var relatedDealBases = []crmcontracts.Contact360RelatedDealBasis{
 // by a meeting or task filed to both records. A deal tied by both keeps the
 // seat, because only a seat records a role.
 //
-// "Open" is spelled the way every other surface spells it — status open, not
-// archived — so a deal this card names can never be one the deals page would
-// refuse to show. Seats come first, then the deal closing soonest, because a
-// date is the only ordering the data supports without a relevance score.
+// "Open" means status open and not archived, as on every other surface. Seats
+// come first, then the deal closing soonest: a date is the only order the data
+// supports without a relevance score.
 func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]crmcontracts.Contact360RelatedDeal, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contactPos := arg(contactID)
-	// The seat edge's own bound. commercialSection already asked the object
-	// grant, so this cannot refuse here — what it adds is the endpoint
-	// conjunction, which the deal scope alone does not give: a seat is bounded
-	// by BOTH records it names.
+	// The seat edge's own bound. It adds what the deal scope alone does not:
+	// a seat is bounded by both records it names.
 	edgeBound, err := edgeScope(ctx, arg)
 	if err != nil {
 		return nil, err
@@ -168,10 +165,10 @@ func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.Con
 	return related, nil
 }
 
-// sharedActivityDeals is the UNION arm of relatedDeals that ties a deal through
-// a meeting or task filed to both records, or nothing for a caller who may not
-// read activities. The activity must pass the same discover gate as the
-// contact's timeline, so a tie never rests on a row this reader cannot see.
+// sharedActivityDeals is the UNION arm of relatedDeals for a meeting or task
+// filed to both records. It is empty for a caller who may not read activities.
+// The activity passes the discover gate of the contact's timeline, so a tie
+// never rests on a row this reader cannot see.
 func sharedActivityDeals(ctx context.Context, contactPos int, arg func(any) int) (string, error) {
 	if err := requireRead(ctx, "activity"); err != nil {
 		if errors.Is(err, apperrors.ErrPermissionDenied) {

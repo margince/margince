@@ -57324,6 +57324,7 @@ components:
         basis:
           type: string
           enum: [stakeholder, meeting, task]
+          x-extensible-enum: true
           description: >-
             What ties the deal to the contact. `stakeholder` is a current seat on the deal, and wins
             when there is one. Otherwise `meeting` is a meeting that was not canceled, and `task` a

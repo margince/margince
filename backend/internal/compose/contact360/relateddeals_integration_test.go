@@ -6,7 +6,7 @@
 package contact360_test
 
 // The contact page's Related deals card lists the open deals tied to the
-// contact by a seat, or by a meeting or task filed to both records. A deal on
+// contact. A seat ties one, and so does a meeting or task filed to both. A deal on
 // the employer alone is not tied to the contact. An activity this reader may
 // not see ties nothing, and a deal keeps the field masks the deal list has.
 
@@ -175,8 +175,8 @@ func TestADealOnTheEmployerAloneIsNotRelated(t *testing.T) {
 	}
 }
 
-// Every seat reads every deal, so what a deal withholds is its masked fields:
-// a figure the deal list hides stays hidden here, whichever tie listed it.
+// Every seat reads every deal, so a deal withholds only its masked fields. A
+// figure the deal list hides stays hidden here, whichever tie listed it.
 func TestARelatedDealKeepsTheAmountMaskTheDealListApplies(t *testing.T) {
 	f := newRelatedDealsFixture(t)
 	theirs := f.deal(t, "Other team's deal", f.e.Rep3)

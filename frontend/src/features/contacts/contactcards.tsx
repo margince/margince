@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { DismissClaimButton } from "../../components/claimdismiss";
 import { OpenTaskRow, openTaskOf } from "../../components/opentaskrow";
-import { useTaskUpdate } from "../../components/taskactions";
+import { TaskDetailDialog, useTaskUpdate } from "../../components/taskactions";
 import { Badge, Button, Checkbox } from "../../design-system/atoms";
 import {
   OverviewCard,
@@ -16,11 +16,11 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
+import { useSourceOpener } from "../../lib/opensource";
 import { navigate } from "../../lib/router";
 import { displayedSubject } from "../../lib/systemdisplay";
 import { useViewerZone } from "../../lib/viewerzone";
 import { worklistKey } from "../../lib/workkeys";
-import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import { AutoKeptLine, LooksKeptLine } from "./claimlookskept";
 import { TakenOverLine, TakeOverPromiseButton } from "./claimtakeover";
 import { omitted } from "./contact360";
@@ -60,6 +60,7 @@ export function ContactCommitmentsCard({
     worklistKey,
   ]);
   const [openTask, setOpenTask] = useState<Task | null>(null);
+  const openerFor = useSourceOpener();
   const claimsWithheld = omitted(view, "claims");
   const tasksWithheld = omitted(view, "next_steps");
   const tasks = tasksWithheld ? [] : owedTasks(view);
@@ -140,8 +141,9 @@ export function ContactCommitmentsCard({
         )}
       </OverviewCard>
       {openTask && (
-        <TaskDetailModal
+        <TaskDetailDialog
           activityId={openTask.id}
+          openerFor={openerFor}
           readOnly={openTask.writable !== true}
           onClose={() => setOpenTask(null)}
           update={taskUpdate}

@@ -24004,7 +24004,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.card.relatedDeals": "Zugehörige Deals",
   "contact.card.companyDeals": "Deals des Unternehmens ansehen",
   "contact.related.stakeholder": "Stakeholder",
-  "contact.related.meeting": "Gemeinsames Meeting",
+  "contact.related.meeting": "Gemeinsamer Termin",
   "contact.related.task": "Gemeinsame Aufgabe",
   "contact.commitments.partial":
     "Einige Zusagen sind für deine Rolle ausgeblendet.",

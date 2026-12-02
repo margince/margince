@@ -24,8 +24,8 @@ import { contactDims } from "./contactstanding";
 
 // The overview's Commitments card lists what How it stands counts: the tasks
 // a user filed and the promises read from conversations, each once. Related
-// deals lists the open deals a seat, a meeting or a task ties to the contact,
-// and names a role only where a seat records one.
+// deals lists the open deals a seat, a meeting or a task ties to the contact.
+// It names a role only where a seat records one.
 
 type Contact360 = components["schemas"]["Contact360"];
 type Activity = components["schemas"]["Activity"];
@@ -151,13 +151,21 @@ describe("an upcoming offer task filed to the contact and a deal they met on", (
     expect(
       screen.getByText(en["contact.card.relatedDeals"]),
     ).toBeInTheDocument();
-    expect(screen.getByText(/Shared meeting/)).toBeInTheDocument();
     expect(
-      screen.queryByText(/Stakeholder|Economic buyer|Champion/),
-    ).toBeNull();
+      screen.getByText(new RegExp(en["contact.related.meeting"])),
+    ).toBeInTheDocument();
     expect(
-      screen.queryByText(en["contact.card.noEconomicBuyer"]),
+      screen.queryByText(
+        new RegExp(
+          [
+            en["contact.related.stakeholder"],
+            en["co.roleLabel.economic_buyer"],
+            en["co.roleLabel.champion"],
+          ].join("|"),
+        ),
+      ),
     ).toBeNull();
+    expect(screen.queryByText(en["contact.card.noEconomicBuyer"])).toBeNull();
     expect(screen.getAllByRole("button", { name: "Fleet offer" })).toHaveLength(
       1,
     );
@@ -223,7 +231,13 @@ describe("the Related deals card", () => {
         },
       }),
     );
-    expect(screen.getByText(/Stakeholder: Economic buyer/)).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        new RegExp(
+          `${en["contact.related.stakeholder"]}: ${en["co.roleLabel.economic_buyer"]}`,
+        ),
+      ),
+    ).toBeInTheDocument();
   });
 
   it("offers the employer's deals when no deal is tied to the contact", async () => {
@@ -237,7 +251,6 @@ describe("the Related deals card", () => {
           ...CAPTURED,
         },
         commercial: {
-          deal: null,
           role: null,
           related_deals: [],
           committee: [],

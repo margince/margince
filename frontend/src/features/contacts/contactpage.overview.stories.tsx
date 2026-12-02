@@ -107,7 +107,7 @@ const fleetDeal = {
 };
 
 // A deal with money, stage and a close date, and more than one stakeholder in
-// the room, beside a deal tied only by a shared meeting. This is the populated
+// the room. Beside it, a deal tied only by a shared meeting. This is the populated
 // end of ContactRelatedDealsCard, which `populated` never reaches (its own
 // commercial section carries no deal).
 const dealWithCommittee: View = {
