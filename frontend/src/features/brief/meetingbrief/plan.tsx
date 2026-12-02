@@ -1,7 +1,7 @@
 // The preparation plan: what to DO in the room.
 //
-// Ordered as a call plan: what they want, what to aim for, what to ask, how
-// it may go and how to end it. The cited sections follow as supporting context.
+// Ordered as a call plan: what the meeting is about and what they want, what
+// to aim for, what to watch, what to ask. The cited sections follow.
 
 import { Target } from "lucide-react";
 import type { components } from "../../../api/schema";
@@ -11,6 +11,7 @@ import { FactList } from "../../../design-system/factlist";
 import { Panel, PanelBody, PanelRow } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
 import { SentenceList } from "../../records/record360";
+import { GlanceLine } from "./sections";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type MeetingPlan = NonNullable<MeetingBrief["plan"]>;
@@ -39,13 +40,12 @@ function Claim({
       sentences={[sentence]}
       onOpenRecord={onOpenRecord}
       onOpenEmail={onOpenEmail}
+      natures={false}
     />
   );
 }
 
-// The outcome to earn, and the reminder not to force it. The lead panel, tinted
-// by who wrote it: indigo means a model did, and a deterministic composition
-// takes the accent instead rather than borrowing the claim.
+// The outcome to earn, and the reminder not to force it.
 export function ObjectivePanel({
   plan,
   onOpenRecord,
@@ -64,13 +64,7 @@ export function ObjectivePanel({
     <Panel
       title={t("contact.meeting.objective")}
       titleLevel={3}
-      tone={byModel ? "ai" : "accent"}
-      // The disclosure rides the plan's LEAD and nowhere else: the panels under
-      // it are the same writer's work and take the same tint, but a badge on
-      // each of them would be the same sentence said six times.
-      titleAction={
-        byModel ? <Badge tone="ai">{t("co.assistant.aiTag")}</Badge> : undefined
-      }
+      tone={byModel ? "ai" : undefined}
     >
       <PanelBody>
         <div className="mb-objective">
@@ -99,34 +93,45 @@ export function ObjectivePanel({
   );
 }
 
-// What the other side wants, in their own words. The lead panel: it is why
-// the meeting was booked, and everything under it serves it.
-export function IntentPanel({
-  plan,
+// What this meeting is about: what they want, in their own words, over the
+// meeting itself. The lead panel, and the only one that says who wrote the
+// plan; every panel under it is the same writer's work.
+export function AboutPanel({
+  brief,
   onOpenRecord,
   onOpenEmail,
 }: Readonly<{
-  plan: MeetingPlan;
+  brief: MeetingBrief;
   onOpenRecord: OpenRecord;
   onOpenEmail?: OpenEmail;
 }>) {
   const t = useT();
-  if (!plan.intent) {
-    return null;
-  }
-  const byModel = plan.generated_by === "model";
+  const plan = brief.plan;
+  const byModel = (plan?.generated_by ?? brief.generated_by) === "model";
   return (
     <Panel
-      title={t("contact.meeting.intent")}
+      title={t("contact.meeting.about")}
       titleLevel={3}
       tone={byModel ? "ai" : "accent"}
+      // With no plan the goal panel leads the sections and says who wrote them.
       titleAction={
-        byModel ? <Badge tone="ai">{t("co.assistant.aiTag")}</Badge> : undefined
+        byModel && plan ? (
+          <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
+        ) : undefined
       }
     >
       <PanelBody>
-        <Claim
-          sentence={plan.intent.sentence}
+        {plan?.intent ? (
+          <Claim
+            sentence={plan.intent.sentence}
+            onOpenRecord={onOpenRecord}
+            onOpenEmail={onOpenEmail}
+          />
+        ) : (
+          <p className="mb-caveat">{t("contact.meeting.aboutUnstated")}</p>
+        )}
+        <GlanceLine
+          brief={brief}
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
         />
@@ -218,74 +223,6 @@ export function CompanyArc({
               />
             </div>
           </div>
-        </PanelRow>
-      ))}
-    </Panel>
-  );
-}
-
-// The three ways this meeting can end well. A meeting that ends with none of
-// them ended with nothing, which is what the three columns are for.
-export function AdvancePanel({
-  plan,
-  onOpenRecord,
-  onOpenEmail,
-}: Readonly<{
-  plan: MeetingPlan;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
-  const t = useT();
-  const legs = [
-    { key: "minimum", sentence: plan.advance.minimum },
-    { key: "best", sentence: plan.advance.best },
-    { key: "fallback", sentence: plan.advance.fallback },
-  ] as const;
-  return (
-    <Panel
-      title={t("contact.meeting.close")}
-      titleLevel={3}
-      tone={plan.generated_by === "model" ? "ai" : "accent"}
-    >
-      <PanelBody>
-        <div className="mb-advance">
-          {legs.map((leg) => (
-            <div key={leg.key}>
-              <Eyebrow as="h4">
-                {t(`contact.meeting.advance.${leg.key}`)}
-              </Eyebrow>
-              <Claim
-                sentence={leg.sentence}
-                onOpenRecord={onOpenRecord}
-                onOpenEmail={onOpenEmail}
-              />
-            </div>
-          ))}
-        </div>
-      </PanelBody>
-    </Panel>
-  );
-}
-
-// What the record does not say, and the question that closes each gap.
-//
-// Shown rather than hidden: a gap a reader does not know about is one they
-// walk in assuming was covered, and every line here is a question they can
-// ask in the room.
-export function Unknowns({ plan }: Readonly<{ plan: MeetingPlan }>) {
-  const t = useT();
-  if (plan.unknowns.length === 0) {
-    return null;
-  }
-  return (
-    <Panel
-      title={t("contact.meeting.unknowns")}
-      titleLevel={3}
-      tone={plan.generated_by === "model" ? "ai" : undefined}
-    >
-      {plan.unknowns.map((unknown) => (
-        <PanelRow key={unknown.kind}>
-          <span>{unknown.question}</span>
         </PanelRow>
       ))}
     </Panel>
@@ -389,30 +326,6 @@ export function TopRisk({
           ]}
         />
       </PanelBody>
-    </Panel>
-  );
-}
-
-// What the meeting may turn into, and what to do if it does.
-export function Scenarios({ plan }: Readonly<{ plan: MeetingPlan }>) {
-  const t = useT();
-  if (plan.scenarios.length === 0) {
-    return null;
-  }
-  return (
-    <Panel
-      title={t("contact.meeting.scenarios")}
-      titleLevel={3}
-      tone={plan.generated_by === "model" ? "ai" : undefined}
-    >
-      {plan.scenarios.map((scenario) => (
-        <PanelRow key={scenario.label}>
-          <div className="mb-path-row">
-            <Badge>{scenario.label}</Badge>
-            <span>{scenario.play}</span>
-          </div>
-        </PanelRow>
-      ))}
     </Panel>
   );
 }
