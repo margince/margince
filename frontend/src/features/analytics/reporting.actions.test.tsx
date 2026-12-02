@@ -207,7 +207,9 @@ it("puts the reports list in an archived report's place", async () => {
   );
   await waitFor(() => expect(window.location.hash).toBe("#/analytics/reports"));
   expect(window.history.length).toBe(entries);
-  expect(await screen.findByText("Report archived")).toBeInTheDocument();
+  expect(
+    await screen.findByText(englishCopy["reporting.archiveDone"]),
+  ).toBeInTheDocument();
 });
 
 it("says an archived report is archived and offers it no new snapshot or schedule", async () => {
@@ -227,19 +229,19 @@ it("says an archived report is archived and offers it no new snapshot or schedul
   );
   expect(await screen.findByText("Archived on 02/11/2026")).toBeInTheDocument();
   expect(
-    screen.getByText(
-      "This report takes no new snapshots or schedules. Its saved snapshots stay here.",
-    ),
+    screen.getByText(englishCopy["reporting.archivedBody"]),
   ).toBeInTheDocument();
   expect(
-    screen.queryByRole("button", { name: "Save snapshot" }),
+    screen.queryByRole("button", { name: englishCopy["reporting.freeze"] }),
   ).not.toBeInTheDocument();
   expect(
     screen.queryByRole("button", { name: "Schedule" }),
   ).not.toBeInTheDocument();
-  await user.click(screen.getByRole("button", { name: "Report actions" }));
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["reporting.actions"] }),
+  );
   expect(
-    screen.queryByRole("button", { name: "Archive report" }),
+    screen.queryByRole("button", { name: englishCopy["reporting.archive"] }),
   ).not.toBeInTheDocument();
 });
 
@@ -264,10 +266,16 @@ it("restores an archived report from its actions menu", async () => {
     </StoryProviders>,
   );
   await user.click(
-    await screen.findByRole("button", { name: "Report actions" }),
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.actions"],
+    }),
   );
-  await user.click(screen.getByRole("button", { name: "Restore report" }));
-  expect(await screen.findByText("Report restored")).toBeInTheDocument();
+  await user.click(
+    screen.getByRole("button", { name: englishCopy["reporting.restore"] }),
+  );
+  expect(
+    await screen.findByText(englishCopy["reporting.restoreDone"]),
+  ).toBeInTheDocument();
   expect(restore).toHaveBeenCalledTimes(1);
 });
 

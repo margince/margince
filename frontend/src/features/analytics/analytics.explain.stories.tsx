@@ -102,6 +102,7 @@ export const DefinitionFromThePlan: Story = {
     }),
   ),
   play: async (context) => {
+    // state: the drawer opens only from a press on the figure, so no prop reaches it
     await openDrawer(context);
     await screen.findByText(/Close month: 2026-12/);
   },

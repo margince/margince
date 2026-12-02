@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { stable } from "../../format/collate";
 import { isMessageKey, type Translator, useLocale, useT } from "../../i18n";
 import { isRecord } from "../../lib/problembody";
 import { renderDerivationCell } from "./analytics.explain.cells";
@@ -53,7 +54,7 @@ export function definitionWords(
     if (typeof firstPipeline !== "string") return null;
     values.pipeline_id = firstPipeline;
   }
-  const fields = [...Object.keys(plan.predicates), ...unset].sort();
+  const fields = [...Object.keys(plan.predicates), ...unset].sort(stable);
   if (!fields.every(fieldLabelled)) return null;
   return {
     sentence: t("explain.definition", {

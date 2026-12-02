@@ -6,7 +6,7 @@ import { Heading } from "../../design-system/heading";
 import { formatDate } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { useCompanyZone } from "../../lib/companyzone";
+import { useViewerZone } from "../../lib/viewerzone";
 import { scopeName } from "./analytics.context";
 import type { ReportingReport } from "./reporting.model";
 
@@ -37,7 +37,7 @@ export function ArchivedReportNotice({
 }: Readonly<{ report: ReportingReport }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useCompanyZone();
+  const zone = useViewerZone();
   if (!report.archived_at) return null;
   return (
     <Callout

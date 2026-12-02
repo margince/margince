@@ -98,7 +98,7 @@ it("words the server's refusal of an interval by its reason", async () => {
     </StoryProviders>,
   );
   expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Choose a start date no later than today.",
+    englishCopy["reporting.interval.afterCutoff"],
   );
   expect(screen.queryByText(/reporting cutoff/)).not.toBeInTheDocument();
 });

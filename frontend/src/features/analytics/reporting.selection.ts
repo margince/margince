@@ -1,4 +1,5 @@
 import type { components } from "../../api/schema";
+import { isRealCalendarDay } from "../../format/calendarday";
 import { type ISODate, isoOrBlank } from "../../format/datepattern";
 import { startOfDayInZone } from "../../format/timezone";
 import { defaultPipelineOf } from "../../lib/pipelines.queries";
@@ -181,10 +182,9 @@ export function customIntervalRefusal(
 // The day a year after `day`, rolled over as the server's calendar rolls it:
 // 29 February moves to 1 March.
 function sameDayAYearOn(day: string): string {
-  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
-  return new Date(Date.UTC(year + 1, month - 1, date))
-    .toISOString()
-    .slice(0, 10);
+  const [year = "", month = "", date = ""] = day.split("-");
+  const next = `${Number(year) + 1}-${month}-${date}`;
+  return isRealCalendarDay(next) ? next : `${Number(year) + 1}-03-01`;
 }
 
 // A pipeline the address names that is not among the reader's pipelines.

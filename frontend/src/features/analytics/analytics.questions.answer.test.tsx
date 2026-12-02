@@ -146,7 +146,7 @@ describe("the answer table", () => {
   it("names no number for an answer that carries no floor", async () => {
     stubServer();
     renderAnswer(WITHHELD_ANSWER);
-    await screen.findByText("Some groups are withheld");
+    await screen.findByText(englishCopy["analytics.q.withheldTitle"]);
     expect(screen.queryByText(/A group shows from/)).toBeNull();
   });
 

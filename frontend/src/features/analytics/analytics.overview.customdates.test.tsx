@@ -7,6 +7,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
+import { en as englishCopy } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
 import { forgetSeat } from "../../lib/storage";
 import { REPORTING_FIXTURE_ZONE } from "../../testing/reporting.fixtures";
@@ -94,7 +95,7 @@ describe("A custom interval with no days yet", () => {
       { template: "sdr" },
     );
     expect(
-      await screen.findByText("Choose an end date on or after the start date."),
+      await screen.findByText(englishCopy["reporting.interval.endBeforeStart"]),
     ).toBeVisible();
     expect(screen.getByText(PROMPT)).toBeVisible();
     expect(
@@ -109,9 +110,7 @@ describe("A custom interval with no days yet", () => {
       { template: "sdr" },
     );
     expect(
-      await screen.findByText(
-        "Choose an interval of no more than twelve months.",
-      ),
+      await screen.findByText(englishCopy["reporting.interval.tooLong"]),
     ).toBeVisible();
   });
 
