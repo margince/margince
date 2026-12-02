@@ -227,10 +227,10 @@ func germanNoun(lower string, words []string, at int) bool {
 }
 
 // writtenInsideASentence reports a capitalized spelling of the word that is
-// not the first word of its sentence.
+// not the first word of its sentence. A list marker is no word.
 func writtenInsideASentence(lower, text string) bool {
 	for _, sentence := range sentencesOf(text) {
-		for i, raw := range strings.Fields(sentence) {
+		for i, raw := range strings.Fields(withoutMarkup(sentence)) {
 			word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
 			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) && strings.ToLower(word) == lower {
 				return true
