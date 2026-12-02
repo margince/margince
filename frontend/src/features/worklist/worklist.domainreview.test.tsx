@@ -366,6 +366,47 @@ it("names the deferral's refusal once it follows a refused answer", async () => 
   expect(screen.queryByText("Answer refused.")).toBeNull();
 });
 
+it("holds every other answer while one write is in flight", async () => {
+  const user = userEvent.setup();
+  const held: Array<() => void> = [];
+  transport((request) => {
+    if (request.method === "GET")
+      return response({ data: [undecided], page: { has_more: false } });
+    return new Promise<Response>((resolve) => {
+      held.push(() => resolve(response({})));
+    });
+  });
+  mount();
+  await user.click(
+    screen.getByRole("button", {
+      name: englishCopy["worklist.domainReview.title"],
+    }),
+  );
+  const button = (name: string) => screen.getByRole("button", { name });
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["worklist.verb.discard"],
+    }),
+  );
+  await waitFor(() => expect(held).toHaveLength(1));
+  expect(button("Not now").hasAttribute("disabled")).toBe(true);
+  act(() => held[0]());
+  await waitFor(() =>
+    expect(button("Not now").hasAttribute("disabled")).toBe(false),
+  );
+
+  await user.click(button("Not now"));
+  await waitFor(() => expect(held).toHaveLength(2));
+  for (const name of [
+    englishCopy["worklist.domainReview.create"],
+    englishCopy["worklist.domainReview.retry"],
+    englishCopy["worklist.verb.discard"],
+  ]) {
+    expect(button(name).hasAttribute("disabled")).toBe(true);
+  }
+  act(() => held[1]());
+});
+
 it("allows personal deferral and exclusion without company-write permission", async () => {
   const user = userEvent.setup();
   transport(
