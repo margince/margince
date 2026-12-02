@@ -234,8 +234,8 @@ func TestAReaderWhoMayNotReadActivitiesSeesNoActivityTie(t *testing.T) {
 	}
 }
 
-// The deal grant is the gate on every tie: a reader without it is told the
-// section is withheld, whichever of seat, meeting or task ties the deal.
+// The deal grant gates every tie. A reader without it is told the section is
+// withheld, whether a seat, a meeting or a task ties the deal.
 func TestAReaderWhoMayNotReadDealsGetsNoRelatedDealOnAnyPath(t *testing.T) {
 	f := newRelatedDealsFixture(t)
 	f.seat(t, f.deal(t, "Seated deal", f.e.Rep1), "economic_buyer")
