@@ -61,8 +61,8 @@ func (Matcher) MatchCompanies(
 	}
 	for _, rival := range match.Ranked {
 		reason := crmcontracts.FinanceCustomerMatchReasonName
-		// A customer with no domain is found by a name that spells one, and a
-		// domain reason would name a domain the customer does not have.
+		// A customer with no domain may be found by a name that spells one. A
+		// domain reason would then name a domain the customer does not have.
 		if rival.MatchedField == matchedOnDomain && len(domains) > 0 {
 			reason = crmcontracts.FinanceCustomerMatchReasonDomain
 		}

@@ -121,8 +121,8 @@ func (s *Store) SuggestMatches(
 	return out, page, err
 }
 
-// nextPage points the page past the last entry read, and leaves it the last
-// page when no unlinked entry follows, so the client offers no empty page.
+// nextPage points the page past the last entry read. With no unlinked entry
+// after it, the page stays the last one, so the client offers no empty page.
 func nextPage(
 	ctx context.Context, tx pgx.Tx, connectionID ids.UUID, last directoryPosition, page *crmcontracts.PageInfo,
 ) error {

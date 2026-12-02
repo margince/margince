@@ -5,9 +5,9 @@ package meetingbrief
 
 // What the buyer said they want, read from their own words.
 //
-// Only the buyer's side can state it (buyerSide), matched by contact id. Our
-// own messages, a note from one of our colleagues, a referrer's coworker at
-// another company, an invitation or its reply never do, whatever the text says.
+// Only the buyer's side can state it (buyerSide), matched by contact id. Our own
+// messages never do, whatever the text says. Nor does a note from one of our
+// colleagues, a referrer's coworker at another company, or an invitation or its reply.
 
 import (
 	"fmt"

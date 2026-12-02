@@ -240,7 +240,8 @@ describe("the preparation plan", () => {
     // Both questions rest on the one message; its chip is drawn once, on the
     // first question.
     const chips = [...panel.querySelectorAll(".mb-ask")].map(
-      (row) => row.querySelectorAll(".co-brief-cite, .co-brief-cite-flat").length,
+      (row) =>
+        row.querySelectorAll(".co-brief-cite, .co-brief-cite-flat").length,
     );
     expect(chips).toEqual([1, ...chips.slice(1).map(() => 0)]);
     expect(chips.length).toBeGreaterThan(1);

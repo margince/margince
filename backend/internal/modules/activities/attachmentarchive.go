@@ -28,8 +28,8 @@ import (
 // scope). Archived/invisible reads as ErrNotFound.
 func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		// Locked before the parent is read, so a chat filing that moves the
-		// file commits first and the parent below is the one it now has.
+		// Locked before the parent is read. A chat filing that moves the file
+		// commits first, so the parent below is the one it now has.
 		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived); err != nil {
 			return err
 		}

@@ -250,7 +250,7 @@ export function SentenceList({
   // panel is the same kind, so the word would repeat on every line.
   natures?: boolean;
   // Whether a source shows once in the whole list rather than once per run of
-  // lines. The meeting brief sets it on every panel, multi-record ones too: a
+  // lines. The meeting brief sets it on every panel, multi-record ones too. A
   // short panel reads better with each chip once, at the first line citing it.
   sourcesOnce?: boolean;
 }>) {

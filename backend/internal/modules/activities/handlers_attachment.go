@@ -21,10 +21,11 @@ import (
 // is on. Any other spelling is refused, so a held screenshot is never filed
 // live because its flag was spelled "1" or "True".
 func formFlag(r *http.Request, name string) (bool, *httperr.DetailedError) {
+	const on, off = "true", "false"
 	switch r.FormValue(name) {
-	case "", "false":
+	case "", off:
 		return false, nil
-	case "true":
+	case on:
 		return true, nil
 	default:
 		return false, httperr.Validation(name, "invalid", "The "+name+" must be true or false.")
