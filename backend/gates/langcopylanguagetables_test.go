@@ -271,6 +271,8 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var ids = Table[string]{}\nvar x = Table[map[textlang.Lang]string]{\"a\": {textlang.English: \"x\"}}\n", "x"},
 		{"a language instance given as another generic's element", "type Inner[K comparable] map[K]string\ntype Outer[T any] []T\n" +
 			"var ids = Outer[Inner[string]]{}\nvar x = Outer[Inner[textlang.Lang]]{{textlang.English: \"a\"}}\n", "x"},
+		{"a rune holding a bracket before the language", "type Table[V any, K comparable] map[K]V\n" +
+			"var ids = Table[[93]byte, string]{}\nvar x = Table[[']']byte, textlang.Lang]{textlang.English: {}}\n", "x"},
 		{"an alias of a language instance", "type Table[K comparable] map[K]string\ntype Copy = Table[textlang.Lang]\n" +
 			"var ids = Table[string]{}\nvar x = Copy{textlang.English: \"a\"}\n", "x"},
 		{"a constraint holding brackets and commas", "type Table[V ~[]byte, K interface{ ~string; Key(a, b int) }] map[K]V\n" +

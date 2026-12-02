@@ -447,6 +447,8 @@ func lexLanguageText(text []byte) languageText {
 				lexed.qualifiers = append(lexed.qualifiers, alias)
 			}
 			blankString(lexed.code, start, lit)
+		case token.CHAR:
+			blankString(lexed.code, start, lit)
 		}
 		if spec, ended := specs.read(tok, start); ended {
 			lexed.typeSpecs = append(lexed.typeSpecs, spec)
@@ -472,8 +474,8 @@ func blankComment(code []byte, start int) {
 	blank(code[start:end])
 }
 
-// blankString overwrites what a string literal holds and keeps its quotes. A
-// raw string's carriage returns are stripped from lit too.
+// blankString overwrites what a string or rune literal holds and keeps its
+// quotes. A raw string's carriage returns are stripped from lit too.
 func blankString(code []byte, start int, lit string) {
 	end := start + len(lit) - 1
 	if code[start] == '`' {
