@@ -204,7 +204,15 @@ func contactIdentity(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, co
 	if err != nil {
 		return nil, err
 	}
-	attachable, err := auth.AttachClauseFor(ctx, "contact", "p", arg)
+	rowIDs := make([]ids.UUID, len(contactIDs))
+	for i, id := range contactIDs {
+		rowIDs[i] = id.UUID
+	}
+	withTasks, err := auth.WithAttachTaskWork(ctx, tx, "contact", rowIDs)
+	if err != nil {
+		return nil, err
+	}
+	attachable, err := auth.AttachClauseFor(withTasks, "contact", "p", arg)
 	if err != nil {
 		return nil, err
 	}

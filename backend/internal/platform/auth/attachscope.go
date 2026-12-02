@@ -20,7 +20,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"maps"
 
 	"github.com/jackc/pgx/v5"
 
@@ -103,7 +102,8 @@ func attachRefusal(ctx context.Context, table string) error {
 
 // AttachClauseFor is EnsureAttachTarget as a clause, for a list that marks
 // which rows the caller may attach to. It joins the visibility clause and the
-// write authority clause. Empty means no narrowing, as ScopeClauseFor's does.
+// write authority clause, and counts the open tasks WithAttachTaskWork loaded.
+// Empty means no narrowing, as ScopeClauseFor's does.
 func AttachClauseFor(ctx context.Context, table, alias string, arg func(any) int) (string, error) {
 	visible, err := writeShareClauseFor(ctx, table, alias, arg)
 	if err != nil {
@@ -113,71 +113,91 @@ func AttachClauseFor(ctx context.Context, table, alias string, arg func(any) int
 	if err != nil {
 		return "", err
 	}
+	row := alias
+	if row == "" {
+		row = table
+	}
 	// ensureWriteAuthority admits a merge's admitted rows, so the list does too.
 	if admitted := admittedCaseMembers(ctx, table); writable != "" && len(admitted) > 0 {
-		if alias == "" {
-			alias = table
-		}
-		writable = fmt.Sprintf("(%s OR %s.id = ANY($%d))", writable, alias, arg(admitted))
+		writable = fmt.Sprintf("(%s OR %s.id = ANY($%d))", writable, row, arg(admitted))
 	}
+	var standing string
 	switch {
 	case visible == "":
-		return writable, nil
+		standing = writable
 	case writable == "":
-		return visible, nil
+		standing = visible
+	default:
+		standing = "(" + visible + " AND " + writable + ")"
 	}
-	return "(" + visible + " AND " + writable + ")", nil
+	if standing == "" {
+		return "", nil
+	}
+	return withAttachTaskWork(ctx, table, alias, row, standing, arg)
 }
 
-// AttachableSubset is EnsureAttachTarget over many live rows. Absent means
-// refused, for whatever reason. A second statement asks the open tasks, and
-// only for the rows the caller's own right refused.
+type attachGiversKey struct{ table string }
+
+// WithAttachTaskWork loads who handed the caller an open task on rows of table,
+// all of them when rowIDs is nil, so AttachClauseFor counts those tasks. A list
+// that renders the clause calls it once in its transaction; one that does not
+// offers only what the caller's own right admits.
+func WithAttachTaskWork(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (context.Context, error) {
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return ctx, err
+	}
+	var givers workGivers
+	if rowIDs == nil {
+		givers, err = loadEveryWorkGiver(ctx, tx, p, table)
+	} else {
+		givers, err = loadWorkGivers(ctx, tx, p, table, rowIDs)
+	}
+	if err != nil || !givers.reaches(table) {
+		return ctx, err
+	}
+	return context.WithValue(ctx, attachGiversKey{table}, givers), nil
+}
+
+// withAttachTaskWork adds the loaded tasks to the standing attach clause. The
+// task arm stands in for both of its halves, because giverAuthority holds the
+// giver to both. Seeing the row stays the caller's own question.
+func withAttachTaskWork(ctx context.Context, table, alias, row, standing string, arg func(any) int) (string, error) {
+	givers, loaded := ctx.Value(attachGiversKey{table}).(workGivers)
+	if !loaded {
+		return standing, nil
+	}
+	p, err := rbacActor(ctx)
+	if err != nil || p.UserID != givers.caller.UserID {
+		return standing, err
+	}
+	tasked := givers.arm(table, row, arg)
+	visible, err := ScopeClauseFor(ctx, table, alias, arg)
+	if err != nil || tasked == "" {
+		return standing, err
+	}
+	if visible != "" {
+		tasked = visible + " AND " + tasked
+	}
+	return "(" + standing + " OR (" + tasked + "))", nil
+}
+
+// AttachableSubset is EnsureAttachTarget over many live rows, in one
+// statement. Absent means refused, for whatever reason.
 func AttachableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
-	standing, err := liveRowsWhere(ctx, tx, table, rowIDs, func(arg func(any) int) (string, error) {
-		return AttachClauseFor(ctx, table, "", arg)
-	})
+	ctx, err := WithAttachTaskWork(ctx, tx, table, rowIDs)
 	if err != nil {
 		return nil, err
 	}
-	var refused []ids.UUID
-	for _, id := range rowIDs {
-		if !standing[id] {
-			refused = append(refused, id)
-		}
-	}
-	p, err := rbacActor(ctx)
-	if err != nil || len(refused) == 0 {
-		return standing, err
-	}
-	givers, err := loadWorkGivers(ctx, tx, p, table, refused)
-	if err != nil || !givers.reaches(table) {
-		return standing, err
-	}
-	// The task arm stands in for both halves the standing clause asks, because
-	// giverAuthority applies both to the giver. Visibility is still the caller's.
-	tasked, err := liveRowsWhere(ctx, tx, table, refused, func(arg func(any) int) (string, error) {
-		visible, err := ScopeClauseFor(ctx, table, "", arg)
-		if err != nil || visible == "" {
-			return givers.arm(table, table, arg), err
-		}
-		return visible + " AND " + givers.arm(table, table, arg), nil
-	})
-	maps.Copy(standing, tasked)
-	return standing, err
-}
-
-// liveRowsWhere is the named live rows of table that pass the clause the
-// builder renders. An empty clause narrows nothing.
-func liveRowsWhere(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID, clause func(arg func(any) int) (string, error)) (map[ids.UUID]bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	terms := []string{fmt.Sprintf("id = ANY($%d)", arg(rowIDs)), "archived_at IS NULL"}
-	narrowing, err := clause(arg)
+	clause, err := AttachClauseFor(ctx, table, "", arg)
 	if err != nil {
 		return nil, err
 	}
-	if narrowing != "" {
-		terms = append(terms, narrowing)
+	if clause != "" {
+		terms = append(terms, clause)
 	}
 	return idsWhere(ctx, tx, table, "id", terms, args)
 }

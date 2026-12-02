@@ -66,6 +66,10 @@ func (s *Store) readMeetingFollowUps(
 func (s *Store) queryMeetingFollowUps(
 	ctx context.Context, tx pgx.Tx, asOf time.Time, windowDays int, narrow narrowMeetings,
 ) ([]AwaitingReply, error) {
+	ctx, err := auth.WithAttachTaskWork(ctx, tx, "contact", nil)
+	if err != nil {
+		return nil, err
+	}
 	query, args, err := meetingFollowUpsStatement(ctx, asOf, windowDays, narrow, AwaitingReplyScanCap)
 	if err != nil {
 		return nil, err
