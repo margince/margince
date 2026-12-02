@@ -10,15 +10,15 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251791,
+    "tool_catalog_bytes": 250337,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64352,
+    "approx_wire_tokens_total": 63988,
     "largest_tool_bytes": 15878,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52392,
       "input_schema_bytes": 152866,
-      "output_schema_bytes": 34671,
+      "output_schema_bytes": 33217,
       "description_plus_input_schema_bytes": 205258
     }
   },
@@ -5391,6 +5391,9 @@
                       "format": "uuid",
                       "type": "string"
                     },
+                    "duration_seconds": {
+                      "type": "integer"
+                    },
                     "generated_at": {
                       "type": "string"
                     },
@@ -5399,118 +5402,6 @@
                     },
                     "plan": {
                       "properties": {
-                        "advance": {
-                          "properties": {
-                            "best": {
-                              "properties": {
-                                "evidence": {
-                                  "items": {
-                                    "properties": {
-                                      "record_id": {
-                                        "format": "uuid",
-                                        "type": "string"
-                                      },
-                                      "record_type": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "record_id",
-                                      "record_type"
-                                    ],
-                                    "type": "object"
-                                  },
-                                  "type": "array"
-                                },
-                                "nature": {
-                                  "type": "string"
-                                },
-                                "text": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "evidence",
-                                "text"
-                              ],
-                              "type": "object"
-                            },
-                            "fallback": {
-                              "properties": {
-                                "evidence": {
-                                  "items": {
-                                    "properties": {
-                                      "record_id": {
-                                        "format": "uuid",
-                                        "type": "string"
-                                      },
-                                      "record_type": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "record_id",
-                                      "record_type"
-                                    ],
-                                    "type": "object"
-                                  },
-                                  "type": "array"
-                                },
-                                "nature": {
-                                  "type": "string"
-                                },
-                                "text": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "evidence",
-                                "text"
-                              ],
-                              "type": "object"
-                            },
-                            "minimum": {
-                              "properties": {
-                                "evidence": {
-                                  "items": {
-                                    "properties": {
-                                      "record_id": {
-                                        "format": "uuid",
-                                        "type": "string"
-                                      },
-                                      "record_type": {
-                                        "type": "string"
-                                      }
-                                    },
-                                    "required": [
-                                      "record_id",
-                                      "record_type"
-                                    ],
-                                    "type": "object"
-                                  },
-                                  "type": "array"
-                                },
-                                "nature": {
-                                  "type": "string"
-                                },
-                                "text": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "evidence",
-                                "text"
-                              ],
-                              "type": "object"
-                            }
-                          },
-                          "required": [
-                            "best",
-                            "fallback",
-                            "minimum"
-                          ],
-                          "type": "object"
-                        },
                         "company_arc": {
                           "items": {
                             "properties": {
@@ -5566,6 +5457,40 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "intent": {
+                          "properties": {
+                            "evidence": {
+                              "items": {
+                                "properties": {
+                                  "record_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "record_type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "record_id",
+                                  "record_type"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "nature": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "evidence",
+                            "text"
+                          ],
+                          "type": "object"
                         },
                         "likely_asks": {
                           "items": {
@@ -5637,44 +5562,6 @@
                             },
                             "listen_for": {
                               "type": "string"
-                            },
-                            "paths": {
-                              "items": {
-                                "properties": {
-                                  "evidence": {
-                                    "items": {
-                                      "properties": {
-                                        "record_id": {
-                                          "format": "uuid",
-                                          "type": "string"
-                                        },
-                                        "record_type": {
-                                          "type": "string"
-                                        }
-                                      },
-                                      "required": [
-                                        "record_id",
-                                        "record_type"
-                                      ],
-                                      "type": "object"
-                                    },
-                                    "type": "array"
-                                  },
-                                  "label": {
-                                    "type": "string"
-                                  },
-                                  "play": {
-                                    "type": "string"
-                                  }
-                                },
-                                "required": [
-                                  "evidence",
-                                  "label",
-                                  "play"
-                                ],
-                                "type": "object"
-                              },
-                              "type": "array"
                             },
                             "watch_for": {
                               "type": "string"
@@ -5811,44 +5698,6 @@
                         "readiness": {
                           "type": "string"
                         },
-                        "scenarios": {
-                          "items": {
-                            "properties": {
-                              "evidence": {
-                                "items": {
-                                  "properties": {
-                                    "record_id": {
-                                      "format": "uuid",
-                                      "type": "string"
-                                    },
-                                    "record_type": {
-                                      "type": "string"
-                                    }
-                                  },
-                                  "required": [
-                                    "record_id",
-                                    "record_type"
-                                  ],
-                                  "type": "object"
-                                },
-                                "type": "array"
-                              },
-                              "label": {
-                                "type": "string"
-                              },
-                              "play": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "evidence",
-                              "label",
-                              "play"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
                         "top_risk": {
                           "properties": {
                             "avoid": {
@@ -5902,28 +5751,9 @@
                             "text"
                           ],
                           "type": "object"
-                        },
-                        "unknowns": {
-                          "items": {
-                            "properties": {
-                              "kind": {
-                                "type": "string"
-                              },
-                              "question": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "kind",
-                              "question"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
                         }
                       },
                       "required": [
-                        "advance",
                         "meeting_type",
                         "meeting_type_confidence",
                         "readiness"
@@ -5985,6 +5815,12 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "starts_at": {
+                      "type": "string"
+                    },
+                    "starts_precision": {
+                      "type": "string"
                     }
                   },
                   "required": [
