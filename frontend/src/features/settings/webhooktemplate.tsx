@@ -1,13 +1,13 @@
 import { Braces, ChevronDown } from "lucide-react";
 import { useState } from "react";
 import { Button, Field, SegmentedControl } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
 import { JsonField } from "../../design-system/jsonfield";
 import { Popover } from "../../design-system/popover";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { problemFieldSentencesOf, problemMessageOf } from "../../lib/problem";
+import { problemFieldSentencesOf } from "../../lib/problem";
 import { eventLabelKey } from "./webhookevents";
 import {
   ENVELOPE_VARIABLES,
@@ -61,7 +61,11 @@ function TemplatePreview({
       locale,
     ).values();
     return (
-      <ErrorLine>{fieldError ?? problemMessageOf(preview.error, t)}</ErrorLine>
+      <WriteRefused
+        titleKey="webhooks.previewFailed"
+        message={fieldError}
+        error={preview.error}
+      />
     );
   }
   if (!preview.data) {

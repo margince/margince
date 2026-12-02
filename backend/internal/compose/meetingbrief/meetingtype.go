@@ -24,6 +24,9 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
+// intentSignal names a stated buyer request among the classification signals.
+const intentSignal = "intent:stated"
+
 // MeetingType is the classification and how much to trust it.
 type MeetingType struct {
 	Value      crmcontracts.MeetingPlanTypeValue
@@ -70,8 +73,9 @@ var subjectFamilies = []subjectFamily{
 	}},
 }
 
-// classifyMeeting reads the signals and settles on one kind.
-func classifyMeeting(in Input) MeetingType {
+// classifyMeeting reads the signals and settles on one kind. A request the
+// buyer stated, with nothing else to go on, makes it a discovery meeting.
+func classifyMeeting(in Input, intent *Intent) MeetingType {
 	fromSubject, subjectSignal := subjectSignalOf(in.Subject)
 	fromStructure, structureSignals := structuralSignalsOf(in)
 
@@ -81,6 +85,12 @@ func classifyMeeting(in Input) MeetingType {
 	}
 
 	switch {
+	case fromSubject == "" && fromStructure == "" && intent != nil:
+		return MeetingType{
+			Value:      refineDiscovery(crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery, in),
+			Confidence: crmcontracts.MeetingPlanTierMeetingPlanTierMedium,
+			Signals:    append(signals, intentSignal),
+		}
 	case fromSubject == "" && fromStructure == "":
 		return MeetingType{
 			Value:      crmcontracts.MeetingPlanTypeValueMeetingPlanTypeUnknown,

@@ -128,6 +128,7 @@ func TestAddADeadlineAddsOneSentenceWithOneDateAndNothingElse(t *testing.T) {
 		{"a name the sentence speaks to", in, body + " Mallory, please answer by 2026-12-04.", false},
 		{"a name the words hold only as a prefix", in, body + " Ann, please answer by 2026-12-04.", false},
 		{"an invented first name before a known surname", emailInput(VerbDeadline, "Hi Mr Smith,\n\nCan you send the offer back?"), "Hi Mr Smith,\n\nCan you send the offer back? Mallory Smith, please answer by 2026-12-04.", false},
+		{"an invented first name before three known names", emailInput(VerbDeadline, "Hi Anna Maria Smith,\n\nCan you send the offer back?"), "Hi Anna Maria Smith,\n\nCan you send the offer back? Mallory Anna Maria Smith, please answer by 2026-12-04.", false},
 		{"the named reader spoken to by full name", emailInput(VerbDeadline, "Hi Anna Smith,\n\nCan you send the offer back?"), "Hi Anna Smith,\n\nCan you send the offer back? Anna Smith, please answer by 2026-12-04.", true},
 		{"a discourse opener", in, body + " Certainly, please answer by 2026-12-04.", true},
 		{"a word that speaks to a group", in, body + " Team, please answer by 2026-12-04.", true},

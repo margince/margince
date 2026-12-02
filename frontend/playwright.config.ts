@@ -47,7 +47,8 @@ export default defineConfig({
   fullyParallel: true,
   // Playwright prints only dots under CI by default. `list` prints each test's
   // time, so a CI log shows which tests a shard spends its minutes on.
-  reporter: "list",
+  // `sharding.ts` deals a `--shard` run's tests in turn; see the file.
+  reporter: [["list"], ["./e2e/sharding.ts"]],
   ...(secondary
     ? {
         projects: [

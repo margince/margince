@@ -85,11 +85,11 @@ render in the reader's language from the same decision facts. The cache and deci
 
 Two kinds of AI text get two languages:
 
-- Shared or stored text uses the base language. An account summary, a signal or a task subject
-  is written once and read by everyone who can see the record. Writing it once per reader's
-  language would multiply the model cost by the number of languages in use, and two colleagues
-  would read two texts on one record. The relationship summary uses the base language too, but
-  each reader's copy is made from the records that reader can see.
+- Shared or stored text uses the base language. A signal or a task subject is written once and
+  read by everyone who can see the record. Writing it once per reader's language would multiply
+  the model cost by the number of languages in use, and two colleagues would read two texts on one
+  record. The account summary and the relationship summary use the base language too, but each
+  reader's copy is made from the records that reader can see.
 - Text for one reader uses that reader's language. The company overview and the growth fit are
   cached per reader. The answer to a prepared question under **Ask about this company**, a
   document corpus answer and a plain-words filter's reasons go to the member who asked and are

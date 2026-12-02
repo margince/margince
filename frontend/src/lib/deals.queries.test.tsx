@@ -1,6 +1,6 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { renderHook, waitFor } from "@testing-library/react";
+import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { meFixture } from "../testing/mefixture";
@@ -45,5 +45,41 @@ describe("useDeals", () => {
     unmount();
 
     expect(signals[0]?.aborted).toBe(true);
+  });
+
+  it("reads the first page at limit and every cursor page at onwardLimit", async () => {
+    const limits: string[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((input: RequestInfo | URL) => {
+        if (input instanceof Request && input.url.includes("/deals")) {
+          const url = new URL(input.url);
+          limits.push(url.searchParams.get("limit") ?? "");
+          const first = !url.searchParams.has("cursor");
+          return Promise.resolve(
+            Response.json({
+              data: [],
+              page: { has_more: first, next_cursor: first ? "next" : null },
+            }),
+          );
+        }
+        return Promise.resolve(Response.json({}));
+      }),
+    );
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    client.setQueryData(["me"], meFixture({ rowScope: "all" }));
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useDeals(noDials, true, 50, 200), {
+      wrapper,
+    });
+    await waitFor(() => expect(result.current.hasNextPage).toBe(true));
+
+    await act(() => result.current.fetchNextPage());
+
+    expect(limits).toEqual(["50", "200"]);
   });
 });

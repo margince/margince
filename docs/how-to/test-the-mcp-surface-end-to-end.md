@@ -105,7 +105,7 @@ OPENAI_COMPATIBLE_API_KEY=sk-or-...
 ```
 
 ```bash
-E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml
+E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml
 ```
 
 The lane sets the binding of the stack through `PUT /v1/ai/routing`, and starts it again. It waits
@@ -121,17 +121,17 @@ One scenario, with up to three runs, takes a few minutes, and costs from under a
 ```bash
 # Claude through its CLI
 MARGINCE_E2E_LLM=1 E2E_LLM_CANDIDATE=claude E2E_LLM_VIA=cli \
-  E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml \
+  E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml \
   SCENARIO=case6_ask_the_company make e2e-llm
 
 # GPT through codex, on a ChatGPT login (`codex login` first)
 MARGINCE_E2E_LLM=1 E2E_LLM_CANDIDATE=gpt E2E_LLM_VIA=cli \
-  E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml \
+  E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml \
   SCENARIO=case6_ask_the_company make e2e-llm
 
 # Mistral through the bridge, via OpenRouter
 MARGINCE_E2E_LLM=1 E2E_LLM_CANDIDATE=mistral E2E_LLM_VIA=openrouter \
-  E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml \
+  E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml \
   SCENARIO=case6_ask_the_company make e2e-llm
 ```
 
@@ -142,7 +142,7 @@ the result:
 ==> candidate mistral:openrouter mistralai/mistral-medium-3-5, filed under mistral-medium-3-5
 ==> credential OPENAI_COMPATIBLE_API_KEY
 ==> judge live via cli
-==> binding the stack to openrouter_cloud_eu.yaml
+==> binding the stack to openrouter_mistral_eu.yaml
 ==> search semantic
 ```
 
@@ -180,7 +180,7 @@ A subscription limit makes it wait and go on. A batch that finishes nothing twic
 
 ```bash
 export E2E_LLM_CANDIDATE=gemini E2E_LLM_VIA=cli MARGINCE_E2E_LLM=1 \
-  E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml \
+  E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml \
   E2E_SWEEP_SINCE="$(date +%s)" E2E_SWEEP_WORKTREES="$PWD ../lane-b"
 scripts/e2e-llm-sweep.sh sweepa 1 3 4 5 6           # in this worktree
 (cd ../lane-b && scripts/e2e-llm-sweep.sh sweepb 9 10 20 22 23)
@@ -301,7 +301,7 @@ File it on its own, so it never writes over the verdict of the default:
 ```bash
 MARGINCE_E2E_LLM=1 E2E_LLM_CANDIDATE=mistral E2E_LLM_VIA=openrouter \
   E2E_LLM_EFFORT="reasoning high" E2E_LLM_FOLDER=mistral-medium-3-5-reasoning-high \
-  E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml \
+  E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml \
   SCENARIO=case6_ask_the_company make e2e-llm
 ```
 

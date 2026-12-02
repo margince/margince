@@ -246,6 +246,8 @@ func serveNativeRootFixture(t *testing.T, fixture *nativeRootSource) *httptest.S
 			response = map[string]any{"ok": true, "user_id": "U_REP", "team_id": "T_NATIVE"}
 		case "/conversations.info":
 			response = map[string]any{"ok": true, "channel": map[string]any{"id": "C_NATIVE", "is_private": true, "is_member": true, "name": "Pilot"}}
+		case "/conversations.list":
+			response = map[string]any{"ok": true, "channels": []any{map[string]any{"id": "C_NATIVE", "is_private": true, "is_member": true, "name": "Pilot"}}}
 		case "/conversations.members":
 			response = map[string]any{"ok": true, "members": []string{"U_BOT", "U_REP"}}
 		case "/users.info":

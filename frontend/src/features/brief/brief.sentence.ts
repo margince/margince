@@ -4,6 +4,7 @@
 import { formatNumber } from "../../format/format";
 import { type Locale, pluralKey } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { valueFor } from "../../lib/labelfor";
 import type { Worklist, WorklistItem } from "../worklist/worklist.queries";
 import {
   boundedCategories,
@@ -48,20 +49,20 @@ export function briefSentence(
     day.readings?.more_available ||
     laneUnread(day) ||
     scopeWasCut(day) ||
-    boundedCategories(day).size > 0 ||
-    day.focus.total > day.focus.items.length
+    boundedCategories(day).size > 0
   )
     return null;
-  const count = day.focus.total;
-  if (count === 0) return null;
-  const groups = new Map<WorklistItem["category"], number>();
-  for (const row of day.focus.items) {
-    groups.set(row.category, (groups.get(row.category) ?? 0) + 1);
-  }
-  const agenda = [];
-  for (const [category, total] of groups) {
-    const key = AGENDA_CATEGORY[category];
+  const counts = focusCounts(day.focus);
+  if (!counts) return null;
+  const groups = new Map<AgendaKey, number>();
+  for (const { category, total } of counts) {
+    const key = valueFor(AGENDA_CATEGORY, category, undefined);
     if (!key) return null;
+    if (total > 0) groups.set(key, (groups.get(key) ?? 0) + total);
+  }
+  if (groups.size === 0) return null;
+  const agenda = [];
+  for (const [key, total] of groups) {
     agenda.push(
       t(pluralKey(locale, key, total), { count: formatNumber(total, locale) }),
     );
@@ -71,6 +72,22 @@ export function briefSentence(
     values: { agenda: agenda.join(" · ") },
   };
 }
+
+type FocusCount = Readonly<{
+  category: WorklistItem["category"];
+  total: number;
+}>;
+
+/** The server's per-category totals, else the loaded cards only while none were cut. */
+function focusCounts(
+  focus: NonNullable<Worklist["focus"]>,
+): readonly FocusCount[] | null {
+  if (focus.by_category) return focus.by_category;
+  if (focus.total > focus.items.length) return null;
+  return focus.items.map((row) => ({ category: row.category, total: 1 }));
+}
+
+type AgendaKey = (typeof AGENDA_CATEGORY)[keyof typeof AGENDA_CATEGORY];
 
 const AGENDA_CATEGORY = {
   customer_waiting: "brief.agenda.customer_waiting",

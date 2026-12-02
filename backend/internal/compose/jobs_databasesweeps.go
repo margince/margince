@@ -104,8 +104,10 @@ func addDatabaseOnlySweepJobs(
 		pool: pool, identity: identity.NewService(pool), log: log,
 	})
 	addAIActivitySweepJobs(reg, pool, log)
+	drafts := activities.NewStore(InstallationDB(pool))
 	addDeclaredWorker[MailDraftRetentionArgs](reg, &mailDraftRetentionWorker{
-		drafts: activities.NewStore(InstallationDB(pool)), identity: identity.NewService(pool), log: log,
+		purgeDrafts: drafts.PurgeStaleMailDrafts, purgeScreenshots: drafts.PurgeUnfiledChatScreenshots,
+		identity: identity.NewService(pool), log: log,
 	})
 	addDeclaredWorker[RequestProofExpiryArgs](reg, newRequestProofExpiryWorker(pool, time.Now, log))
 	addDeclaredWorker[WaitingHorizonRefreshArgs](reg, newWaitingHorizonRefreshWorker(pool, log))

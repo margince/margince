@@ -174,6 +174,10 @@ func TestNormalizeContactNameFoldsAndCollapses(t *testing.T) {
 		{"Straße Müller", "STRASSE MULLER", "the full Unicode fold — ToLower leaves ß alone"},
 		{"Anna Muster", "Anna  Muster", "the internal-whitespace collapse"},
 		{" Anna Muster ", "anna muster", "the trim"},
+		{"Karl-Heinz Fischer", "Karl Heinz Fischer", "the hyphen read as a space"},
+		{"Karl–Heinz Fischer", "Karl Heinz Fischer", "the en dash read as a space"},
+		{"Anna-Lena Müller-Lüdenscheidt", "Anna Lena Muller Ludenscheidt", "every hyphen of the name"},
+		{"-Karl - Heinz Fischer-", "Karl Heinz Fischer", "a dash at either end or beside a space"},
 	} {
 		if got, want := NormalizeContactName(c.left), NormalizeContactName(c.right); got != want {
 			t.Errorf("NormalizeContactName(%q) = %q, NormalizeContactName(%q) = %q — the key lost %s",

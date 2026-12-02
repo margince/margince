@@ -65,13 +65,17 @@ export function entryModule(repoRoot) {
       return found ? (found[1] ?? found[2] ?? found[3]).trim() : null;
     };
     if (read("type")?.toLowerCase() !== "module") continue;
-    const src = read("src") ?? "";
-    // Only a file under frontend/ counts: a protocol-relative URL, a path with
-    // a query, a directory or a path that climbs out names none. The check
-    // reads real paths, so a symlink out of frontend/ climbs out too.
-    if (!src.startsWith("/") || src.startsWith("//")) continue;
+    // A fragment names no part of the file, so the path ends before it.
+    const src = (read("src") ?? "").split("#")[0];
+    // Only a file under frontend/ counts: a URL with a scheme, a
+    // protocol-relative URL, a path with a query, a directory or a path that
+    // climbs out names none. A relative src resolves against index.html, which
+    // sits in frontend/. The check reads real paths, so a symlink out of
+    // frontend/ climbs out too.
+    if (src === "" || src.startsWith("//") || /^[a-z][a-z0-9+.-]*:/i.test(src))
+      continue;
     const frontend = join(repoRoot, "frontend");
-    const file = resolve(frontend, `.${src}`);
+    const file = resolve(frontend, src.startsWith("/") ? `.${src}` : src);
     if (!existsSync(file) || !statSync(file).isFile()) continue;
     if (realpathSync(file).startsWith(realpathSync(frontend) + sep)) {
       return `frontend/${relative(frontend, file)}`;

@@ -1479,6 +1479,10 @@ func (stubs) ConfirmCompanyFact(w nethttp.ResponseWriter, r *nethttp.Request, id
 	httperr.NotImplemented(w, r, "ConfirmCompanyFact")
 }
 
+func (stubs) ListCompanyFinanceMatches(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "ListCompanyFinanceMatches")
+}
+
 func (stubs) GetCompanyFinanceSummary(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "GetCompanyFinanceSummary")
 }
@@ -2555,6 +2559,14 @@ func (stubs) LinkFinanceSourceCustomer(w nethttp.ResponseWriter, r *nethttp.Requ
 	httperr.NotImplemented(w, r, "LinkFinanceSourceCustomer")
 }
 
+func (stubs) ListFinanceCustomerMatches(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListFinanceCustomerMatchesParams) {
+	httperr.NotImplemented(w, r, "ListFinanceCustomerMatches")
+}
+
+func (stubs) ConfirmFinanceCustomerMatches(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ConfirmFinanceCustomerMatches")
+}
+
 func (stubs) SyncFinanceSource(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "SyncFinanceSource")
 }
@@ -3057,6 +3069,10 @@ func (stubs) ListLegalEntityMembers(w nethttp.ResponseWriter, r *nethttp.Request
 
 func (stubs) AssignLegalEntityMember(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "AssignLegalEntityMember")
+}
+
+func (stubs) RestoreLegalEntity(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.RestoreLegalEntityParams) {
+	httperr.NotImplemented(w, r, "RestoreLegalEntity")
 }
 
 func (stubs) ListLegalReviews(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListLegalReviewsParams) {

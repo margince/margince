@@ -47,6 +47,8 @@ type meeting struct {
 	Subject  string
 	StartsAt time.Time
 	DateOnly bool
+	// DurationSeconds is the booked length; nil when the meeting has none.
+	DurationSeconds *int32
 	// Opens is when the room opens (opensAt), the ceiling on what came before.
 	Opens     time.Time
 	Deal      *dealRow
@@ -158,7 +160,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	stageName := labeltranslation.SQLIn(language, "s.name", "s.name_translations", arg)
 	err = tx.QueryRow(ctx, fmt.Sprintf(meetingQuery, clauses.deal, clauses.contact, idPos, clauses.touch, clauses.seat, clauses.project, requestedPos,
 		clauses.amount, happened, stageName), args...).
-		Scan(&out.ID, &out.StartsAt, &out.DateOnly, &subject,
+		Scan(&out.ID, &out.StartsAt, &out.DateOnly, &out.DurationSeconds, &subject,
 			&dealID, &deal.Name, &stage, &deal.AmountMinor, &currency, &deal.CloseDate,
 			&projectID, &project.Name, &project.Key, &project.Phase, &project.TargetEndDate,
 			&attendees)
@@ -208,7 +210,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 // by now. The first-time flag reads it: null means we have never exchanged
 // anything with them, which is "you have not met".
 var meetingQuery = `
-	SELECT a.id, a.occurred_at, a.occurred_precision = 'day', a.subject,
+	SELECT a.id, a.occurred_at, a.occurred_precision = 'day', a.duration_seconds, a.subject,
 	       d.id, COALESCE(d.name, ''), d.stage_name, d.amount_minor, d.currency, d.expected_close_date,
 	       pr.id, COALESCE(pr.name, ''), COALESCE(pr.key, ''), COALESCE(pr.phase, ''), pr.target_end_date,
 	       COALESCE((

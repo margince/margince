@@ -5898,6 +5898,7 @@ paths:
       description: |
         The directory the last sync brought in, ordered by name. A customer is never linked
         automatically: guessing which customer is which company puts money on the wrong account.
+        `listFinanceCustomerMatches` suggests links for an administrator to confirm.
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -5955,6 +5956,84 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /finance/source/matches:
+    get:
+      tags: [Finance]
+      operationId: listFinanceCustomerMatches
+      x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: Companies suggested for the source's unlinked customers.
+      description: |
+        Each entry is an unlinked customer and the one company that shares its web domain or
+        its name, among the companies the caller can see. A suggestion links nothing; an
+        administrator confirms it. A page may hold fewer entries than the limit and still have
+        more after it, because the walk over the directory stops after a bounded number of
+        customers.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of suggestions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinanceCustomerMatchListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Finance]
+      operationId: confirmFinanceCustomerMatches
+      security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport (x-agent-access: human-only)
+      x-agent-access: human-only
+      x-human-only-reason: covered
+      summary: Link several source customers to companies at once (admin/ops).
+      description: |
+        Writes every link in one transaction, or none: a refusal on one customer leaves all of
+        them as they were. It links only a customer that is unlinked or already on the named
+        company; one linked elsewhere since the suggestions were read answers 409 and moves
+        nothing. An agent links one customer at a time with `link_finance_customer`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmFinanceCustomerMatchesRequest' }
+      responses:
+        '200':
+          description: Linked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConfirmFinanceCustomerMatchesResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /companies/{id}/finance-matches:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Companies, Finance]
+      operationId: listCompanyFinanceMatches
+      x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: The source's unlinked customers suggested for this company.
+      description: |
+        Exactly the accounting settings page's suggestions whose company is this one, by web
+        domain or by name. Empty when no source is connected or the caller may not change the
+        company.
+      responses:
+        '200':
+          description: The suggested customers, domain matches first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinanceCustomerMatchList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /companies/{id}/capture-triage:
     parameters:
@@ -10223,11 +10302,11 @@ paths:
       description: |
         The prep dossier for a meeting, in the fixed eight-section order of ADR-0097 D5.
 
-        **Assembled fresh on every open.** There is no cache and no regenerate route, which is
-        the deliberate difference from the contact brief (`GET /contacts/{id}/brief`): a reader
-        opens this in the minutes before walking into a room, and a brief served from a cached
-        artifact would describe a state of play a commitment logged an hour ago has already
-        moved past. Nothing here is stored, so nothing here can be stale.
+        **Assembled fresh on every open.** The brief is never stored and there is no regenerate
+        route, the deliberate difference from the contact brief (`GET /contacts/{id}/brief`).
+        The records are read on every open. The model's answer to an identical prompt is reused
+        for up to 15 minutes, so a repeat open does not wait for the model again; any change
+        to what the brief is written from changes the prompt and is written afresh.
 
         **Every sentence is cited or dropped.** A sentence whose citations do not resolve to
         records the caller can open is dropped whole rather than shown uncited — the same
@@ -10251,6 +10330,13 @@ paths:
         off, because every gate that decides what a brief may say is the caller's own and a
         passport is already capped by the granting human's live seat.
       parameters:
+        - name: without_model
+          in: query
+          schema: { type: boolean, default: false }
+          description: >-
+            `true` answers with the brief the records alone write, without waiting for a model,
+            and `generated_by` says `deterministic`. A surface shows it at once and replaces it
+            with the default answer when that arrives.
         - name: project_id
           in: query
           schema: { type: string, format: uuid }
@@ -19589,7 +19675,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '422':
-          description: 'The channel is public (`code: channel_not_private`), the bot is not in it (`code: channel_bot_not_member`), the chat refused the channel name even in the form derived from the record (`code: channel_name_refused`), or the request is malformed.'
+          description: 'The channel is public (`code: channel_not_private`), the bot is not in it (`code: channel_bot_not_member`), several channels have the typed name (`code: channel_ambiguous`), the chat refused the channel name even in the form derived from the record (`code: channel_name_refused`), or the request is malformed.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -20025,8 +20111,10 @@ paths:
       operationId: receiveZaloOAWebhook
       security: []   # anonymous: the X-ZEvent-Signature MAC with a connected Official Account's secret key is the authentication
       x-agent-access: human-only
-      summary: Take a signed Zalo Official Account webhook event (anonymous).
+      summary: Acknowledge Zalo webhook setup or take a signed Official Account event.
       description: |
+        An unsigned setup POST with an empty body or empty JSON object returns `200`
+        with a zero-event receipt after the readiness, rate and body-size checks.
         Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
         raw body, timestamp and the OA secret key>`). The signature is checked against every
         connected Official Account's secret key before any field but the two it covers is read.
@@ -20037,13 +20125,14 @@ paths:
         delivery is stored once. The call makes no request to Zalo, because Zalo expects the
         answer within two seconds.
       requestBody:
-        required: true
+        required: false
+        description: A signed event body, or an empty body or empty JSON object for setup.
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ZaloWebhookEvent' }
       responses:
         '200':
-          description: The event was taken.
+          description: A setup check was acknowledged or an event was taken.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ZaloWebhookReceipt' }
@@ -22299,6 +22388,39 @@ paths:
       responses:
         '200':
           description: The archived entity.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LegalEntity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /legal-entities/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Companies]
+      operationId: restoreLegalEntity
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: restore_legal_entity, router: change_settings, action: restore_legal_entity, tier: auto_execute, scope: write, served_by: route }
+      summary: Bring an archived legal entity back.
+      description: |
+        The undo of `archiveLegalEntity`, and it needs the same `legal_entity:delete`. The
+        entity returns to `listLegalEntities` without `include_archived`. Restoring an entity
+        that is not archived succeeds and changes nothing, so a retried call answers as the
+        first did.
+
+        A live entity, or the company itself, may have taken the name while this one was
+        archived. That is refused as 409 `legal_entity_restore_name_taken`: rename the other
+        one first. A stale `If-Match` on an entity that is still archived is refused as 409
+        `version_skew`. An entity already in use answers as restored whatever version is named.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The restored entity.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LegalEntity' }
@@ -38395,6 +38517,16 @@ paths:
                 reuse_identical:
                   type: boolean
                   description: 'When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.'
+                hold_for_chat_capture:
+                  type: boolean
+                  description: |
+                    When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
+                    is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,
+                    GIF or WebP image; anything else answers 422. No list, count or document read shows a
+                    held file. Only the user who uploaded it reaches it by id: its readings, download,
+                    filing and delete. Filing a chat from it makes it a live file on the new message.
+                    Deleting it removes it at once. One neither filed nor deleted is deleted 24 hours
+                    after upload.
       responses:
         '200':
           description: The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`.
@@ -53083,7 +53215,8 @@ components:
             The live request the contact's acquisition records: they asked for a quote or a
             meeting, or gave permission in person. A send may rest on it with no age limit until
             somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact;
-            absent when there is none or it was taken back, and on lists.
+            absent when there is none or it was taken back, and on lists. A source stated at create
+            (`acquisition_source`) is never such a request.
         created_from_activity_id:
           type: [string, 'null']
           format: uuid
@@ -53271,7 +53404,7 @@ components:
         merged_into_id: { type: [string, 'null'], format: uuid, description: Set when this row was merged away. }
         converted_from_lead_id: { type: [string, 'null'], format: uuid, description: Canonical origin pointer if promoted from a lead. }
         strength: { allOf: [ { $ref: '#/components/schemas/RelationshipStrength' } ], readOnly: true, description: 'Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number — the factors + contributing activities are the explanation.' }
-        source: { type: string, description: 'The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older contact can show another value until the background correction reaches it.' }
+        source: { type: string, description: 'The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact''s details came from. An older contact can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
@@ -53440,7 +53573,7 @@ components:
           type: [string, 'null']
           description: The employer name to resolve or create. Not with `company_id`; blank leaves resolution to the work email domain.
         acquisition_source:
-          description: 'Where the contact came from, as the user creating it states. The contact''s privacy page prints it. `other` needs `acquisition_note`.'
+          description: 'Where the contact came from, as the user creating it states. The contact''s privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from us, so it supports no send. `other` needs `acquisition_note`.'
           allOf: [{ $ref: '#/components/schemas/ContactStatedSource' }]
         acquisition_note:
           type: [string, 'null']
@@ -54134,7 +54267,7 @@ components:
             each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or
             without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on
             `listCompanies` and `getCompany`; write responses omit it.
-        source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older company can show another value until the background correction reaches it.' }
+        source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
@@ -55111,6 +55244,58 @@ components:
         id: { type: string, format: uuid }
         display_name: { type: string }
 
+    FinanceCustomerMatch:
+      type: object
+      required: [external_id, display_name, company, reason]
+      properties:
+        external_id: { type: string }
+        display_name: { type: string }
+        domain: { type: string, description: "The customer's web domain, when its source states one." }
+        company: { $ref: '#/components/schemas/FinanceLinkedCompany' }
+        reason:
+          type: string
+          enum: [domain, name]
+          x-extensible-enum: true
+          description: '`domain` when the company holds the customer''s web domain; `name` when only the names agree.'
+
+    FinanceCustomerMatchListResponse:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/FinanceCustomerMatch' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
+
+    FinanceCustomerMatchList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/FinanceCustomerMatch' } }
+
+    ConfirmFinanceCustomerMatchesRequest:
+      type: object
+      required: [matches]
+      additionalProperties: false
+      properties:
+        matches:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/FinanceCustomerMatchConfirmation' }
+
+    FinanceCustomerMatchConfirmation:
+      type: object
+      required: [external_id, company_id]
+      additionalProperties: false
+      properties:
+        external_id: { type: string, minLength: 1, maxLength: 200 }
+        company_id: { type: string, format: uuid }
+
+    ConfirmFinanceCustomerMatchesResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/FinanceSourceCustomer' } }
+
     LinkFinanceSourceCustomerRequest:
       type: object
       required: [company_id]
@@ -56023,6 +56208,12 @@ components:
             instead of printing an id.
         linked_deal_id: { type: [string, 'null'], format: uuid }
         linked_contact_id: { type: [string, 'null'], format: uuid }
+        task_type:
+          allOf: [{ $ref: '#/components/schemas/TaskType' }]
+          readOnly: true
+          description: >-
+            The task's type, read by the same rule as `Activity.task_type`, so this row names the
+            same kind of work the task details do.
         may_be_done:
           $ref: '#/components/schemas/WorklistMayBeDone'
           description: |
@@ -57459,6 +57650,17 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        starts_at:
+          type: string
+          format: date-time
+          description: When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+        starts_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `starts_at`, present beside it. `day` is an all-day meeting.
+        duration_seconds:
+          type: integer
+          minimum: 0
+          description: How long the meeting is booked for, from the meeting record. Absent when it has no length.
         generated_at:
           type: string
           format: date-time
@@ -57471,8 +57673,7 @@ components:
           type: array
           description: >-
             The sections that had something to say, in ADR-0097 D5's fixed order. A section with
-            no surviving sentence is absent, never present-and-empty: `risks` in particular is
-            specified as omitted when empty, and the same rule reads honestly for every other.
+            no surviving sentence is absent, never present-and-empty.
           items: { $ref: '#/components/schemas/MeetingBriefSection' }
         omitted:
           type: array
@@ -57508,18 +57709,13 @@ components:
         The preparation plan: what to DO in the room, as against `sections`, which is what is
         KNOWN about it.
 
-        Every item is one of four kinds of claim. A FACT restates a record. An ASSESSMENT is a
-        reading drawn from records, labelled as one. A RECOMMENDATION is a move to make. An
-        UNKNOWN is a gap in the record, and is the only kind carrying no evidence — it is
-        generated from the ABSENCE of a record, never from a writer leaving a field out, which
-        is the difference between "nobody captured the decision route" and "the model forgot to
-        mention it".
+        Every item is one of three kinds of claim. A FACT restates a record. An ASSESSMENT is a
+        reading drawn from records, labelled as one. A RECOMMENDATION is a move to make.
 
         Assessments and recommendations cite records the caller can open, or they are dropped
         whole — the same grounding rule every sentence in `sections` runs.
       required:
-        [generated_by, readiness, meeting_type, likely_asks, questions, scenarios,
-         company_arc, advance, unknowns]
+        [generated_by, readiness, meeting_type, likely_asks, questions, company_arc]
       properties:
         generated_by:
           $ref: '#/components/schemas/WrittenBy'
@@ -57529,6 +57725,7 @@ components:
         readiness:
           $ref: '#/components/schemas/MeetingPlanReadiness'
         meeting_type: { $ref: '#/components/schemas/MeetingPlanType' }
+        intent: { $ref: '#/components/schemas/MeetingPlanIntent' }
         objective: { $ref: '#/components/schemas/MeetingPlanObjective' }
         opening:
           $ref: '#/components/schemas/CompanyBriefSentence'
@@ -57541,13 +57738,9 @@ components:
           items: { $ref: '#/components/schemas/MeetingPlanAsk' }
         questions:
           type: array
-          maxItems: 5
-          description: What to ask them, ranked. Three is a plan a rep can hold; the cap is five.
-          items: { $ref: '#/components/schemas/MeetingPlanQuestion' }
-        scenarios:
-          type: array
           maxItems: 3
-          items: { $ref: '#/components/schemas/MeetingPlanScenario' }
+          description: What to ask them, ranked. Three is a plan a rep can hold.
+          items: { $ref: '#/components/schemas/MeetingPlanQuestion' }
         company_arc:
           type: array
           maxItems: 5
@@ -57555,14 +57748,6 @@ components:
             The moments that change TODAY's conversation, oldest first, built from the whole
             history this caller may read rather than from the newest page of it.
           items: { $ref: '#/components/schemas/MeetingPlanArcMoment' }
-        advance: { $ref: '#/components/schemas/MeetingPlanAdvance' }
-        unknowns:
-          type: array
-          description: >-
-            What the record does not say, each with the question that would close it. Derived
-            from absence, so an empty list means the record answered everything this plan asks
-            of it — not that nobody looked.
-          items: { $ref: '#/components/schemas/MeetingPlanUnknown' }
         manager_coaching:
           $ref: '#/components/schemas/MeetingPlanCoaching'
           description: >-
@@ -57583,7 +57768,7 @@ components:
         Who gets it is decided by the server, never asked for by a client. The rule is the
         same one that governs raising a coaching notice: a seat that may coach at all, and a
         live team shared with somebody in the room.
-      required: [focus, failure_mode, listen_for, watch_for, intervene_if, paths]
+      required: [focus, failure_mode, listen_for, watch_for, intervene_if]
       properties:
         focus:
           type: string
@@ -57602,21 +57787,6 @@ components:
           description: >-
             The narrow condition under which a lead should step in. Narrow on purpose: a lead
             who takes over a rep's meeting has coached nobody.
-        paths:
-          type: array
-          maxItems: 3
-          description: >-
-            The plan's own branches as a lead reads them: each carries the label of a plan
-            scenario and, in `play`, what the lead watches for and asks the rep, never the rep's
-            play again. A branch the model wrote no coach line for is left out, so this can be empty.
-          items: { $ref: '#/components/schemas/MeetingPlanCoachingPath' }
-
-    MeetingPlanCoachingPath:
-      type: object
-      required: [label, play]
-      properties:
-        label: { type: string }
-        play: { type: string }
 
     MeetingPlanReadiness:
       type: string
@@ -57629,9 +57799,9 @@ components:
 
         `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
         for. Useful, but not yet the thing a rep walks in holding.
-        `prepared` — it also carries the risk with its response, at least two likely asks and at
-        least three questions. A client leads with the plan at `prepared` and keeps the cited
-        summary in front at `outline`, so a half-built plan never displaces what already worked.
+        `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+        one question or likely ask. A client leads with the plan at `prepared` and keeps the
+        cited summary in front at `outline`.
 
     MeetingPlanTypeValue:
       type: string
@@ -57664,6 +57834,19 @@ components:
       properties:
         value: { $ref: '#/components/schemas/MeetingPlanTypeValue' }
         confidence: { $ref: '#/components/schemas/MeetingPlanTier' }
+
+    MeetingPlanIntent:
+      type: object
+      description: |
+        What the other side wants and what the meeting is about, read only from what a contact
+        in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+        a sender outside the meeting, a booking confirmation or an invitation reply never
+        states it. Absent when nothing they wrote says what they want.
+      required: [sentence]
+      properties:
+        sentence:
+          $ref: '#/components/schemas/CompanyBriefSentence'
+          description: One cited `fact` or `assessment`, citing their own message or claim.
 
     MeetingPlanObjective:
       type: object
@@ -57729,18 +57912,6 @@ components:
           minItems: 1
           items: { $ref: '#/components/schemas/CompanyBriefEvidence' }
 
-    MeetingPlanScenario:
-      type: object
-      description: What the meeting may turn into, and what to do if it does.
-      required: [label, play, evidence]
-      properties:
-        label: { type: string }
-        play: { type: string }
-        evidence:
-          type: array
-          minItems: 1
-          items: { $ref: '#/components/schemas/CompanyBriefEvidence' }
-
     MeetingPlanArcMoment:
       type: object
       description: >-
@@ -57755,54 +57926,19 @@ components:
           $ref: '#/components/schemas/CompanyBriefSentence'
           description: A `fact` citing the conversations the moment is made of.
 
-    MeetingPlanAdvance:
-      type: object
-      description: >-
-        How to close: the least that still counts, the most worth aiming at, and what to fall
-        back to. A meeting that ends with none of the three ended with nothing.
-      required: [minimum, best, fallback]
-      properties:
-        minimum: { $ref: '#/components/schemas/CompanyBriefSentence' }
-        best: { $ref: '#/components/schemas/CompanyBriefSentence' }
-        fallback: { $ref: '#/components/schemas/CompanyBriefSentence' }
-
-    MeetingPlanUnknownKind:
-      type: string
-      enum:
-        [intent_not_captured, no_open_deal, decision_route_not_captured, no_prior_meeting,
-         no_commitments_captured, no_history, attendees_not_visible]
-      x-extensible-enum: true
-      x-enum-varnames:
-        [MeetingPlanUnknownIntentNotCaptured, MeetingPlanUnknownNoOpenDeal,
-         MeetingPlanUnknownDecisionRouteNotCaptured, MeetingPlanUnknownNoPriorMeeting,
-         MeetingPlanUnknownNoCommitmentsCaptured, MeetingPlanUnknownNoHistory,
-         MeetingPlanUnknownAttendeesNotVisible]
-      description: >-
-        Which gap this is. A closed vocabulary so a surface can order and label them, and so a
-        writer cannot invent an eighth.
-
-    MeetingPlanUnknown:
-      type: object
-      required: [kind, question]
-      properties:
-        kind: { $ref: '#/components/schemas/MeetingPlanUnknownKind' }
-        question:
-          type: string
-          description: The question to ask in the room that would close this gap.
-
     MeetingBriefSection:
       type: object
-      description: One of the nine fixed sections, with its cited sentences.
+      description: One of the eight fixed sections, with its cited sentences.
       required: [kind, sentences]
       properties:
         kind:
           type: string
-          enum: [header, goal, what_changed, attendees, commitments, deal_state, risks, talking_points, company_context]
+          enum: [header, goal, what_changed, attendees, commitments, deal_state, talking_points, company_context]
           x-extensible-enum: true
           description: |
-            The eight of ADR-0097 D5 plus `what_changed`, in the order a reader reads them. A
-            closed enum rather than a free-text heading, so a surface can label, order and
-            collapse them and no writer can invent a tenth.
+            The sections in the order a reader reads them. A closed enum rather than a free-text
+            heading, so a surface can label, order and collapse them and no writer can invent a
+            ninth.
 
             `header` — meeting, time, company, deal and how long since the last touch (deterministic).
             `goal` — the single next-step target; it leads because burying the ask is the
@@ -57814,7 +57950,6 @@ components:
             `attendees` — who is in the room, with the first-timers flagged.
             `commitments` — what was agreed, ours and theirs, each with its source and status.
             `deal_state` — where the deal stands: last conversation, objections, open questions.
-            `risks` — watch-outs; absent rather than empty when there are none.
             `talking_points` — each tied to a specific captured statement.
             `company_context` — background, collapsed and last.
         sentences:
@@ -59435,14 +59570,6 @@ components:
         evidence: { type: array, items: { $ref: '#/components/schemas/AgentRecordRef' } }
         nature: { type: string }
         text: { type: string }
-    AgentPlay:
-      description: 'A named way the conversation can go and what to do then.'
-      type: object
-      required: [evidence, label, play]
-      properties:
-        evidence: { type: array, items: { $ref: '#/components/schemas/AgentRecordRef' } }
-        label: { type: string }
-        play: { type: string }
     AgentCommitmentSubject:
       description: 'A record a commitment is about.'
       type: object
@@ -59491,15 +59618,8 @@ components:
     AgentMeetingPlan:
       description: 'What to do in the room, built over the same records as the brief.'
       type: object
-      required: [advance, meeting_type, meeting_type_confidence, readiness]
+      required: [meeting_type, meeting_type_confidence, readiness]
       properties:
-        advance:
-          type: object
-          required: [best, fallback, minimum]
-          properties:
-            best: { $ref: '#/components/schemas/AgentGroundedLine' }
-            fallback: { $ref: '#/components/schemas/AgentGroundedLine' }
-            minimum: { $ref: '#/components/schemas/AgentGroundedLine' }
         company_arc:
           type: array
           items:
@@ -59510,6 +59630,7 @@ components:
               summary: { $ref: '#/components/schemas/AgentGroundedLine' }
               title: { type: string }
               to: { type: string }
+        intent: { $ref: '#/components/schemas/AgentGroundedLine' }
         likely_asks:
           type: array
           items:
@@ -59528,7 +59649,6 @@ components:
             focus: { type: string }
             intervene_if: { type: string }
             listen_for: { type: string }
-            paths: { type: array, items: { $ref: '#/components/schemas/AgentPlay' } }
             watch_for: { type: string }
         meeting_type: { type: string }
         meeting_type_confidence: { type: string }
@@ -59546,7 +59666,6 @@ components:
               listen_for: { type: string }
               why: { type: string }
         readiness: { type: string }
-        scenarios: { type: array, items: { $ref: '#/components/schemas/AgentPlay' } }
         top_risk:
           type: object
           required: [avoid, say, show, text]
@@ -59555,24 +59674,20 @@ components:
             say: { type: string }
             show: { type: string }
             text: { $ref: '#/components/schemas/AgentGroundedLine' }
-        unknowns:
-          type: array
-          items:
-            type: object
-            required: [kind, question]
-            properties:
-              kind: { type: string }
-              question: { type: string }
     AgentMeetingBrief:
       description: 'The written brief for the booked meeting the record leads to, when there is one.'
       type: object
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        duration_seconds: { type: integer }
         generated_at: { type: string }
         generated_by: { type: string }
+        omitted: { type: array, items: { $ref: '#/components/schemas/MeetingBriefOmission' } }
         plan: { $ref: '#/components/schemas/AgentMeetingPlan' }
         project_id: { type: string, format: uuid }
+        starts_at: { type: string }
+        starts_precision: { type: string }
         sections:
           type: array
           items:
@@ -78333,6 +78448,13 @@ components:
             generic hit. An email whose content is not this caller's produces no hit at all,
             because the activity branch is content-gated. A client renders the canonical row
             when this is present and falls back to `title`/`snippet` when it is not.
+        activity:
+          allOf: [{ $ref: '#/components/schemas/SearchHitActivity' }]
+          readOnly: true
+          description: >-
+            For an `activity` hit only: its kind, its date and one record it is filed on, read
+            with the page under THIS caller's grants, so a result list can tell two activities
+            with the same title apart. Absent on every other hit type.
         trust_tier:
           type: [string, 'null']
           enum: [authoritative, external, unverified, null]
@@ -78402,6 +78524,54 @@ components:
       properties:
         company_id: { type: string, format: uuid }
         company_name: { type: string }
+
+    SearchHitActivity:
+      type: object
+      description: >-
+        What a result list shows beside an activity hit: the same kind and date its History row
+        shows, and one record it is filed on.
+      required: [kind, occurred_at, occurred_precision]
+      properties:
+        kind: { type: string, enum: [email, call, meeting, note, task, message], x-extensible-enum: true }
+        occurred_at:
+          type: string
+          format: date-time
+          description: The activity's `occurred_at`, the time its History row is placed at.
+        occurred_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `occurred_at`. `day` means only its date is known.
+        due_at:
+          type: string
+          format: date-time
+          description: Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+        due_has_time:
+          type: boolean
+          description: 'Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone.'
+        due_intent:
+          allOf: [{ $ref: '#/components/schemas/IntentTime' }]
+          description: >-
+            Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A
+            reader draws a date-only due day by it, so the day does not move with the reader's zone.
+            Absent when the due date was not chosen as a local time.
+        is_done:
+          type: boolean
+          description: Task only. True once the task is done.
+        linked:
+          allOf: [{ $ref: '#/components/schemas/SearchHitLinkedRecord' }]
+          readOnly: true
+          description: >-
+            One record the activity is filed on that THIS caller may read: a deal first, then a
+            company, a contact, a lead and a project. A record the caller may not read is passed
+            over for the next. Absent when the activity is filed on none the caller may read.
+
+    SearchHitLinkedRecord:
+      type: object
+      description: A record an activity hit is filed on, named as its own search hit names it.
+      required: [entity_type, id, name]
+      properties:
+        entity_type: { type: string, enum: [deal, company, contact, lead, project], x-extensible-enum: true }
+        id: { type: string, format: uuid }
+        name: { type: string }
 
     SearchResponse:
       type: object
@@ -81208,8 +81378,17 @@ components:
       type: object
       required: [key, label]
       properties:
-        key: { type: string }
-        label: { type: string }
+        key:
+          type: string
+          description: |
+            Trimmed and lower-cased, then it may hold only lower-case letters, digits and underscores
+            (`marketing_email`). Anything else is a 422 on `key`. A key another purpose holds, archived
+            ones included, is a 409.
+        label:
+          type: string
+          description: |
+            What every consent screen names the purpose by. A label that reads as a listed purpose's
+            label or key, case, spacing and underscores aside, is a 422 on `label`.
         requires_double_opt_in: { type: boolean, default: false }
         frequency:
           allOf: [{ $ref: '#/components/schemas/ConsentPurposeFrequency' }]
@@ -82313,7 +82492,7 @@ components:
     DataSubjectRequest:
       type: object
       description: A GDPR data-subject request (Art. 15/16/17/18) tracked to completion.
-      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, created_at]
+      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, subject_erased, resolution_removed, created_at]
       properties:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [access, rectify, erasure, restriction], x-extensible-enum: true }
@@ -82331,6 +82510,17 @@ components:
           description: |
             Which kind of record `subject_label` was read from. Null when nothing resolved: an
             external identifier, an erased subject, or one the caller may not read.
+        subject_erased:
+          type: boolean
+          description: |
+            True when the request no longer names its subject: an erasure of that subject, or the end of
+            the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
+            record that is not available, never the placeholder.
+        resolution_removed:
+          type: boolean
+          description: |
+            True when the answer recorded on the request was removed with its subject, and `resolution`
+            holds the placeholder left in its place rather than an answer anyone wrote.
         status: { type: string, enum: [open, in_progress, fulfilled, rejected], x-extensible-enum: true }
         due_at: { type: string, format: date-time, description: 'Statutory deadline (e.g. 30 days).' }
         due_rule:
@@ -87915,6 +88105,30 @@ components:
           type: integer
           minimum: 0
           description: 'Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member.'
+        by_category:
+          type: array
+          readOnly: true
+          description: |
+            Per category, the eligible cards before the six-card cut, counted the way `total`
+            is (a grouped card counts once), so the totals add up to `total`. Categories come
+            in the order they first appear in the ranking; one with no eligible card is left
+            out. Absent from a server that does not send it.
+          items: { $ref: '#/components/schemas/WorklistFocusCount' }
+
+    WorklistFocusCount:
+      type: object
+      description: 'How many eligible focus cards one category holds before the six-card cut.'
+      required: [category, total]
+      properties:
+        category:
+          type: string
+          enum: [customer_waiting, leads, deals_at_risk, meetings, tasks, decisions, relationships, system, upcoming]
+          x-extensible-enum: true
+          description: 'The category of the cards, in the vocabulary of a Worklist item.'
+        total:
+          type: integer
+          minimum: 0
+          description: 'Eligible cards of this category; a grouped card counts once.'
 
     Worklist:
       type: object
@@ -87943,6 +88157,7 @@ components:
         | `batch.count` | items | the members of one card | floor when `batch.at_least` |
         | `bands[].shown` | cards | the rows of this page under one heading | exact |
         | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+        | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
         | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
         | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
 

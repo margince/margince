@@ -5,7 +5,11 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { useTaskUpdate } from "../../components/taskactions";
 import { taskWriteKeys } from "../../lib/activitykeys";
-import { company, company360 } from "../../testing/company.fixtures";
+import {
+  company,
+  company360,
+  scanRoutes,
+} from "../../testing/company.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -48,6 +52,7 @@ export const SourceLinkedTask: Story = {
   render() {
     installFetchStub({
       "GET /me": meRoute({ activity: ["read", "update"] }),
+      ...scanRoutes(company360),
       "GET /activities/task-one": () =>
         jsonResponse({
           id: "task-one",

@@ -123,6 +123,9 @@ type Hit struct {
 	// caller may read. Nil on every other hit type, nil for a non-email
 	// activity, and nil when no reader is bound.
 	EmailSummary *crmcontracts.EmailSummary
+	// Activity is set on an `activity` hit alone: its kind, date and the first
+	// record it is filed on that the caller may read.
+	Activity *crmcontracts.SearchHitActivity
 	// IsPartner is set on a `company` hit alone: whether the account carries a
 	// live partner programme. Nil elsewhere, and nil when no marker was taken.
 	IsPartner *bool

@@ -298,6 +298,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "ob.manual.icpHint",
     "contact.intro.answerSuggestHelp",
     "contact.notYoursToChange",
+    // The owner who still sees a card a reader set aside.
+    "record.setAside.forMeHint",
     "provider.profile.lookupNotYours",
     "project.notYoursToChange",
     "record.notYoursToChange",
@@ -364,6 +366,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "health.setup.recovery.todo",
     // The data subject who asked for the erasure: the privacy term itself.
     "create.addressErased",
+    // The requester of a privacy request is the human being it is about.
+    "privacy.answerRemoved",
   ],
   vi: [
     // A provider's account holder or sender is distinct from the contact record.
@@ -597,6 +601,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "brief.weekly.sharedDefinitions",
     "company.rejectReasonHint",
     "contact.notYoursToChange",
+    // The owner who still sees a card a reader set aside.
+    "record.setAside.forMeHint",
     "provider.profile.lookupNotYours",
     "deal.notYoursToChange",
     "history.field.lifted_by",
@@ -927,6 +933,8 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // The person who runs the server restores the backup.
     "health.setup.recovery.happened",
     "health.setup.recovery.todo",
+    // The requester of a privacy request is the human being it is about.
+    "privacy.answerRemoved",
   ],
 };
 

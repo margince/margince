@@ -61,6 +61,9 @@ var (
 	ErrBotNotConnected = errors.New("chatlinks: no chat bot is connected")
 	// ErrChannelNotFound means the named channel does not exist in the chat.
 	ErrChannelNotFound = errors.New("chatlinks: the channel was not found")
+	// ErrChannelAmbiguous means several channels the bot is in carry the typed
+	// name, so the member must pick one.
+	ErrChannelAmbiguous = errors.New("chatlinks: several channels have this name")
 	// ErrChannelNameRefused means the chat will not make a channel under the
 	// record's name, even in the form derived from the record.
 	ErrChannelNameRefused = errors.New("chatlinks: the chat refused the channel name")

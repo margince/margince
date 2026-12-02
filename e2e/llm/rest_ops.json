@@ -200,6 +200,7 @@
     "GET /v1/companies/{id}/dossier": "get_company_dossier",
     "GET /v1/companies/{id}/evidence/{entityType}/{entityId}": "get_claim_evidence",
     "GET /v1/companies/{id}/facts": "read_view",
+    "GET /v1/companies/{id}/finance-matches": "read_view",
     "GET /v1/companies/{id}/finance-summary": "read_view",
     "GET /v1/companies/{id}/graph": "read_view",
     "GET /v1/companies/{id}/growth-fit": "get_company_growth_fit",
@@ -298,6 +299,7 @@
     "GET /v1/finance/invoices/{id}/pdf": "download_finance_invoice_pdf",
     "GET /v1/finance/source": "get_finance_source",
     "GET /v1/finance/source/customers": "list_finance_source_customers",
+    "GET /v1/finance/source/matches": "read_view",
     "GET /v1/forecast": "forecast_readings",
     "GET /v1/forecast/assurance": "forecast_input_checks",
     "GET /v1/forecast/assurance/exceptions": "list_input_checks",
@@ -745,6 +747,7 @@
     "POST /v1/legal-entities": "create_legal_entity",
     "POST /v1/legal-entities/{id}/archive": "archive_legal_entity",
     "POST /v1/legal-entities/{id}/logo": "upload_legal_entity_logo",
+    "POST /v1/legal-entities/{id}/restore": "restore_legal_entity",
     "POST /v1/legal-reviews/{id}/decide": "decide_legal_review",
     "POST /v1/legal-reviews/{id}/withdraw": "withdraw_legal_review",
     "POST /v1/link-suggestions/{id}/accept": "accept_link_suggestion",
@@ -3000,6 +3003,7 @@
       "thread_cursor",
       "value_basis",
       "view",
+      "without_model",
       "year"
     ],
     "reassign_handoff": [
@@ -3275,6 +3279,10 @@
     "restore_deal_move": [
       "fingerprint",
       "id"
+    ],
+    "restore_legal_entity": [
+      "id",
+      "if_version"
     ],
     "restore_owner_identity": [
       "id"

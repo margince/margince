@@ -20,6 +20,8 @@ test.beforeEach(async ({ page }) => {
   await mockApi(page);
 });
 
+// The desktop read of the Decisions view: its 390px twin in ac.spec.ts cannot
+// see a row that only a laptop's stylesheet hides.
 test("AC-inbox: the staged decision is in the Decisions view", async ({
   page,
 }) => {

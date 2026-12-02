@@ -3,7 +3,7 @@
 
 import type { components } from "../../src/api/schema";
 import { calledContact } from "./calls";
-import { anna, brandt, busyStageDeals, deals, seededLead } from "./fixtures";
+import { anna, brandt, deals, seededLead } from "./fixtures";
 import {
   createdLead,
   importedCompany,
@@ -49,12 +49,10 @@ export const recordReferences: Handler = ({ url, json }, state) => {
       );
       break;
     case "deal":
-      rows = [...deals, ...(state.options.busyStage ? busyStageDeals : [])].map(
-        (row) => {
-          const current = { ...row, ...state.dealPatches[row.id] };
-          return reference(current, current.name);
-        },
-      );
+      rows = deals.map((row) => {
+        const current = { ...row, ...state.dealPatches[row.id] };
+        return reference(current, current.name);
+      });
       break;
     case "project":
       rows = state.projectState.projects.map((row) => reference(row, row.name));

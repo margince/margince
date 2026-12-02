@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { useRowSelection } from "../design-system/listselection";
 import { pickOption } from "../design-system/select-testing";
 import { en as englishCopy } from "../i18n/en";
 import {
@@ -25,6 +26,7 @@ import {
   listFetchLimit,
   useListQuery,
 } from "./listquery";
+import type { ListReach } from "./listqueryparams";
 
 // The shared list foundation (P-14): keyset pagination via useListQuery, and
 // ListTable binding that query to the design-system list surface. The
@@ -332,6 +334,119 @@ describe("listFetchLimit — one read carries the page shown and the next", () =
     expect(
       LIST_PAGE_SIZES.map((size) => listFetchLimit(size, { pastCap: true })),
     ).toEqual([200, 200, 200]);
+  });
+});
+
+describe("listFetchLimit — reads after the first", () => {
+  it("asks the widest read the server takes at every offered size", () => {
+    expect(
+      LIST_PAGE_SIZES.map((size) => listFetchLimit(size, { onward: true })),
+    ).toEqual([200, 200, 200]);
+  });
+});
+
+const CATALOG = 1200;
+
+// A server holding CATALOG rows, answering what each read asks and keyed by offset cursor.
+function catalogServer() {
+  const limits: number[] = [];
+  const fetchPage = async (
+    query: ListQuery,
+    cursor: string | null,
+    _signal: AbortSignal,
+    reach?: ListReach,
+  ): Promise<ListPage<Row>> => {
+    const limit = listFetchLimit(query.perPage, reach);
+    limits.push(limit);
+    const from = Number(cursor ?? 0);
+    const to = Math.min(CATALOG, from + limit);
+    return {
+      data: Array.from({ length: to - from }, (_, i) => ({
+        id: `r-${from + i}`,
+        name: `Row ${from + i}`,
+      })),
+      page: {
+        next_cursor: to < CATALOG ? String(to) : null,
+        has_more: to < CATALOG,
+      },
+    };
+  };
+  return { fetchPage, limits };
+}
+
+function SelectingTable({
+  fetchPage,
+}: Readonly<{ fetchPage: ReturnType<typeof catalogServer>["fetchPage"] }>) {
+  const state = useListQuery<Row>({ key: "selecting", fetchPage });
+  const chosen = useRowSelection({
+    rows: state.rows,
+    keyOf: (row) => row.id,
+    limit: 500,
+  });
+  return (
+    <ListTable
+      state={state}
+      unit="nav.contacts"
+      columns={[
+        {
+          key: "name",
+          header: "contacts.name",
+          cell: (row: Row) => row.name,
+          fixed: true,
+        },
+      ]}
+      rowKey={(row) => row.id}
+      selection={{
+        selected: chosen.selected,
+        limit: chosen.limit,
+        onChange: chosen.onChange,
+        label: (row) => `Select ${row.name}`,
+        bar: <span>{chosen.selected.size} chosen</span>,
+      }}
+    />
+  );
+}
+
+describe("a list's reads after the first", () => {
+  it("send the widest limit while the first keeps the page size", async () => {
+    const user = userEvent.setup();
+    const server = catalogServer();
+    render(<ListTableHarness fetchPage={server.fetchPage} />);
+    await screen.findByText("Row 0");
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Row 50");
+    await waitFor(() => expect(server.limits.length).toBeGreaterThan(1));
+    expect(server.limits.slice(0, 2)).toEqual([50, 200]);
+  });
+
+  it("leave a page showing its own rows however many are held", async () => {
+    const user = userEvent.setup();
+    const server = catalogServer();
+    render(<SelectingTable fetchPage={server.fetchPage} />);
+    await screen.findByText("Row 24");
+    expect(screen.queryByText("Row 25")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Next" }));
+    await screen.findByText("Row 25");
+    expect(screen.getByText("Row 49")).toBeTruthy();
+    expect(screen.queryByText("Row 50")).toBeNull();
+    await user.click(screen.getByRole("button", { name: "Previous" }));
+    await screen.findByText("Row 0");
+    expect(screen.queryByText("Row 25")).toBeNull();
+  });
+
+  it("let Select all reach 500 rows in four reads", async () => {
+    const user = userEvent.setup();
+    const server = catalogServer();
+    render(<SelectingTable fetchPage={server.fetchPage} />);
+    await user.click(
+      await screen.findByRole("checkbox", { name: "Select Row 0" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: englishCopy["bulk.selectAll"] }),
+    );
+    await screen.findByText("500 chosen");
+    expect(server.limits).toEqual([50, 200, 200, 200]);
   });
 });
 

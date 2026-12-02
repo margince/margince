@@ -215,6 +215,7 @@ var catalog = map[string]struct {
 	"legal_entity.created":      {identityStreamEntity, 1},
 	"legal_entity.updated":      {identityStreamEntity, 1},
 	"legal_entity.archived":     {identityStreamEntity, 1},
+	"legal_entity.restored":     {identityStreamEntity, 1},
 	"legal_entity.member_added": {identityStreamEntity, 1},
 	// A collection-notice declaration is consent configuration an admin
 	// keeps, on the identity stream beside the entity it names.

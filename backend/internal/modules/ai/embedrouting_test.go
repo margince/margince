@@ -46,7 +46,7 @@ func embedBodyFrom(t *testing.T, binding ProviderConfig) map[string]json.RawMess
 // A pin the parser accepted and the adapter dropped would read as residency in
 // the file while the broker chose the region itself.
 func TestTheEUPresetsEmbeddingsPinReachesTheBroker(t *testing.T) {
-	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "config", "presets", "openrouter_cloud_eu.yaml"))
+	raw, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "config", "presets", "openrouter_mistral_eu.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}

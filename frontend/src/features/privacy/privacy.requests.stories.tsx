@@ -34,6 +34,8 @@ const ASSIGNED: DataSubjectRequest = {
   due_at: "2026-08-01T00:00:00Z",
   due_overridden: false,
   dispute_open: false,
+  subject_erased: false,
+  resolution_removed: false,
   created_at: "2026-07-01T00:00:00Z",
 };
 
@@ -47,6 +49,8 @@ const EXTERNAL: DataSubjectRequest = {
   due_at: "2099-10-01T00:00:00Z",
   due_overridden: false,
   dispute_open: false,
+  subject_erased: false,
+  resolution_removed: false,
   created_at: "2026-08-01T00:00:00Z",
 };
 
@@ -76,6 +80,8 @@ const CLOSED: DataSubjectRequest = {
   due_at: "2026-08-20T00:00:00Z",
   due_overridden: false,
   dispute_open: false,
+  subject_erased: false,
+  resolution_removed: false,
   created_at: "2026-07-20T00:00:00Z",
 };
 
@@ -137,7 +143,24 @@ export default meta;
 
 type Story = StoryObj<typeof DsrDetail>;
 
-export const Rows: Story = { render: table([ASSIGNED, EXTERNAL, CLOSED]) };
+// A case an erasure retired: its subject and answer are placeholders.
+const RETIRED: DataSubjectRequest = {
+  id: "d4",
+  kind: "access",
+  subject_ref: "erased+d4",
+  subject_erased: true,
+  status: "fulfilled",
+  resolution: "erased",
+  resolution_removed: true,
+  due_at: "2026-07-12T00:00:00Z",
+  due_overridden: false,
+  dispute_open: false,
+  created_at: "2026-06-01T00:00:00Z",
+};
+
+export const Rows: Story = {
+  render: table([ASSIGNED, EXTERNAL, CLOSED, RETIRED]),
+};
 
 export const RowsPhone: Story = {
   globals: { viewport: { value: "phone" } },
@@ -165,6 +188,8 @@ export const ReadOnly: Story = {
 
 /** Closed, with its answer kept. */
 export const Closed: Story = { render: drawer(CLOSED) };
+
+export const Retired: Story = { render: drawer(RETIRED) };
 
 export const WorkingPhone: Story = {
   globals: { viewport: { value: "phone" } },

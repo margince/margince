@@ -214,7 +214,7 @@ That second gap is the rule you keep by hand. When a change adds or changes a co
   of a core token, and the `dark` theme changes that token. So a surface can be right in `light` and
   wrong in `dark`.
 - Run `make fe-uat` on your machine for a frontend change. That it need not pass in CI is about CI,
-  not a reason to skip it.
+  not a reason to skip it. It checks no types: `make fe-typecheck` does.
 - `src/design-system/README.md` is the catalog and the text that goes with it. A new control, a new
   kind of a component, or a changed prop contract updates that file too. It is what the next
   developer reads instead of building a second dropdown by hand.

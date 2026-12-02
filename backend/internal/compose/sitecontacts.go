@@ -75,32 +75,27 @@ func verbatimOrEmpty(claimed, pageText string) string {
 	return claimed
 }
 
-// siteContactIdentity is WHO a published contact is, for every step of a site
-// read that has to decide whether two claims are one contact: the page lane's
-// per-page fold, the cross-page merge, and the cross-read lead key below.
-//
-// The name goes through the module's key and not a local casefold: this is a
-// contact's identity, so it is the same question contacts asks when it decides
-// whether a captured contact is somebody already stored. That key UNACCENTS,
-// which is what makes "José Silva" and "Jose Silva" one contact — and is also
-// why the printed address is part of the identity rather than a late
-// tie-break. Two real colleagues whose names differ only by an accent print
-// two addresses, and a fold that stopped at the name would keep one of them
-// and drop the other before the address was ever consulted.
+// siteContactIdentity is who a published contact is, for the page lane's fold
+// and the cross-page merge. The contacts key unaccents, so the printed address
+// is part of it. Colleagues named "José Silva" and "Jose Silva" print two
+// addresses, and a fold on the name alone would drop one of them.
 func siteContactIdentity(name, publishedEmail string) string {
-	key := contacts.NormalizeContactName(name)
+	return withPublishedEmail(contacts.NormalizeContactName(name), publishedEmail)
+}
+
+func withPublishedEmail(nameKey, publishedEmail string) string {
 	if e := correspondence.Fold(publishedEmail); e != "" {
-		key += "|" + e
+		nameKey += "|" + e
 	}
-	return key
+	return nameKey
 }
 
 // siteLeadSourceID is the lead's idempotency key under source_system
-// "siteread": the COMPANY plus siteContactIdentity. Keyed on the company, not
-// the page URL, so the same contact is the same lead whether they were found on
-// /team or /about, and whether a later crawl's page layout moved — a page-URL
-// key would duplicate them.
+// "siteread": the COMPANY plus the contact's name and address. A page-URL key
+// would duplicate a contact found on /team and /about, or after a layout move.
+// The name key is the stored one, since leads already carry ids hashed from it.
 func siteLeadSourceID(companyID ids.UUID, name, publishedEmail string) string {
-	digest := sha256.Sum256([]byte(companyID.String() + "|" + siteContactIdentity(name, publishedEmail)))
+	identity := withPublishedEmail(contacts.StoredContactNameKey(name), publishedEmail)
+	digest := sha256.Sum256([]byte(companyID.String() + "|" + identity))
 	return hex.EncodeToString(digest[:])
 }

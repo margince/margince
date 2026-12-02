@@ -181,7 +181,7 @@ export function useRegistrationSection(
     },
     {
       key: "source",
-      term: t("history.field.source"),
+      term: t("trust.enteredBy"),
       value: <CompanySource company={company} />,
     },
     {

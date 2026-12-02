@@ -108,10 +108,9 @@ func VCardCreateStager(pool *pgxpool.Pool) func(ctx context.Context, entry conta
 		proposal := vcardCreateProposal{
 			Entry: entry,
 			Name:  contacts.VCardContactName(entry),
-			// The dedupe lane's own folding, not a plain lowercase: a name it
-			// treats as the same contact must hit the same decline memory, or
-			// a re-spelt card walks past a refusal.
-			FullName: contacts.NormalizeContactName(entry.FullName),
+			// A folded key, not a plain lowercase, so a re-spelt card hits the
+			// same decline memory. The stored key, because past declines carry it.
+			FullName: contacts.StoredContactNameKey(entry.FullName),
 			Emails:   loweredCardEmails(entry),
 			Company:  strings.TrimSpace(entry.Company),
 			Title:    strings.TrimSpace(entry.Title),

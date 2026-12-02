@@ -331,6 +331,7 @@
         "rename_custom_field": "rename_custom_field",
         "reorder_pipelines": "reorder_pipelines",
         "reorder_stages": "reorder_stages",
+        "restore_legal_entity": "restore_legal_entity",
         "restore_pipeline": "restore_pipeline",
         "retire_custom_field": "retire_custom_field",
         "retry_automation_run": "retry_automation_run",

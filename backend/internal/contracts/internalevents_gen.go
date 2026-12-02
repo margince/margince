@@ -287,6 +287,9 @@ type InternalEventLegalEntityMemberAdded struct {
 	UserId                openapi_types.UUID `json:"user_id"`
 }
 
+// InternalEventLegalEntityRestored An administrator brought an archived legal entity back.
+type InternalEventLegalEntityRestored struct{}
+
 // InternalEventLegalEntityUpdated A legal entity's description changed. The payload names the fields that changed and never their values, so bank details and the imprint stay off the bus.
 type InternalEventLegalEntityUpdated struct {
 	ChangedFields []string `json:"changed_fields"`
@@ -461,6 +464,10 @@ func (InternalEventLegalEntityCreated) EntityType() string { return "legal_entit
 func (InternalEventLegalEntityMemberAdded) EventType() string { return "legal_entity.member_added" }
 
 func (InternalEventLegalEntityMemberAdded) EntityType() string { return "legal_entity" }
+
+func (InternalEventLegalEntityRestored) EventType() string { return "legal_entity.restored" }
+
+func (InternalEventLegalEntityRestored) EntityType() string { return "legal_entity" }
 
 func (InternalEventLegalEntityUpdated) EventType() string { return "legal_entity.updated" }
 

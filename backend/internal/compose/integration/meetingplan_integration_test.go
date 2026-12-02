@@ -120,8 +120,8 @@ func TestTheMeetingPlanRecognisesWhatTheAccountAskedFor(t *testing.T) {
 		t.Errorf("meeting kind = %q, want relationship for a meeting called Coffee",
 			plan.MeetingType.Value)
 	}
-	if len(plan.Advance.Minimum.Text) == 0 {
-		t.Error("the plan offers no minimum advance")
+	if plan.Objective == nil || len(plan.Objective.Sentence.Text) == 0 {
+		t.Error("the plan offers no objective")
 	}
 }
 
@@ -223,25 +223,25 @@ func valueOf[T any](p *[]T) []T {
 	return *p
 }
 
-// A gap is a fact about the record. It must vanish when the record answers.
-func TestThePlanNamesTheAbsenceOfADeal(t *testing.T) {
+// A meeting about terms with no deal on file asks what work is funded.
+func TestAPricingMeetingWithNoDealAsksWhatIsFunded(t *testing.T) {
 	e := Setup(t)
 	owner := OwnerConn(t)
 	ctx := e.As(e.Rep1, nil, roomPerms)
 	attendee := e.SeedContact(t, "Ana Roth", &e.Rep1)
 	meeting := SeedIDRow(t, owner, `INSERT INTO activity (id, kind, subject, occurred_at, created_at, source, captured_by)
-		VALUES ($1, 'meeting', 'Review', $2, $2, 'manual', 'human:x')`, roomTomorrow)
+		VALUES ($1, 'meeting', 'Pricing review', $2, $2, 'manual', 'human:x')`, roomTomorrow)
 	LinkActivity(t, owner, meeting, "contact", attendee)
 	seatInRoom(t, owner, e.WS, meeting, attendee)
 
 	plan := planFor(t, ctx, e, meeting)
 	found := false
-	for _, unknown := range plan.Unknowns {
-		if unknown.Kind == crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal {
+	for _, question := range plan.Questions {
+		if strings.Contains(question.Ask, "funded") {
 			found = true
 		}
 	}
 	if !found {
-		t.Error("a meeting with no deal did not report no_open_deal")
+		t.Errorf("a pricing meeting with no deal did not ask what is funded: %+v", plan.Questions)
 	}
 }

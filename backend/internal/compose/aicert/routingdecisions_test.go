@@ -20,7 +20,7 @@ import (
 // seeds.ai_routing — the scratch config a decision certification run is
 // pointed at.
 func TestRoutingFromDeployConfigCarriesDecisions(t *testing.T) {
-	preset, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "config", "presets", "openrouter_cloud.yaml"))
+	preset, err := os.ReadFile(filepath.Join("..", "..", "..", "..", "config", "presets", "openrouter_gemma4.yaml"))
 	if err != nil {
 		t.Fatalf("reading the OpenRouter preset: %v", err)
 	}
@@ -32,7 +32,7 @@ func TestRoutingFromDeployConfigCarriesDecisions(t *testing.T) {
 		"      provider: jev_compatible\n"+
 		"      model: typesafe/jev-1.13\n"+
 		"      base_url: https://openrouter.ai/api/alpha/decisions\n"+anchor[1:], 1)
-	path := filepath.Join(t.TempDir(), "openrouter_cloud_decisions.yaml")
+	path := filepath.Join(t.TempDir(), "openrouter_gemma4_decisions.yaml")
 	if err := os.WriteFile(path, []byte(withLane), 0o600); err != nil {
 		t.Fatalf("writing the scratch config: %v", err)
 	}

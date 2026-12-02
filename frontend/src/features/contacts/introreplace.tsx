@@ -4,8 +4,8 @@
 import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { Button, Modal, PendingBody } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { useContactGraph } from "./contactgraph";
 import { RoutesPanel } from "./contactroutes";
@@ -48,16 +48,15 @@ export function IntroReplacement({
       </Heading>
       <p>{t("contact.intro.replaceHint")}</p>
       {graph.isPending ? <PendingBody label={t("common.loading")} /> : null}
-      {graph.isError ? (
-        <ErrorLine
-          error={graph.error}
-          actions={
-            <Button variant="link" onClick={() => graph.refetch()}>
-              {t("common.retry")}
-            </Button>
-          }
-        />
-      ) : null}
+      <WriteRefused
+        titleKey="contact.intro.graphFailed"
+        error={graph.error}
+        actions={
+          <Button variant="ghost" onClick={() => graph.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
       {graph.data ? <RoutesPanel graph={graph.data} onAsk={setRoute} /> : null}
       <div className="actions">
         <Button variant="ghost" onClick={onClose}>

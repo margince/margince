@@ -83,6 +83,9 @@ type ChatCaptureFiling struct {
 	WriteAs func(context.Context) context.Context
 }
 
+// codeUnsupportedEntityType refuses a chat on a record no chat is filed on.
+const codeUnsupportedEntityType = "unsupported_entity_type"
+
 // chatParents are the records a chat screenshot is filed on.
 var chatParents = []string{linkEntityContact, linkEntityLead, linkEntityDeal}
 
@@ -142,11 +145,12 @@ func (s *Store) FileChatCapture(ctx context.Context, in ChatCaptureFiling) (Chat
 	var filed ChatFiled
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Locked before the parent is read, so a second confirm waits here and
-		// then sees the file already on the first confirm's activity.
-		if _, err := storekit.LockRow(ctx, tx, "attachment", in.AttachmentID, storekit.LiveOnly); err != nil {
+		// then sees the file already on the first confirm's activity. A held
+		// screenshot is archived; resolveAttachmentParent admits only its holder.
+		if _, err := storekit.LockRow(ctx, tx, "attachment", in.AttachmentID, storekit.IncludeArchived); err != nil {
 			return err
 		}
-		parentType, err := resolveAttachmentParent(ctx, tx, in.AttachmentID, principal.ActionUpdate)
+		parentType, err := resolveHeldAttachmentParent(ctx, tx, in.AttachmentID, principal.ActionUpdate)
 		if err != nil {
 			return err
 		}
@@ -157,7 +161,7 @@ func (s *Store) FileChatCapture(ctx context.Context, in ChatCaptureFiling) (Chat
 		}
 		if !slices.Contains(chatParents, parentType) {
 			return &ChatCaptureError{
-				Code:    "unsupported_entity_type",
+				Code:    codeUnsupportedEntityType,
 				Message: "a chat is filed from a screenshot on a contact, lead or deal; this file hangs on a " + parentType,
 			}
 		}
@@ -281,11 +285,11 @@ func refiledChat(ctx context.Context, tx pgx.Tx, in ChatCaptureFiling) (ids.UUID
 	err := tx.QueryRow(ctx, `
 		SELECT a.id FROM attachment at
 		  JOIN activity a ON a.id = at.entity_id
-		 WHERE at.id = $1 AND a.source_system = $2 AND a.source_id = $3`,
+		 WHERE at.id = $1 AND a.source_system = $2 AND a.source_id = $3 AND a.archived_at IS NULL`,
 		in.AttachmentID, ChatCaptureSourceSystem, in.ReadingID.String()).Scan(&filed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ids.UUID{}, &ChatCaptureError{
-			Code:    "unsupported_entity_type",
+			Code:    codeUnsupportedEntityType,
 			Message: "this file is already filed on an activity",
 		}
 	}
@@ -302,30 +306,42 @@ func attachmentParentID(ctx context.Context, tx pgx.Tx, attachmentID ids.UUID) (
 
 // refileAttachment moves a file onto an activity. The row keeps its id, bytes
 // and checksum, so the reading of it stays attached and erasure of the
-// activity reaches the image.
+// activity reaches the image. A held screenshot becomes a live upload there.
+// A held row is archived, so the lock includes it; FileChatCapture has resolved
+// the row as live or the caller's own.
 func refileAttachment(ctx context.Context, tx pgx.Tx, attachmentID, activityID ids.UUID) error {
-	if _, err := storekit.LockRow(ctx, tx, "attachment", attachmentID, storekit.LiveOnly); err != nil {
+	if _, err := storekit.LockRow(ctx, tx, "attachment", attachmentID, storekit.IncludeArchived); err != nil {
 		return err
 	}
 	before, err := readAttachment(ctx, tx, attachmentID)
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx,
-		`UPDATE attachment SET entity_type = $2, entity_id = $3 WHERE id = $1`,
-		attachmentID, linkEntityActivity, activityID); err != nil {
+	source := before.Source
+	if source == heldChatSource {
+		source = attachmentSource
+	}
+	if _, err := tx.Exec(ctx, `
+		UPDATE attachment SET entity_type = @parent_type, entity_id = @parent, archived_at = NULL, source = @source
+		 WHERE id = @id`, pgx.StrictNamedArgs{
+		"id": attachmentID, "parent_type": linkEntityActivity, "parent": activityID, fieldSource: source,
+	}); err != nil {
 		return err
 	}
 	auditID, err := storekit.Audit(ctx, tx, "update", "attachment", attachmentID,
-		map[string]any{fieldEntityType: string(before.EntityType), fieldEntityID: before.EntityId.String()},
-		map[string]any{fieldEntityType: linkEntityActivity, fieldEntityID: activityID.String()})
+		map[string]any{fieldEntityType: string(before.EntityType), fieldEntityID: before.EntityId.String(), fieldSource: before.Source},
+		map[string]any{fieldEntityType: linkEntityActivity, fieldEntityID: activityID.String(), fieldSource: source})
 	if err != nil {
 		return err
 	}
+	parent := openapi_types.UUID(activityID)
+	if before.Source == heldChatSource {
+		// Subscribers never saw the held file, so to them it arrives now.
+		return storekit.EmitEvent(ctx, tx, auditID, attachmentID, crmcontracts.PublicEventAttachmentCreated{
+			ParentType: linkEntityActivity, ParentId: parent, ContentType: before.ContentType, ByteSize: before.ByteSize,
+		})
+	}
 	return storekit.EmitEvent(ctx, tx, auditID, attachmentID, crmcontracts.PublicEventAttachmentUpdated{
-		ParentType:  linkEntityActivity,
-		ParentId:    openapi_types.UUID(activityID),
-		ContentType: before.ContentType,
-		ByteSize:    before.ByteSize,
+		ParentType: linkEntityActivity, ParentId: parent, ContentType: before.ContentType, ByteSize: before.ByteSize,
 	})
 }

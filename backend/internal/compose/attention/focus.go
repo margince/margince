@@ -33,6 +33,7 @@ func focusOf(rows, considered []ranked, asOf time.Time, reader ids.UUID) crmcont
 		}
 	}
 	total := len(eligible)
+	byCategory := focusCountsOf(eligible)
 	if len(eligible) > focusLimit {
 		eligible = eligible[:focusLimit]
 	}
@@ -52,7 +53,27 @@ func focusOf(rows, considered []ranked, asOf time.Time, reader ids.UUID) crmcont
 		Items:           renderInOrder(stampAsOf(eligible, asOf), reader),
 		Total:           total,
 		UrgentRemaining: remaining,
+		ByCategory:      &byCategory,
 	}
+}
+
+// A client shown six cards names the whole day from these counts, so each
+// category keeps the place it first ranks at.
+func focusCountsOf(eligible []ranked) []crmcontracts.WorklistFocusCount {
+	counts := []crmcontracts.WorklistFocusCount{}
+	at := map[crmcontracts.WorklistItemCategory]int{}
+	for _, row := range eligible {
+		i, seen := at[row.item.Category]
+		if !seen {
+			i = len(counts)
+			at[row.item.Category] = i
+			counts = append(counts, crmcontracts.WorklistFocusCount{
+				Category: crmcontracts.WorklistFocusCountCategory(row.item.Category),
+			})
+		}
+		counts[i].Total++
+	}
+	return counts
 }
 
 func focusEligible(row ranked, asOf time.Time) bool {

@@ -106,7 +106,7 @@ func printSummary(out io.Writer, counts map[messagingpolicy.SourceOutcome]int, r
 		lines = append(lines, "Read each changed source and update its layer where the law changed.")
 	}
 	if counts[messagingpolicy.SourceUnread] > 0 {
-		lines = append(lines, "Give each source that was not read a text-url, or read it and set checked-by-hand.")
+		lines = append(lines, "Give each source that was not read a text-url, or read it and set checked-by-hand and checked-by.")
 	}
 	if !reportOnly {
 		lines = append(lines, "The layers are stamped. Their generated rules are stale until gen-messaging-rules runs.")

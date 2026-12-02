@@ -27,6 +27,20 @@ import (
 var subjectAttachmentsWhere = `(entity_type = 'contact' AND entity_id = $1)
 	   OR (entity_type = 'activity' AND entity_id IN (` + subjectOnlyDestroyable + `))`
 
+// leadTwinAttachmentsWhere selects the files hung off the subject's lead twins,
+// which the twins' anonymize keeps as rows. $1 is the wiped lead ids.
+const leadTwinAttachmentsWhere = `entity_type = 'lead' AND entity_id = ANY($1::uuid[])`
+
+// eraseSubjectAttachments removes the subject's own files, then those on the
+// lead twins its erasure anonymized.
+func eraseSubjectAttachments(ctx context.Context, tx pgx.Tx, blob blobstore.Store, reason string, subject ids.ContactID, leads []ids.UUID, floor FloorPolicy) error {
+	floorCurrent, floorCarried := floor.sqlArgs()
+	if err := eraseAttachments(ctx, tx, blob, reason, causeContactErasure, subjectAttachmentsWhere, subject, floorCurrent, floorCarried); err != nil {
+		return err
+	}
+	return eraseAttachments(ctx, tx, blob, reason, causeContactErasure, leadTwinAttachmentsWhere, leads)
+}
+
 // eraseAttachments removes matching files; their delete trigger queues the bytes for
 // the stored-object reap, then deletes their rows, in the caller's transaction.
 // The queue entry commits or rolls back with the row delete. So a failed

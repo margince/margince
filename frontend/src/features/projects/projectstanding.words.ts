@@ -4,7 +4,7 @@ import type {
   TimelineEvent,
   TimelineGap,
 } from "../../design-system/standingtimeline";
-import { activityDay } from "../../format/activitywhen";
+import { activityDayNearYear } from "../../format/activitywhen";
 import { formatMoneyWhole } from "../../format/format";
 import { formatDayMonthNearYear } from "../../format/format.dates";
 import type { Translator, Words } from "../../i18n";
@@ -316,13 +316,12 @@ function momentSub(moment: ProjectMoment, view: Project360, ctx: Ctx): string {
       return `${date} · ${moment.title}`;
     case "update":
       return ctx.t("project.standing.event.lastUpdate", {
-        date: activityDay(
+        date: activityDayNearYear(
           moment.occurredAt,
           moment.precision,
           ctx.locale,
           ctx.zone,
-          (at, locale, zone) =>
-            formatDayMonthNearYear(at, locale, zone, new Date(view.as_of)),
+          new Date(view.as_of),
         ),
       });
     case "won":

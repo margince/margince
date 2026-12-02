@@ -99,6 +99,11 @@ func faultFor(ctx context.Context, kind string, err error) error {
 	if errors.As(err, &snooze) || errors.As(err, &cancel) {
 		return err
 	}
+	// A fault that already went through this seam keeps its sentence and its one
+	// log line. A wrapper above another faulting layer then logs nothing twice.
+	if settled, ok := err.(*fault); ok { //nolint:errorlint // only an error that IS a fault passes; text wrapped around one must still be replaced
+		return settled
+	}
 	if wait := postponed(ctx, kind, err); wait != nil {
 		return wait
 	}

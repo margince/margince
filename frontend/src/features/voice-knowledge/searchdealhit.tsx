@@ -6,9 +6,12 @@ import type { components } from "../../api/schema";
 import { RECORD_CHIP_ICONS } from "../../components/recordlinks";
 import { RecordCard } from "../../design-system/recordcard";
 import { StatusBadge } from "../../design-system/statusbadge";
-import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
-import { describeHit } from "../../lib/searchstanding";
+import { useLocale, usePlural, useT } from "../../i18n";
+import {
+  describeHit,
+  type HitClock,
+  type HitDescription,
+} from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
 
 type SearchResult = components["schemas"]["SearchResult"];
@@ -21,24 +24,24 @@ export function DealHit({
   hit,
   href,
   marks,
-}: Readonly<{ hit: SearchResult; href: string; marks: ReactNode[] }>) {
+  clock,
+}: Readonly<{
+  hit: SearchResult;
+  href: string;
+  marks: ReactNode[];
+  clock: HitClock;
+}>) {
   const t = useT();
+  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const now = new Date(useNow(60_000));
   const { subtitle, status } = describeHit(hit, hit.snippet ?? undefined, {
     t,
+    plural,
     locale,
     zone,
-    now,
+    ...clock,
   });
-  const facts = (status || subtitle || marks.length > 0) && (
-    <span className="search-hit-marks">
-      {status && <StatusBadge kind={status.kind} label={status.label} />}
-      {subtitle && <span>{subtitle}</span>}
-      {marks}
-    </span>
-  );
   return (
     <li className="search-hit">
       <RecordCard
@@ -47,8 +50,30 @@ export function DealHit({
         name={hit.title ?? hit.id}
         identity={hit.id}
         href={href}
-        position={facts}
+        position={hitFacts(status, [subtitle], marks)}
       />
     </li>
+  );
+}
+
+/**
+ * The row under a hit's name: its status, its lines, then its own badges.
+ * Undefined when it has none, so the card draws no empty row.
+ */
+export function hitFacts(
+  status: HitDescription["status"],
+  lines: readonly (string | undefined)[],
+  marks: ReactNode[],
+): ReactNode {
+  const said = lines.filter((line): line is string => Boolean(line));
+  if (!status && said.length === 0 && marks.length === 0) return undefined;
+  return (
+    <span className="search-hit-marks">
+      {status && <StatusBadge kind={status.kind} label={status.label} />}
+      {said.map((line) => (
+        <span key={line}>{line}</span>
+      ))}
+      {marks}
+    </span>
   );
 }

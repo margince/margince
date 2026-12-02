@@ -5,7 +5,7 @@ import { vi } from "vitest";
 import type { components } from "../../api/schema";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { UTC_ZONE } from "../../format/timezone";
-import { LocaleProvider } from "../../i18n";
+import { type Locale, LocaleProvider } from "../../i18n";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { meFixture } from "../../testing/mefixture";
 import { RecordShell } from "../../testing/recordshell.testkit";
@@ -20,10 +20,11 @@ export function jsonResponse(body: unknown, status = 200) {
 export const render = (
   ui: ReactNode,
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+  locale: Locale = "en",
 ): RenderResult => {
   return rtlRender(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
+      <LocaleProvider initial={locale}>
         {/* The region is the shell's in the running app (`main.tsx`); a suite whose
           subject is what a write says mounts it the same way. */}
         {/* The reader's zone is named, so a date does not move with the

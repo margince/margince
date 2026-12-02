@@ -14,6 +14,7 @@ import (
 	"context"
 	"net/http"
 	"regexp"
+	"strings"
 	"testing"
 	"time"
 
@@ -132,7 +133,7 @@ func TestAnErasedSubjectIsStoredAgainOnlyThroughTheMailedLink(t *testing.T) {
 		t.Fatal("the ask stored something before the link was answered")
 	}
 
-	if status := d.confirm(token[:len(token)-2] + "xx"); status != http.StatusUnprocessableEntity {
+	if status := d.confirm(forgedLink(t, token)); status != http.StatusUnprocessableEntity {
 		t.Fatalf("a forged link → %d, want 422", status)
 	}
 	if status := d.confirm(token); status != http.StatusNoContent {
@@ -306,6 +307,21 @@ func awaitReturnLink(t *testing.T, box returnMailbox, address string) string {
 		t.Fatal("no return link was mailed to the erased address")
 	}
 	return ""
+}
+
+// forgedLink changes the first character of the signature. Its six bits are
+// all data, unlike the last one's, so the forged link never decodes to the real MAC.
+func forgedLink(t *testing.T, token string) string {
+	t.Helper()
+	dot := strings.LastIndexByte(token, '.')
+	if dot < 0 || dot == len(token)-1 {
+		t.Fatalf("the return link %q carries no signature", token)
+	}
+	other := byte('A')
+	if token[dot+1] == other {
+		other = 'B'
+	}
+	return token[:dot+1] + string(other) + token[dot+2:]
 }
 
 func liftedRows(t *testing.T, e *apptest.AppEnv) int {

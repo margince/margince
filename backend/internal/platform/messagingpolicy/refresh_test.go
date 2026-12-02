@@ -152,7 +152,7 @@ func TestALayerWithAnUnreadSourceKeepsItsCheckedDate(t *testing.T) {
 func TestASourceCheckedByHandIsNotFetchedAndDatesTheLayer(t *testing.T) {
 	served := &sources{pages: map[string]SourcePage{"https://example.org/a": lawPage("Act A", "1")}}
 	byHand := strings.Replace(blockInstruments, "source-url: https://example.org/b\n",
-		"source-url: https://example.org/b\n    checked-by-hand: 2026-02-20\n", 1)
+		"source-url: https://example.org/b\n    checked-by-hand: 2026-02-20\n    checked-by: A. Reader\n", 1)
 	report := refresh(t, policyFS(country+byHand), served)
 
 	if got := outcomes(report); got[0] != SourceFirstRead || got[1] != SourceByHand {

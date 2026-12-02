@@ -217,7 +217,7 @@ Leads, deals and projects have their own page. It says how to create, qualify an
 ### How do I archive a contact, company, deal or project?
 To archive a record, open **More actions** and choose **Archive**, **Archive deal** or **Archive project**. Archiving needs a full seat and a delete right over records within your write scope or write shares. With edit rights alone, you can also archive a contact, company or deal you own. This exception excludes ownership you took yourself after creation. Projects always need the delete right, even when you own them. A refused archive entry is greyed out with the reason.
 
-For a contact the box reads "Archive this record? You can bring it back from its history." For a company it counts its contacts, including any you cannot see, and the open deals you can see, skipping zero or unknown counts. Archiving takes the company off as employer for all its contacts, including any you cannot see, and leaves its deals open, showing it as **Archived**. You can archive many contacts, companies or deals at once with **Archive** in the list's bar for many records. A lead is not archived; disqualify it instead.
+For a contact the box reads "Archive this record? You can bring it back from its history." For a company it counts its contacts, hidden ones too, and open deals you see, without zeros and without a number for an unknown count. Archiving takes the company off as employer for all its contacts, including any you cannot see, and leaves its deals open, showing it as **Archived**. You can archive many contacts, companies or deals at once with **Archive** in the list's bar for many records. A lead is not archived; disqualify it instead.
 
 An archived record leaves the live list; turn on **Show archived** on the list to see it again. It becomes read-only. A bulk archive skips the records you may not archive.
 Also called: remove, hide, deactivate a record.
@@ -286,7 +286,7 @@ Also called: just in, new mail on a record, email with no reply, website form le
 When you wrote last and the contact has not answered, the contact's **Next** bar says **Waiting for their reply**. From day 7 it says they have gone quiet. **Done** says you need no answer to that message. It hides both cards, and the Worklist row for the same message. It is your choice alone: colleagues still see the card.
 Also called: no reply needed, stop waiting, mark answered.
 
-A message a colleague sent shows no **Done**. A new message from either side brings the card back, and **Undo** brings it back at once. **Done** shows only where it changes something. **Not now** hides the card you see until what it shows changes.
+A message a colleague sent shows no **Done**. A new message from either side brings the card back, and **Undo** brings it back at once. **Done** shows only where it changes something. **Not now** hides the card for you alone until what it shows changes. Where you cannot edit the record, it reads **Hide for me**. A read seat sees neither.
 
 One activity can link to many records at once, such as a contact and a deal. Everyone can see one you log with no links. A *captured* message with nothing to link to stays held, because nothing has judged who it belongs to. A call or meeting logged from a contact or company also goes on the company's one open deal. With several open deals, choose one or **No deal**. A call with an outcome counts as contact only for **Reached** and **Put through**; a call with no outcome also counts.
 

@@ -65,7 +65,7 @@ func maskFigures(ctx context.Context, tx pgx.Tx, figures map[ids.UUID]DealFigure
 	for id := range figures {
 		dealIDs = append(dealIDs, id)
 	}
-	writable, err := auth.WritableSubset(ctx, tx, dealTable, dealIDs)
+	writable, err := auth.MaskLiftSubset(ctx, tx, dealTable, dealIDs)
 	if err != nil {
 		return err
 	}

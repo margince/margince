@@ -134,7 +134,7 @@ sourced_libraries() { # file
         }
         if (c == "\047") { stack = stack "s"; continue }
         if (c == "\"") { stack = stack "d"; continue }
-        if (c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[[:space:]]/)) return length(s) + 1
+        if (c == "#" && (i == 1 || substr(s, i - 1, 1) ~ /[[:space:]]/)) { comment = substr(s, i); return length(s) + 1 }
         if (top == "c") {
           if (c ~ /[;&|(]/ && match(substr(s, i + 1), command)) inner = 1
           if (c == ")") pop()
@@ -144,7 +144,7 @@ sourced_libraries() { # file
       }
       return length(s) + 1
     }
-    BEGIN { command = "^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\\.|source)[[:space:]]+[^[:space:]<>=|&;]" }
+    BEGIN { command = "^[[:space:]]*(([{(!]|(if|elif|then|else|while|until|do)[[:space:]])[[:space:]]*)*(\\.|source)[[:space:]]+[^[:space:]>=|&;]" }
     {
       if (heredoc != "") {
         line = $0
@@ -157,8 +157,12 @@ sourced_libraries() { # file
       if (match(line, /\\+$/) && RLENGTH % 2 == 1) { joined = substr(line, 1, length(line) - 1); next }
       joined = ""
       if (stack !~ /[sd]$/ && line ~ /^[[:space:]]*#/) { if (index(line, "source-ok:")) waive = 1; next }
-      held = waive || index(line, "source-ok:")
+      # The waiver counts only in a real comment, which walk finds outside quotes,
+      # so the line is walked before anything it sources is printed.
+      held = waive
       waive = 0
+      comment = ""
+      sourced = ""
       # A source inside $( ) runs under pipefail too, but its file is not one the
       # scan can follow, so it is refused rather than read.
       inner = stack ~ /c$/ && match(line, command)
@@ -167,12 +171,14 @@ sourced_libraries() { # file
         if (stack == "" && match(rest, command)) {
           rest = substr(rest, RLENGTH)
           end = walk(rest)
-          if (!held) print at "\t" substr(rest, 1, end - 1)
+          sourced = sourced at "\t" substr(rest, 1, end - 1) "\n"
         } else {
           end = walk(rest)
         }
         rest = substr(rest, end + 1)
       }
+      held = held || comment ~ /^#[[:space:]]*source-ok:/
+      if (!held) printf "%s", sourced
       if (inner && !held) print "sub:" at "\t"
       heredoc = pending
       pending = ""

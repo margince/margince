@@ -8,19 +8,22 @@ import { AppLink } from "../../design-system/applink";
 import { Badge } from "../../design-system/atoms";
 import { EmailEntry } from "../../design-system/emailentry";
 import { RecordCard } from "../../design-system/recordcard";
+import { TIMELINE_ICON } from "../../design-system/timelineicons";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatNumber } from "../../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
 import { companyTabRoute } from "../../lib/companytab";
 import { ENTITY } from "../../lib/entity";
+import { valueFor } from "../../lib/labelfor";
 import { navigate, routeHash } from "../../lib/router";
 import {
   type SearchRecordCardType,
   searchHitHasCard,
   searchHitRoute,
 } from "../../lib/searchkinds";
+import { describeHit, type HitClock } from "../../lib/searchstanding";
 import { useViewerZone } from "../../lib/viewerzone";
-import { DealHit } from "./searchdealhit";
+import { DealHit, hitFacts } from "./searchdealhit";
 import type { OpenHit } from "./searchpanels";
 
 type SearchResult = components["schemas"]["SearchResult"];
@@ -28,7 +31,8 @@ type SearchResult = components["schemas"]["SearchResult"];
 export function SearchHit({
   hit,
   onOpen,
-}: Readonly<{ hit: SearchResult; onOpen: OpenHit }>) {
+  clock,
+}: Readonly<{ hit: SearchResult; onOpen: OpenHit; clock: HitClock }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -70,7 +74,12 @@ export function SearchHit({
   // what the hit carries to tell one from its look-alikes.
   if (type === "deal" && route) {
     return (
-      <DealHit hit={hit} href={routeHash(route)} marks={hitMarks(hit, t)} />
+      <DealHit
+        hit={hit}
+        href={routeHash(route)}
+        marks={hitMarks(hit, t)}
+        clock={clock}
+      />
     );
   }
   if (opensPanel) {
@@ -78,6 +87,7 @@ export function SearchHit({
       <ActivityHit
         hit={hit}
         marks={hitMarks(hit, t)}
+        clock={clock}
         onOpen={() => onOpen(hit.id, "activity")}
       />
     );
@@ -158,29 +168,43 @@ function RecordHit({
   );
 }
 
-// An activity with no message row: its title, the passage that matched, and
-// the marks that say where a connector row came from.
+// An activity with no message row: its kind, day and record, and the passage
+// that matched.
 function ActivityHit({
   hit,
   marks,
+  clock,
   onOpen,
-}: Readonly<{ hit: SearchResult; marks: ReactNode[]; onOpen: () => void }>) {
+}: Readonly<{
+  hit: SearchResult;
+  marks: ReactNode[];
+  clock: HitClock;
+  onOpen: () => void;
+}>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const { subtitle, status } = describeHit(hit, undefined, {
+    t,
+    plural,
+    locale,
+    zone,
+    ...clock,
+  });
   const passage = hit.snippet ? `“${hit.snippet}”` : undefined;
-  const facts = (passage || marks.length > 0) && (
-    <span className="search-hit-marks">
-      {passage && <span>{passage}</span>}
-      {marks}
-    </span>
-  );
+  const kind = hit.activity?.kind;
   return (
     <li className="search-hit">
       <RecordCard
         kind="activity"
-        icon={MessageSquare}
+        icon={
+          kind ? valueFor(TIMELINE_ICON, kind, MessageSquare) : MessageSquare
+        }
         name={hit.title ?? hit.id}
         identity={hit.id}
         onOpen={onOpen}
-        position={facts}
+        position={hitFacts(status, [subtitle, passage], marks)}
       />
     </li>
   );

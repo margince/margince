@@ -3916,6 +3916,7 @@ export interface paths {
          * The connected source's customers, and the company each is linked to.
          * @description The directory the last sync brought in, ordered by name. A customer is never linked
          *     automatically: guessing which customer is which company puts money on the wrong account.
+         *     `listFinanceCustomerMatches` suggests links for an administrator to confirm.
          */
         get: operations["listFinanceSourceCustomers"];
         put?: never;
@@ -3950,6 +3951,62 @@ export interface paths {
          *     company it was linked to.
          */
         delete: operations["unlinkFinanceSourceCustomer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/source/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Companies suggested for the source's unlinked customers.
+         * @description Each entry is an unlinked customer and the one company that shares its web domain or
+         *     its name, among the companies the caller can see. A suggestion links nothing; an
+         *     administrator confirms it. A page may hold fewer entries than the limit and still have
+         *     more after it, because the walk over the directory stops after a bounded number of
+         *     customers.
+         */
+        get: operations["listFinanceCustomerMatches"];
+        put?: never;
+        /**
+         * Link several source customers to companies at once (admin/ops).
+         * @description Writes every link in one transaction, or none: a refusal on one customer leaves all of
+         *     them as they were. It links only a customer that is unlinked or already on the named
+         *     company; one linked elsewhere since the suggestions were read answers 409 and moves
+         *     nothing. An agent links one customer at a time with `link_finance_customer`.
+         */
+        post: operations["confirmFinanceCustomerMatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{id}/finance-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The source's unlinked customers suggested for this company.
+         * @description Exactly the accounting settings page's suggestions whose company is this one, by web
+         *     domain or by name. Empty when no source is connected or the caller may not change the
+         *     company.
+         */
+        get: operations["listCompanyFinanceMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6770,11 +6827,11 @@ export interface paths {
          * The pre-meeting brief for one booked meeting — goal, commitments, where the deal stands.
          * @description The prep dossier for a meeting, in the fixed eight-section order of ADR-0097 D5.
          *
-         *     **Assembled fresh on every open.** There is no cache and no regenerate route, which is
-         *     the deliberate difference from the contact brief (`GET /contacts/{id}/brief`): a reader
-         *     opens this in the minutes before walking into a room, and a brief served from a cached
-         *     artifact would describe a state of play a commitment logged an hour ago has already
-         *     moved past. Nothing here is stored, so nothing here can be stale.
+         *     **Assembled fresh on every open.** The brief is never stored and there is no regenerate
+         *     route, the deliberate difference from the contact brief (`GET /contacts/{id}/brief`).
+         *     The records are read on every open. The model's answer to an identical prompt is reused
+         *     for up to 15 minutes, so a repeat open does not wait for the model again; any change
+         *     to what the brief is written from changes the prompt and is written afresh.
          *
          *     **Every sentence is cited or dropped.** A sentence whose citations do not resolve to
          *     records the caller can open is dropped whole rather than shown uncited — the same
@@ -12756,8 +12813,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Take a signed Zalo Official Account webhook event (anonymous).
-         * @description Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
+         * Acknowledge Zalo webhook setup or take a signed Official Account event.
+         * @description An unsigned setup POST with an empty body or empty JSON object returns `200`
+         *     with a zero-event receipt after the readiness, rate and body-size checks.
+         *     Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
          *     raw body, timestamp and the OA secret key>`). The signature is checked against every
          *     connected Official Account's secret key before any field but the two it covers is read.
          *     A message event for an Official Account whose own secret verified, and that is still live, is
@@ -14197,6 +14256,37 @@ export interface paths {
          *     A stale `If-Match` version is refused as 409 `version_skew`.
          */
         post: operations["archiveLegalEntity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/legal-entities/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring an archived legal entity back.
+         * @description The undo of `archiveLegalEntity`, and it needs the same `legal_entity:delete`. The
+         *     entity returns to `listLegalEntities` without `include_archived`. Restoring an entity
+         *     that is not archived succeeds and changes nothing, so a retried call answers as the
+         *     first did.
+         *
+         *     A live entity, or the company itself, may have taken the name while this one was
+         *     archived. That is refused as 409 `legal_entity_restore_name_taken`: rename the other
+         *     one first. A stale `If-Match` on an entity that is still archived is refused as 409
+         *     `version_skew`. An entity already in use answers as restored whatever version is named.
+         */
+        post: operations["restoreLegalEntity"];
         delete?: never;
         options?: never;
         head?: never;
@@ -37202,7 +37292,7 @@ export interface components {
         /** @description A contact. Mirrors the `contact` table. */
         Contact: {
             salutation?: components["schemas"]["Salutation"];
-            /** @description The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists. */
+            /** @description The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists. A source stated at create (`acquisition_source`) is never such a request. */
             readonly acquisition_request?: components["schemas"]["ContactAcquisitionRequest"];
             /**
              * Format: uuid
@@ -37298,7 +37388,7 @@ export interface components {
             converted_from_lead_id?: string | null;
             /** @description Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number — the factors + contributing activities are the explanation. */
             readonly strength?: components["schemas"]["RelationshipStrength"];
-            /** @description The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older contact can show another value until the background correction reaches it. */
+            /** @description The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact's details came from. An older contact can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
             readonly source_system?: string | null;
@@ -37420,7 +37510,7 @@ export interface components {
             company_id?: string | null;
             /** @description The employer name to resolve or create. Not with `company_id`; blank leaves resolution to the work email domain. */
             company_name?: string | null;
-            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. `other` needs `acquisition_note`. */
+            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from us, so it supports no send. `other` needs `acquisition_note`. */
             acquisition_source?: components["schemas"]["ContactStatedSource"];
             /** @description Their own words about the source, printed on the contact's privacy page beside it. */
             acquisition_note?: string | null;
@@ -37920,7 +38010,7 @@ export interface components {
             readonly hidden_contact_holders?: components["schemas"]["HiddenRecordHolder"][];
             /** @description How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company — the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it. */
             readonly open_deal_count?: number;
-            /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older company can show another value until the background correction reaches it. */
+            /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
             readonly source_system?: string | null;
@@ -38744,6 +38834,36 @@ export interface components {
             id: string;
             display_name: string;
         };
+        FinanceCustomerMatch: {
+            external_id: string;
+            display_name: string;
+            /** @description The customer's web domain, when its source states one. */
+            domain?: string;
+            company: components["schemas"]["FinanceLinkedCompany"];
+            /**
+             * @description `domain` when the company holds the customer's web domain; `name` when only the names agree.
+             * @enum {string}
+             */
+            reason: "domain" | "name";
+        };
+        FinanceCustomerMatchListResponse: {
+            data: components["schemas"]["FinanceCustomerMatch"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        FinanceCustomerMatchList: {
+            data: components["schemas"]["FinanceCustomerMatch"][];
+        };
+        ConfirmFinanceCustomerMatchesRequest: {
+            matches: components["schemas"]["FinanceCustomerMatchConfirmation"][];
+        };
+        FinanceCustomerMatchConfirmation: {
+            external_id: string;
+            /** Format: uuid */
+            company_id: string;
+        };
+        ConfirmFinanceCustomerMatchesResponse: {
+            data: components["schemas"]["FinanceSourceCustomer"][];
+        };
         LinkFinanceSourceCustomerRequest: {
             /** Format: uuid */
             company_id: string;
@@ -39341,6 +39461,8 @@ export interface components {
             linked_deal_id?: string | null;
             /** Format: uuid */
             linked_contact_id?: string | null;
+            /** @description The task's type, read by the same rule as `Activity.task_type`, so this row names the same kind of work the task details do. */
+            readonly task_type?: components["schemas"]["TaskType"];
             /**
              * @description Present on a commitment task when we wrote to one of its recipients on its thread after the
              *     commitment. The task then asks whether that mail kept it, as the Worklist does, with the
@@ -40458,13 +40580,22 @@ export interface components {
             activity_id: string;
             /**
              * Format: date-time
+             * @description When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+             */
+            starts_at?: string;
+            /** @description How to read `starts_at`, present beside it. `day` is an all-day meeting. */
+            starts_precision?: components["schemas"]["OccurredPrecision"];
+            /** @description How long the meeting is booked for, from the meeting record. Absent when it has no length. */
+            duration_seconds?: number;
+            /**
+             * Format: date-time
              * @description The instant this read assembled the brief. Always now — nothing here is stored.
              */
             generated_at: string;
             generated_by: components["schemas"]["WrittenBy"];
             /** @description The project this was narrowed to, when the request named one. */
             scope?: components["schemas"]["ProjectScope"];
-            /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty: `risks` in particular is specified as omitted when empty, and the same rule reads honestly for every other. */
+            /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty. */
             sections: components["schemas"]["MeetingBriefSection"][];
             /** @description What this reader's own grants kept OUT of the brief, named so a silence is never mistaken for an absence. A brief that cannot see the Deal Room reads exactly like a brief about a deal with no room, and a rep would walk in believing the buyer had done nothing. Empty when the reader could see everything the brief looks at. */
             omitted?: components["schemas"]["MeetingBriefOmission"][];
@@ -40482,12 +40613,8 @@ export interface components {
          * @description The preparation plan: what to DO in the room, as against `sections`, which is what is
          *     KNOWN about it.
          *
-         *     Every item is one of four kinds of claim. A FACT restates a record. An ASSESSMENT is a
-         *     reading drawn from records, labelled as one. A RECOMMENDATION is a move to make. An
-         *     UNKNOWN is a gap in the record, and is the only kind carrying no evidence — it is
-         *     generated from the ABSENCE of a record, never from a writer leaving a field out, which
-         *     is the difference between "nobody captured the decision route" and "the model forgot to
-         *     mention it".
+         *     Every item is one of three kinds of claim. A FACT restates a record. An ASSESSMENT is a
+         *     reading drawn from records, labelled as one. A RECOMMENDATION is a move to make.
          *
          *     Assessments and recommendations cite records the caller can open, or they are dropped
          *     whole — the same grounding rule every sentence in `sections` runs.
@@ -40497,20 +40624,17 @@ export interface components {
             generated_by: components["schemas"]["WrittenBy"];
             readiness: components["schemas"]["MeetingPlanReadiness"];
             meeting_type: components["schemas"]["MeetingPlanType"];
+            intent?: components["schemas"]["MeetingPlanIntent"];
             objective?: components["schemas"]["MeetingPlanObjective"];
             /** @description The suggested opener. Always a `recommendation`. */
             opening?: components["schemas"]["CompanyBriefSentence"];
             top_risk?: components["schemas"]["MeetingPlanRisk"];
             /** @description What the other side is likely to ask, each an assessment with the record behind it. */
             likely_asks: components["schemas"]["MeetingPlanAsk"][];
-            /** @description What to ask them, ranked. Three is a plan a rep can hold; the cap is five. */
+            /** @description What to ask them, ranked. Three is a plan a rep can hold. */
             questions: components["schemas"]["MeetingPlanQuestion"][];
-            scenarios: components["schemas"]["MeetingPlanScenario"][];
             /** @description The moments that change TODAY's conversation, oldest first, built from the whole history this caller may read rather than from the newest page of it. */
             company_arc: components["schemas"]["MeetingPlanArcMoment"][];
-            advance: components["schemas"]["MeetingPlanAdvance"];
-            /** @description What the record does not say, each with the question that would close it. Derived from absence, so an empty list means the record answered everything this plan asks of it — not that nobody looked. */
-            unknowns: components["schemas"]["MeetingPlanUnknown"][];
             /** @description Present only for a lead reading a teammate's meeting. Absent for everybody else, including the rep whose meeting it is — a rep reading their own brief is preparing, not being coached. */
             manager_coaching?: components["schemas"]["MeetingPlanCoaching"];
         };
@@ -40537,12 +40661,6 @@ export interface components {
             watch_for: string;
             /** @description The narrow condition under which a lead should step in. Narrow on purpose: a lead who takes over a rep's meeting has coached nobody. */
             intervene_if: string;
-            /** @description The plan's own branches as a lead reads them: each carries the label of a plan scenario and, in `play`, what the lead watches for and asks the rep, never the rep's play again. A branch the model wrote no coach line for is left out, so this can be empty. */
-            paths: components["schemas"]["MeetingPlanCoachingPath"][];
-        };
-        MeetingPlanCoachingPath: {
-            label: string;
-            play: string;
         };
         /**
          * @description How much of a preparation this plan actually is, so a surface can decide whether to lead
@@ -40550,9 +40668,9 @@ export interface components {
          *
          *     `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
          *     for. Useful, but not yet the thing a rep walks in holding.
-         *     `prepared` — it also carries the risk with its response, at least two likely asks and at
-         *     least three questions. A client leads with the plan at `prepared` and keeps the cited
-         *     summary in front at `outline`, so a half-built plan never displaces what already worked.
+         *     `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+         *     one question or likely ask. A client leads with the plan at `prepared` and keeps the
+         *     cited summary in front at `outline`.
          * @enum {string}
          */
         MeetingPlanReadiness: "outline" | "prepared";
@@ -40569,6 +40687,16 @@ export interface components {
         MeetingPlanType: {
             value: components["schemas"]["MeetingPlanTypeValue"];
             confidence: components["schemas"]["MeetingPlanTier"];
+        };
+        /**
+         * @description What the other side wants and what the meeting is about, read only from what a contact
+         *     in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+         *     a sender outside the meeting, a booking confirmation or an invitation reply never
+         *     states it. Absent when nothing they wrote says what they want.
+         */
+        MeetingPlanIntent: {
+            /** @description One cited `fact` or `assessment`, citing their own message or claim. */
+            sentence: components["schemas"]["CompanyBriefSentence"];
         };
         /** @description The outcome to earn, and the reminder not to force it. */
         MeetingPlanObjective: {
@@ -40605,12 +40733,6 @@ export interface components {
             listen_for: string;
             evidence: components["schemas"]["CompanyBriefEvidence"][];
         };
-        /** @description What the meeting may turn into, and what to do if it does. */
-        MeetingPlanScenario: {
-            label: string;
-            play: string;
-            evidence: components["schemas"]["CompanyBriefEvidence"][];
-        };
         /** @description One stretch of the relationship that still bears on today. A moment, not a message: it spans the conversations it was built from, and cites them. */
         MeetingPlanArcMoment: {
             /** Format: date-time */
@@ -40621,28 +40743,12 @@ export interface components {
             /** @description A `fact` citing the conversations the moment is made of. */
             summary: components["schemas"]["CompanyBriefSentence"];
         };
-        /** @description How to close: the least that still counts, the most worth aiming at, and what to fall back to. A meeting that ends with none of the three ended with nothing. */
-        MeetingPlanAdvance: {
-            minimum: components["schemas"]["CompanyBriefSentence"];
-            best: components["schemas"]["CompanyBriefSentence"];
-            fallback: components["schemas"]["CompanyBriefSentence"];
-        };
-        /**
-         * @description Which gap this is. A closed vocabulary so a surface can order and label them, and so a writer cannot invent an eighth.
-         * @enum {string}
-         */
-        MeetingPlanUnknownKind: "intent_not_captured" | "no_open_deal" | "decision_route_not_captured" | "no_prior_meeting" | "no_commitments_captured" | "no_history" | "attendees_not_visible";
-        MeetingPlanUnknown: {
-            kind: components["schemas"]["MeetingPlanUnknownKind"];
-            /** @description The question to ask in the room that would close this gap. */
-            question: string;
-        };
-        /** @description One of the nine fixed sections, with its cited sentences. */
+        /** @description One of the eight fixed sections, with its cited sentences. */
         MeetingBriefSection: {
             /**
-             * @description The eight of ADR-0097 D5 plus `what_changed`, in the order a reader reads them. A
-             *     closed enum rather than a free-text heading, so a surface can label, order and
-             *     collapse them and no writer can invent a tenth.
+             * @description The sections in the order a reader reads them. A closed enum rather than a free-text
+             *     heading, so a surface can label, order and collapse them and no writer can invent a
+             *     ninth.
              *
              *     `header` — meeting, time, company, deal and how long since the last touch (deterministic).
              *     `goal` — the single next-step target; it leads because burying the ask is the
@@ -40654,12 +40760,11 @@ export interface components {
              *     `attendees` — who is in the room, with the first-timers flagged.
              *     `commitments` — what was agreed, ours and theirs, each with its source and status.
              *     `deal_state` — where the deal stands: last conversation, objections, open questions.
-             *     `risks` — watch-outs; absent rather than empty when there are none.
              *     `talking_points` — each tied to a specific captured statement.
              *     `company_context` — background, collapsed and last.
              * @enum {string}
              */
-            kind: "header" | "goal" | "what_changed" | "attendees" | "commitments" | "deal_state" | "risks" | "talking_points" | "company_context";
+            kind: "header" | "goal" | "what_changed" | "attendees" | "commitments" | "deal_state" | "talking_points" | "company_context";
             /** @description The section's lines, each citing the records it was written from. A sentence whose citations do not resolve is dropped whole rather than shown uncited. */
             sentences: components["schemas"]["CompanyBriefSentence"][];
         };
@@ -41895,12 +42000,6 @@ export interface components {
             nature?: string;
             text: string;
         };
-        /** @description A named way the conversation can go and what to do then. */
-        AgentPlay: {
-            evidence: components["schemas"]["AgentRecordRef"][];
-            label: string;
-            play: string;
-        };
         /** @description A record a commitment is about. */
         AgentCommitmentSubject: {
             /** Format: uuid */
@@ -41949,17 +42048,13 @@ export interface components {
         };
         /** @description What to do in the room, built over the same records as the brief. */
         AgentMeetingPlan: {
-            advance: {
-                best: components["schemas"]["AgentGroundedLine"];
-                fallback: components["schemas"]["AgentGroundedLine"];
-                minimum: components["schemas"]["AgentGroundedLine"];
-            };
             company_arc?: {
                 from: string;
                 summary: components["schemas"]["AgentGroundedLine"];
                 title?: string;
                 to: string;
             }[];
+            intent?: components["schemas"]["AgentGroundedLine"];
             likely_asks?: {
                 basis: components["schemas"]["AgentGroundedLine"];
                 prepare: string;
@@ -41971,7 +42066,6 @@ export interface components {
                 focus: string;
                 intervene_if: string;
                 listen_for: string;
-                paths?: components["schemas"]["AgentPlay"][];
                 watch_for: string;
             };
             meeting_type: string;
@@ -41986,27 +42080,26 @@ export interface components {
                 why: string;
             }[];
             readiness: string;
-            scenarios?: components["schemas"]["AgentPlay"][];
             top_risk?: {
                 avoid: string;
                 say: string;
                 show: string;
                 text: components["schemas"]["AgentGroundedLine"];
             };
-            unknowns?: {
-                kind: string;
-                question: string;
-            }[];
         };
         /** @description The written brief for the booked meeting the record leads to, when there is one. */
         AgentMeetingBrief: {
             /** Format: uuid */
             activity_id: string;
+            duration_seconds?: number;
             generated_at: string;
             generated_by: string;
+            omitted?: components["schemas"]["MeetingBriefOmission"][];
             plan?: components["schemas"]["AgentMeetingPlan"];
             /** Format: uuid */
             project_id?: string;
+            starts_at?: string;
+            starts_precision?: string;
             sections: {
                 kind: string;
                 sentences: components["schemas"]["AgentGroundedLine"][];
@@ -56553,6 +56646,8 @@ export interface components {
             is_partner?: boolean | null;
             /** @description The canonical email row, on an `activity` hit whose activity is an email THIS caller may read. Null on every other hit type, and null for a non-email activity — a call, a note, a task and a meeting are activities too, and each keeps its generic hit. An email whose content is not this caller's produces no hit at all, because the activity branch is content-gated. A client renders the canonical row when this is present and falls back to `title`/`snippet` when it is not. */
             readonly email_summary?: components["schemas"]["EmailSummary"] | null;
+            /** @description For an `activity` hit only: its kind, its date and one record it is filed on, read with the page under THIS caller's grants, so a result list can tell two activities with the same title apart. Absent on every other hit type. */
+            readonly activity?: components["schemas"]["SearchHitActivity"];
             /**
              * @description Provenance tier of the underlying record. EVERY hit this server returns carries `authoritative`, with no exception: search reads the store the record lives in, so a hit is never a copy of somebody else's. `external` and `unverified` are declared for connector-sourced rows and nothing emits either yet, and `null` means UNKNOWN rather than authoritative — this field is never guessed. A client must accept all four and must not expect any but the first.
              * @enum {string|null}
@@ -56594,6 +56689,39 @@ export interface components {
             /** Format: uuid */
             company_id: string;
             company_name: string;
+        };
+        /** @description What a result list shows beside an activity hit: the same kind and date its History row shows, and one record it is filed on. */
+        SearchHitActivity: {
+            /** @enum {string} */
+            kind: "email" | "call" | "meeting" | "note" | "task" | "message";
+            /**
+             * Format: date-time
+             * @description The activity's `occurred_at`, the time its History row is placed at.
+             */
+            occurred_at: string;
+            /** @description How to read `occurred_at`. `day` means only its date is known. */
+            occurred_precision: components["schemas"]["OccurredPrecision"];
+            /**
+             * Format: date-time
+             * @description Task only. When the task is due, as `Activity.due_at`. Absent on a task with no due date.
+             */
+            due_at?: string;
+            /** @description Task only. True when `due_at` names an agreed time of day. False means the task is due by the end of its day and a reader shows the date alone. */
+            due_has_time?: boolean;
+            /** @description Task only. The local time and zone the due date was chosen in, as `Activity.due_intent`. A reader draws a date-only due day by it, so the day does not move with the reader's zone. Absent when the due date was not chosen as a local time. */
+            due_intent?: components["schemas"]["IntentTime"];
+            /** @description Task only. True once the task is done. */
+            is_done?: boolean;
+            /** @description One record the activity is filed on that THIS caller may read: a deal first, then a company, a contact, a lead and a project. A record the caller may not read is passed over for the next. Absent when the activity is filed on none the caller may read. */
+            readonly linked?: components["schemas"]["SearchHitLinkedRecord"];
+        };
+        /** @description A record an activity hit is filed on, named as its own search hit names it. */
+        SearchHitLinkedRecord: {
+            /** @enum {string} */
+            entity_type: "deal" | "company" | "contact" | "lead" | "project";
+            /** Format: uuid */
+            id: string;
+            name: string;
         };
         SearchResponse: {
             data: components["schemas"]["SearchResult"][];
@@ -58855,7 +58983,16 @@ export interface components {
          */
         ConsentPurposeFrequency: "weekly" | "monthly" | "quarterly";
         CreateConsentPurposeRequest: {
+            /**
+             * @description Trimmed and lower-cased, then it may hold only lower-case letters, digits and underscores
+             *     (`marketing_email`). Anything else is a 422 on `key`. A key another purpose holds, archived
+             *     ones included, is a 409.
+             */
             key: string;
+            /**
+             * @description What every consent screen names the purpose by. A label that reads as a listed purpose's
+             *     label or key, case, spacing and underscores aside, is a 422 on `label`.
+             */
             label: string;
             /** @default false */
             requires_double_opt_in: boolean;
@@ -59801,6 +59938,17 @@ export interface components {
              * @enum {string|null}
              */
             subject_kind?: null | "contact" | "lead";
+            /**
+             * @description True when the request no longer names its subject: an erasure of that subject, or the end of
+             *     the request's proof period, replaced `subject_ref` with a placeholder. Show the subject as a
+             *     record that is not available, never the placeholder.
+             */
+            subject_erased: boolean;
+            /**
+             * @description True when the answer recorded on the request was removed with its subject, and `resolution`
+             *     holds the placeholder left in its place rather than an answer anyone wrote.
+             */
+            resolution_removed: boolean;
             /** @enum {string} */
             status: "open" | "in_progress" | "fulfilled" | "rejected";
             /**
@@ -64933,6 +65081,23 @@ export interface components {
             total: number;
             /** @description Urgent underlying work items not individually named by focus cards, using the same units as summary.urgent. A group does not certify the urgency of each member. */
             urgent_remaining: number;
+            /**
+             * @description Per category, the eligible cards before the six-card cut, counted the way `total`
+             *     is (a grouped card counts once), so the totals add up to `total`. Categories come
+             *     in the order they first appear in the ranking; one with no eligible card is left
+             *     out. Absent from a server that does not send it.
+             */
+            readonly by_category?: components["schemas"]["WorklistFocusCount"][];
+        };
+        /** @description How many eligible focus cards one category holds before the six-card cut. */
+        WorklistFocusCount: {
+            /**
+             * @description The category of the cards, in the vocabulary of a Worklist item.
+             * @enum {string}
+             */
+            category: "customer_waiting" | "leads" | "deals_at_risk" | "meetings" | "tasks" | "decisions" | "relationships" | "system" | "upcoming";
+            /** @description Eligible cards of this category; a grouped card counts once. */
+            total: number;
         };
         /**
          * @description The rep's day, ranked. One list rather than fourteen lanes, because a reader
@@ -64959,6 +65124,7 @@ export interface components {
          *     | `batch.count` | items | the members of one card | floor when `batch.at_least` |
          *     | `bands[].shown` | cards | the rows of this page under one heading | exact |
          *     | `focus.total` | cards | eligible focus cards before the six-card cut; a group counts once | exact |
+         *     | `focus.by_category[].total` | cards | the same eligible cards, per category; they add up to `focus.total` | exact |
          *     | `focus.urgent_remaining` | items | urgent items no focus card names | exact |
          *     | `walk.new_available`, `walk.changed_since_snapshot` | items | arrivals since the walk froze, and frozen ranked items that left; never tail rows | exact |
          *
@@ -73893,6 +74059,100 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listFinanceCustomerMatches: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
+                 *     effective `sort` of the originating request (field + direction) plus the last row's keyset
+                 *     (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
+                 *     under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+                 *     to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
+                 *     together with a `sort` that differs from the one the cursor was minted under returns
+                 *     `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
+                 *     **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
+                 *     remaining pages see, so re-issue the query without the cursor when changing filters.
+                 */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCustomerMatchListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    confirmFinanceCustomerMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmFinanceCustomerMatchesRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmFinanceCustomerMatchesResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listCompanyFinanceMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggested customers, domain matches first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCustomerMatchList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getCompanyCaptureTriage: {
         parameters: {
             query?: never;
@@ -79121,6 +79381,8 @@ export interface operations {
     getMeetingBrief: {
         parameters: {
             query?: {
+                /** @description `true` answers with the brief the records alone write, without waiting for a model, and `generated_by` says `deterministic`. A surface shows it at once and replaces it with the default answer when that arrives. */
+                without_model?: boolean;
                 /** @description The body of work to prepare for, for a meeting filed under NO project. A meeting filed under a project scopes itself by that filing: naming the same project here is accepted, naming a different one is `404` — the brief for a meeting about one engagement is not available as a brief about another. Must be a live project the caller can read. */
                 project_id?: string;
             };
@@ -89733,7 +89995,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description The channel is public (`code: channel_not_private`), the bot is not in it (`code: channel_bot_not_member`), the chat refused the channel name even in the form derived from the record (`code: channel_name_refused`), or the request is malformed. */
+            /** @description The channel is public (`code: channel_not_private`), the bot is not in it (`code: channel_bot_not_member`), several channels have the typed name (`code: channel_ambiguous`), the chat refused the channel name even in the form derived from the record (`code: channel_name_refused`), or the request is malformed. */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -90296,13 +90558,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        /** @description A signed event body, or an empty body or empty JSON object for setup. */
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["ZaloWebhookEvent"];
             };
         };
         responses: {
-            /** @description The event was taken. */
+            /** @description A setup check was acknowledged or an event was taken. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -92563,6 +92826,43 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The archived entity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalEntity"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreLegalEntity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
+                 *     the last-seen entity `version`. If the row's current `version` differs, the write is
+                 *     rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made — re-read,
+                 *     re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
+                 *     Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
+                 */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The restored entity. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -109135,6 +109435,16 @@ export interface operations {
                     file: string;
                     /** @description When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy. */
                     reuse_identical?: boolean;
+                    /**
+                     * @description When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
+                     *     is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,
+                     *     GIF or WebP image; anything else answers 422. No list, count or document read shows a
+                     *     held file. Only the user who uploaded it reaches it by id: its readings, download,
+                     *     filing and delete. Filing a chat from it makes it a live file on the new message.
+                     *     Deleting it removes it at once. One neither filed nor deleted is deleted 24 hours
+                     *     after upload.
+                     */
+                    hold_for_chat_capture?: boolean;
                 };
             };
         };

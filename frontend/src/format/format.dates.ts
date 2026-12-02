@@ -386,16 +386,27 @@ export function formatDue(
   return shown + clock.suffix;
 }
 
-/** formatDue in the day-and-month form a row or a chip has room for. */
+/**
+ * formatDue in the day-and-month form a row or a chip has room for. Given
+ * `now`, a day outside its year names the year, as formatDayMonthNearYear does.
+ */
 export function formatDueCompact(
   dueAt: string,
   hasTime: boolean | undefined,
   locale: Locale,
   zone: string,
   intent?: components["schemas"]["IntentTime"],
+  now?: Date,
 ): string {
   const clock = dueDisplayClock(dueAt, zone, intent);
-  const day = formatDayMonth(clock.at, locale, clock.zone);
+  // A chosen clock prints on UTC, so `now` moves to the reader's own day there.
+  const readerNow =
+    now && clock.zone !== zone
+      ? new Date(`${calendarDay(now, zone)}T12:00:00Z`)
+      : now;
+  const day = readerNow
+    ? formatDayMonthNearYear(clock.at, locale, clock.zone, readerNow)
+    : formatDayMonth(clock.at, locale, clock.zone);
   const shown =
     hasTime === true
       ? `${day}, ${formatTimeOfDay(clock.at, locale, clock.zone)}`

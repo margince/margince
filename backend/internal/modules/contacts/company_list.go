@@ -317,10 +317,14 @@ func companyListSpec(in ListCompaniesInput, now time.Time) listPageSpec[crmcontr
 // when the contract never accepted the question. The check runs here, inside
 // the store, so it lands after listPage's auth.Require.
 func appendCompanyEnumClauses(where []string, in ListCompaniesInput, arg func(any) int) ([]string, error) {
-	for param, stages := range map[string][]string{filterStatus: in.Status, "status_any": in.StatusAny} {
-		for _, status := range stages {
+	// A slice, not a map, so a request wrong in both names `status` every time.
+	for _, check := range []struct {
+		param  string
+		stages []string
+	}{{filterStatus, in.Status}, {"status_any", in.StatusAny}} {
+		for _, status := range check.stages {
 			if !crmcontracts.ListCompaniesParamsStatus(status).Valid() {
-				return nil, httperr.Validation(param, "not_a_known_value",
+				return nil, httperr.Validation(check.param, "not_a_known_value",
 					"filter by the account stages the contract defines, or leave the parameter off")
 			}
 		}
