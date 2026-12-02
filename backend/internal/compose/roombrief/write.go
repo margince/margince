@@ -124,8 +124,8 @@ func shownRefs(in Input) claims.Refs {
 
 // Write produces the brief. A nil lane is a deployment running no model, and
 // the floor is its answer.
-func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Sentence, crmcontracts.WrittenBy) {
-	floor := Deterministic(in, lang)
+func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Line, crmcontracts.WrittenBy) {
+	floor := floorLines(Deterministic(in, lang))
 	if lane == nil || len(floor) == 0 {
 		return floor, crmcontracts.WrittenByDeterministic
 	}
@@ -138,15 +138,15 @@ func Write(ctx context.Context, lane Completer, in Input, lang string) ([]Senten
 	return written, crmcontracts.WrittenByModel
 }
 
-func writeWithModel(ctx context.Context, lane Completer, in Input, lang string) ([]Sentence, error) {
+func writeWithModel(ctx context.Context, lane Completer, in Input, lang string) ([]Line, error) {
 	resp, err := ai.Ask(ctx, lane, BriefRequest(in, lang), func(text string) error {
-		_, err := ParseBrief(text, in)
+		_, err := parseLines(text, in)
 		return err
 	})
 	if err != nil {
 		return nil, err
 	}
-	kept, err := ParseBrief(resp.Text, in)
+	kept, err := parseLines(resp.Text, in)
 	if err != nil {
 		return nil, err
 	}
@@ -159,18 +159,35 @@ func writeWithModel(ctx context.Context, lane Completer, in Input, lang string) 
 // ParseBrief reads a model reply into grounded sentences. Exported so the
 // certification case runs the filter production runs.
 func ParseBrief(reply string, in Input) ([]Sentence, error) {
+	lines, err := parseLines(reply, in)
+	out := make([]Sentence, 0, len(lines))
+	for _, line := range lines {
+		out = append(out, line.Sentence)
+	}
+	return out, err
+}
+
+// parseLines is ParseBrief with the verb each kept sentence offers.
+func parseLines(reply string, in Input) ([]Line, error) {
 	var parsed struct {
-		Sentences []Sentence `json:"sentences"`
+		Sentences []Line `json:"sentences"`
 	}
 	if err := json.Unmarshal([]byte(ai.Unfence(reply)), &parsed); err != nil {
 		return nil, fmt.Errorf("parse the room brief reply: %w", err)
 	}
-	return keepGroundedSentences(shownRefs(in).Read(parsed.Sentences), in), nil
+	plain := make([]Sentence, 0, len(parsed.Sentences))
+	asked := make(map[string]bool, len(parsed.Sentences))
+	for _, line := range parsed.Sentences {
+		plain = append(plain, line.Sentence)
+		asked[line.Text] = asked[line.Text] || line.Action == actionEmail
+	}
+	kept := keepGroundedSentences(shownRefs(in).Read(plain), in)
+	return withActions(kept, func(s Sentence) bool { return asked[s.Text] }), nil
 }
 
 // keepGroundedSentences applies the one grounding rule and this brief's bounds.
 func keepGroundedSentences(sentences []Sentence, in Input) []Sentence {
-	kept := claims.KeepBrief(sentences, knownRecords(in), claims.BriefBounds{
+	return claims.KeepBrief(sentences, knownRecords(in), claims.BriefBounds{
 		Sentences:       maxSentences,
 		Recommendations: maxRecommendations,
 		Natures:         knownNature,
@@ -178,26 +195,6 @@ func keepGroundedSentences(sentences []Sentence, in Input) []Sentence {
 		Recommendation:  natureRecommendation,
 		Refuse:          func(s Sentence) bool { return addressInProse.MatchString(s.Text) },
 	})
-	for i := range kept {
-		if kept[i].Action != actionEmail || addressee(kept[i]) == "" {
-			kept[i].Action = ""
-		}
-	}
-	return kept
-}
-
-// actionEmail is the one verb a room recommendation offers: a message to a buyer.
-const actionEmail = string(crmcontracts.DealRoomBriefSentenceActionEmail)
-
-// addressee is the buyer an email recommendation writes to: its first cited
-// participant. Grounding has already dropped a sentence citing a revoked seat.
-func addressee(sentence Sentence) string {
-	for _, cited := range sentence.Evidence {
-		if cited.EntityType == citeParticipant {
-			return cited.EntityID
-		}
-	}
-	return ""
 }
 
 // knownRecords is what the brief was written from, keyed by type and id, with

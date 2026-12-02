@@ -123,7 +123,6 @@ func remindLine(buyer BuyerIn, say langcopy.Spoken) Sentence {
 		Text:     fmt.Sprintf(say.Say(floor.RemindToSignIn), buyer.Name),
 		Nature:   natureRecommendation,
 		Evidence: []Evidence{{EntityType: citeParticipant, EntityID: buyer.ID}},
-		Action:   actionEmail,
 	}
 }
 

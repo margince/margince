@@ -27,7 +27,7 @@ func TestAnEmailActionStandsOnlyOnARecommendationToALiveBuyer(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			reply := `{"sentences":[{"text":"Send Ieva a reminder.","nature":"` + tc.nature +
 				`","action":"` + tc.action + `","evidence":[{"entity_type":` + tc.cites + `"}]}]}`
-			got, err := parseCitedBrief(reply, room())
+			got, err := parseLines(cited(room(), reply), room())
 			if err != nil {
 				t.Fatalf("ParseBrief: %v", err)
 			}
@@ -47,7 +47,7 @@ func TestAnEmailActionStandsOnlyOnARecommendationToALiveBuyer(t *testing.T) {
 func TestTheFloorRemindsTheFirstBuyerWhoHasNotSignedIn(t *testing.T) {
 	in := room()
 	in.Threads = nil
-	got := Deterministic(in, "en")
+	got := floorLines(Deterministic(in, "en"))
 	last := got[len(got)-1]
 	if last.Text != "Send Ieva Kairė a short reminder to sign in." || last.Nature != natureRecommendation ||
 		last.Action != actionEmail {
@@ -56,7 +56,7 @@ func TestTheFloorRemindsTheFirstBuyerWhoHasNotSignedIn(t *testing.T) {
 	if len(last.Evidence) != 1 || last.Evidence[0] != (Evidence{EntityType: citeParticipant, EntityID: ievaID}) {
 		t.Errorf("the reminder cites %+v, want that buyer alone", last.Evidence)
 	}
-	if full := Deterministic(room(), "en"); full[len(full)-1].Action != "" {
+	if full := floorLines(Deterministic(room(), "en")); full[len(full)-1].Action != "" {
 		t.Errorf("a full floor still offers a move: %+v", full[len(full)-1])
 	}
 }

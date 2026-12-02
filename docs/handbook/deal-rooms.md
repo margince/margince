@@ -80,7 +80,7 @@ Also called: rename the room, edit the welcome text, change the buyer's contact.
 ### What does the deal room tab show?
 The **Deal Room** tab leads with the room's title, its state, its welcome and who is in it. Under that:
 - **Get the room ready** lists four steps: write a welcome, invite a buyer, add a document and start a thread. Margince ticks each one off from the room itself, and the list goes away once all four are done.
-- **Room brief** says in a few sentences what the buyers did and what is waiting on you. Each sentence names what it was written from. The line under it says **Written by Margince** when the AI wrote it. It says **Compiled from CRM records** when no AI was set up or it did not answer. When the brief suggests writing to a buyer, **Draft email** under that sentence opens the deal's composer addressed to that buyer, already drafting with the sentence as its purpose.
+- **Room brief** says in a few sentences what the buyers did and what is waiting on you. Each sentence names what it was written from. The line under it says **Written by Margince** when the AI wrote it. It says **Compiled from CRM records** when no AI was set up or it did not answer. When it suggests writing to a buyer, **Draft email** under that sentence opens a draft to that buyer.
 - **Documents** stand beside the **Conversation**, which holds every thread and names the document each one is about.
 - **Who may enter** lists each buyer as **Invited**, **Signed in**, **Link requested** or **Revoked**, with the actions for their link.
 

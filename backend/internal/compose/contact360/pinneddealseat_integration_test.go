@@ -3,7 +3,7 @@
 
 //go:build integration
 
-package compose
+package contact360_test
 
 // A draft started from a deal names that deal, and the contact's commercial
 // band is read pinned to it: the named deal where the contact holds a seat,
@@ -11,18 +11,14 @@ package compose
 
 import (
 	"testing"
-	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/modules/comms"
-	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -48,10 +44,7 @@ func TestTheCommercialBandReadsThePinnedDealOnlyWhereTheContactSits(t *testing.T
 			t.Fatalf("seating the contact: %v", err)
 		}
 	}
-	svc := contact360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects,
-		consent.NewStore(InstallationDB(e.Pool)),
-		comms.NewStore(InstallationDB(e.Pool), time.Now, activities.NewStore(InstallationDB(e.Pool))),
-		ai.NewFeedbackStore(InstallationDB(e.Pool)), time.Now)
+	svc := contactPageAsOf(e, clocktest.Now(t))
 	dealOf := func(pinned *ids.DealID) *openapi_types.UUID {
 		t.Helper()
 		page, err := svc.AssembleScoped(e.Admin(), contact, contact360.AssembleOptions{DealID: pinned})

@@ -17,7 +17,6 @@ import (
 	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
@@ -38,13 +37,6 @@ func (v seatedContact) AssembleScoped(_ context.Context, _ ids.ContactID, opts c
 		}
 	}
 	return view, nil
-}
-
-func humanCaller() context.Context {
-	seat := ids.NewV7()
-	return principal.WithActor(context.Background(), principal.Principal{
-		Type: principal.PrincipalHuman, ID: "human:" + seat.String(), UserID: seat,
-	})
 }
 
 func draftAboutDeal(t *testing.T, view seatedContact, dealID string) *httptest.ResponseRecorder {
