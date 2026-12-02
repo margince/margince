@@ -219,15 +219,22 @@ func (f *jsFile) assignedAfter(from int) int {
 }
 
 // declaratorEnd is the token that ends a declarator's target and type: its "=",
-// the "," before the next declarator, or the end of the declaration.
+// the "," before the next declarator, or the end of the declaration. A comma
+// between a type's <> arguments separates types, not declarators.
 func (f *jsFile) declaratorEnd(from int) int {
 	tr := f.tree
+	angles := 0
 	for j := from; j < len(tr.tokens); j++ {
 		switch {
 		case j > 0 && f.startsStatement(j):
 			return j
 		case tr.match[j] > j:
 			j = tr.match[j]
+		case tr.is(j, "<"):
+			angles++
+		case angles > 0 && (tr.is(j, ">") || tr.is(j, ">>") || tr.is(j, ">>>")):
+			angles = max(0, angles-len(tr.tokens[j].text))
+		case angles > 0 && tr.is(j, ","):
 		case tr.is(j, "=") || tr.is(j, ";") || tr.is(j, ",") || tr.match[j] >= 0 || tr.word(j) == "of" || tr.word(j) == "in":
 			return j
 		}
