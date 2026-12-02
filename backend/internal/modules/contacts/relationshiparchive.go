@@ -29,6 +29,9 @@ func (s *Store) archiveRelationshipTx(ctx context.Context, tx pgx.Tx, id ids.UUI
 	if err := lockContactForEmployment(ctx, tx, id); err != nil {
 		return relationshipRow{}, err
 	}
+	if _, err := storekit.LockRow(ctx, tx, "relationship", id, storekit.IncludeArchived); err != nil {
+		return relationshipRow{}, err
+	}
 	current, err := s.visibleRelationship(ctx, tx, id)
 	if err != nil {
 		return relationshipRow{}, err

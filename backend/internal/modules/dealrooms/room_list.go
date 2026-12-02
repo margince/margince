@@ -183,6 +183,9 @@ func (s *Store) ArchiveRoom(ctx context.Context, id ids.DealRoomID, ifVersion *i
 	}
 	var out crmcontracts.DealRoom
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, roomObject, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		current, err := readRoom(ctx, tx, id)
 		if err != nil {
 			return err

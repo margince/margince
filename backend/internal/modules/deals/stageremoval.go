@@ -120,9 +120,6 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 		return err
 	}
 	return s.Tx(ctx, func(tx pgx.Tx) error {
-		if archived, err := auth.ArchivedAlready(ctx, tx, "stage", id.UUID); err != nil || archived {
-			return err
-		}
 		// The pipeline row is the serialization point for every write
 		// that reshapes its stage list — see lockStageConfig. Taken
 		// before the stage's own lock, and by the reorder path too, so
@@ -166,7 +163,8 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 
 // lockStageConfig takes the stage's PIPELINE row (lockLadder) and answers
 // its id — the one serialization point for reshaping a pipeline's stage
-// list.
+// list. It resolves an archived stage too, so an archive that loses the race
+// waits here and then reads the archive it waited for.
 //
 // It exists because the removal and the reorder each lock stage rows in an
 // order the other does not follow: an archive holds the stage it is
@@ -178,7 +176,7 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 func lockStageConfig(ctx context.Context, tx pgx.Tx, id ids.StageID) (ids.PipelineID, error) {
 	var pipelineID ids.PipelineID
 	err := tx.QueryRow(ctx,
-		`SELECT pipeline_id FROM stage WHERE id = $1 AND archived_at IS NULL`, id).Scan(&pipelineID)
+		`SELECT pipeline_id FROM stage WHERE id = $1`, id).Scan(&pipelineID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return pipelineID, apperrors.ErrNotFound
 	}

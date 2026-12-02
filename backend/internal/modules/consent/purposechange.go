@@ -53,6 +53,9 @@ func (s *Store) changeUnusedPurpose(ctx context.Context, id ids.PurposeID, label
 	}
 	var out Purpose
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, "consent_purpose", id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		if label != nil {
 			if err := auth.RefuseArchived(ctx, tx, "consent_purpose", id.UUID); err != nil {
 				return err
