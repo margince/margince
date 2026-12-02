@@ -17,6 +17,7 @@ import {
   simpleSelectorsOf,
   splitTopLevel,
   subjectOf,
+  tokensOf,
 } from "../../scripts/lib/css-rules";
 import { typeValues } from "../../scripts/lib/input-type";
 import { PSEUDO_ELEMENT, TYPE } from "../../scripts/lib/surface-sheets";
@@ -44,9 +45,14 @@ const ATTRIBUTE =
   /\[\s*([\w-]+)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[^\s\]]+)\s*(?:[is]\s*)?)?\]/gi;
 
 // A box that takes typing by its attribute: `contenteditable` but for "false",
-// or the `textbox` role. The name and value are read whole.
+// or the `textbox` role. The name and value are read whole, on the box itself.
+// `:is()` and `:where()` are spread out before this reads; `:has()` is another box.
 function editableAttribute(compound: string): boolean {
-  for (const [, name, operator, quoted] of compound.matchAll(ATTRIBUTE)) {
+  const own = tokensOf(compound)
+    .filter(({ text, pseudo }) => pseudo === undefined && text.startsWith("["))
+    .map(({ text }) => text)
+    .join("");
+  for (const [, name, operator, quoted] of own.matchAll(ATTRIBUTE)) {
     const value = quoted?.replace(/^["']|["']$/g, "").toLowerCase();
     const attribute = name.toLowerCase();
     if (attribute === "contenteditable" && operator === undefined) return true;
