@@ -1702,6 +1702,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.setup.suggestInitiative": "Ziel vorschlagen",
   "reporting.setup.busy": "Beschreibung wird gelesen",
   "reporting.setup.retry": "Noch einmal versuchen",
+  "reporting.target.settingsFailed":
+    "Geschäftsjahr-Einstellungen nicht geladen",
+  "reporting.target.notSaved": "Ziel nicht gespeichert",
+  "reporting.initiative.notSaved": "Initiative nicht gespeichert",
+  "reporting.setup.failed": "Vorschlag nicht erstellt",
   "reporting.setup.noModel":
     "Ein Vorschlag aus deinen Worten braucht ein eingerichtetes KI-Modell. Du kannst die Einrichtung weiterhin von Hand wählen.",
   "reporting.setup.proposedTitle": "Aus deinen Worten vorgeschlagen",
@@ -2509,6 +2514,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "brief.week.lostLabel": "Verloren",
   "brief.feed.refreshFailed":
     "Der Morgenbericht konnte nicht aktualisiert werden. Angezeigt wird die zuletzt geladene Arbeit.",
+  "brief.team.responseNotSaved": "Antwort nicht gespeichert",
   "brief.team.saveResponse": "Antwort speichern",
   "brief.team.response": "Antwort auf die Hilfeanfrage",
   "brief.team.planFor": "Aktueller Plan · {name}",
@@ -4234,6 +4240,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "consent.grant": "Einwilligung erfassen",
   "consent.operatorWording":
     "Von einem Teammitglied im CRM erfasst, das versichert hat, dass dieser Kontakt außerhalb des Produkts die Einwilligung für {label} erteilt hat. Dem Kontakt wurde hier kein Wortlaut angezeigt.",
+  "consent.notChanged": "Einwilligung nicht geändert",
   "consent.withdraw": "Widerrufen",
   "consent.doiBySubject":
     "Nur dieser Kontakt kann diesen Zweck bestätigen. Der Bestätigungslink wird an die hinterlegte Adresse des Kontakts gesendet. Nutze dafür „Bestätigung der Angaben anfordern“ unter „Kontakterlaubnis“.",
@@ -4844,6 +4851,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "payments.customers_other": "{count} Kunden",
   "payments.oldest_one": "Älteste Rechnung seit 1 Tag überfällig",
   "payments.oldest_other": "Älteste Rechnung seit {days} Tagen überfällig",
+  "payments.moreFailed": "Weitere Rechnungen nicht geladen",
   "payments.viewInvoices": "Überfällige Rechnungen ansehen",
   "payments.customer": "Kunde",
   "payments.openAmount": "Offener Betrag",
@@ -4955,6 +4963,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contracts.form.errTermOrder":
     "Eine Laufzeit kann nicht vor ihrem Beginn enden.",
   "contracts.add": "Vertrag hinzuf\u00fcgen",
+  "contracts.form.notSaved": "Vertrag nicht gespeichert",
+  "contracts.renew.notSaved": "Verlängerung nicht gespeichert",
   "contracts.renew.title": "Vertrag verlängern",
   "contracts.renew.hint":
     "Erstellt einen neuen Vertrag mit eigenen Bedingungen und markiert den bisherigen Vertrag als ersetzt. Übernommen wird nur die Vertragspartei.",
@@ -6955,6 +6965,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.details.closingFootnote":
     "Eine Abschlussphase fragt zuerst nach und öffnet einen kurzen Dialog.",
   "deal.timeline.empty": "Noch keine Aktivität zu diesem Deal.",
+  "legalEntities.notSaved": "Rechtsträger nicht gespeichert",
   "legalEntities.title": "Rechtsträger",
   "legalEntities.sub":
     "Die Rechtsträger, unter denen du auftrittst. Wer keinem zugeordnet ist, arbeitet für den Standard-Rechtsträger. Dieser übernimmt Namen, Adresse und Logo aus dem Unternehmensprofil.",
@@ -8167,6 +8178,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "transcriptread.summaryRefused":
     "Diesmal wurde keine Zusammenfassung geschrieben. Lies das Transkript erneut, um es noch einmal zu versuchen.",
 
+  "create.notSaved": "Datensatz nicht gespeichert",
   "create.cancel": "Abbrechen",
   "create.save": "Erstellen",
   "create.saving": "Wird erstellt…",
@@ -8393,6 +8405,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "evidence.humanSet": "Von einer Person festgelegt",
   "evidence.agentSet": "Von einem Agenten festgelegt",
   "acctCoverage.open": "Abdeckung vergleichen",
+  "acctCoverage.loadFailed": "Abdeckung nicht geladen",
   "acctCoverage.title": "Abdeckung des Unternehmens",
   "acctCoverage.contact": "Kontakt",
   "acctCoverage.findContact": "Kontakt suchen",
@@ -9425,6 +9438,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "tasks.detail": "Aufgabe",
   "tasks.sourceEmail": "Ursprungs-E-Mail",
   "tasks.openSource": "Original öffnen",
+  "tasks.detailLoadFailed": "Aufgabe nicht geladen",
   "tasks.detailLoading": "Aufgabe wird geladen…",
   "tasks.isDone": "Abgeschlossen",
   "tasks.isOpen": "Offen",
@@ -10189,6 +10203,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "review.duplicateSeparate": "Das sind getrennte Deals",
   "review.unknownCheck": "Unbenannte Prüfung",
   "review.sheetTitle": "Prüfung beantworten",
+  "review.notSaved": "Antwort nicht gespeichert",
   "review.outcomeLegend": "Antworttyp",
   "review.fixedRecord": "Datensatz korrigiert",
   "review.addedEvidence": "Beleg ergänzt",
@@ -12436,6 +12451,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notice.acq.crmMigration": "CRM-Migration",
   "notice.acq.mailboxHistory": "Postfachverlauf",
   "notice.acq.unknownLegacy": "Quelle unbekannt",
+  "notice.previewFailed": "Bewertung nicht geladen",
+  "notice.notSaved": "Bewertung nicht gespeichert",
+  "notice.evidenceFailed": "Nachweis nicht geladen",
   "notice.source.zoneHint":
     "Wähle die Zeitzone der Erfassung, auch wenn du dich gerade woanders befindest.",
   "notice.rule.none": "Keine gesonderte Informationspflicht",
@@ -12524,6 +12542,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "notice.sendConfirm": "Hinweis senden",
   "controllerMail.confirmTitle": "Bestätigungsanfrage senden?",
   "controllerMail.confirmSend": "Anfrage senden",
+  "controllerMail.previewFailed": "Vorschau nicht geladen",
+  "controllerMail.notSent": "E-Mail nicht gesendet",
   "controllerMail.relayTitle": "Versand durch die Installation",
   "controllerMail.relay":
     "Margince sendet dies von der Adresse der Installation, nicht aus deinem Postfach.",
@@ -12854,6 +12874,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Anfrage auf Einschränkung muss einen Kontakt in diesem Unternehmen nennen, da beim Erfüllen der Anfrage die Verarbeitung genau dieses Datensatzes eingeschränkt wird. Betroffene, die nur als Freitext erfasst sind, lassen sich nicht einschränken.",
   "privacy.accessPicksContact":
     "Wähle den Kontakt, um den es in dieser Anfrage geht. In der Anfrage kannst du dann alles herunterladen, was über ihn gespeichert ist.",
+  "privacy.statusNotChanged": "Status nicht geändert",
+  "privacy.packageFailed": "Paket nicht heruntergeladen",
   "privacy.downloadPackage": "Datenpaket herunterladen",
   "privacy.possibleDuplicates":
     "Andere Datensätze könnten dieselbe Person sein. Prüfe sie, bevor du antwortest.",
@@ -14206,6 +14228,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.domainReview.restore": "Zur Prüfung zurückholen",
   "worklist.domainReview.deferEffect":
     "Nicht jetzt nimmt die Frage von deiner Liste, bis neue Mail von der Domain eintrifft. Hier bleibt sie erreichbar.",
+  "worklist.domainReview.loadFailed": "Fragen nicht geladen",
+  "worklist.domainReview.answerFailed": "Antwort nicht gespeichert",
   "worklist.domainReview.title": "Unternehmensfragen",
   "worklist.source.domain_question": "Unternehmensfrage",
   "worklist.disposition.verb.notNow": "Nicht jetzt",
@@ -15709,6 +15733,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "auto.needs.watched": "Wähle die Live-Liste, die beobachtet wird.",
   "auto.needs.shortlist": "Wähle eine Shortlist.",
   "auto.needs.customerList": "Wähle eine Kundenliste.",
+  "auto.notSaved": "Automatisierung nicht gespeichert",
   "auto.nameRequired": "Gib der Automatisierung einen Namen.",
   "auto.dateField.place": "Einstellungen → Datensätze und Felder",
   "auto.recipient.tasksToOwner":
@@ -16251,6 +16276,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sharedMailboxes.intro":
     "Postfächer, die niemandem allein gehören, etwa sales@. Jedes liest ein Team.",
   "sharedMailboxes.connect": "Gemeinsames Postfach verbinden",
+  "sharedMailboxes.notConnected": "Postfach nicht verbunden",
   "sharedMailboxes.connectTitle": "Gemeinsames Postfach verbinden",
   "sharedMailboxes.adminOnlyTitle":
     "Nur Admins verwalten gemeinsame Postfächer",
@@ -18936,6 +18962,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reviewTemplates.activeFor": "{label} beim Abschluss eines Deals abfragen",
   "reviewTemplates.newTitle": "Neue Vorlage für Rückblicke",
   "reviewTemplates.name": "Name",
+  "reviewTemplates.notSaved": "Vorlage nicht gespeichert",
   "reviewTemplates.askedFor": "Abgefragt bei",
   "reviewTemplates.askedFor.won": "Gewonnenen Deals",
   "reviewTemplates.askedFor.lost": "Verlorenen Deals",
@@ -19818,6 +19845,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webForms.archiveConfirm":
     "Nach dem Archivieren nimmt dieses Formular keine Sendungen mehr an. Das lässt sich nicht rückgängig machen.",
   "webForms.archiveDone": "Website-Formular archiviert",
+  "webForms.notSaved": "Formular nicht gespeichert",
   "webForms.drawer.editTitle": "Website-Formular bearbeiten",
   "webForms.drawer.sub":
     "Jede Sendung wird ein Lead mit der Anfrage als Notiz. Hat ein Lead oder Kontakt die E-Mail schon, bekommt er die Notiz.",
@@ -19976,6 +20004,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.openSubmission": "Anfrage öffnen",
   "inquiry.reason.notRecorded": "Grund nicht erfasst",
   "inquiry.received": "Eingegangen",
+  "inquiry.notHandled": "Anfrage nicht bearbeitet",
   "inquiry.result": "Ergebnis",
   "inquiry.deadline": "Fällig",
   "inquiry.task": "Aufgabe",
@@ -19989,6 +20018,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "inquiry.result.skipped": "Keine Aufgabe erstellt. Lauf prüfen.",
   "inquiry.result.failed":
     "Bearbeitung fehlgeschlagen. Vor dem Wiederholen den Lauf prüfen.",
+  "inquiry.notSaved": "Anfrage nicht gespeichert",
   "inquiry.handling": "Anfragen bearbeiten",
   "inquiry.review": "Bearbeitung prüfen",
   "inquiry.stillNeeded": "Erforderlich: {fields}",
@@ -20126,6 +20156,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "webhooks.deliveries.replayConfirm.title": "Zustellung wiederholen?",
   "webhooks.deliveries.replayConfirm.body":
     "Die Zustellung wird sofort mit dem aktuellen Signaturschlüssel und einem neuen Zeitstempel wiederholt, ohne auf den nächsten geplanten Versuch zu warten.",
+  "webhooks.notSaved": "Webhook nicht gespeichert",
+  "webhooks.previewFailed": "Vorschau nicht geladen",
   "webhooks.drawer.editTitle": "Abonnement bearbeiten",
   "webhooks.drawer.sub":
     "Neue Ereignisse oder ein neuer Inhalt gelten für spätere Ereignisse. Ein neuer Header-Wert gilt auch für Wiederholungen, die schon warten.",
@@ -21044,6 +21076,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.decideAction": "Antwort speichern",
   "contact.intro.decideFailed":
     "Die Antwort konnte nicht gespeichert werden. Bitte versuche es erneut.",
+  "contact.intro.graphFailed": "Verbindungen nicht geladen",
+  "contact.intro.notSaved": "Vorstellung nicht gespeichert",
+  "contact.intro.decideNotSaved": "Antwort nicht gespeichert",
   "contact.intro.decideReasonLabel": "Kommentar",
   "contact.intro.decideReasonHint":
     "Dein Teammitglied sieht das genau so, wie du es schreibst.",
@@ -24137,6 +24172,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gäste aus dem Kalender aktualisiert",
   "magic.action.task_done": "Aufgabe als erledigt markiert",
   "magic.action.task_reopened": "Aufgabe wieder geöffnet",
+  "magic.action.task_reopened_fields_changed":
+    "Aufgabe wieder geöffnet und {fields} geändert",
+  "magic.action.task_done_fields_changed":
+    "Aufgabe als erledigt markiert und {fields} geändert",
   "magic.action.retention_lead_anonymize":
     "Nicht konvertierte Leads nach Ablauf der Aufbewahrungsfrist anonymisiert",
   "magic.action.retention_lead_archive":
@@ -24388,6 +24427,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "scheduling.noLinkYetBody":
     "Erstelle einen, um eine Seite zu teilen, auf der Gäste eine Zeit wählen.",
   "scheduling.replaceAddress": "Adresse ersetzen",
+  "scheduling.linkNotSaved": "Link nicht gespeichert",
+  "scheduling.aliasNotSaved": "Alias nicht gespeichert",
   "scheduling.alias.label": "Kurzadresse",
   "scheduling.alias.help":
     "Optional. Eine Kurzadresse wie /book/alex lässt sich leicht teilen und leicht erraten. Wer sie errät, sieht deine Buchungsseite und deine freien Zeiten. Deine lange Adresse funktioniert weiter.",
@@ -25240,6 +25281,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Duplikate haben sich während deiner Prüfung geändert. Prüfe die Auswahl erneut.",
   "contactCase.refused":
     "Du kannst diese Kontakte nicht zusammenführen. Frage die Verantwortlichen der Kontakte oder einen Admin.",
+  "contactCase.notMerged": "Kontakte nicht zusammengeführt",
   "contactCase.merged": "Kontakte zusammengeführt",
   "contactCase.resolved": "Kontakt bereits zusammengeführt",
   "contactCase.resolvedBy": "Zusammengeführt von {name}",

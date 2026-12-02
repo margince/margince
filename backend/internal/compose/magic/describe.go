@@ -134,6 +134,13 @@ func describe(e entry) (description, bool) {
 			reason:  reasonFromEvidence(evidence, after),
 		}, true
 	}
+	if key, rest, completion := completionChangeKey(fields, after); completion {
+		values := map[string]string{"fields": strings.Join(rest, ", ")}
+		return description{
+			summary: crmcontracts.MagicSentence{Key: key, Values: &values},
+			reason:  reasonFromEvidence(evidence, after),
+		}, true
+	}
 	values := map[string]string{"fields": strings.Join(fields, ", ")}
 	return description{
 		summary: crmcontracts.MagicSentence{Key: "magic.action.fields_changed", Values: &values},
@@ -150,7 +157,7 @@ var calendarGuestFields = setOf(
 // plainChangeKey names a change that reads as one action, not a list of fields.
 // Those are a calendar sync of guests, and a task marked done or reopened.
 func plainChangeKey(fields []string, after map[string]any) (string, bool) {
-	if len(fields) == 1 && fields[0] == "is done" {
+	if len(fields) == 1 && fields[0] == isDoneField {
 		if done, _ := after["is_done"].(bool); done {
 			return "magic.action.task_done", true
 		}
@@ -162,6 +169,25 @@ func plainChangeKey(fields []string, after map[string]any) (string, bool) {
 		}
 	}
 	return "magic.action.guests_synced_from_calendar", true
+}
+
+const isDoneField = "is done"
+
+// completionChangeKey reads a completion written with other fields as a verb
+// plus the rest, so "Done" is never listed as a field.
+func completionChangeKey(fields []string, after map[string]any) (key string, rest []string, ok bool) {
+	for _, field := range fields {
+		if field != isDoneField {
+			rest = append(rest, field)
+		}
+	}
+	if len(rest) == len(fields) {
+		return "", nil, false
+	}
+	if done, _ := after["is_done"].(bool); done {
+		return "magic.action.task_done_fields_changed", rest, true
+	}
+	return "magic.action.task_reopened_fields_changed", rest, true
 }
 
 // changedFields lists, readably and sorted, the fields an update moved: every
