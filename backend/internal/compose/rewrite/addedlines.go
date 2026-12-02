@@ -6,6 +6,7 @@ package rewrite
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -104,22 +105,31 @@ func germanParticiple(word string) bool {
 }
 
 // promisesUnbacked reports an answer sentence that promises while no source
-// sentence that promises shares a word with it. A kept sentence may repeat or
-// reword the rep's own promise. A plain statement stays one: "We ship on
-// Friday" never becomes "We shall ship".
+// sentence that promises holds more than half of its content stems, as claims
+// counts them. A pronoun is no content: "She will call you" does not reword
+// "She will ship the offer". A plain statement stays one: "We ship on Friday"
+// never becomes "We shall ship".
 func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	if promises(lang, answer) == 0 {
 		return false
 	}
 	said := stems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
+	maps.DeleteFunc(said, func(stem string, _ bool) bool {
+		return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem]
+	})
 	for _, sentence := range source {
 		if promises(lang, sentence) == 0 {
 			continue
 		}
-		for stem := range stems(sentence) {
-			if said[stem] {
-				return false
+		backing := stems(sentence)
+		common := 0
+		for stem := range said {
+			if backing[stem] {
+				common++
 			}
+		}
+		if 2*common > len(said) {
+			return false
 		}
 	}
 	return true

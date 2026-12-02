@@ -185,6 +185,8 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 		{"Polish adds a German name", germanPolish("Bitte senden Sie das Angebot."), Reply{Body: "Bitte senden Sie das Angebot an Mallory."}},
 		{"Shorter adds a German promise", germanShorter("Bitte senden Sie mir das Angebot, sobald Sie Zeit finden."), Reply{Body: "Bitte senden Sie das Angebot, ich werde anrufen."}},
 		{"Polish turns a present into a promise", emailInput(VerbPolish, "we ship the goods friday."), Reply{Body: "We will ship the goods on Friday."}},
+		{"Polish swaps a promise that shares only its subject", emailInput(VerbPolish, "She will ship the offer."), Reply{Body: "She will call you."}},
+		{"Shorter swaps a promise that shares only its name", emailInput(VerbShorter, "Anna will ship the offer."), Reply{Body: "Anna will call you."}},
 		{"Polish adds a name to a note's subject", note(VerbPolish, "call re offer", "call about the offer."), Reply{Subject: "Call Mallory about the offer", Body: "Call about the offer."}},
 	} {
 		if err := Check(tc.in, tc.reply); err == nil {
