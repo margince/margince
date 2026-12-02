@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -51,7 +51,12 @@ afterAll(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
 // Two files on disk, so the drawer-only child is followed through an import.
-function plantedAcross(child: string, load = 'import { Child } from "./b";') {
+// A loader helper, when given, is a third file one folder down.
+function plantedAcross(
+  child: string,
+  load = 'import { Child } from "./b";',
+  helper?: string,
+) {
   const dir = mkdtempSync(join(tmpdir(), "drawer-refusal-"));
   tempDirs.push(dir);
   const ds = relative(dir, join(srcDir, "design-system"));
@@ -65,6 +70,10 @@ function plantedAcross(child: string, load = 'import { Child } from "./b";') {
       text: `import { ErrorLine } from "${ds}/errorline";\n${child}\n`,
     },
   ];
+  if (helper !== undefined) {
+    mkdirSync(join(dir, "loaders"));
+    files.push({ path: join(dir, "loaders", "load.ts"), text: `${helper}\n` });
+  }
   for (const file of files) writeFileSync(file.path, file.text);
   return plantedFindings(
     rule,
@@ -450,6 +459,31 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
       "const Child = lazy(async () => ({ default: (await loadB()).Child }));",
     ].join("\n");
     expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("resolves a helper's import from the helper's own file", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'import { loadB } from "./loaders/load";',
+      "const Child = lazy(async () => ({ default: (await loadB()).Child }));",
+    ].join("\n");
+    const helper = 'export const loadB = () => import("../b");';
+    expect(plantedAcross(GUARDED_CHILD, load, helper)).toEqual([
+      "failure read",
+    ]);
+  });
+
+  it("reads the export a helper's own then picks", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'import { loadB } from "./loaders/load";',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const helper =
+      'export const loadB = () => import("../b").then((m) => ({ default: m.Child }));';
+    expect(plantedAcross(GUARDED_CHILD, load, helper)).toEqual([
+      "failure read",
+    ]);
   });
 
   it("fails a census that walks past a drawer intent the text spells", () => {

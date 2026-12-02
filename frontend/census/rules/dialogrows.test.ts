@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import ts from "typescript";
@@ -249,6 +249,27 @@ function Moon() { return null; }`;
 
   it("follows a guest's guest into a third file", () => {
     expect(plantedAcross()).toEqual({ verdicts: "flush", depth: 2 });
+  });
+
+  it("resolves a lazy helper's import from the helper's own file", () => {
+    const dir = tempDir("dialogrows-");
+    const ds = relative(dir, join(srcDir, "design-system"));
+    mkdirSync(join(dir, "loaders"));
+    writeFileSync(
+      join(dir, "modal.ts"),
+      `export { Modal } from "${ds}/modal";\n`,
+    );
+    writeFileSync(
+      join(dir, "loaders", "load.ts"),
+      'export const loadModal = () => import("../modal");\n',
+    );
+    writeFileSync(
+      join(dir, "a.tsx"),
+      `import { lazy } from "react";\nimport { Field } from "${ds}/atoms";\nimport { loadModal } from "./loaders/load";\nconst Lz = lazy(async () => ({ default: (await loadModal()).Modal }));\nexport const A = () => <Lz intent="form"><p /><Field /></Lz>;\n`,
+    );
+    const a = sourceFileAt(join(dir, "a.tsx"));
+    const { rows } = rowsAcross([a], owners(), keysOf(a));
+    expect(rows.map((r) => r.verdict)).toEqual(["flush"]);
   });
 
   it("reads a guest's rows under the boxes its host puts it in", () => {

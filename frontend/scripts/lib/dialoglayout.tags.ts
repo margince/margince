@@ -176,27 +176,29 @@ const isImport = (n: ts.Node): n is ts.CallExpression =>
   ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword;
 
 // The one `import()` in a helper the loader calls or is, as in
-// `lazy(async () => ({ default: (await loadForm()).Form }))`. A helper holding
-// two answers none, since the loader's pick of them is not read.
-function helperImport(
+// `lazy(async () => ({ default: (await loadForm()).Form }))`, with the helper's
+// own nodes, where its `.then` may pick the export. A helper holding two
+// answers none, since the loader's pick of them is not read.
+function helperLoad(
   lazy: ts.CallExpression,
   inside: readonly ts.Node[],
   hops: number,
-): ts.CallExpression | undefined {
+): { load: ts.CallExpression; body: readonly ts.Node[] } | undefined {
   const named = inside.filter(
     (n): n is ts.Identifier =>
       ts.isIdentifier(n) &&
       ((ts.isCallExpression(n.parent) && n.parent.expression === n) ||
         lazy.arguments.includes(n)),
   );
-  const imports = named.flatMap((n) => {
+  const loads = named.flatMap((n) => {
     const def = bindingOf(n)
       ? alias(n, hops)
       : follow(n.getSourceFile(), n.text, hops);
-    const found = def ? descendants(def).filter(isImport) : [];
-    return found.length === 1 ? found : [];
+    const body = def ? descendants(def) : [];
+    const found = body.filter(isImport);
+    return found.length === 1 ? [{ load: found[0], body }] : [];
   });
-  return imports.length === 1 ? imports[0] : undefined;
+  return loads.length === 1 ? loads[0] : undefined;
 }
 
 // The module and export a `lazy` loader imports: `default`, or the member its
@@ -210,10 +212,12 @@ function loadedBy(
     return undefined;
   }
   const inside = x.arguments.flatMap((a) => [a, ...descendants(a)]);
-  const load = inside.find(isImport) ?? helperImport(x, inside, hops);
+  const own = inside.find(isImport);
+  const held = own ? undefined : helperLoad(x, inside, hops);
+  const load = own ?? held?.load;
   const [spec] = load?.arguments ?? [];
   if (!load || !spec || !ts.isStringLiteralLike(spec)) return undefined;
-  const picked = inside.find(
+  const picked = [...inside, ...(held?.body ?? [])].find(
     (n): n is ts.PropertyAssignment =>
       ts.isPropertyAssignment(n) &&
       n.name.getText() === "default" &&
