@@ -21459,6 +21459,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.omittedSource": "Nicht in dieser Vorbereitung",
   "contact.meeting.preparedFor": "Erstellt für {name}",
   "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
+  "contact.meeting.intent": "Was sie wollen",
+  "contact.meeting.questions": "Fragen für das Gespräch",
+  "contact.meeting.question.listenFor": "Achte auf",
 
   "today.source.suggestions": "Vorschläge",
 

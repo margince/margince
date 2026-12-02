@@ -1,9 +1,7 @@
 // The preparation plan: what to DO in the room.
 //
-// Rendered above the cited summary rather than instead of it. The server says
-// how ready its plan is, and only a `prepared` one leads — an outline adds its
-// objective and its arc on top of the sections a reader already had, so a
-// half-built plan can never displace what was already working.
+// Ordered as a call plan: what they want, what to aim for, what to ask, how
+// it may go and how to end it. The cited sections follow as supporting context.
 
 import { Target } from "lucide-react";
 import type { components } from "../../../api/schema";
@@ -97,6 +95,88 @@ export function ObjectivePanel({
           </div>
         )}
       </PanelBody>
+    </Panel>
+  );
+}
+
+// What the other side wants, in their own words. The lead panel: it is why
+// the meeting was booked, and everything under it serves it.
+export function IntentPanel({
+  plan,
+  onOpenRecord,
+  onOpenEmail,
+}: Readonly<{
+  plan: MeetingPlan;
+  onOpenRecord: OpenRecord;
+  onOpenEmail?: OpenEmail;
+}>) {
+  const t = useT();
+  if (!plan.intent) {
+    return null;
+  }
+  const byModel = plan.generated_by === "model";
+  return (
+    <Panel
+      title={t("contact.meeting.intent")}
+      titleLevel={3}
+      tone={byModel ? "ai" : "accent"}
+      titleAction={
+        byModel ? <Badge tone="ai">{t("co.assistant.aiTag")}</Badge> : undefined
+      }
+    >
+      <PanelBody>
+        <Claim
+          sentence={plan.intent.sentence}
+          onOpenRecord={onOpenRecord}
+          onOpenEmail={onOpenEmail}
+        />
+      </PanelBody>
+    </Panel>
+  );
+}
+
+// What to ask them, ranked, each with why and what to listen for. The why
+// carries the question's citations, so it renders as a cited claim.
+export function Questions({
+  plan,
+  onOpenRecord,
+  onOpenEmail,
+}: Readonly<{
+  plan: MeetingPlan;
+  onOpenRecord: OpenRecord;
+  onOpenEmail?: OpenEmail;
+}>) {
+  const t = useT();
+  if (plan.questions.length === 0) {
+    return null;
+  }
+  return (
+    <Panel
+      title={t("contact.meeting.questions")}
+      titleLevel={3}
+      tone={plan.generated_by === "model" ? "ai" : undefined}
+    >
+      {plan.questions.map((question) => (
+        <PanelRow key={question.ask}>
+          <div className="mb-ask">
+            <strong>{question.ask}</strong>
+            <Claim
+              sentence={{ text: question.why, evidence: question.evidence }}
+              onOpenRecord={onOpenRecord}
+              onOpenEmail={onOpenEmail}
+            />
+            <FactList
+              facts={[
+                {
+                  key: "listen",
+                  term: t("contact.meeting.question.listenFor"),
+                  value: question.listen_for,
+                },
+              ]}
+            />
+          </div>
+        </PanelRow>
+      ))}
     </Panel>
   );
 }

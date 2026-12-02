@@ -49,6 +49,7 @@ func planSchema() json.RawMessage {
 		schema.Field("evidence", citations()),
 	)
 	return schema.Must(schema.Record(
+		schema.Field("intent", schema.Optional(cited)),
 		schema.Field("objective", schema.Optional(cited)),
 		schema.Field("opening", schema.Optional(cited)),
 		schema.Field("top_risk", schema.Optional(schema.Record(

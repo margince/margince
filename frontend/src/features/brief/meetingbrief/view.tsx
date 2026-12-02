@@ -20,8 +20,10 @@ import { BriefHeader, type MeetingFacts, type PreparedFor } from "./header";
 import {
   AdvancePanel,
   CompanyArc,
+  IntentPanel,
   LikelyAsks,
   ObjectivePanel,
+  Questions,
   Scenarios,
   TopRisk,
   Unknowns,
@@ -77,6 +79,7 @@ export function MeetingBriefView({
   onClose,
   scopeSlot,
   formatDay,
+  formatStart,
 }: Readonly<{
   state: BriefViewState;
   meeting?: MeetingFacts;
@@ -90,6 +93,11 @@ export function MeetingBriefView({
   // knows what the reader chose.
   scopeSlot?: ReactNode;
   formatDay?: (utcIso: string) => string;
+  // Writes the meeting's start in the reader's locale and zone.
+  formatStart?: (
+    utcIso: string,
+    precision: components["schemas"]["OccurredPrecision"],
+  ) => string;
 }>) {
   const t = useT();
   const brief = state.kind === "ready" ? state.brief : undefined;
@@ -105,6 +113,7 @@ export function MeetingBriefView({
           brief={brief}
           meeting={meeting}
           preparedFor={preparedFor}
+          formatStart={formatStart}
         />
       </DrawerHead>
       <DrawerBody>
@@ -126,11 +135,43 @@ export function MeetingBriefView({
                   onOpenRecord={onOpenRecord}
                   onOpenEmail={onOpenEmail}
                 />
-                {/* The plan leads when the server says it is a preparation.
-                    An `outline` is added ABOVE the sections rather than in
-                    place of them: a half-built plan that hid the risks and
-                    talking points a reader already had would be a regression
-                    wearing new panels. */}
+                {/* The call plan leads; the cited sections follow as the
+                    context it rests on, minus the panels it replaces. */}
+                {brief.plan && (
+                  <>
+                    <IntentPanel
+                      plan={brief.plan}
+                      onOpenRecord={onOpenRecord}
+                      onOpenEmail={onOpenEmail}
+                    />
+                    <ObjectivePanel
+                      plan={brief.plan}
+                      onOpenRecord={onOpenRecord}
+                      onOpenEmail={onOpenEmail}
+                    />
+                    <TopRisk
+                      plan={brief.plan}
+                      onOpenRecord={onOpenRecord}
+                      onOpenEmail={onOpenEmail}
+                    />
+                    <Questions
+                      plan={brief.plan}
+                      onOpenRecord={onOpenRecord}
+                      onOpenEmail={onOpenEmail}
+                    />
+                    <LikelyAsks
+                      plan={brief.plan}
+                      onOpenRecord={onOpenRecord}
+                      onOpenEmail={onOpenEmail}
+                    />
+                    <Scenarios plan={brief.plan} />
+                    <AdvancePanel
+                      plan={brief.plan}
+                      onOpenRecord={onOpenRecord}
+                      onOpenEmail={onOpenEmail}
+                    />
+                  </>
+                )}
                 {brief.plan?.manager_coaching && (
                   <>
                     <CoachPanel
@@ -143,41 +184,15 @@ export function MeetingBriefView({
                     />
                   </>
                 )}
-                {brief.plan && (
-                  <>
-                    <ObjectivePanel
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
-                    <TopRisk
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
-                    <LikelyAsks
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
-                    <Scenarios plan={brief.plan} />
-                    <CompanyArc
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                      formatDay={formatDay ?? ((iso) => iso.slice(0, 10))}
-                    />
-                  </>
+                {/* The plan's objective and top risk say what the goal and risk
+                    panels would, with what to do about it. */}
+                {!brief.plan?.objective && (
+                  <GoalPanel
+                    brief={brief}
+                    onOpenRecord={onOpenRecord}
+                    onOpenEmail={onOpenEmail}
+                  />
                 )}
-                <GoalPanel
-                  brief={brief}
-                  onOpenRecord={onOpenRecord}
-                  onOpenEmail={onOpenEmail}
-                />
-                {/* The sections' risk list, unless the plan carried the one
-                    risk that matters with what to do about it — two warning
-                    panels on one surface is no warning at all, and the plan's
-                    is the one a reader can act on. */}
                 {!brief.plan?.top_risk && (
                   <RisksPanel
                     brief={brief}
@@ -192,10 +207,11 @@ export function MeetingBriefView({
                 />
                 {brief.plan && (
                   <>
-                    <AdvancePanel
+                    <CompanyArc
                       plan={brief.plan}
                       onOpenRecord={onOpenRecord}
                       onOpenEmail={onOpenEmail}
+                      formatDay={formatDay ?? ((iso) => iso.slice(0, 10))}
                     />
                     <Unknowns plan={brief.plan} />
                   </>

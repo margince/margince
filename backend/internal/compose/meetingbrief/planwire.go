@@ -43,6 +43,11 @@ func wirePlan(plan Plan, in Input) crmcontracts.MeetingPlan {
 		Advance:    wireAdvance(plan.Advance, in, known),
 		Unknowns:   wireUnknowns(plan.Unknowns),
 	}
+	if plan.Intent != nil {
+		if sentence, ok := groundedSentence(plan.Intent.Sentence, known); ok {
+			out.Intent = &crmcontracts.MeetingPlanIntent{Sentence: sentence}
+		}
+	}
 	if plan.Objective != nil {
 		if sentence, ok := groundedSentence(plan.Objective.Sentence, known); ok {
 			out.Objective = &crmcontracts.MeetingPlanObjective{
@@ -68,16 +73,14 @@ func wirePlan(plan Plan, in Input) crmcontracts.MeetingPlan {
 			}
 		}
 	}
-	// Readiness is decided on what SURVIVED grounding, not on what was built:
-	// a plan whose risk was dropped is an outline however complete it looked
-	// a moment ago, and a client leading with it would be leading with less
-	// than the sections it displaced.
+	// Readiness is decided on what survived grounding, not on what was built.
 	out.Readiness = wireReadiness(out)
 	return out
 }
 
 func wireReadiness(out crmcontracts.MeetingPlan) crmcontracts.MeetingPlanReadiness {
-	if out.TopRisk != nil && len(out.LikelyAsks) >= 2 && len(out.Questions) >= 3 {
+	aimed := out.Intent != nil || out.Objective != nil
+	if aimed && (len(out.Questions) > 0 || len(out.LikelyAsks) > 0) {
 		return crmcontracts.MeetingPlanReadinessMeetingPlanReadinessPrepared
 	}
 	return crmcontracts.MeetingPlanReadinessMeetingPlanReadinessOutline

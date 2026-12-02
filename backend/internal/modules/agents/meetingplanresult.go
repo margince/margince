@@ -13,9 +13,11 @@ package agents
 
 // MeetingPlanResult is the plan as an agent reads it.
 type MeetingPlanResult struct {
-	Readiness  string                 `json:"readiness"`
-	Type       string                 `json:"meeting_type"`
-	Confidence string                 `json:"meeting_type_confidence"`
+	Readiness  string `json:"readiness"`
+	Type       string `json:"meeting_type"`
+	Confidence string `json:"meeting_type_confidence"`
+	// Intent is what the other side wants, from their own words.
+	Intent     *MeetingBriefLine      `json:"intent,omitempty"`
 	Objective  *MeetingBriefLine      `json:"objective,omitempty"`
 	Caveat     string                 `json:"objective_caveat,omitempty"`
 	Opening    *MeetingBriefLine      `json:"opening,omitempty"`
@@ -111,6 +113,9 @@ func (p *MeetingPlanResult) Citations() []MeetingBriefCite {
 	}
 	var cites []MeetingBriefCite
 	add := func(line MeetingBriefLine) { cites = append(cites, line.Evidence...) }
+	if p.Intent != nil {
+		add(*p.Intent)
+	}
 	if p.Objective != nil {
 		add(*p.Objective)
 	}
@@ -135,5 +140,10 @@ func (p *MeetingPlanResult) Citations() []MeetingBriefCite {
 	add(p.Advance.Minimum)
 	add(p.Advance.Best)
 	add(p.Advance.Fallback)
+	if p.Coaching != nil {
+		for _, path := range p.Coaching.Paths {
+			cites = append(cites, path.Evidence...)
+		}
+	}
 	return cites
 }

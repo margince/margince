@@ -57455,6 +57455,17 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        starts_at:
+          type: string
+          format: date-time
+          description: When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+        starts_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `starts_at`, present beside it. `day` is an all-day meeting.
+        duration_seconds:
+          type: integer
+          minimum: 0
+          description: How long the meeting is booked for, from the meeting record. Absent when it has no length.
         generated_at:
           type: string
           format: date-time
@@ -57525,6 +57536,7 @@ components:
         readiness:
           $ref: '#/components/schemas/MeetingPlanReadiness'
         meeting_type: { $ref: '#/components/schemas/MeetingPlanType' }
+        intent: { $ref: '#/components/schemas/MeetingPlanIntent' }
         objective: { $ref: '#/components/schemas/MeetingPlanObjective' }
         opening:
           $ref: '#/components/schemas/CompanyBriefSentence'
@@ -57537,8 +57549,8 @@ components:
           items: { $ref: '#/components/schemas/MeetingPlanAsk' }
         questions:
           type: array
-          maxItems: 5
-          description: What to ask them, ranked. Three is a plan a rep can hold; the cap is five.
+          maxItems: 3
+          description: What to ask them, ranked. Three is a plan a rep can hold.
           items: { $ref: '#/components/schemas/MeetingPlanQuestion' }
         scenarios:
           type: array
@@ -57625,9 +57637,9 @@ components:
 
         `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
         for. Useful, but not yet the thing a rep walks in holding.
-        `prepared` — it also carries the risk with its response, at least two likely asks and at
-        least three questions. A client leads with the plan at `prepared` and keeps the cited
-        summary in front at `outline`, so a half-built plan never displaces what already worked.
+        `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+        one question or likely ask. A client leads with the plan at `prepared` and keeps the
+        cited summary in front at `outline`.
 
     MeetingPlanTypeValue:
       type: string
@@ -57660,6 +57672,19 @@ components:
       properties:
         value: { $ref: '#/components/schemas/MeetingPlanTypeValue' }
         confidence: { $ref: '#/components/schemas/MeetingPlanTier' }
+
+    MeetingPlanIntent:
+      type: object
+      description: |
+        What the other side wants and what the meeting is about, read only from what a contact
+        in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+        a sender outside the meeting, a booking confirmation or an invitation reply never
+        states it. Absent when nothing they wrote says what they want.
+      required: [sentence]
+      properties:
+        sentence:
+          $ref: '#/components/schemas/CompanyBriefSentence'
+          description: One cited `fact` or `assessment`, citing their own message or claim.
 
     MeetingPlanObjective:
       type: object
@@ -59506,6 +59531,7 @@ components:
               summary: { $ref: '#/components/schemas/AgentGroundedLine' }
               title: { type: string }
               to: { type: string }
+        intent: { $ref: '#/components/schemas/AgentGroundedLine' }
         likely_asks:
           type: array
           items:
@@ -59565,10 +59591,13 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        duration_seconds: { type: integer }
         generated_at: { type: string }
         generated_by: { type: string }
         plan: { $ref: '#/components/schemas/AgentMeetingPlan' }
         project_id: { type: string, format: uuid }
+        starts_at: { type: string }
+        starts_precision: { type: string }
         sections:
           type: array
           items:

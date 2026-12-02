@@ -21179,6 +21179,9 @@ export const en = {
   "contact.meeting.omittedSource": "Not in this brief",
   "contact.meeting.preparedFor": "Prepared for {name}",
   "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.intent": "What they want",
+  "contact.meeting.questions": "Questions to ask",
+  "contact.meeting.question.listenFor": "Listen for",
 
   "today.source.suggestions": "suggestions",
 

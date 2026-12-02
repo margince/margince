@@ -9960,6 +9960,9 @@
                 "type": "string",
                 "format": "uuid"
               },
+              "duration_seconds": {
+                "type": "integer"
+              },
               "generated_at": {
                 "type": "string"
               },
@@ -10136,6 +10139,40 @@
                         "to"
                       ]
                     }
+                  },
+                  "intent": {
+                    "type": "object",
+                    "properties": {
+                      "evidence": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "record_id": {
+                              "type": "string",
+                              "format": "uuid"
+                            },
+                            "record_type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "record_id",
+                            "record_type"
+                          ]
+                        }
+                      },
+                      "nature": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "evidence",
+                      "text"
+                    ]
                   },
                   "likely_asks": {
                     "type": "array",
@@ -10554,6 +10591,12 @@
                     "sentences"
                   ]
                 }
+              },
+              "starts_at": {
+                "type": "string"
+              },
+              "starts_precision": {
+                "type": "string"
               }
             },
             "required": [
@@ -13676,6 +13719,9 @@
                 "format": "uuid",
                 "type": "string"
               },
+              "duration_seconds": {
+                "type": "integer"
+              },
               "generated_at": {
                 "type": "string"
               },
@@ -13851,6 +13897,40 @@
                       "type": "object"
                     },
                     "type": "array"
+                  },
+                  "intent": {
+                    "properties": {
+                      "evidence": {
+                        "items": {
+                          "properties": {
+                            "record_id": {
+                              "format": "uuid",
+                              "type": "string"
+                            },
+                            "record_type": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "record_id",
+                            "record_type"
+                          ],
+                          "type": "object"
+                        },
+                        "type": "array"
+                      },
+                      "nature": {
+                        "type": "string"
+                      },
+                      "text": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "evidence",
+                      "text"
+                    ],
+                    "type": "object"
                   },
                   "likely_asks": {
                     "items": {
@@ -14270,6 +14350,12 @@
                   "type": "object"
                 },
                 "type": "array"
+              },
+              "starts_at": {
+                "type": "string"
+              },
+              "starts_precision": {
+                "type": "string"
               }
             },
             "required": [

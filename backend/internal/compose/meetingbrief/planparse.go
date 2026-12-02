@@ -62,6 +62,7 @@ func groundedEvidenceOnly(cited []Evidence, known map[Evidence]string) bool {
 
 // planReply is the shape the prompt asks for.
 type planReply struct {
+	Intent     *replySentence  `json:"intent"`
 	Objective  *replySentence  `json:"objective"`
 	Opening    *replySentence  `json:"opening"`
 	TopRisk    *replyRisk      `json:"top_risk"`
@@ -129,6 +130,7 @@ func ParsePlan(reply string, in Input, floor Plan) (Plan, error) {
 	// a thing a writer may propose.
 	written := Plan{Type: floor.Type, Unknowns: floor.Unknowns}
 
+	written.Intent = keptIntent(parsed.Intent, in, floor.Intent, known)
 	if sentence, ok := keptPlanSentence(parsed.Objective, "objective", known); ok {
 		written.Objective = &Objective{Sentence: sentence, Caveat: in.words().caveatFor(floor.Type)}
 	}
@@ -149,8 +151,21 @@ func ParsePlan(reply string, in Input, floor Plan) (Plan, error) {
 // emptyReply reports whether anything the model wrote survived. Everything
 // dropped is the same as no answer, and the floor is the honest response.
 func emptyReply(written Plan) bool {
-	return written.Objective == nil && written.Opening == nil && written.TopRisk == nil &&
+	return written.Intent == nil && written.Objective == nil && written.Opening == nil && written.TopRisk == nil &&
 		len(written.LikelyAsks) == 0 && len(written.Questions) == 0 && len(written.Scenarios) == 0
+}
+
+// keptIntent is the model's account of what the buyer wants, kept only when
+// every record it cites is the buyer's own request.
+func keptIntent(raw *replySentence, in Input, floor *Intent, known map[Evidence]string) *Intent {
+	sentence, ok := keptPlanSentence(raw, "intent", known)
+	if !ok || !buyerStated(in, floor, sentence.Evidence) {
+		return nil
+	}
+	if floor == nil {
+		return &Intent{Sentence: sentence}
+	}
+	return &Intent{Sentence: sentence, Author: floor.Author}
 }
 
 func keptPlanSentence(

@@ -11,6 +11,7 @@ import {
   briefOmitted,
   briefReady,
   briefWithPlan,
+  briefWithRequest,
   meetingFacts,
   preparedFor,
 } from "./fixtures";
@@ -27,6 +28,7 @@ afterEach(cleanup);
 function mount(
   state: Parameters<typeof MeetingBriefView>[0]["state"],
   onOpenRecord = vi.fn(),
+  formatStart?: (utcIso: string, precision: "instant" | "day") => string,
 ) {
   render(
     <StoryProviders>
@@ -37,6 +39,7 @@ function mount(
         onOpenRecord={onOpenRecord}
         titleId="t"
         onClose={() => {}}
+        formatStart={formatStart}
       />
     </StoryProviders>,
   );
@@ -156,10 +159,49 @@ describe("the preparation plan", () => {
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
     expect(headings[0]).toBe(englishCopy["contact.meeting.objective"]);
-    // And the sections a reader already had are still on the page, not buried:
-    // an outline plan that hid the risks would be a regression.
+    // The risks stay, because this plan carries no top risk. The goal panel
+    // goes: the plan's objective says what it would, with a move attached.
     expect(headings).toContain(englishCopy["contact.meeting.risks"]);
-    expect(headings).toContain(englishCopy["contact.meeting.goal"]);
+    expect(headings).not.toContain(englishCopy["contact.meeting.goal"]);
+  });
+
+  it("leads with what they want, then the outcome, then the questions", () => {
+    mount({ kind: "ready", brief: briefWithRequest });
+    const headings = screen
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings.slice(0, 3)).toEqual([
+      englishCopy["contact.meeting.intent"],
+      englishCopy["contact.meeting.objective"],
+      englishCopy["contact.meeting.questions"],
+    ]);
+    expect(
+      screen.getByText(/run the depot rollout in two regions/),
+    ).toBeTruthy();
+  });
+
+  it("shows each ranked question with why and what to listen for", () => {
+    mount({ kind: "ready", brief: briefWithRequest });
+    const panel = screen
+      .getByRole("heading", { name: englishCopy["contact.meeting.questions"] })
+      .closest("section");
+    expect(panel).not.toBeNull();
+    const scope = within(panel as HTMLElement);
+    for (const question of briefWithRequest.plan?.questions ?? []) {
+      expect(scope.getByText(question.ask)).toBeTruthy();
+      expect(scope.getByText(question.listen_for)).toBeTruthy();
+    }
+    expect(
+      scope.getAllByText(englishCopy["contact.meeting.question.listenFor"]),
+    ).toHaveLength(2);
+  });
+
+  it("states the start and the booked length from the meeting record", () => {
+    const formatStart = vi.fn(() => "26/06/2026, 15:15");
+    mount({ kind: "ready", brief: briefWithRequest }, vi.fn(), formatStart);
+    expect(formatStart).toHaveBeenCalledWith("2026-06-26T08:15:00Z", "instant");
+    expect(screen.getByText("26/06/2026, 15:15")).toBeTruthy();
+    expect(screen.getByText(/30 min/)).toBeTruthy();
   });
 
   it("renders nothing of the plan when the brief carries none", () => {
@@ -266,10 +308,10 @@ describe("the preparation plan", () => {
       model.container.querySelectorAll(".panel").length,
     );
     expect(model.container.querySelector(".panel-accent")).toBeNull();
-    // TWO badges, and no more. The wire names a writer for the SECTIONS and a
-    // writer for the PREPARATION, and each of those two leads discloses its
-    // own half; one per panel would be the same sentence said ten times.
-    expect(screen.getAllByText("AI-assisted")).toHaveLength(2);
+    // One panel badge, on the plan's lead. The header names the sections'
+    // writer, so hiding the goal panel loses no disclosure.
+    expect(screen.getAllByText("AI-assisted")).toHaveLength(1);
+    expect(screen.getByText(englishCopy["co.brief.by.model"])).toBeTruthy();
     expect(model.container.querySelectorAll(".panel").length).toBeGreaterThan(
       2,
     );
@@ -284,12 +326,15 @@ describe("the coaching layer", () => {
     ).toBeNull();
   });
 
-  it("leads the page for a lead, and says which view this is", () => {
+  it("follows the call plan for a lead, and says which view this is", () => {
     mount({ kind: "ready", brief: briefManager });
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
-    expect(headings[0]).toBe(englishCopy["contact.meeting.coach.title"]);
+    const coach = headings.indexOf(englishCopy["contact.meeting.coach.title"]);
+    expect(coach).toBeGreaterThan(
+      headings.indexOf(englishCopy["contact.meeting.close"]),
+    );
     expect(
       screen.getByText(englishCopy["contact.meeting.coach.eyebrow"]),
     ).toBeTruthy();

@@ -20857,6 +20857,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.omittedSource": "Không có trong bản tóm tắt này",
   "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
   "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
+  "contact.meeting.intent": "Điều họ muốn",
+  "contact.meeting.questions": "Câu hỏi nên đặt",
+  "contact.meeting.question.listenFor": "Lắng nghe",
 
   "today.source.suggestions": "đề xuất",
 
