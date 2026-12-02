@@ -25,8 +25,8 @@ export function meetingsToWarm(queue: readonly WorklistItem[]): string[] {
 }
 
 /**
- * Writes the briefs of the meetings near the top of the reader's own list
- * ahead of time, so opening one shows the model's brief at once. A team or
+ * Writes the briefs of the top meetings on the reader's own list ahead of
+ * time. Opening one then shows the model's brief at once. A team or
  * colleague's list is not warmed. Those meetings are not the reader's to open
  * next, and each warm costs a model call.
  */

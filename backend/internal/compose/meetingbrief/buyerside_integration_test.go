@@ -17,8 +17,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// The buyer's side is the room and the lead attendee's colleagues at their
-// company, as they work there now and as the reader may see them.
+// The buyer's side is the room plus the lead attendee's colleagues. Only
+// current colleagues the reader may see count.
 func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	ctx := context.Background()
 	owner, err := pgx.Connect(ctx, os.Getenv("MARGINCE_TEST_DSN"))
