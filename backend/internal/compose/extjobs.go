@@ -269,11 +269,10 @@ func composedCadence(d extension.JobDeclaration) jobs.Cadence {
 // declaredJobArgs and cannot be: the args VALUE carries the kind, so the
 // registration has to pass one rather than let River instantiate the zero type.
 //
-// Everything else is addGovernedWorker's: the worker reaches River as
-// jobs.WorkOnly wrapped in jobs.Govern, so it answers none of River's option
-// methods for itself, and the kind is recorded for jobs.MustBeTotal — which now
-// finds it, because RegisterExtensions declared it through jobs.RegisterComposed
-// before this runs.
+// It wraps the worker in jobs.Govern and kind admission and records the kind for
+// jobs.MustBeTotal, which finds it through jobs.RegisterComposed. It skips
+// sessionBudgetWorker, SnoozeWhilePaused and QuietWhileUnbound: an extension job
+// takes no session slot, runs while the trial is paused and runs with no model bound.
 func addComposedWorker[T river.JobArgs](reg *jobRegistry, args T, w jobs.WorkOnly[T]) {
 	kind := args.Kind()
 	reg.kinds = append(reg.kinds, kind)

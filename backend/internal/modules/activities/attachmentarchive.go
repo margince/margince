@@ -40,11 +40,9 @@ func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 		if discarded, err := discardHeldScreenshot(ctx, tx, id); err != nil || discarded {
 			return err
 		}
-		// The liveness re-checked under the lock, the same prelude the metadata
-		// edit beside this one takes (documents.go). A second archive of one file
-		// waited at the lock above and finds no live row here, so it writes
-		// nothing. Both writing would emit two events with different ids, which
-		// consumer dedupe does not collapse.
+		// A cheap re-check of liveness under the lock already held, the prelude the
+		// metadata edit takes (documents.go). The parent read above already refused
+		// an archived row, so a second archive that waited at the lock writes nothing.
 		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly); err != nil {
 			return err
 		}
