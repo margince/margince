@@ -20,8 +20,7 @@ import (
 )
 
 // ChatCredentials reads the access token a connected chat account was sealed
-// with, for the ingest worker that downloads a message's media or reads the
-// customer's profile.
+// with. The ingest worker downloads media and reads profiles with it.
 type ChatCredentials struct {
 	Pool  *pgxpool.Pool
 	Vault keyvault.Vault
