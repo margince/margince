@@ -17,7 +17,6 @@ import (
 	"fmt"
 	"maps"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -34,11 +33,10 @@ const (
 	// output, and a reusable lane's input. Its caller fills that with the output.
 	pinnedImageOutput = "${{ needs.ci-image.outputs.pinned-image }}"
 	pinnedImageInput  = "${{ inputs.ci-image }}"
-	ciImageSucceeded  = "needs.ci-image.result == 'success'"
+	// A writer runs only behind this conjunct. Without it, a failed lookup or
+	// one that found no image a job can pull moves the writer to the runner.
+	pinnedImageGuard = "needs.ci-image.outputs.pinned-image != ''"
 )
-
-// runsPastFailure finds a status check that lets a job run after a need failed.
-var runsPastFailure = regexp.MustCompile(`\b(always|cancelled|failure)\(\)`)
 
 type cacheKeyWorkflowJob struct {
 	If        string            `yaml:"if"`
@@ -116,7 +114,9 @@ func cacheKeyPlaceFindings(workflows map[string]cacheKeyWorkflow) []string {
 			onRunner = append(onRunner, job.label())
 			continue
 		case job.container == pinnedImageOutput:
-			findings = append(findings, writerConditionFindings(job)...)
+			if job.saves {
+				findings = append(findings, guardFindings(job.label(), job.condition)...)
+			}
 		case job.container == pinnedImageInput:
 			findings = append(findings, laneCallerFindings(workflows, job)...)
 		default:
@@ -133,14 +133,54 @@ func cacheKeyPlaceFindings(workflows map[string]cacheKeyWorkflow) []string {
 	return slices.Compact(findings)
 }
 
-// writerConditionFindings fails a writer that still runs when the image lookup
-// failed: it would save on the runner the newest entry the image's readers restore.
-func writerConditionFindings(job cacheKeyJob) []string {
-	if !job.saves || !runsPastFailure.MatchString(job.condition) || strings.Contains(job.condition, ciImageSucceeded) {
+// guardFindings fails a writer's `if` that can run it without a pinned image.
+// It saved on the runner the newest entry, which the image's readers restore and miss.
+func guardFindings(writer, condition string) []string {
+	if guardedByPinnedImage(condition) {
 		return nil
 	}
-	return []string{fmt.Sprintf("%s saves the frontend cache under if %q, which runs it on the runner after a failed ci-image; drop the status check or require %s",
-		job.label(), job.condition, ciImageSucceeded)}
+	return []string{fmt.Sprintf("%s saves the frontend cache under if %q, which can run it with no pinned image; start the if with %q followed by && and put any || inside one pair of parentheses",
+		writer, condition, pinnedImageGuard)}
+}
+
+// guardedByPinnedImage holds when the guard is a conjunct no `||` can bypass:
+// the whole condition, or its first term before && and a rest with no
+// top-level `||`.
+func guardedByPinnedImage(condition string) bool {
+	expr := strings.TrimSpace(condition)
+	if inner, ok := strings.CutPrefix(expr, "${{"); ok {
+		expr = strings.TrimSpace(strings.TrimSuffix(inner, "}}"))
+	}
+	rest, ok := strings.CutPrefix(expr, pinnedImageGuard)
+	if !ok {
+		return false
+	}
+	rest = strings.TrimSpace(rest)
+	if rest == "" {
+		return true
+	}
+	rest, ok = strings.CutPrefix(rest, "&&")
+	rest = strings.TrimSpace(rest)
+	return ok && (!strings.Contains(rest, "||") || isOneParenthesizedGroup(rest))
+}
+
+func isOneParenthesizedGroup(expr string) bool {
+	depth := 0
+	for i, r := range expr {
+		switch r {
+		case '(':
+			depth++
+		case ')':
+			depth--
+			if depth == 0 {
+				return i == len(expr)-1
+			}
+		}
+		if depth == 0 {
+			return false
+		}
+	}
+	return false
 }
 
 // laneCallerFindings follows a lane that takes the image as an input to every
@@ -159,6 +199,9 @@ func laneCallerFindings(workflows map[string]cacheKeyWorkflow, job cacheKeyJob) 
 				continue
 			}
 			callers++
+			if job.saves {
+				findings = append(findings, guardFindings(file+": "+name+" (the caller of "+job.label()+")", caller.If)...)
+			}
 			if got := caller.With["ci-image"]; got != pinnedImageOutput {
 				findings = append(findings, fmt.Sprintf("%s: %s calls %s with ci-image %q, not %s, so the lane runs on the runner while the cache is written in the image",
 					file, name, job.file, got, pinnedImageOutput))
@@ -193,7 +236,7 @@ func TestFrontendCacheWriterAndReadersRunInOnePlace(t *testing.T) {
 const plantedWarm = `jobs:
   warm:
     needs: [ci-image]
-    if: github.ref == 'refs/heads/main'
+    if: needs.ci-image.outputs.pinned-image != '' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')
     container: ${{ needs.ci-image.outputs.pinned-image }}
     steps:
       - uses: ./.github/actions/frontend-cache-key
@@ -224,38 +267,38 @@ const plantedCaller = `jobs:
       ci-image: ${{ needs.ci-image.outputs.pinned-image }}
 `
 
+// plantedEdit replaces the first old in one planted workflow.
+type plantedEdit struct{ file, old, replacement string }
+
+const plantedBranches = "(github.ref == 'refs/heads/main' || github.ref == 'refs/heads/develop')"
+
 func TestTheFrontendCacheGateFailsEveryWayTheTwoPlacesSplit(t *testing.T) {
 	t.Parallel()
+	guarded := pinnedImageGuard + " && " + plantedBranches
+	savingLane := plantedEdit{"lane.yml", "      - uses: actions/cache/restore@v6\n", "      - uses: actions/cache/restore@v6\n      - uses: actions/cache/save@v6\n"}
 	cases := []struct {
-		name, file, old, replacement string
-		want                         []string
+		name  string
+		edits []plantedEdit
+		want  []string
 	}{
-		{"both sides in the pinned image", "", "", "", nil},
-		{"writer on the runner", "warm.yml", "    container: ${{ needs.ci-image.outputs.pinned-image }}\n", "", []string{"two places"}},
-		{"writer in another image", "warm.yml", "${{ needs.ci-image.outputs.pinned-image }}", "node:24", []string{"not the pinned CI image"}},
-		{"writer past a failed lookup", "warm.yml", "github.ref == 'refs/heads/main'", "${{ !cancelled() }}", []string{"after a failed ci-image"}},
-		{"caller passes nothing", "caller.yml", "    with:\n      ci-image: ${{ needs.ci-image.outputs.pinned-image }}\n", "", []string{`ci-image ""`}},
-		{"caller passes another value", "caller.yml", "needs.ci-image.outputs.pinned-image", "inputs.image", []string{`ci-image "${{ inputs.image }}"`}},
-		{"lane with no caller", "caller.yml", "lane.yml", "other.yml", []string{"no workflow calls lane.yml"}},
-		{"lane that is not reusable", "lane.yml", "workflow_call:\n    inputs:\n      ci-image:\n        type: string", "push", []string{"declares no workflow_call input"}},
+		{"both sides in the pinned image", nil, nil},
+		{"writer on the runner", []plantedEdit{{"warm.yml", "    container: ${{ needs.ci-image.outputs.pinned-image }}\n", ""}}, []string{"two places"}},
+		{"writer in another image", []plantedEdit{{"warm.yml", "${{ needs.ci-image.outputs.pinned-image }}", "node:24"}}, []string{"not the pinned CI image"}},
+		{"writer with no image guard", []plantedEdit{{"warm.yml", guarded, plantedBranches}}, []string{"no pinned image"}},
+		{"writer past a failed lookup", []plantedEdit{{"warm.yml", guarded, "${{ !cancelled() }}"}}, []string{"no pinned image"}},
+		{"writer guard bypassed by always()", []plantedEdit{{"warm.yml", guarded, "always() || needs.ci-image.result == 'success'"}}, []string{"no pinned image"}},
+		{"writer guard bypassed by !cancelled()", []plantedEdit{{"warm.yml", guarded, "${{ !cancelled() || " + pinnedImageGuard + " }}"}}, []string{"no pinned image"}},
+		{"writer guard before a bare ||", []plantedEdit{{"warm.yml", guarded, pinnedImageGuard + " && github.ref == 'refs/heads/main' || always()"}}, []string{"no pinned image"}},
+		{"writer guard alone", []plantedEdit{{"warm.yml", guarded, "${{ " + pinnedImageGuard + " }}"}}, nil},
+		{"caller passes nothing", []plantedEdit{{"caller.yml", "    with:\n      ci-image: ${{ needs.ci-image.outputs.pinned-image }}\n", ""}}, []string{`ci-image ""`}},
+		{"caller passes another value", []plantedEdit{{"caller.yml", "needs.ci-image.outputs.pinned-image", "inputs.image"}}, []string{`ci-image "${{ inputs.image }}"`}},
+		{"lane with no caller", []plantedEdit{{"caller.yml", "lane.yml", "other.yml"}}, []string{"no workflow calls lane.yml"}},
+		{"lane that is not reusable", []plantedEdit{{"lane.yml", "workflow_call:\n    inputs:\n      ci-image:\n        type: string", "push"}}, []string{"declares no workflow_call input"}},
+		{"saving lane whose caller has no guard", []plantedEdit{savingLane}, []string{"the caller of lane.yml: fe-quality"}},
+		{"saving lane whose caller guards", []plantedEdit{savingLane, {"caller.yml", "    needs: [ci-image]\n", "    needs: [ci-image]\n    if: " + guarded + "\n"}}, nil},
 	}
 	for _, c := range cases {
-		corpus := map[string]string{"warm.yml": plantedWarm, "lane.yml": plantedLane, "caller.yml": plantedCaller}
-		if c.file != "" {
-			if !strings.Contains(corpus[c.file], c.old) {
-				t.Fatalf("%s: the planted %s holds no %q", c.name, c.file, c.old)
-			}
-			corpus[c.file] = strings.Replace(corpus[c.file], c.old, c.replacement, 1)
-		}
-		raw := map[string][]byte{}
-		for file, text := range corpus {
-			raw[file] = []byte(text)
-		}
-		workflows, err := parseCacheKeyWorkflows(raw)
-		if err != nil {
-			t.Fatalf("%s: %v", c.name, err)
-		}
-		findings := cacheKeyPlaceFindings(workflows)
+		findings := plantedFindings(t, c.name, c.edits)
 		if len(findings) != len(c.want) {
 			t.Errorf("%s: findings %q, want %d", c.name, findings, len(c.want))
 			continue
@@ -269,4 +312,24 @@ func TestTheFrontendCacheGateFailsEveryWayTheTwoPlacesSplit(t *testing.T) {
 	if findings := cacheKeyPlaceFindings(nil); len(findings) != 2 {
 		t.Errorf("no workflow at all: findings %q, want a missing writer and a missing reader", findings)
 	}
+}
+
+func plantedFindings(t *testing.T, name string, edits []plantedEdit) []string {
+	t.Helper()
+	corpus := map[string]string{"warm.yml": plantedWarm, "lane.yml": plantedLane, "caller.yml": plantedCaller}
+	for _, e := range edits {
+		if !strings.Contains(corpus[e.file], e.old) {
+			t.Fatalf("%s: the planted %s holds no %q", name, e.file, e.old)
+		}
+		corpus[e.file] = strings.Replace(corpus[e.file], e.old, e.replacement, 1)
+	}
+	raw := map[string][]byte{}
+	for file, text := range corpus {
+		raw[file] = []byte(text)
+	}
+	workflows, err := parseCacheKeyWorkflows(raw)
+	if err != nil {
+		t.Fatalf("%s: %v", name, err)
+	}
+	return cacheKeyPlaceFindings(workflows)
 }

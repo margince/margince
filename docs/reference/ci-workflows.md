@@ -58,7 +58,7 @@ for `main-health.yml` on `main`. Why `ci.yml` saves neither lint cache: [The lin
 `main` and `develop`](../explanation/ci-pipeline.md#the-lint-caches-are-saved-on-main-and-develop).
 
 Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of the runner and,
-if the image can be pulled, of the image. `frontend` runs where `fe-quality` does, and not at all if `ci-image` fails. `lint-cache.yml` lints in the image, or else on the runner.
+if the image can be pulled, of the image. `frontend` runs only in the image, where `fe-quality` reads; with no image to pull, it writes nothing. `lint-cache.yml` lints in the image, or else on the runner.
 `integration-timing` saves the test times the integration shards split by (cache `integration-test-timing-<run>`), each test's mean over the five newest `test-timing-integration` artifacts.
 
 ## `merge-attest.yml`

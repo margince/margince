@@ -123,6 +123,10 @@ pulled, again in it. `lint-cache.yml` lints in the image when it can, so its gol
 `.github/actions/frontend-cache-key` adds no `in-image-`. The type check's cache names each file by its
 path from that cache, so one entry serves both places. The compiler lint's cache names each file by its
 full path. So the `frontend` job of `cache-warm.yml` writes it in the image, where `fe-quality` reads it.
+
+If `ci-image` fails, or finds no image a job can pull, that job does not run. An entry written on the
+runner would be the newest, and the readers in the image would load it and miss. With no new entry,
+they keep the last one made in the image.
 `backend/gates/frontendcacheplace_test.go` fails when a job that writes or reads this cache runs in a
 container and another does not. It also fails when a caller of the frontend lane does not pass it the image.
 

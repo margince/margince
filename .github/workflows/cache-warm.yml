@@ -327,20 +327,21 @@ jobs:
   # Go jobs: tsc rewrites its build info whole, and ESLint drops the entry of
   # each file that is gone, so the entry cannot grow with history.
   #
-  # It runs where those readers run: in the CI image, or on the runner when no
-  # image can be pulled. ESLint keys each cache entry by the file's absolute
-  # path, and the image checks out at another path than the runner, so an entry
-  # written in the other place never hits. backend/gates/frontendcacheplace_test.go
-  # holds the writer and its readers to one place.
+  # It runs where those readers run, in the CI image. ESLint keys each cache
+  # entry by the file's absolute path, and the image checks out at another path
+  # than the runner, so an entry written on the runner never hits.
+  # backend/gates/frontendcacheplace_test.go holds the writer and its readers to
+  # one place.
   frontend:
     name: warm frontend
     timeout-minutes: 30
-    # A failed `ci-image` skips this job rather than moving it to the runner:
-    # an entry saved there would be the newest, and the image's readers would
-    # restore it and miss.
+    # No image, from a failed lookup or one no job can pull, skips this job
+    # rather than moving it to the runner: an entry saved there would be the
+    # newest, and the image's readers would restore it and miss. Writing
+    # nothing leaves them the last entry made in the image.
     needs: [ci-image]
     # The default branch and develop only, for the reason given on `plain` above.
-    if: github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/develop'
+    if: needs.ci-image.outputs.pinned-image != '' && (github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || github.ref == 'refs/heads/develop')
     runs-on: ubuntu-latest
     container: ${{ needs.ci-image.outputs.pinned-image }}
     permissions:
@@ -353,21 +354,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # No version input: the pin is package.json's "packageManager". In the
-      # image corepack holds that pnpm and Node is installed, so only the pnpm
-      # store is restored.
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-        if: needs.ci-image.outputs.pinned-image == ''
+      # The image holds pnpm (through corepack), Node and Go, so setup-node only
+      # restores the pnpm store and setup-go asks for no version. The composed
+      # typecheck needs Go: it composes first, and only the Go generator can.
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
-          node-version: ${{ needs.ci-image.outputs.pinned-image == '' && '24' || '' }}
           cache: pnpm
           cache-dependency-path: pnpm-lock.yaml
-      # The composed typecheck composes first, and only the Go generator can.
-      # The image has Go, so it asks for no version.
       - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
         with:
-          go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
           cache: false
       - name: Restore the Go module cache
         uses: ./.github/actions/go-module-cache
