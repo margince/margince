@@ -443,6 +443,15 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
     expect(plantedAcross(child, load)).toEqual(["failure read"]);
   });
 
+  it("follows a lazy load whose import a helper holds", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b");',
+      "const Child = lazy(async () => ({ default: (await loadB()).Child }));",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
   it("fails a census that walks past a drawer intent the text spells", () => {
     const text = `${PRELUDE}\n${drawer("<p />")}\nconst note = <Hint intent="drawer" />;\n`;
     const tree = treeOf([{ path: AT, area: "src", text }]);

@@ -172,23 +172,47 @@ function handedThrough(x: ts.Expression): ts.Identifier | undefined {
   return first && ts.isIdentifier(first) ? first : undefined;
 }
 
+const isImport = (n: ts.Node): n is ts.CallExpression =>
+  ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword;
+
+// The one `import()` in a helper the loader calls or is, as in
+// `lazy(async () => ({ default: (await loadForm()).Form }))`. A helper holding
+// two answers none, since the loader's pick of them is not read.
+function helperImport(
+  lazy: ts.CallExpression,
+  inside: readonly ts.Node[],
+  hops: number,
+): ts.CallExpression | undefined {
+  const named = inside.filter(
+    (n): n is ts.Identifier =>
+      ts.isIdentifier(n) &&
+      ((ts.isCallExpression(n.parent) && n.parent.expression === n) ||
+        lazy.arguments.includes(n)),
+  );
+  const imports = named.flatMap((n) => {
+    const def = bindingOf(n)
+      ? alias(n, hops)
+      : follow(n.getSourceFile(), n.text, hops);
+    const found = def ? descendants(def).filter(isImport) : [];
+    return found.length === 1 ? found : [];
+  });
+  return imports.length === 1 ? imports[0] : undefined;
+}
+
 // The module and export a `lazy` loader imports: `default`, or the member its
 // `.then((m) => ({ default: m.X }))` hands on. A helper wrapping the loader
-// (`lazy(routed(() => import(…)))`) is read through.
+// (`lazy(routed(() => import(…)))`) is read through, as is a helper holding it.
 function loadedBy(
   x: ts.Expression,
-): { spec: string; name: string } | undefined {
+  hops: number,
+): { from: string; spec: string; name: string } | undefined {
   if (!ts.isCallExpression(x) || called(x.expression) !== "lazy") {
     return undefined;
   }
   const inside = x.arguments.flatMap((a) => [a, ...descendants(a)]);
-  const load = inside.find(
-    (n): n is ts.CallExpression =>
-      ts.isCallExpression(n) &&
-      n.expression.kind === ts.SyntaxKind.ImportKeyword,
-  );
+  const load = inside.find(isImport) ?? helperImport(x, inside, hops);
   const [spec] = load?.arguments ?? [];
-  if (!spec || !ts.isStringLiteralLike(spec)) return undefined;
+  if (!load || !spec || !ts.isStringLiteralLike(spec)) return undefined;
   const picked = inside.find(
     (n): n is ts.PropertyAssignment =>
       ts.isPropertyAssignment(n) &&
@@ -200,7 +224,7 @@ function loadedBy(
     member && ts.isPropertyAccessExpression(member)
       ? member.name.text
       : "default";
-  return { spec: spec.text, name };
+  return { from: load.getSourceFile().fileName, spec: spec.text, name };
 }
 
 // The name `export default function X` or `export default X` binds.
@@ -222,14 +246,13 @@ function defaultName(source: ts.SourceFile): string | undefined {
 // X's own element tree through, and reading the binding as an element of its
 // own judged none of X's rows. `lazy` stands for what its loader imports.
 function wrappedBy(
-  source: ts.SourceFile,
   x: ts.Expression,
   hops: number,
 ): { def: ts.Node | undefined } | undefined {
   const handed = handedThrough(x);
   if (handed) return { def: alias(handed, hops) };
-  const lazy = loadedBy(x);
-  const file = lazy && moduleFor(source.fileName, lazy.spec);
+  const lazy = loadedBy(x, hops);
+  const file = lazy && moduleFor(lazy.from, lazy.spec);
   if (!lazy || !file) return undefined;
   const loaded = sourceFileAt(file);
   const name =
@@ -254,9 +277,7 @@ function alias(name: ts.Identifier, hops: number): ts.Node | undefined {
   const next = ts.isVariableDeclaration(scoped)
     ? scoped.initializer
     : undefined;
-  const source = name.getSourceFile();
-  const wrapped =
-    next && hops > 0 ? wrappedBy(source, next, hops - 1) : undefined;
+  const wrapped = next && hops > 0 ? wrappedBy(next, hops - 1) : undefined;
   if (wrapped) return wrapped.def;
   return next && ts.isIdentifier(next) && hops > 0
     ? alias(next, hops - 1)
@@ -272,7 +293,7 @@ function follow(
   const link = bindings(source).get(name);
   const to = local && ts.isVariableDeclaration(local) && local.initializer;
   if (to && ts.isIdentifier(to) && hops > 0) return alias(to, hops - 1);
-  const wrapped = to && hops > 0 ? wrappedBy(source, to, hops - 1) : undefined;
+  const wrapped = to && hops > 0 ? wrappedBy(to, hops - 1) : undefined;
   if (wrapped) return wrapped.def;
 
   if (local || hops === 0 || !link) return local;

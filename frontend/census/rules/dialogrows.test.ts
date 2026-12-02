@@ -127,6 +127,8 @@ function Keyed(props) { return <div className="s"><p /><div className={props["cl
 function Destr(props) { const { className } = props; return <div className="s"><p /><div className={className} /></div>; }
 const LzModal = lazy(() => import("./modal").then((m) => ({ default: m.Modal })));
 const LzRouted = lazy(routed(() => import("./modal").then((m) => ({ default: m.Modal }))));
+const loadModal = () => import("./modal");
+const LzHelped = lazy(async () => ({ default: (await loadModal()).Modal }));
 export { Modal as Pane };`;
 const keysOf = (source: ts.SourceFile) => dialogSet([source], designDialogs());
 // Fixture text writes an interpolation as `#{…}`, so no string here reads as one.
@@ -509,6 +511,7 @@ export const Named = Pick;`,
     ${"reads a class unpacked from the props in the body"}              | ${inModal('<Destr className="m" />')}                                                                                     | ${"doubled"}              | ${`${STACK} ${MARGIN}`}
     ${"reads a lazy component as the one it loads"}                     | ${'<LzModal intent="form"><p /><Field /></LzModal>'}                                                                      | ${"flush"}                | ${""}
     ${"reads a lazy loader a helper wraps"}                             | ${'<LzRouted intent="form"><p /><Field /></LzRouted>'}                                                                    | ${"flush"}                | ${""}
+    ${"reads a lazy load whose import a helper holds"}                  | ${'<LzHelped intent="form"><p /><Field /></LzHelped>'}                                                                    | ${"flush"}                | ${""}
     ${"judges a component that flips its own props and ends"}           | ${inModal('<Alt k="f" />')}                                                                                               | ${"doubled"}              | ${HOSTED_STACK}
   `("$spec", ({ jsx, verdict, sheet }: RowCase) => {
     expect(plantedRows(jsx, sheet ? ownersIn([sheet]) : owners())).toBe(
