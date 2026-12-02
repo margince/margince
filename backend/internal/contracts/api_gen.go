@@ -105548,7 +105548,7 @@ type ServerInterface interface {
 	// Take a signed WhatsApp Business webhook delivery (anonymous).
 	// (POST /channel-events/whatsapp)
 	ReceiveWhatsAppWebhook(w http.ResponseWriter, r *http.Request)
-	// Take a signed Zalo Official Account webhook event (anonymous).
+	// Acknowledge Zalo webhook setup or take a signed Official Account event.
 	// (POST /channel-events/zalo-oa)
 	ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request)
 	// Stop syncing a record with its chat channel.
@@ -110099,7 +110099,7 @@ func (_ Unimplemented) ReceiveWhatsAppWebhook(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Take a signed Zalo Official Account webhook event (anonymous).
+// Acknowledge Zalo webhook setup or take a signed Official Account event.
 // (POST /channel-events/zalo-oa)
 func (_ Unimplemented) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)

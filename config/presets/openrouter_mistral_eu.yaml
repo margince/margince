@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../margince.schema.json
 # Model setup: Mistral models in the EU, through OpenRouter
-# config/presets/openrouter_cloud_eu.yaml — every lane, chat and embeddings, on
+# config/presets/openrouter_mistral_eu.yaml — every lane, chat and embeddings, on
 # Mistral's EU endpoint.
 #
 # WHAT THIS PRESET IS NOT CERTIFIED FOR: it binds a model to every task, and the
@@ -19,19 +19,17 @@
 # region — including a model with no EU endpoint at all, which it then serves
 # from somewhere else without failing.
 #
-# The sibling openrouter_cloud.yaml picks the best model per tier and lets the
-# broker choose a host. This file inverts that: the host is fixed first, and the
-# tiers get whichever Mistral weights that host serves. `only: [mistral/eu]` is
-# OpenRouter's EU-region endpoint for Mistral SAS — not the base `mistral` slug,
-# which matches every region and so is a vendor preference rather than a
-# location one.
+# The host is fixed first, and the tiers get whichever Mistral weights that host
+# serves. `only: [mistral/eu]` is OpenRouter's EU-region endpoint for Mistral
+# SAS — not the base `mistral` slug, which matches every region and so is a
+# vendor preference rather than a location one.
 #
-# `premium` names mistralai/mistral-medium-3-5, Mistral's flagship, served from
-# the EU endpoint since the broker added `mistral/eu` for it (read 2026-09-29).
-# `frontier` names mistral-small-2603 rather than the flagship a second time. No
-# shipped task leads at frontier, so it is only ever premium's fallback, and a
-# fallback to the same model is the same upstream endpoint: one 429 there would
-# burn both rungs. A different model is a different capacity pool.
+# `premium` names mistralai/mistral-large-4-0 and the three other tiers name
+# mistral-small-2603 (both read on the EU endpoint 2026-12-01). frontier is
+# premium's fallback, so it names the other model: a fallback to the same model
+# is the same upstream endpoint, and one 429 there would burn both rungs.
+# local_small and cheap_cloud do share a model, so a task that falls between
+# those two has no second capacity pool.
 #
 # That 429 is rarely ours. Without a key of its own the broker serves Mistral
 # from ITS key, one capacity pool shared by every account on it. Each model
@@ -50,7 +48,7 @@
 # Not loaded automatically — see README.md. Copy the `seeds` block into your own
 # config/margince.yaml, or:
 #
-#     make e2e-ai ROUTING=config/presets/openrouter_cloud_eu.yaml
+#     make e2e-ai ROUTING=config/presets/openrouter_mistral_eu.yaml
 #
 # The default judge (Claude, through `claude -p`) is bound on no tier here, so
 # it grades every task this preset certifies.
@@ -85,37 +83,29 @@ seeds:
       # load balancing to achieve it.
       local_small:
         provider: openai_compatible
-        model: mistralai/ministral-8b-2512
+        model: mistralai/mistral-small-2603
+        input: [text, image]
         routing:
           provider:
             require_parameters: true
-      # A DIFFERENT model from the rung above it, and that is the point rather
-      # than an accident of shopping. mistral-small-2603 answers better here —
-      # ministral-14b breaks a multi-paragraph email body across JSON string
-      # boundaries, which is why draft_reply is not certified on this preset —
-      # and binding both rungs to the better model was tried and withdrawn.
-      #
-      # Two rungs naming one model is not a ladder. A task whose first rung is
-      # this one falls through to `premium` on failure, and if both name the
-      # same binding the fallback reaches the same endpoint: one upstream 429
-      # then burns the whole ladder, because the router walks each rung exactly
-      # once. Measured under the collapsed shape, 8 of 12 tasks on
-      # mistral-small-2603 failed that way while all 5 on ministral-8b passed.
       cheap_cloud:
         provider: openai_compatible
-        model: mistralai/ministral-14b-2512
+        model: mistralai/mistral-small-2603
+        input: [text, image]
         routing:
           provider:
             require_parameters: true
       premium:
         provider: openai_compatible
-        model: mistralai/mistral-medium-3-5
+        model: mistralai/mistral-large-4-0
+        input: [text, image]
         routing:
           provider:
             require_parameters: true
       frontier:
         provider: openai_compatible
         model: mistralai/mistral-small-2603
+        input: [text, image]
         routing:
           provider:
             require_parameters: true

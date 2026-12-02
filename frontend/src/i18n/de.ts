@@ -18963,20 +18963,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.modelHint":
     "Jedes Modell, das der Anbieter bereitstellt, funktioniert. Die Tests haben die Zusammenstellung oben bewertet, nicht ein Modell für jede Stufe.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
-  "firstRun.ai.setupTitle.consumer_class_brokered":
+  "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 zum Selbstbetrieb, über OpenRouter",
   "firstRun.ai.setupTitle.gemini_cloud": "Google Gemini",
   "firstRun.ai.setupTitle.gemini_vertex_eu":
     "Google Gemini in der EU, über Google Cloud",
   "firstRun.ai.setupTitle.gemma4_local_ollama":
     "Gemma 4 auf deinem eigenen Server, über Ollama",
-  "firstRun.ai.setupTitle.openrouter_cloud":
-    "Offene Modelle von OpenAI und Mistral, über OpenRouter",
-  "firstRun.ai.setupTitle.openrouter_cloud_eu":
+  "firstRun.ai.setupTitle.openrouter_mistral_eu":
     "Mistral-Modelle in der EU, über OpenRouter",
-  "firstRun.ai.setupTitle.openrouter_openai": "OpenAI GPT-6, über OpenRouter",
-  "firstRun.ai.setupTitle.qwen3_local_vllm":
-    "Qwen3 auf deinem eigenen Server, über vLLM",
+  "firstRun.ai.setupTitle.openrouter_openai": "OpenAI-Modelle, über OpenRouter",
   "firstRun.ai.setup": "Modelle: {setup}",
   "firstRun.ai.setupHint":
     "Die Zusammenstellung, die die Tests für diesen Anbieter bewertet haben, ein Modell pro Stufe. Du kannst jedes davon später in den Einstellungen unter KI ändern.",

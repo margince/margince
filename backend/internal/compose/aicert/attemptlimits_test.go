@@ -4,7 +4,6 @@
 package aicert
 
 import (
-	"cmp"
 	"context"
 	"os"
 	"path/filepath"
@@ -42,21 +41,26 @@ func latencyRecord(task ai.Task, model, verdict string, p95ms int64) Record {
 	}
 }
 
-func TestTheSlowestRecordThatMayServeSetsTheLimit(t *testing.T) {
+func TestEachModelThatMayServeGetsTheLimitOfItsSlowestRecord(t *testing.T) {
 	decision := latencyRecord(ai.TaskColdStart, "decider", VerdictCertified, 250000)
 	decision.Kind = KindDecision
 	local := latencyRecord(ai.TaskColdStart, "on-box", VerdictCertified, 280000)
 	local.Provider = "ollama"
+	slowerEnv := latencyRecord(ai.TaskColdStart, "fast", VerdictCertified, 12000)
+	slowerEnv.EnvClass = "eu_hosted"
 	rows := AttemptLimitRows([]Record{
 		latencyRecord(ai.TaskColdStart, "fast", VerdictCertified, 10000),
+		slowerEnv,
 		latencyRecord(ai.TaskColdStart, "degraded", VerdictSupportedDegraded, 70000),
 		latencyRecord(ai.TaskColdStart, "refused", VerdictNotSupported, 200000),
 		decision, local,
 	})
-	want := []MeasuredModel{{Provider: "openai_compatible", Model: "degraded"}, {Provider: "openai_compatible", Model: "fast"}}
-	if len(rows) != 1 || rows[0].Task != ai.TaskColdStart || rows[0].P95 != 70*time.Second || rows[0].Limit != 105*time.Second ||
-		rows[0].Record != "records/cold_start/openai_compatible_degraded_cloud_frontier.json" || !slices.Equal(rows[0].Measured, want) {
-		t.Fatalf("rows = %+v, want cold_start held to 105 s by the supported_degraded record, measured on %v", rows, want)
+	want := []MeasuredModel{
+		{Provider: "openai_compatible", Model: "degraded", Record: "records/cold_start/openai_compatible_degraded_cloud_frontier.json", P95: 70 * time.Second, Limit: 105 * time.Second},
+		{Provider: "openai_compatible", Model: "fast", Record: "records/cold_start/openai_compatible_fast_eu_hosted.json", P95: 12 * time.Second, Limit: ai.InteractiveAttemptFloor},
+	}
+	if len(rows) != 1 || rows[0].Task != ai.TaskColdStart || !slices.Equal(rows[0].Measured, want) {
+		t.Fatalf("rows = %+v, want cold_start measured on %+v", rows, want)
 	}
 }
 
@@ -79,14 +83,14 @@ func TestTheGeneratedLimitIsClampedToTheFloorAndTheCap(t *testing.T) {
 		latencyRecord(ai.TaskRewrite, "m", VerdictCertified, 4303),
 		latencyRecord(ai.TaskGrowthFit, "m", VerdictCertified, 223062),
 	})
-	if len(rows) != 2 || rows[0].Limit != ai.CallCeiling || rows[1].Limit != ai.InteractiveAttemptFloor {
+	if len(rows) != 2 || rows[0].Measured[0].Limit != ai.CallCeiling || rows[1].Measured[0].Limit != ai.InteractiveAttemptFloor {
 		t.Fatalf("rows = %+v, want growth_fit at the %s cap and rewrite at the %s floor", rows, ai.CallCeiling, ai.InteractiveAttemptFloor)
 	}
 	table, err := RenderAttemptLimits(rows)
 	if err != nil {
 		t.Fatalf("RenderAttemptLimits: %v", err)
 	}
-	for _, want := range []string{`"growth_fit": {limit: 300 * time.Second,`, `"rewrite": {limit: 30 * time.Second,`, `{provider: "openai_compatible", model: "m"},`} {
+	for _, want := range []string{`"growth_fit": {measured: []measuredModel{`, `{provider: "openai_compatible", model: "m", limit: 300 * time.Second},`, `{provider: "openai_compatible", model: "m", limit: 30 * time.Second},`} {
 		if !strings.Contains(string(table), want) {
 			t.Errorf("the table does not hold %q:\n%s", want, table)
 		}
@@ -114,7 +118,7 @@ func TestTheDriftNamesRowsToAddAndRowsToRemove(t *testing.T) {
 	if drift == nil {
 		t.Fatal("a table the records no longer give passed")
 	}
-	for _, want := range []string{`add: "nl_search"`, `add: {provider: "openai_compatible", model: "new"}`, `remove: "rewrite"`, `remove: {provider: "openai_compatible", model: "gone"}`} {
+	for _, want := range []string{`add: "nl_search"`, `add: {provider: "openai_compatible", model: "new", limit: 30 * time.Second},`, `remove: "rewrite"`, `remove: {provider: "openai_compatible", model: "gone", limit: 30 * time.Second},`} {
 		if !strings.Contains(drift.Error(), want) {
 			t.Errorf("the drift does not say %q:\n%s", want, drift)
 		}
@@ -146,7 +150,15 @@ func TestTheLaneMeasuresAWaitedTaskWithoutItsLimit(t *testing.T) {
 	if len(rows) == 0 {
 		t.Fatal("no committed record gives an interactive limit, so the lane has nothing to lift")
 	}
-	row := slices.MinFunc(rows, func(a, b AttemptLimitRow) int { return cmp.Compare(a.Limit, b.Limit) })
+	var row AttemptLimitRow
+	var lowest MeasuredModel
+	for _, candidateRow := range rows {
+		for _, m := range candidateRow.Measured {
+			if lowest.Model == "" || m.Limit < lowest.Limit {
+				row, lowest = candidateRow, m
+			}
+		}
+	}
 	site := aitasks.Site{Task: row.Task, Variant: widgetVariant, Kind: ai.SiteKindOneShot}
 	scenario := testScenario("basic", wideBands)
 	scenario.Task = string(row.Task)
@@ -158,12 +170,12 @@ func TestTheLaneMeasuresAWaitedTaskWithoutItsLimit(t *testing.T) {
 	referenceDeadline, _ := reference.Deadline()
 	// A broker or self-hosted record binds only with a host. The fake client
 	// below answers, so nothing dials it.
-	slowest := ai.ProviderConfig{Provider: row.Slowest.Provider, Model: row.Slowest.Model, BaseURL: "https://example.test"}
+	slowest := ai.ProviderConfig{Provider: lowest.Provider, Model: lowest.Model, BaseURL: "https://example.test"}
 	_, err = certifyTask(t.Context(), row.Task, []Scenario{scenario}, censusOfSites(t, site),
 		slowest, ai.ProviderConfig{Provider: ai.ProviderFake, Model: "judge"},
 		ai.ProfileCloudFrontier, 1, quietLogger(),
 		&certifyHooks{
-			candidateOpts: []ai.LocalOption{ai.WithHarnessClient(row.Slowest.Provider, candidate)},
+			candidateOpts: []ai.LocalOption{ai.WithHarnessClient(lowest.Provider, candidate)},
 			judgeOpts:     []ai.LocalOption{ai.WithFakeClient(ai.NewFakeClient().Script(scoreJSON(90)))},
 		})
 	if err != nil {
@@ -171,6 +183,6 @@ func TestTheLaneMeasuresAWaitedTaskWithoutItsLimit(t *testing.T) {
 	}
 	if len(candidate.deadlines) == 0 || !candidate.deadlines[0].After(referenceDeadline) {
 		t.Fatalf("%s on %s was sent deadlines %v, want the %s ceiling over its %s limit",
-			row.Task, row.Slowest.Model, candidate.deadlines, ai.CallCeiling, row.Limit)
+			row.Task, lowest.Model, candidate.deadlines, ai.CallCeiling, lowest.Limit)
 	}
 }
