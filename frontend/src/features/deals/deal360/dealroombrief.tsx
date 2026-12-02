@@ -141,7 +141,7 @@ function offersEmail(sentence: Sentence): boolean {
 
 // The buyer an email recommendation writes to: its first cited participant
 // whose address the tab holds. A buyer whose access was taken back has none,
-// and no other person stands in for them.
+// and nobody else stands in for them.
 function addressee(
   sentence: Sentence,
   addressOf: (participantId: string) => string | undefined,
