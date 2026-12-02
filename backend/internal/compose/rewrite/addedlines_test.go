@@ -155,7 +155,7 @@ func TestMoreFormalAddsNoLine(t *testing.T) {
 	} {
 		reply := "Dear Anna,\n\nWould you kindly return the offer within eleven days?"
 		if strings.Contains(in.Body, "seats") {
-			reply = "Dear Anna,\n\nWould you kindly return the offer within eleven days? The seats remain at 40. We shall ship the goods on Friday."
+			reply = "Dear Anna,\n\nWould you kindly return the offer within eleven days? The seats remain at 40. We ship the goods on Friday."
 		}
 		if err := Check(in, Reply{Body: reply}); err != nil {
 			t.Fatalf("%s: the formal rewrite without an added line was refused: %v", name, err)
