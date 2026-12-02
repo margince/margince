@@ -199,15 +199,15 @@ func queryItems(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]It
 
 // MarkPosted stamps the items one post carried with the post and the chat's
 // message id. Withdrawn items are rewritten out of their post first, so only
-// items still pending are stamped.
+// items still pending are stamped. An item keeps its judgement, outcome
+// included, so a rewrite of its post shows the same line with no model call.
 func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, messageID string, items []ids.UUID, detail string) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,message_id=NULLIF(@message,''),posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL,
- detail=CASE WHEN jsonb_typeof(detail)='object' AND jsonb_exists(detail, @judgement::text) THEN jsonb_set(detail,array[@judgement::text],(detail->@judgement::text) - 'outcome') ELSE detail END
- WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL`, pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items, "judgement": judgementKey})
+		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,message_id=NULLIF(@message,''),posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL
+ WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL`, pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items})
 		return err
 	})
 }
