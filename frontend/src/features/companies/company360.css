@@ -294,24 +294,8 @@
   text-underline-offset: 3px;
 }
 
-/* "Worth doing next": the overview's lead panel. The tint that says a rule
-   wrote every row of it is Panel's own tone="ai" now — this class no longer
-   reaches into .panel-head or .panel-foot, and what is left of it is only the
-   name the moves inside the panel are laid out under. */
-
-/* One move: the ask at the row's loudest weight, the reason under it — the
-   reason is the part a rep judges, and everything else is chrome around it.
-   It is a `PanelRow` and draws as one. Every interval and every edge is the
-   row's own: the padding, the hairline over it and the inset that hairline
-   keeps are `.panel-row`'s (panel.css), and this rule only lays the content
-   out and tints the ground under it. A margin, a radius or a padding of its
-   own here is a second card inside the list — the move's words then start at
-   an x no other row in the panel uses, and a reader scanning the column has
-   two left edges to follow. No hover fill either: the row is not one press
-   target, its verbs are, and a fill behind them claims a hit area the row does
-   not have. */
-/* No ground of its own: the byline's indigo spark is the authorship claim, and
-   a tinted row beside the account's own tasks read as a second card. */
+/* Edges and intervals are `.panel-row`'s, so a move starts where every row does.
+   No ground or hover fill: the spark claims authorship; only its verbs are targets. */
 .co-move {
   display: flex;
   gap: var(--space-4);
@@ -1092,14 +1076,6 @@
 .today-withheld {
   margin: 0;
   padding: var(--space-3) var(--padPanel);
-}
-/* A move is the row's own paragraph: the ask, its reason under it, and the
-   verbs at the row's end. Ask and reason ran inline as one wrapping line,
-   which held four moves in less height and cost the reader the thing that
-   makes a list of asks scannable — every ask starting at the same margin,
-   with its reason beneath rather than beside it. */
-.co-tasklist .co-move {
-  align-items: flex-start;
 }
 /* The ask carries a little more air under it than the rest of the column: it
    names the move, and the two lines below it are the case FOR that move, so

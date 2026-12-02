@@ -427,11 +427,7 @@ export function AcceptSuggestionDialog({
   );
 }
 
-/**
- * This account's open deal suggestions, as rows of the company's Tasks list
- * under what Margince suggests. Nothing when there is none, because "the
- * scout has nothing to say" is not news worth a row.
- */
+// This account's open deal suggestions, as rows of the company's Tasks list.
 export function CompanySuggestions({
   companyId,
 }: Readonly<{ companyId: string }>) {

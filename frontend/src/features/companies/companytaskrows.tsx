@@ -18,7 +18,7 @@ import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
 import { useCompanyZone } from "../../lib/companyzone";
-import { isTaskType } from "../../lib/tasktype";
+import { taskTypeOf } from "../../lib/tasktype";
 import { useViewerZone } from "../../lib/viewerzone";
 import "../../components/taskmeta.css";
 import "./companytabs.css";
@@ -35,11 +35,8 @@ type RowVerbs = Readonly<{
   renderAction?: (step: NextStep) => ReactNode;
 }>;
 
-/**
- * The account's open tasks as rows of the Tasks list, each shaped like a
- * Worklist row. A row holds the tick, the task, its own words and the chip
- * line. A withheld section is the caller's to word.
- */
+// Shaped like a Worklist row, so a task reads alike on both. A withheld
+// section is the caller's to word.
 export function CompanyTaskRows({
   view,
   ...verbs
@@ -147,22 +144,18 @@ function TaskRowMeta({
   return (
     <span className="task-meta">
       {step.due_at && (
-        <>
-          <Badge icon={CalendarDays}>
-            {formatDueCompact(
-              step.due_at,
-              step.due_has_time,
-              locale,
-              zone,
-              step.due_intent,
-            )}
-          </Badge>
-          <TaskStandingMark task={step} asOf={asOf} />
-        </>
+        <Badge icon={CalendarDays}>
+          {formatDueCompact(
+            step.due_at,
+            step.due_has_time,
+            locale,
+            zone,
+            step.due_intent,
+          )}
+        </Badge>
       )}
-      {step.task_type && isTaskType(step.task_type) && (
-        <TaskTypeChip type={step.task_type} />
-      )}
+      <TaskStandingMark task={step} asOf={asOf} />
+      <TaskTypeChip type={taskTypeOf(step)} />
       <RecordLinkChips links={links} />
       {holder !== null && (
         <Chip dense icon={UserRound}>

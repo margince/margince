@@ -70,7 +70,7 @@ function rowOf(subject: string): HTMLElement {
 }
 
 describe("CompanyTaskRows: where each task stands on the 360's own day", () => {
-  it("counts a late task's days from as_of, and draws no due chip on an undated one", () => {
+  it("counts a late task's days from as_of, and says an undated one has no date", () => {
     renderRows([
       step({
         activity_id: "a-1",
@@ -95,8 +95,10 @@ describe("CompanyTaskRows: where each task stands on the 360's own day", () => {
       within(rowOf("Prepare the walkthrough brief")).getByText("In 6 days"),
     ).toBeTruthy();
     expect(
-      within(rowOf("Find a second contact")).queryByText("No due date"),
-    ).toBeNull();
+      within(rowOf("Find a second contact")).getByText(
+        en["co.overview.noDate"],
+      ),
+    ).toBeTruthy();
   });
 
   it("draws no tick for a reader who cannot write", () => {
@@ -166,5 +168,15 @@ describe("CompanyTaskRows: the chip line Home's cards draw", () => {
       within(row).getByText("Dana agreed to look at the samples together."),
     ).toBeTruthy();
     expect(within(row).queryByText(/Room 2/)).toBeNull();
+  });
+
+  it("reads a task the server sent no type for by the task details' rule", () => {
+    renderRows([step({})]);
+
+    expect(
+      within(rowOf("Send Dana the renewal paperwork")).getByText(
+        en["task.type.do"],
+      ),
+    ).toBeTruthy();
   });
 });

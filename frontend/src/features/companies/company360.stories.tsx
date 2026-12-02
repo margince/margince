@@ -365,9 +365,8 @@ export const SectionWithheld: Story = {
 
 export const NothingYet: Story = { render: () => <Cards view={empty} /> };
 
-// The Tasks list with a step nobody has accepted yet: an open deal and
-// nothing scheduled. The byline says a machine wrote the step, and its verb
-// writes the task. No demo account reaches this, because each carries a task.
+// A step nobody has accepted yet, on an account with nothing scheduled. No
+// demo account reaches this, because each carries a task.
 const recommending: View = {
   ...company360,
   ...populated,

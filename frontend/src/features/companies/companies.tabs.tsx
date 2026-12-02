@@ -163,11 +163,6 @@ function CompanyDealsTab({
   );
 }
 
-// CompanyTasksTab: the account's open tasks, with the tick-to-complete verb
-// the work queue offers (taskactions.tsx), then what Margince suggests and the
-// account's signals, as one list. The tick is one mutation, so a task finished
-// here is finished on the queue too.
-//
 // A withheld section is caught here first: the list leaves it to its caller,
 // and a blank tab body is what the four-states rule forbids.
 function CompanyTasksTab({

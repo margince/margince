@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { ReactNode } from "react";
+import { Children, type ReactNode } from "react";
 import type { OpenReceipt } from "../../components/citations";
 import { CompanySuggestions } from "../../components/dealsuggestion";
+import { useDealSuggestions } from "../../components/dealsuggestions.queries";
 import { Panel, PanelGroupHead } from "../../design-system/panel";
 import { useT } from "../../i18n";
 import { useAccountScan } from "./accountscan";
@@ -47,6 +48,8 @@ export function CompanyTaskList({
 }>) {
   const t = useT();
   const scan = useAccountScan(companyId, true);
+  // The tab draws a pending or failed 360 read before this mounts, and a
+  // scan that fails leaves the 360's own rows.
   const reading = useTodayReading({
     companyId,
     view,
@@ -60,6 +63,12 @@ export function CompanyTaskList({
     onPerform,
     scan,
   });
+  const deals = useDealSuggestions({ company_id: companyId });
+  // An empty list would read "nothing needs you" beside a late task.
+  const listed =
+    reading.state === "ready" &&
+    (Children.toArray(reading.rows).length > 0 || !reading.complete);
+  const suggested = listed || (deals.data?.length ?? 0) > 0;
   return (
     <Panel
       title={t("co.next.title")}
@@ -73,8 +82,10 @@ export function CompanyTaskList({
         renderTick={renderTick}
         renderAction={renderAction}
       />
-      <PanelGroupHead title={t("co.tasks.suggested")} level="h3" />
-      <NeedsList reading={reading} />
+      {suggested && (
+        <PanelGroupHead title={t("co.tasks.suggested")} level="h3" />
+      )}
+      {listed && <NeedsList reading={reading} />}
       <CompanySuggestions companyId={companyId} />
       <SignalsSection companyId={companyId} />
     </Panel>

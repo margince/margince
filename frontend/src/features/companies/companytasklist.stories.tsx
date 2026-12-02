@@ -19,9 +19,7 @@ import {
 } from "../../testing/story-utils";
 import { CompanyTaskList } from "./companytasklist";
 
-// The company's Tasks tab as one list: the open tasks, what Margince
-// suggests, and the signals. Check both themes and the phone story: the
-// suggestion verbs move under their claim at the fold.
+// At the phone's fold the suggestion verbs move under their claim.
 
 const meta: Meta<typeof CompanyTaskList> = {
   title: "Records/Company 360/Task list",
@@ -200,15 +198,22 @@ export const QuietAccount: Story = {
   render: () => <List view={quiet} openSignals={[]} />,
 };
 
+// A late task and nothing suggested: the list draws no suggestion group, so
+// no "nothing needs you" sits beside the late task.
+export const LateTaskNothingSuggested: Story = {
+  render: () => (
+    <List view={{ ...busy, suggestions: [] }} openSignals={signals} />
+  ),
+};
+
 export const BusyAccountOnPhone: Story = {
   ...BusyAccount,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
 
-// A suggestion read off a call logged by its date alone. The byline names
-// that date and no clock, so its stored noon never reads as the hour it
-// happened.
+// A call logged by its date alone: the byline names that date and no clock,
+// so its stored noon never reads as an hour.
 const DATED = 'Agree the next step on "PIM rollout Phase 2"';
 export const SuggestionDatedByADayEntry: Story = {
   render: () => (

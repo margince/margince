@@ -61,11 +61,8 @@ function SourcePageLink({ signal }: Readonly<{ signal: Signal }>) {
   );
 }
 
-/**
- * SignalsSection is the Signals group of the account's Tasks list. Signals
- * are a separately governed surface, not a 360 section, so this runs its own
- * query rather than reading a slice of `view`.
- */
+// Signals are governed apart from the 360, so this runs its own query rather
+// than reading a slice of `view`.
 export function SignalsSection({ companyId }: Readonly<{ companyId: string }>) {
   const t = useT();
   const query = useQuery({

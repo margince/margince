@@ -13,12 +13,8 @@ export { useTodayReading } from "./companytoday.reading";
 
 export type Company360 = components["schemas"]["Company360"];
 
-/**
- * What needs a contact, as rows of the list it sits in. The agent's finds
- * come first, then the manual moves, or one sentence for a day with none.
- * A read in flight or failed never says the day is quiet: it has no basis
- * for that claim. The foot is the list's to draw.
- */
+// What needs a contact: the agent's finds, then the manual moves, as rows of
+// the caller's list. The foot is the caller's to draw.
 export function NeedsList({ reading }: Readonly<{ reading: TodayReading }>) {
   const t = useT();
   if (reading.state === "loading") {
