@@ -104,15 +104,32 @@
    content below the fold, and a reader who cannot see the body has no reason
    to have opened the record. */
 .recordtabs-strip {
+  /* The face is the hover pill; the band under it holds the open tab's rule. */
+  --recordtabs-rule: 2px;
+  --recordtabs-band: calc(var(--space-1) + var(--recordtabs-rule));
+  --recordtabs-face: var(--controlHeight);
+  --recordtabs-pad: var(--space-3);
+  --recordtabs-travel: var(--dur-move);
   margin: 0;
   padding: 0;
   border: 0;
   min-inline-size: 0;
   display: flex;
   align-items: center;
+  gap: var(--space-1);
   position: relative;
   overflow-x: auto;
   scrollbar-width: none;
+}
+@media (pointer: coarse) {
+  .recordtabs-strip {
+    --recordtabs-face: calc(44px - var(--recordtabs-band));
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .recordtabs-strip {
+    --recordtabs-travel: 0s;
+  }
 }
 
 .recordtabs-strip::-webkit-scrollbar {
@@ -156,18 +173,17 @@
    words reads as a control that does something rather than as where they
    are. The transparent border on every tab holds the row's height steady, so
    moving between tabs does not shift the content under them. */
-.recordtabs-tab {
-  --recordtabs-pad-start: var(--space-3);
-  --recordtabs-pad-end: var(--space-3);
+.recordtabs-tab,
+.recordtabs-more .overflow-menu-labelled {
   position: relative;
-  display: inline-flex;
-  align-items: baseline;
-  gap: var(--space-2);
-  padding-block: var(--space-3);
-  padding-inline: var(--recordtabs-pad-start) var(--recordtabs-pad-end);
+  isolation: isolate;
+  padding-block: calc((var(--recordtabs-face) - 1lh) / 2)
+    calc((var(--recordtabs-face) - 1lh) / 2 + var(--space-1));
+  padding-inline: var(--recordtabs-pad);
   border: 0;
-  border-block-end: 2px solid transparent;
+  border-block-end: var(--recordtabs-rule) solid transparent;
   background: none;
+  color: var(--textSecondary);
   font-family: var(--fontFamilyBody);
   /* Medium, the weight of text inside a component and of anything that may sit
      beside a line icon: a tab carries a count and a mark on the same line, and
@@ -179,20 +195,21 @@
     color var(--dur-state) var(--ease-out),
     border-color var(--dur-state) var(--ease-out);
 }
-
-.recordtabs-tab:first-child {
-  --recordtabs-pad-start: 0px;
+.recordtabs-tab {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
 }
 
-.recordtabs-tab:hover {
+.recordtabs-tab:hover,
+.recordtabs-more .overflow-menu-labelled:hover {
   color: var(--textPrimary);
 }
 
-/* The ring stands a step clear of the words whatever the tab's padding; the
-   strip's padding, paid back by its margin, is that room at either end. */
+/* The first tab's words stand on the column's edge; its pill reaches a step
+   past it, into the room this margin gives. */
 .recordtabs-strip {
-  padding-inline: var(--space-2);
-  margin-inline: calc(-1 * var(--space-2));
+  margin-inline: calc(-1 * var(--recordtabs-pad));
 }
 .recordtabs-tab:focus-visible {
   outline: var(--focus-ring-forced);
@@ -200,9 +217,8 @@
 .recordtabs-tab:focus-visible::after {
   content: "";
   position: absolute;
-  inset-block: 0;
-  inset-inline-start: calc(var(--recordtabs-pad-start) - var(--space-2));
-  inset-inline-end: calc(var(--recordtabs-pad-end) - var(--space-2));
+  inset-block: 0 var(--space-1);
+  inset-inline: 0;
   outline: var(--focus-ring);
   outline-offset: -2px;
   border-radius: var(--r-sm);
@@ -225,27 +241,53 @@
   border-block-end-color: var(--textPrimary);
   cursor: default;
 }
-.recordtabs-tab:hover:not([aria-pressed="true"], [aria-current="page"]) {
-  border-block-end-color: var(--borderStrong);
+
+/* Without anchor positioning each tab fills its own face on hover. */
+@media (hover: hover) and (pointer: fine) {
+  button.recordtabs-tab:hover::before,
+  .recordtabs-more .overflow-menu-labelled:hover::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset-block: 0 var(--space-1);
+    inset-inline: 0;
+    border-radius: var(--r-sm);
+    background: var(--groundHover);
+  }
 }
 
 /* One underline that travels to the tab a reader picks, so the eye follows
-   the move. Anchored in CSS: no script measures the tabs, and a browser
-   without anchor positioning keeps each tab's own underline above. It is
-   placed by its start and its width, so a strip that changes width does not
-   stretch it on the way. */
+   the move, and one hover pill that travels between the tabs a pointer
+   crosses. Anchored in CSS: no script measures the tabs. Both are placed by
+   their start and their width, so a strip that changes width does not
+   stretch them on the way. */
 @supports (anchor-name: --a) and
   (anchor-scope: all) and
   (position-anchor: --a) and
   (inset-inline-start: anchor(start)) and
   (inline-size: anchor-size(width)) {
   .recordtabs-strip {
-    anchor-scope: --recordtabs-open;
+    --recordtabs-pill-shown: 0;
+    --recordtabs-pill-travel: 0s;
+    --recordtabs-pill-hold: var(--dur-move);
+    anchor-scope: --recordtabs-open, --recordtabs-hover;
   }
+  /* At rest the pill waits on the open tab, so it has a place to fade out. */
   .recordtabs-tab[aria-pressed="true"],
   .recordtabs-tab[aria-current="page"] {
-    anchor-name: --recordtabs-open;
+    anchor-name: --recordtabs-open, --recordtabs-hover;
     border-block-end-color: transparent;
+  }
+  .recordtabs-strip:has(
+      > button.recordtabs-tab:hover,
+      > .recordtabs-more .overflow-menu-labelled:hover
+    )
+    > .recordtabs-tab[aria-pressed="true"]:not(:hover) {
+    anchor-name: --recordtabs-open;
+  }
+  button.recordtabs-tab[aria-pressed="false"]:hover,
+  .recordtabs-more .overflow-menu-labelled:hover {
+    anchor-name: --recordtabs-hover;
   }
   .recordtabs-strip::after {
     content: "";
@@ -254,18 +296,47 @@
     inset-inline-start: anchor(start);
     inline-size: anchor-size(width);
     inset-block-end: anchor(bottom);
-    block-size: 2px;
+    block-size: var(--recordtabs-rule);
     border-radius: var(--r-full);
     background: var(--textPrimary);
     pointer-events: none;
     transition:
-      inset-inline-start var(--dur-move) var(--ease-out),
-      inline-size var(--dur-move) var(--ease-out);
+      inset-inline-start var(--recordtabs-travel) var(--ease-out),
+      inline-size var(--recordtabs-travel) var(--ease-out);
   }
-}
-@media (prefers-reduced-motion: reduce) {
-  .recordtabs-strip::after {
-    transition: none;
+  /* Leaving, it fades where it stands and only then goes back to rest. */
+  .recordtabs-strip::before {
+    content: "";
+    position: absolute;
+    position-anchor: --recordtabs-hover;
+    inset-inline-start: anchor(start);
+    inline-size: anchor-size(width);
+    inset-block-start: anchor(top);
+    block-size: var(--recordtabs-face);
+    border-radius: var(--r-sm);
+    background: var(--groundHover);
+    opacity: var(--recordtabs-pill-shown);
+    pointer-events: none;
+    transition:
+      opacity var(--dur-move) var(--ease-out),
+      inset-inline-start var(--recordtabs-pill-travel) var(--ease-out)
+        var(--recordtabs-pill-hold),
+      inline-size var(--recordtabs-pill-travel) var(--ease-out)
+        var(--recordtabs-pill-hold);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .recordtabs-strip:has(
+        > button.recordtabs-tab:hover,
+        > .recordtabs-more .overflow-menu-labelled:hover
+      ) {
+      --recordtabs-pill-shown: 1;
+      --recordtabs-pill-travel: var(--recordtabs-travel);
+      --recordtabs-pill-hold: 0s;
+    }
+    button.recordtabs-tab:hover::before,
+    .recordtabs-more .overflow-menu-labelled:hover::before {
+      content: none;
+    }
   }
 }
 
@@ -329,18 +400,14 @@
 .recordtabs-more .overflow-menu-labelled {
   flex-direction: row-reverse;
   gap: var(--space-1);
-  padding: var(--space-3);
-  border: 0;
-  border-block-end: 2px solid transparent;
+  min-block-size: 0;
   border-radius: 0;
-  background: none;
   box-shadow: none;
-  color: inherit;
   font: inherit;
   font-weight: var(--fontWeightMedium);
 }
 .recordtabs-more .overflow-menu-labelled:hover {
-  border-block-end-color: var(--borderStrong);
+  background: none;
 }
 /* Inside the box, as a tab's: the strip scrolls, so it clips a ring outside. */
 .recordtabs-more .overflow-menu-labelled:focus-visible {

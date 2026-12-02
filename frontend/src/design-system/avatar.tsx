@@ -8,6 +8,7 @@ export function Avatar({
   src,
   photo,
   size = "sm",
+  badge,
 }: Readonly<{
   name: string;
   /**
@@ -32,6 +33,9 @@ export function Avatar({
    * brings its chips down from its own sheet, density being its decision.
    */
   size?: "sm" | "md" | "lg" | "xl";
+  /** The linked company's logo, as a small mark at the bottom end of the chip.
+   *  The company is named beside the chip, so the mark is not read out. */
+  badge?: string | null;
 }>) {
   const picture = photo || src;
   // An image that fails to load falls back to the monogram for the rest of
@@ -58,6 +62,7 @@ export function Avatar({
   const meshed = !logo || (Boolean(photo) && !painted);
   const classes = [
     "avatar",
+    badge ? "avatar-badged" : "",
     logo ? "avatar-has-logo" : "",
     meshed ? "avatar-mesh" : "",
     logo && photo ? "avatar-photo" : "",
@@ -81,6 +86,25 @@ export function Avatar({
         />
       ) : null}
       {!painted && initials}
+      {badge && <AvatarBadge src={badge} />}
+    </span>
+  );
+}
+
+function AvatarBadge({ src }: Readonly<{ src: string }>) {
+  const [brokenSrc, setBrokenSrc] = useState<string | null>(null);
+  if (brokenSrc === src) {
+    return null;
+  }
+  return (
+    <span className="avatar-badge" aria-hidden="true">
+      <img
+        className="avatar-badge-img"
+        src={src}
+        alt=""
+        loading="lazy"
+        onError={() => setBrokenSrc(src)}
+      />
     </span>
   );
 }

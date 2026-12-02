@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { useViewOnlyShown } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { type Translator, useT } from "../../i18n";
 import {
@@ -21,13 +22,16 @@ type Company = components["schemas"]["Company"];
  */
 export function CompanyMarks({ company }: Readonly<{ company: Company }>) {
   const t = useT();
+  const viewOnly = useViewOnlyShown("company", company);
   return (
     <>
       {company.archived_at && (
         <Badge tone="warning">{t("record.archived")}</Badge>
       )}
       <CompanyRoleMarks company={company} />
-      <RecordAccess key={company.id} kind="company" record={company} />
+      {!viewOnly && (
+        <RecordAccess key={company.id} kind="company" record={company} />
+      )}
       <CompanyDuplicatesEntry
         key={`pairs-${company.id}`}
         companyId={company.id}

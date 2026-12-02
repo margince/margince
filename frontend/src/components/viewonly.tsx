@@ -1,15 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// A record this reader may view but not change says so in two places on every
-// record type. One is a "View only" pill in the head; one is an Access row in
-// Ownership. Both carry the ask for edit access. The refusal sentence sits once,
-// hidden, under the id every locked control points at.
+// A record this reader may view but not change says so once, on every record
+// type: the "View only" chip in the head, whose panel names the owner and holds
+// the ask for edit access. The refusal sentence also sits hidden under the id
+// every refused control points at.
 
 import type { ReactNode } from "react";
 import { Avatar } from "../design-system/avatar";
 import { Popover } from "../design-system/popover";
-import type { DetailAccess } from "../design-system/recorddetails";
 import { VisibilityBadge } from "../design-system/visibility";
 import { useT } from "../i18n";
 import type { EditAccessRecordType } from "../lib/editaccessapi";
@@ -28,6 +27,8 @@ type ViewOnlyProps = Readonly<{
   name: string;
   // The id every control this record refuses points at.
   reasonId: string;
+  // Who may see the record, said inside the panel in place of a second chip.
+  visibility?: ReactNode;
 }>;
 
 /**
@@ -35,7 +36,13 @@ type ViewOnlyProps = Readonly<{
  * reader who may change it, and nothing for an archived record, whose band
  * already says why it takes no change.
  */
-export function ViewOnly({ kind, record, name, reasonId }: ViewOnlyProps) {
+export function ViewOnly({
+  kind,
+  record,
+  name,
+  reasonId,
+  visibility,
+}: ViewOnlyProps) {
   const t = useT();
   const reason = useViewOnlyReason(kind, record);
   if (!record || reason === undefined) {
@@ -58,6 +65,7 @@ export function ViewOnly({ kind, record, name, reasonId }: ViewOnlyProps) {
         <div className="view-only-panel">
           <OwnerLine record={record} name={name} />
           <p className="t-caption">{reason}</p>
+          {visibility}
           <EditAccessRequest kind={kind} record={record} />
           {(kind === "contact" || kind === "company") && (
             <HandoverRequest kind={kind} record={record} />
@@ -69,27 +77,15 @@ export function ViewOnly({ kind, record, name, reasonId }: ViewOnlyProps) {
 }
 
 /**
- * The Ownership group's Access row and its ask, or undefined for a reader who
- * may change the record. The ask is a ghost here: the head's panel carries the
- * filled one.
+ * Whether the head shows the View only chip, so a caller drops the chips the
+ * chip's panel now speaks for.
  */
-export function useViewOnlyAccess(
+export function useViewOnlyShown(
   kind: EditAccessRecordType,
   record: AskedRecord | undefined,
-): DetailAccess | undefined {
-  const t = useT();
+): boolean {
   const reason = useViewOnlyReason(kind, record);
-  if (!record || reason === undefined) {
-    return undefined;
-  }
-  return {
-    row: {
-      key: "access",
-      term: t("record.details.access"),
-      value: <VisibilityBadge state="viewOnly" />,
-    },
-    foot: <EditAccessRequest kind={kind} record={record} variant="ghost" />,
-  };
+  return Boolean(record) && reason !== undefined;
 }
 
 // The page's own write rule (grant, seat, row), with the archive left to the

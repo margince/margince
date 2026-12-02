@@ -37,8 +37,6 @@
       .lt,
       .stat-strip,
       .stat-card,
-      .recorddetails-group,
-      .recorddetails-note,
       .record-card,
       .company-card,
       .reachcard
@@ -50,8 +48,7 @@
       .panel,
       .card,
       .lt,
-      .stat-strip[data-density="plate"],
-      .recorddetails-group
+      .stat-strip[data-density="plate"]
     )
     :is(
       .panel,
@@ -295,20 +292,9 @@
 .record-split-tabs .recordtabs-row {
   padding-inline: 0;
 }
-/* Words spaced by the strip's gap rather than each tab's padding, and a count
-   as a quiet figure after its label, so a record's tabs fit the sheet. */
-.record-split-tabs .recordtabs-strip {
-  gap: var(--space-5);
-}
+/* A count as a quiet figure after its label, so a record's tabs fit the sheet. */
 .record-split-tabs .recordtabs-tab {
-  --recordtabs-pad-start: 0px;
-  --recordtabs-pad-end: 0px;
   gap: var(--space-1);
-  color: var(--textSecondary);
-}
-.record-split-tabs .recordtabs-tab[aria-pressed="true"],
-.record-split-tabs .recordtabs-tab[aria-current="page"] {
-  color: var(--textPrimary);
 }
 .record-split-tabs .recordtabs-tab .optioncount {
   display: inline-block;
@@ -340,10 +326,7 @@
     flex-basis: 316px;
   }
   .record-split-tabs .recordtabs-strip {
-    gap: var(--space-3);
-  }
-  .record-split-tabs .recordtabs-tab {
-    position: relative;
+    --recordtabs-pad: var(--space-2);
   }
   .record-split-tabs .recordtabs-tab .optioncount {
     position: absolute;
@@ -384,14 +367,13 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     align-items: start;
-    gap: var(--space-3);
+    column-gap: var(--space-6);
   }
-  .record-split-details .recorddetails > .recorddetails-foot,
-  .record-split-details .recorddetails > .recorddetails-note {
-    grid-column: 1 / -1;
-  }
-  .record-split-details .recorddetails > .recorddetails-foot {
-    justify-self: start;
+  /* A rule over a tier would run across one column only, and tiers that
+     share a row start on one line. */
+  .record-split-details .record-aside .recorddetails > * {
+    border-block-start: 0;
+    padding-block-start: var(--space-1);
   }
 }
 /* Only on a phone are the two columns cards, so only there does content stand

@@ -2,11 +2,11 @@ import type { ReactNode } from "react";
 import type { ActivityGate } from "../../components/activitygate";
 import { ContactCaseEntry } from "../../components/contactcase.entry";
 import { ContactRestrictedMark } from "../../components/stops";
-import { ViewOnly } from "../../components/viewonly";
+import { useViewOnlyShown, ViewOnly } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { useT } from "../../i18n";
 import { dealRoleLabel } from "../../lib/recordlabels";
-import { RecordAccess } from "../records/recordaccess";
+import { RecordAccess, RecordAudience } from "../records/recordaccess";
 import type { Contact360 } from "./contactpage";
 
 // Role and record access do not infer an obligation from exchange order.
@@ -15,14 +15,17 @@ export function ContactMarks({
 }: Readonly<{ view: Contact360 }>): ReactNode {
   const t = useT();
   const role = dealRoleLabel(view.commercial?.role ?? "", t);
+  const viewOnly = useViewOnlyShown("contact", view.contact);
   return (
     <>
       {role && <Badge>{role}</Badge>}
-      <RecordAccess
-        key={view.contact.id}
-        kind="contact"
-        record={view.contact}
-      />
+      {!viewOnly && (
+        <RecordAccess
+          key={view.contact.id}
+          kind="contact"
+          record={view.contact}
+        />
+      )}
       <ContactRestrictedMark
         key={`restricted-${view.contact.id}`}
         contactId={view.contact.id}
@@ -84,6 +87,7 @@ export function ContactPulse({
         record={view.contact}
         name={view.contact.full_name}
         reasonId={reasonId}
+        visibility={<RecordAudience kind="contact" record={view.contact} />}
       />
       {activityRefused}
     </>

@@ -1,22 +1,23 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { type ReactNode, useId, useState } from "react";
-import { formatNumber } from "../format/format";
-import { useLocale, usePlural, useT } from "../i18n";
+import { useT } from "../i18n";
+import { readStored, STORAGE_KEYS, writeStored } from "../lib/storage";
+import { usePhoneViewport } from "../lib/viewport";
 import { Button } from "./atoms";
+import { Disclosure } from "./disclosure";
 import { FactList } from "./factlist";
 import { Heading } from "./heading";
 import { SectionHelp } from "./panel";
 import "./recorddetails.css";
 
 /**
- * One label/value pair. `empty` folds the row behind "Show N empty fields"
- * until the reader opens them; the caller still passes the plain words for
- * it ("Add…", "Not set"). `block` puts the term over a value that is a card.
- * `termHidden` keeps the term for a screen reader alone, for a card whose
- * lines name themselves.
+ * One label/value pair. An `empty` row is not drawn. `block` puts the term
+ * over a value that is a card, and `termHidden` keeps the term for a screen
+ * reader alone. `icon` leads a Reach row in place of its term, which stays its
+ * name and its tip.
  */
 export type DetailRow = Readonly<{
   key: string;
@@ -25,11 +26,28 @@ export type DetailRow = Readonly<{
   empty?: boolean;
   block?: boolean;
   termHidden?: boolean;
+  icon?: ReactNode;
 }>;
 
-/** A named group: its rows, then anything that is not a row (chips). */
+/**
+ * Where a section stands, top to bottom: the key facts, the ways to reach the
+ * record, the people of ours on it, then the system and reference data folded
+ * behind More details.
+ */
+export type DetailTier = "facts" | "reach" | "people" | "more";
+
+/** A missing way to reach the record, offered to an editor as "+ Add phone". */
+export type DetailQuickAdd = Readonly<{
+  key: string;
+  label: string;
+  onAdd: () => void;
+}>;
+
+/** A named group: its rows, then anything that is not a row. */
 export type DetailSection = Readonly<{
   key: string;
+  /** Left out, the section is a key fact. */
+  tier?: DetailTier;
   label: string;
   /** What the group shows, behind a "?" beside its label. */
   help?: string;
@@ -37,120 +55,185 @@ export type DetailSection = Readonly<{
   edit?: Readonly<{ onEdit: () => void }>;
   rows?: readonly DetailRow[];
   children?: ReactNode;
+  /** Pass only for a reader who may edit. */
+  quickAdd?: readonly DetailQuickAdd[];
 }>;
 
-/**
- * What this reader may do with the record, as a row and the ask under it. It
- * joins the Ownership group, beside the owner it is about.
- */
-export type DetailAccess = Readonly<{ row: DetailRow; foot?: ReactNode }>;
+const KEY_FACTS = 6;
+
+type Tiers = Readonly<Record<DetailTier, readonly DetailSection[]>>;
 
 /**
- * The details under a record's head, each group a pane of its own: a small
- * label, then label/value rows. The empty rows of every group fold behind one
- * link, and a group with nothing left to show draws no pane. The `footnote` is
- * what the record says about itself, such as who may change it, in a pane of
- * the same shape at the foot.
+ * The details under a record's head, in four tiers that every kind keeps in
+ * one order. A row with no value is not drawn, and a section with nothing left
+ * to show draws nothing. Past six key facts the rest join More details. On a
+ * phone, people, lists and More details sit behind one Details disclosure.
+ * `lists` holds the chips of the lists the record is on; pass it only when
+ * there is one.
  */
 export function RecordDetails({
   sections,
-  footnote,
-  access,
+  lists,
 }: Readonly<{
   sections: readonly DetailSection[];
-  footnote?: ReactNode;
-  access?: DetailAccess;
+  lists?: ReactNode;
 }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const [showEmpty, setShowEmpty] = useState(false);
-  const groups = withAccess(sections, access, t("record.details.ownership"));
-  const empties = groups.reduce(
-    (sum, section) => sum + (section.rows ?? []).filter((r) => r.empty).length,
-    0,
+  const phone = usePhoneViewport();
+  const tiers = tiersOf(sections);
+  const hasRest =
+    tiers.people.length > 0 || tiers.more.length > 0 || Boolean(lists);
+  const listsTier = lists && (
+    <TierGroup label={t("lists.record.title")}>{lists}</TierGroup>
   );
   return (
     <div className="recorddetails">
-      {groups.map((section) => (
-        <DetailGroup
-          key={section.key}
-          section={section}
-          showEmpty={showEmpty}
-        />
-      ))}
-      {empties > 0 && (
-        <div className="recorddetails-foot">
-          <Button
-            variant="link"
-            className="recorddetails-toggle"
-            aria-expanded={showEmpty}
-            onClick={() => setShowEmpty(!showEmpty)}
+      <TierSections tier="facts" sections={tiers.facts} />
+      <TierSections tier="reach" sections={tiers.reach} />
+      {phone ? (
+        hasRest && (
+          <Disclosure
+            className="recorddetails-phone"
+            summary={t("record.details.title")}
           >
-            {showEmpty
-              ? t("record.details.hideEmpty")
-              : plural("record.details.showEmpty", empties, {
-                  count: formatNumber(empties, locale),
-                })}
-            <ChevronDown aria-hidden="true" />
-          </Button>
-        </div>
+            <TierSections tier="people" sections={tiers.people} />
+            {listsTier}
+            <TierSections tier="more" sections={tiers.more} />
+          </Disclosure>
+        )
+      ) : (
+        <>
+          <TierSections tier="people" sections={tiers.people} />
+          {listsTier}
+          <MoreDetails sections={tiers.more} />
+        </>
       )}
-      {footnote && <div className="recorddetails-note">{footnote}</div>}
     </div>
   );
 }
 
-// The access row goes last in Ownership, or opens a group of that name when
-// the record draws none.
-function withAccess(
-  sections: readonly DetailSection[],
-  access: DetailAccess | undefined,
-  ownershipLabel: string,
-): readonly DetailSection[] {
-  if (!access) {
-    return sections;
+function tiersOf(sections: readonly DetailSection[]): Tiers {
+  const shown = sections.flatMap((section) => {
+    const rows = (section.rows ?? []).filter((row) => !row.empty);
+    const kept = { ...section, rows };
+    return rows.length > 0 || section.children || section.quickAdd?.length
+      ? [kept]
+      : [];
+  });
+  const of = (tier: DetailTier) =>
+    shown.filter((section) => (section.tier ?? "facts") === tier);
+  let room = KEY_FACTS;
+  const facts: DetailSection[] = [];
+  const overflow: DetailSection[] = [];
+  for (const section of of("facts")) {
+    const rows = section.rows ?? [];
+    const fits = rows.slice(0, room);
+    room -= fits.length;
+    if (fits.length > 0 || section.children) {
+      facts.push({ ...section, rows: fits });
+    }
+    if (rows.length > fits.length) {
+      overflow.push({
+        ...section,
+        key: `${section.key}-more`,
+        tier: "more",
+        rows: rows.slice(fits.length),
+        children: undefined,
+      });
+    }
   }
-  const foot = access.foot && (
-    <div className="recorddetails-access">{access.foot}</div>
+  return {
+    facts,
+    reach: of("reach"),
+    people: of("people"),
+    more: [...overflow, ...of("more")],
+  };
+}
+
+function TierSections({
+  tier,
+  sections,
+}: Readonly<{ tier: DetailTier; sections: readonly DetailSection[] }>) {
+  if (sections.length === 0) {
+    return null;
+  }
+  return (
+    <div className={`recorddetails-tier recorddetails-${tier}`}>
+      {sections.map((section) => (
+        <DetailGroup key={section.key} tier={tier} section={section} />
+      ))}
+    </div>
   );
-  if (!sections.some((section) => section.key === "ownership")) {
-    return [
-      ...sections,
-      {
-        key: "ownership",
-        label: ownershipLabel,
-        rows: [access.row],
-        children: foot,
-      },
-    ];
+}
+
+// Folded until the reader opens it, and kept as they left it on every record.
+function MoreDetails({
+  sections,
+}: Readonly<{ sections: readonly DetailSection[] }>) {
+  const t = useT();
+  const [open, setOpen] = useState(
+    () => readStored(STORAGE_KEYS.recordMoreDetailsOpen) === "1",
+  );
+  if (sections.length === 0) {
+    return null;
   }
-  return sections.map((section) =>
-    section.key === "ownership"
-      ? {
-          ...section,
-          rows: [...(section.rows ?? []), access.row],
-          children: (
-            <>
-              {section.children}
-              {foot}
-            </>
-          ),
-        }
-      : section,
+  const label = t("record.details.more");
+  const [only] = sections;
+  const lone = sections.length === 1 && only;
+  return (
+    <Disclosure
+      className="recorddetails-tier recorddetails-more"
+      summary={label}
+      open={open}
+      onToggle={(next) => {
+        setOpen(next);
+        writeStored(STORAGE_KEYS.recordMoreDetailsOpen, next ? "1" : "0");
+      }}
+      action={
+        lone && lone.edit && <EditLink label={label} edit={lone.edit} />
+      }
+    >
+      {lone ? (
+        <SectionBody tier="more" section={lone} />
+      ) : (
+        sections.map((section) => (
+          <DetailGroup key={section.key} tier="more" section={section} />
+        ))
+      )}
+    </Disclosure>
+  );
+}
+
+function TierGroup({
+  label,
+  children,
+}: Readonly<{ label: string; children: ReactNode }>) {
+  const labelId = useId();
+  return (
+    <section
+      className="recorddetails-tier recorddetails-group"
+      aria-labelledby={labelId}
+    >
+      <div className="recorddetails-labelline">
+        <Heading
+          size="xxsmall"
+          as="h2"
+          id={labelId}
+          className="recorddetails-label"
+        >
+          {label}
+        </Heading>
+      </div>
+      {children}
+    </section>
   );
 }
 
 function DetailGroup({
+  tier,
   section,
-  showEmpty,
-}: Readonly<{ section: DetailSection; showEmpty: boolean }>) {
-  const t = useT();
+}: Readonly<{ tier: DetailTier; section: DetailSection }>) {
   const labelId = useId();
-  const rows = (section.rows ?? []).filter((row) => showEmpty || !row.empty);
-  if (rows.length === 0 && !section.children && !section.edit) {
-    return null;
-  }
   return (
     <section className="recorddetails-group" aria-labelledby={labelId}>
       <div className="recorddetails-labelline">
@@ -164,20 +247,93 @@ function DetailGroup({
         </Heading>
         {section.help && <SectionHelp help={section.help} />}
         {section.edit && (
-          <Button
-            variant="link"
-            className="recorddetails-edit"
-            aria-label={t("record.details.editSection", {
-              section: section.label,
-            })}
-            onClick={section.edit.onEdit}
-          >
-            {t("record.edit")}
-          </Button>
+          <EditLink label={section.label} edit={section.edit} />
         )}
       </div>
-      {rows.length > 0 && <FactList flat facts={rows} />}
-      {section.children}
+      <SectionBody tier={tier} section={section} />
     </section>
+  );
+}
+
+function SectionBody({
+  tier,
+  section,
+}: Readonly<{ tier: DetailTier; section: DetailSection }>) {
+  const rows = section.rows ?? [];
+  return (
+    <>
+      {rows.length > 0 &&
+        (tier === "reach" ? (
+          <ReachRows rows={rows} />
+        ) : (
+          <FactList
+            flat={tier !== "facts"}
+            grid={tier === "facts"}
+            facts={rows}
+          />
+        ))}
+      {section.children}
+      {section.quickAdd && section.quickAdd.length > 0 && (
+        <div className="recorddetails-adds">
+          {section.quickAdd.map((add) => (
+            <Button
+              key={add.key}
+              variant="link"
+              className="recorddetails-add"
+              onClick={add.onAdd}
+            >
+              <Plus aria-hidden="true" />
+              {add.label}
+            </Button>
+          ))}
+        </div>
+      )}
+    </>
+  );
+}
+
+// A row with a glyph names itself by the glyph; the term stays its name for a
+// screen reader and its tip. A row without one reads as a fact.
+function ReachRows({ rows }: Readonly<{ rows: readonly DetailRow[] }>) {
+  const led = rows.filter((row) => row.icon);
+  const plain = rows.filter((row) => !row.icon);
+  return (
+    <>
+      {led.length > 0 && (
+        <ul className="recorddetails-reachlist">
+          {led.map((row) => (
+            <li key={row.key} className="recorddetails-reachrow">
+              <span
+                className="recorddetails-reachicon"
+                title={typeof row.term === "string" ? row.term : undefined}
+                aria-hidden="true"
+              >
+                {row.icon}
+              </span>
+              <span className="sr-only">{row.term}: </span>
+              <span className="recorddetails-reachvalue">{row.value}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {plain.length > 0 && <FactList flat facts={plain} />}
+    </>
+  );
+}
+
+function EditLink({
+  label,
+  edit,
+}: Readonly<{ label: string; edit: Readonly<{ onEdit: () => void }> }>) {
+  const t = useT();
+  return (
+    <Button
+      variant="link"
+      className="recorddetails-edit"
+      aria-label={t("record.details.editSection", { section: label })}
+      onClick={edit.onEdit}
+    >
+      {t("record.edit")}
+    </Button>
   );
 }

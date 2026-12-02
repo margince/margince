@@ -8,6 +8,7 @@ import {
   useLatestInboundRead,
 } from "../../components/latestinbound";
 import { useRailRename } from "../../components/railfield";
+import { useEmployerSummary } from "../../components/contactemployersummary";
 import { RecordGone } from "../../components/recordgone";
 import { ViewOnly } from "../../components/viewonly";
 import { ErrorLine } from "../../design-system/errorline";
@@ -61,7 +62,6 @@ import { useAdvanceDeal } from "./dealadvance";
 import { DealAside } from "./dealaside";
 import { DealEditContext, useDealEdit } from "./dealedit";
 import { DealFiles } from "./dealfiles";
-import { DealReferralLine } from "./dealpartner";
 import { DealProjectLine } from "./dealproject";
 import type { Deal, Offer, Stage } from "./deals";
 import { DealDetailsDrawer } from "./deals.details";
@@ -289,13 +289,12 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
               aside={<DealAside deal={deal} stages={stages} />}
               name={deal.name}
               identity={deal.id}
-              // One fact per line under the name: the account, the project
-              // the deal delivers into, then the partner who referred it.
+              // One fact per line under the name: the account, then the
+              // project the deal delivers into.
               nameBadge={
                 <>
                   <DealSubtitle deal={deal} />
                   <DealProjectLine deal={deal} />
-                  <DealReferralLine deal={deal} />
                 </>
               }
               zone={readerZone}
@@ -469,9 +468,14 @@ function DealRecordView({
   const t = useT();
   const edit = useDealEdit(deal, useViewerId() ?? "");
   const rename = useRailRename(edit, "name", t("create.dealName"));
+  const account = useEmployerSummary(deal.company_id).data;
   return (
     <DealEditContext.Provider value={edit}>
-      <RecordView {...view} rename={rename} />
+      <RecordView
+        {...view}
+        rename={rename}
+        avatarBadge={account?.archived_at ? null : account?.logo_url}
+      />
     </DealEditContext.Provider>
   );
 }

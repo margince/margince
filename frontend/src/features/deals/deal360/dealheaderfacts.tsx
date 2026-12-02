@@ -6,7 +6,7 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
-import { EntityRef } from "../../../components/entityref";
+import { CompanyPeekLink } from "../../../components/companypeek";
 import { FieldRow } from "../../../design-system/fieldgrid";
 import { Popover } from "../../../design-system/popover";
 import { provenanceOf, withCreator } from "../../../design-system/provenanceof";
@@ -104,7 +104,7 @@ export function DealSubtitle({
   }
   return (
     <div>
-      <EntityRef kind="company" id={deal.company_id} />
+      <CompanyPeekLink companyId={deal.company_id} />
     </div>
   );
 }

@@ -6643,10 +6643,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.partnerCompany": "Đối tác giới thiệu",
   "deal.partnerNoneYet":
     "Chưa có đối tác nào. Thiết lập tại mục Thao tác khác trên trang công ty.",
-  "deal.referredBy": "Đối tác giới thiệu:",
-  "deal.supportedBy": "Đối tác hỗ trợ:",
-  "deal.referral.sourced": "(mang về)",
-  "deal.referral.influenced": "(có hỗ trợ)",
   "deal.recordedBy": "Bên ghi nhận",
   "deal.companyWithheld": "Công ty bị ẩn",
   "deal.partnerWithheld": "Đối tác bị ẩn",
@@ -6764,8 +6760,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.standing.teamReply": "Phản hồi của nhóm còn chờ xử lý",
   "deal.standing.risk.replyOwed": "Phản hồi của nhóm còn chờ xử lý",
   "deal.standing.risk.closePassed": "Quá hạn chốt",
-  "deal.details.closingFootnote":
-    "Giai đoạn chốt sẽ hỏi trước và mở một hộp thoại ngắn.",
   "deal.timeline.empty": "Chưa có hoạt động nào trên deal này.",
   "legalEntities.title": "Pháp nhân",
   "legalEntities.sub":
@@ -7063,7 +7057,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.archivedReadOnly":
     "Deal này đang trong kho lưu trữ nên không thể thay đổi.",
   "deal.notYoursToChange":
-    "Bạn có thể ghi nhận hoạt động và thêm việc cần làm. Để sửa deal này, hãy nhờ người phụ trách chia sẻ quyền với bạn.",
+    "Bạn có thể xem deal này nhưng không thể sửa hay thêm thông tin. Hãy nhờ người phụ trách chia sẻ quyền sửa với bạn.",
   "deal.closedTakesNoStage":
     "Deal này đã đóng. Mở lại deal để chuyển sang giai đoạn khác.",
   "deal.pipelineRetired":
@@ -8524,7 +8518,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "viewOnly.pill": "Chỉ xem",
   "viewOnly.label": "Quyền của bạn",
   "viewOnly.owns": "{owner} phụ trách {name}",
-  "record.details.access": "Quyền truy cập",
   // The owner offering a record to a colleague, from the access panel.
   "handover.offer": "Chuyển giao cho…",
   "handover.offerTo": "Giao cho",
@@ -21374,8 +21367,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lists.note": "L\u00fd do (kh\u00f4ng b\u1eaft bu\u1ed9c)",
   "lists.noteHint": "Lưu cùng thay đổi để đồng nghiệp biết lý do.",
   "lists.record.title": "Danh s\u00e1ch",
-  "lists.record.help":
-    "Các danh sách có công ty này. Danh sách tự cập nhật thêm công ty theo quy tắc của nó; danh sách chọn tay do bạn tự thêm. Dùng danh sách để xử lý lần lượt từng công ty.",
   "lists.record.loading": "\u0110ang t\u1ea3i danh s\u00e1ch",
   "lists.record.empty": "Hồ sơ này chưa nằm trong danh sách nào bạn xem được.",
   "lists.record.check": "Kiểm tra với danh sách tự cập nhật",
@@ -21743,8 +21734,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "project.startDate": "Ngày bắt đầu",
   "project.endDate": "Ngày kết thúc",
   "project.noCustomer": "Chưa có công ty khách hàng",
-  "project.noCustomerSet":
-    "Chưa có công ty khách hàng. Đặt một công ty trong Thêm, Công ty và liên hệ.",
   "project.newDealNeedsCustomer": "Deal mới cần có công ty khách hàng.",
   "project.new": "Dự án mới",
   "project.edit": "Sửa dự án",
@@ -21818,7 +21807,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "project.advance.reasonRequired": "Cần nhập lý do để đóng dự án.",
   "project.head.dayOf": "Ngày {day}/{total}",
   "project.started": "Bắt đầu",
-  "project.aside.closeNote": "Khi đóng dự án, bạn cần nêu lý do.",
   "project.history.since": "Từ {date}",
   "project.history.movedBy": "{subject} đã chuyển giai đoạn",
   "project.history.openedBy": "{subject} đã tạo dự án",
@@ -23413,8 +23401,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.card.qualifiedAs": "Đã chuyển thành",
   "lead.scoreTotal": "Tổng {score} điểm",
   "lead.aside.received": "Ngày nhận",
-  "lead.aside.footnote":
-    "Lead chưa được tính vào danh bạ liên hệ cho đến khi được xác nhận đủ điều kiện.",
   "lead.readings.firstResponse": "Phản hồi đầu tiên",
   "lead.readings.company": "Công ty",
   "lead.readings.noCompany": "Không có",
@@ -24404,8 +24390,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đăng ký mọi URI bên dưới trong mục Authentication của đăng ký ứng dụng Entra, với nền tảng Web. Thiếu một URI sẽ gây lỗi AADSTS50011 khi đồng ý, và lỗi này không nêu URI nào.",
   "scheduling.active": "Đang nhận đặt lịch",
   "scheduling.pause": "Tạm dừng đặt lịch",
-  "record.details.showEmpty_one": "Hiện {count} trường trống",
-  "record.details.showEmpty_other": "Hiện {count} trường trống",
   "worklist.businessReply.account": "{provider} · {account}",
   "worklist.businessReply.history": "Mở cuộc trò chuyện trong Lịch sử",
   "worklist.businessReply.native": "Mở trong {provider}",
@@ -24423,9 +24407,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.handles.more_other": "+{count} mục khác",
   "contact.handles.fewer": "Thu gọn",
   "record.reach.label": "Email và điện thoại",
-  "record.details.hideEmpty": "Ẩn trường trống",
   "record.details.editSection": "Sửa mục {section}",
   "record.verb.email": "Gửi email",
+  "record.details.title": "Thông tin chi tiết",
+  "record.details.more": "Thông tin khác",
+  "record.details.people": "Người liên quan",
   "record.verb.message": "Nhắn",
   "record.verb.call": "Gọi",
   "record.verb.meet": "Họp",

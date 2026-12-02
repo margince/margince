@@ -16,22 +16,20 @@ import { watchSize } from "./watchsize";
 /**
  * The tabs that do not fit, in their own order. The open tab always stays on
  * the row. The rest keep a run from the start, because a gap in the middle
- * would read as a reordered strip. `inset` is the padding the row's first tab
- * gives back, since every width is measured as if the tab stood later. `gap`
- * is the space between neighbours on the row, "More" included.
+ * would read as a reordered strip. `gap` is the space between neighbours on
+ * the row, "More" included.
  */
 export function foldToFit<Option extends string>(
   options: readonly Option[],
   open: Option,
   widthOf: (option: Option) => number,
-  space: { room: number; more: number; inset: number; gap: number },
+  space: { room: number; more: number; gap: number },
 ): Option[] {
-  const room = space.room + space.inset;
   const total =
     options.reduce((sum, option) => sum + widthOf(option), 0) +
     space.gap * Math.max(0, options.length - 1);
-  if (total <= room) return [];
-  let left = room - space.more - space.gap - widthOf(open);
+  if (total <= space.room) return [];
+  let left = space.room - space.more - space.gap - widthOf(open);
   const kept = new Set<Option>([open]);
   for (const option of options) {
     if (option === open) continue;
@@ -89,18 +87,8 @@ function foldKey<Option extends string>(
 ): string {
   const widths = lastWidths.get(element) ?? new Map<string, number>();
   lastWidths.set(element, widths);
-  // The first tab drops its start padding, so each width is stored as if the
-  // tab stood later in the row. Otherwise a fold changes the widths it reads.
-  let inset = 0;
   for (const tab of element.querySelectorAll<HTMLElement>("[data-tab]")) {
-    const { paddingInlineStart, paddingInlineEnd } = getComputedStyle(tab);
-    const missing = Math.max(
-      0,
-      Number.parseFloat(paddingInlineEnd) -
-        Number.parseFloat(paddingInlineStart) || 0,
-    );
-    inset = Math.max(inset, missing);
-    widths.set(tab.dataset.tab ?? "", tab.offsetWidth + missing);
+    widths.set(tab.dataset.tab ?? "", tab.offsetWidth);
   }
   const widthOf = (option: Option) => widths.get(option) ?? 0;
   const style = getComputedStyle(element);
@@ -113,12 +101,11 @@ function foldKey<Option extends string>(
   const folded = foldToFit(options, open, widthOf, {
     room: Math.max(0, element.clientWidth - padding),
     more,
-    inset,
     gap,
   });
   const least =
     options.length > 0
-      ? Math.max(0, widthOf(open) - inset + gap + more) + padding
+      ? widthOf(open) + gap + more + padding
       : 0;
   return [least, ...folded].join(SEPARATOR);
 }

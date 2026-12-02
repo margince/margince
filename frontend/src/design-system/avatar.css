@@ -122,3 +122,28 @@
   height: 100%;
   object-fit: cover;
 }
+
+/* The linked company's logo on a person's or deal's chip: a small round mark at
+   the bottom end, ringed in the ground it sits on so it reads as laid over the
+   chip, never as part of the monogram. */
+.avatar-badged {
+  position: relative;
+}
+.avatar-badge {
+  position: absolute;
+  inset-block-end: -2px;
+  inset-inline-end: -2px;
+  inline-size: 40%;
+  block-size: 40%;
+  min-inline-size: 14px;
+  min-block-size: 14px;
+  border-radius: var(--r-full);
+  background: var(--bgInset);
+  box-shadow: 0 0 0 2px var(--ground);
+  overflow: hidden;
+}
+.avatar-badge-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+}

@@ -17,7 +17,6 @@
   .card,
   .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
   .record-card,
-  .recorddetails-note,
   .company-card,
   .deal-card,
   .board-col,
@@ -91,8 +90,7 @@
   .analytics-sheet,
   .reachcard,
   .palette-tile,
-  .palette-foot,
-  .recorddetails-group
+  .palette-foot
 ) {
   --ground: var(--ladder1Solid);
   --groundEdge: var(--ladder1Edge);
@@ -115,7 +113,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -189,8 +186,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -198,7 +194,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -272,8 +267,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -296,7 +290,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -370,8 +363,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -379,7 +371,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -453,8 +444,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -462,7 +452,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -536,8 +525,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -560,7 +548,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -634,8 +621,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -643,7 +629,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -717,8 +702,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -726,7 +710,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -800,8 +783,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -809,7 +791,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -883,8 +864,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -966,7 +946,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -1040,8 +1019,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   ) {
   --ground: var(--ladder2);
   --groundEdge: var(--ladder2Edge);
@@ -1086,7 +1064,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -1160,8 +1137,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -1169,7 +1145,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -1243,8 +1218,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   ) {
   --ground: var(--ladder3);
   --groundEdge: var(--ladder3Edge);
@@ -1289,7 +1263,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -1363,8 +1336,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -1372,7 +1344,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -1446,8 +1417,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   )
   :where(
     .panel:not(.analytics-sheet .panel),
@@ -1455,7 +1425,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -1529,8 +1498,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   ) {
   --ground: var(--ladder4);
   --groundEdge: var(--ladder4Edge);
@@ -1617,7 +1585,6 @@
     .card,
     .stat-card:not(.stat-strip[data-density="plate"] .stat-card),
     .record-card,
-    .recorddetails-note,
     .company-card,
     .deal-card,
     .board-col,
@@ -1691,8 +1658,7 @@
     .analytics-sheet,
     .reachcard,
     .palette-tile,
-    .palette-foot,
-    .recorddetails-group
+    .palette-foot
   ) {
   background-color: var(--ground);
 }

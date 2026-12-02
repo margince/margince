@@ -100,20 +100,24 @@ export function useConsentRows(
   }
   const transports = Object.entries(TRANSPORT_ROWS).map(([channel, row]) => ({
     key: channel,
+    transport: true,
     ...row({ contact: view.contact, entries, correspondence, t }),
   }));
   // A blocked identity keeps its row with `reachable: false`: the conversation
   // happened, and hiding its transport would pretend they were never here.
   const chats = (view.contact.reachability ?? []).map((channel) => ({
     key: `chat-${channel.provider}`,
+    transport: false,
     label: providerLabel(channel.provider),
     reachable: channel.reachable,
     entry: correspondence,
     unreachableWord: t("contact.rail.channelNotDeliverable"),
   }));
+  // A transport with no address to send to has no verdict a rep can act on.
   return [...transports, ...chats].map((row) => ({
     key: row.key,
     term: row.label,
+    empty: row.transport && !row.reachable,
     value: row.reachable ? (
       <VerdictWord entry={row.entry} />
     ) : (

@@ -53,6 +53,8 @@ export type RecordViewProps = Readonly<{
   // absent draws the deterministic monogram, which is the floor for every
   // record type that has no image at all.
   avatarSrc?: string | null;
+  // The linked company's logo, laid on the mark of a contact, lead or deal.
+  avatarBadge?: string | null;
   // One line under the name that is the record's standing (the company's
   // editable lifecycle badge), where a reader looks for it first.
   nameBadge?: ReactNode;
@@ -169,6 +171,7 @@ function RecordHead({
   name,
   rename,
   avatarSrc,
+  avatarBadge,
   nameBadge,
   subtitle,
   pulse,
@@ -181,6 +184,7 @@ function RecordHead({
   | "name"
   | "rename"
   | "avatarSrc"
+  | "avatarBadge"
   | "nameBadge"
   | "subtitle"
   | "pulse"
@@ -192,7 +196,13 @@ function RecordHead({
   return (
     <header className="record-split-head">
       <div className="record-split-identity">
-        <Avatar name={name} identity={identity} src={avatarSrc} size="md" />
+        <Avatar
+          name={name}
+          identity={identity}
+          src={avatarSrc}
+          badge={avatarBadge}
+          size="md"
+        />
         {rename ? (
           <RecordName name={name} rename={rename} />
         ) : (

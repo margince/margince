@@ -20,6 +20,7 @@ import { navigate } from "../../lib/router";
 import { useViewerZone } from "../../lib/viewerzone";
 import { OpenEmailDrawer } from "../mail/openemaildrawer";
 import { RecordHistoryTab } from "../records/history";
+import { RecordAudience } from "../records/recordaccess";
 import type { Company, Company360View } from "./companies";
 import {
   CompanyRecordBody,
@@ -155,7 +156,7 @@ export function CompanyPage({
       // undefined `view` alone cannot tell the rail's sections which of the
       // two holds, and each needs its own drawing.
       loading={loading}
-      // An archived account says why in the details' footnote; a live one
+      // An archived account's refusal is spoken for its verbs; a live one
       // this reader may only view says it in the head's View only pill.
       refusal={
         verbRefusal && archivedReasonId && company.archived_at
@@ -198,6 +199,7 @@ export function CompanyPage({
             record={company}
             name={company.display_name}
             reasonId={archivedParagraphId}
+            visibility={<RecordAudience kind="company" record={company} />}
           />
         </>
       }

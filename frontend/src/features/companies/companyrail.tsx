@@ -4,7 +4,6 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { AddressCountryMismatchBadge } from "../../components/addresscountrymismatch";
-import { RecordListsActions } from "../../components/addtoshortlist";
 import { mapCompanyUpdate } from "../../components/companyform";
 import {
   formatSizeBand,
@@ -15,7 +14,6 @@ import {
 import { type RailEdit, RailField } from "../../components/railfield";
 import { RecordCustomFields } from "../../components/recordcustomfields";
 import { useSectionEdit } from "../../components/sectionedit";
-import { useViewOnlyAccess } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { InlineChoice } from "../../design-system/inlinechoice";
 import { InlineText } from "../../design-system/inlinetext";
@@ -47,9 +45,8 @@ import {
 } from "./companyrailgroups";
 import { CompanyTagsSection } from "./companyrailtags";
 
-// The company's details under its head: About, Ownership, Registration and
-// Lists as flat groups. Every empty field folds behind one link, and the
-// page's read-only sentence sits at the foot.
+// The company's details under its head: About as key facts, Ownership as
+// people, and Address and Registration under More details.
 
 type Company = components["schemas"]["Company"];
 type Company360 = components["schemas"]["Company360"];
@@ -60,8 +57,8 @@ type RailProps = Readonly<{
   // The composite read is still in flight, so the Way in row can tell "still
   // loading" from "nobody has a way in".
   loading: boolean;
-  // Why an archived account takes no change, said once as the footnote. The
-  // verbs in the head point at it by `id`.
+  // Why an archived account takes no change, spoken for the verbs in the head
+  // that point at it by `id`; the head's Archived mark says it on screen.
   refusal?: Readonly<{ id: string; text: string }>;
 }>;
 
@@ -95,21 +92,15 @@ function ListedRail(props: RailProps) {
     <RailBody
       {...props}
       lists={
-        <>
-          {found.length > 0 && (
-            <ul className="co-aside-chips">
-              {found.map((list) => (
-                <li key={list.id}>
-                  <Badge>{list.name}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-          <RecordListsActions
-            entityType="company"
-            entityId={props.company.id}
-          />
-        </>
+        found.length > 0 && (
+          <ul className="co-aside-chips">
+            {found.map((list) => (
+              <li key={list.id}>
+                <Badge>{list.name}</Badge>
+              </li>
+            ))}
+          </ul>
+        )
       }
     />
   );
@@ -122,35 +113,26 @@ function RailBody({
   refusal,
   lists,
 }: RailProps & Readonly<{ lists?: ReactNode }>) {
-  const t = useT();
   const gate = useCompanyEditGate(company);
   const edit = useCompanyEdit(company, gate.canEdit);
   const about = useAboutSection(company, view, loading, edit);
   const address = useAddressSection(company, edit);
   const ownership = useOwnershipSection(company, edit);
-  const access = useViewOnlyAccess("company", company);
   const registration = useRegistrationSection(company, edit, gate);
   const sections: DetailSection[] = [
     about.section,
-    address.section,
-    ownership.section,
-    registration.section,
+    { ...ownership.section, tier: "people" },
+    { ...address.section, tier: "more" },
+    { ...registration.section, tier: "more" },
   ];
-  if (lists) {
-    sections.push({
-      key: "lists",
-      label: t("lists.record.title"),
-      help: t("lists.record.help"),
-      children: lists,
-    });
-  }
   return (
     <>
-      <RecordDetails
-        sections={sections}
-        footnote={refusal && <span id={refusal.id}>{refusal.text}</span>}
-        access={access}
-      />
+      <RecordDetails sections={sections} lists={lists || undefined} />
+      {refusal && (
+        <span className="sr-only" id={refusal.id}>
+          {refusal.text}
+        </span>
+      )}
       {about.element}
       {address.element}
       {ownership.element}
@@ -328,9 +310,8 @@ function useAddressSection(company: Company, edit: RailEdit) {
   return { section, element: change.element };
 }
 
-// The rows the design reads under About: each set one shows, each empty one
-// folds behind "Show N empty fields". The account's other fields live on the
-// Profile tab (companyprofiledetails.tsx).
+// The rows the design reads under About; an empty one is not drawn. The
+// account's other fields live on the Profile tab (companyprofiledetails.tsx).
 function useAboutRows(
   company: Company,
   view: Company360 | undefined,

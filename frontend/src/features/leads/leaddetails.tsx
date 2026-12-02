@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
-import { RecordListsActions } from "../../components/addtoshortlist";
 import { ConversationSuggestionsCard } from "../../components/conversationsuggestions";
 import { EntityRef } from "../../components/entityref";
 import { useEntityName } from "../../components/entityref.queries";
@@ -12,7 +11,6 @@ import { RecordCustomFields } from "../../components/recordcustomfields";
 import { type SectionLock, useSectionEdit } from "../../components/sectionedit";
 import { LeadStops } from "../../components/stops";
 import { useTagsRow } from "../../components/tagsflow";
-import { useViewOnlyAccess } from "../../components/viewonly";
 import { Badge, PendingBody } from "../../design-system/atoms";
 import { ContactLink } from "../../design-system/contactlink";
 import { InfoTip } from "../../design-system/infotip";
@@ -103,6 +101,12 @@ function useAboutRows(lead: Lead, mayChange: boolean): DetailRow[] {
     // The name heads the card; the row is only here to fill a blank one.
     ...(isBlank(lead.full_name) ? [text("full_name", "create.fullName")] : []),
     {
+      key: "salutation",
+      term: t("create.salutation"),
+      empty: !lead.salutation,
+      value: salutationLabel(lead.salutation, t) ?? t("field.unset"),
+    },
+    {
       ...companyName,
       // A domain can match a company the lead never named, and the offer must show.
       empty: companyName.empty && !(lead.company_match && mayChange),
@@ -150,13 +154,6 @@ function useAboutRows(lead: Lead, mayChange: boolean): DetailRow[] {
 function useReachRows(lead: Lead): DetailRow[] {
   const t = useT();
   return [
-    {
-      key: "salutation",
-      term: t("create.salutation"),
-      empty: !lead.salutation,
-      value: salutationLabel(lead.salutation, t) ?? t("field.unset"),
-    },
-
     ...reachRows(lead, t, {
       email: <EmailValue lead={lead} />,
       // The number dials, as on a contact.
@@ -298,18 +295,15 @@ function ListedLeadDetails(props: DetailsProps) {
     <LeadDetailsBody
       {...props}
       lists={
-        <>
-          {found.length > 0 && (
-            <ul className="lead-aside-chips">
-              {found.map((list) => (
-                <li key={list.id}>
-                  <Badge>{list.name}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-          <RecordListsActions entityType="lead" entityId={props.lead.id} />
-        </>
+        found.length > 0 && (
+          <ul className="lead-aside-chips">
+            {found.map((list) => (
+              <li key={list.id}>
+                <Badge>{list.name}</Badge>
+              </li>
+            ))}
+          </ul>
+        )
       }
     />
   );
@@ -322,9 +316,6 @@ function LeadDetailsBody({
   lists,
 }: DetailsProps & Readonly<{ lists?: ReactNode }>) {
   const t = useT();
-  const shown = (rows: DetailRow[]) =>
-    // A lead nobody may change has no blank to fill, so it has none to show.
-    writer.readOnly ? rows.filter((row) => !row.empty) : rows;
   const about = useAboutRows(lead, !writer.readOnly);
   const reach = useReachRows(lead);
   const registration = useRegistrationRows(lead);
@@ -358,14 +349,29 @@ function LeadDetailsBody({
     flows: owner.flow && { owner: owner.flow },
   });
   const setBy = statusSetBy(lead, t);
-  const access = useViewOnlyAccess("lead", lead);
   const companyFacts = useLeadCompanyFactsSection(lead);
+  const addReach = reachEdit.edit?.onEdit;
+  const quickAdd = addReach
+    ? (["email", "phone"] as const)
+        .filter((key) => isBlank(lead[key]))
+        .map((key) => ({
+          key,
+          label: t(key === "email" ? "field.addEmail" : "field.addPhone"),
+          onAdd: addReach,
+        }))
+    : [];
   const sections: DetailSection[] = [
-    { ...aboutPart.part, rows: shown(about), edit: aboutEdit.edit },
-    ...(companyFacts ? [companyFacts] : []),
-    { ...reachPart.part, rows: shown(reach), edit: reachEdit.edit },
+    { ...aboutPart.part, rows: about, edit: aboutEdit.edit },
+    {
+      ...reachPart.part,
+      tier: "reach",
+      rows: reach,
+      edit: reachEdit.edit,
+      quickAdd,
+    },
     {
       key: "ownership",
+      tier: "people",
       label: ownershipLabel,
       edit: ownershipEdit.edit,
       rows: [
@@ -389,20 +395,17 @@ function LeadDetailsBody({
         },
       ],
     },
+    ...(companyFacts ? [{ ...companyFacts, tier: "more" as const }] : []),
     {
       ...registrationPart.part,
-      rows: shown(registration),
+      tier: "more",
+      rows: registration,
       edit: registrationEdit.edit,
     },
-    { key: "lists", label: t("lists.record.title"), children: lists },
   ];
   return (
     <>
-      <RecordDetails
-        sections={sections}
-        footnote={t("lead.aside.footnote")}
-        access={access}
-      />
+      <RecordDetails sections={sections} lists={lists || undefined} />
       <RecordCustomFields kind="lead" record={lead} />
       {aboutEdit.element}
       {reachEdit.element}

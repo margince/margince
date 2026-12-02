@@ -4,27 +4,23 @@
 import { useQuery } from "@tanstack/react-query";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { useEmployerSummary } from "../../components/contactemployersummary";
+import { CompanyPeekLink } from "../../components/companypeek";
 import {
   type ObjectCustomFields,
   useCustomFieldDisplay,
   useCustomFieldLabel,
   useObjectCustomFields,
 } from "../../components/customfields.form";
-import { EntityRef, OwnerName } from "../../components/entityref";
+import { OwnerName } from "../../components/entityref";
 import { useSectionEdit } from "../../components/sectionedit";
-import { useViewOnlyAccess } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
-import { RecordCard } from "../../design-system/recordcard";
 import {
   type DetailRow,
   RecordDetails,
 } from "../../design-system/recorddetails";
 import { sectionState } from "../../design-system/surfacestate";
-import { LIFECYCLE_LABELS } from "../../format/companylifecycle";
 import { formatNumber } from "../../format/format";
 import { formatDateAbbrev } from "../../format/format.dates";
-import { industryWords } from "../../format/industry";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
@@ -33,10 +29,9 @@ import { useProjectEdit } from "./projectedit";
 import { PHASE_LABEL, type Project } from "./projects.form";
 import { timeUsed } from "./projectstanding";
 
-// What a project is, in the details column of its page. About holds the
-// account, the phase and the dates. Ownership holds the owner and who it is
-// shared with. The details also carry the one rule a reader meets before
-// closing it. The head's lines name the account and how far the work has run.
+// What a project is, in the details column of its page. About holds the phase
+// and the dates. Ownership holds the owner and who it is shared with. The
+// head's lines name the account and how far the work has run.
 
 type Project360 = components["schemas"]["Project360"];
 
@@ -61,13 +56,7 @@ function CompanyRef({ view }: Readonly<{ view: Project360 }>) {
       <span data-testid="project-company-none">{t("project.noCustomer")}</span>
     );
   }
-  return (
-    <EntityRef
-      kind="company"
-      id={view.project.company_id}
-      name={company?.name}
-    />
-  );
+  return <CompanyPeekLink companyId={view.project.company_id} />;
 }
 
 /** The head's lines under the name: the account, then Day N of M. */
@@ -130,73 +119,7 @@ export function ProjectSharedPill({
   return grants ? <Badge>{t("project.shared")}</Badge> : null;
 }
 
-// The account as a card: its mark, name and lifecycle, and what it is.
-// Withheld and absent are different answers, as in the head's line.
-function CompanyCardRow({ view }: Readonly<{ view: Project360 }>) {
-  const t = useT();
-  const companyId = view.project.company_id;
-  const company = view.company;
-  const state = sectionState(
-    view,
-    "company",
-    Boolean(company),
-    company ? 1 : 0,
-  );
-  if (state === "withheld") {
-    return (
-      <span data-testid="project-company-withheld">{t("state.withheld")}</span>
-    );
-  }
-  if (!companyId) {
-    return (
-      <span data-testid="project-company-none">
-        {t("project.noCustomerSet")}
-      </span>
-    );
-  }
-  if (!company) {
-    return <span>{t("field.unset")}</span>;
-  }
-  return <CompanyCard companyId={companyId} name={company.name} />;
-}
-
-// A part of the line the reader may not read drops rather than reading empty.
-function CompanyCard({
-  companyId,
-  name,
-}: Readonly<{ companyId: string; name: string }>) {
-  const t = useT();
-  const summary = useEmployerSummary(companyId).data;
-  const lifecycle =
-    summary?.status && summary.status !== "unknown"
-      ? t(labelFor(LIFECYCLE_LABELS, summary.status))
-      : undefined;
-  const facts = [
-    lifecycle,
-    summary?.industry ? industryWords(t, summary.industry) : undefined,
-    summary?.address?.city,
-  ].filter(Boolean);
-  return (
-    <RecordCard
-      kind="company"
-      name={name}
-      href={`#/companies/${companyId}`}
-      identity={companyId}
-      logo={summary?.logo_url}
-      position={facts.length > 0 ? facts.join(" · ") : undefined}
-      aside={
-        <>
-          {lifecycle && <Badge wrap>{lifecycle}</Badge>}
-          {summary?.archived_at && (
-            <Badge tone="warning">{t("record.archived")}</Badge>
-          )}
-        </>
-      }
-    />
-  );
-}
-
-/** The details column: About, Ownership, the empty fields and the footnote. */
+/** The details column: About, Ownership and the custom fields. */
 export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
   const t = useT();
   const cf = useObjectCustomFields("project");
@@ -212,15 +135,7 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
     date ? formatDateAbbrev(date, locale, zone) : unset;
   const closed = project.phase === "closed";
   const edits = useSectionEdits(project);
-  const access = useViewOnlyAccess("project", project);
   const about: DetailRow[] = [
-    {
-      key: "company",
-      term: t("project.company"),
-      value: <CompanyCardRow view={view} />,
-      block: true,
-      empty: !project.company_id,
-    },
     {
       key: "phase",
       term: t("project.phaseLabel"),
@@ -262,14 +177,17 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
       block: Boolean(project.description),
       empty: !project.description,
     },
-    ...customFieldRows(cf, project, display, unset, fieldLabel),
   ];
   const ownership: DetailRow[] = [
     {
       key: "owner",
       term: t("project.owner"),
       value: (
-        <OwnerName ownerId={project.owner_id} unowned={t("list.unowned")} />
+        <OwnerName
+          ownerId={project.owner_id}
+          unowned={t("list.unowned")}
+          face
+        />
       ),
     },
   ];
@@ -277,6 +195,7 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
     ownership.push({
       key: "visible",
       term: t("record.details.visibleTo"),
+      empty: grants.data === 0,
       value:
         grants.data === 0
           ? t("record.details.notShared")
@@ -297,13 +216,18 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
           },
           {
             key: "ownership",
+            tier: "people",
             label: t("record.details.ownership"),
             edit: edits.ownership,
             rows: ownership,
           },
+          {
+            key: "fields",
+            tier: "more",
+            label: t("record.details.more"),
+            rows: customFieldRows(cf, project, display, unset, fieldLabel),
+          },
         ]}
-        footnote={closed ? undefined : t("project.aside.closeNote")}
-        access={access}
       />
       {edits.element}
     </>
@@ -340,8 +264,7 @@ function useSectionEdits(project: Project) {
   };
 }
 
-// A custom field with a value is an About row; an empty one folds with the
-// other empty fields.
+// A custom field with a value is a More details row; an empty one is not drawn.
 function customFieldRows(
   cf: ObjectCustomFields,
   project: Project,

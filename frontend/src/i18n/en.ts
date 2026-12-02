@@ -6725,10 +6725,6 @@ export const en = {
   "deal.partnerCompany": "Referring partner",
   "deal.partnerNoneYet":
     "No partners yet. Set one up from a company’s More actions.",
-  "deal.referredBy": "Referred by",
-  "deal.supportedBy": "Supported by",
-  "deal.referral.sourced": "(sourced)",
-  "deal.referral.influenced": "(influenced)",
   "deal.recordedBy": "Recorded by",
   // A reference the reader may not read, on a surface with no room for the
   // mask glyph: a Kanban card's company line, and the one entry a withheld
@@ -6906,8 +6902,6 @@ export const en = {
   "deal.standing.teamReply": "Team reply owed",
   "deal.standing.risk.replyOwed": "Team reply owed",
   "deal.standing.risk.closePassed": "Close date passed",
-  "deal.details.closingFootnote":
-    "A closing stage asks first and opens a short dialog.",
   "deal.timeline.empty": "No activity on this deal yet.",
   "legalEntities.title": "Legal entities",
   "legalEntities.sub":
@@ -7208,7 +7202,7 @@ export const en = {
     "Archiving removes this deal from open deals. You can bring it back from its history.",
   "deal.archivedReadOnly": "This deal is archived and takes no changes.",
   "deal.notYoursToChange":
-    "You can log activity and add tasks. Changing this deal needs its owner to share it.",
+    "You can view this deal but not change it or add to it. Ask its owner to share it with you.",
   "deal.closedTakesNoStage":
     "This deal is closed. Reopen it to move it to another stage.",
   "deal.pipelineRetired":
@@ -8734,7 +8728,6 @@ export const en = {
   "viewOnly.pill": "View only",
   "viewOnly.label": "Your access",
   "viewOnly.owns": "{owner} owns {name}",
-  "record.details.access": "Access",
   // The owner offering a record to a colleague, from the access panel.
   "handover.offer": "Hand over to…",
   "handover.offerTo": "Hand over to",
@@ -21695,8 +21688,6 @@ export const en = {
   "lists.note": "Why (optional)",
   "lists.noteHint": "Kept with the change so colleagues can see why.",
   "lists.record.title": "Lists",
-  "lists.record.help":
-    "The lists this company is on. Live Lists add it by their rules; you add it to a Shortlist yourself. Use a list to work through companies one after another.",
   "lists.record.loading": "Loading lists",
   "lists.record.empty": "Not on any list you can find.",
   "lists.record.check": "Check a Live List",
@@ -22064,8 +22055,6 @@ export const en = {
   "project.startDate": "Start date",
   "project.endDate": "End date",
   "project.noCustomer": "No customer company",
-  "project.noCustomerSet":
-    "No customer company. Set one under Companies and contacts.",
   "project.newDealNeedsCustomer": "New deal needs a customer company.",
   "project.new": "New project",
   "project.edit": "Edit project",
@@ -22137,7 +22126,6 @@ export const en = {
   "project.advance.reasonRequired": "A closed project needs a reason.",
   "project.head.dayOf": "Day {day} of {total}",
   "project.started": "Started",
-  "project.aside.closeNote": "Closing a project asks for a reason.",
   "project.standing.event.lastUpdate": "{date} · last update",
   "project.more.contacts": "Companies and contacts",
   "project.openDealValue": "Open deal value",
@@ -23689,8 +23677,6 @@ export const en = {
   "lead.card.qualifiedAs": "Qualified as",
   "lead.scoreTotal": "{score} in total",
   "lead.aside.received": "Received",
-  "lead.aside.footnote":
-    "A lead stays out of the contact graph until it is qualified.",
   "lead.readings.firstResponse": "First response",
   "lead.readings.company": "Company",
   "lead.readings.noCompany": "None",
@@ -24684,8 +24670,6 @@ export const en = {
     "Register every URI below under Authentication on the Entra app registration as a Web platform. A missing URI fails at consent with AADSTS50011, which does not name the URI.",
   "scheduling.active": "Accepting bookings",
   "scheduling.pause": "Pause bookings",
-  "record.details.showEmpty_one": "Show {count} empty field",
-  "record.details.showEmpty_other": "Show {count} empty fields",
   "worklist.businessReply.account": "{provider} · {account}",
   "worklist.businessReply.history": "Open conversation in History",
   "worklist.businessReply.native": "Open in {provider}",
@@ -24702,9 +24686,11 @@ export const en = {
   "contact.handles.more_other": "+{count} more",
   "contact.handles.fewer": "Show fewer",
   "record.reach.label": "Email and phone",
-  "record.details.hideEmpty": "Hide empty fields",
   "record.details.editSection": "Edit {section}",
   "record.verb.email": "Email",
+  "record.details.title": "Details",
+  "record.details.more": "More details",
+  "record.details.people": "People",
   "record.verb.message": "Message",
   "record.verb.call": "Call",
   "record.verb.meet": "Meet",

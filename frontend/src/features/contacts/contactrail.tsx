@@ -1,14 +1,11 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import { RecordListsActions } from "../../components/addtoshortlist";
 import { ConversationSuggestionsCard } from "../../components/conversationsuggestions";
 import { CounterpartyHoldRow } from "../../components/counterparty-hold";
 import { RecordCustomFields } from "../../components/recordcustomfields";
-import { useViewOnlyAccess } from "../../components/viewonly";
 import { Badge } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import {
-  type DetailAccess,
   type DetailSection,
   RecordDetails,
 } from "../../design-system/recorddetails";
@@ -78,8 +75,8 @@ export function bodyState(withheld: boolean, count: number): SectionState {
   return count === 0 ? "empty" : "ready";
 }
 
-/** The left column: the contact's details panes, each with its own Edit, then
- *  the lists the contact is on and the page's footnote. */
+/** The left column: the contact's details tiers, each with its own Edit, then
+ *  the lists the contact is on. */
 export function ContactRail({
   view,
   consent,
@@ -89,19 +86,18 @@ export function ContactRail({
   view: Contact360;
   consent: ConsentRead;
   // What the page refuses this reader, each sentence under the id its verbs
-  // point at. The Email verb's own refusal joins them here.
+  // point at. Spoken only: the View only chip is what a sighted reader sees.
   refusals?: ReactNode;
   writeRefusalId: string;
 }>) {
   const t = useT();
   const writeRefusal = useWriteRefusal(view);
-  const access = useViewOnlyAccess("contact", view.contact);
-  const footnote = (refusals || writeRefusal) && (
-    <>
+  const spokenRefusals = (refusals || writeRefusal) && (
+    <div className="sr-only">
       {writeRefusal && <span id={writeRefusalId}>{writeRefusal}</span>}
       {writeRefusal && refusals && " "}
       {refusals}
-    </>
+    </div>
   );
   const about = useContactAboutSections(view);
   const consentRows = useConsentRows(view, consent);
@@ -115,6 +111,7 @@ export function ContactRail({
     ...about.sections,
     {
       key: "consent",
+      tier: "more",
       label: t("contact.aside.consent"),
       edit: mayManageConsent ? { onEdit: manageConsent.open } : undefined,
       rows: consentRows,
@@ -123,6 +120,7 @@ export function ContactRail({
       ? [
           {
             key: "source",
+            tier: "more" as const,
             label: t("history.field.source"),
             children: (
               <ContactSourceReview
@@ -139,19 +137,11 @@ export function ContactRail({
   return (
     <>
       {listsOn && !view.contact.archived_at ? (
-        <ContactRailWithLists
-          contactId={view.contact.id}
-          sections={sections}
-          footnote={footnote}
-          access={access}
-        />
+        <ContactRailWithLists contactId={view.contact.id} sections={sections} />
       ) : (
-        <RecordDetails
-          sections={sections}
-          footnote={footnote}
-          access={access}
-        />
+        <RecordDetails sections={sections} />
       )}
+      {spokenRefusals}
       <RecordCustomFields kind="contact" record={view.contact} />
       {about.element}
       {manageConsent.element}
@@ -168,45 +158,26 @@ export function ContactRail({
 function ContactRailWithLists({
   contactId,
   sections,
-  footnote,
-  access,
 }: Readonly<{
   contactId: string;
   sections: readonly DetailSection[];
-  footnote?: ReactNode;
-  access?: DetailAccess;
 }>) {
-  const t = useT();
   const lists = useRecordLists("contact", contactId).data?.data ?? [];
-  const withLists = [
-    ...sections,
-    {
-      key: "lists",
-      label: t("lists.record.title"),
-      children: (
-        <>
-          {lists.length > 0 && (
-            <div className="pe-list-chips">
-              {lists.map((list) => (
-                <button
-                  key={list.id}
-                  type="button"
-                  className="link-button"
-                  onClick={() => navigate({ screen: "lists", id: list.id })}
-                >
-                  <Badge>{list.name}</Badge>
-                </button>
-              ))}
-            </div>
-          )}
-          <RecordListsActions entityType="contact" entityId={contactId} />
-        </>
-      ),
-    },
-  ];
-  return (
-    <RecordDetails sections={withLists} footnote={footnote} access={access} />
+  const chips = lists.length > 0 && (
+    <div className="pe-list-chips">
+      {lists.map((list) => (
+        <button
+          key={list.id}
+          type="button"
+          className="link-button"
+          onClick={() => navigate({ screen: "lists", id: list.id })}
+        >
+          <Badge>{list.name}</Badge>
+        </button>
+      ))}
+    </div>
   );
+  return <RecordDetails sections={sections} lists={chips || undefined} />;
 }
 
 // --- Keeping this correspondence private -------------------------------

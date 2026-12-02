@@ -54,8 +54,8 @@ type Contact360 = components["schemas"]["Contact360"];
 type Employment = components["schemas"]["Contact360Employment"];
 
 /**
- * The left column's About, Address and Ownership groups, each with its own
- * Edit. An empty row folds behind "Show N empty fields"; render `element` beside.
+ * The left column's About, Reach, Address and Ownership groups, each with its
+ * own Edit. Render `element` beside.
  */
 export function useContactAboutSections(
   view: Contact360,
@@ -81,8 +81,6 @@ export function useContactAboutSections(
     reading: ReactNode,
     shape: RowShape = {},
   ): DetailRow => readingRow(key, term, reading, notSet, shape);
-  // Every address and number shares one card. A kind with none folds as its
-  // own empty row, so "Show empty fields" still offers to add it.
   const email = contact.primary_email;
   const phone = primaryPhone(contact.phones);
   const reachRows: DetailRow[] = [
@@ -94,10 +92,25 @@ export function useContactAboutSections(
           ),
         ]
       : []),
-    ...(email ? [] : [field("email", t("create.email"), undefined)]),
-    ...(phone ? [] : [field("phone", t("create.phone"), undefined)]),
+    field(
+      "linkedin",
+      t("contact.page.linkedin"),
+      linkedin && <LinkedInChip href={linkedin} name={contact.full_name} />,
+      { handle: Boolean(linkedinUrl(linkedin)) },
+    ),
     ...channelIdentityRows(contact, t),
   ];
+  const addReach = edits.about?.onEdit;
+  const quickAdd = addReach
+    ? [
+        ...(email
+          ? []
+          : [{ key: "email", label: t("field.addEmail"), onAdd: addReach }]),
+        ...(phone
+          ? []
+          : [{ key: "phone", label: t("field.addPhone"), onAdd: addReach }]),
+      ]
+    : [];
   const sections: DetailSection[] = [
     {
       key: "about",
@@ -111,13 +124,6 @@ export function useContactAboutSections(
           empty: !employer && !proposed,
           block: Boolean(employer ?? proposed),
         },
-        ...reachRows,
-        field(
-          "linkedin",
-          t("contact.page.linkedin"),
-          linkedin && <LinkedInChip href={linkedin} name={contact.full_name} />,
-          { handle: Boolean(linkedinUrl(linkedin)) },
-        ),
         field("title", t("create.contactTitle"), contact.title, {
           beside: (
             <BoughtMark
@@ -137,7 +143,16 @@ export function useContactAboutSections(
       ],
     },
     {
+      key: "reach",
+      tier: "reach",
+      label: t("record.reach.label"),
+      edit: edits.about,
+      rows: reachRows,
+      quickAdd,
+    },
+    {
       key: "address",
+      tier: "more",
       label: t("co.address.summary"),
       edit: edits.address,
       rows: [
@@ -160,6 +175,7 @@ export function useContactAboutSections(
     },
     {
       key: "ownership",
+      tier: "people",
       label: t("record.details.ownership"),
       edit: edits.ownership,
       rows: [

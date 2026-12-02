@@ -34,7 +34,7 @@ import { mayLeaveReach, useLeaveIfOutOfReach } from "../../lib/outofreach";
 import { unwrap } from "../../lib/problem";
 import { useMe, useViewerId } from "../../lib/session";
 import { useShortcut } from "../../lib/shortcuts";
-import { useArchiveRefusal, useKindWriteRefusal } from "../../lib/writerefusal";
+import { useKindWriteRefusal } from "../../lib/writerefusal";
 import { ShareAction } from "../records/share";
 import type { Company360View } from "./companies";
 import { companyArchiveConfirm } from "./companyarchiveconfirm";
@@ -291,7 +291,6 @@ export function CompanyActionBadges({
   const menuReasonId = archivedReasonId ?? ownReasonId;
   const refusedReason = useCompanyVerbRefusal(company);
   const refusedByState = refusedReason ? menuReasonId : undefined;
-  const archiveRefusal = useArchiveRefusal("company");
   // The program opens on the Partner tab, which reads the partner register.
   const partnerUnreadableId = useId();
   const readsPartners = useCan("partner", "read");
@@ -420,30 +419,37 @@ export function CompanyActionBadges({
         <AddToShortlistAction entityType="company" entityId={company.id} />
         {/* Last, set apart by the panel's seam (atoms.css): the one verb here
             a reader cannot walk back from the header. */}
-        <ArchiveAction
-          requires={{ object: "company", action: "delete" }}
-          archivable={company.archivable ?? false}
-          refusedReason={archiveRefusal}
-          disabledReasonId={refusedByState}
-          label={t("record.archive")}
-          confirmText={companyArchiveConfirm(t, plural, locale, company, view)}
-          archivedMessage={t("record.archiveDone", {
-            name: company.display_name,
-          })}
-          archive={async () => {
-            return unwrap(
-              await api.DELETE("/companies/{id}", {
-                params: {
-                  path: { id: company.id },
-                  ...ifMatch(requireVersion(company.version)),
-                },
-              }),
-            );
-          }}
-          invalidate="companies"
-          recordKey="company"
-          onArchived={(from) => from.closeOnto({ screen: "companies" })}
-        />
+        {company.archivable && (
+          <ArchiveAction
+            requires={{ object: "company", action: "delete" }}
+            archivable={company.archivable}
+            disabledReasonId={refusedByState}
+            label={t("record.archive")}
+            confirmText={companyArchiveConfirm(
+              t,
+              plural,
+              locale,
+              company,
+              view,
+            )}
+            archivedMessage={t("record.archiveDone", {
+              name: company.display_name,
+            })}
+            archive={async () => {
+              return unwrap(
+                await api.DELETE("/companies/{id}", {
+                  params: {
+                    path: { id: company.id },
+                    ...ifMatch(requireVersion(company.version)),
+                  },
+                }),
+              );
+            }}
+            invalidate="companies"
+            recordKey="company"
+            onArchived={(from) => from.closeOnto({ screen: "companies" })}
+          />
+        )}
       </OverflowMenu>
     </>
   );

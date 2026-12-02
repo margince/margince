@@ -8,8 +8,8 @@ import { RecordMessenger } from "../../../components/messenger/recordmessenger";
 // callback stays under the complexity ceiling.
 //
 // An archived deal's verbs stay, refused, and point at the page's sentence
-// about the archive (STATE-4a). A deal this reader may not write is refused by
-// permission, not state, so the verbs that change it are left out.
+// about the archive (STATE-4a). A verb this reader may not use is refused by
+// permission, not state, so it is left out.
 
 import { CalendarPlus, FileText, Phone } from "lucide-react";
 import { useCallback, useState } from "react";
@@ -17,7 +17,6 @@ import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { ifMatch, requireVersion } from "../../../api/version";
 import {
-  type ActivityGate,
   useActivityGate,
   writableTarget,
 } from "../../../components/activitygate";
@@ -90,18 +89,6 @@ function DealEmailVerb({
       onOpenChange={onOpenChange}
     />
   );
-}
-
-// The sentence the header states when the seat may not log. An archive is
-// the page's sentence, so only its id reaches here.
-function activityRefusal(
-  t: ReturnType<typeof useT>,
-  refusedByArchive: string | undefined,
-  activity: ActivityGate,
-): string | undefined {
-  return !refusedByArchive && activity.refusalKey
-    ? t(activity.refusalKey)
-    : undefined;
 }
 
 function DealArchiveAction({
@@ -212,11 +199,10 @@ export function DealActions({
   // shape companyheaderactions.tsx and leads.tsx keep for the identical pair.
   const [drawer, setDrawer] = useState<"log" | "task" | "call" | null>(null);
   const activity = useActivityGate("deal", writableTarget(deal));
-  const logRefused = refusedByArchive ?? activity.refusedId;
-  const logRefusal = activityRefusal(t, refusedByArchive, activity);
+  const logOffered = Boolean(refusedByArchive) || !activity.refusalKey;
   const logPending = !refusedByArchive && activity.pending;
   const [writing, setWriting] = useState(false);
-  const logOpen = !logPending && !logRefused;
+  const logOpen = logOffered && !logPending && !refusedByArchive;
   const logKeys = useShortcut(
     "record.logActivity",
     () => setDrawer("log"),
@@ -234,20 +220,20 @@ export function DealActions({
   );
   return (
     <>
-      {logRefusal && <p id={activity.sentenceId}>{logRefusal}</p>}
       {/* Mail first, then the hairline, then what the reader records about
           this deal: the same two groups, in the same order, that the contact,
           company and lead headers draw. A rep moving between records must not
           have to re-find the verb they just used on the last one. */}
-      <DealEmailVerb
-        deal={deal}
-        disabledReasonId={logRefused}
-        reasonTip={logRefusal}
-        disabled={logPending}
-        open={writing}
-        onOpenChange={setWriting}
-        keyShortcuts={writeKeys}
-      />
+      {logOffered && (
+        <DealEmailVerb
+          deal={deal}
+          disabledReasonId={refusedByArchive}
+          disabled={logPending}
+          open={writing}
+          onOpenChange={setWriting}
+          keyShortcuts={writeKeys}
+        />
+      )}
       <RecordMessenger
         recordType="deal"
         recordId={deal.id}
@@ -255,34 +241,39 @@ export function DealActions({
         disabled={Boolean(deal.archived_at)}
         reasonId={refusedByArchive}
       />
-      <Button
-        disabled={logPending}
-        reasonId={logRefused}
-        title={tipText(t("log.kindCall"), logRefusal)}
-        onClick={() => setDrawer("call")}
-      >
-        <Phone aria-hidden="true" />
-        <VerbWord word={t("record.verb.call")} label={t("log.kindCall")} />
-      </Button>
-      <DealBookMeeting
-        dealId={deal.id}
-        companyId={deal.company_id ?? undefined}
-        companyWithheld={deal.masked_fields?.includes("company_id") ?? false}
-        allowed={!logPending && !logRefused}
-        pending={logPending}
-        reasonId={logRefused}
-        reasonTip={logRefusal}
-      />
-      <Button
-        disabled={logPending}
-        reasonId={logRefused}
-        title={tipText(t("log.title"), logRefusal)}
-        onClick={() => setDrawer("log")}
-        aria-keyshortcuts={logKeys}
-      >
-        <FileText aria-hidden="true" />
-        <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-      </Button>
+      {logOffered && (
+        <>
+          <Button
+            disabled={logPending}
+            reasonId={refusedByArchive}
+            title={t("log.kindCall")}
+            onClick={() => setDrawer("call")}
+          >
+            <Phone aria-hidden="true" />
+            <VerbWord word={t("record.verb.call")} label={t("log.kindCall")} />
+          </Button>
+          <DealBookMeeting
+            dealId={deal.id}
+            companyId={deal.company_id ?? undefined}
+            companyWithheld={
+              deal.masked_fields?.includes("company_id") ?? false
+            }
+            allowed={!logPending && !refusedByArchive}
+            pending={logPending}
+            reasonId={refusedByArchive}
+          />
+          <Button
+            disabled={logPending}
+            reasonId={refusedByArchive}
+            title={t("log.title")}
+            onClick={() => setDrawer("log")}
+            aria-keyshortcuts={logKeys}
+          >
+            <FileText aria-hidden="true" />
+            <VerbWord word={t("record.verb.log")} label={t("log.title")} />
+          </Button>
+        </>
+      )}
       <ExtensionEntries
         slot="record_header.deal"
         record={{ type: "deal", id: deal.id }}
@@ -308,14 +299,16 @@ export function DealActions({
         word={t("record.verb.more")}
       >
         {/* First: the most frequent verb in the menu. */}
-        <Button
-          disabled={logPending}
-          reasonId={logRefused}
-          onClick={() => setDrawer("task")}
-          aria-keyshortcuts={taskKeys}
-        >
-          {t("log.addTask")}
-        </Button>
+        {logOffered && (
+          <Button
+            disabled={logPending}
+            reasonId={refusedByArchive}
+            onClick={() => setDrawer("task")}
+            aria-keyshortcuts={taskKeys}
+          >
+            {t("log.addTask")}
+          </Button>
+        )}
         {/* Worded rather than a bare pencil: among named verbs the square
             would be the one row naming nothing. */}
         {canWrite && (
@@ -352,7 +345,12 @@ export function DealActions({
         {canWrite && !deal.archived_at && (
           <>
             <DealMergeAction deal={deal} disabledReasonId={refusedReasonId} />
-            <DealArchiveAction deal={deal} refusedReasonId={refusedReasonId} />
+            {deal.archivable && (
+              <DealArchiveAction
+                deal={deal}
+                refusedReasonId={refusedReasonId}
+              />
+            )}
           </>
         )}
       </OverflowMenu>

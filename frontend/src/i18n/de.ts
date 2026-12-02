@@ -6831,10 +6831,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.partnerCompany": "Vermittelndes Partnerunternehmen",
   "deal.partnerNoneYet":
     "Noch keine Partner. Richte einen in einem Unternehmen unter „Weitere Aktionen“ ein.",
-  "deal.referredBy": "Partner",
-  "deal.supportedBy": "Partner",
-  "deal.referral.sourced": "(vermittelt)",
-  "deal.referral.influenced": "(beeinflusst)",
   "deal.recordedBy": "Erfasst von",
   "deal.companyWithheld": "Unternehmen ausgeblendet",
   "deal.partnerWithheld": "Partner ausgeblendet",
@@ -6955,8 +6951,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.standing.teamReply": "Antwort des Teams steht aus",
   "deal.standing.risk.replyOwed": "Antwort des Teams steht aus",
   "deal.standing.risk.closePassed": "Abschlussdatum überschritten",
-  "deal.details.closingFootnote":
-    "Eine Abschlussphase fragt zuerst nach und öffnet einen kurzen Dialog.",
   "deal.timeline.empty": "Noch keine Aktivität zu diesem Deal.",
   "legalEntities.title": "Rechtsträger",
   "legalEntities.sub":
@@ -7262,7 +7256,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.archivedReadOnly":
     "Dieser Deal ist archiviert und lässt keine Änderungen zu.",
   "deal.notYoursToChange":
-    "Du kannst Aktivitäten erfassen und Aufgaben hinzufügen. Um diesen Deal zu ändern, muss die verantwortliche Person ihn mit dir teilen.",
+    "Du kannst diesen Deal ansehen, aber nicht ändern oder ergänzen. Bitte die verantwortliche Person, ihn mit dir zu teilen.",
   "deal.closedTakesNoStage":
     "Dieser Deal ist abgeschlossen. Öffne den Deal wieder, um ihn in eine andere Phase zu verschieben.",
   "deal.pipelineRetired":
@@ -8754,7 +8748,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "viewOnly.pill": "Nur lesen",
   "viewOnly.label": "Dein Zugriff",
   "viewOnly.owns": "{name} gehört {owner}",
-  "record.details.access": "Zugriff",
   // The owner offering a record to a colleague, from the access panel.
   "handover.offer": "Übergeben an…",
   "handover.offerTo": "Übergeben an",
@@ -21975,8 +21968,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lists.noteHint":
     "Wird mit der \u00c4nderung gespeichert, damit das Team den Grund sieht.",
   "lists.record.title": "Listen",
-  "lists.record.help":
-    "Die Listen, auf denen dieses Unternehmen steht. Live-Listen nehmen es nach ihren Regeln auf; auf eine Shortlist setzt du es selbst. Mit einer Liste arbeitest du Unternehmen nacheinander ab.",
   "lists.record.loading": "Listen werden geladen",
   "lists.record.empty": "Auf keiner Liste, die du finden kannst.",
   "lists.record.check": "Live-Liste pr\u00fcfen",
@@ -22339,8 +22330,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "project.startDate": "Startdatum",
   "project.endDate": "Enddatum",
   "project.noCustomer": "Kein Kundenunternehmen",
-  "project.noCustomerSet":
-    "Kein Kundenunternehmen. Lege eines unter Mehr, Unternehmen und Kontakte fest.",
   "project.newDealNeedsCustomer":
     "Ein neuer Deal braucht ein Kundenunternehmen.",
   "project.new": "Neues Projekt",
@@ -22416,7 +22405,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein abgeschlossenes Projekt braucht eine Begründung.",
   "project.head.dayOf": "Tag {day} von {total}",
   "project.started": "Gestartet",
-  "project.aside.closeNote": "Wer ein Projekt schließt, gibt einen Grund an.",
   "project.history.since": "Seit {date}",
   "project.history.movedBy": "{subject} hat die Phase gewechselt",
   "project.history.openedBy": "{subject} hat das Projekt erstellt",
@@ -24067,8 +24055,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.card.qualifiedAs": "Qualifiziert als",
   "lead.scoreTotal": "{score} insgesamt",
   "lead.aside.received": "Eingegangen",
-  "lead.aside.footnote":
-    "Ein Lead bleibt außerhalb des Kontaktnetzes, bis er qualifiziert ist.",
   "lead.readings.firstResponse": "Erste Antwort",
   "lead.readings.company": "Unternehmen",
   "lead.readings.noCompany": "Keins",
@@ -25091,8 +25077,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Trage jede der folgenden URIs in der Entra-App-Registrierung unter „Authentifizierung“ als Web-Plattform ein. Fehlt eine URI, scheitert der Vorgang am Zustimmungsbildschirm mit AADSTS50011, ohne die URI zu nennen.",
   "scheduling.active": "Buchungen aktiv",
   "scheduling.pause": "Buchungen pausieren",
-  "record.details.showEmpty_one": "{count} leeres Feld zeigen",
-  "record.details.showEmpty_other": "{count} leere Felder zeigen",
   "worklist.businessReply.account": "{provider} · {account}",
   "worklist.businessReply.history": "Unterhaltung im Verlauf öffnen",
   "worklist.businessReply.native": "In {provider} öffnen",
@@ -25109,9 +25093,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.handles.more_other": "+{count} weitere",
   "contact.handles.fewer": "Weniger anzeigen",
   "record.reach.label": "E-Mail und Telefon",
-  "record.details.hideEmpty": "Leere Felder ausblenden",
   "record.details.editSection": "{section} bearbeiten",
   "record.verb.email": "E-Mail",
+  "record.details.title": "Details",
+  "record.details.more": "Weitere Angaben",
+  "record.details.people": "Personen",
   "record.verb.message": "Nachricht",
   "record.verb.call": "Anruf",
   "record.verb.meet": "Termin",

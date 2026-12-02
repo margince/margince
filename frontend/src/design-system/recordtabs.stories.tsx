@@ -38,7 +38,8 @@ const LABELS: Record<Body, string> = {
   brief: "Brief",
 };
 
-// Live, so the underline can be judged moving to the tab the reader picked.
+// Live, so the underline can be judged moving to the tab the reader picked,
+// and the hover pill between the tabs a pointer crosses.
 function Live(props: Readonly<{ initial: Body; keepPlace?: boolean }>) {
   const [value, setValue] = useState<Body>(props.initial);
   return (
