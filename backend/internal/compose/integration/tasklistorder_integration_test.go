@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
@@ -28,19 +29,21 @@ func TestBothPagesRankTwoPromisesTheSameWay(t *testing.T) {
 	e := Setup(t)
 	contact := e.SeedContact(t, "Beide Kunde", nil)
 	company := employContactAtNewAccount(t, e, contact)
-	due := time.Now().Add(24 * time.Hour).Truncate(time.Microsecond)
+	now := clocktest.Now(t)
+	clock := func() time.Time { return now }
+	due := now.Add(24 * time.Hour).Truncate(time.Microsecond)
 
 	// Both due the same day, so only the tie-break separates them. The one
 	// filed first has waited longest and leads on both pages.
-	older := taskDueAt(t, e, contact, "Send the signed contract", due, time.Now().Add(-48*time.Hour))
-	taskDueAt(t, e, contact, "Book the workshop room", due, time.Now().Add(-2*time.Hour))
+	older := taskDueAt(t, e, contact, "Send the signed contract", due, now.Add(-48*time.Hour))
+	taskDueAt(t, e, contact, "Book the workshop room", due, now.Add(-2*time.Hour))
 
 	contactSvc := contact360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects,
 		consent.NewStore(e.DB()),
-		comms.NewStore(e.DB(), time.Now, activities.NewStore(e.DB())),
-		ai.NewFeedbackStore(e.DB()), time.Now)
+		comms.NewStore(e.DB(), clock, activities.NewStore(e.DB())),
+		ai.NewFeedbackStore(e.DB()), clock)
 	companySvc := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects,
-		approvals.NewService(e.DB()), time.Now)
+		approvals.NewService(e.DB()), clock)
 
 	contactPage, err := contactSvc.Assemble(e.Admin(), ids.From[ids.ContactKind](contact))
 	if err != nil {
