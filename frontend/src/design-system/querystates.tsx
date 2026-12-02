@@ -131,8 +131,9 @@ export function WriteRefused({
 
 // The one "Load more" spelling for every keyset-paginated infinite query
 // (record history, field history, the settings audit log). A small button
-// fetches the next page and disables itself mid-fetch. It renders only
-// while the query still reports another page.
+// fetches the next page and stays pending while it reads: focus stays on it
+// and it shows the turning mark. It renders only while the query still
+// reports another page.
 export function LoadMoreButton({
   query,
 }: Readonly<{
@@ -149,7 +150,7 @@ export function LoadMoreButton({
   return (
     <Button
       className="load-more"
-      disabled={query.isFetchingNextPage}
+      pending={query.isFetchingNextPage}
       onClick={() => query.fetchNextPage()}
     >
       {t("list.loadMore")}

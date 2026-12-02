@@ -23,7 +23,11 @@ import {
   PanelIntro,
   PanelRow,
 } from "../../design-system/panel";
-import { QueryGate, QueryStates } from "../../design-system/querystates";
+import {
+  LoadMoreButton,
+  QueryGate,
+  QueryStates,
+} from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { formatDateTime, formatMoneyOrAbsent } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -102,14 +106,7 @@ function LegalReviewsScreen() {
           ))}
         </QueryStates>
       </Panel>
-      {queue.hasNextPage && (
-        <Button
-          disabled={queue.isFetchingNextPage}
-          onClick={() => void queue.fetchNextPage()}
-        >
-          {t("list.loadMore")}
-        </Button>
-      )}
+      <LoadMoreButton query={queue} />
     </div>
   );
 }

@@ -111,7 +111,7 @@ export function SourceReviewEvidence({
         <Button
           variant="link"
           onClick={() => read.fetchNextPage()}
-          disabled={read.isFetchingNextPage}
+          pending={read.isFetchingNextPage}
         >
           {t("notice.source.moreEvidence")}
         </Button>

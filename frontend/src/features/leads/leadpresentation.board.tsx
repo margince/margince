@@ -172,6 +172,7 @@ export function LeadBoard({
   onMoved,
   hasMore,
   loadMore,
+  loadingMore = false,
 }: Readonly<{
   /** The queue's dials, which the terminal columns' counts and cards follow. */
   query: ListQuery;
@@ -179,6 +180,8 @@ export function LeadBoard({
   onMoved: () => void;
   hasMore: boolean;
   loadMore: () => void;
+  /** The page `loadMore` asked for is still being read. */
+  loadingMore?: boolean;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -417,7 +420,7 @@ export function LeadBoard({
       <LoadMoreButton
         query={{
           hasNextPage: hasMore,
-          isFetchingNextPage: false,
+          isFetchingNextPage: loadingMore,
           fetchNextPage: loadMore,
         }}
       />

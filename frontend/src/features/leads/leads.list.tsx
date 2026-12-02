@@ -237,6 +237,7 @@ function LeadsWorkbench({
               onMoved={() => state.refetch()}
               hasMore={state.hasMore}
               loadMore={state.loadMore}
+              loadingMore={state.loadingMore}
             />
           ) : undefined
         }
