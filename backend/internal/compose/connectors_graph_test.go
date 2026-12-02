@@ -4,10 +4,12 @@
 package compose
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -16,6 +18,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture/graph"
+	"github.com/margince/margince/backend/internal/modules/capture/oauthflow"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -271,5 +274,42 @@ func TestTheWorkerRegistersNoVendorWithNeitherSource(t *testing.T) {
 	}
 	if !names["imap"] {
 		t.Error("the standing IMAP connector needs no app and must be there regardless")
+	}
+}
+
+// historyGraphAPI answers each well-known folder by its own name and records
+// the folders a history estimate counts.
+type historyGraphAPI struct {
+	graph.API
+	counted []string
+}
+
+func (a *historyGraphAPI) FolderID(_ context.Context, _, wellKnown string) (string, error) {
+	return wellKnown, nil
+}
+
+func (a *historyGraphAPI) EstimateAfter(_ context.Context, _ string, _ time.Time, folders []string) (int, error) {
+	a.counted = folders
+	return 0, nil
+}
+
+type tokenOnlyAuthorizer struct{ graph.Authorizer }
+
+func (tokenOnlyAuthorizer) Refresh(context.Context, string, []string) (oauthflow.TokenRefresh, error) {
+	return oauthflow.TokenRefresh{AccessToken: "access"}, nil
+}
+
+func TestTheOutlookConnectorCountsTheConfiguredHistoryFolders(t *testing.T) {
+	api := &historyGraphAPI{}
+	c := outlookMailConnector(tokenOnlyAuthorizer{}, api, GraphConfig{HistoryFolders: []string{graph.FolderArchive}}, connector.BackfillTuning{})
+	auth, err := json.Marshal(map[string]any{"refresh_token": "refresh", "owner_email": "owner@example.com", "scopes": []string{"read"}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := c.EstimateBackfill(context.Background(), auth, time.Time{}); err != nil {
+		t.Fatalf("estimate: %v", err)
+	}
+	if !slices.Contains(api.counted, graph.FolderArchive) {
+		t.Errorf("the estimate counted %v, want the configured Archive folder among them", api.counted)
 	}
 }
