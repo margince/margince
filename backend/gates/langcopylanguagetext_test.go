@@ -42,19 +42,16 @@ var namedType = regexp.MustCompile(`^type\s+(\w+)\s+(?:=\s*)?(\w+)\s*$`)
 type languageSpelling struct {
 	keyedMap  string
 	mapTypes  []string
-	instances []string
+	instances languageInstances
 }
 
 // literal matches a literal of a language map or of a named type that holds
-// one. A generic map type given the language as its key counts, and so does a
-// container whose elements are any of these.
+// one, or of a container whose elements are either. A generic type's literal
+// is read by languageInstances.
 func (s languageSpelling) literal() *regexp.Regexp {
 	spelled := []string{s.keyedMap + valueType}
-	for _, instance := range s.instances {
-		spelled = append(spelled, instance+`\{`)
-	}
 	for _, name := range s.mapTypes {
-		spelled = append(spelled, name+typeParams+`\{`)
+		spelled = append(spelled, name+`\{`)
 	}
 	return regexp.MustCompile(`(?:[=:]|return)\s*` + containerPrefix + `(?:` + strings.Join(spelled, "|") + `)`)
 }
@@ -102,12 +99,19 @@ func languageLiteralsIn(texts map[string][]byte) []spelledLiteral {
 		if literals[dir] == nil {
 			literals[dir] = spellings[dir].literal()
 		}
+		// A map literal whose value type is a generic instance is read by both.
+		offsets := map[int]bool{}
 		for _, match := range literals[dir].FindAllIndex(file.code, -1) {
-			if file.declaresTypeAt(match[0]) {
-				continue
+			offsets[match[0]] = true
+		}
+		for _, offset := range spellings[dir].instances.literals(string(file.code)) {
+			offsets[offset] = true
+		}
+		for offset := range offsets {
+			if !file.declaresTypeAt(offset) {
+				line := bytes.Count(file.code[:offset], []byte("\n")) + 1
+				found = append(found, spelledLiteral{path: path, offset: offset, line: line})
 			}
-			line := bytes.Count(file.code[:match[0]], []byte("\n")) + 1
-			found = append(found, spelledLiteral{path: path, offset: match[0], line: line})
 		}
 	}
 	slices.SortFunc(found, func(a, b spelledLiteral) int {
@@ -161,22 +165,19 @@ func spellingIn(files []languageText) languageSpelling {
 	declared := `^type\s+(\w+)\s+(?:=\s*)?`
 	lang := `(?:` + strings.Join(qualifiers, "|") + `)\.Lang\b`
 	key := `(?:` + strings.Join(append([]string{lang}, declaredAs(declarations, declared+lang, namedAs)...), "|") + `)`
-	keyedMaps := []string{`map\[` + key + `\]` + typeArgument}
+	keyedMaps, anyArguments := []string{`map\[` + key + `\]`}, map[string]bool{}
 	for _, name := range declaredAs(declarations, declared+containerPrefix+`map\[`+key+`\]`, namedAs) {
-		keyedMaps = append(keyedMaps, name+`\b`)
+		keyedMaps, anyArguments[name] = append(keyedMaps, name+`\b`), true
 	}
-	instances := languageInstances(declarations, key, containerPrefix+`(?:`+strings.Join(keyedMaps, "|")+`)`)
-	languageTypes := `(?:` + strings.Join(append([]string{`map\[` + key + `\]`}, instances...), "|") + `)`
-	return languageSpelling{
-		keyedMap:  `map\[` + key + `\]`,
-		mapTypes:  declaredAs(declarations, declared+containerPrefix+languageTypes, namedAs),
-		instances: instances,
+	instances := languageInstances{
+		positions:    languagePositions(declarations),
+		anyArguments: anyArguments,
+		key:          regexp.MustCompile(`^\s*` + key + `\s*$`),
+		languageMap:  regexp.MustCompile(`^\s*` + containerPrefix + `(?:` + strings.Join(keyedMaps, "|") + `)`),
 	}
+	instances.declaredFrom(declarations, namedAs)
+	return languageSpelling{keyedMap: `map\[` + key + `\]`, mapTypes: slices.Sorted(maps.Keys(instances.anyArguments)), instances: instances}
 }
-
-// typeArgument spells one type argument, which may nest brackets two deep and
-// holds no comma outside them. A regular pattern cannot follow any depth.
-const typeArgument = `(?:[^\[\],]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*`
 
 var (
 	genericHead     = regexp.MustCompile(`^type\s+\w+\[`)
@@ -243,24 +244,85 @@ type forwardedInstance struct {
 	arguments    []string
 }
 
-// languageInstances spells each instance of a generic type that numberedParams
-// read as a map or container of maps holding the language. One instance gives
-// key at a position a map is keyed by. Another gives languageMap at the
-// position its elements are.
-func languageInstances(declarations []string, key, languageMap string) []string {
-	positions := languagePositions(declarations)
-	var instances []string
-	for _, name := range slices.Sorted(maps.Keys(positions)) {
-		for _, position := range positions[name] {
-			argument := key
-			if position.element {
-				argument = languageMap
+// languageInstances reads the literal of a generic type's instance. A type
+// declared as a language map holds it whatever its arguments, as anyArguments
+// says. Any other holds it when an argument gives the language at a position.
+type languageInstances struct {
+	positions        map[string][]languagePosition
+	anyArguments     map[string]bool
+	key, languageMap *regexp.Regexp
+	start            *regexp.Regexp
+}
+
+// declaredFrom adds each type declared as an instance that holds the language,
+// or a container of one, and the names declared as those. It runs to a fixed
+// point, since such a type may itself be generic and instantiated by another.
+func (l *languageInstances) declaredFrom(declarations []string, namedAs map[string]string) {
+	for grew := true; grew; {
+		grew = false
+		for _, declaration := range declarations {
+			generic := numberedType.FindStringSubmatch(declaration)
+			if generic == nil || l.anyArguments[generic[1]] {
+				continue
 			}
-			instances = append(instances, name+`\[`+strings.Repeat(typeArgument+`,`, position.at)+
-				`\s*`+argument+`\s*(?:,`+typeArgument+`)*\]`)
+			if target := genericInstance.FindStringSubmatchIndex(generic[3]); target != nil {
+				if rest, holds := l.holds(generic[3][target[2]:target[3]], generic[3][target[1]:]); holds && strings.TrimSpace(rest) == "" {
+					l.anyArguments[generic[1]], grew = true, true
+				}
+			}
+		}
+		before := len(l.anyArguments)
+		withNamedChains(l.anyArguments, namedAs)
+		grew = grew || len(l.anyArguments) > before
+	}
+	var names []string
+	for _, name := range slices.Sorted(maps.Keys(l.positions)) {
+		names = append(names, regexp.QuoteMeta(name))
+	}
+	for _, name := range slices.Sorted(maps.Keys(l.anyArguments)) {
+		names = append(names, regexp.QuoteMeta(name))
+	}
+	if len(names) > 0 {
+		l.start = regexp.MustCompile(`(?:[=:]|return)\s*` + containerPrefix + `(` + strings.Join(names, "|") + `)\[`)
+	}
+}
+
+// holds reports whether text, just past the [ of an instance of name, gives an
+// argument that holds the language, and answers the text after its ].
+func (l languageInstances) holds(name, text string) (rest string, holds bool) {
+	arguments, rest, closed := typeList(text)
+	if !closed {
+		return rest, false
+	}
+	if l.anyArguments[name] {
+		return rest, true
+	}
+	for _, position := range l.positions[name] {
+		spelled := l.key
+		if position.element {
+			spelled = l.languageMap
+		}
+		if position.at < len(arguments) && spelled.MatchString(arguments[position.at]) {
+			return rest, true
 		}
 	}
-	return instances
+	return rest, false
+}
+
+// literals answers where each literal of an instance that holds the language
+// starts in code: the = : or return before it.
+func (l languageInstances) literals(code string) []int {
+	if l.start == nil {
+		return nil
+	}
+	var offsets []int
+	for _, match := range l.start.FindAllStringSubmatchIndex(code, -1) {
+		rest, holds := l.holds(code[match[2]:match[3]], code[match[1]:])
+		if holds && strings.HasPrefix(rest, "{") {
+			offsets = append(offsets, match[0])
+		}
+	}
+	return offsets
 }
 
 // languagePositions runs to a fixed point, since a type may forward its

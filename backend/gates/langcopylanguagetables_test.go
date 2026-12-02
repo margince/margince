@@ -281,6 +281,10 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var ids = Table[any, string]{}\nvar x = Table[any, textlang.Lang]{textlang.English: nil}\n", "x"},
 		{"an argument nested two brackets deep before the language", "type N[V any, K comparable] map[K]V\n" +
 			"var ids = N[map[[2]int]string, string]{}\nvar x = N[map[[2]int]string, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a function type holding a comma before the language", "type Table[V any, K comparable] map[K]V\n" +
+			"var ids = Table[func(int, string), string]{}\nvar x = Table[func(int, string), textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a generic language map given a nested argument", "type Table[T any] map[textlang.Lang]T\n" +
+			"var x = Table[map[[2]int][]string]{textlang.English: nil}\n", "x"},
 		{"a type switch", "func f(v any) any {\n\tswitch v.(type) {\n\tdefault:\n\t\treturn map[textlang.Lang]string{}\n\t}\n}\n", "f"},
 		{"a local type named like a key alias", "type locale = textlang.Lang\n" +
 			"func f() any { type locale string; return map[locale]string{} }\n", "f"},
