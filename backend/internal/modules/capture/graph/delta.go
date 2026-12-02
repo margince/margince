@@ -80,7 +80,7 @@ const FolderArchive = "archive"
 
 // HistoryFolders is the folder list a history import counts and walks: the
 // synced folders, then any extra the installation opted into. The preview and
-// the walk both take it from here, so the two cannot disagree on scope.
+// the walk both read their scope from here.
 func HistoryFolders(extra []string) []string {
 	out := append([]string(nil), syncedFolders[:]...)
 	for _, name := range extra {
