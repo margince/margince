@@ -1374,7 +1374,7 @@
       ]
     },
     "graph_history_folders": {
-      "description": "Extra Microsoft folders the history import counts and reads besides Inbox and Sent Items; only archive is allowed. Unset keeps Inbox and Sent Items.",
+      "description": "Extra Microsoft folders that Import older email counts and reads besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items.",
       "type": [
         "array",
         "null"

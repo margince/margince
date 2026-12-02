@@ -874,11 +874,11 @@ func TestHistoryFoldersKeepsJunkAndUnknownNamesOut(t *testing.T) {
 	}
 }
 
-func TestFolderIDReportsAMissingFolderAsAbsentNotUnreachable(t *testing.T) {
+func TestFolderIDMarksAMissingFolderAbsentAndKeepsItsClass(t *testing.T) {
 	srv := httptest.NewServer(http.NotFoundHandler())
 	defer srv.Close()
 	_, err := NewAPI(srv.Client(), srv.URL).FolderID(context.Background(), "access", FolderArchive)
-	if !errors.Is(err, errFolderAbsent) || errors.Is(err, ErrUnreachable) {
-		t.Fatalf("FolderID on a 404 = %v, want errFolderAbsent and not an outage", err)
+	if !errors.Is(err, errFolderAbsent) || !errors.Is(err, ErrUnreachable) {
+		t.Fatalf("FolderID on a 404 = %v, want errFolderAbsent with its unreachable class kept", err)
 	}
 }

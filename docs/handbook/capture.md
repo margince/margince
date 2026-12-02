@@ -264,7 +264,7 @@ provider:
 | Provider | What capture reads | What it never reads |
 |---|---|---|
 | Gmail | Your mail, and your sent mail | Spam and Trash. Gmail is asked to leave them out, and a message that carries the Spam or Trash label when it is read is still refused. Drafts, by the same label rule. |
-| Microsoft 365 / Outlook | Inbox and Sent Items. A history import can also read Archive when the administrator sets `graph_history_folders` to `archive`; mail from Archive counts as received, never as sent by you. | Junk Email, Deleted Items and Drafts, which are never opened. |
+| Microsoft 365 / Outlook | Inbox and Sent Items. Older mail imported with **Import older email** can also come from Archive when the administrator enables it; that mail is never marked as sent by you. | Junk Email, Deleted Items and Drafts, which are never opened. |
 | IMAP | The one folder you set up (most often INBOX); point it at your Sent folder and its mail counts as sent by you | Every other folder, Junk and Trash included, is never opened. |
 
 Everything else in the folder capture reads does arrive: newsletters, personal

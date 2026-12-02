@@ -3,8 +3,8 @@
 
 // The bounded backfill (ADR-0063): Graph enumerates a mailbox backward from a
 // date boundary via /me/messages $filter=receivedDateTime ge. The walk keeps to
-// the folders the standing sync reads, and the estimate is the provider's
-// @odata.count over those folders. The page walk uses the same GetMIME and
+// the history folder list (HistoryFolders), and the estimate is the provider's
+// @odata.count over the same folders. The page walk uses the same GetMIME and
 // capture path as incremental sync, so a message both paths see lands once.
 
 package graph

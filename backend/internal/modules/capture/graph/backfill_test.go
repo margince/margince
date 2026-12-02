@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -384,9 +385,33 @@ func TestBackfillWithArchiveEnabledStillRunsOnAMailboxWithoutOne(t *testing.T) {
 	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
+	if want := HistoryFolders(nil); !slices.Equal(api.estimateFolders, want) {
+		t.Fatalf("estimate counted %v, want only the folders that exist: %v", api.estimateFolders, want)
+	}
 	sink := &recordingSink{}
 	res, err := conn.BackfillPage(context.Background(), authBytes(t), time.Time{}, "", sink)
 	if err != nil || res.Scanned != 1 {
 		t.Fatalf("BackfillPage = %+v, %v; want the inbox message walked without Archive", res, err)
+	}
+}
+
+func TestEstimateCountsTheSameFoldersTheWalkReads(t *testing.T) {
+	api := &fakeAPI{estimate: 5}
+	conn := pinnedConn(api).WithHistoryFolders([]string{FolderArchive})
+	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	ids, err := conn.historyFolderIDs(context.Background(), "tok")
+	if err != nil {
+		t.Fatalf("historyFolderIDs: %v", err)
+	}
+	walked := make([]string, 0, len(ids))
+	for _, name := range ids {
+		walked = append(walked, name)
+	}
+	slices.Sort(walked)
+	counted := slices.Sorted(slices.Values(api.estimateFolders))
+	if !slices.Equal(counted, walked) {
+		t.Errorf("estimate counted %v but the walk reads %v", counted, walked)
 	}
 }

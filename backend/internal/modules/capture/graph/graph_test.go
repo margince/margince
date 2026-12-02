@@ -96,15 +96,16 @@ type fakeAPI struct {
 	getErrIDs   map[string]error // a fault scoped to one message, so a test can fault one folder alone
 	raws        map[string][]byte
 
-	estimate      int
-	estimateAfter time.Time
-	listIDs       []string
-	sentIDs       map[string]bool // listed ids Graph filed under Sent Items
-	junkIDs       map[string]bool // listed ids Graph filed under Junk Email
-	archiveIDs    map[string]bool // listed ids Graph filed under Archive
-	noArchive     bool            // the mailbox never created an Archive folder
-	skipIDs       map[string]bool // ids GetMIME refuses as a per-message drop
-	sentFolderErr error
+	estimate        int
+	estimateAfter   time.Time
+	listIDs         []string
+	sentIDs         map[string]bool // listed ids Graph filed under Sent Items
+	junkIDs         map[string]bool // listed ids Graph filed under Junk Email
+	archiveIDs      map[string]bool // listed ids Graph filed under Archive
+	estimateFolders []string        // the folder list the last estimate was asked to count
+	noArchive       bool            // the mailbox never created an Archive folder
+	skipIDs         map[string]bool // ids GetMIME refuses as a per-message drop
+	sentFolderErr   error
 
 	// The subscription half's state: what a round was asked for, and what
 	// Microsoft answered.
@@ -312,8 +313,9 @@ func (f *fakeAPI) GetMIME(_ context.Context, _, folder, id string) ([]byte, erro
 	return f.raws[id], nil
 }
 
-func (f *fakeAPI) EstimateAfter(_ context.Context, _ string, after time.Time, _ []string) (int, error) {
+func (f *fakeAPI) EstimateAfter(_ context.Context, _ string, after time.Time, folders []string) (int, error) {
 	f.estimateAfter = after
+	f.estimateFolders = folders
 	return f.estimate, nil
 }
 

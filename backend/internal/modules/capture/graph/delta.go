@@ -79,7 +79,7 @@ var errFolderAbsent = errors.New("graph: the mailbox has no such folder")
 
 // FolderArchive is the well-known Archive folder, the one extra folder a
 // history import may read. Mail moved there carries no sent-folder marker, so
-// it is captured as received mail and never attests the owner sent it.
+// it is never attested as sent by the owner, whatever its From header says.
 const FolderArchive = "archive"
 
 // HistoryFolders is the folder list a history import counts and walks: the
