@@ -28,6 +28,11 @@ import (
 // scope). Archived/invisible reads as ErrNotFound.
 func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
+		// Locked before the parent is read, so a chat filing that moves the
+		// file commits first and the parent below is the one it now has.
+		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		entityType, err := resolveHeldAttachmentParent(ctx, tx, id, principal.ActionUpdate)
 		if err != nil {
 			return err
@@ -35,16 +40,11 @@ func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 		if discarded, err := discardHeldScreenshot(ctx, tx, id); err != nil || discarded {
 			return err
 		}
-		// Taken by name, and the liveness re-checked UNDER it, the same prelude
-		// the metadata edit beside this one takes (documents.go).
-		//
-		// The check above holds no lock, so two archives of one file both pass
-		// it. Serialised here, the second blocks until the first commits and
-		// then re-evaluates `archived_at is NULL` against the row as it now
-		// stands: no live row, ErrNotFound, nothing written. Without it both
-		// would write, audit and EMIT, so one file leaving the listings once
-		// would announce itself twice, and the two envelopes carry different
-		// event ids, so consumer dedupe does not collapse them.
+		// The liveness re-checked under the lock, the same prelude the metadata
+		// edit beside this one takes (documents.go). A second archive of one file
+		// waited at the lock above and finds no live row here, so it writes
+		// nothing. Both writing would emit two events with different ids, which
+		// consumer dedupe does not collapse.
 		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly); err != nil {
 			return err
 		}
