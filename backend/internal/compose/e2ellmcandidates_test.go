@@ -49,10 +49,10 @@ func readE2ELLMCandidates(t *testing.T) e2eLLMCandidateTable {
 	return table
 }
 
-// The lane's OpenRouter route for Mistral is a declared mirror of the routing
-// the committed preset binds on its premium Mistral tier, so a lane verdict
-// measures the endpoints a deployment would reach. The lane picks its own model.
-// A routing change on either side alone fails here.
+// The lane's OpenRouter route for Mistral mirrors the routing of the preset's
+// premium Mistral tier. A lane verdict then measures the endpoints a
+// deployment would reach. The lane picks its own model. A routing change on
+// either side alone fails here.
 func TestTheLanesMistralRoutingMirrorsThePreset(t *testing.T) {
 	raw, err := os.ReadFile(e2eLLMMistralPreset)
 	if err != nil {

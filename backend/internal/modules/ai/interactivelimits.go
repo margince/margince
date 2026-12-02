@@ -69,9 +69,9 @@ func walkBound(attempt time.Duration) time.Duration {
 func ExecutionModeOf(task Task) ExecutionMode { return taskExecutionModes[task] }
 
 // interactiveLimit is task's derived per-try limit when every rung is a cloud
-// model a record measured for it: the highest limit among those rungs, so a
+// model a record measured for it. It is the highest limit of those rungs, so a
 // setup waits only as long as its own slowest model needs. A local model, or
-// one no record measured, may be far slower, so its walk keeps CallCeiling.
+// one no record measured, may be far slower. Its walk keeps CallCeiling.
 func interactiveLimit(task Task, rungs []boundModel) (time.Duration, bool) {
 	row, ok := certifiedAttemptTimeouts[task]
 	if !ok || len(rungs) == 0 {
