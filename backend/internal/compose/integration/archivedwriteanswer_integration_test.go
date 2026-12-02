@@ -25,10 +25,15 @@ func archived(t *testing.T, e *apptest.AppEnv, path string) {
 	}
 }
 
-func assertArchivedAnswer(t *testing.T, e *apptest.AppEnv, what, method, path string, body any, headers map[string]string) {
+func assertArchivedAnswer(t *testing.T, e *apptest.AppEnv, what, method, path string, body AnyMap, headers map[string]string) {
 	t.Helper()
+	// A nil map would go out as a JSON null body.
+	var payload any
+	if body != nil {
+		payload = body
+	}
 	var problem problemBody
-	if status := e.Call(t, method, path, body, headers, &problem); status != http.StatusConflict || problem.Code != "record_archived" {
+	if status := e.Call(t, method, path, payload, headers, &problem); status != http.StatusConflict || problem.Code != "record_archived" {
 		t.Errorf("%s → %d %q, want 409 record_archived", what, status, problem.Code)
 	}
 }

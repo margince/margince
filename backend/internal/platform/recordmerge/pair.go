@@ -22,11 +22,10 @@ import (
 //
 // The source must be live and writable. A source already merged away answers
 // 409 with the pointer, which discloses nothing new because the caller just
-// proved they can address the row. A source only archived answers 409
-// record_archived.
+// proved they can address the row.
 //
-// The target must be live and writable too (ensureTarget). A target merged
-// away answers 422 merged_target, and one only archived 409 record_archived.
+// The target must be live and writable too (ensureTarget). An archived end
+// answers 409 record_archived, and a target merged away 422 merged_target.
 func Pair[T any, K ids.EntityKind](ctx context.Context, tx pgx.Tx, kind string, sourceID, targetID ids.ID[K],
 	ifVersion *int64,
 	read func(context.Context, pgx.Tx, ids.ID[K]) (T, *ids.UUID, error),

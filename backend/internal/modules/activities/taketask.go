@@ -122,8 +122,8 @@ func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, task 
 
 // admitTake locks the task and admits the take only for a reader who can see it.
 // The task must still be open and held by nobody. A task the reader cannot see is
-// not found before anything else is said about it, and an archived one they can
-// see is refused as archived.
+// not found before anything else is said about it. An archived one they can see
+// is refused as archived.
 func admitTake(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	if err := auth.EnsureActivityContentVisible(ctx, tx, id.UUID); err != nil {
 		return err
