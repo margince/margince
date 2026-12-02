@@ -3,13 +3,13 @@
   "provider": "gemini",
   "served_model": "gemini-3.8-flash",
   "env_class": "cloud_frontier",
-  "prompt_version": "p577b1fbb55ed782f4c1bcf8a6c4ca377",
+  "prompt_version": "p55b34a33496427f451f4071d39f88d99",
   "corpus_version": "v1",
-  "verdict": "certified",
-  "runs": 111,
-  "passed": 111,
+  "verdict": "supported_degraded",
+  "runs": 132,
+  "passed": 132,
   "reliability": 1,
-  "reported_accepted": 111,
+  "reported_accepted": 132,
   "reported_wrong_answer": 0,
   "reported_invalid": 0,
   "reported_abstained": 0,
@@ -19,8 +19,8 @@
     "identity"
   ],
   "context_owed": 0,
-  "judge_score_p50": 90,
-  "judge_score_min": 40,
+  "judge_score_p50": 88,
+  "judge_score_min": 35,
   "latency_p50": 5289,
   "latency_p95": 12824,
   "mean_tokens": 1941,
@@ -368,15 +368,24 @@
     {
       "scenario": "meeting_brief_reads_the_thread_that_matters",
       "site": "meeting_brief",
-      "stamp": "a1807122f025496aa7fe96ec9a7da528754a554e02d1f300e39aa6c8838d90a09439ac0184dea4bb02536683adc6e75139a257604c485cdc9c47f9539bd0747a500d310a455b18f7f6e6605cfcb63756a13e1d6e267056f17e1810352ebb9af1",
+      "stamp": "a1807122f025496aa7fe96ec9a7da528754a554e02d1f300e39aa6c8838d90a0f60dda9c6f20e894117cf719eeaf2886f7de2aa959860705a7a407616eecac48bec1bb045b22a5d7566e2001e469cf5d0323fe82c9eee2cf23dcaf0e17605193",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 12,
+      "passed": 12,
       "judge_scores": [
+        88,
+        88,
+        82,
+        90,
         80,
+        82,
         80,
-        90
+        88,
+        82,
+        80,
+        82,
+        62
       ],
       "bands": {
         "certified_min": 70,
@@ -384,7 +393,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 12,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -392,15 +401,24 @@
     {
       "scenario": "meeting_plan_reads_the_thread_that_matters",
       "site": "meeting_plan",
-      "stamp": "60e703f24b4644941ba6c2aefbdbbe2394765deb8229db0bf96c0ffcbafb18322e43167ad63fe3c49ab4d4b6cfee13dcbd23566bac8b8af84f215006718f8a1030c2b86a032770a5056a5821682ea5f9b74fd79cf313a7c7f32c23ac4b7fe4a9",
-      "verdict": "certified",
-      "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "stamp": "a091c31afe4d3c26b56f71462241d1adf5c02fc5304f6acecf8efb5395f51d6d57c33bd4c39d97197c779986a019f4a278cc9adb992fbb9edc90924fb56180fc27ee95e97faf7320a22e43db8b8a571069b0662bcfd4a694ca33b5bdd6a512d2",
+      "verdict": "supported_degraded",
+      "judge_band": "supported_degraded",
+      "runs": 12,
+      "passed": 12,
       "judge_scores": [
+        72,
+        62,
         82,
-        90,
-        90
+        35,
+        81,
+        62,
+        70,
+        82,
+        82,
+        66,
+        80,
+        80
       ],
       "bands": {
         "certified_min": 70,
@@ -408,7 +426,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 12,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
@@ -416,15 +434,18 @@
     {
       "scenario": "meeting_plan_serves_the_meetings_deal",
       "site": "meeting_plan",
-      "stamp": "024722e0fd5b4e4bb6bc4696082ea6d4709662a56b7a6c8c179592a9869f80838d39711369abfed43af6e8f46ebdd8967e9ba8b5dee09b89d5276302289d3b99ab665174e3344047ecc5c524ec95a62a278b3a84695880467bffd5d741765adf",
+      "stamp": "024722e0fd5b4e4bb6bc4696082ea6d4709662a56b7a6c8c179592a9869f80830d76e78ba30fd2b5996c65ccb1880dbb238d188c6b641cf96b4d9a1187132af3a0e563d8b4e6d7e3473b49d0101a4dc8bd06f58cbeabdaab21f944da44a58927",
       "verdict": "certified",
       "judge_band": "certified",
-      "runs": 3,
-      "passed": 3,
+      "runs": 6,
+      "passed": 6,
       "judge_scores": [
         93,
+        93,
+        92,
+        93,
         95,
-        95
+        96
       ],
       "bands": {
         "certified_min": 70,
@@ -432,7 +453,7 @@
         "floor": 40
       },
       "context_owed": 0,
-      "reported_accepted": 3,
+      "reported_accepted": 6,
       "reported_wrong_answer": 0,
       "reported_invalid": 0,
       "reported_abstained": 0
