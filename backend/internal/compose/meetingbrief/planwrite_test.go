@@ -68,12 +68,6 @@ func TestASparseReplyKeepsTheFloorsCoveragePerField(t *testing.T) {
 	if len(got.Arc) != len(floor.Arc) {
 		t.Errorf("arc = %d moments, want the floor's %d", len(got.Arc), len(floor.Arc))
 	}
-	if len(got.Unknowns) != len(floor.Unknowns) {
-		t.Errorf("unknowns = %d, want the floor's %d", len(got.Unknowns), len(floor.Unknowns))
-	}
-	if got.Advance.Minimum.Text != floor.Advance.Minimum.Text {
-		t.Error("the advance was rewritten; it is not a field the model is asked for")
-	}
 }
 
 // A list the model answered is kept as written: topping it up put stock
@@ -92,8 +86,8 @@ func TestAModelListIsKeptAsWritten(t *testing.T) {
 	if len(got.Questions) != 1 || got.Questions[0].Ask != "What changed since July?" {
 		t.Errorf("questions = %+v, want the model's one question and no floor padding", got.Questions)
 	}
-	if len(got.Scenarios) != len(floor.Scenarios) {
-		t.Errorf("scenarios = %d, want the floor's %d for a list the model left empty", len(got.Scenarios), len(floor.Scenarios))
+	if len(got.LikelyAsks) != len(floor.LikelyAsks) {
+		t.Errorf("likely asks = %d, want the floor's %d for a list the model left empty", len(got.LikelyAsks), len(floor.LikelyAsks))
 	}
 }
 
@@ -123,24 +117,6 @@ func TestARiskMayNotBeFiledAsARecommendation(t *testing.T) {
 		"say":"a","show":"b","avoid":"c"}}`, in)
 	if got.TopRisk != nil && got.TopRisk.Text.Text == "Send the pack today." {
 		t.Error("a recommendation was accepted where the risk must read the account")
-	}
-}
-
-// A gap is a fact about the RECORD. A model must not be able to invent one.
-func TestTheModelCannotWriteAnUnknown(t *testing.T) {
-	in := fullInput()
-	floor := floorFor(in)
-	got, _ := writtenPlan(t, `{"opening":{"text":"Open plainly.","nature":"recommendation",
-		"evidence":[{"entity_type":"activity","entity_id":"`+activityID+`"}]},
-		"unknowns":[{"kind":"no_open_deal","question":"Invented."}]}`, in)
-	if len(got.Unknowns) != len(floor.Unknowns) {
-		t.Errorf("unknowns = %d, want the floor's %d — the reply's are not read at all",
-			len(got.Unknowns), len(floor.Unknowns))
-	}
-	for _, unknown := range got.Unknowns {
-		if unknown.Question == "Invented." {
-			t.Error("a model-written gap reached the reader")
-		}
 	}
 }
 

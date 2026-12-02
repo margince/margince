@@ -44,9 +44,6 @@ func meetingCitations(brief *crmcontracts.MeetingBrief) []*crmcontracts.CompanyB
 	if plan.TopRisk != nil {
 		cite(plan.TopRisk.Text.Evidence)
 	}
-	for _, sentence := range []*crmcontracts.CompanyBriefSentence{&plan.Advance.Best, &plan.Advance.Fallback, &plan.Advance.Minimum} {
-		cite(sentence.Evidence)
-	}
 	for i := range plan.CompanyArc {
 		cite(plan.CompanyArc[i].Summary.Evidence)
 	}
@@ -55,9 +52,6 @@ func meetingCitations(brief *crmcontracts.MeetingBrief) []*crmcontracts.CompanyB
 	}
 	for i := range plan.Questions {
 		cite(plan.Questions[i].Evidence)
-	}
-	for i := range plan.Scenarios {
-		cite(plan.Scenarios[i].Evidence)
 	}
 	return out
 }
@@ -74,6 +68,7 @@ func emailTargets(citations []*crmcontracts.CompanyBriefEvidence) []briefevidenc
 // time is kept only when the row has one, not just a day.
 type citedActivity struct {
 	subject string
+	kind    string
 	at      *time.Time
 }
 
@@ -82,10 +77,13 @@ type citedActivity struct {
 // row outside their audience is skipped, because its subject is the audience's.
 func citedActivities(in Input) map[string]citedActivity {
 	out := map[string]citedActivity{}
-	add := func(id, subject string, when Occurred) {
+	add := func(id, kind, subject string, when Occurred) {
 		row := out[id]
 		if row.subject == "" {
 			row.subject = subject
+		}
+		if row.kind == "" {
+			row.kind = kind
 		}
 		if row.at == nil && !when.DateOnly && !when.At.IsZero() {
 			at := when.At.UTC()
@@ -93,51 +91,64 @@ func citedActivities(in Input) map[string]citedActivity {
 		}
 		out[id] = row
 	}
-	add(in.ActivityID, in.Subject, Occurred{At: in.StartsAt, DateOnly: in.StartsDateOnly})
+	add(in.ActivityID, kindMeeting, in.Subject, Occurred{At: in.StartsAt, DateOnly: in.StartsDateOnly})
 	for _, act := range in.Recent {
-		add(act.ID, act.Subject, Occurred{At: act.At, DateOnly: act.DateOnly})
+		add(act.ID, act.Kind, act.Subject, Occurred{At: act.At, DateOnly: act.DateOnly})
 	}
 	for _, prior := range in.PriorMeetings {
-		add(prior.ID, prior.Subject, prior.StartsAt)
+		add(prior.ID, kindMeeting, prior.Subject, prior.StartsAt)
 	}
 	for _, row := range in.History {
 		if !row.Withheld {
-			add(row.ID, row.Subject, Occurred{At: row.At, DateOnly: row.DateOnly})
+			add(row.ID, row.Kind, row.Subject, Occurred{At: row.At, DateOnly: row.DateOnly})
 		}
 	}
 	for _, topic := range in.CompanyHistory {
-		add(topic.ID, topic.Subject, topic.At)
+		add(topic.ID, "", topic.Subject, topic.At)
 	}
 	for _, kept := range in.LooksKept {
-		add(kept.SourceID, "", Occurred{})
+		add(kept.SourceID, "", "", Occurred{})
 	}
 	for _, claim := range in.Commitments {
 		var when Occurred
 		if claim.OccurredAt != nil {
 			when = *claim.OccurredAt
 		}
-		add(claim.SourceID, claim.SourceLabel, when)
+		add(claim.SourceID, "", claim.SourceLabel, when)
 	}
 	return out
 }
 
-// nameCitations gives each cited activity its subject and date. The chip then
-// reads as the conversation it is, and resting on it shows when that was.
+// nameCitations names each citation the way a reader knows the record: a
+// conversation by its subject, or by its kind and day when it has none, a
+// contact and a deal by their names. A chip that read "activity" said nothing.
 func nameCitations(citations []*crmcontracts.CompanyBriefEvidence, in Input) {
 	known := citedActivities(in)
+	said := in.words()
 	for _, cited := range citations {
-		if cited.EntityType != crmcontracts.CompanyBriefEvidenceEntityTypeActivity {
+		if cited.Name != nil {
 			continue
 		}
-		row, ok := known[cited.EntityId.String()]
-		if !ok {
-			continue
+		var name string
+		switch cited.EntityType {
+		case crmcontracts.CompanyBriefEvidenceEntityTypeActivity:
+			row, ok := known[cited.EntityId.String()]
+			if !ok {
+				continue
+			}
+			if cited.At == nil {
+				cited.At = row.at
+			}
+			name = said.activityName(row)
+		case crmcontracts.CompanyBriefEvidenceEntityTypeContact:
+			name = attendeeName(in, cited.EntityId.String())
+		case crmcontracts.CompanyBriefEvidenceEntityTypeDeal:
+			if in.Deal != nil && in.Deal.ID == cited.EntityId.String() {
+				name = in.Deal.Name
+			}
 		}
-		if cited.Name == nil && row.subject != "" {
-			cited.Name = &row.subject
-		}
-		if cited.At == nil {
-			cited.At = row.at
+		if name != "" {
+			cited.Name = &name
 		}
 	}
 }

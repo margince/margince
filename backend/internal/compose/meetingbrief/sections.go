@@ -3,15 +3,12 @@
 
 package meetingbrief
 
-// The eight sections of ADR-0097 D5, in their fixed order.
+// The brief's sections, in their fixed order.
 //
-// Four of them are specified as deterministic (header, attendees, commitments,
-// company context) and four as model-written (goal, deal state, risks, talking
-// points). No model lane is wired to this surface yet, so all eight are written
-// here from the assembled records and `generated_by` says `deterministic`
-// rather than passing a composition off as a written brief. When a lane
-// arrives, the four M sections gain a writer and this file stays as their
-// floor — a workspace with no model gets a plainer brief, not a blank one.
+// Header, what changed, attendees, commitments and company context are
+// written here from the assembled records. Goal, deal state and talking points
+// are the model's, and this file is their floor: a workspace with no model gets
+// a plainer brief, not a blank one.
 //
 // Every sentence cites a record. That is not a nicety of the floor: it is the
 // same contract the model sections will be held to, so the card renders and
@@ -78,9 +75,8 @@ var specOrder = map[crmcontracts.MeetingBriefSectionKind]int{
 	crmcontracts.MeetingBriefSectionKindAttendees:      3,
 	crmcontracts.MeetingBriefSectionKindCommitments:    4,
 	crmcontracts.MeetingBriefSectionKindDealState:      5,
-	crmcontracts.MeetingBriefSectionKindRisks:          6,
-	crmcontracts.MeetingBriefSectionKindTalkingPoints:  7,
-	crmcontracts.MeetingBriefSectionKindCompanyContext: 8,
+	crmcontracts.MeetingBriefSectionKindTalkingPoints:  6,
+	crmcontracts.MeetingBriefSectionKindCompanyContext: 7,
 }
 
 // specSequence is specOrder read as a list: the same order, for the writer that
@@ -111,8 +107,7 @@ type Section struct {
 // time.
 func Deterministic(in Input) []Section {
 	// One ranked claim set, consumed in section order: the goal takes the
-	// sharpest ask, risks take what is wrong, deal state takes what was
-	// settled, and talking points get what nobody else said. The commitments
+	// sharpest ask, deal state takes what was settled, and talking points get what nobody else said. The commitments
 	// ledger reads the whole set without taking: it is a list to check, not
 	// a reading to avoid repeating.
 	ranked := rankClaims(in)
@@ -121,7 +116,6 @@ func Deterministic(in Input) []Section {
 		{Kind: crmcontracts.MeetingBriefSectionKindGoal, Sentences: goalSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindWhatChanged, Sentences: whatChangedSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindAttendees, Sentences: attendeesSection(in)},
-		{Kind: crmcontracts.MeetingBriefSectionKindRisks, Sentences: risksSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindCommitments, Sentences: append(in.words().commitmentsSection(ranked), looksKeptLines(in)...)},
 		{Kind: crmcontracts.MeetingBriefSectionKindDealState, Sentences: dealStateSection(in, ranked)},
 		{Kind: crmcontracts.MeetingBriefSectionKindTalkingPoints, Sentences: in.words().talkingPointsSection(ranked)},
@@ -385,26 +379,6 @@ func (said briefCopy) lastConversationLine(last ActIn) string {
 func (said briefCopy) dealStateLine(claim ClaimIn) string {
 	return fmt.Sprintf(said.Say(sectionWords.Agreed), said.whom(claim), claim.Body)
 }
-
-// risksSection (M, ≤3) is OMITTED when empty, and that is spelled in the spec
-// rather than inferred. A risks heading over nothing reads as "we looked and
-// found none", which is a claim this floor cannot make.
-func risksSection(in Input, ranked *rankedClaims) []Sentence {
-	isRisk := func(c ClaimIn) bool { _, ok := in.words().riskLine(c, in.Now); return ok }
-	claims := ranked.takeAll(isRisk, riskCap)
-	out := make([]Sentence, 0, len(claims))
-	for _, claim := range claims {
-		text, _ := in.words().riskLine(claim, in.Now)
-		out = append(out, Sentence{
-			Text:     text,
-			Nature:   natureAssessment,
-			Evidence: []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
-		})
-	}
-	return out
-}
-
-const riskCap = 3
 
 // riskLine turns a claim into a watch-out only when the RECORD says something
 // is wrong: a promise of ours past its date, or an objection nobody closed. A

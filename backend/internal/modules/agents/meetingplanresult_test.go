@@ -24,7 +24,7 @@ func TestCitationsReachesEveryFieldThatCanCarryEvidence(t *testing.T) {
 		planted = append(planted, id)
 		return []MeetingBriefCite{{RecordType: "activity", RecordID: id}}
 	})
-	if len(planted) < 12 {
+	if len(planted) < 7 {
 		t.Fatalf("planted %d citations; the walk no longer reaches the plan's fields", len(planted))
 	}
 

@@ -40501,7 +40501,7 @@ export interface components {
             generated_by: components["schemas"]["WrittenBy"];
             /** @description The project this was narrowed to, when the request named one. */
             scope?: components["schemas"]["ProjectScope"];
-            /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty: `risks` in particular is specified as omitted when empty, and the same rule reads honestly for every other. */
+            /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty. */
             sections: components["schemas"]["MeetingBriefSection"][];
             /** @description What this reader's own grants kept OUT of the brief, named so a silence is never mistaken for an absence. A brief that cannot see the Deal Room reads exactly like a brief about a deal with no room, and a rep would walk in believing the buyer had done nothing. Empty when the reader could see everything the brief looks at. */
             omitted?: components["schemas"]["MeetingBriefOmission"][];
@@ -40519,12 +40519,8 @@ export interface components {
          * @description The preparation plan: what to DO in the room, as against `sections`, which is what is
          *     KNOWN about it.
          *
-         *     Every item is one of four kinds of claim. A FACT restates a record. An ASSESSMENT is a
-         *     reading drawn from records, labelled as one. A RECOMMENDATION is a move to make. An
-         *     UNKNOWN is a gap in the record, and is the only kind carrying no evidence — it is
-         *     generated from the ABSENCE of a record, never from a writer leaving a field out, which
-         *     is the difference between "nobody captured the decision route" and "the model forgot to
-         *     mention it".
+         *     Every item is one of three kinds of claim. A FACT restates a record. An ASSESSMENT is a
+         *     reading drawn from records, labelled as one. A RECOMMENDATION is a move to make.
          *
          *     Assessments and recommendations cite records the caller can open, or they are dropped
          *     whole — the same grounding rule every sentence in `sections` runs.
@@ -40543,12 +40539,8 @@ export interface components {
             likely_asks: components["schemas"]["MeetingPlanAsk"][];
             /** @description What to ask them, ranked. Three is a plan a rep can hold. */
             questions: components["schemas"]["MeetingPlanQuestion"][];
-            scenarios: components["schemas"]["MeetingPlanScenario"][];
             /** @description The moments that change TODAY's conversation, oldest first, built from the whole history this caller may read rather than from the newest page of it. */
             company_arc: components["schemas"]["MeetingPlanArcMoment"][];
-            advance: components["schemas"]["MeetingPlanAdvance"];
-            /** @description What the record does not say, each with the question that would close it. Derived from absence, so an empty list means the record answered everything this plan asks of it — not that nobody looked. */
-            unknowns: components["schemas"]["MeetingPlanUnknown"][];
             /** @description Present only for a lead reading a teammate's meeting. Absent for everybody else, including the rep whose meeting it is — a rep reading their own brief is preparing, not being coached. */
             manager_coaching?: components["schemas"]["MeetingPlanCoaching"];
         };
@@ -40575,12 +40567,6 @@ export interface components {
             watch_for: string;
             /** @description The narrow condition under which a lead should step in. Narrow on purpose: a lead who takes over a rep's meeting has coached nobody. */
             intervene_if: string;
-            /** @description The plan's own branches as a lead reads them: each carries the label of a plan scenario and, in `play`, what the lead watches for and asks the rep, never the rep's play again. A branch the model wrote no coach line for is left out, so this can be empty. */
-            paths: components["schemas"]["MeetingPlanCoachingPath"][];
-        };
-        MeetingPlanCoachingPath: {
-            label: string;
-            play: string;
         };
         /**
          * @description How much of a preparation this plan actually is, so a surface can decide whether to lead
@@ -40653,12 +40639,6 @@ export interface components {
             listen_for: string;
             evidence: components["schemas"]["CompanyBriefEvidence"][];
         };
-        /** @description What the meeting may turn into, and what to do if it does. */
-        MeetingPlanScenario: {
-            label: string;
-            play: string;
-            evidence: components["schemas"]["CompanyBriefEvidence"][];
-        };
         /** @description One stretch of the relationship that still bears on today. A moment, not a message: it spans the conversations it was built from, and cites them. */
         MeetingPlanArcMoment: {
             /** Format: date-time */
@@ -40669,28 +40649,12 @@ export interface components {
             /** @description A `fact` citing the conversations the moment is made of. */
             summary: components["schemas"]["CompanyBriefSentence"];
         };
-        /** @description How to close: the least that still counts, the most worth aiming at, and what to fall back to. A meeting that ends with none of the three ended with nothing. */
-        MeetingPlanAdvance: {
-            minimum: components["schemas"]["CompanyBriefSentence"];
-            best: components["schemas"]["CompanyBriefSentence"];
-            fallback: components["schemas"]["CompanyBriefSentence"];
-        };
-        /**
-         * @description Which gap this is. A closed vocabulary so a surface can order and label them, and so a writer cannot invent an eighth.
-         * @enum {string}
-         */
-        MeetingPlanUnknownKind: "intent_not_captured" | "no_open_deal" | "decision_route_not_captured" | "no_prior_meeting" | "no_commitments_captured" | "no_history" | "attendees_not_visible";
-        MeetingPlanUnknown: {
-            kind: components["schemas"]["MeetingPlanUnknownKind"];
-            /** @description The question to ask in the room that would close this gap. */
-            question: string;
-        };
-        /** @description One of the nine fixed sections, with its cited sentences. */
+        /** @description One of the eight fixed sections, with its cited sentences. */
         MeetingBriefSection: {
             /**
-             * @description The eight of ADR-0097 D5 plus `what_changed`, in the order a reader reads them. A
-             *     closed enum rather than a free-text heading, so a surface can label, order and
-             *     collapse them and no writer can invent a tenth.
+             * @description The sections in the order a reader reads them. A closed enum rather than a free-text
+             *     heading, so a surface can label, order and collapse them and no writer can invent a
+             *     ninth.
              *
              *     `header` — meeting, time, company, deal and how long since the last touch (deterministic).
              *     `goal` — the single next-step target; it leads because burying the ask is the
@@ -40702,12 +40666,11 @@ export interface components {
              *     `attendees` — who is in the room, with the first-timers flagged.
              *     `commitments` — what was agreed, ours and theirs, each with its source and status.
              *     `deal_state` — where the deal stands: last conversation, objections, open questions.
-             *     `risks` — watch-outs; absent rather than empty when there are none.
              *     `talking_points` — each tied to a specific captured statement.
              *     `company_context` — background, collapsed and last.
              * @enum {string}
              */
-            kind: "header" | "goal" | "what_changed" | "attendees" | "commitments" | "deal_state" | "risks" | "talking_points" | "company_context";
+            kind: "header" | "goal" | "what_changed" | "attendees" | "commitments" | "deal_state" | "talking_points" | "company_context";
             /** @description The section's lines, each citing the records it was written from. A sentence whose citations do not resolve is dropped whole rather than shown uncited. */
             sentences: components["schemas"]["CompanyBriefSentence"][];
         };
@@ -41943,12 +41906,6 @@ export interface components {
             nature?: string;
             text: string;
         };
-        /** @description A named way the conversation can go and what to do then. */
-        AgentPlay: {
-            evidence: components["schemas"]["AgentRecordRef"][];
-            label: string;
-            play: string;
-        };
         /** @description A record a commitment is about. */
         AgentCommitmentSubject: {
             /** Format: uuid */
@@ -41997,11 +41954,6 @@ export interface components {
         };
         /** @description What to do in the room, built over the same records as the brief. */
         AgentMeetingPlan: {
-            advance: {
-                best: components["schemas"]["AgentGroundedLine"];
-                fallback: components["schemas"]["AgentGroundedLine"];
-                minimum: components["schemas"]["AgentGroundedLine"];
-            };
             company_arc?: {
                 from: string;
                 summary: components["schemas"]["AgentGroundedLine"];
@@ -42020,7 +41972,6 @@ export interface components {
                 focus: string;
                 intervene_if: string;
                 listen_for: string;
-                paths?: components["schemas"]["AgentPlay"][];
                 watch_for: string;
             };
             meeting_type: string;
@@ -42035,17 +41986,12 @@ export interface components {
                 why: string;
             }[];
             readiness: string;
-            scenarios?: components["schemas"]["AgentPlay"][];
             top_risk?: {
                 avoid: string;
                 say: string;
                 show: string;
                 text: components["schemas"]["AgentGroundedLine"];
             };
-            unknowns?: {
-                kind: string;
-                question: string;
-            }[];
         };
         /** @description The written brief for the booked meeting the record leads to, when there is one. */
         AgentMeetingBrief: {

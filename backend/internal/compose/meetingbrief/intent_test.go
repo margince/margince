@@ -65,26 +65,17 @@ func TestABuyerRequestLeadsAMeetingWithAGenericTitle(t *testing.T) {
 	if wired.MeetingType.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
 		t.Errorf("type = %q, want first_discovery for a first call the buyer asked for", wired.MeetingType.Value)
 	}
-	for _, unknown := range wired.Unknowns {
-		if unknown.Kind == crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownIntentNotCaptured ||
-			unknown.Kind == crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal {
-			t.Errorf("the plan states the request and still reports %q", unknown.Kind)
+	said := in.words()
+	for _, question := range wired.Questions {
+		if question.Ask == said.Say(questionWords.Intent) || question.Ask == said.Say(questionWords.Funding) {
+			t.Errorf("the plan states the request and still asks %q", question.Ask)
 		}
 	}
-	said := in.words()
 	if len(wired.Questions) == 0 || wired.Questions[0].Ask != said.Say(intentWords.AskFirst) {
 		t.Errorf("questions = %+v, want the first piece of work asked first", wired.Questions)
 	}
 	if len(wired.Questions) > questionCap {
 		t.Errorf("questions = %d, want at most %d", len(wired.Questions), questionCap)
-	}
-	for _, scenario := range wired.Scenarios {
-		if scenario.Label == said.Say(advanceWords.Social) || scenario.Label == said.Say(advanceWords.NoProblem) {
-			t.Errorf("scenario %q does not fit a buyer who named what they want", scenario.Label)
-		}
-		if ids := citedIDs(scenario.Evidence); !slices.Equal(ids, []string{messageID}) {
-			t.Errorf("scenario %q cites %v, want the buyer's message", scenario.Label, ids)
-		}
 	}
 	if wired.Objective == nil || !strings.Contains(wired.Objective.Sentence.Text, "Daniel Terwersche") {
 		t.Errorf("objective = %+v, want it aimed at Daniel's request", wired.Objective)
@@ -204,24 +195,22 @@ func TestTheModelsIntentMustCiteTheBuyer(t *testing.T) {
 	}
 }
 
-// A model that finds a request the floor missed removes the "nobody said what
-// this is for" gap, so the plan never states both.
-func TestAModelIntentRemovesTheIntentGap(t *testing.T) {
+// A model that finds a request the floor missed drops the floor's "what would
+// make this hour worth your time", so the plan never asks what it states.
+func TestAModelIntentDropsTheIntentQuestion(t *testing.T) {
 	message := buyerMessage("Can we talk about the platform?")
 	in := bookingInput(message)
 	floor := floorFor(in)
-	if floor.Intent != nil || !slices.ContainsFunc(floor.Unknowns, isIntentGap) {
+	if floor.Intent != nil || !slices.ContainsFunc(floor.Questions, asksIntent) {
 		t.Fatalf("the fixture must leave the floor without a request; intent = %+v", floor.Intent)
 	}
 	got, _ := writtenPlan(t, `{"intent":{"text":"Daniel wants to talk about the platform.","evidence":[{"entity_type":"activity","entity_id":"`+messageID+`"}]}}`, in)
-	if got.Intent == nil || slices.ContainsFunc(got.Unknowns, isIntentGap) {
-		t.Errorf("intent = %+v, unknowns = %+v; want the request and no intent gap", got.Intent, got.Unknowns)
+	if got.Intent == nil || slices.ContainsFunc(got.Questions, asksIntent) {
+		t.Errorf("intent = %+v, questions = %+v; want the request and no intent question", got.Intent, got.Questions)
 	}
 }
 
-func isIntentGap(unknown Unknown) bool {
-	return unknown.Kind == crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownIntentNotCaptured
-}
+func asksIntent(question Question) bool { return question.asksIntent }
 
 func citedIDs(evidence []crmcontracts.CompanyBriefEvidence) []string {
 	out := make([]string, 0, len(evidence))

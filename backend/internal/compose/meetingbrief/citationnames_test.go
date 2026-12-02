@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package meetingbrief
+
+import (
+	"testing"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// Every citation reads as the record it is. A chat message has no subject, so
+// it is named by its kind and day; a contact and a deal by their names. A chip
+// reading "activity" or "contact" told the reader nothing.
+func TestEveryCitationIsNamedForTheReader(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	in.Deal = &DealIn{ID: dealID, Name: "newgen staffing"}
+	cite := func(kind crmcontracts.CompanyBriefEvidenceEntityType, id string) *crmcontracts.CompanyBriefEvidence {
+		return &crmcontracts.CompanyBriefEvidence{EntityType: kind, EntityId: openapi_types.UUID(ids.MustParse(id))}
+	}
+	message := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
+	meeting := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, meetingID)
+	contact := cite(crmcontracts.CompanyBriefEvidenceEntityTypeContact, contactID)
+	deal := cite(crmcontracts.CompanyBriefEvidenceEntityTypeDeal, dealID)
+	nameCitations([]*crmcontracts.CompanyBriefEvidence{message, meeting, contact, deal}, in)
+
+	for label, want := range map[*crmcontracts.CompanyBriefEvidence]string{
+		message: "Message, 09/08/2026",
+		meeting: "Call with Lars Jankowfsky",
+		contact: "Daniel Terwersche",
+		deal:    "newgen staffing",
+	} {
+		if label.Name == nil || *label.Name != want {
+			t.Errorf("a %s citation is named %v, want %q", label.EntityType, label.Name, want)
+		}
+	}
+
+	german := in
+	german.Language = "de"
+	unnamed := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
+	nameCitations([]*crmcontracts.CompanyBriefEvidence{unnamed}, german)
+	if unnamed.Name == nil || *unnamed.Name == "Message, 09/08/2026" {
+		t.Errorf("a German brief names a message %v, want it in German", unnamed.Name)
+	}
+}
