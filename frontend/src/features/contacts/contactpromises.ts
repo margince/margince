@@ -36,23 +36,18 @@ export function owedPromises(
   if (omitted(view, "claims") || omitted(view, "next_steps")) {
     return null;
   }
-  const tasks = (view.next_steps?.data ?? [])
-    .filter(
-      (task) =>
-        !task.is_done && provenanceOf(task.captured_by).kind !== "system",
-    )
-    .map((task) => {
-      const due =
-        words && task.due_at
-          ? dueOnDay(words, task.due_at, task.due_has_time, task.due_intent)
-          : undefined;
-      return {
-        key: task.id,
-        title: displayedSubject(task) ?? t("task.untitled"),
-        due: due?.at ?? task.due_at ?? undefined,
-        zone: due?.zone,
-      };
-    });
+  const tasks = owedTasks(view).map((task) => {
+    const due =
+      words && task.due_at
+        ? dueOnDay(words, task.due_at, task.due_has_time, task.due_intent)
+        : undefined;
+    return {
+      key: task.id,
+      title: displayedSubject(task) ?? t("task.untitled"),
+      due: due?.at ?? task.due_at ?? undefined,
+      zone: due?.zone,
+    };
+  });
   const listed = listedTaskIds(view);
   const claims = (view.claims ?? [])
     .filter(
@@ -68,6 +63,16 @@ export function owedPromises(
       due: claim.due_at ?? undefined,
     }));
   return [...tasks, ...claims];
+}
+
+/**
+ * The open tasks a user filed, as `next_steps` lists them. A reminder the
+ * system minted is open work, but nobody promised it, so it is not owed.
+ */
+export function owedTasks(view: Contact360): Contact360Task[] {
+  return (view.next_steps?.data ?? []).filter(
+    (task) => !task.is_done && provenanceOf(task.captured_by).kind !== "system",
+  );
 }
 
 /**
@@ -111,4 +116,16 @@ export function claimStandsAlone(
     return true;
   }
   return !listed.has(claim.task_activity_id) && claim.task_open === true;
+}
+
+/** The address of a commitment's row on the overview: a task's or a claim's id. */
+export function commitmentAnchor(key: string): string {
+  return `commitment-${key}`;
+}
+
+/** Leads the reader to a commitment's row, from a reading that counts it. */
+export function showCommitment(key: string): void {
+  const row = document.getElementById(commitmentAnchor(key));
+  row?.scrollIntoView({ block: "center", behavior: "smooth" });
+  row?.focus({ preventScroll: true });
 }

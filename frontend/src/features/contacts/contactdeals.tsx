@@ -317,10 +317,12 @@ function Committee({ members }: Readonly<{ members: CommitteeMember[] }>) {
 // page cut: present in `commercial` with no row above to carry its seat.
 // Appended rather than dropped, because losing it here would be the seat and
 // the committee disappearing off the edge of a page cut the reader never
-// asked about.
+// asked about. A deal tied only by a shared meeting or task holds no seat, so
+// it is not added here.
 export function dealCards(view?: Contact360): DealRole[] {
   const roles = view?.deal_roles?.data ?? [];
-  const openDeal = view?.commercial?.deal;
+  const leading = view?.commercial?.related_deals?.[0];
+  const openDeal = leading?.basis === "stakeholder" ? leading.deal : undefined;
   if (openDeal && !roles.some((role) => role.deal_id === openDeal.deal_id)) {
     return [
       ...roles,

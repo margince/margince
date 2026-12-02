@@ -173,6 +173,7 @@ const granted: View = {
   },
   commercial: {
     role: "champion",
+    related_deals: [],
     committee: [
       { contact_id: "p-2", full_name: "Ines Klaas", role: "economic_buyer" },
     ],
@@ -204,7 +205,7 @@ const emptyButGranted: View = {
   network: { colleagues: [] },
   employments: { data: [], page },
   activities: { data: [], page },
-  commercial: { committee: [] },
+  commercial: { committee: [], related_deals: [] },
 };
 
 // A reader whose grants cover the record and its employers but none of the
@@ -246,6 +247,7 @@ const signalsPartlyDerivable: View = {
   commercial: {
     role: "champion",
     committee: [],
+    related_deals: [],
     deal: { deal_id: "d-1", title: "Fleet retrofit" },
   },
   next_meeting: undefined,

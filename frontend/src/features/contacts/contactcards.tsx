@@ -1,6 +1,8 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
 import { DismissClaimButton } from "../../components/claimdismiss";
+import { OpenTaskRow, openTaskOf } from "../../components/opentaskrow";
+import { useTaskUpdate } from "../../components/taskactions";
 import { Badge, Button, Checkbox } from "../../design-system/atoms";
 import {
   OverviewCard,
@@ -10,26 +12,38 @@ import {
 import { Panel, PanelRow } from "../../design-system/panel";
 import { badgeTone } from "../../design-system/readingtone";
 import { useNow } from "../../format/now";
-import { useLocale, useT } from "../../i18n";
+import { type Translator, useLocale, useT } from "../../i18n";
+import { companyTabRoute } from "../../lib/companytab";
+import { useCompanyZone } from "../../lib/companyzone";
 import { useHiddenCoreFeatures } from "../../lib/corefeatures";
 import { navigate } from "../../lib/router";
+import { displayedSubject } from "../../lib/systemdisplay";
 import { useViewerZone } from "../../lib/viewerzone";
+import { worklistKey } from "../../lib/workkeys";
+import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import { AutoKeptLine, LooksKeptLine } from "./claimlookskept";
 import { TakenOverLine, TakeOverPromiseButton } from "./claimtakeover";
 import { omitted } from "./contact360";
 import { ContactClaimsReview, claimsForReview } from "./contactclaimsreview";
 import {
   commitmentRows,
-  dealCard,
   type OverviewRow as Row,
+  relatedDealsCard,
   understandingRows,
 } from "./contactoverview.rows";
+import {
+  commitmentAnchor,
+  lastTaskBeforeCap,
+  owedTasks,
+} from "./contactpromises";
 
 // Three of the overview's four cards; What was said is contactmemory.tsx.
 // Each reads what the 360 already assembled, so none can show a record the
 // page beside it is withholding.
 
 type Contact360 = components["schemas"]["Contact360"];
+type Task = NonNullable<Contact360["next_steps"]>["data"][number];
+type Claim = NonNullable<Contact360["claims"]>[number];
 
 export function ContactCommitmentsCard({
   view,
@@ -38,50 +52,133 @@ export function ContactCommitmentsCard({
 }: Readonly<{ view: Contact360; firstName: string; onAllTasks: () => void }>) {
   const t = useT();
   const { locale } = useLocale();
+  const zone = useViewerZone();
+  const companyZone = useCompanyZone();
   const nowMs = useNow(60_000);
-  const withheld = omitted(view, "claims");
-  const rows = withheld
+  const taskUpdate = useTaskUpdate([
+    ["contact360", view.contact.id],
+    worklistKey,
+  ]);
+  const [openTask, setOpenTask] = useState<Task | null>(null);
+  const claimsWithheld = omitted(view, "claims");
+  const tasksWithheld = omitted(view, "next_steps");
+  const tasks = tasksWithheld ? [] : owedTasks(view);
+  const rows = claimsWithheld
     ? []
-    : commitmentRows(view, firstName, nowMs, t, locale);
-  const claims = withheld ? [] : (view.claims ?? []);
+    : commitmentRows(view, firstName, { nowMs, t, locale, zone });
+  const claims = claimsWithheld ? [] : (view.claims ?? []);
   const hasReview = claimsForReview(claims).length > 0;
   return (
-    <OverviewCard
-      title={t("record.commitments")}
-      action={<CardLink onPress={onAllTasks}>{t("record.allTasks")}</CardLink>}
-      // A card with nothing promised on a record whose mail holds no promise
-      // is correct, not a gap.
-      empty={withheld ? t("state.withheld") : t("contact.loops.empty")}
-    >
-      {(rows.length > 0 || hasReview) && (
-        <>
-          {rows.length > 0 && (
-            <OverviewList>
-              {rows.map((row) => (
-                <OverviewRow
-                  key={row.key}
-                  // A read of the promise's done state, never a write.
-                  lead={
-                    <Checkbox
-                      label={<span className="sr-only">{row.title}</span>}
-                      checked={row.tick === true}
-                      disabled
-                    />
-                  }
-                  title={row.title}
-                  sub={loopSub(row, view.contact.id)}
-                  right={rowPill(row)}
-                />
-              ))}
-            </OverviewList>
-          )}
-          <ContactClaimsReview
-            claims={claims}
-            dismiss={(id) => <DismissClaimButton id={id} />}
-          />
-        </>
+    <>
+      <OverviewCard
+        title={t("record.commitments")}
+        action={
+          <CardLink onPress={onAllTasks}>{t("record.allTasks")}</CardLink>
+        }
+        // A card with nothing promised on a record whose mail holds no promise
+        // is correct, not a gap.
+        empty={
+          claimsWithheld && tasksWithheld
+            ? t("state.withheld")
+            : t("contact.loops.empty")
+        }
+        foot={commitmentsFoot(view, t)}
+      >
+        {(tasks.length > 0 || rows.length > 0 || hasReview) && (
+          <>
+            {(tasks.length > 0 || rows.length > 0) && (
+              <OverviewList>
+                {tasks.map((task) => (
+                  <OpenTaskRow
+                    key={task.id}
+                    id={commitmentAnchor(task.id)}
+                    task={openTaskOf(
+                      task,
+                      view.as_of,
+                      t("task.untitled"),
+                      companyZone,
+                    )}
+                    asOf={view.as_of}
+                    taskUpdate={taskUpdate}
+                    title={
+                      <Button
+                        variant="link"
+                        align="start"
+                        className="pe-card-open"
+                        onClick={() => setOpenTask(task)}
+                      >
+                        {displayedSubject(task) ?? t("task.untitled")}
+                      </Button>
+                    }
+                    note={taskQuote(claims, task.id, t)}
+                  />
+                ))}
+                {rows.map((row) => (
+                  <OverviewRow
+                    key={row.key}
+                    id={commitmentAnchor(row.key)}
+                    // A read of the promise's done state, never a write.
+                    lead={
+                      <Checkbox
+                        label={<span className="sr-only">{row.title}</span>}
+                        checked={row.tick === true}
+                        disabled
+                      />
+                    }
+                    title={row.title}
+                    sub={loopSub(row, view.contact.id)}
+                    right={rowPill(row)}
+                  />
+                ))}
+              </OverviewList>
+            )}
+            <ContactClaimsReview
+              claims={claims}
+              dismiss={(id) => <DismissClaimButton id={id} />}
+            />
+          </>
+        )}
+      </OverviewCard>
+      {openTask && (
+        <TaskDetailModal
+          activityId={openTask.id}
+          readOnly={openTask.writable !== true}
+          onClose={() => setOpenTask(null)}
+          update={taskUpdate}
+        />
       )}
-    </OverviewCard>
+    </>
+  );
+}
+
+// What the card cannot show: a part withheld from this reader, or filed
+// tasks past the read's cap, which All tasks lists.
+function commitmentsFoot(view: Contact360, t: Translator): string | undefined {
+  const claimsWithheld = omitted(view, "claims");
+  const tasksWithheld = omitted(view, "next_steps");
+  if (claimsWithheld !== tasksWithheld) {
+    return t("contact.commitments.partial");
+  }
+  return lastTaskBeforeCap(view) ? t("contact.commitments.capped") : undefined;
+}
+
+// The words a filed task was read from, when a conversation promise carries
+// it. The promise itself is not listed again.
+function taskQuote(
+  claims: readonly Claim[],
+  taskId: string,
+  t: Translator,
+): ReactNode {
+  const quote = claims.find(
+    (claim) =>
+      claim.task_activity_id === taskId &&
+      claim.status !== "dismissed" &&
+      claim.source_quote,
+  )?.source_quote;
+  return (
+    quote && (
+      <span className="pe-loop-quote">{t("commitment.quote", { quote })}</span>
+    )
   );
 }
 
@@ -106,63 +203,70 @@ function loopSub(row: Row, contactId: string): ReactNode {
   );
 }
 
-export function ContactDealCard({
+export function ContactRelatedDealsCard({
   view,
-  firstName,
   onOpenDeals,
-}: Readonly<{ view: Contact360; firstName: string; onOpenDeals: () => void }>) {
+}: Readonly<{ view: Contact360; onOpenDeals: () => void }>) {
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
-  const card = dealCard(view, t, locale, readerZone);
+  const card = relatedDealsCard(view, t, locale, readerZone);
   const disabled = useHiddenCoreFeatures();
-  const title = t("contact.card.dealTitle", { name: firstName });
+  const title = t("contact.card.relatedDeals");
   if (disabled.includes("deals")) {
     return null;
   }
-  if (card.state !== "deal") {
+  if (card.state === "withheld") {
     return (
-      <OverviewCard
-        title={title}
-        action={
-          card.state === "none" && (
-            <CardLink onPress={onOpenDeals}>{t("contact.card.deals")}</CardLink>
-          )
-        }
-        empty={
-          card.state === "withheld"
-            ? t("contact.commercial.withheld")
-            : t("contact.commercial.noDeal")
-        }
-      />
+      <OverviewCard title={title} empty={t("contact.commercial.withheld")} />
     );
   }
+  // A deal on the employer alone is not this contact's, so the card names
+  // none. The company's own Deals tab is one press away.
+  const employer = view.contact.employer;
   return (
     <OverviewCard
       title={title}
       action={
         <CardLink onPress={onOpenDeals}>{t("contact.card.deals")}</CardLink>
       }
-      foot={card.foot.text}
-      footTone={card.foot.tone === "warning" ? "warn" : undefined}
+      empty={t("contact.commercial.noDeal")}
+      emptyAction={
+        employer && (
+          <CardLink
+            onPress={() =>
+              navigate(companyTabRoute(employer.company_id, "deals"))
+            }
+          >
+            {t("contact.card.companyDeals")}
+          </CardLink>
+        )
+      }
+      foot={card.foot?.text}
+      footTone={card.foot?.tone === "warning" ? "warn" : undefined}
     >
-      <OverviewList>
-        <OverviewRow
-          title={
-            <Button
-              variant="link"
-              align="start"
-              className="pe-card-open"
-              onClick={() => navigate({ screen: "deals", id: card.dealId })}
-            >
-              {card.row.title}
-            </Button>
-          }
-          sub={card.row.sub}
-          right={card.row.value}
-          figure
-        />
-      </OverviewList>
+      {card.rows.length > 0 && (
+        <OverviewList>
+          {card.rows.map((row) => (
+            <OverviewRow
+              key={row.key}
+              title={
+                <Button
+                  variant="link"
+                  align="start"
+                  className="pe-card-open"
+                  onClick={() => navigate({ screen: "deals", id: row.dealId })}
+                >
+                  {row.title}
+                </Button>
+              }
+              sub={row.sub}
+              right={row.value}
+              figure
+            />
+          ))}
+        </OverviewList>
+      )}
     </OverviewCard>
   );
 }

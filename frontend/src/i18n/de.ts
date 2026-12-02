@@ -21358,8 +21358,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.loops.overdueUnderDay": "Seit weniger als einem Tag überfällig",
   "contact.loops.due": "Fällig {when}",
   "contact.loops.dueToday": "heute",
-  "contact.loops.dueTomorrow": "morgen",
-  "contact.loops.dueInDays": "in {count} Tagen",
   "contact.loops.waiting": "Wartet",
   "contact.loops.openBadge": "Offen",
 
@@ -24003,7 +24001,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "aiRates.remove.confirm": "Entfernen",
   "firstRun.ai.foot":
     "Bis du „Weiter“ wählst, wird nichts an den Anbieter gesendet.",
-  "contact.card.dealTitle": "Deal von {name}",
+  "contact.card.relatedDeals": "Zugehörige Deals",
+  "contact.card.companyDeals": "Deals des Unternehmens ansehen",
+  "contact.related.stakeholder": "Stakeholder",
+  "contact.related.meeting": "Gemeinsames Meeting",
+  "contact.related.task": "Gemeinsame Aufgabe",
+  "contact.commitments.partial":
+    "Einige Zusagen sind für deine Rolle ausgeblendet.",
+  "contact.commitments.capped":
+    "Mehr offene Aufgaben als hier gezeigt. Alle Aufgaben listet sie.",
   "contact.card.deals": "Deals",
   "contact.card.openTasks": "Offene Aufgaben",
   "contact.moment.doneToast":

@@ -21071,8 +21071,6 @@ export const en = {
   "contact.loops.overdueUnderDay": "Overdue by less than a day",
   "contact.loops.due": "Due {when}",
   "contact.loops.dueToday": "today",
-  "contact.loops.dueTomorrow": "tomorrow",
-  "contact.loops.dueInDays": "in {count} days",
   "contact.loops.waiting": "Waiting",
   "contact.loops.openBadge": "Open",
 
@@ -23629,7 +23627,14 @@ export const en = {
   "firstRun.ignite.leaving": "Checking setup…",
   "firstRun.ai.foot":
     "Nothing is sent to the provider until you select Continue.",
-  "contact.card.dealTitle": "The deal {name} decides",
+  "contact.card.relatedDeals": "Related deals",
+  "contact.card.companyDeals": "View company deals",
+  "contact.related.stakeholder": "Stakeholder",
+  "contact.related.meeting": "Shared meeting",
+  "contact.related.task": "Shared task",
+  "contact.commitments.partial": "Some commitments are hidden for your role.",
+  "contact.commitments.capped":
+    "More open tasks than shown here. All tasks lists them.",
   "contact.card.deals": "Deals",
   "contact.card.openTasks": "Open tasks",
   "contact.moment.doneToast":

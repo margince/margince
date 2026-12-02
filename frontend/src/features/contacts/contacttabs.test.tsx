@@ -513,6 +513,7 @@ describe("the deals tab", () => {
       ...view,
       commercial: {
         deal: { deal_id: "d-1", title: "Fleet renewal 2026" },
+        related_deals: [],
         role: "economic_buyer",
         committee: [
           { contact_id: "c-2", full_name: "Sam Ops", role: "champion" },
@@ -547,6 +548,7 @@ describe("the deals tab", () => {
       ...view,
       commercial: {
         deal: { deal_id: "d-1", title: "Fleet renewal 2026" },
+        related_deals: [],
         role: "economic_buyer",
         committee: [],
       },
@@ -565,6 +567,7 @@ describe("the deals tab", () => {
       ...view,
       commercial: {
         deal: { deal_id: "d-1", title: "Fleet renewal 2026" },
+        related_deals: [],
         role: null,
         committee: [
           { contact_id: "c-2", full_name: "Sacha Brandt", role: "" },
