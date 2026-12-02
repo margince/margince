@@ -11,8 +11,8 @@ import (
 
 const sourcelessAct = "instruments: [{name: Act A, provision: §1}]\n"
 
-// checkSourced compiles the folder and answers what CheckSourced says of it.
-func checkSourced(t *testing.T, fsys fstest.MapFS) error {
+// sourcedVerdict compiles the folder and answers what CheckSourced says of it.
+func sourcedVerdict(t *testing.T, fsys fstest.MapFS) error {
 	t.Helper()
 	unit, err := CompileUnit(fsys)
 	if err != nil {
@@ -22,7 +22,7 @@ func checkSourced(t *testing.T, fsys fstest.MapFS) error {
 }
 
 func TestAnInstrumentWithNeitherASourceNorACheckByHandFailsNamingItsLayer(t *testing.T) {
-	err := checkSourced(t, perCountryFS(sourcelessAct, ""))
+	err := sourcedVerdict(t, perCountryFS(sourcelessAct, ""))
 	if err == nil {
 		t.Fatal("an instrument with no source-url and no checked-by-hand passed")
 	}
@@ -37,7 +37,7 @@ func TestAnInstrumentPassesWithASourceOrACheckByHand(t *testing.T) {
 		"a check by hand":   "instruments: [{name: Act A, checked-by-hand: 2026-02-20, checked-by: A. Reader}]\n",
 		"both, by hand too": "instruments: [{name: Act A, source-url: https://example.org/a, checked-by-hand: 2026-02-20, checked-by: A. Reader}]\n",
 	} {
-		if err := checkSourced(t, policyFS(country+front)); err != nil {
+		if err := sourcedVerdict(t, policyFS(country+front)); err != nil {
 			t.Errorf("an instrument with %s failed: %v", name, err)
 		}
 	}
@@ -46,7 +46,7 @@ func TestAnInstrumentPassesWithASourceOrACheckByHand(t *testing.T) {
 func TestAWaiverExcusesOnlyTheInstrumentItNames(t *testing.T) {
 	fsys := perCountryFS(sourcelessAct, "instruments: [{name: Act B}]\n")
 	fsys[UnsourcedWaiverFile] = &fstest.MapFile{Data: []byte("# why\nregional/eu.md | Act A | no official address found\n")}
-	err := checkSourced(t, fsys)
+	err := sourcedVerdict(t, fsys)
 	if err == nil || !strings.Contains(err.Error(), `aa/aa.md: instrument "Act B"`) {
 		t.Fatalf("want the unwaived country instrument to fail alone, got %v", err)
 	}
@@ -63,7 +63,7 @@ func TestAWaiverThatNamesNoSourcelessInstrumentFails(t *testing.T) {
 	} {
 		fsys := policyFS(country + actA)
 		fsys[UnsourcedWaiverFile] = &fstest.MapFile{Data: []byte(line + "\n")}
-		if err := checkSourced(t, fsys); err == nil {
+		if err := sourcedVerdict(t, fsys); err == nil {
 			t.Errorf("a waiver of %s passed", name)
 		}
 	}
