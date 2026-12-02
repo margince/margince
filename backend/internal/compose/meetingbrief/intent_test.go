@@ -234,7 +234,26 @@ func TestTheQuoteUnderAReplyIsCutByCharacters(t *testing.T) {
 	if strings.Contains(plan.Intent.Sentence.Text, "Montag") || strings.Contains(plan.Intent.Sentence.Text, "Gern") {
 		t.Errorf("intent %q kept the quoted thread", plan.Intent.Sentence.Text)
 	}
-	if prompt := promptMessageOf(message, HistoryIn{}); strings.Contains(prompt.Text, "Gern, wann") {
+	if prompt := promptMessageOf(message, HistoryIn{}, false); strings.Contains(prompt.Text, "Gern, wann") {
 		t.Errorf("the model is shown the quoted thread: %q", prompt.Text)
+	}
+}
+
+// The prompt marks exactly the messages an intent may rest on, by the rule the
+// parser keeps an intent by, so the model is never asked for one it would lose.
+func TestThePromptMarksTheMessagesAnIntentMayRestOn(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	outsider := buyerMessage(capacity)
+	outsider.ActivityID, outsider.RoomAuthor = activityID, ""
+	in.Excerpts = append(in.Excerpts, outsider)
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "message", Direction: "inbound", At: at(9)})
+	marked := map[string]bool{}
+	for _, moment := range planPromptOf(in, floorFor(in)).Moments {
+		for _, message := range moment.Messages {
+			marked[message.ActivityID] = message.FromTheRoom
+		}
+	}
+	if !marked[messageID] || marked[activityID] {
+		t.Errorf("marked = %v, want only the room contact's message marked", marked)
 	}
 }
