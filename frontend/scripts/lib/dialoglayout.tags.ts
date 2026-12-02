@@ -175,9 +175,33 @@ function handedThrough(x: ts.Expression): ts.Identifier | undefined {
 const isImport = (n: ts.Node): n is ts.CallExpression =>
   ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword;
 
+// `definitionOf` within the hops left to the walk that calls it, since the
+// lazy loader is itself read from inside `alias` and `follow`.
+const definitionWithin = (n: ts.Identifier, hops: number) =>
+  bindingOf(n) ? alias(n, hops) : follow(n.getSourceFile(), n.text, hops);
+
+// The export a `{ default: m.X }` among these nodes hands on.
+function pickIn(nodes: readonly ts.Node[]): string | undefined {
+  const picked = nodes.find(
+    (n): n is ts.PropertyAssignment =>
+      ts.isPropertyAssignment(n) &&
+      n.name.getText() === "default" &&
+      ts.isPropertyAccessExpression(n.initializer),
+  );
+  const member = picked?.initializer;
+  return member && ts.isPropertyAccessExpression(member)
+    ? member.name.text
+    : undefined;
+}
+
 // The fulfilment callback of the `.then` chained on an `import()`, where it
-// picks the export. A rejection handler's object is no export.
-function thenOf(load: ts.CallExpression): ts.Node[] {
+// picks the export; none when no `.then` is chained. A rejection handler's
+// object is no export. A callback that is no function this walk can read
+// answers undefined, since its pick is unknown.
+function thenOf(
+  load: ts.CallExpression,
+  hops: number,
+): readonly ts.Node[] | undefined {
   let access = load.parent;
   while (ts.isParenthesizedExpression(access)) access = access.parent;
   if (!ts.isPropertyAccessExpression(access) || access.name.text !== "then") {
@@ -186,18 +210,28 @@ function thenOf(load: ts.CallExpression): ts.Node[] {
   const call = access.parent;
   if (!ts.isCallExpression(call) || call.expression !== access) return [];
   const [fulfilled] = call.arguments;
-  return fulfilled ? [fulfilled, ...descendants(fulfilled)] : [];
+  if (!fulfilled) return [];
+  const def = ts.isIdentifier(fulfilled)
+    ? definitionWithin(fulfilled, hops)
+    : fulfilled;
+  const fn = def && ts.isVariableDeclaration(def) ? def.initializer : def;
+  const readable =
+    fn &&
+    (ts.isArrowFunction(fn) ||
+      ts.isFunctionExpression(fn) ||
+      ts.isFunctionDeclaration(fn));
+  return readable ? [fn, ...descendants(fn)] : undefined;
 }
 
 // The one `import()` the helpers a loader calls or is hold, as in
-// `lazy(async () => ({ default: (await loadForm()).Form }))`. A helper holding
-// two, or two helpers holding different ones, answer none: the loader's pick
-// among them is not read.
+// `lazy(async () => ({ default: (await loadForm()).Form }))`, and the export
+// its own `.then` picks. A helper holding two, two helpers holding different
+// ones, or a `.then` this walk cannot read, answer none.
 function helperLoad(
   lazy: ts.CallExpression,
   inside: readonly ts.Node[],
   hops: number,
-): { load: ts.CallExpression; picks: readonly ts.Node[] } | undefined {
+): { load: ts.CallExpression; pick: string | undefined } | undefined {
   const named = inside.filter(
     (n): n is ts.Identifier =>
       ts.isIdentifier(n) &&
@@ -205,20 +239,21 @@ function helperLoad(
         lazy.arguments.includes(n)),
   );
   const held = named.map((n) => {
-    const def = bindingOf(n)
-      ? alias(n, hops)
-      : follow(n.getSourceFile(), n.text, hops);
+    const def = definitionWithin(n, hops);
     return def ? descendants(def).filter(isImport) : [];
   });
   if (held.some((found) => found.length > 1)) return undefined;
   const loads = new Set(held.flat());
   const [load] = loads;
-  return load && loads.size === 1 ? { load, picks: thenOf(load) } : undefined;
+  if (!load || loads.size !== 1) return undefined;
+  const then = thenOf(load, hops);
+  return then ? { load, pick: pickIn(then) } : undefined;
 }
 
 // The module and export a `lazy` loader imports: `default`, or the member its
 // `.then((m) => ({ default: m.X }))` hands on. A helper wrapping the loader
 // (`lazy(routed(() => import(…)))`) is read through, as is a helper holding it.
+// A helper that remaps its module answers only the `default` it remapped.
 function loadedBy(
   x: ts.Expression,
   hops: number,
@@ -232,17 +267,10 @@ function loadedBy(
   const load = own ?? held?.load;
   const [spec] = load?.arguments ?? [];
   if (!load || !spec || !ts.isStringLiteralLike(spec)) return undefined;
-  const picked = [...inside, ...(held?.picks ?? [])].find(
-    (n): n is ts.PropertyAssignment =>
-      ts.isPropertyAssignment(n) &&
-      n.name.getText() === "default" &&
-      ts.isPropertyAccessExpression(n.initializer),
-  );
-  const member = picked?.initializer;
-  const name =
-    member && ts.isPropertyAccessExpression(member)
-      ? member.name.text
-      : "default";
+  const outer = pickIn(inside) ?? "default";
+  const remapped = held?.pick;
+  if (remapped && outer !== "default") return undefined;
+  const name = remapped ?? outer;
   return { from: load.getSourceFile().fileName, spec: spec.text, name };
 }
 

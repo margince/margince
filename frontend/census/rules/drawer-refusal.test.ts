@@ -575,6 +575,36 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
     expect(plantedAcross(child, load)).toEqual(["failure read"]);
   });
 
+  it("reads the pick of a named fulfilment callback", () => {
+    const load = [
+      'import { lazy } from "react";',
+      "const pickChild = (m) => ({ default: m.Child });",
+      'const loadB = () => import("./b").then(pickChild);',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const child = `${GUARDED_CHILD}\nexport default function Other() { return null; }`;
+    expect(plantedAcross(child, load)).toEqual(["failure read"]);
+  });
+
+  it("follows no export when the fulfilment callback cannot be read", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then(makePick());',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const child = `${GUARDED_CHILD}\nexport default Child;`;
+    expect(plantedAcross(child, load)).toEqual([]);
+  });
+
+  it("reads an outer pick through the helper's own remap", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then((m) => ({ default: m.Child }));',
+      "const Child = lazy(async () => ({ default: (await loadB()).default }));",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
   it("fails a census that walks past a drawer intent the text spells", () => {
     const text = `${PRELUDE}\n${drawer("<p />")}\nconst note = <Hint intent="drawer" />;\n`;
     const tree = treeOf([{ path: AT, area: "src", text }]);
