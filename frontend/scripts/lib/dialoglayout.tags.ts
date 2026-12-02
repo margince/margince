@@ -11,8 +11,10 @@ import {
   type Given,
 } from "../../src/testing/classnames";
 import { srcDir } from "./dialoglayout.corpus";
+import { called, loadedBy } from "./dialoglayout.lazy";
 import { bindings, declarations } from "./dialoglayout.names";
 import { fnOf, givenTo } from "./dialoglayout.props";
+import { descendants } from "./dialoglayout.walk";
 import { resolveRelative, sourceFileAt } from "./source-tree";
 
 export const opening = (n: ts.Node) => {
@@ -52,22 +54,7 @@ export const initOf = (m: Member) => {
   return init && ts.isJsxExpression(init) ? init.expression : init;
 };
 
-const below = new WeakMap<ts.Node, readonly ts.Node[]>();
-
 const elementsBelow = new WeakMap<ts.Node, readonly ts.Node[]>();
-
-export function descendants(root: ts.Node): readonly ts.Node[] {
-  const known = below.get(root);
-  if (known) return known;
-  const out: ts.Node[] = [];
-  const visit = (n: ts.Node) => {
-    out.push(n);
-    ts.forEachChild(n, visit);
-  };
-  ts.forEachChild(root, visit);
-  below.set(root, out);
-  return out;
-}
 
 export function elementsIn(root: ts.Node): readonly ts.Node[] {
   const known = elementsBelow.get(root) ?? descendants(root).filter(opening);
@@ -124,6 +111,7 @@ export {
   propReadBy,
   spreads,
 } from "./dialoglayout.props";
+export { descendants } from "./dialoglayout.walk";
 
 const frontendDir = join(srcDir, "..");
 
@@ -155,12 +143,6 @@ export function definition(
 }
 
 const PASS_THROUGH = new Set(["memo", "forwardRef"]);
-const called = (x: ts.Expression) =>
-  ts.isIdentifier(x)
-    ? x.text
-    : ts.isPropertyAccessExpression(x)
-      ? x.name.text
-      : "";
 
 // The component a wrapper hands through, when it names one. Both entry points
 // ask, so an alias of a memo resolves as far as the memo itself does.
@@ -172,109 +154,10 @@ function handedThrough(x: ts.Expression): ts.Identifier | undefined {
   return first && ts.isIdentifier(first) ? first : undefined;
 }
 
-const isImport = (n: ts.Node): n is ts.CallExpression =>
-  ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword;
-
 // `definitionOf` within the hops left to the walk that calls it, since the
 // lazy loader is itself read from inside `alias` and `follow`.
 const definitionWithin = (n: ts.Identifier, hops: number) =>
   bindingOf(n) ? alias(n, hops) : follow(n.getSourceFile(), n.text, hops);
-
-// The export a `{ default: m.X }` among these nodes hands on.
-function pickIn(nodes: readonly ts.Node[]): string | undefined {
-  const picked = nodes.find(
-    (n): n is ts.PropertyAssignment =>
-      ts.isPropertyAssignment(n) &&
-      n.name.getText() === "default" &&
-      ts.isPropertyAccessExpression(n.initializer),
-  );
-  const member = picked?.initializer;
-  return member && ts.isPropertyAccessExpression(member)
-    ? member.name.text
-    : undefined;
-}
-
-// The fulfilment callback of the `.then` chained on an `import()`, where it
-// picks the export; none when no `.then` is chained. A rejection handler's
-// object is no export. A callback that is no function this walk can read
-// answers undefined, since its pick is unknown.
-function thenOf(
-  load: ts.CallExpression,
-  hops: number,
-): readonly ts.Node[] | undefined {
-  let access = load.parent;
-  while (ts.isParenthesizedExpression(access)) access = access.parent;
-  if (!ts.isPropertyAccessExpression(access) || access.name.text !== "then") {
-    return [];
-  }
-  const call = access.parent;
-  if (!ts.isCallExpression(call) || call.expression !== access) return [];
-  const [fulfilled] = call.arguments;
-  if (!fulfilled) return [];
-  const def = ts.isIdentifier(fulfilled)
-    ? definitionWithin(fulfilled, hops)
-    : fulfilled;
-  const fn = def && ts.isVariableDeclaration(def) ? def.initializer : def;
-  const readable =
-    fn &&
-    (ts.isArrowFunction(fn) ||
-      ts.isFunctionExpression(fn) ||
-      ts.isFunctionDeclaration(fn));
-  return readable ? [fn, ...descendants(fn)] : undefined;
-}
-
-// The one `import()` the helpers a loader calls or is hold, as in
-// `lazy(async () => ({ default: (await loadForm()).Form }))`, and the export
-// its own `.then` picks. A helper holding two, two helpers holding different
-// ones, or a `.then` this walk cannot read, answer none.
-function helperLoad(
-  lazy: ts.CallExpression,
-  inside: readonly ts.Node[],
-  hops: number,
-): { load: ts.CallExpression; pick: string | undefined } | undefined {
-  const named = inside.filter(
-    (n): n is ts.Identifier =>
-      ts.isIdentifier(n) &&
-      ((ts.isCallExpression(n.parent) && n.parent.expression === n) ||
-        lazy.arguments.includes(n)),
-  );
-  const held = named.map((n) => {
-    const def = definitionWithin(n, hops);
-    return def ? descendants(def).filter(isImport) : [];
-  });
-  if (held.some((found) => found.length > 1)) return undefined;
-  const loads = new Set(held.flat());
-  const [load] = loads;
-  if (!load || loads.size !== 1) return undefined;
-  const then = thenOf(load, hops);
-  return then ? { load, pick: pickIn(then) } : undefined;
-}
-
-// The module and export a `lazy` loader imports: `default`, or the member its
-// `.then((m) => ({ default: m.X }))` hands on. A helper wrapping the loader
-// (`lazy(routed(() => import(…)))`) is read through, as is a helper holding it.
-// A helper that remaps its module answers only the `default` it remapped.
-function loadedBy(
-  x: ts.Expression,
-  hops: number,
-): { from: string; spec: string; name: string } | undefined {
-  if (!ts.isCallExpression(x) || called(x.expression) !== "lazy") {
-    return undefined;
-  }
-  const inside = x.arguments.flatMap((a) => [a, ...descendants(a)]);
-  const own = inside.find(isImport);
-  const held = own ? undefined : helperLoad(x, inside, hops);
-  const load = own ?? held?.load;
-  const [spec] = load?.arguments ?? [];
-  if (!load || !spec || !ts.isStringLiteralLike(spec)) return undefined;
-  const then = own ? thenOf(own, hops) : [];
-  if (!then) return undefined;
-  const outer = pickIn(then) ?? pickIn(inside) ?? "default";
-  const remapped = held?.pick;
-  if (remapped && outer !== "default") return undefined;
-  const name = remapped ?? outer;
-  return { from: load.getSourceFile().fileName, spec: spec.text, name };
-}
 
 // The name `export default function X` or `export default X` binds.
 const byDefault = (m: ts.ModifierLike) =>
@@ -300,7 +183,7 @@ function wrappedBy(
 ): { def: ts.Node | undefined } | undefined {
   const handed = handedThrough(x);
   if (handed) return { def: alias(handed, hops) };
-  const lazy = loadedBy(x, hops);
+  const lazy = loadedBy(x, hops, definitionWithin);
   const file = lazy && moduleFor(lazy.from, lazy.spec);
   if (!lazy || !file) return undefined;
   const loaded = sourceFileAt(file);
