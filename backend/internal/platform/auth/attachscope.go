@@ -133,7 +133,7 @@ func AttachClauseFor(ctx context.Context, table, alias string, arg func(any) int
 	if standing == "" {
 		return "", nil
 	}
-	return withAttachTaskWork(ctx, table, alias, row, standing, arg)
+	return addAttachTaskWork(ctx, table, alias, row, standing, arg)
 }
 
 type attachGiversKey struct{ table string }
@@ -159,10 +159,10 @@ func WithAttachTaskWork(ctx context.Context, tx pgx.Tx, table string, rowIDs []i
 	return context.WithValue(ctx, attachGiversKey{table}, givers), nil
 }
 
-// withAttachTaskWork adds the loaded tasks to the standing attach clause. The
+// addAttachTaskWork adds the loaded tasks to the standing attach clause. The
 // task arm stands in for both of its halves, because giverAuthority holds the
 // giver to both. Seeing the row stays the caller's own question.
-func withAttachTaskWork(ctx context.Context, table, alias, row, standing string, arg func(any) int) (string, error) {
+func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, arg func(any) int) (string, error) {
 	givers, loaded := ctx.Value(attachGiversKey{table}).(workGivers)
 	if !loaded {
 		return standing, nil
