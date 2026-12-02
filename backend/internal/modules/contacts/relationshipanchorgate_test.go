@@ -45,18 +45,19 @@ const (
 
 // wantMinimumAnchorAskers is the anti-vacuity floor. Seven functions ask the
 // object half today, and naming them is the point of stating a number at all:
-// the two create shapes, the update, the archive, the archive's own stage-time
-// refusal, the edge reversal's stage-time refusal, and the stakeholder seat a
-// lead qualification mints. A floor of five leaves room for one to be folded
-// away, and still fails loudly if the pairing this gate matches on stops being
-// recognisable.
+// the two create shapes, the update, the archive's grants half, the archive's
+// own stage-time refusal, the edge reversal's stage-time refusal, and the
+// stakeholder seat a lead qualification mints. A floor of five leaves room for
+// one to be folded away, and still fails loudly if the pairing this gate
+// matches on stops being recognisable.
 const wantMinimumAnchorAskers = 5
 
 // anchorAskersWithoutTheRowGate ratifies a function that asks the anchor's
 // object grant and cannot ask its row authority. Each entry says why the row
 // question is unanswerable there, not merely inconvenient.
 var anchorAskersWithoutTheRowGate = gatekit.Waive(map[string]string{
-	"RefuseEdgeWrite": "the stage-time half of an edge reversal, which is handed a KIND and no edge — so there is no anchor row to probe, and it says so itself: it answers the object half early to keep a button honest, and the write it precedes takes the row half through UpdateRelationship or the archive. Gating here would need an id this signature does not carry",
+	"requireRelationshipRemovalGrants": "the grants half of an edge archive, asked before the archived check so a repeat archive refuses the same caller; both its callers take the row half right after it, which needs a live anchor a repeat archive may not have",
+	"RefuseEdgeWrite":                  "the stage-time half of an edge reversal, which is handed a KIND and no edge — so there is no anchor row to probe, and it says so itself: it answers the object half early to keep a button honest, and the write it precedes takes the row half through UpdateRelationship or the archive. Gating here would need an id this signature does not carry",
 })
 
 func TestEveryGenericRelationshipVerbTakesTheAnchorRowGate(t *testing.T) {
