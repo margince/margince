@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/livepipeline"
 	"github.com/margince/margince/backend/internal/compose/salesprogress"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -206,12 +207,19 @@ func reportingFactValue(ctx context.Context, frame crmcontracts.ReportingContext
 
 func reportingFactFilters(frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, spec metricFactQuery, b *reportingBindings) string {
 	where := ""
-	if frame.PipelineId != nil {
+	// A stage chart over every pipeline reads the installation's only live
+	// pipeline. It is the one reportingGroups labels, so facts and chart
+	// follow one decision.
+	chosen := frame.PipelineId
+	if metric == reportingOpenPipeline || metric == reportingStageAge {
+		chosen = livepipeline.Stages(frame)
+	}
+	if chosen != nil {
 		pipeline := spec.pipeline
 		if pipeline == "" {
 			pipeline = "t.pipeline_id"
 		}
-		where += " AND " + pipeline + "=" + b.add(*frame.PipelineId)
+		where += " AND " + pipeline + "=" + b.add(*chosen)
 	}
 	// The filter starts early enough for every chart subcontext; projection
 	// assigns interval, target, and previous cohorts from the same fact read.

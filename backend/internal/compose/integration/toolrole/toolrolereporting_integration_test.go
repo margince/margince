@@ -73,6 +73,7 @@ var reportingFixtures = map[string]func(p *recordPool) map[string]any{
 		return map[string]any{"id": report, "revision": "1", "if_version": seededVersion(p, report)}
 	},
 	"archive_reporting_report":        byID("report"),
+	"restore_reporting_report":        byID("report"),
 	"list_reporting_report_revisions": byID("report"),
 	"freeze_reporting_edition":        byID("editioned_report"),
 	"create_reporting_schedule": func(p *recordPool) map[string]any {

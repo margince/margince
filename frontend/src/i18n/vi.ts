@@ -1447,6 +1447,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.status.failed": "Không thể tính toán",
   "reporting.status.unsupported": "Không hỗ trợ",
   "reporting.status.not_configured": "Cần thiết lập",
+  "reporting.status.choose_pipeline": "Chọn pipeline",
   "reporting.status.no_data": "Không có hồ sơ phù hợp",
   "reporting.status.partial": "Bao phủ một phần",
   "reporting.status.ok": "Bao phủ đầy đủ",
@@ -1455,6 +1456,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.fromDate": "Từ ngày",
   "reporting.throughDate": "Đến hết ngày",
   "reporting.chooseDates": "Chọn ngày bắt đầu và ngày kết thúc để xem kỳ này.",
+  "reporting.interval.missing": "Chọn ngày bắt đầu và ngày kết thúc.",
+  "reporting.interval.endBeforeStart":
+    "Chọn ngày kết thúc bằng hoặc sau ngày bắt đầu.",
+  "reporting.interval.tooLong":
+    "Chọn khoảng thời gian không quá mười hai tháng.",
+  "reporting.interval.afterCutoff": "Chọn ngày bắt đầu không muộn hơn hôm nay.",
+  "reporting.interval.invalid": "Chọn ngày khác cho khoảng thời gian này.",
+  "reporting.targetPlanOwned":
+    "Tháng này thuộc mục tiêu doanh số đã công bố. Hãy thay đổi trên trang Mục tiêu doanh số.",
   "reporting.expired":
     "Bản báo cáo đã hết hạn · Số liệu đã bị xóa theo chính sách lưu trữ",
   "brief.weekly.legacyDefinitions":
@@ -1586,6 +1596,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.freeze": "Lưu ảnh chụp",
   "reporting.all": "Tất cả báo cáo",
   "reporting.scheduled": "Đã lên lịch",
+  "reporting.filterArchived": "Trong kho lưu trữ",
+  "reporting.archivedOn": "Chuyển vào kho lưu trữ ngày {date}",
+  "reporting.archivedBody":
+    "Báo cáo này không nhận ảnh chụp hay lịch chạy mới. Các ảnh chụp đã lưu vẫn ở đây.",
+  "reporting.archiveDone": "Đã chuyển báo cáo vào kho lưu trữ",
+  "reporting.restore": "Khôi phục báo cáo",
+  "reporting.restoreDone": "Đã khôi phục báo cáo",
+  "reporting.archivedRefused":
+    "Báo cáo này nằm trong kho lưu trữ nên không nhận ảnh chụp hay lịch chạy mới.",
   "reporting.frequency": "Tần suất",
   "reporting.weekly": "Hằng tuần",
   "reporting.monthly": "Hằng tháng",
@@ -9681,6 +9700,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.q.refusal.invalid":
     "Không thể trả lời câu hỏi này theo cách đã hỏi.",
   "analytics.q.refusal.privacy": "Câu trả lời sẽ mô tả quá ít hồ sơ.",
+  "analytics.q.refusal.mixedCurrency":
+    "{measure} sẽ cộng các số tiền thuộc nhiều loại tiền tệ khác nhau thành một con số.",
+  "analytics.q.refusal.mixedCurrencyGroup":
+    "Nhóm theo “{currency}” hoặc lọc “{currency}” theo một loại tiền tệ.",
+  "analytics.q.refusal.mixedCurrencyBase":
+    "Nhóm theo “{currency}”, lọc “{currency}” theo một loại tiền tệ, hoặc chọn “{base}”, đã được quy đổi sang tiền tệ cơ sở.",
   "analytics.q.refusal.unsupported":
     "Không thể trả lời câu hỏi này với dữ liệu bạn có quyền xem.",
   "analytics.q.removeMeasure": "Gỡ chỉ số {n}",
@@ -9691,6 +9716,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.q.withheldBody":
     "Nhóm có quá ít hồ sơ sẽ bị ẩn, cùng với đủ số nhóm khác để không thể suy ra nhóm đó từ phần còn lại.",
   "analytics.q.withheldTitle": "Một số nhóm đã bị ẩn",
+  "analytics.q.withheldFloor_one":
+    "Một nhóm được hiện khi có từ {count} hồ sơ.",
+  "analytics.q.withheldFloor_other":
+    "Một nhóm được hiện khi có từ {count} hồ sơ.",
   "analytics.q.amountInvalid":
     "Nhập mỗi số tiền dưới dạng số, với số chữ số thập phân không vượt quá mức của loại tiền đó.",
   "analytics.q.needCurrencyFilter":
@@ -10027,6 +10056,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.openDeals": "Deal đang mở",
   "explain.sources": "Dòng nguồn",
   "explain.col.record": "Deal",
+  "explain.definition": "Trên {population}: {measures}.",
   "explain.col.stage": "Giai đoạn",
   "explain.col.owner": "Người chịu trách nhiệm",
   "explain.col.pipeline": "Pipeline",
@@ -19287,7 +19317,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không có khách hàng chưa liên kết nào có cùng tên miền web hoặc cùng tên với một công ty bạn xem được.",
   "financeSource.matchesConfirm": "Liên kết mục đã chọn",
   "financeSource.matchesStale":
-    "Ai đó vừa liên kết một trong các khách hàng này, nên chưa có gì được liên kết. Hãy kiểm tra danh sách đã cập nhật và liên kết lại.",
+    "Ai đó vừa liên kết một trong các khách hàng này, nên không có gì được liên kết. Hãy kiểm tra danh sách đã cập nhật và liên kết lại.",
   "financeSource.matchesLinked_one": "Đã liên kết {count} khách hàng",
   "financeSource.matchesLinked_other": "Đã liên kết {count} khách hàng",
 

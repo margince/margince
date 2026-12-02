@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { afterAll, describe, expect, it } from "vitest";
@@ -51,7 +51,12 @@ afterAll(() => {
   for (const dir of tempDirs) rmSync(dir, { recursive: true, force: true });
 });
 // Two files on disk, so the drawer-only child is followed through an import.
-function plantedAcross(child: string, load = 'import { Child } from "./b";') {
+// A loader helper, when given, is a third file one folder down.
+function plantedAcross(
+  child: string,
+  load = 'import { Child } from "./b";',
+  helper?: string,
+) {
   const dir = mkdtempSync(join(tmpdir(), "drawer-refusal-"));
   tempDirs.push(dir);
   const ds = relative(dir, join(srcDir, "design-system"));
@@ -65,6 +70,10 @@ function plantedAcross(child: string, load = 'import { Child } from "./b";') {
       text: `import { ErrorLine } from "${ds}/errorline";\n${child}\n`,
     },
   ];
+  if (helper !== undefined) {
+    mkdirSync(join(dir, "loaders"));
+    files.push({ path: join(dir, "loaders", "load.ts"), text: `${helper}\n` });
+  }
   for (const file of files) writeFileSync(file.path, file.text);
   return plantedFindings(
     rule,
@@ -319,6 +328,30 @@ const CASES: [spec: string, body: string, found: string[]][] = [
     ["failure read"],
   ],
   [
+    "passes a guard that holds without the failure when either side holds",
+    drawer(
+      '{(dirty || save.status === "error") && <ErrorLine>{t("x.tooLong")}</ErrorLine>}',
+    ),
+    [],
+  ],
+  [
+    "flags a guard that holds when both sides read the failure",
+    drawer(
+      '{(save.isError || save.status === "error") && <ErrorLine>{t("x.failed")}</ErrorLine>}',
+    ),
+    ["failure read"],
+  ],
+  [
+    "passes a line after an early return that may skip it without the failure",
+    `${drawer("<Body />")}\nfunction Body() { const save = useM(); if (!save.isError && ready) return null; return <ErrorLine>{t("x.tooLong")}</ErrorLine>; }`,
+    [],
+  ],
+  [
+    "flags a line after an early return on either side being fine",
+    `${drawer("<Body />")}\nfunction Body() { const save = useM(); if (!save.isError || closed) return null; return <ErrorLine>{t("x.failed")}</ErrorLine>; }`,
+    ["failure read"],
+  ],
+  [
     "flags the error case of a status switch",
     `${drawer("<Body />")}\nfunction Body() { const q = useQ(); switch (q.status) { case "error": return <ErrorLine>{t("x.failed")}</ErrorLine>; default: return null; } }`,
     ["failure read"],
@@ -406,6 +439,21 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
     expect(plantedAcross(GUARDED_CHILD)).toEqual(["failure read"]);
   });
 
+  it("counts no drawer in a design-system dialog that draws no known box", () => {
+    const popover = {
+      path: join(srcDir, "design-system", "plantedpopover.tsx"),
+      area: "src" as const,
+      text: `export function Popover({ children }) { return <div role="dialog">{children}</div>; }\n`,
+    };
+    const walked = (files: Parameters<typeof treeOf>[0]) => {
+      const tree = treeOf(files);
+      return (rule.floors?.(rule.corpus(tree), tree) ?? []).filter((f) =>
+        f.startsWith("the walk found"),
+      );
+    };
+    expect(walked([...WRAPPERS, popover])).toEqual(walked(WRAPPERS));
+  });
+
   it("names the line of the finding", () => {
     const body = `export const A = () => (\n  <Modal intent="drawer">\n    <ErrorLine error={save.error} />\n  </Modal>\n);`;
     const [finding] = plantedFindings(rule, [
@@ -440,6 +488,130 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
     );
     const load =
       'import { lazy } from "react";\nconst Child = lazy(() => import("./b"));';
+    expect(plantedAcross(child, load)).toEqual(["failure read"]);
+  });
+
+  it("follows a lazy load whose import a helper holds", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b");',
+      "const Child = lazy(async () => ({ default: (await loadB()).Child }));",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("resolves a helper's import from the helper's own file", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'import { loadB } from "./loaders/load";',
+      "const Child = lazy(async () => ({ default: (await loadB()).Child }));",
+    ].join("\n");
+    const helper = 'export const loadB = () => import("../b");';
+    expect(plantedAcross(GUARDED_CHILD, load, helper)).toEqual([
+      "failure read",
+    ]);
+  });
+
+  it("reads the export a helper's own then picks", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'import { loadB } from "./loaders/load";',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const helper =
+      'export const loadB = () => import("../b").then((m) => ({ default: m.Child }));';
+    expect(plantedAcross(GUARDED_CHILD, load, helper)).toEqual([
+      "failure read",
+    ]);
+  });
+
+  it("reads one helper called twice as one load", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then((m) => ({ default: m.Child }));',
+      "const Child = lazy(() => loadB().catch(() => loadB()));",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("follows no helper when one beside it holds two imports", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const preload = () => import("./b").then((m) => ({ default: m.Child }));',
+      'const loadOther = (x) => (x ? import("./c") : import("./d"));',
+      "const Child = lazy(async () => { await preload(); return loadOther(1); });",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual([]);
+  });
+
+  it("reads the export the helper's then picks, not another default", () => {
+    const load = [
+      'import { lazy } from "react";',
+      "const loadB = () => {",
+      "  const meta = { default: cfg.fallback };",
+      '  return import("./b").then((m) => ({ default: m.Child }));',
+      "};",
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("reads the pick of a then on a parenthesised import", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => (import("./b")).then((m) => ({ default: m.Child }));',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("reads no pick from a then's rejection handler", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then((m) => m, () => ({ default: e.Other }));',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const child = `${GUARDED_CHILD}\nexport default Child;`;
+    expect(plantedAcross(child, load)).toEqual(["failure read"]);
+  });
+
+  it("reads the pick of a named fulfilment callback", () => {
+    const load = [
+      'import { lazy } from "react";',
+      "const pickChild = (m) => ({ default: m.Child });",
+      'const loadB = () => import("./b").then(pickChild);',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const child = `${GUARDED_CHILD}\nexport default function Other() { return null; }`;
+    expect(plantedAcross(child, load)).toEqual(["failure read"]);
+  });
+
+  it("follows no export when the fulfilment callback cannot be read", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then(makePick());',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const child = `${GUARDED_CHILD}\nexport default Child;`;
+    expect(plantedAcross(child, load)).toEqual([]);
+  });
+
+  it("reads an outer pick through the helper's own remap", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then((m) => ({ default: m.Child }));',
+      "const Child = lazy(async () => ({ default: (await loadB()).default }));",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("reads a named callback on the loader's own import", () => {
+    const load = [
+      'import { lazy } from "react";',
+      "const pickChild = (m) => ({ default: m.Child });",
+      'const Child = lazy(() => import("./b").then(pickChild));',
+    ].join("\n");
+    const child = `${GUARDED_CHILD}\nexport default function Other() { return null; }`;
     expect(plantedAcross(child, load)).toEqual(["failure read"]);
   });
 

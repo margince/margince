@@ -16299,6 +16299,10 @@ paths:
       operationId: evaluateReporting
       x-mcp-tool: { verb: read_reporting, tier: auto_execute, scope: read }
       summary: Evaluate reporting
+      description: >-
+        A custom interval the reporting calendar refuses answers the code
+        `reporting_interval_invalid`, and `details.reason` says why: `interval_missing`,
+        `end_before_start`, `longer_than_a_year` or `starts_after_cutoff`.
       responses:
         '200':
           description: Reporting result.
@@ -16544,6 +16548,12 @@ paths:
         name: scheduled
         schema: { type: boolean }
         description: Return only reports with an enabled schedule.
+      - in: query
+        name: archived
+        schema: { type: boolean }
+        description: >-
+          Return only archived reports instead of the live ones. An archived report takes no new
+          snapshots or schedules; its saved snapshots stay readable.
     post:
       tags:
       - Reports
@@ -16654,6 +16664,31 @@ paths:
         '422':
           $ref: '#/components/responses/ValidationError'
       x-mcp-tool: { verb: archive_reporting_report, router: change_reports, action: archive_report, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+  /analytics/reports/{id}/restore:
+    parameters: *id016
+    post:
+      tags:
+      - Reports
+      operationId: restoreReportingReport
+      summary: Restore an archived reporting report
+      description: Brings an archived report back to the library. Its schedules stay paused until someone starts them again. A report that is not archived is returned as it is.
+      responses:
+        '200':
+          description: Reporting result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportingReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      x-mcp-tool: { verb: restore_reporting_report, router: change_reports, action: restore_report, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
   /analytics/reports/{id}/draft:
     parameters: *id016
@@ -17512,6 +17547,7 @@ paths:
       - Reports
       operationId: createReportingSchedule
       summary: Create reporting schedule
+      description: An archived report refuses with 409 and the code `report_archived`.
       responses:
         '201':
           description: Reporting result.
@@ -17525,6 +17561,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
       x-mcp-tool: { verb: create_reporting_schedule, router: change_reports, action: create_schedule, tier: auto_execute, scope: write, served_by: route }
@@ -17600,6 +17638,7 @@ paths:
       - Reports
       operationId: freezeReportingEdition
       summary: Freeze reporting edition
+      description: An archived report refuses with 409 and the code `report_archived`.
       responses:
         '202':
           description: Reporting result.
@@ -71007,10 +71046,15 @@ components:
         `failed` means the database could not calculate this figure on this
         read. The other figures in the same evaluation are unaffected, and a
         later read may succeed.
+
+        `choose_pipeline` means the figure compares the stages of one pipeline
+        and the selection names none, while the installation has several.
+        Nothing needs setting up: choosing a pipeline answers it.
       enum:
       - ok
       - no_data
       - not_configured
+      - choose_pipeline
       - insufficient_sample
       - partial
       - unsupported
@@ -71584,6 +71628,13 @@ components:
         scope:
           $ref: '#/components/schemas/ReportingScope'
         pipeline_id: *id002
+        only_live_pipeline:
+          type: string
+          format: uuid
+          description: >-
+            The installation's only live pipeline, absent when it has several, when an archived
+            pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a
+            target over every pipeline also holds when this one is chosen.
         population_fingerprint:
           type: string
         interval:
@@ -75590,6 +75641,12 @@ components:
           description: >-
             Whether a total over these rows may be shown. False once anything is withheld,
             because the total minus the shown groups is the withheld remainder.
+        floor:
+          type: integer
+          minimum: 1
+          description: >-
+            The fewest records a group needs to be shown, as the floor in force judged this
+            answer. Absent from an answer the floor did not judge.
         schema_version:
           type: string
           description: The vocabulary this was asked in.
@@ -75714,6 +75771,21 @@ components:
             records.
         message: { type: string, description: "What is wrong, in the asker's terms." }
         suggest: { type: string, description: "The smallest change that would have worked." }
+        reason:
+          type: string
+          enum: [mixed_currency]
+          x-extensible-enum: true
+          description: >-
+            Names a refusal a client words in its reader's language, from `params`; absent when
+            only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts
+            in different currencies into one number.
+        params:
+          type: object
+          additionalProperties: { type: string }
+          description: >-
+            The names the reason speaks of. For `mixed_currency`: `fn` and `field` are the
+            measure, `by` the field naming each row's currency, and `base` the converted measure
+            to ask instead, absent when the population offers none.
       additionalProperties: false
     ReportRun:
       type: object

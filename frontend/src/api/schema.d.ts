@@ -10819,7 +10819,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Evaluate reporting */
+        /**
+         * Evaluate reporting
+         * @description A custom interval the reporting calendar refuses answers the code `reporting_interval_invalid`, and `details.reason` says why: `interval_missing`, `end_before_start`, `longer_than_a_year` or `starts_after_cutoff`.
+         */
         get: operations["evaluateReporting"];
         put?: never;
         post?: never;
@@ -10884,6 +10887,29 @@ export interface paths {
         head?: never;
         /** Update reporting report */
         patch: operations["updateReportingReport"];
+        trace?: never;
+    };
+    "/analytics/reports/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived reporting report
+         * @description Brings an archived report back to the library. Its schedules stay paused until someone starts them again. A report that is not archived is returned as it is.
+         */
+        post: operations["restoreReportingReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/analytics/reports/{id}/draft": {
@@ -11384,7 +11410,10 @@ export interface paths {
         /** List reporting schedules */
         get: operations["listReportingSchedules"];
         put?: never;
-        /** Create reporting schedule */
+        /**
+         * Create reporting schedule
+         * @description An archived report refuses with 409 and the code `report_archived`.
+         */
         post: operations["createReportingSchedule"];
         delete?: never;
         options?: never;
@@ -11428,7 +11457,10 @@ export interface paths {
          */
         get: operations["listReportingEditions"];
         put?: never;
-        /** Freeze reporting edition */
+        /**
+         * Freeze reporting edition
+         * @description An archived report refuses with 409 and the code `report_archived`.
+         */
         post: operations["freezeReportingEdition"];
         delete?: never;
         options?: never;
@@ -51784,9 +51816,13 @@ export interface components {
          * @description `failed` means the database could not calculate this figure on this
          *     read. The other figures in the same evaluation are unaffected, and a
          *     later read may succeed.
+         *
+         *     `choose_pipeline` means the figure compares the stages of one pipeline
+         *     and the selection names none, while the installation has several.
+         *     Nothing needs setting up: choosing a pipeline answers it.
          * @enum {string}
          */
-        ReportingStatus: "ok" | "no_data" | "not_configured" | "insufficient_sample" | "partial" | "unsupported" | "unavailable" | "failed";
+        ReportingStatus: "ok" | "no_data" | "not_configured" | "choose_pipeline" | "insufficient_sample" | "partial" | "unsupported" | "unavailable" | "failed";
         SdrSummary: {
             /**
              * Format: date-time
@@ -52220,6 +52256,11 @@ export interface components {
             scope: components["schemas"]["ReportingScope"];
             /** Format: uuid */
             pipeline_id?: string;
+            /**
+             * Format: uuid
+             * @description The installation's only live pipeline, absent when it has several, when an archived pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+             */
+            only_live_pipeline?: string;
             population_fingerprint: string;
             interval: components["schemas"]["ReportingWindow"];
             target_interval?: components["schemas"]["ReportingWindow"];
@@ -54778,6 +54819,8 @@ export interface components {
             withheld: boolean;
             /** @description Whether a total over these rows may be shown. False once anything is withheld, because the total minus the shown groups is the withheld remainder. */
             total_safe: boolean;
+            /** @description The fewest records a group needs to be shown, as the floor in force judged this answer. Absent from an answer the floor did not judge. */
+            floor?: number;
             /** @description The vocabulary this was asked in. */
             schema_version: string;
             /**
@@ -54884,6 +54927,15 @@ export interface components {
             message: string;
             /** @description The smallest change that would have worked. */
             suggest: string;
+            /**
+             * @description Names a refusal a client words in its reader's language, from `params`; absent when only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts in different currencies into one number.
+             * @enum {string}
+             */
+            reason?: "mixed_currency";
+            /** @description The names the reason speaks of. For `mixed_currency`: `fn` and `field` are the measure, `by` the field naming each row's currency, and `base` the converted measure to ask instead, absent when the population offers none. */
+            params?: {
+                [key: string]: string;
+            };
         };
         /** @description A saved question and the answer it gives THIS reader. The answer is recomputed on every read rather than served from storage, so it reflects the reader's own authority and the installation's current floor. */
         ReportRun: {
@@ -86558,6 +86610,8 @@ export interface operations {
                 limit?: number;
                 /** @description Return only reports with an enabled schedule. */
                 scheduled?: boolean;
+                /** @description Return only archived reports instead of the live ones. An archived report takes no new snapshots or schedules; its saved snapshots stay readable. */
+                archived?: boolean;
             };
             header?: never;
             path?: never;
@@ -86721,6 +86775,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreReportingReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporting result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -87622,6 +87703,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

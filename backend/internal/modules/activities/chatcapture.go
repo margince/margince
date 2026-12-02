@@ -146,7 +146,7 @@ func (s *Store) FileChatCapture(ctx context.Context, in ChatCaptureFiling) (Chat
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Locked before the parent is read, so a second confirm waits here and
 		// then sees the file already on the first confirm's activity. A held
-		// screenshot is archived; resolveAttachmentParent admits only its holder.
+		// screenshot is archived; resolveHeldAttachmentParent admits only its holder.
 		if _, err := storekit.LockRow(ctx, tx, "attachment", in.AttachmentID, storekit.IncludeArchived); err != nil {
 			return err
 		}

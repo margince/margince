@@ -8459,7 +8459,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `summarize` / `meeting_plan`
 
-`system 6,440 B (~1,610 tok)`: rules 6,159 B · boundary 281 B · after boundary 0 B · **cacheable 95%**
+`system 6,467 B (~1,616 tok)`: rules 6,186 B · boundary 281 B · after boundary 0 B · **cacheable 95%**
 
 <details><summary>system prompt</summary>
 
@@ -8472,7 +8472,7 @@ A message may carry a "speaker" object with a "kind" and sometimes a "name". Kin
 "looks_kept" lists promises that an accepted invitation shows are probably kept. They are not open: never make one the objective, a risk or a question, and say once that it looks kept where it matters.
 "earlier_at_company" is what the company's other contacts already received from us. Never contradict it, and say plainly when the meeting would.
 "stated_intent" names the message ("activity_id") where their side stated what they want. It quotes the request in "text" only when that message is not in "account_moments"; otherwise read the request in that message.
-"intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages marked "from_their_side", and cites only those. Any other message never says what they want. Omit "intent" when no message marked "from_their_side" says what they want.
+"intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages marked "from_their_side", and cites only those. Any other message never says what they want. Omit "intent" when neither "stated_intent" nor a message marked "from_their_side" says what they want.
 "objective" and "questions" serve that intent: the first piece of work, who owns it, when it starts, and a concrete next step. Do not call the meeting's purpose unknown when "stated_intent" is present.
 Quote what contacts actually asked for. A question that would read the same about any other company is worthless — name the thing this account said, in their words where the briefing has them.
 Cite the refs the briefing gave you, in evidence only. A ref must never appear in the text a reader sees.

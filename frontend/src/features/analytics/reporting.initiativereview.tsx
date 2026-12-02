@@ -70,6 +70,7 @@ export function Review({
               })}
             </>
           )}
+          {members.truncated && ` ${t("reporting.membersTruncated")}`}
         </p>
       )}
       <p className="t-caption">{t("reporting.baselineNote")}</p>

@@ -134,6 +134,7 @@ const UNLISTABLE: ReadonlySet<string> = new Set([
   "unsupported",
   "unavailable",
   "not_configured",
+  "choose_pipeline",
 ]);
 function figureState(
   coverage: ReportingCoverage | undefined,
