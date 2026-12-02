@@ -1416,6 +1416,7 @@ export const en = {
   "reporting.status.failed": "Could not be calculated",
   "reporting.status.unsupported": "Not supported",
   "reporting.status.not_configured": "Setup needed",
+  "reporting.status.choose_pipeline": "Choose a pipeline",
   "reporting.status.no_data": "No matching records",
   "reporting.status.partial": "Partial coverage",
   "reporting.status.ok": "Complete coverage",
@@ -1424,6 +1425,15 @@ export const en = {
   "reporting.fromDate": "From",
   "reporting.throughDate": "Through",
   "reporting.chooseDates": "Choose a start and end date to view this period.",
+  "reporting.interval.missing": "Choose a start and an end date.",
+  "reporting.interval.endBeforeStart":
+    "Choose an end date on or after the start date.",
+  "reporting.interval.tooLong":
+    "Choose an interval of no more than twelve months.",
+  "reporting.interval.afterCutoff": "Choose a start date no later than today.",
+  "reporting.interval.invalid": "Choose other dates for this interval.",
+  "reporting.targetPlanOwned":
+    "This month belongs to the published sales goals. Change it on the Sales goals page.",
   "reporting.expired":
     "Edition expired · Readings removed under the retention policy",
   "brief.weekly.legacyDefinitions":
@@ -1555,6 +1565,15 @@ export const en = {
   "reporting.freeze": "Save snapshot",
   "reporting.all": "All reports",
   "reporting.scheduled": "Scheduled",
+  "reporting.filterArchived": "Archived",
+  "reporting.archivedOn": "Archived on {date}",
+  "reporting.archivedBody":
+    "This report takes no new snapshots or schedules. Its saved snapshots stay here.",
+  "reporting.archiveDone": "Report archived",
+  "reporting.restore": "Restore report",
+  "reporting.restoreDone": "Report restored",
+  "reporting.archivedRefused":
+    "This report is archived, so it takes no new snapshots or schedules.",
   "reporting.frequency": "Frequency",
   "reporting.weekly": "Weekly",
   "reporting.monthly": "Monthly",
@@ -9882,6 +9901,12 @@ export const en = {
   "analytics.q.recordId": "ID",
   "analytics.q.refusal.invalid": "This question cannot be answered as asked.",
   "analytics.q.refusal.privacy": "The answer would describe too few records.",
+  "analytics.q.refusal.mixedCurrency":
+    "{measure} would add amounts in different currencies into one number.",
+  "analytics.q.refusal.mixedCurrencyGroup":
+    "Group by “{currency}”, or filter “{currency}” to one currency.",
+  "analytics.q.refusal.mixedCurrencyBase":
+    "Group by “{currency}”, filter “{currency}” to one currency, or choose “{base}”, which is converted to the base currency.",
   "analytics.q.refusal.unsupported":
     "This question cannot be answered with what is available to you.",
   "analytics.q.removeMeasure": "Remove measure {n}",
@@ -9892,6 +9917,8 @@ export const en = {
   "analytics.q.withheldBody":
     "A group with too few records is hidden, along with enough of the rest that it cannot be worked out from the others.",
   "analytics.q.withheldTitle": "Some groups are withheld",
+  "analytics.q.withheldFloor_one": "A group shows from {count} record.",
+  "analytics.q.withheldFloor_other": "A group shows from {count} records.",
   "analytics.q.amountInvalid":
     "Enter each amount as a number with no more decimals than its currency has.",
   "analytics.q.needCurrencyFilter":
@@ -10226,6 +10253,7 @@ export const en = {
   "analytics.openDeals": "Open deals",
   "explain.sources": "Source rows",
   "explain.col.record": "Deal",
+  "explain.definition": "{population}: {measures}.",
   "explain.col.stage": "Stage",
   "explain.col.owner": "Owner",
   "explain.col.pipeline": "Pipeline",

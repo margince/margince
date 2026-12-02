@@ -619,6 +619,10 @@ func (stubs) PreviewReportingReportAsRole(w nethttp.ResponseWriter, r *nethttp.R
 	httperr.NotImplemented(w, r, "PreviewReportingReportAsRole")
 }
 
+func (stubs) RestoreReportingReport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RestoreReportingReport")
+}
+
 func (stubs) ListReportingReportRevisions(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "ListReportingReportRevisions")
 }

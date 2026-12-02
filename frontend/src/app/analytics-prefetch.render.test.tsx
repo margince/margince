@@ -122,14 +122,14 @@ it("restores the account's kept question through the real memory writer", async 
 
 it("uses the configured company clock for a custom date range", async () => {
   const { client, evaluations } = start(
-    "#/analytics/overview?overview=sales&period=custom&from=2026-10-01&through=2026-10-15",
+    "#/analytics/overview?overview=sales&period=custom&from=2026-09-01&through=2026-09-15",
   );
   await prefetchAnalytics(client);
   expect(evaluations).toHaveLength(1);
   expect(evaluations[0].searchParams.get("start_at")).toBe(
-    "2026-09-30T22:00:00.000Z",
+    "2026-08-31T22:00:00.000Z",
   );
   expect(evaluations[0].searchParams.get("end_at")).toBe(
-    "2026-10-15T22:00:00.000Z",
+    "2026-09-15T22:00:00.000Z",
   );
 });

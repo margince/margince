@@ -274,6 +274,7 @@
         "record_forecast_call": "record_forecast_call",
         "replace_initiative_members": "replace_sales_initiative_members",
         "resolve_input_check": "resolve_input_check",
+        "restore_report": "restore_reporting_report",
         "restore_revision": "restore_reporting_report_revision",
         "retry_execution": "retry_reporting_execution",
         "revoke_forecast_share": "revoke_forecast_share",

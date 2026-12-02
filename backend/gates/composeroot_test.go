@@ -180,8 +180,9 @@ const (
 	// Raised by 9 production lines for the task tail, which pairs each task
 	// with its own row's position after a reply task is dropped.
 	// Raised by 2 production lines for the directed-instruction check on a moved
-	// message.
-	composeRootProductionLines = 233_838
+	// message. Raised by 45 for the report restore stub, the stage charts'
+	// live-pipeline check and the own-records group floor.
+	composeRootProductionLines = 233_883
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -218,7 +219,9 @@ const (
 	// path census, which reads the unexported route table.
 	// Raised by 11 test lines for the task tail's position case, which drives
 	// the unexported pairing.
-	composeRootTestLines = 364_422
+	// Raised by 152 for the own-records floor, restore grant and archived-pipeline
+	// stage chart case, which drive the unexported analytics run and evaluator.
+	composeRootTestLines = 364_574
 )
 
 // A read under these floors stopped early or read the wrong place, and would

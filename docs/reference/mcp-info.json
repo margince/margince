@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 250587,
+    "tool_catalog_bytes": 250718,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64051,
+    "approx_wire_tokens_total": 64084,
     "largest_tool_bytes": 15878,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52392,
-      "input_schema_bytes": 152963,
+      "input_schema_bytes": 153094,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 205355
+      "description_plus_input_schema_bytes": 205486
     }
   },
   "tools": {
@@ -1514,7 +1514,7 @@
         "inputSchema": {
           "properties": {
             "action": {
-              "description": "draft: save a report's next charts as a draft to publish later, or with no report_id create a new report only its author sees\narchive_report: Archive reporting report\ncreate_forecast_share: Issue a link that shows a forecast reading to a colleague\ncreate_initiative: Define a sales initiative as a draft\ncreate_report: Create reporting report\ncreate_schedule: Create reporting schedule\ncreate_target: Create reporting target\ndiscard_draft: Discard a reporting report draft\nfreeze_edition: Freeze reporting edition\nlaunch_initiative: Launch a draft\npublish_draft: Publish a reporting report draft\npublish_framework: Publish reporting framework\nrecord_decision: Record a decision from a sales review as a task on its deal\nrecord_decision_outcome: Record what work was completed and close the decision\nrecord_forecast_call: Record what somebody believes will close\nreplace_initiative_members: Set the picked and the excluded records\nresolve_input_check: Answer a finding from the nightly input check\nrestore_revision: Restore a reporting report revision\nretry_execution: Retry reporting execution\nrevoke_forecast_share: Close a share link before it expires\nstart_input_check: Run the input check now\nupdate_initiative: Change an initiative's definition\nupdate_report: Update reporting report\nupdate_schedule: Update reporting schedule\nupdate_target: Update reporting target",
+              "description": "draft: save a report's next charts as a draft to publish later, or with no report_id create a new report only its author sees\narchive_report: Archive reporting report\ncreate_forecast_share: Issue a link that shows a forecast reading to a colleague\ncreate_initiative: Define a sales initiative as a draft\ncreate_report: Create reporting report\ncreate_schedule: Create reporting schedule\ncreate_target: Create reporting target\ndiscard_draft: Discard a reporting report draft\nfreeze_edition: Freeze reporting edition\nlaunch_initiative: Launch a draft\npublish_draft: Publish a reporting report draft\npublish_framework: Publish reporting framework\nrecord_decision: Record a decision from a sales review as a task on its deal\nrecord_decision_outcome: Record what work was completed and close the decision\nrecord_forecast_call: Record what somebody believes will close\nreplace_initiative_members: Set the picked and the excluded records\nresolve_input_check: Answer a finding from the nightly input check\nrestore_report: Restore an archived reporting report\nrestore_revision: Restore a reporting report revision\nretry_execution: Retry reporting execution\nrevoke_forecast_share: Close a share link before it expires\nstart_input_check: Run the input check now\nupdate_initiative: Change an initiative's definition\nupdate_report: Update reporting report\nupdate_schedule: Update reporting schedule\nupdate_target: Update reporting target",
               "enum": [
                 "archive_report",
                 "create_forecast_share",
@@ -1533,6 +1533,7 @@
                 "record_forecast_call",
                 "replace_initiative_members",
                 "resolve_input_check",
+                "restore_report",
                 "restore_revision",
                 "retry_execution",
                 "revoke_forecast_share",
@@ -7594,6 +7595,10 @@
                 "type": "object"
               },
               "type": "array"
+            },
+            "archived": {
+              "description": "standard only",
+              "type": "boolean"
             },
             "as_of": {
               "description": "sdr_handoffs, sdr_summary only",
@@ -18165,6 +18170,14 @@
           "route": "POST /v1/forecast/assurance/exceptions/{id}/resolve"
         },
         {
+          "action": "restore_report",
+          "does": "Restore an archived reporting report",
+          "ids": [
+            "id"
+          ],
+          "route": "POST /v1/analytics/reports/{id}/restore"
+        },
+        {
           "action": "restore_revision",
           "ask_user_first": true,
           "does": "Restore a reporting report revision",
@@ -26361,6 +26374,9 @@
           "body": {
             "description": "A `pipeline_id` or `stage_id` used in a plan comes from the company's pipeline list.",
             "properties": {
+              "archived": {
+                "type": "boolean"
+              },
               "cursor": {
                 "type": "string"
               },

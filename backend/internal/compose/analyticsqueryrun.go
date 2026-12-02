@@ -37,6 +37,8 @@ type AnalyticsAnswer struct {
 	// anything is withheld, because total-minus-shown is the subtraction the
 	// floor exists to stop.
 	TotalSafe bool
+	// Floor is the fewest records a group needs to be shown; zero when none judged it.
+	Floor int
 	// SchemaVersion is the vocabulary this ran against. A caller comparing two
 	// answers needs to know they were asked in the same language.
 	SchemaVersion        string
@@ -86,6 +88,15 @@ func RunAnalyticsQuery(
 	// denial, not be told the population their citation names does not exist.
 	if err := requireAnalyticsRead(ctx, spec.entity); err != nil {
 		return AnalyticsAnswer{}, err
+	}
+
+	groupFloor := floor
+	own, err := ownRecordsOnly(ctx, tx, spec, q)
+	if err != nil {
+		return AnalyticsAnswer{}, err
+	}
+	if own {
+		groupFloor = 0
 	}
 
 	// Every owner a filter names is judged before anything compiles, the same
@@ -144,7 +155,10 @@ func RunAnalyticsQuery(
 	if err != nil {
 		return AnalyticsAnswer{}, fmt.Errorf("compose: reading an analytics answer: %w", err)
 	}
-	answer := withheldAnswer(raw, plan, floor, schema.Version)
+	answer := withheldAnswer(raw, plan, groupFloor, schema.Version)
+	// The floor in force is the installation's on every door. A reader's own
+	// records skip it, and the answer still names the number it would apply.
+	answer.Floor = int(floor)
 	answer.PopulationNarrowed = narrowed
 	answer.BaseCurrency, answer.RateDate = frame.BaseCurrency, frame.AsOf
 	answer.ExcludedByPermission, err = analyticsMaskExcluded(ctx, tx, frame, spec, plan, masks)
@@ -153,6 +167,21 @@ func RunAnalyticsQuery(
 	}
 
 	return answer, nil
+}
+
+// ownRecordsOnly answers whether the population the query measures is the
+// reader's own records. A reader can open each of those one by one, so a floor
+// over their groups protects nobody. The spec must narrow its population to the
+// resolved owner. A spec that measures every readable row without a named scope
+// is the installation's, whoever asks. Only the group floor lifts, and the
+// filter check still counts against the full floor.
+func ownRecordsOnly(ctx context.Context, tx pgx.Tx, spec reportSpec, q analyticsquery.Query) (bool, error) {
+	requested := requestedFromQuery(q)
+	namedScope := requested.Kind != "" && measuresOwners(spec)
+	if spec.population != measureCallersOwn && !namedScope {
+		return false, nil
+	}
+	return populationIsReader(ctx, tx, requested)
 }
 
 // refuseIfTheFilterHidesTooLittle refuses an answer whose filter narrowed the
@@ -349,7 +378,7 @@ func withheldAnswer(
 	}
 	return AnalyticsAnswer{
 		Columns: columns, Rows: out, Withheld: withheld,
-		TotalSafe: analyticsquery.TotalIsSafe(withheld), SchemaVersion: schemaVersion,
+		TotalSafe: analyticsquery.TotalIsSafe(withheld), SchemaVersion: schemaVersion, Floor: int(floor),
 	}
 }
 
