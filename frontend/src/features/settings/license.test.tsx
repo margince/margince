@@ -10,6 +10,7 @@ import {
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { formatDate } from "../../format/format";
+import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -541,7 +542,6 @@ describe("the licensee", () => {
   });
 
   it("names the day the grace period of an expired license ends", async () => {
-    // Noon UTC, so the day is the same in every zone a test machine runs in.
     const graceUntil = "2027-11-12T12:00:00Z";
     vi.stubGlobal(
       "fetch",
@@ -563,8 +563,11 @@ describe("the licensee", () => {
     render(<LicenseCard />);
 
     const body = en["license.grace.bodyUntil"]
-      .replace("{expiry}", formatDate("2027-08-14T12:00:00Z", "en", "UTC"))
-      .replace("{graceUntil}", formatDate(graceUntil, "en", "UTC"));
+      .replace(
+        "{expiry}",
+        formatDate("2027-08-14T12:00:00Z", "en", browserZone()),
+      )
+      .replace("{graceUntil}", formatDate(graceUntil, "en", browserZone()));
     expect(await waitFor(() => screen.getByText(body))).toBeTruthy();
   });
 

@@ -4,6 +4,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { formatDate } from "../format/format";
+import { browserZone } from "../format/timezone";
 import { type Locale, LocaleProvider } from "../i18n";
 import { de } from "../i18n/de";
 import { en } from "../i18n/en";
@@ -42,7 +43,6 @@ function ReadProbe() {
   );
 }
 
-// Noon UTC, so the day is the same in every zone a test machine runs in.
 const GRACE_UNTIL = "2026-09-29T12:00:00Z";
 
 function mount(
@@ -142,7 +142,7 @@ it.each<[Locale, Record<string, string>]>([
     { ...IN_GRACE, grace_until: GRACE_UNTIL },
     locale,
   );
-  const day = formatDate(GRACE_UNTIL, locale, "UTC");
+  const day = formatDate(GRACE_UNTIL, locale, browserZone());
   const body = catalog["licensebanner.grace.bodyUntil"]?.replace(
     "{graceUntil}",
     day,

@@ -271,9 +271,10 @@ snoozed job asks again within 10 minutes of that.
 
 A refused license, or one past its end date, locks the installation in *every* posture, the same
 way an ended trial does. Changes and agent calls answer `license_lapsed`, background work waits, and
-`/me` answers `license_lapsed: true`, so every seat sees the screen that says so. The installation
-does not run in the grace period. The renewal notice opens as long before the end date as the
-module's grace period runs after it: `grace_until` minus `expiry`, both from the module
+`/me` answers `license_lapsed: true`, so every seat sees the screen that says so.
+
+The installation does not run in the grace period. The renewal notice opens as long before the end date as the
+module's grace period runs after it. Both dates, `expiry` and `grace_until`, come from the module
 (`licenseentitlement.Holder`). With no grace end after `expiry`, the notice shows at once.
 To name yourself as not production does not let you run a license the module has refused.
 

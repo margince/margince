@@ -75,11 +75,9 @@ func Holder(license licensecheck.License, now time.Time) crmcontracts.LicenseHol
 	return holder
 }
 
-// renewalDue asks for a renewal as long before expiry as the module's grace
-// period runs after it. The module owns that length, so it is read from the
-// license and never kept here. A grace end the module did not report, or one not
-// after expiry, gives no window to measure, so the renewal is due at once: a
-// warning too early costs less than none before the lock.
+// renewalDue opens the warning as long before expiry as the module's grace runs
+// after it. With no grace end after expiry there is no window to measure. Then
+// the renewal is due at once, because an early warning costs less than none.
 func renewalDue(license licensecheck.License, now time.Time) bool {
 	if !license.GraceUntil.After(license.Expiry) {
 		return true
