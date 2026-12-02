@@ -269,6 +269,8 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var ids = N[[]string, string]{}\nvar x = N[[]string, textlang.Lang]{textlang.English: nil}\n", "x"},
 		{"a language map given as a pointer element", "type Table[V any] map[string]*V\n" +
 			"var ids = Table[string]{}\nvar x = Table[map[textlang.Lang]string]{\"a\": {textlang.English: \"x\"}}\n", "x"},
+		{"a language instance given as another generic's element", "type Inner[K comparable] map[K]string\ntype Outer[T any] []T\n" +
+			"var ids = Outer[Inner[string]]{}\nvar x = Outer[Inner[textlang.Lang]]{{textlang.English: \"a\"}}\n", "x"},
 		{"an alias of a language instance", "type Table[K comparable] map[K]string\ntype Copy = Table[textlang.Lang]\n" +
 			"var ids = Table[string]{}\nvar x = Copy{textlang.English: \"a\"}\n", "x"},
 		{"a constraint holding brackets and commas", "type Table[V ~[]byte, K interface{ ~string; Key(a, b int) }] map[K]V\n" +
@@ -307,17 +309,6 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			}
 		})
 	}
-}
-
-// sourceTexts keys each non-test file as the census reads it.
-func sourceTexts(files map[string]string) map[string][]byte {
-	texts := map[string][]byte{}
-	for name, text := range files {
-		if !strings.HasSuffix(name, "_test.go") {
-			texts["copy/"+name] = []byte(text)
-		}
-	}
-	return texts
 }
 
 func parsedLanguagePackage(t *testing.T, files map[string]string) *languagePackage {

@@ -185,6 +185,7 @@ var (
 	numberedKey     = regexp.MustCompile(`map\[\x00(\d+)\x00\]`)
 	numberedParam   = regexp.MustCompile(`^\s*\x00(\d+)\x00\s*$`)
 	genericInstance = regexp.MustCompile(`^(\w+)\[`)
+	elementInstance = regexp.MustCompile(`^\s*` + containerPrefix + `(\w+)\[`)
 )
 
 // numberedParams drops a generic declaration's type parameter list and spells
@@ -298,15 +299,29 @@ func (l languageInstances) holds(name, text string) (rest string, holds bool) {
 		return rest, true
 	}
 	for _, position := range l.positions[name] {
-		spelled := l.key
-		if position.element {
-			spelled = l.languageMap
-		}
-		if position.at < len(arguments) && spelled.MatchString(arguments[position.at]) {
+		if position.at < len(arguments) && l.argumentHolds(arguments[position.at], position.element) {
 			return rest, true
 		}
 	}
 	return rest, false
+}
+
+// argumentHolds reports whether one type argument gives the language. A key
+// position takes the key itself. An element takes a language map, or an
+// instance that holds the language, read the same way.
+func (l languageInstances) argumentHolds(argument string, element bool) bool {
+	if !element {
+		return l.key.MatchString(argument)
+	}
+	if l.languageMap.MatchString(argument) {
+		return true
+	}
+	instance := elementInstance.FindStringSubmatchIndex(argument)
+	if instance == nil {
+		return false
+	}
+	rest, holds := l.holds(argument[instance[2]:instance[3]], argument[instance[1]:])
+	return holds && strings.TrimSpace(rest) == ""
 }
 
 // literals answers where each literal of an instance that holds the language
@@ -520,4 +535,15 @@ func (r *typeSpecReader) readSpec(tok token.Token, offset int) (spec [2]int, end
 		}
 	}
 	return spec, false
+}
+
+// sourceTexts keys each non-test file as the census reads it.
+func sourceTexts(files map[string]string) map[string][]byte {
+	texts := map[string][]byte{}
+	for name, text := range files {
+		if !strings.HasSuffix(name, "_test.go") {
+			texts["copy/"+name] = []byte(text)
+		}
+	}
+	return texts
 }
