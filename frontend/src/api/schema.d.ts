@@ -39491,6 +39491,8 @@ export interface components {
             linked_deal_id?: string | null;
             /** Format: uuid */
             linked_contact_id?: string | null;
+            /** @description The task's type, read by the same rule as `Activity.task_type`, so this row names the same kind of work the task details do. */
+            readonly task_type?: components["schemas"]["TaskType"];
             /**
              * @description Present on a commitment task when we wrote to one of its recipients on its thread after the
              *     commitment. The task then asks whether that mail kept it, as the Worklist does, with the

@@ -66,6 +66,25 @@ func TestAChannelTypedInAnotherLetterCaseTakesTheBotTeamsSpelling(t *testing.T) 
 	}
 }
 
+func TestAChannelTypedInAnotherLetterCaseLinksUnderGraphsSpelling(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/teams/TEAM/channels/channel" {
+			t.Errorf("Graph read %s, want the bot team's spelling", r.URL.Path)
+		}
+		if _, err := w.Write([]byte(`{"id":"CHANNEL","displayName":"Pilot","membershipType":"standard"}`)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	bot := NewBot(server.Client(), "graph", "connector", chatwire.BotCredential{Workspace: "TENANT", Member: "TEAM"})
+	bot.graph.http.Base = server.URL
+	bot.installationVerified = true
+	channel, err := bot.Channel(context.Background(), "team/channel")
+	if err != nil || channel.Slug != "TEAM/CHANNEL" {
+		t.Fatalf("channel = %+v, %v; want slug TEAM/CHANNEL", channel, err)
+	}
+}
+
 func TestTeamsFileAndCardMessagesKeepVisibleBusinessContext(t *testing.T) {
 	for _, test := range []struct {
 		raw, want  string

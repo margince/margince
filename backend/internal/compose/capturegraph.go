@@ -44,6 +44,8 @@ type GraphConfig struct {
 	// callback redirect_uri. Empty for a same-origin deployment (the callback
 	// rides PublicBaseURL); a split dev stack sets it to the api URL.
 	APIBaseURL string
+	// HistoryFolders are the extra folders a history import reads, from graph_history_folders.
+	HistoryFolders []string
 }
 
 // canSync reports whether the connector can be registered + polled (token
@@ -122,6 +124,7 @@ func registerMicrosoftConnectors(
 	}
 	reg.Register(graph.New(newGraphAuthorizer(resolve, g), graph.NewAPI(nil, "")).
 		WithBackfillTuning(tuning).
+		WithHistoryFolders(g.HistoryFolders).
 		WithBounceSink(newBounceSink(pool, blob)).WithSharedMailboxes(graph.SharedMailboxConfig{}))
 	reg.Register(graphcal.New(newGraphCalAuthorizer(resolve, g), graphcal.NewAPI(nil, "")))
 }

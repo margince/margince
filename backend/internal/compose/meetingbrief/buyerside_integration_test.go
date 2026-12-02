@@ -17,11 +17,22 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+// ownerDSN is the owner database of the integration lane. An unset value would
+// let pgx fall back to a local default and set up whatever database that is.
+func ownerDSN(t *testing.T) string {
+	t.Helper()
+	dsn := os.Getenv("MARGINCE_TEST_DSN")
+	if dsn == "" {
+		t.Fatal("MARGINCE_TEST_DSN not set: run `make db-up` (integration tests fail loudly, they never skip)")
+	}
+	return dsn
+}
+
 // The buyer's side is the room plus the lead attendee's colleagues. Only
-// current colleagues the reader may see count.
+// current colleagues the reader may see count, however many the company has.
 func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, os.Getenv("MARGINCE_TEST_DSN"))
+	owner, err := pgx.Connect(ctx, ownerDSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,6 +84,12 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	job(hidden, newgen, false)
 	job(advisor, elsewhere, false)
 	job(advisorsCoworker, elsewhere, false)
+	// More colleagues than the company history reads, all sorting before Nabil.
+	for range companyColleagueCap {
+		early := ids.NewV7()
+		exec(`INSERT INTO contact (id, full_name, owner_id, source, captured_by) VALUES ($1, 'Aaron', $2, 'manual', 'human:seed')`, early, reader)
+		job(early, newgen, false)
+	}
 
 	// Daniel leads; an advisor from another company sits in the same room.
 	room := meeting{

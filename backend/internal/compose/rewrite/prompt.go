@@ -190,6 +190,9 @@ func Check(in Input, reply Reply) error {
 		if err := readerrendering.CheckSectionAdding(section.source, section.rewritten, section.added); err != nil {
 			return fmt.Errorf("the %s changed: %w", section.name, err)
 		}
+		if err := checkRewordedWhole(in, section.source, section.rewritten); err != nil {
+			return fmt.Errorf("the %s changed: %w", section.name, err)
+		}
 	}
 	if err := checkLinksAsWritten(in, reply); err != nil {
 		return err

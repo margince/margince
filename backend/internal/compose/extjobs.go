@@ -280,5 +280,5 @@ func addComposedWorker[T river.JobArgs](reg *jobRegistry, args T, w jobs.WorkOnl
 	reg.wired[kind] = wiredWorker{args: args, worker: w}
 	spec, _ := jobs.SpecFor(kind)
 	//nolint:forbidigo // the ONE sanctioned AddWorkerArgs: a composed kind lives in the args value, not the type, so River must be handed the value — still wrapped in jobs.Govern and still recorded for MustBeTotal
-	river.AddWorkerArgs(reg.workers, args, jobs.Govern[T](w, spec))
+	river.AddWorkerArgs(reg.workers, args, jobs.Govern[T](kindAdmissionWorker[T]{work: w, admission: reg.admission, bulk: isBulkQueue(spec.Queue)}, spec))
 }

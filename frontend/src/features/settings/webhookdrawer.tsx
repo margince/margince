@@ -10,9 +10,9 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { HelpPopover } from "../../design-system/helppopover";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
@@ -355,7 +355,7 @@ export function WebhookSubscriptionDrawer({
             onChange={(next) => set(next)}
           />
         )}
-        {generalError && <ErrorLine>{generalError}</ErrorLine>}
+        <WriteRefused titleKey="webhooks.notSaved" message={generalError} />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button onClick={onClose} disabled={save.isPending}>

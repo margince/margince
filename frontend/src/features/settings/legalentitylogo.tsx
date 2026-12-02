@@ -4,8 +4,8 @@
 import { useId, useState } from "react";
 import { Avatar } from "../../design-system/atoms";
 import { CompanyLogo } from "../../design-system/companylogo";
-import { ErrorLine } from "../../design-system/errorline";
 import { ImageSlot } from "../../design-system/imageslot";
+import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import type { LegalEntity, LogoWrite } from "../../lib/legalentities.queries";
 
@@ -80,7 +80,7 @@ export function EntityLogo({
       <p className="t-caption" id={hintId}>
         {t("legalEntities.logoHint")}
       </p>
-      <ErrorLine error={write.error} />
+      <WriteRefused titleKey="legalEntities.logoNotSaved" error={write.error} />
     </>
   );
 }

@@ -189,8 +189,8 @@ func (e *Eraser) runContactErasure(ctx context.Context, contactID ids.UUID, reas
 		if err := e.flagManualSubjectMentions(ctx, tx, subject, keys); err != nil {
 			return err
 		}
-		// Delete the subject's attachment rows and queue their objects for the
-		// stored-object reap, both inside the transaction. A failure here,
+		// Delete the subject's attachment rows and those on its wiped lead twins,
+		// and queue their objects for the stored-object reap, inside the transaction. A failure here,
 		// including no configured store, rolls the whole erasure back.
 		if err := eraseSubjectAttachments(ctx, tx, e.blob, reason, subject, leadsWiped, floor); err != nil {
 			return err

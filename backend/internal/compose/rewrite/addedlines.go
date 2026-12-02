@@ -35,13 +35,17 @@ import (
 // added line may not make. All match on lower-cased text.
 type languageWords struct {
 	promise, softeners, force *regexp.Regexp
+	// asks is a helper that opens a question, as in "Will you send it?". It
+	// asks the reader and promises nothing. nil where word order cannot tell.
+	asks *regexp.Regexp
 }
 
 var wordLists = map[textlang.Lang]languageWords{
 	textlang.English: {
-		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|promise|guarantee|commit|assure)\b|['’]ll\b`),
+		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|gonna|promise|guarantee|commit|assure)\b|['’]ll\b`),
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
 		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
+		asks:      regexp.MustCompile(`\b(?:will|shall|won't|won’t)\s+(?:you|we|they|he|she|it|i)\b`),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
@@ -63,11 +67,66 @@ func wordsFor(lang textlang.Lang) languageWords {
 	return wordLists[textlang.English]
 }
 
+func promises(lang textlang.Lang, text string) int {
+	return len(wordsFor(lang).promise.FindAllString(withoutAsks(lang, text), -1))
+}
+
+// withoutAsks is text in lower case with the helpers that open a question
+// taken out.
+func withoutAsks(lang textlang.Lang, text string) string {
+	lowered := strings.ToLower(text)
+	if asks := wordsFor(lang).asks; asks != nil {
+		lowered = asks.ReplaceAllStringFunc(lowered, func(ask string) string {
+			words := strings.Fields(ask)
+			return " " + words[len(words)-1]
+		})
+	}
+	return lowered
+}
+
+// addsPromise reports an answer that promises more often than its source and
+// says something its source does not. So "We shall ship" may stand for "We
+// ship" or "We're gonna ship", but "and I will call you after" is new.
+func addsPromise(lang textlang.Lang, answer, source string) bool {
+	if promises(lang, answer) <= promises(lang, source) {
+		return false
+	}
+	have := stems(source)
+	for stem := range stems(wordsFor(lang).promise.ReplaceAllString(withoutAsks(lang, answer), " ")) {
+		if !have[stem] {
+			return true
+		}
+	}
+	return false
+}
+
+// aligned reports a verb whose answer is read sentence by sentence against the
+// rep's words. Polish and Shorter join and split sentences freely.
+func aligned(verb Verb) bool {
+	return verb == VerbWarmer || verb == VerbFormal || verb == VerbDeadline
+}
+
+// checkRewordedWhole refuses a Polish or Shorter answer that names someone or
+// promises something the rep's words do not. An aligned verb judges this
+// sentence by sentence instead, in keepsMeaning.
+func checkRewordedWhole(in Input, source, answer string) error {
+	if aligned(in.Verb) {
+		return nil
+	}
+	if name := inventedName(in.Language, source, answer); name != "" {
+		return fmt.Errorf("the rewrite names %q, whom the words do not name", name)
+	}
+	if addsPromise(in.Language, answer, source) {
+		return errors.New("the rewrite makes a promise the words do not make")
+	}
+	return nil
+}
+
 // checkAddedLines judges the body of a tone rewrite or a deadline. It returns
 // the lines the answer added, which the length bound discounts. Polish and
 // Shorter are left to that bound alone.
 func checkAddedLines(in Input, source, answer string) (readerrendering.Added, error) {
-	if in.Verb != VerbWarmer && in.Verb != VerbFormal && in.Verb != VerbDeadline {
+	if !aligned(in.Verb) {
 		return readerrendering.Added{}, nil
 	}
 	if strings.TrimSpace(source) == "" || strings.TrimSpace(answer) == "" {

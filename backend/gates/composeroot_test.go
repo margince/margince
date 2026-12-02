@@ -76,7 +76,9 @@ const (
 	// brief fixture.
 	// Raised by 1 test file for the re-ingest vector reuse cases, which drive the
 	// unexported knowledge ingest worker.
-	composeRootTestFiles = 1_941
+	// Raised by 1 test file for the retention job's purge cases, which drive the
+	// unexported job worker.
+	composeRootTestFiles = 1_942
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -182,7 +184,10 @@ const (
 	// Raised by 2 production lines for the directed-instruction check on a moved
 	// message. Raised by 45 for the report restore stub, the stage charts'
 	// live-pipeline check and the own-records group floor.
-	composeRootProductionLines = 233_883
+	// Raised by 8 production lines for the per-kind database connection limit
+	// met with the retention job's two purge functions.
+	// Raised by 6 for compose lines the two sides added outside the raises above.
+	composeRootProductionLines = 233_897
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

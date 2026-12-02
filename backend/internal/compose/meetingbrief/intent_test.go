@@ -293,6 +293,11 @@ func TestARelationshipMeetingDoesNotScopeTheRequest(t *testing.T) {
 	if plan.Opening == nil || strings.Contains(plan.Opening.Text, "first piece of work") {
 		t.Errorf("opening = %+v, want one that does not scope the request", plan.Opening)
 	}
+	for _, question := range plan.Questions {
+		if question.Ask == said.Say(intentWords.AskFirst) || question.Ask == said.Say(intentWords.AskOwner) {
+			t.Errorf("question %q scopes the request in a relationship meeting", question.Ask)
+		}
+	}
 }
 
 // A request filed under another deal was made for that deal, not for this
@@ -307,6 +312,27 @@ func TestARequestOnAnotherDealIsNotThisMeetingsRequest(t *testing.T) {
 	in.History[0].OtherDeal = nil
 	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent == nil {
 		t.Error("a request on no other deal was dropped")
+	}
+}
+
+// A priority read from a message filed under another deal was named for that
+// deal, so it is not this meeting's request either.
+func TestAPriorityOnAnotherDealIsNotThisMeetingsRequest(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Deal = &DealIn{ID: dealID, Name: "newgen staffing"}
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts",
+	}}
+	filed := HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)}
+	filed.OtherDeal = &FiledDeal{ID: activityID, Name: "newgen pilot", State: "lost"}
+	in.History = append(in.History, filed)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a priority on another deal became this meeting's request: %q", plan.Intent.Sentence.Text)
+	}
+	in.History[1].OtherDeal = nil
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent == nil {
+		t.Error("a priority on no other deal was dropped")
 	}
 }
 
@@ -367,6 +393,34 @@ func TestATitleDoesNotEndTheQuotedSentence(t *testing.T) {
 	quote := intentQuote("Dr. Weber asked me to write to you. We need two engineers from March for the platform. Thanks.")
 	if !strings.Contains(quote, "two engineers from March") || strings.Contains(quote, "Thanks") {
 		t.Errorf("quote = %q, want both sentences after the title and nothing more", quote)
+	}
+}
+
+// A formal salutation is a greeting however many words it takes.
+func TestALongFormalSalutationIsDroppedFromTheQuote(t *testing.T) {
+	for _, greeting := range []string{"Sehr geehrte Damen und Herren,", "Kính gửi anh chị Lan,"} {
+		quote := intentQuote(greeting + "\nwir brauchen zwei Entwickler ab März für die neue Plattform.")
+		if !strings.HasPrefix(quote, "wir brauchen") {
+			t.Errorf("quote = %q, want the salutation %q dropped", quote, greeting)
+		}
+	}
+}
+
+// An address form such as "Team" ends its sentence; only a title abbreviates.
+func TestAnAddressFormBeforeAPeriodEndsTheSentence(t *testing.T) {
+	quote := intentQuote("Hi Team. We need two engineers for the platform from March. Thanks. More text.")
+	if !strings.Contains(quote, "two engineers") || strings.Contains(quote, "Thanks") {
+		t.Errorf("quote = %q, want the greeting and the request and nothing more", quote)
+	}
+}
+
+// A name typed in lower case keeps its case at the start of a line.
+func TestAnAskersNameKeepsItsCase(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	intent := statedIntentFor(in, rankClaims(in))
+	intent.Author = "van Dijk"
+	if why := in.words().intentQuestions(intent)[0].Why; !strings.HasPrefix(why, "van Dijk ") {
+		t.Errorf("why = %q, want the name as typed", why)
 	}
 }
 

@@ -3,6 +3,7 @@
 
 import { type ReactNode, useId, useState } from "react";
 import { useLocale } from "../i18n";
+import type { MessageKey } from "../i18n/en";
 import { blankRequired } from "../lib/problem";
 import { Button, Field, Modal, TextInput } from "./atoms";
 import { ChoiceList } from "./choicelist";
@@ -11,6 +12,7 @@ import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { ErrorLine } from "./errorline";
 import { refuseUnreadableField } from "./formvalidity";
 import { Heading } from "./heading";
+import { WriteRefused } from "./querystates";
 import { useFieldFaults } from "./savepage";
 
 // Answering a finding from the nightly input check.
@@ -51,7 +53,7 @@ export function ResolveSheet({
   onSubmit: (answer: ResolveAnswer) => void;
   onClose: () => void;
   pending?: boolean;
-  /** The refused save, drawn above the actions so the sheet never fails silently. */
+  /** The refused save, drawn last in the body so the sheet never fails silently. */
   error?: unknown;
   /** Where focus lands on close, when a save unmounts the control that opened it. */
   returnFocusTo?: () => HTMLElement | null;
@@ -168,7 +170,7 @@ export function ResolveSheet({
             </Field>
           )}
 
-          <ErrorLine error={error} />
+          <WriteRefused titleKey={labels.notSaved} error={error} />
         </div>
       </DrawerBody>
       <DrawerFoot className="actions">
@@ -249,4 +251,6 @@ export type ResolveSheetLabels = Readonly<{
   expiresHelp: string;
   cancel: string;
   submit: string;
+  // A key, not words: `WriteRefused` takes its heading only from the catalog.
+  notSaved: MessageKey;
 }>;

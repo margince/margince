@@ -59,6 +59,18 @@ out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT" "$TMP/run.log" "$TMP/aicert/resume")
 grep -qF "tokens in / out 1500000 / 300000, cost \$3.00 (at \$1 / \$5 per million)" <<<"$out" ||
 	fail "tier price: $out"
 
+# A vendor whose name has spaces tags its standard tier with the name as a slug.
+cat >"$TMP/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+echo '{"data":{"endpoints":[
+ {"provider_name":"Google AI Studio","tag":"google-ai-studio/flex","pricing":{"prompt":"0.0000005","completion":"0.0000025"}},
+ {"provider_name":"Google AI Studio","tag":"google-ai-studio","pricing":{"prompt":"0.000001","completion":"0.000005"}}]}}'
+STUB
+echo '{"role":"candidate","served_model":"vendor/model-a","served_provider":"Google AI Studio"}' >"$TMP/google-trace.jsonl"
+out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT" "$TMP/run.log" "$TMP/aicert/resume" "$TMP/google-trace.jsonl")
+grep -qF "served by Google AI Studio, 2 runs, tokens in / out 1500000 / 300000, cost \$3.00 (at \$1 / \$5 per million)" <<<"$out" ||
+	fail "slug tier price: $out"
+
 # Several tiers and none tagged with the vendor name: the price stays unknown rather than the first listed.
 cat >"$TMP/bin/curl" <<'STUB'
 #!/usr/bin/env bash

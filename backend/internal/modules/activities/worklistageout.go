@@ -31,9 +31,9 @@ func worklistAgeOutClause(asOf time.Time, pinner, identities, dayZone string, ar
 	floor := sprintf("$%d", arg(asOf.AddDate(0, 0, -worklistAgeOutDays)))
 	return storekit.CurrentTaskClause("a", asOf, identities, arg) + " AND " + sprintf(`(a.kind <> 'task' OR `+storekit.TaskDueSQL("a")+` IS NULL OR `+storekit.TaskDueFromInSQL("a", floor, dayZone)+`
 		OR `+humanReopenedTaskSQL("a")+`
-		OR (%s, a.id::text) IN (SELECT reader_id, row_id FROM %s wp WHERE wp.source = $%d)
+		OR (%s, a.id::text) IN (SELECT reader_id, row_id FROM %s wp WHERE wp.source = '`+string(crmcontracts.WorklistItemSourceTask)+`')
 		OR %s)`,
-		pinner, auth.EffectiveWorklistPinsSQL(arg), arg(string(crmcontracts.WorklistItemSourceTask)),
+		pinner, auth.EffectiveWorklistPinsSQL(arg),
 		dueReminderClause("a", pinner, asOf, arg))
 }
 

@@ -12,7 +12,7 @@ import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
-import { QueryStates } from "../../design-system/querystates";
+import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { useFieldFaults } from "../../design-system/savepage";
 import { jurisdictionName } from "../../format/jurisdiction";
@@ -55,6 +55,15 @@ export function LegalEntitiesCard() {
   const archivedQuery = useArchivedLegalEntities();
   const archived = archivedQuery.data ?? [];
   const [chosenView, setView] = useState<EntityView>("live");
+  // An empty archive hides the Archived view, whichever tab restored the last
+  // entity, so the next archive must not reopen it unasked.
+  if (
+    archivedQuery.isSuccess &&
+    archived.length === 0 &&
+    chosenView !== "live"
+  ) {
+    setView("live");
+  }
   const view = archived.length > 0 ? chosenView : "live";
   const query = view === "archived" ? archivedQuery : live;
   const restore = useRestoreLegalEntity();
@@ -124,19 +133,8 @@ export function LegalEntitiesCard() {
               ...verbs,
               onEdit: setEditing,
               onArchive: setArchiving,
-              // Restoring the last archived entity hides the Archived view,
-              // so the next archive must not reopen it unasked.
               onRestore: (entity) =>
-                restore.mutate(
-                  { id: entity.id, version: entity.version },
-                  {
-                    onSuccess: () => {
-                      if (archived.length === 1) {
-                        setView("live");
-                      }
-                    },
-                  },
-                ),
+                restore.mutate({ id: entity.id, version: entity.version }),
             },
           )}
           rows={entities}
@@ -373,7 +371,10 @@ function NewEntityDialog({ onClose }: Readonly<{ onClose: () => void }>) {
           />
           <CountryField {...field("country")} />
           <JurisdictionField {...field("jurisdiction")} />
-          {refused.rest !== null && <ErrorLine>{refused.rest}</ErrorLine>}
+          <WriteRefused
+            titleKey="legalEntities.notSaved"
+            message={refused.rest}
+          />
         </form>
       }
       actions={

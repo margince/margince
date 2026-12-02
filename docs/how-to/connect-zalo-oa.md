@@ -57,8 +57,9 @@ message events. Zalo expects a `200` within two seconds and retries a failed del
 
 ## What the webhook does with an event
 
-- An unsigned setup POST with an empty body or empty JSON object returns `200` without recording an event.
-  The route checks readiness, the rate limit and the body size first.
+- An unsigned POST with an empty body or an empty JSON object returns `200` without recording an event.
+  Whether Zalo sends this shape when the webhook URL is saved is unconfirmed. The route checks readiness, the
+  rate limit and the body size first.
 
 - It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it reads anything but the
   `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing.
