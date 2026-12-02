@@ -14,9 +14,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// chatShape is one chat message as a chat transport stores it: a sender row
-// holding only the member's channel id, the parties beside it, and the
-// contacts it is filed under.
+// chatShape is one chat message as a chat transport stores it. The sender row
+// holds only the member's channel id.
 type chatShape struct {
 	direction string
 	others    []string

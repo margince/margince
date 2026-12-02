@@ -3,12 +3,8 @@
 
 package meetingbrief
 
-// The brief's sections, in their fixed order.
-//
-// Header, what changed, attendees, commitments and company context are
-// written here from the assembled records. Goal, deal state and talking points
-// are the model's, and this file is their floor: a workspace with no model gets
-// a plainer brief, not a blank one.
+// The brief's sections, in their fixed order. Goal, deal state and talking
+// points are the model's; this file is their floor and writes the rest.
 //
 // Every sentence cites a record. That is not a nicety of the floor: it is the
 // same contract the model sections will be held to, so the card renders and
@@ -106,10 +102,9 @@ type Section struct {
 // context is last because it is background a reader skims only if they have
 // time.
 func Deterministic(in Input) []Section {
-	// One ranked claim set, consumed in section order: the goal takes the
-	// sharpest ask, deal state takes what was settled, and talking points get what nobody else said. The commitments
-	// ledger reads the whole set without taking: it is a list to check, not
-	// a reading to avoid repeating.
+	// One ranked claim set, consumed in section order. The goal takes the
+	// sharpest ask, deal state what was settled, talking points the rest. The
+	// commitments ledger reads the whole set without taking.
 	ranked := rankClaims(in)
 	built := []Section{
 		{Kind: crmcontracts.MeetingBriefSectionKindHeader, Sentences: headerSection(in)},

@@ -119,9 +119,9 @@ func citedActivities(in Input) map[string]citedActivity {
 	return out
 }
 
-// nameCitations names each citation the way a reader knows the record: a
-// conversation by its subject, or by its kind and day when it has none, a
-// contact and a deal by their names. A chip that read "activity" said nothing.
+// nameCitations names each citation the way a reader knows the record. A
+// conversation goes by its subject, or by its kind and day when it has none.
+// A contact and a deal go by their names.
 func nameCitations(citations []*crmcontracts.CompanyBriefEvidence, in Input) {
 	known := citedActivities(in)
 	said := in.words()

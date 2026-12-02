@@ -6,9 +6,8 @@ package activities
 // The sender of a one-to-one chat message that names nobody.
 //
 // A chat transport such as LinkedIn or WhatsApp often stores the other side as
-// a sender row with no address and no contact. When every other party is one
-// of our seats and the message is filed under exactly one contact, that
-// contact is the only one who can have written it.
+// a sender row with no address and no contact. When every other party is our
+// seat and one contact holds the message, only that contact can have sent it.
 
 import (
 	"context"

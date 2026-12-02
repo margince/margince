@@ -195,8 +195,8 @@ func TestTheModelsIntentMustCiteTheBuyer(t *testing.T) {
 	}
 }
 
-// A model that finds a request the floor missed drops the floor's "what would
-// make this hour worth your time", so the plan never asks what it states.
+// A model that finds a request the floor missed drops the floor's question
+// about why they booked. The plan never asks what it states.
 func TestAModelIntentDropsTheIntentQuestion(t *testing.T) {
 	message := buyerMessage("Can we talk about the platform?")
 	in := bookingInput(message)
