@@ -13,6 +13,7 @@ package contact360_test
 import (
 	"context"
 	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -21,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -38,7 +40,7 @@ func newRelatedDealsFixture(t *testing.T) *relatedDealsFixture {
 	e := integration.Setup(t)
 	pipeline, stage, _ := integration.DealFixture(t, e)
 	return &relatedDealsFixture{
-		e: e, pipeline: pipeline, stage: stage, now: time.Now().UTC(),
+		e: e, pipeline: pipeline, stage: stage, now: clocktest.Now(t).UTC(),
 		contact: ids.From[ids.ContactKind](e.SeedContact(t, "Dana Buyer", &e.Rep1)),
 	}
 }
@@ -229,5 +231,31 @@ func TestAReaderWhoMayNotReadActivitiesSeesNoActivityTie(t *testing.T) {
 	commercial, _ := f.related(t, f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms))
 	if len(commercial.RelatedDeals) != 0 {
 		t.Errorf("related deals = %+v, want none: the tie is an activity this reader may not read", commercial.RelatedDeals)
+	}
+}
+
+// The deal grant is the gate on every tie: a reader without it is told the
+// section is withheld, whichever of seat, meeting or task ties the deal.
+func TestAReaderWhoMayNotReadDealsGetsNoRelatedDealOnAnyPath(t *testing.T) {
+	f := newRelatedDealsFixture(t)
+	f.seat(t, f.deal(t, "Seated deal", f.e.Rep1), "economic_buyer")
+	f.filedToBoth(t, "meeting", f.deal(t, "Meeting deal", f.e.Rep1), "held")
+	f.filedToBoth(t, "task", f.deal(t, "Task deal", f.e.Rep1), "")
+	perms := integration.AccountRepPerms
+	perms.Objects = maps.Clone(perms.Objects)
+	delete(perms.Objects, "deal")
+
+	page, err := contactPageAsOf(f.e, f.now).Assemble(f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms), f.contact)
+	if err != nil {
+		t.Fatalf("assembling the contact page: %v", err)
+	}
+	if page.Commercial != nil {
+		t.Errorf("related deals = %+v, want the section withheld: the reader may not read deals", page.Commercial.RelatedDeals)
+	}
+	if !slices.Contains(page.SectionsOmitted, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
+		t.Errorf("omitted sections = %v, want commercial named", page.SectionsOmitted)
+	}
+	if _, byDeal := f.related(t, f.rep()); len(byDeal) != 3 {
+		t.Errorf("the rep with the deal grant sees %d related deals, want all 3 ties", len(byDeal))
 	}
 }
