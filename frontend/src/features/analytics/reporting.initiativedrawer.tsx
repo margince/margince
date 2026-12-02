@@ -17,18 +17,11 @@ import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
 import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
-import {
-  formatAnalyticsMoney,
-  formatAnalyticsNumber,
-} from "../../format/format";
-import { sumMinor } from "../../format/minorsum";
 import { useLocale, useT } from "../../i18n";
-import { analyticsSectionHref } from "../../lib/analytics.address";
 import { fromHere } from "../../lib/navigatefrom";
 import { blankRequired, unwrap } from "../../lib/problem";
 import { REPORTING_EVALUATION_KEY } from "../../lib/reportingfigures";
 import { useUrlParams } from "../../lib/urlstate";
-import { useAnalyticsContext } from "./analytics.context";
 import {
   bodyOf,
   type Goal,
@@ -41,17 +34,13 @@ import {
   ruleOf,
   type Step,
 } from "./reporting.initiativegoal";
-import {
-  MemberFields,
-  MembersTable,
-  type PickName,
-} from "./reporting.initiativemembers";
+import { MemberFields, type PickName } from "./reporting.initiativemembers";
+import { Review } from "./reporting.initiativereview";
 import { initiativeDials } from "./reporting.initiatives";
 import {
   INITIATIVES_KEY,
   type SalesInitiative,
 } from "./reporting.initiatives.queries";
-import { useMetricNames } from "./reporting.queries";
 import { goalWithProposal, ruleWithProposal } from "./reporting.setupapply";
 
 /**
@@ -415,89 +404,4 @@ function stepState(own: Step, current: Step): "done" | "current" | "open" {
   const order: Step[] = ["goal", "members", "review"];
   if (own === current) return "current";
   return order.indexOf(own) < order.indexOf(current) ? "done" : "open";
-}
-
-function Review({
-  initiative,
-  goal,
-  members,
-}: Readonly<{
-  initiative: SalesInitiative;
-  goal: Goal;
-  members: Members | undefined;
-}>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const [params] = useUrlParams();
-  const metricName = useMetricNames();
-  // The amount waits for the base currency: Intl refuses a blank code.
-  const currency = useAnalyticsContext().data?.base_currency;
-  const metricLabel = metricName(goal.objective);
-  const value = sumMinor(
-    (members?.data ?? [])
-      .filter((member) => member.included && member.record_type === "deal")
-      .map((member) => member.amount_minor_base ?? 0),
-  );
-  return (
-    <>
-      <Heading size="small" as="h3">
-        {metricLabel}
-      </Heading>
-      <p>
-        {goal.target.trim() === ""
-          ? t("reporting.trackingOnlyVerdict")
-          : t("reporting.targetBy", {
-              target: goal.target,
-              deadline: goal.deadline,
-            })}
-      </p>
-      {members && (
-        <p>
-          {t("reporting.memberCounts", {
-            leads: formatAnalyticsNumber(members.leads, locale),
-            deals: formatAnalyticsNumber(members.deals, locale),
-            companies: formatAnalyticsNumber(members.companies, locale),
-          })}
-          {currency && (
-            <>
-              {" · "}
-              {t("reporting.knownDealValue", {
-                value:
-                  value === undefined
-                    ? t("format.tooLargeExact")
-                    : formatAnalyticsMoney(value, currency, locale),
-              })}
-            </>
-          )}
-        </p>
-      )}
-      <p className="t-caption">{t("reporting.baselineNote")}</p>
-      <p className="t-caption">
-        {goal.includeFuture
-          ? t("reporting.futureJoins")
-          : t("reporting.futureStays")}
-      </p>
-      {members && (
-        <MembersTable
-          members={{
-            ...members,
-            data: members.data.filter((member) => member.included),
-          }}
-          excludedSet={new Set()}
-          onToggle={() => {}}
-        />
-      )}
-      <p className="t-caption">
-        {t("reporting.reviewAfterLaunch")}{" "}
-        <a
-          href={analyticsSectionHref(
-            "overview",
-            initiativeDials(params, initiative.id),
-          )}
-        >
-          {initiative.name}
-        </a>
-      </p>
-    </>
-  );
 }
