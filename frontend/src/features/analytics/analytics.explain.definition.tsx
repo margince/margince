@@ -89,10 +89,19 @@ function readPlan(plan: unknown): Plan | null {
     if (!fn || (field !== undefined && typeof field !== "string")) return null;
     read.push(field === undefined ? { fn } : { fn, field });
   }
-  if (!isRecord(predicates)) return null;
-  const entries = Object.entries(predicates);
-  if (!entries.every(([, value]) => typeof value === "string")) return null;
-  return { aggregates: read, predicates: Object.fromEntries(entries) };
+  const named = stringRecord(predicates);
+  return named ? { aggregates: read, predicates: named } : null;
+}
+
+// A record whose every value is a string, null for anything else.
+function stringRecord(value: unknown): Record<string, string> | null {
+  if (!isRecord(value)) return null;
+  const out: Record<string, string> = {};
+  for (const [key, each] of Object.entries(value)) {
+    if (typeof each !== "string") return null;
+    out[key] = each;
+  }
+  return out;
 }
 
 /** The figure's definition, in the reader's words where the plan allows. */

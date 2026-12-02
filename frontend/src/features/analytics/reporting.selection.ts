@@ -181,7 +181,7 @@ export function customIntervalRefusal(
 // The day a year after `day`, rolled over as the server's calendar rolls it:
 // 29 February moves to 1 March.
 function sameDayAYearOn(day: string): string {
-  const [year, month, date] = day.split("-").map(Number);
+  const [year = 0, month = 1, date = 1] = day.split("-").map(Number);
   return new Date(Date.UTC(year + 1, month - 1, date))
     .toISOString()
     .slice(0, 10);

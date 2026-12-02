@@ -140,10 +140,11 @@ const INTERVAL_REFUSAL_COPY: Readonly<Record<string, MessageKey>> = {
 };
 
 export function intervalRefusalCopy(reason: unknown): MessageKey {
-  return typeof reason === "string" &&
-    Object.hasOwn(INTERVAL_REFUSAL_COPY, reason)
-    ? INTERVAL_REFUSAL_COPY[reason]
-    : "reporting.interval.invalid";
+  const known =
+    typeof reason === "string" && Object.hasOwn(INTERVAL_REFUSAL_COPY, reason)
+      ? INTERVAL_REFUSAL_COPY[reason]
+      : undefined;
+  return known ?? "reporting.interval.invalid";
 }
 
 export function reportingIntervalCopy(

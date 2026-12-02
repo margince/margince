@@ -554,9 +554,7 @@ func TestASeatThatMayNotArchiveAReportMayNotRestoreIt(t *testing.T) {
 	}
 	actor, _ := principal.Actor(f.human)
 	objects := map[string]principal.ObjectGrant{}
-	for name, grant := range actor.Permissions.Objects {
-		objects[name] = grant
-	}
+	maps.Copy(objects, actor.Permissions.Objects)
 	grant := objects["report_definition"]
 	grant.Delete = false
 	objects["report_definition"] = grant
