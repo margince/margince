@@ -20,6 +20,7 @@ import {
   changeBusinessVisibility,
   createBusinessAccount,
   replaceBusinessCredentials,
+  type WhatsAppSetup,
 } from "./connectors.businessapi";
 import { BusinessSetupGuide } from "./connectors.businesssetup";
 import { BusinessVisibilityDialog } from "./connectors.telegrambusiness.dialogs";

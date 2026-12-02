@@ -20,9 +20,12 @@ export type BusinessAccount = Pick<
   | "lastProcessedAt"
   | "lastErrorClass"
 > & { name: string };
-export type BusinessDraft =
-  components["schemas"]["CreateWhatsAppConnectionRequest"] &
-    components["schemas"]["CreateZaloOAConnectionRequest"];
+// The typed fields only; createBusinessAccount sets `verify` itself.
+export type BusinessDraft = Omit<
+  components["schemas"]["CreateWhatsAppConnectionRequest"],
+  "verify"
+> &
+  components["schemas"]["CreateZaloOAConnectionRequest"];
 export const blankBusinessDraft: BusinessDraft = {
   readerTeamId: "",
   wabaId: "",
