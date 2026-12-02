@@ -36,41 +36,57 @@ async function list(args: readonly string[]): Promise<string> {
 }
 
 // The tests one `playwright test --list` names, read through the real config.
+// The count must match Playwright's own footer, so no line shape goes unread.
 async function listed(...args: string[]): Promise<string[]> {
-  return (await list(args))
+  const output = await list(args);
+  const tests = output
     .split("\n")
-    .filter((line) => / › /.test(line) && /\.spec\.ts:\d+:\d+/.test(line))
-    .map((line) => line.trim());
+    .map((line) => line.trim())
+    .filter((line) => /^(\[[^\]]*\] › )?\S+:\d+:\d+ › /.test(line));
+  expect(output).toContain(`Total: ${tests.length} test`);
+  return tests;
 }
 
-const specOf = (test: string) => test.slice(0, test.indexOf(":"));
+// A named project prefixes each line with "[name] › ".
+const specOf = (test: string) => {
+  const path = test.replace(/^\[[^\]]*\] › /, "");
+  return path.slice(0, path.indexOf(":"));
+};
 
-// A skipped test takes no turn, so a spec skipped in this lane may sit whole
-// on one shard. Only the JSON reporter says which tests are skipped.
-async function activeTestsPerSpec(): Promise<Map<string, number>> {
+// Only the JSON reporter says which tests are skipped. Its keys are built the
+// way `--list` prints a test of the one unnamed project.
+async function skippedTests(): Promise<Set<string>> {
   const report: JSONReport = JSON.parse(await list(["--reporter=json"]));
-  const active = new Map<string, number>();
-  const walk = (suite: JSONReportSuite) => {
+  const skipped = new Set<string>();
+  const walk = (suite: JSONReportSuite, path: readonly string[]) => {
     for (const spec of suite.specs) {
-      const running = spec.tests.filter(
-        (test) => test.expectedStatus !== "skipped",
-      ).length;
-      active.set(spec.file, (active.get(spec.file) ?? 0) + running);
+      if (spec.tests.every((test) => test.expectedStatus === "skipped")) {
+        const titles = [...path, spec.title].join(" › ");
+        skipped.add(`${spec.file}:${spec.line}:${spec.column} › ${titles}`);
+      }
     }
-    suite.suites?.forEach(walk);
+    for (const child of suite.suites ?? []) {
+      walk(child, [...path, child.title]);
+    }
   };
-  report.suites.forEach(walk);
-  return active;
+  for (const file of report.suites) {
+    walk(file, []);
+  }
+  return skipped;
 }
+
+// No suite in this lane runs in order, so every run unit is one test. A suite
+// that does moves whole, and its size is then the most two shards may differ.
+const LARGEST_UNIT = 1;
 
 describe("the mocked lane's three shards", () => {
   let all: string[] = [];
   let shards: string[][] = [];
-  let active = new Map<string, number>();
+  let skipped = new Set<string>();
 
   beforeAll(async () => {
-    [active, [all, ...shards]] = await Promise.all([
-      activeTestsPerSpec(),
+    [skipped, [all, ...shards]] = await Promise.all([
+      skippedTests(),
       Promise.all([
         listed(),
         listed("--shard=1/3"),
@@ -87,15 +103,23 @@ describe("the mocked lane's three shards", () => {
     expect(shards.flat().sort(stable)).toEqual([...all].sort(stable));
   });
 
-  it("spread every spec of three or more running tests over all three", () => {
-    const spread = [...active].filter(([, running]) => running >= 3);
-    expect(spread.length).toBeGreaterThan(0);
-    const bunched = spread
-      .map(([spec]) => spec)
-      .filter((spec) =>
-        shards.some((shard) => !shard.some((test) => specOf(test) === spec)),
-      );
-    expect(bunched).toEqual([]);
+  it("hold as many running tests as each other, give or take one unit", () => {
+    expect([...skipped].filter((test) => !all.includes(test))).toEqual([]);
+    const running = shards.map(
+      (shard) => shard.filter((test) => !skipped.has(test)).length,
+    );
+    expect(
+      Math.max(...running) - Math.min(...running),
+      `running tests per shard: ${running.join(", ")}`,
+    ).toBeLessThanOrEqual(LARGEST_UNIT);
+  });
+
+  it("run the axe sweeps of ac-a11y.spec.ts on all three", () => {
+    const sweeps = shards.map(
+      (shard) =>
+        shard.filter((test) => specOf(test) === "ac-a11y.spec.ts").length,
+    );
+    expect(sweeps).not.toContain(0);
   });
 });
 
