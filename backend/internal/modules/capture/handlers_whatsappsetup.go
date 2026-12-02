@@ -60,12 +60,40 @@ func wirePhoneNumber(n whatsapp.PhoneNumber) crmcontracts.WhatsAppPhoneNumber {
 	}
 }
 
-// writeWhatsAppSetupErr answers a refused setup step with its code and remedy.
+// writeWhatsAppSetupErr answers a refused setup step with its code and the
+// admin's remedy. Meta's own text never reaches the client.
 func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
-	var setup *WhatsAppSetupError
-	if !errors.As(err, &setup) {
+	refused, ok := errors.AsType[*WhatsAppSetupError](err)
+	if !ok {
 		return false
 	}
-	httperr.Write(w, r, &httperr.DetailedError{Status: setup.Status, Code: setup.Code, Detail: setup.Detail})
+	unprocessable := http.StatusUnprocessableEntity
+	switch refused.Code {
+	case SetupTokenRejected:
+		writeSetupProblem(w, r, unprocessable, SetupTokenRejected,
+			"Meta rejected the access token: it expired or was revoked. Create a new system-user token and try again.")
+	case SetupPermissionMissing:
+		writeSetupProblem(w, r, unprocessable, SetupPermissionMissing,
+			"The access token lacks a permission for this account. Grant whatsapp_business_management and whatsapp_business_messaging for this WhatsApp Business Account, then try again.")
+	case SetupAccountNotReadable:
+		writeSetupProblem(w, r, unprocessable, SetupAccountNotReadable,
+			"This access token cannot read that WhatsApp Business Account. Check the account id, and that the token belongs to the business that owns the account.")
+	case SetupNumberNotInAccount:
+		writeSetupProblem(w, r, unprocessable, SetupNumberNotInAccount,
+			"That phone number is not in this WhatsApp Business Account for this token. Find the numbers again and pick one from the list.")
+	case SetupSubscriptionUnconfirmed:
+		writeSetupProblem(w, r, http.StatusBadGateway, SetupSubscriptionUnconfirmed,
+			"Meta accepted the subscription but does not list it yet. Nothing in Margince was changed. Try again in a minute.")
+	case SetupUnreachable:
+		writeSetupProblem(w, r, http.StatusBadGateway, SetupUnreachable,
+			"Meta could not be reached. Nothing was changed. Try again in a minute.")
+	default:
+		writeSetupProblem(w, r, unprocessable, SetupRefused,
+			"Meta refused the setup request. Check the account id and the token's permissions, then try again.")
+	}
 	return true
+}
+
+func writeSetupProblem(w http.ResponseWriter, r *http.Request, status int, code, detail string) {
+	httperr.Write(w, r, &httperr.DetailedError{Status: status, Code: code, Detail: detail})
 }

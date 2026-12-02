@@ -13,7 +13,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/http"
 	"slices"
 	"strings"
 
@@ -35,43 +34,43 @@ type WhatsAppSetup struct {
 	SubscribedNow bool
 }
 
-// WhatsAppSetupError is a setup step Meta refused, with what the admin does
-// about it. Code and Detail reach the client; the cause stays in the log.
+// The codes of the setup steps Meta can refuse. writeWhatsAppSetupErr gives
+// each its status and the admin's remedy.
+const (
+	SetupTokenRejected           = "whatsapp_token_rejected"
+	SetupPermissionMissing       = "whatsapp_permission_missing"
+	SetupAccountNotReadable      = "whatsapp_account_not_readable"
+	SetupNumberNotInAccount      = "whatsapp_number_not_in_account"
+	SetupSubscriptionUnconfirmed = "whatsapp_subscription_unconfirmed"
+	SetupUnreachable             = "whatsapp_unreachable"
+	SetupRefused                 = "whatsapp_setup_refused"
+)
+
+// WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup
+// codes; the cause stays in the log and never reaches the client.
 type WhatsAppSetupError struct {
-	Status int
-	Code   string
-	Detail string
-	cause  error
+	Code  string
+	cause error
 }
 
 func (e *WhatsAppSetupError) Error() string { return "capture: whatsapp setup: " + e.Code }
 
 func (e *WhatsAppSetupError) Unwrap() error { return e.cause }
 
-func setupRefusal(code, detail string, cause error) error {
-	return &WhatsAppSetupError{Status: http.StatusUnprocessableEntity, Code: code, Detail: detail, cause: cause}
-}
-
-// setupFailure turns a Graph error into the step's answer.
+// setupFailure turns a Graph error into the step's code.
 func setupFailure(err error) error {
-	var graph *whatsapp.GraphError
-	switch {
+	code := SetupRefused
+	switch graph, isGraph := errors.AsType[*whatsapp.GraphError](err); {
 	case errors.Is(err, whatsapp.ErrAuth):
-		return setupRefusal("whatsapp_token_rejected",
-			"Meta rejected the access token: it expired or was revoked. Create a new system-user token and try again.", err)
+		code = SetupTokenRejected
 	case errors.Is(err, whatsapp.ErrPermission):
-		return setupRefusal("whatsapp_permission_missing",
-			"The access token lacks a permission for this account. Grant whatsapp_business_management and whatsapp_business_messaging for this WhatsApp Business Account, then try again.", err)
+		code = SetupPermissionMissing
 	case whatsapp.IsRetryable(err):
-		return &WhatsAppSetupError{Status: http.StatusBadGateway, Code: "whatsapp_unreachable",
-			Detail: "Meta could not be reached. Nothing was changed. Try again in a minute.", cause: err}
-	case errors.As(err, &graph) && graph.Code == graphCodeNoObject:
-		return setupRefusal("whatsapp_account_not_readable",
-			"This access token cannot read that WhatsApp Business Account. Check the account id, and that the token belongs to the business that owns the account.", err)
-	default:
-		return setupRefusal("whatsapp_setup_refused",
-			"Meta refused the setup request. Check the account id and the token's permissions, then try again.", err)
+		code = SetupUnreachable
+	case isGraph && graph.Code == graphCodeNoObject:
+		code = SetupAccountNotReadable
 	}
+	return &WhatsAppSetupError{Code: code, cause: err}
 }
 
 // WithWhatsAppGraph returns a copy of the store that checks numbers through client.
@@ -154,8 +153,7 @@ func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, token, wabaID, p
 	}
 	at := slices.IndexFunc(numbers, func(n whatsapp.PhoneNumber) bool { return n.ID == phoneID })
 	if at < 0 {
-		return WhatsAppSetup{}, setupRefusal("whatsapp_number_not_in_account",
-			"That phone number is not in this WhatsApp Business Account for this token. Look up the numbers again and pick one from the list.", nil)
+		return WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}
 	}
 	setup := WhatsAppSetup{Number: numbers[at]}
 	app, err := s.whatsappGraph.TokenApp(ctx, token)
@@ -176,8 +174,7 @@ func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, token, wabaID, p
 		return WhatsAppSetup{}, setupFailure(err)
 	}
 	if !slices.Contains(subscribed, app) {
-		return WhatsAppSetup{}, &WhatsAppSetupError{Status: http.StatusBadGateway, Code: "whatsapp_subscription_unconfirmed",
-			Detail: "Meta accepted the subscription but does not list it yet. Nothing in Margince was changed. Try again in a minute."}
+		return WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupSubscriptionUnconfirmed}
 	}
 	setup.SubscribedNow = true
 	return setup, nil

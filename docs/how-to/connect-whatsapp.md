@@ -192,9 +192,9 @@ The tests use the real routes, the real signature check, the real job worker and
 simulated, with the delivery shapes the Graph API documents. They cover these cases:
 
 - connect, list, visibility change and disconnect, with the secrets staying sealed;
-- the number lookup over several pages, one subscription for two numbers of one account, a failed subscription and
-  its retry, a token that expired, lacks a permission or belongs to another business, a check of a number connected
-  by hand, and a failed check that leaves the number receiving;
+- the number lookup over several pages, and one subscription for two numbers of one account;
+- a failed subscription and its retry, and a token that expired, lacks a permission or belongs to another business;
+- a check of a number connected by hand, and a failed check that leaves the number receiving;
 - two businesses whose numbers share one app secret, each item filing only under its own number and account;
 - the verify challenge, a bad signature, a secret that covers only its own numbers, and an unknown number;
 - one thread on one contact for a customer message and an echo, in either order;

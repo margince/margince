@@ -41,8 +41,7 @@ func verifiedRequest(e *env, phone, token string) capture.ConnectWhatsAppRequest
 }
 
 func setupCode(err error) string {
-	var refused *capture.WhatsAppSetupError
-	if errors.As(err, &refused) {
+	if refused, ok := errors.AsType[*capture.WhatsAppSetupError](err); ok {
 		return refused.Code
 	}
 	return ""
@@ -109,10 +108,10 @@ func TestARefusedSetupStepWritesNothing(t *testing.T) {
 		token       whatsapptest.Token
 		want        string
 	}{
-		{"a number of another account", "p9", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}}, "whatsapp_number_not_in_account"},
-		{"an expired token", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true}, "whatsapp_token_rejected"},
-		{"a token without the management permission", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, NoManagement: true}, "whatsapp_permission_missing"},
-		{"a token of another business", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w2"}}, "whatsapp_account_not_readable"},
+		{"a number of another account", "p9", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}}, capture.SetupNumberNotInAccount},
+		{"an expired token", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true}, capture.SetupTokenRejected},
+		{"a token without the management permission", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, NoManagement: true}, capture.SetupPermissionMissing},
+		{"a token of another business", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w2"}}, capture.SetupAccountNotReadable},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -137,9 +136,8 @@ func TestAFailedSubscriptionIsRetriedWithoutDuplicates(t *testing.T) {
 	graph.FailSubscribe = 1
 
 	_, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p1", "tok"))
-	var refused *capture.WhatsAppSetupError
-	if !errors.As(err, &refused) || refused.Code != "whatsapp_unreachable" || refused.Status != http.StatusBadGateway {
-		t.Fatalf("an unreachable subscription got %v, want whatsapp_unreachable as a 502", err)
+	if setupCode(err) != capture.SetupUnreachable {
+		t.Fatalf("an unreachable subscription got %v, want %s", err, capture.SetupUnreachable)
 	}
 	if e.whatsappRows(t) != 0 {
 		t.Fatalf("a failed subscription left %d connections", e.whatsappRows(t))
@@ -154,7 +152,7 @@ func TestAFailedSubscriptionIsRetriedWithoutDuplicates(t *testing.T) {
 	graph.IgnoreSubscribe = true
 	graph.Numbers["w1"] = append(graph.Numbers["w1"], whatsapp.PhoneNumber{ID: "p4"})
 	graph.Subscribed["w1"] = nil
-	if _, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p4", "tok")); setupCode(err) != "whatsapp_subscription_unconfirmed" {
+	if _, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p4", "tok")); setupCode(err) != capture.SetupSubscriptionUnconfirmed {
 		t.Errorf("a subscription Meta does not list got %v, want whatsapp_subscription_unconfirmed", err)
 	}
 }
@@ -171,7 +169,7 @@ func TestCheckingALiveConnectionNeverTakesItOffline(t *testing.T) {
 	}
 
 	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true}
-	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID); setupCode(err) != "whatsapp_token_rejected" {
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID); setupCode(err) != capture.SetupTokenRejected {
 		t.Errorf("a check with an expired token got %v, want whatsapp_token_rejected", err)
 	}
 	if status := e.count(t, `SELECT count(*) FROM channel_connection WHERE id = $1 AND status = 'connected' AND archived_at IS NULL`, live.conn.ID); status != 1 {

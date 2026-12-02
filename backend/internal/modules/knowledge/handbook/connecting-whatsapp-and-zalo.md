@@ -6,7 +6,9 @@ WhatsApp Business and Zalo OA accounts capture customer conversations in **Histo
 
 ### How do I connect WhatsApp Business?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account ID, access token and app secret, and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**. Margince checks that the number is in the account and subscribes the app to the account's webhooks. If Meta refuses a step, nothing is connected and the message says what to fix. Follow **Finish WhatsApp setup in Meta**. Paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account menu checks a connected number again and never disconnects it.
+To connect WhatsApp Business, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account ID, access token and app secret, and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**. Margince asks Meta whether the number is in the account and whether the app gets the account's messages. If Meta refuses a step, nothing is connected and the message says what to fix.
+
+Then follow **Finish WhatsApp setup in Meta**. Paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account menu asks Meta again and never disconnects the number.
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account menu and select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.

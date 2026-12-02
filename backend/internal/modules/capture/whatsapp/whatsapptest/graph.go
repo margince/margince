@@ -82,51 +82,60 @@ func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/"+Version), "/"), "/")
-	if len(parts) == 1 && parts[0] == "app" {
-		writeJSON(w, map[string]string{"id": token.App})
-		return
-	}
-	if len(parts) != 2 {
-		w.WriteHeader(http.StatusNotFound)
-		return
-	}
-	account := parts[0]
-	if !slices.Contains(token.Accounts, account) {
-		graphError(w, http.StatusBadRequest, 100, "Unsupported get request")
-		return
-	}
 	switch {
-	case parts[1] == "phone_numbers" && r.Method == http.MethodGet:
+	case len(parts) == 1 && parts[0] == "app":
+		writeJSON(w, map[string]string{"id": token.App})
+	case len(parts) != 2:
+		w.WriteHeader(http.StatusNotFound)
+	case !slices.Contains(token.Accounts, parts[0]):
+		graphError(w, http.StatusBadRequest, 100, "Unsupported get request")
+	default:
+		g.serveAccount(w, r, token, parts[0], parts[1])
+	}
+}
+
+// serveAccount answers one edge of an account the token may read.
+func (g *Graph) serveAccount(w http.ResponseWriter, r *http.Request, token Token, account, edge string) {
+	switch {
+	case edge == "phone_numbers" && r.Method == http.MethodGet:
 		g.numbersPage(w, r, account)
-	case parts[1] == "subscribed_apps" && r.Method == http.MethodGet:
-		type appData struct {
-			App struct {
-				ID string `json:"id"`
-			} `json:"whatsapp_business_api_data"`
-		}
-		list := struct {
-			Data []appData `json:"data"`
-		}{Data: []appData{}}
-		for _, app := range g.Subscribed[account] {
-			var entry appData
-			entry.App.ID = app
-			list.Data = append(list.Data, entry)
-		}
-		writeJSON(w, list)
-	case parts[1] == "subscribed_apps" && r.Method == http.MethodPost:
-		g.SubscribeCalls[account]++
-		if g.FailSubscribe > 0 {
-			g.FailSubscribe--
-			graphError(w, http.StatusInternalServerError, 2, "Service temporarily unavailable")
-			return
-		}
-		if !g.IgnoreSubscribe && !slices.Contains(g.Subscribed[account], token.App) {
-			g.Subscribed[account] = append(g.Subscribed[account], token.App)
-		}
-		writeJSON(w, map[string]bool{"success": true})
+	case edge == "subscribed_apps" && r.Method == http.MethodGet:
+		g.subscribedApps(w, account)
+	case edge == "subscribed_apps" && r.Method == http.MethodPost:
+		g.subscribe(w, token, account)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
+}
+
+func (g *Graph) subscribedApps(w http.ResponseWriter, account string) {
+	type appData struct {
+		App struct {
+			ID string `json:"id"`
+		} `json:"whatsapp_business_api_data"`
+	}
+	list := struct {
+		Data []appData `json:"data"`
+	}{Data: []appData{}}
+	for _, app := range g.Subscribed[account] {
+		var entry appData
+		entry.App.ID = app
+		list.Data = append(list.Data, entry)
+	}
+	writeJSON(w, list)
+}
+
+func (g *Graph) subscribe(w http.ResponseWriter, token Token, account string) {
+	g.SubscribeCalls[account]++
+	if g.FailSubscribe > 0 {
+		g.FailSubscribe--
+		graphError(w, http.StatusInternalServerError, 2, "Service temporarily unavailable")
+		return
+	}
+	if !g.IgnoreSubscribe && !slices.Contains(g.Subscribed[account], token.App) {
+		g.Subscribed[account] = append(g.Subscribed[account], token.App)
+	}
+	writeJSON(w, map[string]bool{"success": true})
 }
 
 // numbersPage answers one page, with an "after" cursor equal to the index of

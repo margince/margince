@@ -40,6 +40,7 @@ func (s *ChannelStore) WhatsAppVerification(ctx context.Context, id ids.UUID) (W
 type whatsappSealedRef string
 
 const (
+	//nolint:gosec // G101: a column name that holds a vault reference, not a credential
 	whatsappAccessTokenRef whatsappSealedRef = "credential_ref"
 	whatsappEventsRef      whatsappSealedRef = "events_credential_ref"
 )
