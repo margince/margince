@@ -32,10 +32,10 @@ trees="backend/internal/modules:3000 backend/internal/compose:2000"
 files=""
 for tree in $trees; do
   dir="${tree%%:*}" floor="${tree##*:}"
-  # One grep reads the whole tree, so no batch of files sets the exit status.
-  # grep -L exits 1 when no file holds the tag, which is no error here.
+  # One grep reads the whole tree, symlinks followed, so no batch of files sets
+  # the exit status. grep -L exits 1 when no file holds the tag, which is no error.
   status=0
-  found="$(grep -rL --include='*.go' --exclude='*_test.go' '^//go:build integration$' "$dir" | sort)" || status=$?
+  found="$(grep -RL --include='*.go' --exclude='*_test.go' '^//go:build integration$' "$dir" | sort)" || status=$?
   if (( status > 1 )); then
     echo "FAIL: rls-store-path could not read every Go file in $dir (grep exit $status)"
     exit 1
