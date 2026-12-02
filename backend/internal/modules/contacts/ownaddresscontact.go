@@ -37,7 +37,7 @@ func (s *Store) RetractOwnAddressContactTx(ctx context.Context, tx pgx.Tx, id id
 	if err := auth.Require(ctx, contactEntity, principal.ActionRead); err != nil {
 		return false, leftWhenRefused(err)
 	}
-	if err := lockThenEnsureArchivable(ctx, tx, contactEntity, auth.ContactArchive, id.UUID); err != nil {
+	if archived, err := lockThenEnsureArchivable(ctx, tx, contactEntity, auth.ContactArchive, id.UUID); err != nil || archived {
 		return false, leftWhenRefused(err)
 	}
 	var eligible bool
@@ -98,7 +98,7 @@ func (s *Store) ContactArchivedByClaimTx(ctx context.Context, tx pgx.Tx, claim i
 // into "leave it": a claim never fails on the member's grants. Any other error
 // is a fault and stays one.
 func leftWhenRefused(err error) error {
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return nil
 	}
 	return err

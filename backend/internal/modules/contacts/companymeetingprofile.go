@@ -227,7 +227,8 @@ func meetingChangeableCompanies(
 		switch {
 		case err == nil:
 			changeable = append(changeable, company)
-		case !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound):
+		case !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) &&
+			!errors.Is(err, apperrors.ErrArchived):
 			return nil, err
 		}
 	}

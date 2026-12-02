@@ -147,7 +147,7 @@ func (a reportingAuthority) visibleForecastProjections(ctx context.Context, tx p
 			continue
 		}
 		if _, err := a.Scope(ctx, tx, *fact.Scope, false); err != nil {
-			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 				withheld = true
 				continue
 			}

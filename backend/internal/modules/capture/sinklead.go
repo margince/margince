@@ -218,7 +218,7 @@ func (s *Sink) upsertLead(ctx context.Context, tx pgx.Tx, rec connector.Normaliz
 		probe = auth.EnsureVisibleLive
 	}
 	if err := probe(ctx, tx, "lead", id.UUID); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return ids.LeadID{}, false, skipInvisibleIncumbent(rec, "lead")
 		}
 		return ids.LeadID{}, false, err
