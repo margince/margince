@@ -156,7 +156,7 @@ func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
 				return check(hook)
 			}
 		}, capture.SetupRefused},
-		{"a refused registration", func(g *whatsapptest.Graph) { g.FailRegister = 1 }, capture.SetupRefused},
+		{"a number with a two-step PIN set elsewhere", func(g *whatsapptest.Graph) { g.FailRegister = 1 }, capture.SetupTwoStepPINSet},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -180,6 +180,29 @@ func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
 				t.Errorf("%d live numbers after the retry, want 1", e.liveWhatsApp(t))
 			}
 		})
+	}
+}
+
+func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T) {
+	e := setup(t)
+	graph := withSignup(t, e)
+	grant := e.signupGrant(t, "code-a")
+	picked := capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}
+	first, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin, _ := graph.Registration("p1")
+	if err := e.store.DisconnectWhatsApp(e.admin, first.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	again, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+	if err != nil {
+		t.Fatalf("reconnecting a number registered by the first signup got %v, want it connected", err)
+	}
+	if now, _ := graph.Registration("p1"); now != pin || e.sealedPIN(t, again.ID) != "" {
+		t.Errorf("the reconnect registered PIN %q over %q and sealed %q; want the number left registered and no new PIN", now, pin, e.sealedPIN(t, again.ID))
 	}
 }
 

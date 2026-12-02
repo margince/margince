@@ -28,6 +28,10 @@ import (
 // the token may not read.
 const graphCodeNoObject = 100
 
+// graphCodePINMismatch is Meta's code for a registration whose PIN is not the
+// two-step PIN the number already has.
+const graphCodePINMismatch = 133005
+
 // WhatsAppSetup is what Meta confirmed about one number.
 type WhatsAppSetup struct {
 	Number whatsapp.PhoneNumber
@@ -48,6 +52,7 @@ const (
 	SetupSubscriptionUnconfirmed = "whatsapp_subscription_unconfirmed"
 	SetupUnreachable             = "whatsapp_unreachable"
 	SetupRefused                 = "whatsapp_setup_refused"
+	SetupTwoStepPINSet           = "whatsapp_two_step_pin_set"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup
@@ -71,6 +76,8 @@ func setupFailure(err error) error {
 		code = SetupPermissionMissing
 	case whatsapp.IsRetryable(err):
 		code = SetupUnreachable
+	case isGraph && graph.Code == graphCodePINMismatch:
+		code = SetupTwoStepPINSet
 	case isGraph && graph.Code == graphCodeNoObject && strings.Contains(graph.Message, "appsecret_proof"):
 		code = SetupAppSecretMismatch
 	case isGraph && graph.Code == graphCodeNoObject:

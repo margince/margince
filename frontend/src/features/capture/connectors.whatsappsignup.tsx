@@ -33,7 +33,8 @@ export function WhatsAppSignupStart({
   const t = useT();
   const [kind, setKind] = useState<SignupKind>("standard");
   const start = useMutation({
-    mutationFn: () => startWhatsAppSignup(kind === "coexistence"),
+    mutationFn: (chosen: SignupKind) =>
+      startWhatsAppSignup(chosen === "coexistence"),
     onSuccess: (address) => globalThis.location.assign(address),
   });
   return (
@@ -45,7 +46,7 @@ export function WhatsAppSignupStart({
       confirmLabel={t("connectors.whatsapp.signupContinue")}
       pending={start.isPending}
       error={start.isError ? problemMessageOf(start.error, t) : null}
-      onConfirm={() => start.mutate()}
+      onConfirm={() => start.mutate(kind)}
     >
       <div className="form-stack">
         <p>{t("connectors.whatsapp.signupHelp")}</p>
@@ -134,9 +135,13 @@ function PickSignupNumber({
   const [readerTeamId, setReaderTeamId] = useState("");
   const [done, setDone] = useState<WhatsAppSetup | null>(null);
   const connect = useMutation({
-    mutationFn: () => {
-      const [wabaId = "", phoneNumberId = ""] = picked.split("/");
-      return completeWhatsAppSignup({ wabaId, phoneNumberId, readerTeamId });
+    mutationFn: (choice: { picked: string; readerTeamId: string }) => {
+      const [wabaId = "", phoneNumberId = ""] = choice.picked.split("/");
+      return completeWhatsAppSignup({
+        wabaId,
+        phoneNumberId,
+        readerTeamId: choice.readerTeamId,
+      });
     },
     onSuccess: (setup) => setDone(setup ?? null),
   });
@@ -163,7 +168,7 @@ function PickSignupNumber({
       confirmDisabled={picked === "" || readerTeamId === ""}
       pending={connect.isPending}
       error={connect.isError ? problemMessageOf(connect.error, t) : null}
-      onConfirm={() => connect.mutate()}
+      onConfirm={() => connect.mutate({ picked, readerTeamId })}
     >
       <div className="form-stack">
         <p>{t("connectors.whatsapp.signupPickHelp")}</p>

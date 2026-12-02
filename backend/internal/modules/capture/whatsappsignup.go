@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"math/big"
 	"slices"
+	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -47,6 +48,13 @@ type WhatsAppSignupRequest struct {
 // registrationPINRange makes a PIN of six digits, as Meta's two-step
 // verification requires.
 var registrationPINRange = big.NewInt(1_000_000)
+
+// cloudAPIPlatform is Meta's platform_type of a number registered for the
+// Cloud API.
+const cloudAPIPlatform = "CLOUD_API"
+
+// signupUndoTimeout bounds the disconnect of a failed signup.
+const signupUndoTimeout = 30 * time.Second
 
 // ExchangeWhatsAppSignup trades the login dialog's code for the business's
 // token and reads the accounts it may manage. A token with no account is
@@ -88,10 +96,11 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 }
 
 // ConnectWhatsAppSignup connects a number the grant reaches. It seals the
-// token, the app's secret and a new registration PIN with the connection, then
-// subscribes the app with webhookURL as the account's callback address and
-// registers the number with the PIN. A failed step on Meta's side disconnects
-// the number again, so a retry starts from nothing.
+// token, the app's secret and, for a number not yet on the Cloud API, a new
+// registration PIN with the connection. Then it subscribes the app with
+// webhookURL as the account's callback address and registers the number with
+// the PIN. A failed step on Meta's side disconnects the number again, so a
+// retry starts from nothing.
 func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, grant WhatsAppGrant, req WhatsAppSignupRequest, webhookURL string) (WhatsAppConnection, string, WhatsAppSetup, error) {
 	if err := s.readyForWhatsAppSetup(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
@@ -118,7 +127,7 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err := s.refuseBeforeMeta(ctx, connect); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	pin, err := newRegistrationPIN()
+	pin, err := registrationPIN(grant, numbers[at])
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
@@ -126,19 +135,27 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	if err := s.finishWhatsAppSignup(ctx, caller, app.ID, connect, grant.Coexistence, whatsapp.Webhook{CallbackURL: webhookURL, VerifyToken: verifyToken}, pin); err != nil {
-		if undo := s.DisconnectWhatsApp(ctx, conn.ID); undo != nil {
-			s.log.ErrorContext(ctx, "capture: removing a whatsapp number whose signup failed", "connection", conn.ID, "err", undo)
-		}
+	if err := s.finishWhatsAppSignup(ctx, caller, app.ID, connect, whatsapp.Webhook{CallbackURL: webhookURL, VerifyToken: verifyToken}, pin); err != nil {
+		s.undoWhatsAppSignup(ctx, conn.ID)
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	return conn, verifyToken, WhatsAppSetup{Number: numbers[at], SubscribedNow: true}, nil
 }
 
+// undoWhatsAppSignup disconnects a number whose signup failed after it was
+// written. It runs apart from the request's cancellation, because a browser
+// that left mid-signup must not leave a half-set-up number connected.
+func (s *ChannelStore) undoWhatsAppSignup(ctx context.Context, id ids.UUID) {
+	undoCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), signupUndoTimeout)
+	defer cancel()
+	if err := s.DisconnectWhatsApp(undoCtx, id); err != nil {
+		s.log.ErrorContext(undoCtx, "capture: removing a whatsapp number whose signup failed", "connection", id, "err", err)
+	}
+}
+
 // finishWhatsAppSignup makes the subscription with this installation's webhook
-// address, confirms it, and registers the number unless it stays in the
-// WhatsApp Business app.
-func (s *ChannelStore) finishWhatsAppSignup(ctx context.Context, caller whatsapp.Caller, appID string, req ConnectWhatsAppRequest, coexistence bool, hook whatsapp.Webhook, pin string) error {
+// address, confirms it, and registers the number with pin when pin is set.
+func (s *ChannelStore) finishWhatsAppSignup(ctx context.Context, caller whatsapp.Caller, appID string, req ConnectWhatsAppRequest, hook whatsapp.Webhook, pin string) error {
 	if err := s.whatsappGraph.SubscribeAppTo(ctx, caller, req.WABAID, hook); err != nil {
 		return setupFailure(err)
 	}
@@ -149,13 +166,24 @@ func (s *ChannelStore) finishWhatsAppSignup(ctx context.Context, caller whatsapp
 	if !slices.Contains(subscribed, appID) {
 		return &WhatsAppSetupError{Code: SetupSubscriptionUnconfirmed}
 	}
-	if coexistence {
+	if pin == "" {
 		return nil
 	}
 	if err := s.whatsappGraph.RegisterNumber(ctx, caller, req.PhoneNumberID, pin); err != nil {
 		return setupFailure(err)
 	}
 	return nil
+}
+
+// registrationPIN makes the PIN a number is registered with, or none when it is
+// not registered here: a Coexistence number stays in the WhatsApp Business app,
+// and a number Meta lists on the Cloud API is registered already, maybe with a
+// PIN a disconnect destroyed.
+func registrationPIN(grant WhatsAppGrant, number whatsapp.PhoneNumber) (string, error) {
+	if grant.Coexistence || number.PlatformType == cloudAPIPlatform {
+		return "", nil
+	}
+	return newRegistrationPIN()
 }
 
 func newRegistrationPIN() (string, error) {

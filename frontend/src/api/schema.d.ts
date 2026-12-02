@@ -12042,11 +12042,13 @@ export interface paths {
         /**
          * Connect a number the finished Embedded Signup gave access to.
          * @description Checks that the account is one the signup token may manage and that the number is in it.
-         *     Then it writes the connection, with the token, the Meta app's secret and a registration PIN
-         *     the server makes, all sealed. It subscribes the Meta app to the account with this
-         *     installation's webhook address as the account's `override_callback_uri`, which Meta checks
-         *     against the connection's verify token. Unless the signup was a coexistence signup, it
-         *     registers the number with the PIN. When a step on Meta's side fails, the connection is
+         *     Then it writes the connection, with the token and the Meta app's secret sealed. It
+         *     subscribes the Meta app to the account with this installation's webhook address as the
+         *     account's `override_callback_uri`, which Meta checks against the connection's verify
+         *     token. A number that is neither a coexistence signup nor already on the Cloud API
+         *     (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes and seals
+         *     with the connection. A number whose two-step PIN was set elsewhere answers
+         *     `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
          *     removed again and the error names the step, so a failed signup never looks like a working
          *     number; start the signup again. A connected number clears the pending signup. Admin only,
          *     in a signed-in session.

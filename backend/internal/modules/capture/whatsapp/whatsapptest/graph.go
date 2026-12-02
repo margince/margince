@@ -238,8 +238,9 @@ func (g *Graph) debugToken(w http.ResponseWriter, r *http.Request) {
 	}{answer})
 }
 
-// register sets the PIN of a number in an account the token may manage. A
-// registered number refuses another PIN, as Meta's two-step check does.
+// register sets the PIN of a number in an account the token may manage and
+// lists it on the Cloud API. A registered number refuses another PIN, as Meta's
+// two-step check does.
 func (g *Graph) register(w http.ResponseWriter, r *http.Request, token Token, phone string) {
 	var body struct {
 		Product string `json:"messaging_product"`
@@ -263,6 +264,13 @@ func (g *Graph) register(w http.ResponseWriter, r *http.Request, token Token, ph
 		graphError(w, http.StatusBadRequest, 133005, "Two step verification PIN mismatch")
 	default:
 		g.Registered[phone] = body.PIN
+		for account, numbers := range g.Numbers {
+			for i := range numbers {
+				if numbers[i].ID == phone {
+					g.Numbers[account][i].PlatformType = "CLOUD_API"
+				}
+			}
+		}
 		writeJSON(w, map[string]bool{"success": true})
 	}
 }
