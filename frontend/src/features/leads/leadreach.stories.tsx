@@ -9,7 +9,7 @@ import { useT } from "../../i18n";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { EmailValue, reachRows } from "./leadreach";
 
-// The address and number of a lead share one reach card; an unset one is left out.
+// The address and number of a lead, one row each led by its glyph; an unset one is left out.
 
 const meta: Meta = {
   title: "Records/Leads/Reach",
@@ -41,7 +41,11 @@ function ReachRows({ shown }: Readonly<{ shown: Lead }>) {
     email: <EmailValue lead={shown} />,
     phone: <span>{shown.phone}</span>,
   });
-  return <RecordDetails sections={[{ key: "reach", label: "Reach", rows }]} />;
+  return (
+    <RecordDetails
+      sections={[{ key: "reach", tier: "reach", label: "Reach", rows }]}
+    />
+  );
 }
 
 function reach(shown: Lead) {
@@ -73,9 +77,9 @@ export const NothingSet: Story = {
   },
 };
 
-// A long address must stay inside the card on a phone.
+// A long address must stay inside the column on a phone.
 export const EmailAndPhonePhone: Story = {
-  name: "Email and phone (phone)",
+  name: "Reach (phone)",
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   render: () =>

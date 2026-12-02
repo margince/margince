@@ -6,12 +6,9 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import type { RailEdit } from "../../components/railfield";
 import { useSectionEdit } from "../../components/sectionedit";
-import {
-  ContactLink,
-  CopyEmail,
-  EmailFace,
-} from "../../design-system/contactlink";
+import { ContactLink } from "../../design-system/contactlink";
 import { OffsiteLink } from "../../design-system/offsitelink";
+import { ReachEmail } from "../../design-system/reachemail";
 import type {
   DetailQuickAdd,
   DetailRow,
@@ -34,7 +31,7 @@ export function useReachSection(
   edit: RailEdit,
 ): Readonly<{ section: DetailSection; element: ReactNode }> {
   const t = useT();
-  const label = t("co.aside.reach");
+  const label = t("record.reach.label");
   const change = useSectionEdit(edit, { label, keys: REACH_KEYS });
   const record = { entityType: "company", entityId: company.id } as const;
   const phone = company.phone?.trim();
@@ -56,17 +53,11 @@ export function useReachSection(
       icon: <Mail />,
       empty: !email,
       value: email && (
-        <span className="contactlink-copyable">
-          <ContactLink
-            kind="email"
-            value={email}
-            record={record}
-            readOnly={Boolean(company.archived_at)}
-          >
-            <EmailFace address={email} />
-          </ContactLink>
-          <CopyEmail address={email} />
-        </span>
+        <ReachEmail
+          address={email}
+          record={record}
+          readOnly={Boolean(company.archived_at)}
+        />
       ),
     },
     {

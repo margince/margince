@@ -4346,7 +4346,6 @@ export const en = {
   "section.help": "About this section",
   "co.aside.size": "Company size",
   "co.aside.industrySize": "Industry and size",
-  "co.aside.reach": "Reach",
   "record.details.visibleTo": "Visible to",
   "co.aside.vatId": "VAT ID",
   "co.strip.unanswered": "Unanswered",
@@ -20926,6 +20925,7 @@ export const en = {
   // provider is named by the transport directory, so an extension unit this
   // build has never heard of still reads as itself.
   "contact.action.messageOn": "Message on {transport}",
+  "contact.reach.notDeliverable": "Not deliverable",
   // Why the lead verb is refused, in two sentences that are never merged: no
   // way to reach them, and consent that says not to.
   "contact.action.noTransport": "No address and no thread to reply to.",
@@ -24650,17 +24650,10 @@ export const en = {
   "worklist.businessReply.native": "Open in {provider}",
   "worklist.businessReply.title": "Reply to {customer}",
   "contact.channel.clearConversation": "Show all History",
-  "contact.channel.telegramId": "Telegram user ID",
-  "contact.channel.telegramUsername": "Telegram username",
-  "contact.channel.whatsappId": "WhatsApp ID",
-  "contact.channel.whatsappScopedId": "WhatsApp business-scoped user ID",
-  "contact.channel.whatsappAccount": "WhatsApp Business Account ID",
-  "contact.channel.zaloId": "Zalo user ID",
-  "contact.channel.zaloAccount": "Zalo Official Account ID",
   "contact.handles.more_one": "+{count} more",
   "contact.handles.more_other": "+{count} more",
   "contact.handles.fewer": "Show fewer",
-  "record.reach.label": "Email and phone",
+  "record.reach.label": "Reach",
   "record.details.editSection": "Edit {section}",
   "record.verb.email": "Email",
   "record.details.title": "Details",

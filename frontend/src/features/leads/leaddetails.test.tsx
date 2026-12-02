@@ -111,10 +111,10 @@ describe("a lead's edit dialogs", () => {
     ).toHaveValue("Head of fleet");
   });
 
-  it("opens Email and phone on the address the lead holds", async () => {
+  it("opens Reach on the address the lead holds", async () => {
     serve({ ...lead, phone: "+49301234567" });
     render(<LeadScreen id="l-1" />);
-    const reach = await editSection(userEvent.setup(), "Email and phone");
+    const reach = await editSection(userEvent.setup(), "Reach");
     expect(within(reach).getByRole("textbox", { name: "Email" })).toHaveValue(
       "jonas@nordwind.example",
     );
@@ -188,8 +188,6 @@ describe("a lead's phone", () => {
     render(<LeadScreen id="l-1" />);
     const number = await screen.findByRole("link", { name: "+49301234567" });
     expect(number).toHaveAttribute("href", "tel:+49301234567");
-    // As on a contact: a block link would push the chat action to a line of its own.
-    expect(number).not.toHaveClass("lead-row-link");
   });
 });
 

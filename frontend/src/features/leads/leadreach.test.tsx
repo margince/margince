@@ -22,7 +22,11 @@ function ReachRows({ shown }: Readonly<{ shown: Lead }>) {
     email: <EmailValue lead={shown} />,
     phone: <span>{shown.phone}</span>,
   });
-  return <RecordDetails sections={[{ key: "reach", label: "Reach", rows }]} />;
+  return (
+    <RecordDetails
+      sections={[{ key: "reach", tier: "reach", label: "Reach", rows }]}
+    />
+  );
 }
 
 function reach(shown: Lead) {

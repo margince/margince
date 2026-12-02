@@ -431,7 +431,7 @@ describe("the left column's sections", () => {
   it("offers one Edit per section, and rests every value as a reading", async () => {
     showColumn({ contact: ["read", "update"] });
     for (const name of [
-      "Edit Email and phone",
+      "Edit Reach",
       "Edit People",
       "Edit More details",
     ]) {

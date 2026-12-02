@@ -38,8 +38,7 @@
       .stat-strip,
       .stat-card,
       .record-card,
-      .company-card,
-      .reachcard
+      .company-card
     ) {
     box-shadow: none;
   }
@@ -56,8 +55,7 @@
       .lt,
       .stat-card,
       .record-card,
-      .company-card,
-      .reachcard
+      .company-card
     ) {
     border-color: transparent;
   }

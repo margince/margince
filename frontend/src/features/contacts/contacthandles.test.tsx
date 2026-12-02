@@ -87,7 +87,7 @@ function expectAddresses(want: readonly string[]) {
   }
 }
 
-describe("a contact's addresses and numbers in the About group", () => {
+describe("a contact's addresses and numbers in the Reach group", () => {
   it("lists every live address with its kind", async () => {
     show([
       email("pe-1", "dana@brandt.example", 0),
@@ -145,7 +145,7 @@ describe("a contact's addresses and numbers in the About group", () => {
     expect(screen.getByText(en["field.phoneMobile"])).toBeInTheDocument();
   });
 
-  it("holds every address and number in one card named for a screen reader", async () => {
+  it("draws each address and number as a row of its own, named for a screen reader", async () => {
     show(
       [email("pe-1", "dana@brandt.example", 0)],
       [phone("pp-1", "+493012345678", 0)],
@@ -153,20 +153,20 @@ describe("a contact's addresses and numbers in the About group", () => {
     const address = await screen.findByRole("link", {
       name: "dana@brandt.example",
     });
-    const card = address.closest(".reachcard");
-    expect(card).not.toBeNull();
-    expect(card).toContainElement(
+    const row = address.closest(".recorddetails-reachrow");
+    expect(row).not.toBeNull();
+    expect(row).not.toContainElement(
       screen.getByRole("link", { name: "+493012345678" }),
     );
-    expect(screen.getByText(en["record.reach.label"])).toHaveClass("sr-only");
+    expect(screen.getByText(`${en["create.email"]}:`)).toHaveClass("sr-only");
+    expect(
+      screen.getByRole("heading", { name: en["record.reach.label"] }),
+    ).toBeInTheDocument();
   });
 
-  it("folds a missing kind as its own empty row", async () => {
-    const user = userEvent.setup();
+  it("draws no row for a kind the contact lacks", async () => {
     show([], [phone("pp-1", "+493012345678", 0)]);
     await screen.findByRole("link", { name: "+493012345678" });
-    expect(screen.queryByText(en["create.email"])).toBeNull();
-    await user.click(screen.getByRole("button", { name: /empty field/ }));
-    expect(screen.getByText(en["create.email"])).toBeInTheDocument();
+    expect(screen.queryByText(`${en["create.email"]}:`)).toBeNull();
   });
 });

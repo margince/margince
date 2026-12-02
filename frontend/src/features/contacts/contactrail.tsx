@@ -75,16 +75,19 @@ export function ContactRail({
   view,
   consent,
   writeRefusalId,
+  onMessage,
 }: Readonly<{
   view: Contact360;
   consent: ConsentRead;
   writeRefusalId: string;
+  onMessage?: (activityId: string) => void;
 }>) {
   // Spoken only, under the id the Email verb points at.
   const writeRefusal = useWriteRefusal(view);
   const about = useContactAboutSections(
     view,
     <ConsentMark consent={consent} />,
+    onMessage,
   );
   const listsOn = useListsAvailable();
   const reviews = view.privacy_source_reviews ?? [];

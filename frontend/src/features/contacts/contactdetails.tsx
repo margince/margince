@@ -3,13 +3,11 @@ import type { components } from "../../api/schema";
 import { AddressCountryMismatchBadge } from "../../components/addresscountrymismatch";
 import { OwnerName, rosterOwnerName } from "../../components/entityref";
 import { leadHeldNoticeFor } from "../../components/leadheldnotice";
-import { LinkedInChip } from "../../components/linkedinchip";
 import { RecordFields } from "../../components/recordfields";
 import { useSectionEdit } from "../../components/sectionedit";
 import { TagsPanel } from "../../components/tagspanel";
 import { ContactLink } from "../../design-system/contactlink";
 import { FieldRow } from "../../design-system/fieldgrid";
-import { reachRow } from "../../design-system/reachcard";
 import type {
   DetailRow,
   DetailSection,
@@ -36,10 +34,9 @@ import { useRecordCarriesTags } from "../../lib/tags.queries";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BoughtMark, boughtFields } from "./boughtmarks";
 import { BoughtAttributes } from "./contactboughtattributes";
-import { channelIdentityRows } from "./contactdetails.channels";
 import { useContactEdit } from "./contactedit";
 import { ContactSource } from "./contactfacts";
-import { ContactReach } from "./contacthandles";
+import { useContactReachRows } from "./contacthandles";
 import { useEmployerChange } from "./employerchange";
 import { type ProfileField, proposedEmployer } from "./employerproposal";
 import { ProposedEmployerRow } from "./employerproposalrow";
@@ -56,12 +53,11 @@ type Employment = components["schemas"]["Contact360Employment"];
 export function useContactAboutSections(
   view: Contact360,
   emailMark?: ReactNode,
+  onMessage?: (activityId: string) => void,
 ): Readonly<{ sections: DetailSection[]; element: ReactNode }> {
   const t = useT();
   const contact = view.contact;
   const bought = boughtFields(contact);
-  const linkedin =
-    typeof contact.social?.linkedin === "string" ? contact.social.linkedin : "";
   const employmentZone = useEmploymentZone();
   const employer = currentEmployer(view.employments?.data, employmentZone);
   const proposed = employer
@@ -72,27 +68,7 @@ export function useContactAboutSections(
   const moreRows = useMoreRows(contact);
   const email = contact.primary_email;
   const phone = primaryPhone(contact.phones);
-  const reachRows: DetailRow[] = [
-    ...(email || phone
-      ? [
-          reachRow(
-            t("record.reach.label"),
-            <ContactReach
-              contact={contact}
-              bought={bought}
-              emailMark={emailMark}
-            />,
-          ),
-        ]
-      : []),
-    readingRow(
-      "linkedin",
-      t("contact.page.linkedin"),
-      linkedin && <LinkedInChip href={linkedin} name={contact.full_name} />,
-      { handle: Boolean(linkedinUrl(linkedin)) },
-    ),
-    ...channelIdentityRows(contact, t),
-  ];
+  const reachRows = useContactReachRows(view, bought, emailMark, onMessage);
   const addReach = edits.reach?.onEdit;
   const quickAdd = addReach
     ? [
@@ -180,16 +156,14 @@ function useMoreRows(contact: Contact): DetailRow[] {
       "address",
       t("co.address.summary"),
       postalLines(contact.address),
-      {
-        beside: contact.address_country_mismatch && (
-          <>
-            {" "}
-            <AddressCountryMismatchBadge
-              mismatch={contact.address_country_mismatch}
-            />
-          </>
-        ),
-      },
+      contact.address_country_mismatch && (
+        <>
+          {" "}
+          <AddressCountryMismatchBadge
+            mismatch={contact.address_country_mismatch}
+          />
+        </>
+      ),
     ),
     ...tagsRows,
     {
@@ -274,25 +248,18 @@ function useSectionEdits(
   };
 }
 
-// A handle (an address or number with its marks and glyphs) lays them out.
-type RowShape = Readonly<{ handle?: boolean; beside?: ReactNode }>;
-
 function readingRow(
   key: string,
   term: string,
   reading: ReactNode,
-  { handle, beside }: RowShape = {},
+  beside?: ReactNode,
 ): DetailRow {
   return {
     key,
     term,
     value: (
       <>
-        {handle && reading ? (
-          <span className="fieldgrid-handle">{reading}</span>
-        ) : (
-          reading
-        )}
+        {reading}
         {beside}
       </>
     ),

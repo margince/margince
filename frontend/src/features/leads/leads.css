@@ -70,27 +70,6 @@
   color: var(--textPrimary);
 }
 
-/* The email row: the address and its copy glyph side by side, the address
-   wrapping or cut in the room the glyph leaves it. */
-.lead-row-email {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-inline-size: 0;
-  max-inline-size: 100%;
-}
-
-.lead-row-link {
-  display: block;
-  min-inline-size: 0;
-  padding-inline: 0;
-  max-inline-size: 100%;
-  text-align: start;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
 .lead-company-guidance {
   display: block;
 }

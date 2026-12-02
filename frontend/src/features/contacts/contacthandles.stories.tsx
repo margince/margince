@@ -50,9 +50,9 @@ function About() {
   );
 }
 
-// An address wider than the card keeps to one line and ends in "…". Focus on
-// it shows the whole address in a tip.
-export const LongAddressEndsInATip: Story = {
+// An address wider than the column breaks at its @, so each half reads whole
+// and nothing runs past the column.
+export const LongAddressBreaksAtItsAt: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ contact: ["read"] }, { seat: "full" }),
@@ -66,24 +66,21 @@ export const LongAddressEndsInATip: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, a long address ends in an ellipsis and focus shows its full text in a tip
+    // browser: layout, a long address wraps at its @ inside the column
     await document.fonts.ready;
     const link = await within(canvasElement).findByRole("link", { name: LONG });
-    const face = link.querySelector<HTMLElement>(".contactlink-email");
     const local = link.querySelector<HTMLElement>(".contactlink-email-local");
     const domain = link.querySelector<HTMLElement>(".contactlink-email-domain");
-    if (!face || !local || !domain)
+    if (!local || !domain)
       throw new Error("the address is not drawn in two halves");
-    await expect(domain.offsetTop).toBe(local.offsetTop);
-    await expect(face.scrollWidth).toBeGreaterThan(face.clientWidth);
-    link.focus();
-    await expect(
-      await within(document.body).findByRole("tooltip"),
-    ).toHaveTextContent(LONG);
+    await expect(domain.offsetTop).toBeGreaterThan(local.offsetTop);
+    await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
+      canvasElement.clientWidth,
+    );
   },
 };
 
-export const LongAddressEndsInATipPhone: Story = {
-  ...LongAddressEndsInATip,
+export const LongAddressBreaksAtItsAtPhone: Story = {
+  ...LongAddressBreaksAtItsAt,
   tags: ["uat-phone"],
 };

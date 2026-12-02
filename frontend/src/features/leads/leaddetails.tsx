@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { ConversationSuggestionsCard } from "../../components/conversationsuggestions";
 import { EntityRef, OwnerName } from "../../components/entityref";
 import { useEntityName } from "../../components/entityref.queries";
-import { LinkedInChip } from "../../components/linkedinchip";
+import { LinkedInLink } from "../../components/linkedinchip";
 import type { RailEdit } from "../../components/railfield";
 import { RecordCustomFields } from "../../components/recordcustomfields";
 import { type SectionLock, useSectionEdit } from "../../components/sectionedit";
@@ -14,6 +14,7 @@ import { useTagsRow } from "../../components/tagsflow";
 import { Badge } from "../../design-system/atoms";
 import { ContactLink } from "../../design-system/contactlink";
 import { InfoTip } from "../../design-system/infotip";
+import { ProviderMark } from "../../design-system/provider-mark";
 import {
   type DetailRow,
   type DetailSection,
@@ -120,7 +121,7 @@ function useKeyFactRows(lead: Lead): DetailRow[] {
   ];
 }
 
-/** The ways to reach the lead: the reach card, then the profile it came with. */
+/** The ways to reach the lead: address, number, then the profile it came with. */
 function useReachRows(lead: Lead): DetailRow[] {
   const t = useT();
   return [
@@ -138,10 +139,9 @@ function useReachRows(lead: Lead): DetailRow[] {
     {
       key: "linkedin_url",
       term: t("create.linkedinUrl"),
+      icon: <ProviderMark providerKey="linkedin" />,
       empty: isBlank(lead.linkedin_url),
-      value: lead.linkedin_url && (
-        <LinkedInChip href={lead.linkedin_url} name={lead.full_name} />
-      ),
+      value: lead.linkedin_url && <LinkedInLink href={lead.linkedin_url} />,
     },
   ];
 }

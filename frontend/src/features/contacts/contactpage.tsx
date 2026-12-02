@@ -216,6 +216,11 @@ export function ContactPageV2({
         failed: guard.isError,
       }}
       writeRefusalId={writeRefusalId}
+      onMessage={
+        activity.refusalKey
+          ? undefined
+          : (activityId) => openComposer("", false, activityId)
+      }
     />
   );
 

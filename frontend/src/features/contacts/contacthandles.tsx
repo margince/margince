@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { Mail, MessageCircle, MessageSquare, Phone } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
-import { Button } from "../../design-system/atoms";
-import {
-  ContactLink,
-  CopyEmail,
-  EmailFace,
-} from "../../design-system/contactlink";
-import { ReachCard, ReachLine } from "../../design-system/reachcard";
+import { LinkedInLink } from "../../components/linkedinchip";
+import { Badge, Button } from "../../design-system/atoms";
+import { ContactLink } from "../../design-system/contactlink";
+import { IconAction } from "../../design-system/iconaction";
+import { ProviderMark } from "../../design-system/provider-mark";
+import { ReachEmail } from "../../design-system/reachemail";
+import type { DetailRow } from "../../design-system/recorddetails";
 import {
   EMAIL_TYPE_LABEL,
   PHONE_TYPE_LABEL,
@@ -17,16 +18,19 @@ import {
 import { primaryPhone } from "../../format/contacturi";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { useProviderLabel } from "../../lib/channelproviders";
+import { useTransports } from "../../lib/contacttransports";
 import { labelFor } from "../../lib/labelfor";
 import { BoughtMark, type boughtFields } from "./boughtmarks";
 import "./contacthandles.css";
 
-type Contact = components["schemas"]["Contact"];
+type Contact360 = components["schemas"]["Contact360"];
+type Contact = Contact360["contact"];
 type Email = NonNullable<Contact["emails"]>[number];
 type Phone = NonNullable<Contact["phones"]>[number];
 type Bought = ReturnType<typeof boughtFields>;
 
-// Past three, the column keeps two and folds the rest behind one link.
+// Past three of a kind, the column keeps two and folds the rest behind one link.
 const FOLD_AFTER = 3;
 const SHOWN_FOLDED = 2;
 
@@ -41,79 +45,52 @@ function liveHandles<T extends Email | Phone>(
 }
 
 /**
- * Every live address and number of the contact, as one card. `emailMark`
- * follows the address the server writes to.
+ * Addresses, numbers, LinkedIn, then chat channels. Leave `onMessage` out
+ * for a reader who may not write, so no chat action draws.
  */
-export function ContactReach({
-  contact,
-  bought,
-  emailMark,
-}: Readonly<{ contact: Contact; bought: Bought; emailMark?: ReactNode }>) {
-  return (
-    <ReachCard>
-      <EmailHandles contact={contact} bought={bought} leadMark={emailMark} />
-      <PhoneHandles contact={contact} bought={bought} />
-    </ReachCard>
-  );
-}
-
-function EmailHandles({
-  contact,
-  bought,
-  leadMark,
-}: Readonly<{ contact: Contact; bought: Bought; leadMark?: ReactNode }>) {
+export function useContactReachRows(
+  view: Contact360,
+  bought: Bought,
+  emailMark?: ReactNode,
+  onMessage?: (activityId: string) => void,
+): DetailRow[] {
   const t = useT();
-  const rows = liveHandles(
-    contact.emails,
-    (row) => row.email === contact.primary_email,
-  );
+  const contact = view.contact;
   const record = { entityType: "contact", entityId: contact.id } as const;
-  return (
-    <HandleStack
-      lines={rows.map((row) => (
-        <ReachLine
-          key={row.id}
-          kind="email"
-          text={row.email}
-          caption={t(labelFor(EMAIL_TYPE_LABEL, row.email_type ?? "work"))}
-          mark={
-            <>
-              <BoughtMark
-                bought={bought.get(`email:${row.id}`)}
-                subject={row.email}
-              />
-              {row.email === contact.primary_email && leadMark}
-            </>
-          }
-        >
-          <span className="contactlink-copyable">
-            <ContactLink kind="email" value={row.email} record={record}>
-              <EmailFace address={row.email} />
-            </ContactLink>
-            <CopyEmail address={row.email} />
-          </span>
-        </ReachLine>
-      ))}
-    />
-  );
-}
-
-function PhoneHandles({
-  contact,
-  bought,
-}: Readonly<{ contact: Contact; bought: Bought }>) {
-  const t = useT();
   const lead = primaryPhone(contact.phones);
-  const rows = liveHandles(contact.phones, (row) => row.id === lead?.id);
-  const record = { entityType: "contact", entityId: contact.id } as const;
-  return (
-    <HandleStack
-      lines={rows.map((row) => (
-        <ReachLine
-          key={row.id}
-          kind="phone"
-          text={row.phone}
-          caption={t(labelFor(PHONE_TYPE_LABEL, row.phone_type ?? "work"))}
+  const emails = useFolded(
+    liveHandles(contact.emails, (row) => row.email === contact.primary_email).map(
+      (row) => ({
+        key: `email:${row.id}`,
+        term: t("create.email"),
+        icon: <Mail />,
+        value: (
+          <Handle
+            kind={t(labelFor(EMAIL_TYPE_LABEL, row.email_type ?? "work"))}
+            mark={
+              <>
+                <BoughtMark
+                  bought={bought.get(`email:${row.id}`)}
+                  subject={row.email}
+                />
+                {row.email === contact.primary_email && emailMark}
+              </>
+            }
+          >
+            <ReachEmail address={row.email} record={record} />
+          </Handle>
+        ),
+      }),
+    ),
+  );
+  const phones = useFolded(
+    liveHandles(contact.phones, (row) => row.id === lead?.id).map((row) => ({
+      key: `phone:${row.id}`,
+      term: t("create.phone"),
+      icon: <Phone />,
+      value: (
+        <Handle
+          kind={t(labelFor(PHONE_TYPE_LABEL, row.phone_type ?? "work"))}
           mark={
             <BoughtMark
               bought={bought.get(`phone:${row.id}`)}
@@ -122,37 +99,132 @@ function PhoneHandles({
           }
         >
           <ContactLink kind="phone" value={row.phone} record={record} />
-        </ReachLine>
-      ))}
-    />
+        </Handle>
+      ),
+    })),
+  );
+  const linkedin =
+    typeof contact.social?.linkedin === "string" ? contact.social.linkedin : "";
+  const chats = useChatRows(view, onMessage);
+  return [
+    ...emails,
+    ...phones,
+    {
+      key: "linkedin",
+      term: t("contact.page.linkedin"),
+      icon: <ProviderMark providerKey="linkedin" />,
+      empty: !linkedin,
+      value: linkedin && <LinkedInLink href={linkedin} />,
+    },
+    ...chats,
+  ];
+}
+
+type ChatHandle = Readonly<{ key: string; provider: string; handle?: string }>;
+
+// A channel identity names its handle; a reachable channel the read does not
+// name an identity for still says the contact can be reached on it.
+function chatHandles(contact: Contact): ChatHandle[] {
+  const identities = (contact.channel_identities ?? []).map((identity) => ({
+    key: JSON.stringify([
+      identity.provider,
+      identity.account_scope,
+      identity.customer_id,
+    ]),
+    provider: identity.provider,
+    handle: identity.username ? `@${identity.username}` : identity.customer_id,
+  }));
+  const named = new Set(identities.map((identity) => identity.provider));
+  const bare = (contact.reachability ?? [])
+    .filter((channel) => !named.has(channel.provider))
+    .map((channel) => ({ key: channel.provider, provider: channel.provider }));
+  return [...identities, ...bare];
+}
+
+function useChatRows(
+  view: Contact360,
+  onMessage?: (activityId: string) => void,
+): DetailRow[] {
+  const t = useT();
+  const providerLabel = useProviderLabel();
+  const transports = useTransports(view);
+  const blocked = new Set(
+    (view.contact.reachability ?? [])
+      .filter((channel) => !channel.reachable)
+      .map((channel) => channel.provider),
+  );
+  return chatHandles(view.contact).map((chat) => {
+    const label = providerLabel(chat.provider);
+    const anchor = transports.find((each) => each.id === chat.provider)?.anchorId;
+    return {
+      key: `chat:${chat.key}`,
+      term: label,
+      icon: <MessageCircle />,
+      value: (
+        <Handle
+          kind={chat.handle && label}
+          mark={
+            blocked.has(chat.provider) && (
+              <Badge tone="warning">{t("contact.reach.notDeliverable")}</Badge>
+            )
+          }
+        >
+          <span>{chat.handle ?? label}</span>
+          {anchor && onMessage && (
+            <span className="callaction-chats">
+              <IconAction
+                inline
+                icon={<MessageSquare aria-hidden="true" />}
+                label={t("contact.action.messageOn", { transport: label })}
+                onClick={() => onMessage(anchor)}
+              />
+            </span>
+          )}
+        </Handle>
+      ),
+    };
+  });
+}
+
+// The handle with its own actions, then its kind ("Work") as a quiet word.
+function Handle({
+  kind,
+  mark,
+  children,
+}: Readonly<{ kind?: string; mark?: ReactNode; children: ReactNode }>) {
+  return (
+    <span className="contacthandle">
+      {children}
+      {kind && <span className="contacthandle-kind t-caption">{kind}</span>}
+      {mark}
+    </span>
   );
 }
 
-function HandleStack({ lines }: Readonly<{ lines: readonly ReactNode[] }>) {
+function useFolded(rows: DetailRow[]): DetailRow[] {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const [open, setOpen] = useState(false);
-  const folds = lines.length > FOLD_AFTER;
-  if (lines.length === 0) return null;
-  const shown = folds && !open ? lines.slice(0, SHOWN_FOLDED) : lines;
-  return (
-    <span className="contacthandles">
-      {shown}
-      {folds && (
-        <Button
-          variant="link"
-          className="contacthandles-more"
-          aria-expanded={open}
-          onClick={() => setOpen(!open)}
-        >
-          {open
-            ? t("contact.handles.fewer")
-            : plural("contact.handles.more", lines.length - SHOWN_FOLDED, {
-                count: formatNumber(lines.length - SHOWN_FOLDED, locale),
-              })}
-        </Button>
-      )}
-    </span>
+  if (rows.length <= FOLD_AFTER) return rows;
+  const shown = open ? rows : rows.slice(0, SHOWN_FOLDED);
+  const hidden = rows.length - SHOWN_FOLDED;
+  const toggle = (
+    <Button
+      variant="link"
+      className="contacthandles-more"
+      aria-expanded={open}
+      onClick={() => setOpen(!open)}
+    >
+      {open
+        ? t("contact.handles.fewer")
+        : plural("contact.handles.more", hidden, {
+            count: formatNumber(hidden, locale),
+          })}
+    </Button>
+  );
+  const last = shown.length - 1;
+  return shown.map((row, index) =>
+    index === last ? { ...row, value: <>{row.value}{toggle}</> } : row,
   );
 }

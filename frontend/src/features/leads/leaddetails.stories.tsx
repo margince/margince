@@ -210,14 +210,14 @@ export const AboutEditDark: Story = {
 
 export const AboutEditPhone: Story = { ...AboutEdit, tags: ["uat-phone"] };
 
-/** Email and phone holds the address, the number and the profile; the profile shows locked, with its reason. */
+/** Reach holds the address, the number and the profile; the profile shows locked, with its reason. */
 export const ReachEdit: Story = {
   render: page({ ...base, phone: "+49301234567" }),
   play: async () => {
     // state: the dialog opens on a press and its fields fade in
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Email and phone" }),
+      await screen.findByRole("button", { name: "Edit Reach" }),
     );
     const reach = within(
       await screen.findByRole("dialog", {
