@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -74,7 +75,7 @@ func (w maskWorld) sight(t *testing.T, reader ids.UUID, deal ids.UUID) amountSig
 	}
 	got.record = figures[deal].AmountMinor != nil
 
-	page := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, approvals.NewService(e.DB()), time.Now)
+	page := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
 	view, err := page.Assemble(ctx, ids.From[ids.CompanyKind](w.company))
 	if err != nil {
 		t.Fatalf("reading the company page: %v", err)
@@ -128,7 +129,7 @@ func (w maskWorld) requireSight(t *testing.T, when string, reader, deal ids.UUID
 }
 
 // Every surface that masks a deal's amount lifts the mask on the deal an open
-// task lets the assignee edit, and on no other deal or reader.
+// task lets the assignee edit. No other deal or reader gains it.
 func TestAnAssigneeReadsTheTaskedDealsAmountOnEverySurface(t *testing.T) {
 	w := newMaskWorld(t)
 	e := w.e

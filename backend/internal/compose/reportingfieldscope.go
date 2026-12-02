@@ -57,18 +57,6 @@ func reportingFieldScope(ctx context.Context, tx pgx.Tx, object, alias string, f
 	return clause, withheld, nil
 }
 
-// reportingFieldsMasked reports whether a mask withholds any of the fields on
-// some row, which is when reportingFieldScope reports a withheld reading.
-func reportingFieldsMasked(ctx context.Context, object string, fields []string) (bool, error) {
-	for _, field := range fields {
-		masked, err := auth.MasksAnyRowOf(ctx, object, field)
-		if masked || err != nil {
-			return masked, err
-		}
-	}
-	return false, nil
-}
-
 func reportingMeetingFields() []string {
 	return []string{"meeting_status", "scheduled_start_at", "host_user_id", reportingSubject}
 }

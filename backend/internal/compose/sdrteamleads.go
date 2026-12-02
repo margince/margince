@@ -129,10 +129,10 @@ func readerWithheldFigures(ctx context.Context, workflow crmcontracts.SdrTeamRev
 // qualified and the unanswered readings read. It covers a mask on some leads
 // or on all, as each reading's coverage would say.
 func leadReadingsMasked(ctx context.Context) (qualified, unanswered bool, err error) {
-	if qualified, err = reportingFieldsMasked(ctx, string(recordTypeLead), reportingLeadFields(reportingLeadsPromoted)); err != nil {
+	if qualified, err = auth.MasksAnyFieldOf(ctx, string(recordTypeLead), reportingLeadFields(reportingLeadsPromoted)); err != nil {
 		return false, false, err
 	}
-	unanswered, err = reportingFieldsMasked(ctx, string(recordTypeLead), reportingLeadFields(reportingLeadsAwaitingResponse))
+	unanswered, err = auth.MasksAnyFieldOf(ctx, string(recordTypeLead), reportingLeadFields(reportingLeadsAwaitingResponse))
 	return qualified, unanswered, err
 }
 

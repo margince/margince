@@ -118,10 +118,11 @@ func readWorkGivers(ctx context.Context, tx pgx.Tx, p principal.Principal, table
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	assignee := memberIdentitySQL(arg(p.UserID))
-	rows, err := tx.Query(ctx, fmt.Sprintf(`
+	query := fmt.Sprintf(`
 		SELECT DISTINCT tgl.work_given_by FROM activity_link tgl JOIN activity tga ON tga.id = tgl.activity_id
 		 WHERE tgl.work_given_by IS NOT NULL AND %s AND %s
-		 LIMIT $%d`, linkedRows(column, arg), openAssignedTaskSQL("tga", assignee), arg(maxWorkGivers+1)), args...)
+		 LIMIT $%d`, linkedRows(column, arg), openAssignedTaskSQL("tga", assignee), arg(maxWorkGivers+1))
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return none, fmt.Errorf("auth: reading who gave the caller their tasks: %w", err)
 	}

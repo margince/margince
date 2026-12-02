@@ -220,8 +220,8 @@ by a masked column is refused (422), because ordering by a value is reading it.
 
 An `outside_write_authority` mask lifts on a row the caller may change, and that includes a record an
 open task handed to them lets them edit. A record read asks `MaskLiftSubset`; a total, a card or a
-list rendered in SQL asks `MaskExcludedClause` and its siblings. Both read the same task givers, so
-the deal and the sums over it show the same figure.
+list rendered in SQL asks `MaskExcludedClause` and its siblings. Both ask who handed over the task
+in the same way, so the deal and every total over it show the same figure.
 
 A seat with no limit (`row_scope: all`) carries no mask.
 
