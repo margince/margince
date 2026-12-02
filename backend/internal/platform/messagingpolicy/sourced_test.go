@@ -43,8 +43,8 @@ func TestAnInstrumentPassesWithASourceOrACheckByHand(t *testing.T) {
 	}
 }
 
-// A check by hand names who read the law: a date alone is no reader, and the
-// pack it is in does not get past the release check.
+// A check by hand names who read the law. A date alone is no reader, so the
+// pack does not pass.
 func TestACheckByHandWithNoReaderFails(t *testing.T) {
 	fsys := policyFS(country + "instruments: [{name: Act A, checked-by-hand: 2026-02-20}]\n")
 	unit, err := CompileUnit(fsys)

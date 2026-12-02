@@ -7,11 +7,9 @@ package gates
 
 // The packs' instruments that still name no source are a count that only goes down.
 //
-// gen-messaging-rules -check refuses an instrument with no source-url and no
-// check by hand, unless its unit's unsourced.txt waives it. It also refuses a
-// line that waives nothing. That keeps each list true, and nothing in it stops
-// a new line. This pins the total across every unit, so a new waiver has to raise the
-// number here, where a reviewer sees it, and refuses a line the base branch
+// gen-messaging-rules -check refuses an instrument with no source unless its
+// unit's unsourced.txt waives it, and refuses a line that waives nothing. This
+// pins the total across every unit. It also refuses a line the base branch
 // does not hold, so a sourced instrument's slot cannot pass to a new one.
 
 import (
