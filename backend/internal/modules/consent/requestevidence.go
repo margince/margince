@@ -154,7 +154,7 @@ const acquisitionEventOrForm = "event_or_form"
 
 // requestOnRecord reports whether the record holds this contact asking to hear
 // from us, within scope. That is a request a rep recorded, a form enquiry, or
-// acquisition evidence of a request.
+// acquisition evidence of a request, never a kind set from a stated source.
 //
 // A request carried over by a merge covers only the addresses of the record it
 // was made on (requestCoversSQL).
@@ -216,6 +216,7 @@ func newestRequest(ctx context.Context, tx pgx.Tx, subject subjectRef, scope req
 			   AND e.kind = ANY($4::text[])
 			   AND coalesce(e.occurred_at, e.captured_at) <= $2
 			   AND e.request_retracted_at IS NULL
+			   AND e.stated_source IS NULL
 			   AND (NOT $6 OR e.source_entity_type IS DISTINCT FROM 'deal'
 			        OR e.source_entity_id = $7::uuid)
 			   AND `+requestCoversSQL("e.recorded_for_addresses", "$8")+`

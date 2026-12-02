@@ -2587,6 +2587,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "trust.dismiss": "Ausblenden",
   "trust.save": "Speichern",
   "trust.typedByYou": "Von dir eingetragen",
+  "trust.enteredBy": "Erfasst von",
   "trust.typedByHuman": "Von einer Person eingetragen",
   "trust.typedByBuyer": "Von der Käuferseite eingetragen",
   "trust.typedByPrefix": "Eingetragen von",
@@ -21459,6 +21460,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.omittedSource": "Nicht in dieser Vorbereitung",
   "contact.meeting.preparedFor": "Erstellt für {name}",
   "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
+  "contact.meeting.intent": "Was sie wollen",
+  "contact.meeting.questions": "Fragen für das Gespräch",
+  "contact.meeting.question.listenFor": "Achte auf",
 
   "today.source.suggestions": "Vorschläge",
 

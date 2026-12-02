@@ -19,8 +19,8 @@ func TestTheCoachingPathsNeverRepeatTheRepsScenarios(t *testing.T) {
 	plan, _ := writtenPlan(t, coachedReply, in)
 	paths := briefCopyFor(in.Language).coachingFor(plan).Paths
 
-	if len(plan.Scenarios) < 2 {
-		t.Fatalf("the plan has %d scenarios, want the model's and the floor's top-up", len(plan.Scenarios))
+	if len(plan.Scenarios) != 1 {
+		t.Fatalf("the plan has %d scenarios, want the model's one kept as written", len(plan.Scenarios))
 	}
 	if len(paths) != 1 || paths[0].Label != "They push on price" || !strings.Contains(paths[0].Play, "budget the buyer named") {
 		t.Fatalf("paths = %+v, want the one coached branch with the coach's words", paths)

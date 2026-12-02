@@ -41,10 +41,15 @@ type MeetingBriefResult struct {
 	// ProjectID is the body of work the meeting is filed under, when it is
 	// filed under one. The brief scopes itself by it, which is what a caller
 	// narrowing the prep by project needs to know.
-	ProjectID   *ids.UUID          `json:"project_id,omitempty"`
-	GeneratedAt string             `json:"generated_at"`
-	GeneratedBy string             `json:"generated_by"`
-	Sections    []MeetingBriefPart `json:"sections"`
+	ProjectID   *ids.UUID `json:"project_id,omitempty"`
+	GeneratedAt string    `json:"generated_at"`
+	GeneratedBy string    `json:"generated_by"`
+	// StartsAt and DurationSeconds come from the meeting record, so an agent
+	// states the time and length the calendar holds.
+	StartsAt        string             `json:"starts_at,omitempty"`
+	StartsPrecision string             `json:"starts_precision,omitempty"`
+	DurationSeconds *int               `json:"duration_seconds,omitempty"`
+	Sections        []MeetingBriefPart `json:"sections"`
 	// Plan is what to DO in the room, as against what is known about it. Nil
 	// for a brief assembled before the plan shipped.
 	Plan *MeetingPlanResult `json:"plan,omitempty"`

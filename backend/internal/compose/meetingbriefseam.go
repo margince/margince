@@ -21,7 +21,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
 	"github.com/margince/margince/backend/internal/compose/meetingbrief"
-	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -60,47 +59,10 @@ func meetingBriefReader(service *meetingbrief.Service) agents.MeetingBriefReader
 		if err != nil {
 			return agents.MeetingBriefResult{}, err
 		}
-		out := agentMeetingBrief(brief)
+		out := meetingbrief.AgentResult(brief)
 		out.ProjectID = filed
 		return out, nil
 	}
-}
-
-// agentMeetingBrief maps the wire brief into the tool surface's own shape.
-//
-// The citations survive the crossing, and that is the point of mapping rather
-// than flattening: the brief drops any sentence whose citations do not
-// resolve, so what arrives here is a set of claims each naming records the
-// caller can open. Prose alone would hand an agent something it cannot act on.
-func agentMeetingBrief(brief crmcontracts.MeetingBrief) agents.MeetingBriefResult {
-	out := agents.MeetingBriefResult{
-		ActivityID:  ids.UUID(brief.ActivityId),
-		GeneratedAt: brief.GeneratedAt.UTC().Format(time.RFC3339),
-		GeneratedBy: string(brief.GeneratedBy),
-	}
-	for _, section := range brief.Sections {
-		part := agents.MeetingBriefPart{Kind: string(section.Kind)}
-		for _, sentence := range section.Sentences {
-			part.Sentences = append(part.Sentences, agentBriefLine(sentence))
-		}
-		out.Sections = append(out.Sections, part)
-	}
-	out.Plan = agentMeetingPlan(brief.Plan)
-	return out
-}
-
-func agentBriefLine(sentence crmcontracts.CompanyBriefSentence) agents.MeetingBriefLine {
-	line := agents.MeetingBriefLine{Text: sentence.Text}
-	if sentence.Nature != nil {
-		line.Nature = string(*sentence.Nature)
-	}
-	for _, cited := range sentence.Evidence {
-		line.Evidence = append(line.Evidence, agents.MeetingBriefCite{
-			RecordType: string(cited.EntityType),
-			RecordID:   ids.UUID(cited.EntityId),
-		})
-	}
-	return line
 }
 
 // newMeetingBriefService composes a brief for a role that has NO SERVER to

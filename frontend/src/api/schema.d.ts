@@ -37200,7 +37200,7 @@ export interface components {
         /** @description A contact. Mirrors the `contact` table. */
         Contact: {
             salutation?: components["schemas"]["Salutation"];
-            /** @description The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists. */
+            /** @description The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists. A source stated at create (`acquisition_source`) is never such a request. */
             readonly acquisition_request?: components["schemas"]["ContactAcquisitionRequest"];
             /**
              * Format: uuid
@@ -37296,7 +37296,7 @@ export interface components {
             converted_from_lead_id?: string | null;
             /** @description Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number — the factors + contributing activities are the explanation. */
             readonly strength?: components["schemas"]["RelationshipStrength"];
-            /** @description The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older contact can show another value until the background correction reaches it. */
+            /** @description The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact's details came from. An older contact can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
             readonly source_system?: string | null;
@@ -37418,7 +37418,7 @@ export interface components {
             company_id?: string | null;
             /** @description The employer name to resolve or create. Not with `company_id`; blank leaves resolution to the work email domain. */
             company_name?: string | null;
-            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. `other` needs `acquisition_note`. */
+            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from us, so it supports no send. `other` needs `acquisition_note`. */
             acquisition_source?: components["schemas"]["ContactStatedSource"];
             /** @description Their own words about the source, printed on the contact's privacy page beside it. */
             acquisition_note?: string | null;
@@ -37918,7 +37918,7 @@ export interface components {
             readonly hidden_contact_holders?: components["schemas"]["HiddenRecordHolder"][];
             /** @description How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company — the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it. */
             readonly open_deal_count?: number;
-            /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older company can show another value until the background correction reaches it. */
+            /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
             readonly source_system?: string | null;
@@ -40456,6 +40456,15 @@ export interface components {
             activity_id: string;
             /**
              * Format: date-time
+             * @description When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+             */
+            starts_at?: string;
+            /** @description How to read `starts_at`, present beside it. `day` is an all-day meeting. */
+            starts_precision?: components["schemas"]["OccurredPrecision"];
+            /** @description How long the meeting is booked for, from the meeting record. Absent when it has no length. */
+            duration_seconds?: number;
+            /**
+             * Format: date-time
              * @description The instant this read assembled the brief. Always now — nothing here is stored.
              */
             generated_at: string;
@@ -40495,13 +40504,14 @@ export interface components {
             generated_by: components["schemas"]["WrittenBy"];
             readiness: components["schemas"]["MeetingPlanReadiness"];
             meeting_type: components["schemas"]["MeetingPlanType"];
+            intent?: components["schemas"]["MeetingPlanIntent"];
             objective?: components["schemas"]["MeetingPlanObjective"];
             /** @description The suggested opener. Always a `recommendation`. */
             opening?: components["schemas"]["CompanyBriefSentence"];
             top_risk?: components["schemas"]["MeetingPlanRisk"];
             /** @description What the other side is likely to ask, each an assessment with the record behind it. */
             likely_asks: components["schemas"]["MeetingPlanAsk"][];
-            /** @description What to ask them, ranked. Three is a plan a rep can hold; the cap is five. */
+            /** @description What to ask them, ranked. Three is a plan a rep can hold. */
             questions: components["schemas"]["MeetingPlanQuestion"][];
             scenarios: components["schemas"]["MeetingPlanScenario"][];
             /** @description The moments that change TODAY's conversation, oldest first, built from the whole history this caller may read rather than from the newest page of it. */
@@ -40548,9 +40558,9 @@ export interface components {
          *
          *     `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
          *     for. Useful, but not yet the thing a rep walks in holding.
-         *     `prepared` — it also carries the risk with its response, at least two likely asks and at
-         *     least three questions. A client leads with the plan at `prepared` and keeps the cited
-         *     summary in front at `outline`, so a half-built plan never displaces what already worked.
+         *     `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+         *     one question or likely ask. A client leads with the plan at `prepared` and keeps the
+         *     cited summary in front at `outline`.
          * @enum {string}
          */
         MeetingPlanReadiness: "outline" | "prepared";
@@ -40567,6 +40577,16 @@ export interface components {
         MeetingPlanType: {
             value: components["schemas"]["MeetingPlanTypeValue"];
             confidence: components["schemas"]["MeetingPlanTier"];
+        };
+        /**
+         * @description What the other side wants and what the meeting is about, read only from what a contact
+         *     in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+         *     a sender outside the meeting, a booking confirmation or an invitation reply never
+         *     states it. Absent when nothing they wrote says what they want.
+         */
+        MeetingPlanIntent: {
+            /** @description One cited `fact` or `assessment`, citing their own message or claim. */
+            sentence: components["schemas"]["CompanyBriefSentence"];
         };
         /** @description The outcome to earn, and the reminder not to force it. */
         MeetingPlanObjective: {
@@ -41958,6 +41978,7 @@ export interface components {
                 title?: string;
                 to: string;
             }[];
+            intent?: components["schemas"]["AgentGroundedLine"];
             likely_asks?: {
                 basis: components["schemas"]["AgentGroundedLine"];
                 prepare: string;
@@ -42000,11 +42021,14 @@ export interface components {
         AgentMeetingBrief: {
             /** Format: uuid */
             activity_id: string;
+            duration_seconds?: number;
             generated_at: string;
             generated_by: string;
             plan?: components["schemas"]["AgentMeetingPlan"];
             /** Format: uuid */
             project_id?: string;
+            starts_at?: string;
+            starts_precision?: string;
             sections: {
                 kind: string;
                 sentences: components["schemas"]["AgentGroundedLine"][];

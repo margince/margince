@@ -4,12 +4,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../../api/schema";
 import { installFetchStub, StoryProviders } from "../../../testing/story-utils";
-import { briefModelPlan, briefWithPlan } from "./fixtures";
+import { briefModelPlan, briefWithPlan, briefWithRequest } from "./fixtures";
 import {
   AdvancePanel,
   CompanyArc,
+  IntentPanel,
   LikelyAsks,
   ObjectivePanel,
+  Questions,
   Scenarios,
   TopRisk,
   Unknowns,
@@ -57,10 +59,13 @@ function plan(brief: MeetingBrief) {
     return (
       <StoryProviders>
         <div className="mb-stack" style={{ maxWidth: 665 }}>
+          <IntentPanel plan={it} onOpenRecord={() => {}} />
           <ObjectivePanel plan={it} onOpenRecord={() => {}} />
           <TopRisk plan={it} onOpenRecord={() => {}} />
+          <Questions plan={it} onOpenRecord={() => {}} />
           <LikelyAsks plan={it} onOpenRecord={() => {}} />
           <Scenarios plan={it} />
+          <AdvancePanel plan={it} onOpenRecord={() => {}} />
           <CompanyArc
             plan={it}
             onOpenRecord={() => {}}
@@ -68,7 +73,6 @@ function plan(brief: MeetingBrief) {
             // the suite at +200 days and requires the same verdict.
             formatDay={(iso) => iso.slice(0, 10)}
           />
-          <AdvancePanel plan={it} onOpenRecord={() => {}} />
           <Unknowns plan={it} />
         </div>
       </StoryProviders>
@@ -88,4 +92,14 @@ export const ModelWritten: Story = { render: plan(briefModelPlan) };
 export const ModelWrittenDark: Story = {
   globals: { theme: "dark" },
   render: plan(briefModelPlan),
+};
+
+/** A booking the buyer asked for: what they want leads, then the outcome and
+ *  the ranked questions with what to listen for. */
+export const BuyerRequest: Story = { render: plan(briefWithRequest) };
+
+/** The same request in the dark theme. */
+export const BuyerRequestDark: Story = {
+  globals: { theme: "dark" },
+  render: plan(briefWithRequest),
 };

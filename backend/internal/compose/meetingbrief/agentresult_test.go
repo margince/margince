@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package meetingbrief
 
 import (
 	"testing"
@@ -24,16 +24,16 @@ import (
 // stop agreeing again: a section dropped, a citation flattened, a judgment
 // served as a fact.
 
-func meetingID() openapi_types.UUID { return openapi_types.UUID(ids.NewV7()) }
+func newMeetingID() openapi_types.UUID { return openapi_types.UUID(ids.NewV7()) }
 
 // wireBrief is a brief as the HTTP surface serves it, carrying one of each
 // thing the crossing has to preserve: a plain fact, a labelled judgment, and a
 // line citing two records.
 func wireBrief() crmcontracts.MeetingBrief {
 	assessment := crmcontracts.CompanyBriefSentenceNatureAssessment
-	deal, activity := meetingID(), meetingID()
+	deal, activity := newMeetingID(), newMeetingID()
 	return crmcontracts.MeetingBrief{
-		ActivityId:  meetingID(),
+		ActivityId:  newMeetingID(),
 		GeneratedAt: time.Date(2026, time.August, 22, 9, 0, 0, 0, time.UTC),
 		GeneratedBy: crmcontracts.WrittenByDeterministic,
 		Sections: []crmcontracts.MeetingBriefSection{{
@@ -55,7 +55,7 @@ func wireBrief() crmcontracts.MeetingBrief {
 
 func TestTheAgentReadsEverySectionTheContactReads(t *testing.T) {
 	wire := wireBrief()
-	got := agentMeetingBrief(wire)
+	got := AgentResult(wire)
 
 	if len(got.Sections) != len(wire.Sections) {
 		t.Fatalf("sections: agent %d, contact %d — the two surfaces would disagree about one meeting",
@@ -89,7 +89,7 @@ func TestEveryCitationSurvivesTheCrossing(t *testing.T) {
 	// The citations are the half an agent acts on. Prose alone would hand it
 	// claims it cannot follow up, and the brief's own rule — every sentence
 	// cited or dropped whole — would be silently undone at the boundary.
-	got := agentMeetingBrief(wireBrief())
+	got := AgentResult(wireBrief())
 
 	risks := got.Sections[1].Sentences[0]
 	if len(risks.Evidence) != 2 {
@@ -110,7 +110,7 @@ func TestAJudgmentReachesTheAgentLabelledAsOne(t *testing.T) {
 	// A reading served as a record is the one error a grounding rule cannot
 	// recover from downstream: the agent repeats it as something the record
 	// says.
-	got := agentMeetingBrief(wireBrief())
+	got := AgentResult(wireBrief())
 
 	if got.Sections[0].Sentences[0].Nature != "" {
 		t.Errorf("a plain fact was labelled %q; empty is the contract's default and means fact",

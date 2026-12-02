@@ -2515,6 +2515,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "trust.dismiss": "Bỏ qua",
   "trust.save": "Lưu",
   "trust.typedByYou": "Do bạn nhập",
+  "trust.enteredBy": "Nhập bởi",
   "trust.typedByHuman": "Nhập thủ công",
   "trust.typedByBuyer": "Do người mua nhập",
   "trust.typedByPrefix": "Người nhập",
@@ -20857,6 +20858,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.omittedSource": "Không có trong bản tóm tắt này",
   "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
   "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
+  "contact.meeting.intent": "Điều họ muốn",
+  "contact.meeting.questions": "Câu hỏi nên đặt",
+  "contact.meeting.question.listenFor": "Lắng nghe",
 
   "today.source.suggestions": "đề xuất",
 

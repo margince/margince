@@ -30,6 +30,7 @@ func readPlanRefs(reply planReply, shown claims.Refs) planReply {
 		}
 		return out
 	}
+	reply.Intent = readSentence(reply.Intent, names, read)
 	reply.Objective = readSentence(reply.Objective, names, read)
 	reply.Opening = readSentence(reply.Opening, names, read)
 	if risk := reply.TopRisk; risk != nil {

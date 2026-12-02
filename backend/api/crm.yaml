@@ -53079,7 +53079,8 @@ components:
             The live request the contact's acquisition records: they asked for a quote or a
             meeting, or gave permission in person. A send may rest on it with no age limit until
             somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact;
-            absent when there is none or it was taken back, and on lists.
+            absent when there is none or it was taken back, and on lists. A source stated at create
+            (`acquisition_source`) is never such a request.
         created_from_activity_id:
           type: [string, 'null']
           format: uuid
@@ -53267,7 +53268,7 @@ components:
         merged_into_id: { type: [string, 'null'], format: uuid, description: Set when this row was merged away. }
         converted_from_lead_id: { type: [string, 'null'], format: uuid, description: Canonical origin pointer if promoted from a lead. }
         strength: { allOf: [ { $ref: '#/components/schemas/RelationshipStrength' } ], readOnly: true, description: 'Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number — the factors + contributing activities are the explanation.' }
-        source: { type: string, description: 'The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older contact can show another value until the background correction reaches it.' }
+        source: { type: string, description: 'The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact''s details came from. An older contact can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
@@ -53436,7 +53437,7 @@ components:
           type: [string, 'null']
           description: The employer name to resolve or create. Not with `company_id`; blank leaves resolution to the work email domain.
         acquisition_source:
-          description: 'Where the contact came from, as the user creating it states. The contact''s privacy page prints it. `other` needs `acquisition_note`.'
+          description: 'Where the contact came from, as the user creating it states. The contact''s privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from us, so it supports no send. `other` needs `acquisition_note`.'
           allOf: [{ $ref: '#/components/schemas/ContactStatedSource' }]
         acquisition_note:
           type: [string, 'null']
@@ -54130,7 +54131,7 @@ components:
             each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or
             without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on
             `listCompanies` and `getCompany`; write responses omit it.
-        source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older company can show another value until the background correction reaches it.' }
+        source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
@@ -57455,6 +57456,17 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        starts_at:
+          type: string
+          format: date-time
+          description: When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+        starts_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `starts_at`, present beside it. `day` is an all-day meeting.
+        duration_seconds:
+          type: integer
+          minimum: 0
+          description: How long the meeting is booked for, from the meeting record. Absent when it has no length.
         generated_at:
           type: string
           format: date-time
@@ -57525,6 +57537,7 @@ components:
         readiness:
           $ref: '#/components/schemas/MeetingPlanReadiness'
         meeting_type: { $ref: '#/components/schemas/MeetingPlanType' }
+        intent: { $ref: '#/components/schemas/MeetingPlanIntent' }
         objective: { $ref: '#/components/schemas/MeetingPlanObjective' }
         opening:
           $ref: '#/components/schemas/CompanyBriefSentence'
@@ -57537,8 +57550,8 @@ components:
           items: { $ref: '#/components/schemas/MeetingPlanAsk' }
         questions:
           type: array
-          maxItems: 5
-          description: What to ask them, ranked. Three is a plan a rep can hold; the cap is five.
+          maxItems: 3
+          description: What to ask them, ranked. Three is a plan a rep can hold.
           items: { $ref: '#/components/schemas/MeetingPlanQuestion' }
         scenarios:
           type: array
@@ -57625,9 +57638,9 @@ components:
 
         `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
         for. Useful, but not yet the thing a rep walks in holding.
-        `prepared` — it also carries the risk with its response, at least two likely asks and at
-        least three questions. A client leads with the plan at `prepared` and keeps the cited
-        summary in front at `outline`, so a half-built plan never displaces what already worked.
+        `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+        one question or likely ask. A client leads with the plan at `prepared` and keeps the
+        cited summary in front at `outline`.
 
     MeetingPlanTypeValue:
       type: string
@@ -57660,6 +57673,19 @@ components:
       properties:
         value: { $ref: '#/components/schemas/MeetingPlanTypeValue' }
         confidence: { $ref: '#/components/schemas/MeetingPlanTier' }
+
+    MeetingPlanIntent:
+      type: object
+      description: |
+        What the other side wants and what the meeting is about, read only from what a contact
+        in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+        a sender outside the meeting, a booking confirmation or an invitation reply never
+        states it. Absent when nothing they wrote says what they want.
+      required: [sentence]
+      properties:
+        sentence:
+          $ref: '#/components/schemas/CompanyBriefSentence'
+          description: One cited `fact` or `assessment`, citing their own message or claim.
 
     MeetingPlanObjective:
       type: object
@@ -59506,6 +59532,7 @@ components:
               summary: { $ref: '#/components/schemas/AgentGroundedLine' }
               title: { type: string }
               to: { type: string }
+        intent: { $ref: '#/components/schemas/AgentGroundedLine' }
         likely_asks:
           type: array
           items:
@@ -59565,10 +59592,13 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        duration_seconds: { type: integer }
         generated_at: { type: string }
         generated_by: { type: string }
         plan: { $ref: '#/components/schemas/AgentMeetingPlan' }
         project_id: { type: string, format: uuid }
+        starts_at: { type: string }
+        starts_precision: { type: string }
         sections:
           type: array
           items:

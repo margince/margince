@@ -34,8 +34,8 @@ func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
 				t.Fatalf("%s gap: %+v", language, gap)
 			}
 		}
-		original := questionsFor(empty, english, rankClaims(empty))
-		got := questionsFor(in, gaps, rankClaims(in))
+		original := questionsFor(empty, nil, english, rankClaims(empty))
+		got := questionsFor(in, nil, gaps, rankClaims(in))
 		if len(got) != len(original) || len(got) == 0 {
 			t.Fatal("language changed questions")
 		}
@@ -122,7 +122,7 @@ func TestClosedClaimsDoNotBecomeFreshMeetingPrompts(t *testing.T) {
 		if got := likelyAsksFor(in, rankClaims(in)); len(got) != 0 {
 			t.Fatalf("%s surfaced closed likely asks: %+v", language, got)
 		}
-		if got := questionsFor(in, nil, rankClaims(in)); len(got) != 0 {
+		if got := questionsFor(in, nil, nil, rankClaims(in)); len(got) != 0 {
 			t.Fatalf("%s surfaced closed questions: %+v", language, got)
 		}
 		points := briefCopyFor(language).talkingPointsSection(rankClaims(in))

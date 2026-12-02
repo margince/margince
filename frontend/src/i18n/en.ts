@@ -2483,6 +2483,7 @@ export const en = {
   "trust.dismiss": "Dismiss",
   "trust.save": "Save",
   "trust.typedByYou": "Typed by you",
+  "trust.enteredBy": "Entered by",
   "trust.typedByHuman": "Typed by a person",
   "trust.typedByBuyer": "Typed by a buyer",
   "trust.typedByPrefix": "Typed by",
@@ -21179,6 +21180,9 @@ export const en = {
   "contact.meeting.omittedSource": "Not in this brief",
   "contact.meeting.preparedFor": "Prepared for {name}",
   "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.intent": "What they want",
+  "contact.meeting.questions": "Questions to ask",
+  "contact.meeting.question.listenFor": "Listen for",
 
   "today.source.suggestions": "suggestions",
 

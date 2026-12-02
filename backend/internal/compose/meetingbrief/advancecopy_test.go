@@ -22,7 +22,7 @@ func TestAdvanceAndScenariosKeepTheMeetingTheyCite(t *testing.T) {
 		in := fullInput()
 		typ := MeetingType{Value: kind}
 		english := advanceFor(in, typ)
-		englishScenarios := scenariosFor(in, typ)
+		englishScenarios := scenariosFor(in, typ, nil)
 		for _, language := range []string{"en", "de", "vi"} {
 			in.Language = language
 			got := advanceFor(in, typ)
@@ -32,7 +32,7 @@ func TestAdvanceAndScenariosKeepTheMeetingTheyCite(t *testing.T) {
 					t.Fatalf("%s %s changed recommendation or failed translation", language, kind)
 				}
 			}
-			scenarios := scenariosFor(in, typ)
+			scenarios := scenariosFor(in, typ, nil)
 			if len(scenarios) != len(englishScenarios) || len(scenarios) < 2 {
 				t.Fatal("language changed scenario branches")
 			}
