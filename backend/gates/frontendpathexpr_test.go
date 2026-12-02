@@ -362,6 +362,9 @@ func (r *tsReader) evalMember(file string, at int, receiver, property string, de
 	if parsed.tree.word(declared.init) == "require" && parsed.tree.is(declared.init+1, "(") {
 		// The module is the one this declaration requires, not an outer import it shadows.
 		specifier, literal := jsStringLiteral(strings.TrimSpace(parsed.arg(declared.init+1, 0)))
+		if !literal {
+			r.mark("a member of a module a require names at run time")
+		}
 		if module, _ := r.module(file, specifier); literal && module != "" {
 			return r.evalName(module, -1, property, depth)
 		}

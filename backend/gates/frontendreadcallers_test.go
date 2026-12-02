@@ -122,6 +122,12 @@ var launcherFlags = []string{"--no-warnings", "--test", "--enable-source-maps", 
 // assignmentWord sets a variable for the command after it.
 var assignmentWord = regexp.MustCompile(`^[A-Za-z_]\w*=`)
 
+// evalLaunchers run inline code that an evalOption hands them, and no script.
+var (
+	evalLaunchers = []string{"node", "tsx", "ts-node", "bun"}
+	evalOption    = regexp.MustCompile(`^(?:-[A-Za-z]*[ep]|--eval|--print)(?:=|$)`)
+)
+
 // scriptRunAt is the word of a command that runs file: the command itself, or
 // the script a chain of launchers from it runs. A path in any other word only
 // names it. A workflow's "- run:" and a recipe's @ come before the command. The
@@ -132,9 +138,16 @@ func scriptRunAt(caller string, words []string, file string) (int, bool) {
 		words[at] == "-" || strings.HasSuffix(words[at], ":")) {
 		at++
 	}
+	return launchedAt(words, at, func(word string) bool { return callsScript(caller, strings.TrimLeft(word, "@+"), file) })
+}
+
+// launchedAt is the first word from at that is the script, run as the command
+// or by a chain of launchers and their options, or -1. "--" ends a launcher's
+// options; inline code runs no script.
+func launchedAt(words []string, at int, isScript func(string) bool) (int, bool) {
 	launched, unsure := false, false
 	for ; at < len(words); at++ {
-		if callsScript(caller, strings.TrimLeft(words[at], "@+"), file) {
+		if isScript(words[at]) {
 			if unsure {
 				return -1, true
 			}
@@ -144,14 +157,21 @@ func scriptRunAt(caller string, words []string, file string) (int, bool) {
 			break
 		}
 		launched = true
+		launcher := path.Base(strings.TrimLeft(words[at], "@+"))
+	options:
 		for at+1 < len(words) && (strings.HasPrefix(words[at+1], "-") || assignmentWord.MatchString(words[at+1])) {
 			at++
-			unsure = unsure || strings.HasPrefix(words[at], "-") && !strings.Contains(words[at], "=") && !slices.Contains(launcherFlags, words[at])
+			switch option := words[at]; {
+			case option == "--":
+				break options
+			case slices.Contains(evalLaunchers, launcher) && evalOption.MatchString(option):
+				return -1, false
+			case strings.HasPrefix(option, "-") && !strings.Contains(option, "=") && !slices.Contains(launcherFlags, option):
+				unsure = true
+			}
 		}
 	}
-	return -1, launched && slices.ContainsFunc(words[min(at, len(words)):], func(word string) bool {
-		return callsScript(caller, strings.TrimLeft(word, "@+"), file)
-	})
+	return -1, launched && slices.ContainsFunc(words[min(at, len(words)):], isScript)
 }
 
 func isLauncher(word string) bool {
@@ -210,13 +230,30 @@ type scriptCallSite struct {
 	at    int
 }
 
+// scriptCallSites are the spawned commands that run file as a script, as
+// launchedAt reads a command line. A word of many values or none runs nothing.
 func (r *tsReader) scriptCallSites(file string) []scriptCallSite {
+	const script = "\x00script"
 	var sites []scriptCallSite
 	for _, words := range r.spawnedCommands() {
 		at := slices.IndexFunc(words, func(values []pathValue) bool {
 			return slices.Contains(values, pathValue{file, true})
 		})
-		if at >= 0 {
+		if at < 0 {
+			continue
+		}
+		spelled := make([]string, at+1)
+		for i, word := range words[:at] {
+			if len(word) == 1 {
+				spelled[i] = word[0].path
+			}
+		}
+		spelled[at] = script
+		run, unsure := launchedAt(spelled, 0, func(word string) bool { return word == script })
+		if unsure {
+			r.mark("a launcher option the census cannot tell from the script it runs")
+		}
+		if run == at {
 			sites = append(sites, scriptCallSite{words, at})
 		}
 	}
@@ -238,12 +275,21 @@ func (r *tsReader) spawnedCommands() [][][]pathValue {
 			}
 			commands, tail, _ := r.processCommands(caller, call.at, sink.function, r.files[caller].args(call.at))
 			if len(commands) == 0 {
-				commands = [][][]pathValue{tail}
+				commands = [][][]pathValue{append([][]pathValue{r.unspelledCommand(caller, call.at)}, tail...)}
 			}
 			r.spawnedWords = append(r.spawnedWords, commands...)
 		}
 	}
 	return r.spawnedWords
+}
+
+// unspelledCommand is a command the census cannot spell: node for
+// process.execPath, and no value for any other.
+func (r *tsReader) unspelledCommand(file string, open int) []pathValue {
+	if strings.TrimSpace(r.files[file].arg(open, 0)) == "process.execPath" {
+		return []pathValue{{path: "node"}}
+	}
+	return nil
 }
 
 // shellWords splits a command as a shell does: a quoted span stays in its word,

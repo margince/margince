@@ -345,14 +345,19 @@ func (f *jsFile) binderAssignments(name string, owner jsBinder) (values []int, c
 }
 
 // writesTo reads each write to name at a token that owns accepts, past the
-// binding's own name at target.
+// binding's own name at target. A declaration again gives its initializer, past a type.
 func (f *jsFile) writesTo(name string, target int, owns func(int) bool) (values []int, compounded bool) {
 	tr := f.tree
 	for i := range tr.tokens {
 		if i == target || tr.word(i) != name || tr.is(i-1, ".") || tr.is(i-1, "?.") || !owns(i) {
 			continue
 		}
+		again := slices.IndexFunc(f.declarations[name], func(declared jsDeclaration) bool { return declared.target == i })
 		switch {
+		case again >= 0:
+			if init := f.declarations[name][again].init; init >= 0 {
+				values = append(values, init)
+			}
 		case tr.is(i+1, "+=") || tr.is(i+1, "??=") || tr.is(i+1, "||="):
 			compounded = true
 		case tr.is(i+1, "="):

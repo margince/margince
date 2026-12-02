@@ -89,24 +89,33 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 }
 
 // makeReading is a Makefile read as make reads it. Each include line gives way
-// to the files it includes, the order make sets variables in.
+// to the files it includes, the order make sets variables in. files holds each
+// file once; active is the chain of includes being read.
 type makeReading struct {
-	root, dir string
-	exists    func(string) bool
-	files     []string
-	text      strings.Builder
+	root, dir     string
+	exists        func(string) bool
+	files, active []string
+	text          strings.Builder
 }
 
 var (
-	defineOpens = regexp.MustCompile(`^\s*(?:(?:override|export|private)\s+)*define\b`)
-	defineEnds  = regexp.MustCompile(`^\s*endef\b`)
+	// A line that opens with a tab is a recipe or body line, never a directive.
+	defineOpens = regexp.MustCompile(`^ *(?:(?:override|export|private)\s+)*define\b`)
+	defineEnds  = regexp.MustCompile(`^ *endef\b`)
 )
 
-// read takes in file and, in place of each include line, the files it names
-// that are not in yet. A define body is text, not an include, and a continued
+// read takes in file and, in place of each include line, the files it names,
+// each time it names them. A define body is text, not an include, and a continued
 // line joins the next into one logical line, as make reads it.
 func (m *makeReading) read(file string) error {
-	m.files = append(m.files, file)
+	if slices.Contains(m.active, file) {
+		return fmt.Errorf("%s includes itself through %s, a loop the census does not follow", file, strings.Join(m.active, " > "))
+	}
+	m.active = append(m.active, file)
+	defer func() { m.active = m.active[:len(m.active)-1] }()
+	if !slices.Contains(m.files, file) {
+		m.files = append(m.files, file)
+	}
 	body, err := gatekit.ReadFile(filepath.Join(m.root, file))
 	if err != nil {
 		return err
@@ -148,9 +157,6 @@ func (m *makeReading) take(file string, physical []string, literal bool) error {
 		return err
 	}
 	for _, next := range included {
-		if slices.Contains(m.files, next) {
-			continue
-		}
 		if err := m.read(next); err != nil {
 			return err
 		}

@@ -366,12 +366,12 @@ func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
 }
 
 // writtenArgument is the position of the path an fs write makes or removes, or
-// -1 for any other call. A name a parameter or block binds is no fs import.
+// -1 for any other call, or for a callee fsBindingAt finds hidden.
 func (r *tsReader) writtenArgument(file string, call jsCall) int {
 	function, fromFS := r.moduleFunction(file, call.callee, fsModules)
 	head, _, _ := strings.Cut(call.callee, ".")
 	switch {
-	case !fromFS || !slices.Contains(fsWrites, function) || !r.files[file].topLevelAt(head, call.at):
+	case !fromFS || !slices.Contains(fsWrites, function) || !r.files[file].fsBindingAt(head, call.at):
 		return -1
 	case slices.Contains(fsLinks, function):
 		return 1
@@ -379,17 +379,33 @@ func (r *tsReader) writtenArgument(file string, call jsCall) int {
 	return 0
 }
 
-// topLevelAt reports that name at token at means the file's top-level binding.
-// That is the one an import or require makes, with no parameter or block hiding it.
-func (f *jsFile) topLevelAt(name string, at int) bool {
+// fsBindingAt reports that name at token at is what an fs import binds. That is
+// the file's top-level binding, or a block's own require of fs. A parameter,
+// local function or class of that name hides the import.
+func (f *jsFile) fsBindingAt(name string, at int) bool {
 	binder, scoped, declared := f.bindingAt(name, at)
 	switch {
 	case scoped:
-		return binder.from == 0
+		return binder.from == 0 || binder.source.to > binder.source.from && f.requiresFS(binder.source.from)
 	case declared.at >= 0 && declared.scope.from >= 0:
-		return false
+		return f.requiresFS(declared.init)
 	}
 	return !f.localDeclaration(name, at)
+}
+
+// requiresFS reports an expression at token from that loads an fs module: a
+// require of it, or an awaited import.
+func (f *jsFile) requiresFS(from int) bool {
+	tr := f.tree
+	if tr.word(from) == "await" {
+		from++
+		if tr.word(from) != "import" {
+			return false
+		}
+	} else if tr.word(from) != "require" {
+		return false
+	}
+	return tr.is(from+1, "(") && from+2 < len(tr.tokens) && tr.tokens[from+2].kind == tkString && slices.Contains(fsModules, tr.tokens[from+2].text)
 }
 
 // localDeclaration reports a function or class of that name declared in a

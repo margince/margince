@@ -72,7 +72,11 @@ func (f *jsFile) bindDeclaredPattern(declarer, target int) {
 	tr := f.tree
 	assigned := tr.match[target] + 2
 	scope := jsBinder{kind: patternBinder, at: declarer, from: 0, to: len(tr.tokens), source: tsSpan{assigned, f.statementEnd(assigned)}}
-	if block := tr.parent[declarer]; block >= 0 {
+	switch block := tr.parent[declarer]; {
+	case tr.word(declarer) == "var":
+		held := f.functionScope(block)
+		scope.from, scope.to = max(held.from, 0), held.to
+	case block >= 0:
 		scope.from, scope.to = block, tr.match[block]
 	}
 	f.bindPattern(target, scope)
@@ -304,7 +308,11 @@ func (r *tsReader) callSites(file, function string) []jsImport {
 	for len(queue) > 0 {
 		next := queue[0]
 		queue = queue[1:]
-		if seen[next] || strings.Count(next.name, ".") > maxEvalDepth {
+		if strings.Count(next.name, ".") > maxEvalDepth {
+			r.mark("a namespace re-exported deeper than the census follows")
+			continue
+		}
+		if seen[next] {
 			continue
 		}
 		seen[next] = true

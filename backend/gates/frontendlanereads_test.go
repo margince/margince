@@ -161,9 +161,71 @@ func readerKindOf(file, source string) readerKind {
 var programEndings = []string{".py", ".rb", ".pl", ".pm", ".php", ".lua", ".tcl", ".ps1", ".bat", ".cmd", ".fish", ".zsh", ".awk"}
 
 // awkOpens is how an awk program opens a file, runs a command or names its own
-// input files. One without it reads only the input its caller's line names. A
-// bare getline reads that input too; one fed by < or | opens its own.
-var awkOpens = regexp.MustCompile(`\bgetline\b[^\n;)]*<|\|&?\s*getline\b|\bsystem\s*\(|\bprintf?\b[^\n;]*\||\bARG[VC]\b`)
+// input files, past a getline fed by <. One without it reads only the input its
+// caller's line names.
+var (
+	awkOpens   = regexp.MustCompile(`\|&?\s*getline\b|\bsystem\s*\(|\bprintf?\b[^\n;]*\||\bARG[VC]\b`)
+	awkGetline = regexp.MustCompile(`\bgetline\b`)
+	awkName    = regexp.MustCompile(`^[A-Za-z_]\w*`)
+)
+
+func awkOpensFile(program string) bool {
+	if awkOpens.MatchString(program) {
+		return true
+	}
+	for _, found := range awkGetline.FindAllStringIndex(program, -1) {
+		if !awkReadsInput(program[found[1]:]) {
+			return true
+		}
+	}
+	return false
+}
+
+// awkReadsInput reports a getline, given the text after it, that reads its
+// caller's input. Its destination is none, a name, an indexed name or a field,
+// with no "<" after it. A destination it cannot read counts as an open.
+func awkReadsInput(rest string) bool {
+	rest = strings.TrimLeft(rest, " \t")
+	field := strings.HasPrefix(rest, "$")
+	if field {
+		rest = strings.TrimLeft(rest[1:], " \t")
+	}
+	switch name := awkName.FindString(rest); {
+	case name != "":
+		rest = rest[len(name):]
+		if !field && strings.HasPrefix(rest, "[") {
+			rest = afterBalanced(rest)
+		}
+	case field && strings.HasPrefix(rest, "("):
+		rest = afterBalanced(rest)
+	case field:
+		rest = strings.TrimLeft(rest, "0123456789")
+	}
+	rest = strings.TrimLeft(rest, " \t")
+	return rest == "" || strings.ContainsRune(")};\n>&|=!,", rune(rest[0]))
+}
+
+// afterBalanced is the text after the bracket text opens with closes, or "<"
+// when it never does, so a reader takes it as an open.
+func afterBalanced(text string) string {
+	depth, quoted := 0, false
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; {
+		case quoted && c == '\\':
+			i++
+		case c == '"':
+			quoted = !quoted
+		case quoted:
+		case c == '(' || c == '[':
+			depth++
+		case c == ')' || c == ']':
+			if depth--; depth == 0 {
+				return text[i+1:]
+			}
+		}
+	}
+	return "<"
+}
 
 // programRefusals refuses a plain-text reader that is a program: one with a
 // program's ending, or a shebang no dedicated reader takes.
@@ -171,7 +233,7 @@ func programRefusals(file, source string) []error {
 	shebang, _, _ := strings.Cut(source, "\n")
 	isAwk := path.Ext(file) == ".awk" || (strings.HasPrefix(shebang, "#!") && strings.Contains(shebang, "awk"))
 	switch {
-	case isAwk && !awkOpens.MatchString(commentFree(file, source)):
+	case isAwk && !awkOpensFile(commentFree(file, source)):
 		return nil
 	case !isAwk && !slices.Contains(programEndings, path.Ext(file)) && !strings.HasPrefix(shebang, "#!"):
 		return nil
