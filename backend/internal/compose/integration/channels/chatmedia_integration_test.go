@@ -145,7 +145,7 @@ func (f *mediaFake) serve(w http.ResponseWriter, r *http.Request) {
 func (f *mediaFake) clients() chatedge.MediaClients {
 	return chatedge.MediaClients{
 		WhatsApp: whatsapp.NewClient(f.srv.Client(), f.srv.URL, "", whatsapp.WithMediaHosts("127.0.0.1"), whatsapp.WithoutDialGuardForTest()),
-		Zalo:     zalo.NewClient(f.srv.Client(), "", "", zalo.WithMediaHosts("127.0.0.1"), zalo.WithoutDialGuardForTest()),
+		Zalo:     zalo.NewClient(f.srv.Client(), "", f.srv.URL, zalo.WithMediaHosts("127.0.0.1"), zalo.WithoutDialGuardForTest()),
 	}
 }
 
