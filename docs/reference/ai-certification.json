@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 64,
-    "sites_best_current": 51,
+    "sites_best_current": 53,
     "sites_best_partial": 0,
-    "sites_best_stale": 13,
+    "sites_best_stale": 11,
     "sites_absent": 0,
     "scenarios": 357,
     "records": 473,
@@ -932,8 +932,8 @@
           "band": "certified",
           "state": "stale",
           "abandoned": 0,
-          "runs": 111,
-          "passed": 111,
+          "runs": 126,
+          "passed": 126,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
           "scope": "full_invocation",
@@ -2301,8 +2301,8 @@
           "band": "certified",
           "state": "stale",
           "abandoned": 0,
-          "runs": 111,
-          "passed": 111,
+          "runs": 126,
+          "passed": 126,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
           "measured_on": {
@@ -11497,11 +11497,11 @@
       "answer": "mostly",
       "sites_shipped": 64,
       "sites_measured": 64,
-      "ready": 41,
+      "ready": 43,
       "usable_with_care": 5,
       "not_reliable_yet": 0,
-      "too_few_runs": 18,
-      "recheck_pending": 13,
+      "too_few_runs": 16,
+      "recheck_pending": 11,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -11539,22 +11539,22 @@
             "thinking_level": "low"
           },
           "sites": 54,
-          "sites_current": 41,
+          "sites_current": 43,
           "sites_partial": 0,
-          "sites_stale": 13,
-          "runs": 1011,
-          "passed": 1008,
-          "reliability": 0.9970326409495549,
+          "sites_stale": 11,
+          "runs": 1026,
+          "passed": 1023,
+          "reliability": 0.9970760233918129,
           "reliability_interval": {
-            "lower": 0.993892,
-            "upper": 0.998561
+            "lower": 0.993981,
+            "upper": 0.998582
           },
           "slowest_p95_ms": 52203,
           "bands": {
-            "certified": 32,
+            "certified": 34,
             "supported_degraded": 4,
             "not_supported": 0,
-            "too_few_runs": 18
+            "too_few_runs": 16
           }
         }
       ],
@@ -12368,10 +12368,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "band": "too_few_runs",
-          "state": "stale",
-          "runs": 3,
-          "passed": 3,
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -12384,10 +12384,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "band": "too_few_runs",
-          "state": "stale",
-          "runs": 6,
-          "passed": 6,
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -15491,22 +15491,22 @@
         "thinking_level": "low"
       },
       "sites": 54,
-      "sites_current": 41,
+      "sites_current": 43,
       "sites_partial": 0,
-      "sites_stale": 13,
-      "runs": 1011,
-      "passed": 1008,
-      "reliability": 0.9970326409495549,
+      "sites_stale": 11,
+      "runs": 1026,
+      "passed": 1023,
+      "reliability": 0.9970760233918129,
       "reliability_interval": {
-        "lower": 0.993892,
-        "upper": 0.998561
+        "lower": 0.993981,
+        "upper": 0.998582
       },
       "slowest_p95_ms": 52203,
       "bands": {
-        "certified": 32,
+        "certified": 34,
         "supported_degraded": 4,
         "not_supported": 0,
-        "too_few_runs": 18
+        "too_few_runs": 16
       }
     },
     {
@@ -42388,8 +42388,24 @@
       "key": "summarize/meeting_brief",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "env": "cloud_frontier",
+          "thinking_level": "low"
+        },
+        "band": "certified",
+        "runs": 12,
+        "passed": 12,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.879604,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "meeting_brief_reads_the_thread_that_matters",
@@ -42623,35 +42639,27 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "stale",
-          "band": "too_few_runs",
+          "state": "current",
+          "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 0,
+          "scenarios_measured": 1,
           "scenarios_total": 1,
-          "runs": 3,
-          "passed": 3,
+          "runs": 12,
+          "passed": 12,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.646204,
+            "lower": 0.879604,
             "upper": 1
           },
           "latency_p50_ms": 5289,
           "latency_p95_ms": 12824,
           "reported": {
-            "accepted": 3,
+            "accepted": 12,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario meeting_brief_reads_the_thread_that_matters since the record scored it",
-          "stale_cause": {
-            "prompt_changed": [
-              "meeting_brief_reads_the_thread_that_matters"
-            ],
-            "grader_changed": [
-              "meeting_brief_reads_the_thread_that_matters"
-            ]
-          }
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -42949,8 +42957,24 @@
       "key": "summarize/meeting_plan",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "gemini",
+          "model": "gemini-3.8-flash",
+          "env": "cloud_frontier",
+          "thinking_level": "low"
+        },
+        "band": "certified",
+        "runs": 12,
+        "passed": 12,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.879604,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "meeting_plan_reads_the_thread_that_matters",
@@ -43215,40 +43239,27 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "state": "stale",
-          "band": "too_few_runs",
+          "state": "current",
+          "band": "certified",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 0,
+          "scenarios_measured": 2,
           "scenarios_total": 2,
-          "runs": 6,
-          "passed": 6,
+          "runs": 12,
+          "passed": 12,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.785084,
+            "lower": 0.879604,
             "upper": 1
           },
           "latency_p50_ms": 5289,
           "latency_p95_ms": 12824,
           "reported": {
-            "accepted": 6,
+            "accepted": 12,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "2 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): meeting_plan_reads_the_thread_that_matters, meeting_plan_serves_the_meetings_deal",
-          "stale_cause": {
-            "case_changed": [
-              "meeting_plan_reads_the_thread_that_matters"
-            ],
-            "prompt_changed": [
-              "meeting_plan_reads_the_thread_that_matters",
-              "meeting_plan_serves_the_meetings_deal"
-            ],
-            "grader_changed": [
-              "meeting_plan_reads_the_thread_that_matters",
-              "meeting_plan_serves_the_meetings_deal"
-            ]
-          }
+          "stale_reason": ""
         },
         {
           "binding": {
