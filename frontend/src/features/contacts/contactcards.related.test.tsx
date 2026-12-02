@@ -21,6 +21,7 @@ import {
 } from "./contactcards";
 import { commitmentAnchor, showCommitment } from "./contactpromises";
 import { contactDims } from "./contactstanding";
+import { contactFigures } from "./contactstandingfigures";
 
 // The overview's Commitments card lists what How it stands counts: the tasks
 // a user filed and the promises read from conversations, each once. Related
@@ -79,7 +80,6 @@ function view(over: Partial<Contact360> = {}): Contact360 {
     claims: [],
     next_steps: { data: [task()], page: { has_more: false } },
     commercial: {
-      deal: OFFER_DEAL.deal,
       role: null,
       related_deals: [OFFER_DEAL],
       committee: [],
@@ -178,6 +178,17 @@ describe("an upcoming offer task filed to the contact and a deal they met on", (
     expect(window.location.hash).toBe("#/deals/d-1");
   });
 
+  it("names the same deal in the open-deal figure", () => {
+    const t: Translator = (key, params) => translate("en", key, params);
+    const figure = contactFigures(view(), {
+      t,
+      locale: "en",
+      zone: "Europe/Berlin",
+    }).find((cell) => cell.key === "openDeal");
+    expect(figure?.detail).toBe("Fleet offer");
+    expect(figure?.opens).toEqual({ deal: "d-1" });
+  });
+
   it("leads from the count to the row it counts", () => {
     renderCards(view());
     showCommitment("t-offer");
@@ -186,6 +197,34 @@ describe("an upcoming offer task filed to the contact and a deal they met on", (
 });
 
 describe("the Commitments card", () => {
+  it("lists a taken-over promise once, as its task with who took it", () => {
+    renderCards(
+      view({
+        claims: [
+          {
+            id: "c-1",
+            kind: "commitment_ours",
+            body: "Send the offer",
+            source_activity_id: "a-1",
+            occurred_precision: "instant",
+            source_quote: "I'll send the offer next week.",
+            status: "open",
+            needs_review: false,
+            task_activity_id: "t-offer",
+            taken_by_user_id: "u-2",
+            taken_by_name: "Kim Rep",
+            taken_at: "2026-08-20T09:00:00Z",
+          },
+        ],
+      }),
+    );
+    expect(
+      screen.getAllByRole("button", { name: "Send the offer" }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/^Team:/)).toBeNull();
+    expect(screen.getAllByText(/Kim Rep/)).toHaveLength(1);
+  });
+
   it("leaves a system reminder to the Open tasks card", () => {
     renderCards(
       view({

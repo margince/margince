@@ -126,8 +126,8 @@ func TestASharedMeetingAndTaskRelateADealWithoutAnAssertedRole(t *testing.T) {
 	if entry.Role != nil {
 		t.Errorf("role = %q, want none: a shared meeting records no authority", *entry.Role)
 	}
-	if commercial.Deal == nil || ids.UUID(commercial.Deal.DealId) != offer.UUID || commercial.Role != nil {
-		t.Errorf("the leading deal = %+v role %v, want the first related deal and no role", commercial.Deal, commercial.Role)
+	if commercial.Deal != nil || commercial.Role != nil {
+		t.Errorf("the seated deal = %+v role %v, want none: the contact holds no seat", commercial.Deal, commercial.Role)
 	}
 	if len(commercial.Committee) != 0 {
 		t.Errorf("committee = %+v, want none: the contact holds no seat in that room", commercial.Committee)
@@ -145,6 +145,9 @@ func TestASeatWinsOverASharedTaskAndKeepsItsRecordedRole(t *testing.T) {
 	commercial, byDeal := f.related(t, f.rep())
 	if len(commercial.RelatedDeals) != 2 || ids.UUID(commercial.RelatedDeals[0].Deal.DealId) != seated.UUID {
 		t.Fatalf("related deals = %+v, want the seated deal first and each deal once", commercial.RelatedDeals)
+	}
+	if commercial.Deal == nil || ids.UUID(commercial.Deal.DealId) != seated.UUID {
+		t.Errorf("the seated deal = %+v, want the deal the contact sits on", commercial.Deal)
 	}
 	entry := byDeal[seated.UUID]
 	if entry.Basis != crmcontracts.Contact360RelatedDealBasisStakeholder || entry.Role == nil || *entry.Role != "economic_buyer" {

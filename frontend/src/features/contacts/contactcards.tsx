@@ -111,7 +111,7 @@ export function ContactCommitmentsCard({
                         {displayedSubject(task) ?? t("task.untitled")}
                       </Button>
                     }
-                    note={taskQuote(claims, task.id, t)}
+                    note={taskNote(claims, task.id, t)}
                   />
                 ))}
                 {rows.map((row) => (
@@ -164,23 +164,33 @@ function commitmentsFoot(view: Contact360, t: Translator): string | undefined {
   return lastTaskBeforeCap(view) ? t("contact.commitments.capped") : undefined;
 }
 
-// The words a filed task was read from, when a conversation promise carries
-// it. The promise itself is not listed again.
-function taskQuote(
+// What a conversation promise adds to the task it became: the words it was
+// read from, and who took it over. The promise itself is not listed again.
+function taskNote(
   claims: readonly Claim[],
   taskId: string,
   t: Translator,
 ): ReactNode {
-  const quote = claims.find(
-    (claim) =>
-      claim.task_activity_id === taskId &&
-      claim.status !== "dismissed" &&
-      claim.source_quote,
-  )?.source_quote;
+  const claim = claims.find(
+    (candidate) =>
+      candidate.task_activity_id === taskId && candidate.status !== "dismissed",
+  );
+  if (!claim || (!claim.source_quote && !claim.taken_at)) {
+    return undefined;
+  }
   return (
-    quote && (
-      <span className="pe-loop-quote">{t("commitment.quote", { quote })}</span>
-    )
+    <>
+      {claim.source_quote && (
+        <span className="pe-loop-quote">
+          {t("commitment.quote", { quote: claim.source_quote })}
+        </span>
+      )}
+      {claim.taken_at && (
+        <TakenOverLine
+          takenBy={{ name: claim.taken_by_name ?? null, at: claim.taken_at }}
+        />
+      )}
+    </>
   );
 }
 

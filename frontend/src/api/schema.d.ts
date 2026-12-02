@@ -40294,7 +40294,7 @@ export interface components {
          *     a human confirms it.
          */
         Contact360Commercial: {
-            /** @description The first of `related_deals`, or null when there is none to show. */
+            /** @description The open deal this contact holds a seat on that closes soonest: the first of `related_deals` when its basis is `stakeholder`. Null when the contact holds no seat. */
             deal?: components["schemas"]["Contact360CommercialDeal"];
             /** @description This contact's recorded buying role on that deal — champion, economic_buyer, blocker, influencer, user by convention. */
             role?: string | null;

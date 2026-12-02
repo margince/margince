@@ -36270,7 +36270,8 @@ components:
       required: [committee, related_deals]
       properties:
         deal:
-          description: The first of `related_deals`, or null when there is none to show.
+          description: >-
+            The open deal this contact holds a seat on that closes soonest: the first of `related_deals` when its basis is `stakeholder`. Null when the contact holds no seat.
           allOf: [{$ref: '#/components/schemas/Contact360CommercialDeal'}]
         role:
           type: [string, 'null']

@@ -47134,7 +47134,7 @@ type Contact360Commercial struct {
 	// Committee The other stakeholders on the same deal, with their recorded roles; empty when the contact holds no seat on it. Capped: past a handful this is a company chart, and the question it answers is "who else do I have to convince". Empty means single-threaded, which is itself the finding.
 	Committee []Contact360CommitteeMember `json:"committee"`
 
-	// Deal The first of `related_deals`, or null when there is none to show.
+	// Deal The open deal this contact holds a seat on that closes soonest: the first of `related_deals` when its basis is `stakeholder`. Null when the contact holds no seat.
 	Deal *Contact360CommercialDeal `json:"deal,omitempty"`
 
 	// RelatedDeals The open deals this reader may see that are tied to this contact: by a current stakeholder seat, or by a meeting or task filed to both the contact and the deal. One entry per deal. Deals with a seat come first, then by close date. A deal tied only through the contact's employer is not here. Capped; the Deals tab of the record and of the employer list the rest.

@@ -44,7 +44,7 @@ const scopeAll = "true"
 const relatedDealCap = 5
 
 // commercialSection reads the open deals related to this contact and, when
-// the first is one they hold a seat on, the committee around it.
+// they hold a seat on one, that deal and the committee around it.
 //
 // Absent and empty are different answers here, and the section is careful to
 // produce the right one: a caller with no deal grant gets the section OMITTED
@@ -66,19 +66,16 @@ func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID id
 	if err != nil {
 		return err
 	}
-	if len(related) == 0 {
+	commercial.RelatedDeals = related
+	// Seats sort first, so a seated deal leads when there is one. The moments,
+	// briefs and drafts read `deal` as a deal the contact sits on, so a deal
+	// tied only by a shared meeting or task is not named there.
+	if len(related) == 0 || related[0].Basis != crmcontracts.Contact360RelatedDealBasisStakeholder {
 		out.Commercial = &commercial
 		return nil
 	}
-	commercial.RelatedDeals = related
 	commercial.Deal = &related[0].Deal
 	commercial.Role = related[0].Role
-	// The committee is the room this contact sits in, so a deal tied only by a
-	// shared meeting or task has none to name.
-	if related[0].Basis != crmcontracts.Contact360RelatedDealBasisStakeholder {
-		out.Commercial = &commercial
-		return nil
-	}
 	committee, err := s.committeeFor(ctx, tx, contactID, ids.UUID(related[0].Deal.DealId))
 	if err != nil {
 		return err

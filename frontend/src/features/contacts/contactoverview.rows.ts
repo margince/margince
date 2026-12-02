@@ -94,6 +94,10 @@ function openLoops(view: Contact360): readonly OpenLoop[] {
           claim.kind === loop.kind &&
           claim.status !== "dismissed" &&
           !claim.needs_review &&
+          // The listed task's row carries an open claim, taken over or not.
+          !(
+            claim.status === "open" && listed.has(claim.task_activity_id ?? "")
+          ) &&
           (claimStandsAlone(claim, listed) ||
             claim.taken_at ||
             claim.auto_kept ||
