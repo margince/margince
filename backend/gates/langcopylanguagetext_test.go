@@ -27,6 +27,10 @@ import (
 // map may sit in, whose literals elide its type.
 const containerPrefix = `(?:map\[[^\[\]]*\]|\[[^\[\]]*\]|\*)*`
 
+// literalStart spells what comes before a literal: an assignment, a key, a
+// return, or a call argument.
+const literalStart = `(?:[=:(,]|return)\s*`
+
 // typeParams spells the type parameters of a generic type or its instance.
 const typeParams = `(?:\[[^\]]*\])?`
 
@@ -53,7 +57,7 @@ func (s languageSpelling) literal() *regexp.Regexp {
 	for _, name := range s.mapTypes {
 		spelled = append(spelled, name+`\{`)
 	}
-	return regexp.MustCompile(`(?:[=:]|return)\s*` + containerPrefix + `(?:` + strings.Join(spelled, "|") + `)`)
+	return regexp.MustCompile(literalStart + containerPrefix + `(?:` + strings.Join(spelled, "|") + `)`)
 }
 
 // languageTexts reads each non-test Go file under root as plain text. It skips
@@ -79,7 +83,7 @@ func languageTexts(t *testing.T, root string) map[string][]byte {
 }
 
 // spelledLiteral is where the text census reads a language-keyed literal:
-// the byte offset of the = : or return before it, and that offset's line.
+// the byte offset where literalStart matches before it, and that offset's line.
 type spelledLiteral struct {
 	path         string
 	offset, line int
@@ -284,7 +288,7 @@ func (l *languageInstances) declaredFrom(declarations []string, namedAs map[stri
 		names = append(names, regexp.QuoteMeta(name))
 	}
 	if len(names) > 0 {
-		l.start = regexp.MustCompile(`(?:[=:]|return)\s*` + containerPrefix + `(` + strings.Join(names, "|") + `)\[`)
+		l.start = regexp.MustCompile(literalStart + containerPrefix + `(` + strings.Join(names, "|") + `)\[`)
 	}
 }
 
@@ -325,7 +329,7 @@ func (l languageInstances) argumentHolds(argument string, element bool) bool {
 }
 
 // literals answers where each literal of an instance that holds the language
-// starts in code: the = : or return before it.
+// starts in code: where literalStart matches before it.
 func (l languageInstances) literals(code string) []int {
 	if l.start == nil {
 		return nil
@@ -363,7 +367,7 @@ func languagePositions(declarations []string) map[string][]languagePosition {
 		for _, keyedBy := range numberedKey.FindAllStringSubmatch(generic[2], -1) {
 			add(generic[1], keyedBy[1], false)
 		}
-		if element := numberedParam.FindStringSubmatch(generic[3]); element != nil && strings.Trim(generic[2], "*") != "" {
+		if element := numberedParam.FindStringSubmatch(generic[3]); element != nil && generic[2] != "" {
 			add(generic[1], element[1], true)
 		}
 		if target := genericInstance.FindStringSubmatchIndex(generic[3]); target != nil {

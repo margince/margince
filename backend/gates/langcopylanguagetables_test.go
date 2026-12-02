@@ -273,6 +273,12 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var ids = Outer[Inner[string]]{}\nvar x = Outer[Inner[textlang.Lang]]{{textlang.English: \"a\"}}\n", "x"},
 		{"a rune holding a bracket before the language", "type Table[V any, K comparable] map[K]V\n" +
 			"var ids = Table[[93]byte, string]{}\nvar x = Table[[']']byte, textlang.Lang]{textlang.English: {}}\n", "x"},
+		{"a language map behind a named pointer element", "type Ptr *map[textlang.Lang]string\n" +
+			"var ids = []*map[string]string{{\"a\": \"b\"}}\nvar x = []Ptr{{textlang.English: \"a\"}}\n", "x"},
+		{"a language map behind a generic named pointer element", "type Link[T any] *T\n" +
+			"var ids = []Link[map[string]string]{{\"a\": \"b\"}}\nvar x = []Link[map[textlang.Lang]string]{{textlang.English: \"a\"}}\n", "x"},
+		{"a generic language map passed to a call", "type Table[K comparable] map[K]string\nfunc keep[T any](t T) T { return t }\n" +
+			"var ids = keep(Table[string]{})\nvar x = keep(Table[textlang.Lang]{textlang.English: \"a\"})\n", "x"},
 		{"an alias of a language instance", "type Table[K comparable] map[K]string\ntype Copy = Table[textlang.Lang]\n" +
 			"var ids = Table[string]{}\nvar x = Copy{textlang.English: \"a\"}\n", "x"},
 		{"a constraint holding brackets and commas", "type Table[V ~[]byte, K interface{ ~string; Key(a, b int) }] map[K]V\n" +
@@ -488,8 +494,9 @@ func (p *languagePackage) holdsLanguageLiteral(part ast.Node, lang string) bool 
 func (p *languagePackage) imply(literal *ast.CompositeLit, literalType qualifiedType, implied map[*ast.CompositeLit]qualifiedType) {
 	keyType, elementType := p.elementTypes(literalType)
 	elide := func(element ast.Expr, elementType qualifiedType) {
-		if pointer, ok := elementType.expr.(*ast.StarExpr); ok {
-			elementType = elementType.bind(pointer.X)
+		resolved := p.underlying(elementType)
+		if pointer, ok := resolved.expr.(*ast.StarExpr); ok {
+			elementType = resolved.bind(pointer.X)
 		}
 		if inner, ok := element.(*ast.CompositeLit); ok && inner.Type == nil && elementType.expr != nil {
 			implied[inner] = elementType
