@@ -41,7 +41,10 @@ const CONTEXT = {
   base_currency: "EUR",
 };
 
-function stubDraft(context: () => Response | Promise<Response>) {
+function stubDraft(
+  context: () => Response | Promise<Response>,
+  truncated = false,
+) {
   stubWithSession(
     {
       "GET /analytics/metrics": () => jsonResponse({ metrics: [] }),
@@ -53,7 +56,7 @@ function stubDraft(context: () => Response | Promise<Response>) {
           leads: 2,
           deals: 0,
           companies: 1,
-          truncated: false,
+          truncated,
         }),
       [`PUT ${PATH}/members`]: () => new Response(null, { status: 204 }),
       [`GET ${PATH}`]: () => jsonResponse(DRAFT),
@@ -114,4 +117,36 @@ it("opens the review before the base currency is known, with no amount yet", asy
 
   expect(within(dialog).getByText(/2 leads/)).toBeVisible();
   expect(within(dialog).queryByText(/known deal value/)).toBeNull();
+});
+
+it("forgets a refused launch once the reader steps back", async () => {
+  stubDraft(() => jsonResponse(CONTEXT));
+  const user = userEvent.setup();
+  const dialog = await openReview(user);
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: en["reporting.launchInitiative"],
+    }),
+  );
+  await within(dialog).findByText(en["reporting.initiative.notLaunched"]);
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: en["reporting.backToIncludedRecords"],
+    }),
+  );
+
+  expect(
+    within(dialog).queryByText(en["reporting.initiative.notLaunched"]),
+  ).toBeNull();
+});
+
+it("says the known deal value is partial when the member list is cut", async () => {
+  stubDraft(() => jsonResponse(CONTEXT), true);
+  const dialog = await openReview(userEvent.setup());
+
+  expect(
+    await within(dialog).findByText(en["reporting.membersTruncated"], {
+      exact: false,
+    }),
+  ).toBeVisible();
 });

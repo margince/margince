@@ -377,7 +377,12 @@ export function InitiativeDrawer({
           launch: launch.isPending,
         }}
         onClose={onClose}
-        onStep={setStep}
+        // A refused launch belongs to the review step and is not the next
+        // save's refusal.
+        onStep={(next) => {
+          launch.reset();
+          setStep(next);
+        }}
         onSaveGoal={() => {
           const blank = blankRequired(locale, {
             name: [t("reporting.initiativeName"), goal.name],
