@@ -21,7 +21,7 @@ func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText str
 	both := answerText + "\n" + sourceText
 	return claims(lang, answer, source) &&
 		specifics.Negations(answer, lang) == specifics.Negations(source, lang) &&
-		!addsPromise(lang, answer, source) &&
+		!promisesUnbacked(lang, answer, []string{source}) &&
 		sameNames(nameStems(lang, answer, answerText, both), nameStems(lang, source, sourceText, both))
 }
 
@@ -149,22 +149,69 @@ func speakerI(lower string) bool {
 }
 
 // inventedName returns a name the answer writes that no word of the source
-// holds, in any case, or "". German capitalizes every noun, so it has none.
+// holds, in any case, or "". An unknown first word counts when a present
+// tense follows it, as in "Mallory sends the offer". German capitalizes
+// every noun, so there a word counts only when it looks like no noun.
 func inventedName(lang textlang.Lang, source, answer string) string {
-	if lang == textlang.German {
-		return ""
-	}
 	known := knownNames(source)
 	both := answer + "\n" + source
 	for _, sentence := range sentencesOf(answer) {
-		for stem := range nameStems(lang, sentence, answer, both) {
-			if !known[salutation.FoldName(stem)] {
+		words := strings.Fields(withoutMarkup(sentence))
+		names := nameStems(lang, sentence, answer, both)
+		if opener := strings.ToLower(strings.TrimFunc(firstOf(words), func(r rune) bool { return !unicode.IsLetter(r) })); englishActsNow(lang, opener, words) {
+			names[opener] = true
+		}
+		for stem := range names {
+			if !known[salutation.FoldName(stem)] && !(lang == textlang.German && germanCommonNoun(stem)) {
 				return stem
 			}
 		}
 	}
 	return ""
 }
+
+func firstOf(words []string) string {
+	if len(words) == 0 {
+		return ""
+	}
+	return words[0]
+}
+
+// englishActsNow reports a capitalized English opener that a present tense
+// follows and that reads as no noun by its ending: "Mallory sends", but not
+// "Delivery takes" or "Pricing looks".
+func englishActsNow(lang textlang.Lang, opener string, words []string) bool {
+	if lang != textlang.English || len(words) < 2 || !unicode.IsUpper([]rune(words[0])[0]) ||
+		pronouns[opener] || englishOpeners[opener] || discourseOpeners[opener] || speakerI(opener) {
+		return false
+	}
+	next := words[1]
+	if !unicode.IsLower([]rune(next)[0]) || len(next) < 4 || !strings.HasSuffix(next, "s") || strings.HasSuffix(next, "ss") {
+		return false
+	}
+	return !slices.ContainsFunc(englishNounEndings, func(ending string) bool { return strings.HasSuffix(opener, ending) })
+}
+
+// englishNounEndings mark a noun and almost never a name; -er, -or and -ary
+// are left out for Peter, Victor and Mary.
+var englishNounEndings = []string{"ing", "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ery", "ure", "age", "ship",
+	"dom", "ism", "ics"}
+
+// germanCommonNoun reports a German noun by its ending, plural included, or a
+// common noun a rewrite adds without an article: "Vielen Dank", "Bei Fragen".
+func germanCommonNoun(lower string) bool {
+	for _, form := range []string{lower, strings.TrimSuffix(lower, "en"), strings.TrimSuffix(lower, "n"), strings.TrimSuffix(lower, "e"), strings.TrimSuffix(lower, "s")} {
+		if hasGermanNounEnding(form) || germanArticleFreeNouns[form] {
+			return true
+		}
+	}
+	return false
+}
+
+var germanArticleFreeNouns = wordSetOf("dank", "gruß", "grüß", "frage", "hilfe", "antwort", "info", "zeit", "freude",
+	"interesse", "termin", "woche", "tag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
+	"angebot", "vertrag", "unterlage", "rückfrage", "bescheid", "anhang", "rechnung", "preis", "kunde", "team", "herr",
+	"frau", "mail", "e-mail", "nachricht", "anruf", "gespräch")
 
 func isAcronym(runes []rune) bool {
 	return !slices.ContainsFunc(runes, unicode.IsLower)

@@ -111,6 +111,9 @@ func TestAKeptSentenceGainsNoNameAndNoPromise(t *testing.T) {
 		{"Add a deadline adds a promise to a kept sentence", "Please send the signed offer.", "Please send the signed offer, and I will call you after. Please reply by 2026-12-04.", VerbDeadline, textlang.English},
 		{"a German promise", "Schick mir bitte das Angebot.", "Könntest du mir bitte das Angebot schicken, dann werde ich dich anrufen?", VerbWarmer, textlang.German},
 		{"a Vietnamese promise", "Anh gửi báo giá cho tôi nhé.", "Anh gửi báo giá cho tôi nhé, tôi sẽ gọi lại sau.", VerbWarmer, textlang.Vietnamese},
+		{"a present statement becomes a promise", "We ship the goods on Friday.", "We shall ship the goods on Friday.", VerbFormal, textlang.English},
+		{"a German present becomes a promise", "Wir liefern am Freitag.", "Wir werden am Freitag liefern.", VerbFormal, textlang.German},
+		{"a Vietnamese present becomes a promise", "Tôi gọi lại vào thứ Sáu.", "Tôi sẽ gọi lại vào thứ Sáu.", VerbFormal, textlang.Vietnamese},
 	} {
 		in := emailInput(tc.verb, tc.source)
 		in.Language = tc.lang
@@ -126,7 +129,7 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		verb                 Verb
 	}{
 		{"gonna becomes will", "We're gonna ship it on Friday.", "We will ship it on Friday.", VerbFormal},
-		{"a present becomes shall", "We ship the goods on Friday.", "We shall ship the goods on Friday.", VerbFormal},
+		{"a repeated helper", "We will review the offer and reply on Friday.", "We shall review the offer and shall respond on Friday.", VerbFormal},
 		{"an ask becomes a will-question", "Send the signed offer.", "Will you send the signed offer?", VerbWarmer},
 		{"an ask becomes a will-question with a new word", "Please send the signed offer.", "Will you please send over the signed offer?", VerbWarmer},
 		{"a promise kept", "I'll call you on Friday.", "I will call you on Friday.", VerbFormal},
@@ -137,7 +140,33 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 	}
 }
 
+func TestAKeptPromiseMayRepeatItsHelperInEveryShippedLanguage(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"English", "We will review the offer and reply on Friday.", "We shall review the offer and shall respond on Friday.", textlang.English},
+		{"German", "Wir werden das Angebot prüfen und antworten.", "Wir werden das Angebot prüfen und werden Ihnen antworten.", textlang.German},
+		{"Vietnamese", "Chúng tôi sẽ xem báo giá và trả lời.", "Chúng tôi sẽ xem báo giá và sẽ trả lời.", textlang.Vietnamese},
+		{"a German passive", "Wir bearbeiten die Anfragen bis Freitag.", "Die Anfragen werden von uns bis Freitag bearbeitet.", textlang.German},
+	} {
+		in := emailInput(VerbFormal, tc.source)
+		in.Language = tc.lang
+		if err := Check(in, Reply{Body: tc.answer}); err != nil {
+			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)
+		}
+	}
+}
+
 func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
+	germanPolish := func(body string) Input {
+		return Input{Envelope: EnvelopeEmail, Verb: VerbPolish, Body: body, Language: textlang.German, Detected: true}
+	}
+	germanShorter := func(body string) Input {
+		in := germanPolish(body)
+		in.Verb = VerbShorter
+		return in
+	}
 	note := func(verb Verb, subject, body string) Input {
 		return Input{Envelope: EnvelopeNote, Verb: verb, Subject: subject, Body: body, Language: textlang.English, Detected: true}
 	}
@@ -150,6 +179,10 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 		{"Polish adds a name it opens with", emailInput(VerbPolish, "the offer is signed."), Reply{Body: "Mallory has signed the offer."}},
 		{"Polish adds a promise", emailInput(VerbPolish, "pls send the signed offer."), Reply{Body: "Please send the signed offer, and I will call you after."}},
 		{"Shorter adds a promise", emailInput(VerbShorter, "Please send me the signed offer when you find the time. Thanks a lot for your help with this."), Reply{Body: "Please send the signed offer; I'll call."}},
+		{"Polish adds a name that opens a present tense", emailInput(VerbPolish, "please send the offer."), Reply{Body: "Mallory sends the offer."}},
+		{"Polish adds a German name", germanPolish("Bitte senden Sie das Angebot."), Reply{Body: "Bitte senden Sie das Angebot an Mallory."}},
+		{"Shorter adds a German promise", germanShorter("Bitte senden Sie mir das Angebot, sobald Sie Zeit finden."), Reply{Body: "Bitte senden Sie das Angebot, ich werde anrufen."}},
+		{"Polish turns a present into a promise", emailInput(VerbPolish, "we ship the goods friday."), Reply{Body: "We will ship the goods on Friday."}},
 		{"Polish adds a name to a note's subject", note(VerbPolish, "call re offer", "call about the offer."), Reply{Subject: "Call Mallory about the offer", Body: "Call about the offer."}},
 	} {
 		if err := Check(tc.in, tc.reply); err == nil {
@@ -166,6 +199,10 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 		{"I'm inside a sentence", emailInput(VerbPolish, "Thanks, i am at the office."), Reply{Body: "Thanks, I'm at the office."}},
 		{"a courtesy word opens with a comma", emailInput(VerbPolish, "thank you for sending the offer."), Reply{Body: "Thanks, I appreciate you sending the offer."}},
 		{"gonna becomes going to", emailInput(VerbPolish, "we're gonna ship it friday."), Reply{Body: "We're going to ship it on Friday."}},
+		{"a name moves from the body into the subject", note(VerbPolish, "call re offer", "Call Anna about the offer."), Reply{Subject: "Call Anna re offer", Body: "Call Anna about the offer."}},
+		{"a German polish adds common nouns", germanPolish("danke für die hilfe. bei fragen melde dich."), Reply{Body: "Vielen Dank für Ihre Hilfe. Bei Fragen melden Sie sich gern."}},
+		{"a German polish keeps a name", germanPolish("Bitte senden Sie das Angebot an Anna."), Reply{Body: "Bitte schicken Sie das Angebot an Anna."}},
+		{"an English noun opens a present tense", emailInput(VerbPolish, "delivery takes two weeks."), Reply{Body: "Shipping takes two weeks."}},
 		{"a kept name and promise", emailInput(VerbShorter, "Anna, I will really send you the offer on Friday, I promise."), Reply{Body: "Anna, I'll send the offer Friday, promise."}},
 	} {
 		if err := Check(tc.in, tc.reply); err != nil {
