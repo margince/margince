@@ -24,6 +24,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -150,15 +151,25 @@ func TestAColleaguesExportCarriesNoHeldScreenshot(t *testing.T) {
 }
 
 // The files on the subject's lead twins are the subject's too: the access
-// export lists them, and the erasure deletes them and queues their bytes.
+// export lists them, and the erasure deletes them and queues their bytes. A
+// lead never promoted that carries the contact's address is a twin as well.
 func TestALeadTwinsFilesAreExportedAndErasedWithTheContact(t *testing.T) {
 	h := setupHeldChat(t)
-	lead := ids.NewV7()
+	const address = "lena.hoffmann@example.test"
+	if _, err := h.e.Contacts.UpdateContact(h.e.Admin(), ids.From[ids.ContactKind](h.contact), contacts.UpdateContactInput{
+		Emails: []contacts.ContactEmailInput{{Email: address, EmailType: "work", IsPrimary: true}},
+	}); err != nil {
+		t.Fatalf("giving the contact an address: %v", err)
+	}
+	lead, sameAddress := ids.NewV7(), ids.NewV7()
 	h.e.WsExec(t, `INSERT INTO lead (id, owner_id, full_name, source, captured_by, promoted_contact_id)
 		VALUES ($1, $2, 'Lena Hoffmann', 'manual', 'human:test', $3)`, lead, h.e.AdminUser, h.contact)
+	h.e.WsExec(t, `INSERT INTO lead (id, owner_id, full_name, email, source, captured_by)
+		VALUES ($1, $2, 'L. Hoffmann', $3, 'manual', 'human:test')`, sameAddress, h.e.AdminUser, address)
 	files := []ids.UUID{
 		h.uploadOn(h.e.Admin(), t, "lead", lead, "false"),
 		h.uploadOn(h.e.Admin(), t, "lead", lead, "true"),
+		h.uploadOn(h.e.Admin(), t, "lead", sameAddress, "true"),
 	}
 
 	pkg, err := privacy.AssembleSAR(h.e.Admin(), h.e.DB(), ids.From[ids.ContactKind](h.contact))

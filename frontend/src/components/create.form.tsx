@@ -7,9 +7,9 @@ import {
   useState,
 } from "react";
 import { Button, Field } from "../design-system/atoms";
-import { ErrorLine } from "../design-system/errorline";
 import { refuseUnreadableField } from "../design-system/formvalidity";
 import { useSinglePress } from "../design-system/presslatch";
+import { WriteRefused } from "../design-system/querystates";
 import { RecordFormDialog } from "../design-system/recordformdialog";
 import { useFieldFaults } from "../design-system/savepage";
 import { type Locale, useLocale, useT } from "../i18n";
@@ -334,7 +334,7 @@ export function RecordFormBody({
       {/* Announced: nothing moves when a submit is refused, and the server's
           reason is the only thing saying why the form is still open. */}
       {notice}
-      {!notice && error && <ErrorLine>{error}</ErrorLine>}
+      {!notice && <WriteRefused titleKey="create.notSaved" message={error} />}
       {!notice && existing && resolveExisting && (
         <Button
           type="button"

@@ -9,9 +9,13 @@ import type { components } from "../../api/schema";
 import { company360 } from "../../testing/company.fixtures";
 import { pretendReaderZone } from "../../testing/readerzone.testkit";
 import { StoryProviders } from "../../testing/story-utils";
-import { ProposedNextSteps } from "./company360.suggestions";
+import { useSuggestionsBody } from "./company360.suggestions";
 
 type Suggestion = components["schemas"]["Company360Suggestion"];
+
+function Rows(props: Readonly<Parameters<typeof useSuggestionsBody>[0]>) {
+  return useSuggestionsBody(props).rows;
+}
 
 // Fourteen hours ahead of UTC, so the stored noon is already the next day for
 // this reader. A day entry still reads its own date.
@@ -40,7 +44,7 @@ const step: Suggestion = {
 it("dates a step fired on a day entry by that day and shows no clock", async () => {
   const { container } = render(
     <StoryProviders>
-      <ProposedNextSteps
+      <Rows
         companyId={company360.company.id}
         view={{
           ...company360,

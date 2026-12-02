@@ -55,6 +55,8 @@ export const MAGIC_SENTENCE_KEYS = [
   "magic.action.guests_synced_from_calendar",
   "magic.action.task_done",
   "magic.action.task_reopened",
+  "magic.action.task_done_fields_changed",
+  "magic.action.task_reopened_fields_changed",
   "magic.action.retention_lead_anonymize",
   "magic.action.retention_lead_archive",
   "magic.action.retention_contact_anonymize",

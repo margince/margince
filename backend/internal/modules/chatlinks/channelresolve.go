@@ -208,8 +208,9 @@ func linkable(channels []chatwire.Channel) []chatwire.Channel {
 
 // ChannelIdentity resolves what the member typed against the channels the bot
 // can see, for every provider, before the chat is asked for one channel. A
-// Slack or Teams link already names its channel, so it returns as typed and
-// the list is never read. The chat's own read of the channel gives its spelling.
+// Slack or Teams link already names its channel, so its identity comes from the
+// link (Slack ids upper-cased) and the list is never read. The chat's own read
+// of the channel then gives the spelling a link stores.
 func ChannelIdentity(ctx context.Context, chat Chat, provider, raw string) (string, error) {
 	typed, parsed, err := identityOf(ctx, chat, provider, raw)
 	switch {

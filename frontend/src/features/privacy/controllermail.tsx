@@ -9,11 +9,11 @@ import { Button, Field } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { EmailText } from "../../design-system/emailtext";
-import { ErrorLine } from "../../design-system/errorline";
 import { FactList } from "../../design-system/factlist";
 import { LanguageSelect } from "../../design-system/languageselect";
+import { WriteRefused } from "../../design-system/querystates";
 import { localeNameKey, type Translator, useT } from "../../i18n";
-import { problemMessageOf, problemStatus, unwrap } from "../../lib/problem";
+import { problemStatus, unwrap } from "../../lib/problem";
 
 type MailPreview = components["schemas"]["ControllerMailPreview"];
 type MailLanguage = components["schemas"]["MailLanguage"];
@@ -108,23 +108,22 @@ export function ControllerMailDialog({
       confirmReason={
         preview.isError ? t("controllerMail.noPreview") : undefined
       }
-      error={send.isError ? problemMessageOf(send.error, t) : null}
     >
+      <WriteRefused
+        titleKey="controllerMail.previewFailed"
+        error={preview.error}
+        actions={
+          refusal(preview.error) ? undefined : (
+            <Button variant="ghost" onClick={() => void preview.refetch()}>
+              {t("common.retry")}
+            </Button>
+          )
+        }
+      />
       <Callout title={t("controllerMail.relayTitle")}>
         <p>{t("controllerMail.relay")}</p>
       </Callout>
-      {preview.isError ? (
-        <ErrorLine
-          error={preview.error}
-          actions={
-            refusal(preview.error) ? undefined : (
-              <Button variant="link" onClick={() => void preview.refetch()}>
-                {t("common.retry")}
-              </Button>
-            )
-          }
-        />
-      ) : preview.data ? (
+      {preview.isError ? null : preview.data ? (
         <MailPreviewBody
           preview={preview.data}
           busy={preview.isPlaceholderData}
@@ -134,6 +133,7 @@ export function ControllerMailDialog({
       ) : (
         <p role="status">{t("controllerMail.loading")}</p>
       )}
+      <WriteRefused titleKey="controllerMail.notSent" error={send.error} />
     </ConfirmModal>
   );
 }

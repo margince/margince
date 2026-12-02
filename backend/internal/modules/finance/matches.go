@@ -115,14 +115,21 @@ func (s *Store) SuggestMatches(
 			if len(out) < size && scanned < matchScanLimit {
 				return false, nil
 			}
-			return true, nextPage(directoryPosition{Name: entry.name, ID: entry.externalID}, &page)
+			return true, nextPage(ctx, tx, conn.id, directoryPosition{Name: entry.name, ID: entry.externalID}, &page)
 		})
 	})
 	return out, page, err
 }
 
-// nextPage points the page past the last entry read.
-func nextPage(last directoryPosition, page *crmcontracts.PageInfo) error {
+// nextPage points the page past the last entry read. With no unlinked entry
+// after it, the page stays the last one, so the client offers no empty page.
+func nextPage(
+	ctx context.Context, tx pgx.Tx, connectionID ids.UUID, last directoryPosition, page *crmcontracts.PageInfo,
+) error {
+	following, err := readUnlinkedEntries(ctx, tx, connectionID, &last, 1)
+	if err != nil || len(following) == 0 {
+		return err
+	}
 	next, err := storekit.EncodeOpaque(last)
 	if err != nil {
 		return err

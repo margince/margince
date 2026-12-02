@@ -244,6 +244,7 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | `gmail_push_token` | `MARGINCE_GMAIL_PUSH_TOKEN` | `--gmail-push-token` | `string`, secret | — | api | Shared secret on the Pub/Sub push URL; unset, POST `/webhooks/gmail` is absent. |
 | `graph_client_id` | `MARGINCE_GRAPH_CLIENT_ID` | `--graph-client-id` | `string` | — | api, worker | Microsoft Entra app id of the Outlook and Microsoft 365 capture connector. |
 | `graph_client_secret` | `MARGINCE_GRAPH_CLIENT_SECRET` | `--graph-client-secret` | `string`, secret | — | api, worker | Microsoft client secret of the Outlook and Microsoft 365 capture connector. |
+| `graph_history_folders` | `MARGINCE_GRAPH_HISTORY_FOLDERS` | `--graph-history-folders` | `list<enum(archive)>` | — | api, worker | Extra Microsoft folders that Import older email counts and reads besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items. |
 | `graph_notification_url` | `MARGINCE_GRAPH_NOTIFICATION_URL` | `--graph-notification-url` | `string`, secret | — | worker | Public URL, token included, that Microsoft posts Graph change notices to; unset leaves Outlook capture on the poll. |
 | `graph_push_token` | `MARGINCE_GRAPH_PUSH_TOKEN` | `--graph-push-token` | `string`, secret | — | api | Shared secret on the Graph change notice URL; unset, POST `/webhooks/graph` is absent. |
 | `graph_tenant` | `MARGINCE_GRAPH_TENANT` | `--graph-tenant` | `string` | — | api, worker | Microsoft identity tenant of the capture consent endpoint and token refresh; unset means common. |
@@ -477,6 +478,14 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 | Key | Env | Flag | Type | Default | Programs | Doc |
 |---|---|---|---|---|---|---|
 | `integrations.automatic_lookup` | `MARGINCE_INTEGRATIONS_AUTOMATIC_LOOKUP` | — | `bool`, stored | `true` | api, worker | Look each new contact up once against the connected data provider for the free details, with no request from a user. |
+
+### `jobs`
+
+| Key | Env | Flag | Type | Default | Programs | Doc |
+|---|---|---|---|---|---|---|
+| `jobs.bulk_reserved_connections` | `MARGINCE_JOB_BULK_RESERVED_CONNECTIONS` | `--job-bulk-reserved-connections` | `int`, `0` to `1024` | `0` | worker | Pooled connections that mailbox history and CSV import jobs never use, so a kind outside them has that many to share. Zero keeps none back. |
+| `jobs.kind_caps` | `MARGINCE_JOB_KIND_CAPS` | `--job-kind-caps` | `list<string>` | — | worker | Cap for single job kinds as kind=count, comma separated. A job at its cap waits in the queue and does not fail. |
+| `jobs.kind_max_running` | `MARGINCE_JOB_KIND_MAX_RUNNING` | `--job-kind-max-running` | `int`, `0` to `1024` | `0` | worker | Jobs of one kind that run at once in a worker, for kinds `jobs.kind_caps` does not name. Each holds a pooled connection. Zero sets no limit. |
 
 ### `license`
 

@@ -20,6 +20,8 @@ runs:
     # tsc checks each input's hash against its build info, and ESLint checks
     # each file's hash and its own version, so an old entry is safe. ESLint
     # does not see a plugin's version, so the lockfile is in the prefix.
+    # No `in-image-` part: tsc's build info holds relative paths and serves both
+    # places. ESLint's holds absolute ones, so its writer runs where its readers do.
     - name: Compute the frontend cache key
       id: key
       shell: bash

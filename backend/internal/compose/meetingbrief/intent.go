@@ -5,9 +5,9 @@ package meetingbrief
 
 // What the buyer said they want, read from their own words.
 //
-// Only the buyer's side can state it (buyerSide), matched by contact id. A
-// seller's message, a colleague's note, a referrer from another company, an
-// invitation or an invitation reply never does, whatever its text says.
+// Only the buyer's side can state it (buyerSide), matched by contact id. Our own
+// messages never do, whatever the text says. Nor does a note from one of our
+// colleagues, a referrer's coworker at another company, or an invitation or its reply.
 
 import (
 	"fmt"
@@ -39,8 +39,6 @@ const (
 	greetingMaxRunes = 40
 	// A comma-ended greeting is a salutation and a name, not a wrapped request.
 	greetingMaxWords = 4
-	// A capitalised address form this short before a period is a title: "Dr.".
-	titleMaxRunes = 4
 	// A request older than this before the meeting is not why it was booked.
 	intentWindow = 90 * 24 * time.Hour
 )
@@ -51,7 +49,8 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 	said := in.words()
 	for _, claim := range ranked.all(openOfKind(kindPriority, kindSuccessCriterion)) {
 		quote := intentQuote(claim.Body)
-		if quote == "" || (claim.OccurredAt != nil && !recentForIntent(in, claim.OccurredAt.At)) {
+		if quote == "" || (claim.OccurredAt != nil && !recentForIntent(in, claim.OccurredAt.At)) ||
+			onAnotherDeal(in, claim.SourceID) {
 			continue
 		}
 		return &Intent{
@@ -177,6 +176,9 @@ func isGreeting(line string) bool {
 		return false
 	}
 	if strings.HasSuffix(line, ",") {
+		if greeting, ok := salutation.Opening(line); ok && greeting.Closed {
+			return true
+		}
 		return len(strings.Fields(line)) <= greetingMaxWords
 	}
 	return strings.HasSuffix(line, "!")
@@ -204,10 +206,14 @@ func leadSentences(text string, n int) string {
 	return text
 }
 
+// periodTitles are the titles written with a period that abbreviates. An address
+// form such as "Team" or "Sir" ends a sentence with its period.
+var periodTitles = map[string]bool{"dr": true, "prof": true, "mr": true, "mrs": true, "ms": true, "mx": true, "hr": true, "fr": true}
+
 // endsInTitle reports text whose last word is a title such as "Dr" or "Hr",
 // whose period abbreviates and does not end the sentence.
 func endsInTitle(text string) bool {
 	word := text[strings.LastIndexByte(text, ' ')+1:]
 	first, _ := utf8.DecodeRuneInString(word)
-	return unicode.IsUpper(first) && utf8.RuneCountInString(word) <= titleMaxRunes && salutation.IsAddressForm(word)
+	return unicode.IsUpper(first) && periodTitles[strings.ToLower(word)]
 }

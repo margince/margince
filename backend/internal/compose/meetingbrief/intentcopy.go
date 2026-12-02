@@ -10,9 +10,7 @@ var intentWords = struct {
 	AskFirst, WhyFirst, ListenFirst langcopy.Phrase
 	AskOwner, WhyOwner, ListenOwner langcopy.Phrase
 	Objective, Opening              langcopy.Phrase
-	Buyer                           langcopy.Phrase
 }{
-	Buyer:       langcopy.Phrase{En: "the buyer", De: "der Kunde", Vi: "khách hàng"},
 	Claim:       langcopy.Phrase{En: "%s named this as a priority: “%s”", De: "%s hat dies als Priorität genannt: „%s“", Vi: "%s đã nêu đây là ưu tiên: “%s”"},
 	Message:     langcopy.Phrase{En: "%s wrote on %s: “%s”", De: "%s schrieb am %s: „%s“", Vi: "%s đã viết vào %s: “%s”"},
 	AskFirst:    langcopy.Phrase{En: "What is the first piece of work you would want done, and by when?", De: "Was wäre das erste Arbeitspaket, das Sie erledigt haben möchten, und bis wann?", Vi: "Phần việc đầu tiên bạn muốn hoàn thành là gì, và trước khi nào?"},

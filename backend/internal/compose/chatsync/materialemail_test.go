@@ -50,6 +50,12 @@ func TestAnImpossibleDateIsStillReadAsAPhoneNumber(t *testing.T) {
 	if leaksEmailText("The kick-off moves to 28/02/2026 10:00.", "") {
 		t.Error("a real day in February was refused as a phone number")
 	}
+	if leaksEmailText("The kick-off moves to 29/02/2024 10:00.", "") {
+		t.Error("a leap day was refused as a phone number")
+	}
+	if !leaksEmailText("The deadline moves; call 29/02/2026 10:00.", "") {
+		t.Error("29 February of a common year passed as a date")
+	}
 }
 
 // A vowel sign is part of its word. Split at the signs, two different Hindi

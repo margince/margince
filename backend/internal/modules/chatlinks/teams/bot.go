@@ -94,8 +94,9 @@ func (b *Bot) Channel(ctx context.Context, id string) (chatwire.Channel, error) 
 	if err := b.ensureInstallation(ctx); err != nil {
 		return chatwire.Channel{}, err
 	}
-	path, ok := channelPath(id)
-	team, _, _ := strings.Cut(id, "/")
+	team, typed, _ := strings.Cut(id, "/")
+	// Graph is read under the bot's own team spelling, not the one typed.
+	path, ok := channelPath(b.team + "/" + typed)
 	if !ok || !strings.EqualFold(team, b.team) {
 		return chatwire.Channel{}, chatwire.ErrNotMember
 	}
@@ -110,7 +111,7 @@ func (b *Bot) Channel(ctx context.Context, id string) (chatwire.Channel, error) 
 		Membership string `json:"membershipType"`
 		Archived   bool   `json:"isArchived"`
 	}
-	if json.Unmarshal(raw, &channel) != nil || id != team+"/"+channel.ID {
+	if json.Unmarshal(raw, &channel) != nil || !strings.EqualFold(typed, channel.ID) {
 		return chatwire.Channel{}, chatwire.ErrUnreachable
 	}
 	if channel.Membership != standardChannelKind && channel.Membership != privateChannelKind && channel.Membership != sharedChannelKind {

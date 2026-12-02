@@ -1,6 +1,10 @@
 import { api } from "../api/client";
 import { unwrap } from "./problem";
 
+// A brief stays fresh this long in the client, so one warmed from the Worklist
+// opens without asking again. The server reuses the model's answer for longer.
+const BRIEF_FRESH_MS = 5 * 60 * 1000;
+
 /**
  * The meeting brief read, as one query the drawer and anything that warms it
  * share. One key means a brief warmed elsewhere opens from the cache.
@@ -8,10 +12,6 @@ import { unwrap } from "./problem";
  * `withoutModel` asks for the records-only brief, which answers at the speed
  * of the reads.
  */
-// A brief stays fresh this long in the client, so one warmed from the Worklist
-// opens without asking again. The server reuses the model's answer for longer.
-const BRIEF_FRESH_MS = 5 * 60 * 1000;
-
 export function meetingBriefQuery(
   activityId: string,
   projectId = "",

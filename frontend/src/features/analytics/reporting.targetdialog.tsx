@@ -12,10 +12,9 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
-import { QueryGate } from "../../design-system/querystates";
+import { QueryGate, WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { typedNumberFault, typedNumberOrNaN } from "../../format/decimalinput";
 import { formatDateAbbrev, monthName } from "../../format/format";
@@ -286,7 +285,15 @@ export function ReportingTargetDialog({
               )}
             </p>
           )}
-          <ErrorLine error={installation.error} />
+          <WriteRefused
+            titleKey="reporting.target.settingsFailed"
+            error={installation.error}
+            actions={
+              <Button onClick={() => installation.refetch()}>
+                {t("common.retry")}
+              </Button>
+            }
+          />
           <Field
             label={t("reporting.value")}
             hint={
@@ -326,8 +333,11 @@ export function ReportingTargetDialog({
               <TargetHistory target={target} />
             </>
           )}
-          <ErrorLine error={write.error} />
         </form>
+        <WriteRefused
+          titleKey="reporting.target.notSaved"
+          error={write.error}
+        />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button variant="ghost" onClick={onClose}>
