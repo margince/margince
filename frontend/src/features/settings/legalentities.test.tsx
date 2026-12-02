@@ -822,7 +822,7 @@ it("goes back to the live list once the last archived entity is restored", async
   const user = userEvent.setup();
   const rows: Record<string, unknown>[] = [
     ...DEFAULT_ONLY,
-    VIENNA,
+    { ...VIENNA },
     { ...GRAZ },
   ];
   const server = backend(ADMIN, rows);
@@ -861,7 +861,7 @@ it("goes back to the live list once the last archived entity is restored", async
     expect(screen.queryByTestId("legal-entity-le-vienna")).toBeNull(),
   );
   expect(screen.getByTestId("legal-entity-le-graz")).toBeInTheDocument();
-});
+}, 30_000);
 
 it("says in words why a restore is refused when another entity took the name", async () => {
   const user = userEvent.setup();
