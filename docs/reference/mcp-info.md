@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.9 KB |
+| Tool catalog | 246.3 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64352 |
+| Approx. wire tokens | 64456 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -32,7 +32,7 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
-| Output schemas | 33.9 KB | 13% | **No**: a result's shape, never listed to a model |
+| Output schemas | 34.3 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
 | Input schemas | 149.3 KB | 60% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
@@ -6077,6 +6077,9 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
               "format": "uuid",
               "type": "string"
             },
+            "duration_seconds": {
+              "type": "integer"
+            },
             "generated_at": {
               "type": "string"
             },
@@ -6252,6 +6255,40 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
                     "type": "object"
                   },
                   "type": "array"
+                },
+                "intent": {
+                  "properties": {
+                    "evidence": {
+                      "items": {
+                        "properties": {
+                          "record_id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "record_type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "record_id",
+                          "record_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nature": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "evidence",
+                    "text"
+                  ],
+                  "type": "object"
                 },
                 "likely_asks": {
                   "items": {
@@ -6671,6 +6708,12 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
                 "type": "object"
               },
               "type": "array"
+            },
+            "starts_at": {
+              "type": "string"
+            },
+            "starts_precision": {
+              "type": "string"
             }
           },
           "required": [

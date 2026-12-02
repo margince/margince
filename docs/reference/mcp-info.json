@@ -10,15 +10,15 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251791,
+    "tool_catalog_bytes": 252207,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64352,
+    "approx_wire_tokens_total": 64456,
     "largest_tool_bytes": 15878,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52392,
       "input_schema_bytes": 152866,
-      "output_schema_bytes": 34671,
+      "output_schema_bytes": 35087,
       "description_plus_input_schema_bytes": 205258
     }
   },
@@ -5391,6 +5391,9 @@
                       "format": "uuid",
                       "type": "string"
                     },
+                    "duration_seconds": {
+                      "type": "integer"
+                    },
                     "generated_at": {
                       "type": "string"
                     },
@@ -5566,6 +5569,40 @@
                             "type": "object"
                           },
                           "type": "array"
+                        },
+                        "intent": {
+                          "properties": {
+                            "evidence": {
+                              "items": {
+                                "properties": {
+                                  "record_id": {
+                                    "format": "uuid",
+                                    "type": "string"
+                                  },
+                                  "record_type": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "record_id",
+                                  "record_type"
+                                ],
+                                "type": "object"
+                              },
+                              "type": "array"
+                            },
+                            "nature": {
+                              "type": "string"
+                            },
+                            "text": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "evidence",
+                            "text"
+                          ],
+                          "type": "object"
                         },
                         "likely_asks": {
                           "items": {
@@ -5985,6 +6022,12 @@
                         "type": "object"
                       },
                       "type": "array"
+                    },
+                    "starts_at": {
+                      "type": "string"
+                    },
+                    "starts_precision": {
+                      "type": "string"
                     }
                   },
                   "required": [
