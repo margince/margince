@@ -42,7 +42,7 @@ func TestKindAdmissionReservesPoolShareFromBulkKinds(t *testing.T) {
 }
 
 func TestParseKindCapsRejectsUnknownKindAndBadCount(t *testing.T) {
-	for _, bad := range []string{"no_such_kind=2", "x", "mail_history=0"} {
+	for _, bad := range []string{"no_such_kind=2", "x", "mail_history=0", "=2"} {
 		if _, err := ParseDeclaredKindCaps([]string{bad}); err == nil {
 			t.Errorf("%q must be refused", bad)
 		}

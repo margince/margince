@@ -50,7 +50,7 @@ func ParseKindCaps(entries []string) (map[string]int, error) {
 	for _, entry := range entries {
 		kind, count, found := strings.Cut(entry, "=")
 		n, err := strconv.Atoi(count)
-		if !found || err != nil || n < 1 {
+		if !found || strings.TrimSpace(kind) == "" || err != nil || n < 1 {
 			return nil, fmt.Errorf("%q is not kind=count with a positive count", entry)
 		}
 		caps[kind] = n
