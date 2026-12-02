@@ -175,30 +175,42 @@ function handedThrough(x: ts.Expression): ts.Identifier | undefined {
 const isImport = (n: ts.Node): n is ts.CallExpression =>
   ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword;
 
-// The one `import()` in a helper the loader calls or is, as in
-// `lazy(async () => ({ default: (await loadForm()).Form }))`, with the helper's
-// own nodes, where its `.then` may pick the export. A helper holding two
-// answers none, since the loader's pick of them is not read.
+// What the `.then` chained on an `import()` holds, where it picks the export.
+function thenOf(load: ts.CallExpression): ts.Node[] {
+  const access = load.parent;
+  if (!ts.isPropertyAccessExpression(access) || access.name.text !== "then") {
+    return [];
+  }
+  const call = access.parent;
+  if (!ts.isCallExpression(call) || call.expression !== access) return [];
+  return call.arguments.flatMap((a) => [a, ...descendants(a)]);
+}
+
+// The one `import()` the helpers a loader calls or is hold, as in
+// `lazy(async () => ({ default: (await loadForm()).Form }))`. A helper holding
+// two, or two helpers holding different ones, answer none: the loader's pick
+// among them is not read.
 function helperLoad(
   lazy: ts.CallExpression,
   inside: readonly ts.Node[],
   hops: number,
-): { load: ts.CallExpression; body: readonly ts.Node[] } | undefined {
+): { load: ts.CallExpression; picks: readonly ts.Node[] } | undefined {
   const named = inside.filter(
     (n): n is ts.Identifier =>
       ts.isIdentifier(n) &&
       ((ts.isCallExpression(n.parent) && n.parent.expression === n) ||
         lazy.arguments.includes(n)),
   );
-  const loads = named.flatMap((n) => {
+  const held = named.map((n) => {
     const def = bindingOf(n)
       ? alias(n, hops)
       : follow(n.getSourceFile(), n.text, hops);
-    const body = def ? descendants(def) : [];
-    const found = body.filter(isImport);
-    return found.length === 1 ? [{ load: found[0], body }] : [];
+    return def ? descendants(def).filter(isImport) : [];
   });
-  return loads.length === 1 ? loads[0] : undefined;
+  if (held.some((found) => found.length > 1)) return undefined;
+  const loads = new Set(held.flat());
+  const [load] = loads;
+  return load && loads.size === 1 ? { load, picks: thenOf(load) } : undefined;
 }
 
 // The module and export a `lazy` loader imports: `default`, or the member its
@@ -217,7 +229,7 @@ function loadedBy(
   const load = own ?? held?.load;
   const [spec] = load?.arguments ?? [];
   if (!load || !spec || !ts.isStringLiteralLike(spec)) return undefined;
-  const picked = [...inside, ...(held?.body ?? [])].find(
+  const picked = [...inside, ...(held?.picks ?? [])].find(
     (n): n is ts.PropertyAssignment =>
       ts.isPropertyAssignment(n) &&
       n.name.getText() === "default" &&

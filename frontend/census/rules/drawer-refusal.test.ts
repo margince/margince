@@ -486,6 +486,37 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
     ]);
   });
 
+  it("reads one helper called twice as one load", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then((m) => ({ default: m.Child }));',
+      "const Child = lazy(() => loadB().catch(() => loadB()));",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("follows no helper when one beside it holds two imports", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const preload = () => import("./b").then((m) => ({ default: m.Child }));',
+      'const loadOther = (x) => (x ? import("./c") : import("./d"));',
+      "const Child = lazy(async () => { await preload(); return loadOther(1); });",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual([]);
+  });
+
+  it("reads the export the helper's then picks, not another default", () => {
+    const load = [
+      'import { lazy } from "react";',
+      "const loadB = () => {",
+      "  const meta = { default: cfg.fallback };",
+      '  return import("./b").then((m) => ({ default: m.Child }));',
+      "};",
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
   it("fails a census that walks past a drawer intent the text spells", () => {
     const text = `${PRELUDE}\n${drawer("<p />")}\nconst note = <Hint intent="drawer" />;\n`;
     const tree = treeOf([{ path: AT, area: "src", text }]);
