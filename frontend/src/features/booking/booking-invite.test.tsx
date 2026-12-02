@@ -145,6 +145,7 @@ function mount(
           },
           commercial: {
             committee: [],
+            related_deals: [],
             ...(context.openDealId
               ? {
                   deal: {

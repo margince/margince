@@ -115,6 +115,7 @@ const granted: Contact360 = {
       { contact_id: "p-2", full_name: "Ines Klaas", role: "economic_buyer" },
     ],
     deal: { deal_id: "d-1", title: "Fleet retrofit" },
+    related_deals: [],
   },
   next_meeting: {
     activity_id: "a-2",
@@ -136,7 +137,7 @@ const emptyButGranted: Contact360 = {
   network: { colleagues: [] },
   employments: { data: [], page },
   activities: { data: [], page },
-  commercial: { committee: [] },
+  commercial: { committee: [], related_deals: [] },
 };
 
 // A reader whose grants cover none of the relationship sections. The fields are

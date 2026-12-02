@@ -265,20 +265,16 @@ func composedCadence(d extension.JobDeclaration) jobs.Cadence {
 	return jobs.Cadence{Fixed: d.Cadence}
 }
 
-// addComposedWorker is addGovernedWorker for a kind that is not in
-// declaredJobArgs and cannot be: the args VALUE carries the kind, so the
-// registration has to pass one rather than let River instantiate the zero type.
-//
-// Everything else is addGovernedWorker's: the worker reaches River as
-// jobs.WorkOnly wrapped in jobs.Govern, so it answers none of River's option
-// methods for itself, and the kind is recorded for jobs.MustBeTotal — which now
-// finds it, because RegisterExtensions declared it through jobs.RegisterComposed
-// before this runs.
+// addComposedWorker is addGovernedWorker for a kind carried in the args value.
+// It snoozes while paused like a core job. It skips the session budget, because
+// extension code takes no session lease. It skips QuietWhileUnbound, because no
+// composed Spec is gated on a model lane; jobs.Govern still completes an unbound
+// model refusal without an error.
 func addComposedWorker[T river.JobArgs](reg *jobRegistry, args T, w jobs.WorkOnly[T]) {
 	kind := args.Kind()
 	reg.kinds = append(reg.kinds, kind)
 	reg.wired[kind] = wiredWorker{args: args, worker: w}
 	spec, _ := jobs.SpecFor(kind)
 	//nolint:forbidigo // the ONE sanctioned AddWorkerArgs: a composed kind lives in the args value, not the type, so River must be handed the value — still wrapped in jobs.Govern and still recorded for MustBeTotal
-	river.AddWorkerArgs(reg.workers, args, jobs.Govern[T](kindAdmissionWorker[T]{work: w, admission: reg.admission, bulk: isBulkQueue(spec.Queue)}, spec))
+	river.AddWorkerArgs(reg.workers, args, jobs.Govern[T](jobs.SnoozeWhilePaused[T](kindAdmissionWorker[T]{work: w, admission: reg.admission, bulk: isBulkQueue(spec.Queue)}, reg.paused), spec))
 }

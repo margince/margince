@@ -68,12 +68,16 @@ func wordsFor(lang textlang.Lang) languageWords {
 }
 
 func promises(lang textlang.Lang, text string) int {
-	return len(wordsFor(lang).promise.FindAllString(withoutAsks(lang, text), -1))
+	return len(wordsFor(lang).promise.FindAllString(withoutNonPromises(lang, text), -1))
 }
 
-// withoutAsks is text in lower case with the helpers that open a question
-// taken out.
-func withoutAsks(lang textlang.Lang, text string) string {
+// germanBecome is a form of "werden" and the rest of its clause.
+var germanBecome = regexp.MustCompile(`\b(?:werde|werden|wirst|werdet)\b[^,.;:!?]*`)
+
+// withoutNonPromises is text in lower case without the helpers that promise
+// nothing. One opens a question: "Will you send it?". The other is a German
+// passive, a "werden" whose clause ends on a past participle.
+func withoutNonPromises(lang textlang.Lang, text string) string {
 	lowered := strings.ToLower(text)
 	if asks := wordsFor(lang).asks; asks != nil {
 		lowered = asks.ReplaceAllStringFunc(lowered, func(ask string) string {
@@ -81,23 +85,44 @@ func withoutAsks(lang textlang.Lang, text string) string {
 			return " " + words[len(words)-1]
 		})
 	}
+	if lang == textlang.German {
+		lowered = germanBecome.ReplaceAllStringFunc(lowered, func(clause string) string {
+			words := strings.Fields(clause)
+			if last := words[len(words)-1]; len(words) > 1 && germanParticiple(last) {
+				return strings.Join(words[1:], " ")
+			}
+			return clause
+		})
+	}
 	return lowered
 }
 
-// addsPromise reports an answer that promises more often than its source and
-// says something its source does not. So "We shall ship" may stand for "We
-// ship" or "We're gonna ship", but "and I will call you after" is new.
-func addsPromise(lang textlang.Lang, answer, source string) bool {
-	if promises(lang, answer) <= promises(lang, source) {
+// germanParticiple reports a past participle by its form: "bearbeitet",
+// "verschickt", "geschrieben". An infinitive ends in -en without ge-.
+func germanParticiple(word string) bool {
+	return strings.HasSuffix(word, "t") || strings.HasPrefix(word, "ge") && strings.HasSuffix(word, "en") && len(word) > 6
+}
+
+// promisesUnbacked reports an answer sentence that promises while no source
+// sentence that promises shares a word with it. A kept sentence may repeat or
+// reword the rep's own promise. A plain statement stays one: "We ship on
+// Friday" never becomes "We shall ship".
+func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
+	if promises(lang, answer) == 0 {
 		return false
 	}
-	have := stems(source)
-	for stem := range stems(wordsFor(lang).promise.ReplaceAllString(withoutAsks(lang, answer), " ")) {
-		if !have[stem] {
-			return true
+	said := stems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
+	for _, sentence := range source {
+		if promises(lang, sentence) == 0 {
+			continue
+		}
+		for stem := range stems(sentence) {
+			if said[stem] {
+				return false
+			}
 		}
 	}
-	return false
+	return true
 }
 
 // aligned reports a verb whose answer is read sentence by sentence against the
@@ -108,16 +133,22 @@ func aligned(verb Verb) bool {
 
 // checkRewordedWhole refuses a Polish or Shorter answer that names someone or
 // promises something the rep's words do not. An aligned verb judges this
-// sentence by sentence instead, in keepsMeaning.
-func checkRewordedWhole(in Input, source, answer string) error {
+// sentence by sentence instead, in keepsMeaning. The subject and the body are
+// read as one text, so a name may move from one to the other.
+func checkRewordedWhole(in Input, source string, answer Reply) error {
 	if aligned(in.Verb) {
 		return nil
 	}
-	if name := inventedName(in.Language, source, answer); name != "" {
-		return fmt.Errorf("the rewrite names %q, whom the words do not name", name)
-	}
-	if addsPromise(in.Language, answer, source) {
-		return errors.New("the rewrite makes a promise the words do not make")
+	sourceSentences := sentencesOf(source)
+	for _, section := range []string{answer.Subject, answer.Body} {
+		if name := inventedName(in.Language, source, section); name != "" {
+			return fmt.Errorf("the rewrite names %q, whom the words do not name", name)
+		}
+		for _, sentence := range sentencesOf(section) {
+			if promisesUnbacked(in.Language, sentence, sourceSentences) {
+				return fmt.Errorf("the sentence %q makes a promise the words do not make", sentence)
+			}
+		}
 	}
 	return nil
 }

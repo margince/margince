@@ -1175,12 +1175,20 @@ func (stubs) CreateWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.Reque
 	httperr.NotImplemented(w, r, "CreateWhatsAppConnection")
 }
 
+func (stubs) LookupWhatsAppPhoneNumbers(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "LookupWhatsAppPhoneNumbers")
+}
+
 func (stubs) DisconnectWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectWhatsAppConnection")
 }
 
 func (stubs) UpdateWhatsAppConnectionCredentials(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateWhatsAppConnectionCredentials")
+}
+
+func (stubs) CheckWhatsAppConnectionSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckWhatsAppConnectionSetup")
 }
 
 func (stubs) GetWhatsAppConnectionVerification(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
