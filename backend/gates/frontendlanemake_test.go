@@ -98,12 +98,6 @@ type makeReading struct {
 	text          strings.Builder
 }
 
-var (
-	// A line that opens with a tab is a recipe or body line, never a directive.
-	defineOpens = regexp.MustCompile(`^ *(?:(?:override|export|private)\s+)*define\b`)
-	defineEnds  = regexp.MustCompile(`^ *endef\b`)
-)
-
 // read takes in file and, in place of each include line, the files it names,
 // each time it names them. A define body is text, not an include, and a continued
 // line joins the next into one logical line, as make reads it.
@@ -128,12 +122,7 @@ func (m *makeReading) read(file string) error {
 			continue
 		}
 		literal := defines > 0
-		switch {
-		case defineOpens.MatchString(held[0]):
-			defines++
-		case defineEnds.MatchString(held[0]) && defines > 0:
-			defines--
-		}
+		defines = defineDepth(defines, held[0])
 		physical := held
 		held = nil
 		if err := m.take(file, physical, literal); err != nil {
@@ -416,7 +405,6 @@ var (
 	laneMakeAssignment = regexp.MustCompile(`^(?:(?:override|export|private)\s+)*([A-Za-z_][\w.-]*)\s*(:{1,3}=|\?=|\+=|!=|=)\s*(.*)$`)
 	// targetVariable sets a variable for one target, after its colon.
 	targetVariable = regexp.MustCompile(`^[^\t#=:]+:\s*(?:(?:override|export|private)\s+)*([A-Za-z_][\w.-]*)\s*(:{1,3}=|\?=|\+=|!=)\s*(.*)$`)
-	makeDefine     = regexp.MustCompile(`^define\s+([A-Za-z_][\w.-]*)`)
 	makeVariableAt = regexp.MustCompile(`\$[({]([A-Za-z_][\w.-]*)[)}]`)
 )
 
@@ -424,15 +412,16 @@ var (
 // it sets. A deferred assignment (=, ?=) expands only where it is used.
 func makeText(body string) (lines []string, vars map[string]string) {
 	vars = map[string]string{}
-	define, value := "", []string{}
+	depth, define, value := 0, "", []string{}
 	for _, line := range commandLines(strings.Split(body, "\n")) {
+		next := defineDepth(depth, line)
 		switch {
-		case define != "" && strings.TrimSpace(line) == "endef":
-			vars[define], define = strings.Join(value, "\n"), ""
-		case define != "":
+		case depth > 0 && next == 0:
+			vars[define] = strings.Join(value, "\n")
+		case depth > 0:
 			value = append(value, line)
-		case makeDefine.MatchString(line):
-			define, value = makeDefine.FindStringSubmatch(line)[1], nil
+		case next > 0:
+			define, value = defineOpens.FindStringSubmatch(line)[1], nil
 		case strings.HasPrefix(line, "\t") || strings.HasPrefix(strings.TrimSpace(line), "#"):
 		default:
 			match := laneMakeAssignment.FindStringSubmatch(line)
@@ -449,6 +438,7 @@ func makeText(body string) (lines []string, vars map[string]string) {
 				setMakeVariable(vars, match[1], match[2], match[3])
 			}
 		}
+		depth = next
 	}
 	return lines, vars
 }

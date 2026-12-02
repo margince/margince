@@ -75,6 +75,24 @@ var makeAssignment = regexp.MustCompile(`^([A-Z][A-Z0-9_]*)\s*([:?+]?=)\s*(.*)$`
 // makeVariable expands a `$(NAME)` or `${NAME}` reference.
 var makeVariable = regexp.MustCompile(`^\$[({]([A-Z][A-Z0-9_]*)[)}]$`)
 
+var (
+	// A line that opens with a tab is a recipe or body line, never a directive.
+	defineOpens = regexp.MustCompile(`^ *(?:(?:override|export|private)\s+)*define\b\s*([A-Za-z_][\w.-]*)?`)
+	defineEnds  = regexp.MustCompile(`^ *endef\b`)
+)
+
+// defineDepth is how many define bodies hold the line after line, which make
+// reads at depth.
+func defineDepth(depth int, line string) int {
+	switch {
+	case defineOpens.MatchString(line):
+		return depth + 1
+	case defineEnds.MatchString(line) && depth > 0:
+		return depth - 1
+	}
+	return depth
+}
+
 // readLiteralVars collects the variables whose value is plain text, so a recipe
 // naming one can still be read for the targets it hides.
 //
@@ -88,9 +106,13 @@ func readLiteralVars(body string) map[string]string {
 	// += leaves it unknown, since make has it set.
 	unknown := map[string]bool{}
 	lines := strings.Split(body, "\n")
+	depth := 0
 	for i := 0; i < len(lines); i++ {
+		// A define body is a value, and an assignment in it sets nothing.
+		inBody := depth > 0
+		depth = defineDepth(depth, lines[i])
 		match := makeAssignment.FindStringSubmatch(lines[i])
-		if match == nil {
+		if inBody || depth > 0 || match == nil {
 			continue
 		}
 		name, operator, value := match[1], match[2], match[3]
