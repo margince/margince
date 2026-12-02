@@ -57,7 +57,7 @@ var (
 	_ activities.UnheldRefusalRecorder = commsStager{}
 	_ activities.SchedulePreflight     = commsStager{}
 	_ activities.UnrecordedRefusal     = commsStager{}
-	_ activities.LiveInstructionLookup = commsStager{}
+	_ activities.ResumingPreflight     = commsStager{}
 )
 
 // DeliveryMachinery is the ONE delivery path in both the shapes a message can be

@@ -173,7 +173,7 @@ jobs:
           E2E_SWEEP_SINCE="$(date +%s)"
           export E2E_SWEEP_SINCE E2E_LLM_VERDICTS="$RUNNER_TEMP/verdicts"
           if [ "$SEARCH" = semantic ]; then
-            export E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml
+            export E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml
           else
             export E2E_LLM_ALLOW_LEXICAL=1
           fi

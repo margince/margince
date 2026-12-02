@@ -2483,6 +2483,7 @@ export const en = {
   "trust.dismiss": "Dismiss",
   "trust.save": "Save",
   "trust.typedByYou": "Typed by you",
+  "trust.enteredBy": "Entered by",
   "trust.typedByHuman": "Typed by a person",
   "trust.typedByBuyer": "Typed by a buyer",
   "trust.typedByPrefix": "Typed by",
@@ -6985,7 +6986,13 @@ export const en = {
   "legalEntities.countryPlaceholder": "Choose a country",
   "legalEntities.archiveTitle": "Archive {name}?",
   "legalEntities.archiveBody":
-    "It leaves this list, and nobody can be assigned to it any more.",
+    "It moves to Archived, and nobody can be assigned to it until you restore it.",
+  "legalEntities.restore": "Restore",
+  "legalEntities.viewLabel": "Which legal entities to show",
+  "legalEntities.viewLive": "In use",
+  "legalEntities.viewArchived": "Archived",
+  "legalEntities.restoreNameTaken":
+    "Another legal entity in use, or the company profile, has this name. Rename that one first, then restore this one.",
   "legalEntities.hasMembers":
     "Colleagues still work for this entity. Assign them to another entity on the Members page first.",
   "legalEntities.assessedAgainst":
@@ -18745,21 +18752,17 @@ export const en = {
   "firstRun.ai.modelHint":
     "Any model the provider serves works. The tests graded the setup above, not one model on every tier.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
-  "firstRun.ai.setupTitle.consumer_class_brokered":
+  "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 you could run yourself, through OpenRouter",
   "firstRun.ai.setupTitle.gemini_cloud": "Google Gemini",
   "firstRun.ai.setupTitle.gemini_vertex_eu":
     "Google Gemini in the EU, through Vertex AI",
   "firstRun.ai.setupTitle.gemma4_local_ollama":
     "Gemma 4 on your own server, through Ollama",
-  "firstRun.ai.setupTitle.openrouter_cloud":
-    "Open models from OpenAI and Mistral, through OpenRouter",
-  "firstRun.ai.setupTitle.openrouter_cloud_eu":
+  "firstRun.ai.setupTitle.openrouter_mistral_eu":
     "Mistral models in the EU, through OpenRouter",
   "firstRun.ai.setupTitle.openrouter_openai":
-    "OpenAI GPT-6, through OpenRouter",
-  "firstRun.ai.setupTitle.qwen3_local_vllm":
-    "Qwen3 on your own server, through vLLM",
+    "OpenAI models, through OpenRouter",
   "firstRun.ai.setup": "Models: {setup}",
   "firstRun.ai.setupHint":
     "The setup the tests graded for this provider, one model for each tier. You can change any of them later in Settings under AI.",
@@ -21142,30 +21145,22 @@ export const en = {
   "contact.meeting.brief": "Prepare brief",
   "contact.meeting.empty": "Nothing recorded for this meeting yet.",
   "contact.meeting.loading": "Preparing brief…",
-  "contact.meeting.assembledNow": "Prepared from the latest data",
   "contact.meeting.header": "At a glance",
   "contact.meeting.what_changed": "Since you last spoke",
   "contact.meeting.goal": "Goal for this meeting",
   "contact.meeting.attendees": "Attendees",
   "contact.meeting.commitments": "Open commitments",
   "contact.meeting.deal_state": "Where the deal stands",
-  "contact.meeting.risks": "Risks and watch-outs",
   "contact.meeting.talking_points": "Suggested talking points",
   "contact.meeting.company_context": "When you last met",
   "contact.meeting.objective": "Target outcome",
   "contact.meeting.openWith": "Open with",
   "contact.meeting.arc": "Relationship history",
-  "contact.meeting.close": "Close the meeting",
-  "contact.meeting.advance.minimum": "Minimum advance",
-  "contact.meeting.advance.best": "Best advance",
-  "contact.meeting.advance.fallback": "Fallback",
-  "contact.meeting.unknowns": "Gaps in the record",
   "contact.meeting.likelyAsks": "Likely questions",
   "contact.meeting.beReady": "Be ready for",
   "contact.meeting.say": "Say",
   "contact.meeting.show": "Show",
   "contact.meeting.avoid": "Avoid",
-  "contact.meeting.scenarios": "Alternative scenarios",
   "contact.meeting.relevance.high": "Likely",
   "contact.meeting.relevance.medium": "Possible",
   "contact.meeting.relevance.low": "Less likely",
@@ -21174,11 +21169,15 @@ export const en = {
   "contact.meeting.coach.listenFor": "Listen for",
   "contact.meeting.coach.watchFor": "Watch for",
   "contact.meeting.coach.interveneIf": "Step in only if",
-  "contact.meeting.coach.paths": "Possible outcomes",
   "contact.meeting.background": "Background and sources",
   "contact.meeting.omittedSource": "Not in this brief",
   "contact.meeting.preparedFor": "Prepared for {name}",
   "contact.meeting.preparedForAt": "Prepared for {name} · {company}",
+  "contact.meeting.about": "What this meeting is about",
+  "contact.meeting.aboutUnstated":
+    "Nobody in this meeting has said what they want yet.",
+  "contact.meeting.questions": "Questions to ask",
+  "contact.meeting.question.listenFor": "Listen for",
 
   "today.source.suggestions": "suggestions",
 

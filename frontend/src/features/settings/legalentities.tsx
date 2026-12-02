@@ -10,6 +10,7 @@ import {
 } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
+import { FilterPills } from "../../design-system/filterpills";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { QueryStates } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
@@ -20,9 +21,12 @@ import { useCanWrite } from "../../lib/capability";
 import {
   type CreateLegalEntity,
   type LegalEntity,
+  useArchivedLegalEntities,
   useCreateLegalEntity,
   useLegalEntities,
+  useRestoreLegalEntity,
 } from "../../lib/legalentities.queries";
+import { problemMessageOf } from "../../lib/problem";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { useInstallationJurisdiction } from "./jurisdictionentities";
 import {
@@ -38,18 +42,28 @@ import {
   missingEntityFields,
 } from "./legalentityfields";
 
+type EntityView = "live" | "archived";
+
 // The companies this installation trades as. With one entity the card lists
 // the default alone, named after the company profile. An installation that
-// never adds a second one sees what it always had.
+// never adds a second one sees what it always had. The Archived view shows
+// only once an entity is archived.
 export function LegalEntitiesCard() {
   const t = useT();
   const { locale } = useLocale();
-  const query = useLegalEntities();
+  const live = useLegalEntities();
+  const archivedQuery = useArchivedLegalEntities();
+  const archived = archivedQuery.data ?? [];
+  const [chosenView, setView] = useState<EntityView>("live");
+  const view = archived.length > 0 ? chosenView : "live";
+  const query = view === "archived" ? archivedQuery : live;
+  const restore = useRestoreLegalEntity();
   const installation = useInstallationJurisdiction();
   const canCreate = useCanWrite("legal_entity", "create");
   const verbs = {
     canEdit: useCanWrite("legal_entity", "update"),
     canArchive: useCanWrite("legal_entity", "delete"),
+    archivedView: view === "archived",
   };
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState<LegalEntity | null>(null);
@@ -68,6 +82,31 @@ export function LegalEntitiesCard() {
     >
       <PanelBody>
         <PanelIntro>{t("legalEntities.sub")}</PanelIntro>
+        {archived.length > 0 && (
+          <FilterPills
+            value={view}
+            pills={[
+              {
+                value: "live",
+                label: t("legalEntities.viewLive"),
+                count: live.data?.length,
+              },
+              {
+                value: "archived",
+                label: t("legalEntities.viewArchived"),
+                count: archived.length,
+              },
+            ]}
+            label={t("legalEntities.viewLabel")}
+            onChange={(next) => {
+              restore.reset();
+              setView(next);
+            }}
+          />
+        )}
+        {restore.isError && (
+          <ErrorLine>{problemMessageOf(restore.error, t)}</ErrorLine>
+        )}
       </PanelBody>
       {query.isSuccess && entities.length > 0 ? (
         <DataTable
@@ -81,7 +120,13 @@ export function LegalEntitiesCard() {
               installationLaw: installation.data?.selected ?? null,
               offered: installation.data?.available.map((unit) => unit.code),
             },
-            { ...verbs, onEdit: setEditing, onArchive: setArchiving },
+            {
+              ...verbs,
+              onEdit: setEditing,
+              onArchive: setArchiving,
+              onRestore: (entity) =>
+                restore.mutate({ id: entity.id, version: entity.version }),
+            },
           )}
           rows={entities}
           rowKey={(entity) => entity.id}
@@ -109,8 +154,11 @@ export function LegalEntitiesCard() {
 type RowVerbs = Readonly<{
   canEdit: boolean;
   canArchive: boolean;
+  // An archived entity is only restored; restoring asks the archive's grant.
+  archivedView: boolean;
   onEdit: (entity: LegalEntity) => void;
   onArchive: (entity: LegalEntity) => void;
+  onRestore: (entity: LegalEntity) => void;
 }>;
 
 type LawContext = Readonly<{
@@ -136,20 +184,34 @@ function jurisdictionCell(
   return <Badge tone="warning">{t("legalEntities.jurisdictionMissing")}</Badge>;
 }
 
-// The default entity keeps no legal name or country of its own. Its empty cell
-// says where the value is set.
-function ownOrProfile(entity: LegalEntity, value: string, t: Translator) {
-  if (value !== "" || !entity.is_default) return value;
+// The default entity keeps no legal name of its own: the server fills in the
+// company profile's confirmed one. Until there is one, the cell says where it
+// is set.
+function legalNameCell(entity: LegalEntity, t: Translator) {
+  if (entity.legal_name || !entity.is_default) return entity.legal_name ?? "";
   return (
     <span className="t-caption">{t("legalEntities.fromCompanyProfile")}</span>
   );
+}
+
+// The default entity's country is the installation's, the one its offers
+// print, so the cell names that rather than a stored value.
+function countryCell(
+  entity: LegalEntity,
+  { t, locale, installationLaw, offered }: LawContext,
+) {
+  if (entity.is_default && !offered) return null;
+  const country = entity.is_default ? installationLaw : entity.country;
+  if (country) return jurisdictionName(country, locale);
+  if (!entity.is_default) return "";
+  return <span className="t-caption">{t("jurisdiction.entities.none")}</span>;
 }
 
 function entityColumns(
   law: LawContext,
   verbs: RowVerbs,
 ): DataTableColumn<LegalEntity>[] {
-  const { t, locale } = law;
+  const { t } = law;
   const columns: DataTableColumn<LegalEntity>[] = [
     {
       key: "name",
@@ -167,18 +229,13 @@ function entityColumns(
     {
       key: "legal",
       header: t("legalEntities.colLegalName"),
-      render: (entity) => ownOrProfile(entity, entity.legal_name ?? "", t),
+      render: (entity) => legalNameCell(entity, t),
     },
     {
       key: "country",
       header: t("legalEntities.colCountry"),
       fold: "end",
-      render: (entity) =>
-        ownOrProfile(
-          entity,
-          entity.country ? jurisdictionName(entity.country, locale) : "",
-          t,
-        ),
+      render: (entity) => countryCell(entity, law),
     },
     {
       key: "jurisdiction",
@@ -187,7 +244,10 @@ function entityColumns(
       render: (entity) => jurisdictionCell(entity, law),
     },
   ];
-  if (!verbs.canEdit && !verbs.canArchive) return columns;
+  if (
+    verbs.archivedView ? !verbs.canArchive : !verbs.canEdit && !verbs.canArchive
+  )
+    return columns;
   return [
     ...columns,
     {
@@ -200,14 +260,19 @@ function entityColumns(
           <OverflowMenu
             label={t("table.rowActions", { name: nameOf(entity, t) })}
           >
-            {verbs.canEdit && (
+            {verbs.archivedView && (
+              <Button onClick={() => verbs.onRestore(entity)}>
+                {t("legalEntities.restore")}
+              </Button>
+            )}
+            {verbs.canEdit && !verbs.archivedView && (
               <Button onClick={() => verbs.onEdit(entity)}>
                 {t("legalEntities.edit")}
               </Button>
             )}
             {/* The default is the entity every unassigned colleague works
                 for, so it is never offered for archiving. */}
-            {verbs.canArchive && !entity.is_default && (
+            {verbs.canArchive && !entity.is_default && !verbs.archivedView && (
               <Button onClick={() => verbs.onArchive(entity)}>
                 {t("legalEntities.archive")}
               </Button>

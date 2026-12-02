@@ -9,10 +9,6 @@ var questionWords = struct {
 	Intent         langcopy.Phrase
 	Funding        langcopy.Phrase
 	Approvers      langcopy.Phrase
-	PriorContact   langcopy.Phrase
-	Outstanding    langcopy.Phrase
-	Background     langcopy.Phrase
-	Joining        langcopy.Phrase
 	Answer         langcopy.Phrase
 	Progress       langcopy.Phrase
 	Prepare        langcopy.Phrase
@@ -33,10 +29,6 @@ var questionWords = struct {
 	Intent:         langcopy.Phrase{En: "What would make this hour worth your time?", De: "Was würde diese Stunde für Sie wertvoll machen?", Vi: "Điều gì sẽ khiến khoảng thời gian này có giá trị với bạn?"},
 	Funding:        langcopy.Phrase{En: "Is there a piece of work here you are trying to get funded, or is this still exploratory?", De: "Geht es um ein konkretes Vorhaben, für das Sie Budget suchen, oder noch um eine erste Orientierung?", Vi: "Bạn đang tìm ngân sách cho một công việc cụ thể hay vẫn đang tìm hiểu?"},
 	Approvers:      langcopy.Phrase{En: "Who else has to agree before this can go ahead?", De: "Wer muss noch zustimmen, bevor es losgehen kann?", Vi: "Ai khác cần đồng ý trước khi việc này có thể tiến hành?"},
-	PriorContact:   langcopy.Phrase{En: "Have you spoken to anyone else on our side before today?", De: "Haben Sie vor heute bereits mit jemand anderem auf unserer Seite gesprochen?", Vi: "Trước hôm nay, bạn đã trao đổi với ai khác bên chúng tôi chưa?"},
-	Outstanding:    langcopy.Phrase{En: "Is anything outstanding from either side that I should pick up?", De: "Ist auf einer Seite noch etwas offen, das ich aufgreifen sollte?", Vi: "Có việc gì còn tồn đọng từ hai phía mà tôi nên tiếp nhận không?"},
-	Background:     langcopy.Phrase{En: "How much of the background do you already have from your side?", De: "Wie viel vom Hintergrund kennen Sie bereits von Ihrer Seite?", Vi: "Phía bạn đã nắm được bao nhiêu thông tin nền?"},
-	Joining:        langcopy.Phrase{En: "Who else is joining, and what do they need from this?", De: "Wer nimmt noch teil und was brauchen diese Personen aus dem Gespräch?", Vi: "Ai khác sẽ tham gia và họ cần gì từ cuộc trao đổi này?"},
 	Answer:         langcopy.Phrase{En: "Answer it directly, or say who will and by when.", De: "Beantworte die Frage direkt oder sage, wer sie bis wann beantwortet.", Vi: "Trả lời trực tiếp hoặc cho biết ai sẽ trả lời và vào lúc nào."},
 	Progress:       langcopy.Phrase{En: "Where does this stand: “%s”?", De: "Wie ist hier der Stand: „%s“?", Vi: "Việc này đang đến đâu: “%s”?"},
 	Prepare:        langcopy.Phrase{En: "Have the current state and the next date ready before the meeting.", De: "Halte vor dem Gespräch den aktuellen Stand und den nächsten Termin bereit.", Vi: "Chuẩn bị sẵn tình trạng hiện tại và ngày tiếp theo trước cuộc họp."},

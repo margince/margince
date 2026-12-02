@@ -189,8 +189,7 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 	if in.Project != nil {
 		id, err := ids.Parse(in.Project.ID)
 		if err != nil {
-			// The id travels through the brief's input as the string the
-			// header line prints, and is parsed back here.
+			// The id is the string the header line prints, parsed back here.
 			return crmcontracts.MeetingBrief{}, nil, fmt.Errorf("meeting brief: project id %q read off the meeting is not an id: %w", in.Project.ID, err)
 		}
 		filed = &id
@@ -199,12 +198,15 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 		ActivityId: openapi_types.UUID(activityID),
 		// Always the instant of the read. Nothing is stored, so there is no
 		// older instant this could honestly report.
-		GeneratedAt: s.now().UTC(),
-		GeneratedBy: written.sectionsBy,
-		Scope:       scope,
-		Sections:    wireSections(written.sections),
-		Omitted:     omissions(in),
-		Plan:        &plan,
+		GeneratedAt:     s.now().UTC(),
+		GeneratedBy:     written.sectionsBy,
+		Scope:           scope,
+		Sections:        wireSections(written.sections),
+		Omitted:         omissions(in),
+		Plan:            &plan,
+		StartsAt:        &in.StartsAt,
+		StartsPrecision: in.startsPrecision(),
+		DurationSeconds: in.bookedSeconds(),
 	}
 	citations := meetingCitations(&out)
 	nameCitations(citations, in)
@@ -380,7 +382,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 func (s *Service) readBodiesAndCompany(
 	ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID, zone *time.Location, history []HistoryIn,
 ) ([]ExcerptIn, []CompanyTopicIn, int, error) {
-	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)))
+	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)), room.Room)
 	if err != nil {
 		return nil, nil, 0, err
 	}

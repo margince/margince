@@ -101,6 +101,20 @@ func (h Handlers) ArchiveLegalEntity(w http.ResponseWriter, r *http.Request, id 
 	httperr.WriteJSON(w, http.StatusOK, LegalEntityWire(entity))
 }
 
+// RestoreLegalEntity implements POST /legal-entities/{id}/restore.
+func (h Handlers) RestoreLegalEntity(w http.ResponseWriter, r *http.Request, id crmcontracts.Id, _ crmcontracts.RestoreLegalEntityParams) {
+	ifVersion, ok := httperr.IfMatchVersion(w, r)
+	if !ok {
+		return
+	}
+	entity, err := h.store.RestoreLegalEntity(r.Context(), pathID[ids.LegalEntityKind](id), ifVersion)
+	if err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, LegalEntityWire(entity))
+}
+
 // GetLegalEntityLogo implements GET /legal-entities/{id}/logo.
 func (h Handlers) GetLegalEntityLogo(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	key, err := h.store.LegalEntityLogoKey(r.Context(), pathID[ids.LegalEntityKind](id))

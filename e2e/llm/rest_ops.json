@@ -745,6 +745,7 @@
     "POST /v1/legal-entities": "create_legal_entity",
     "POST /v1/legal-entities/{id}/archive": "archive_legal_entity",
     "POST /v1/legal-entities/{id}/logo": "upload_legal_entity_logo",
+    "POST /v1/legal-entities/{id}/restore": "restore_legal_entity",
     "POST /v1/legal-reviews/{id}/decide": "decide_legal_review",
     "POST /v1/legal-reviews/{id}/withdraw": "withdraw_legal_review",
     "POST /v1/link-suggestions/{id}/accept": "accept_link_suggestion",
@@ -3275,6 +3276,10 @@
     "restore_deal_move": [
       "fingerprint",
       "id"
+    ],
+    "restore_legal_entity": [
+      "id",
+      "if_version"
     ],
     "restore_owner_identity": [
       "id"

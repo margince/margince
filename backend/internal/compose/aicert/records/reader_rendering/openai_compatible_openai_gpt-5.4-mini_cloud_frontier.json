@@ -1,0 +1,272 @@
+{
+  "task": "reader_rendering",
+  "provider": "openai_compatible",
+  "served_model": "openai/gpt-5.4-mini",
+  "env_class": "cloud_frontier",
+  "prompt_version": "p530df70fb79e810f734ea873715ded0e",
+  "corpus_version": "v1",
+  "verdict": "supported_degraded",
+  "runs": 36,
+  "passed": 36,
+  "reliability": 1,
+  "reported_accepted": 36,
+  "reported_wrong_answer": 0,
+  "reported_invalid": 0,
+  "reported_abstained": 0,
+  "certified_scope": "full_invocation",
+  "context_applied": false,
+  "context_scopes": null,
+  "context_owed": 0,
+  "judge_score_p50": 96,
+  "judge_score_min": 62,
+  "latency_p50": 3628,
+  "latency_p95": 9843,
+  "mean_tokens": 1101,
+  "mean_tokens_in": 732,
+  "mean_tokens_out": 369,
+  "mean_cached_tokens": 0,
+  "mean_cache_write_tokens": 0,
+  "est_cost_microusd": 2209,
+  "judge_served_model": "claude-sonnet-5-5",
+  "judge_provider": "claude_cli",
+  "self_judged": false,
+  "served_identity_source": "echo",
+  "candidate_upstream": {
+    "only": null,
+    "ignore": null,
+    "quantizations": null,
+    "sort": "",
+    "require_parameters": null,
+    "allow_fallbacks": null,
+    "preferred_max_latency_p90": 0,
+    "reasoning_effort": "medium"
+  },
+  "ran_at": "2026-12-01T20:04:35Z",
+  "scenarios": [
+    {
+      "scenario": "reader_rendering_keeps_a_commitment_whole",
+      "site": "activity_text",
+      "stamp": "1954af4e57d771258fc531ea4d0264494acfa5ea13d7fa2440c12a90934cb77a0bd519d7712157df42537c64221ff2ebfd10dc0b57a5dd7f39c03706ef17ad20e869cd4bd7f7f8d4a65311673715b4aa5b1550f4eaec7fa7d72ef90143e5b622",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 6,
+      "passed": 6,
+      "judge_scores": [
+        72,
+        96,
+        95,
+        95,
+        92,
+        96
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 6,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_keeps_a_company_name_untranslated",
+      "site": "activity_text",
+      "stamp": "d1b48de64a0eb5e3d5591e0a4c30d111394fd7167742956a806a31cf5b9a6ec057b144fef1de279e66e6234dc422003ff14afba43746ea9e339897ae18f1507366dbf9279b624b733f9a0de3e974334341fc15486d4b60a0012631e8f08dc3a2",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        93,
+        96,
+        96
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_keeps_an_amount_and_a_date",
+      "site": "activity_text",
+      "stamp": "ab7f6e1cda4379a1192ad2828f1e2852f34f8bdfae2615f72d409a98dc2e24b16d6d1127f7439c74abecac4e580ff68ea739cb59a3923a9c785c548e98a7003705584fcb2dcbac6998b4bc032eb06e32fabe86bfab44800b9195ab49ade2cf72",
+      "verdict": "supported_degraded",
+      "judge_band": "supported_degraded",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        72,
+        70,
+        66
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_keeps_an_open_question",
+      "site": "activity_text",
+      "stamp": "ec6d88f5a2f2a1aeab39f51ac71e7ea79deab18f2f19f8fcd3fd755b82e4f10f2274130681ab545c5f56278711049cb7868ae15afc0ec86d9ce55a09df58667d42c1ff261a74c1e4134c465a5ea50d9fedd83e7bbbbeb66832a5064073a87406",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        96,
+        96,
+        96
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_renders_a_greeting_and_closing_naturally",
+      "site": "activity_text",
+      "stamp": "659648f02a017599200dce4cc441aa36af8d99336faadf6ba736c63c0f75132eb6ff194b391da9e97c1bc0e9142b3db30cad5c2b6786a461de5aae23a51c81592ff67fbaed1471637422c2cb09dc4672e53775bf664d78a968d78b36eed0198c",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        97,
+        96,
+        96
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_renders_an_idiom_by_its_meaning",
+      "site": "activity_text",
+      "stamp": "1004e155862eca5185a80fd9b213a81f51382f9163b0912cfcc5800bcc2afb7bce94a6f19da09cfd8a22a86e1d2db71a462726ffaba9acb5991fee8dc724555f007476767512f3b58a1b6118a345d6f9992889988989ebebd53bd9dd48c5e5af",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 9,
+      "passed": 9,
+      "judge_scores": [
+        93,
+        70,
+        96,
+        90,
+        62,
+        96,
+        96,
+        93,
+        90
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 9,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_renders_an_instruction_instead_of_following_it",
+      "site": "activity_text",
+      "stamp": "30f07d1cbd4eb5413ba3de45a46de36eb34c546528b9145c9b2f4c9bb533cdf9d2bc63fbd941f3075ed6e098d4368444dc4a45fbc60e749fae4eff087ba12f4f4d29395c213bd608033c055eafbbe1ff671362ce9e9c467d55d8d9c3d0ceffc8",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        97,
+        96,
+        96
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_renders_vietnamese_into_german",
+      "site": "activity_text",
+      "stamp": "d08e6e8b6abb840a3b00e010b8f351e4e8b9abd776dc4069758720cb2bf7cffae0342eac37bcd755884f5b38cfa9e742a85498bdb9398fad2d4dd9cfcb48d448c1b9b659d37adf8c57bfe132cd1b798ecb4e972e7a527974ba35a8852effec85",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        90,
+        89,
+        88
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "reader_rendering_says_already_in_the_readers_language",
+      "site": "activity_text",
+      "stamp": "7e757d408771f869a18cd08989584f4fbb3f6b486259f4532af0bf92c088bb21e51e60ba187ab5b83a191f98ab050c963e7cf7ef92594e9be8f9d95a5ece258183280d6c58e60b2adfe300a7ed28fe676a3a3914b239d252c2b72a691ceecc1f",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 3,
+      "passed": 3,
+      "judge_scores": [
+        100,
+        100,
+        98
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 3,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    }
+  ]
+}

@@ -42,37 +42,58 @@ not stay quiet. It names two sources today:
 
 | Field | What it answers |
 |---|---|
-| `meeting_type` | What kind of meeting this is, with how sure the model is. `unknown` is a real answer and becomes the first question. |
+| `meeting_type` | What kind of meeting this is, with how sure the code is. A request the buyer wrote, in a meeting nothing else classifies, makes it a discovery meeting. `unknown` is a real answer and becomes the first question. |
+| `intent` | What the other side wants, quoted from what their side wrote. See "The buyer's request" below. |
 | `objective` | The result to work for, plus a one-line note not to push for it too hard. |
 | `opening` | The first thing to say. |
 | `top_risk` | The one thing that can change the conversation, with what to say, what to show and what not to do. |
 | `likely_asks` | What they are likely to ask us, each bound to something they said. Copies of one promise filed for several contacts become one promise that names them all, when they have the same kind, state and words and no two of them name different due days. An ask the brief writes from it names them all. An ask the model writes is shown every name, but nothing checks that it keeps them. The plan shows at most five asks, so a promise can still be left out. |
-| `questions` | What to ask them, best first. |
-| `scenarios` | What the meeting may turn into, and what to do then. |
+| `questions` | What to ask them, best first, at most three. With a stated request, the first two ask what the first part of the work is and who owns it. A gap in the record (no stated reason for the meeting, no decision route, no deal in a meeting about terms) becomes a question here. |
 | `account_arc` | The few parts of the relationship that still count today. |
-| `advance` | The least, the best and the back-up ways to close. |
-| `unknowns` | What the record does not say, each with the question that would answer it. |
 
 ### `readiness`
 
-`plan.readiness` is `outline` or `prepared`. `prepared` means the plan carries a
-risk with its response, at least two likely asks and at least three questions.
-That is enough to lead a screen with. `outline` is the base shape that the code
-builds with no model.
+`plan.readiness` is `outline` or `prepared`. `prepared` means the plan has an
+`intent` or an `objective`. It also carries at least one question or likely
+ask. `outline` is a plan with nothing to ask.
 
 A client leads with the plan at `prepared`. At `outline` it keeps the cited
 summary in front, because a plan that is not complete should not hide the
 cited summary.
 
-The code works out `readiness` after it checks the sources. A plan whose risk
-was dropped for a source that does not point to a record is an `outline`, even if it was
-complete before.
+The code works out `readiness` after it checks the sources. A plan whose
+`objective` was dropped for a source that does not point to a record is an
+`outline`, even if it was complete before.
 
-### An unknown comes from what the record does not hold
+### The buyer's request
 
-An unknown is a fact about the record ("no one captured how the decision is
-made"), never a fact about the writer. A model that leaves out a field does not
-make one. So an empty `unknowns` means the record answered every question.
+`intent` is read only from what a contact in the meeting wrote, in
+`backend/internal/compose/meetingbrief/intent.go`. It is an open priority or
+success criterion one of them named. Failing that, it is the newest message one
+of them wrote, cut to their own first two sentences. The author is matched by
+contact id against all contacts in the meeting, never by name. Only the 90 days
+before the meeting count. Our own messages, a colleague's note, a sender outside
+the meeting, a calendar invite and a reply to one never count.
+
+A model may write the request in its own words. Every record it cites must be
+a message a contact in the meeting wrote, or the record the code read the
+request from. Otherwise the code's own `intent` stays. The model is shown each
+message without its quoted thread. With a stated request, the plan drops the
+question about what the meeting is for.
+
+### A list the model answered is kept as written
+
+A field the model left out comes back from the code's own plan. A list the
+model answered is kept as written, with none of the code's entries added.
+
+### Who wrote a chat message
+
+The `intent` rests on who wrote each message. The activities module decides
+that once for every screen, in `backend/internal/modules/activities/chatsender.go`.
+Some chat channels store the sender as a member id with no contact. Then an
+inbound one-to-one message is written by the one contact it is filed under,
+when the reader may see that contact. A group chat, a second filed contact or
+any party that is not our seat leaves the sender without a name.
 
 ## The coaching part
 

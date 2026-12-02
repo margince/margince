@@ -5,8 +5,10 @@ created: 2026-11-19
 instruments:
   - name: Information Technology Act, 2000
     effective: 2000-10-17
+    source-url: https://www.indiacode.nic.in/handle/123456789/1999
   - name: Digital Personal Data Protection Act, 2023
     provision: "ss. 5, 6 and 7"
+    source-url: https://www.indiacode.nic.in/handle/123456789/22037
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

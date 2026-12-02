@@ -789,6 +789,7 @@
     "restoreContactProfileField": "business",
     "restoreCorpus": "business",
     "restoreDealMove": "business",
+    "restoreLegalEntity": "admin_settings",
     "restoreList": "business",
     "restorePipeline": "admin_settings",
     "restoreRelationshipNudge": "business",
@@ -1919,6 +1920,7 @@
     "restoreContactProfileField": "contacts",
     "restoreCorpus": "knowledge",
     "restoreDealMove": "deals",
+    "restoreLegalEntity": "company_profile",
     "restoreList": "lists",
     "restoreListMember": "lists",
     "restorePipeline": "pipelines",
@@ -3901,6 +3903,9 @@
     ],
     "restore_deal_move": [
       "deals"
+    ],
+    "restore_legal_entity": [
+      "company_profile"
     ],
     "restore_owner_identity": [
       "capture_rules"
@@ -6019,6 +6024,9 @@
     ],
     "restore_deal_move": [
       "business"
+    ],
+    "restore_legal_entity": [
+      "admin_settings"
     ],
     "restore_owner_identity": [
       "workspace_settings"

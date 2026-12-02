@@ -152,7 +152,7 @@ over it.
 
 ## Who did what: the trust marks
 
-Where Margince can say who put a value there, it does. The trust marks are:
+Where Margince can say who put a value there, it does. On a contact or a company, the **Entered by** row shows who or what entered the record. The trust marks are:
 
 - "Typed by a person", "Typed by you", "Typed by a buyer", or the colleague's
   name

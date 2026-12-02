@@ -465,7 +465,7 @@ func checkSummaryReply(raw string, in chatsummary.Input) error {
 	if err := chatsummary.CheckForInput(reply, in); err != nil {
 		return err
 	}
-	if in.FromCRM && !reply.Relevant {
+	if in.FromCRM && !in.Material && !reply.Relevant {
 		return apperrors.ErrInvalidArgument
 	}
 	if in.Chosen && !reply.Relevant {

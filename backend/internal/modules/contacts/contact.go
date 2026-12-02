@@ -201,7 +201,7 @@ func (s *Store) createContactInTx(ctx context.Context, tx pgx.Tx, in CreateConta
 		// which is the honest answer for a contact somebody typed in without
 		// saying why — and the answer that makes the gap visible rather than
 		// leaving the question unasked.
-		Acquisition:           acquisitionForCreate(in),
+		Acquisition:           acquisitionForCreate(ctx, in),
 		Employer:              in.Employer,
 		EmployerAttached:      in.EmployerResult,
 		CreatedFromActivityID: in.CreatedFromActivityID,

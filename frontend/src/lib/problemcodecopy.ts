@@ -82,6 +82,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["legal_entity_has_members", "legalEntities.hasMembers"],
   ["legal_entity_is_assessed_against", "legalEntities.assessedAgainst"],
   ["legal_entity_name_taken", "legalEntities.nameTaken"],
+  ["legal_entity_restore_name_taken", "legalEntities.restoreNameTaken"],
   ["invalid_iban", "legalEntities.invalidIban"],
   ["invalid_bic", "legalEntities.invalidBic"],
   ["invalid_country", "legalEntities.invalidCountry"],

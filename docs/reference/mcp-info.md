@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 245.8 KB |
+| Tool catalog | 244.5 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64320 |
+| Approx. wire tokens | 63988 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -32,11 +32,11 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
-| Output schemas | 33.9 KB | 13% | **No**: a result's shape, never listed to a model |
+| Output schemas | 32.4 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
-| Input schemas | 149.2 KB | 60% | Yes, every step |
+| Input schemas | 149.3 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **200.3 KB** | **81%** | **the recurring cost** |
+| **Description + input schema** | **200.4 KB** | **81%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -78,7 +78,7 @@ descriptions and input schemas are what each step pays for.
 | [`change_record_parts`](#change_record_parts) | Change the parts of a record |  |  | 1017 |
 | [`change_relationships`](#change_relationships) | Work a company's relationships and briefs |  |  | 818 |
 | [`change_reports`](#change_reports) | Work saved reports and the forecast |  |  | 2014 |
-| [`change_settings`](#change_settings) | Change how the company is set up |  |  | 3259 |
+| [`change_settings`](#change_settings) | Change how the company is set up |  |  | 3290 |
 | [`change_state`](#change_state) | Move a lead, deal, project or partner |  |  | 2360 |
 | [`change_tags`](#change_tags) | Change tags |  |  | 647 |
 | [`check_availability`](#check_availability) | Check calendar availability | yes |  | 375 |
@@ -2082,7 +2082,7 @@ update_custom_field_options, update_exit_criterion, update_web_form, upsert_part
 {
   "properties": {
     "action": {
-      "description": "read_workspace topic actions lists each action's body\nactivate_home_repair: Activate exactly the reviewed automatic Home work\napply_legacy_loss_reasons: Apply the reviewed legacy mappings to the lost deals they match\narchive_automation: Delete an automation instance\narchive_exit_criterion: Remove a criterion from its stage (soft delete; archive is the delete)\narchive_legal_entity: Archive a legal entity nobody works for any more\narchive_pipeline: Retire a pipeline (soft delete; archive is the delete)\narchive_saved_view: Archive a saved view\narchive_stage: Remove a stage from its pipeline (soft delete; archive is the delete)\narchive_web_form: Archive a website form; its address stops taking submissions\nconfirm_site_read: Confirm a selected onboarding draft into the anchor company atomically\ncontrol_data_task: Pause, resume, retry or estimate a background correction\ncreate_acquisition_source: Add an acquisition source\ncreate_automation: Configure an automation instance from a catalog type (created paused)\ncreate_custom_field: Define a new custom field on an existing core object (a schema change)\ncreate_disqualify_reason: Add a disqualification reason\ncreate_exit_criterion: Add an exit criterion to a stage\ncreate_lead_origin: Add a lead origin\ncreate_legal_entity: Describe a further legal entity\ncreate_loss_reason: Add a loss reason\ncreate_partner_stage: Add a partner stage\ncreate_pipeline: Create a pipeline\ncreate_review_template: Add the question set an outcome's reviews ask from now on\ncreate_saved_view: Save a per-user view (columns, sort, filter state) for a resource\ncreate_stage: Create a stage in a pipeline\ncreate_web_form: Create a website form; a human sees its minted signing secret once\ndecide_legacy_loss_reason: Decide which loss reason one legacy note counts under\ndelete_disqualify_reason: Remove a disqualification reason no lead carries\ndelete_lead_origin: Remove a lead origin nothing uses\ndisconnect_finance_source: Disconnect the accounting source (admin/ops)\ndisconnect_provider: Disconnect a provider and destroy its sealed credential\nend_partner_program: End the partner program while keeping the company and commission history\nhandle_website_inquiries: Handle explicitly selected accepted inquiries using the reviewed saved policy\nlink_finance_customer: Link a source customer to a company (admin/ops)\nmark_booking_page_shared: Record that the caller shared their booking link\npropose_fx_rate_refresh: Enqueue an async FX-rate refresh (stages 🟡 proposals)\nput_product_translation: Set the product's name and description in one language\nrecord_tax_rate: Record a standard or reduced tax rate for a country from a day on\nrefresh_ai_model_rates: Re-price the models this installation calls from the providers' own catalogues\nremove_legal_entity_logo: Take a legal entity's logo off\nremove_own_logo: Take the installation's own company logo off the record\nremove_own_logo_icon: Take the installation's own square logo icon off the record\nrename_custom_field: Rename a custom field or change whether create dialogs offer it (not a schema change)\nreorder_pipelines: Put the live pipelines in a new order\nreorder_stages: Put a pipeline's stages in a new order\nrestore_pipeline: Put a retired pipeline back in use\nretire_custom_field: Retire (soft-retire) a custom field\nretry_automation_run: Run one failed firing again, from the event that triggered it\nsave_booking_alias: Choose, change or clear the caller's friendly booking address\nsave_booking_page: Configure and activate the caller's booking page\nsave_my_linkedin: Record or correct your own LinkedIn profile\nsave_own_company: Save the installation's own company\nset_ai_model_rate: Set an AI model price effective today or later (append-forward)\nset_ai_price_sync: Turn the daily model price sync on or off (ai_model_rate update)\nset_fx_rate: Set an FX rate effective today or later, or in the past before any stored rate\nsync_finance_source: Queue a sync of the connected source now (admin/ops)\nunlink_finance_customer: Remove a customer's link (admin/ops)\nupdate_acquisition_source: Relabel, reorder or retire an acquisition source\nupdate_automation: Update params or flip status (enable / pause)\nupdate_custom_field_options: Edit a picklist custom field's allowed options (regenerates the column's CHECK)\nupdate_disqualify_reason: Rename, reorder or (de)activate a disqualification reason\nupdate_duplicate_settings: Let any owner of a duplicate merge the whole case, or not\nupdate_exit_criterion: Edit a criterion's label, kind, requiredness, hint or position\nupdate_follow_up_settings: Change the follow-up window or the private-mail request check (admin/ops)\nupdate_lead_origin: Rename, reorder, re-weight or retire a lead origin\nupdate_lead_settings: Change how this installation handles leads (admin/ops)\nupdate_legal_entity: Change a legal entity's description\nupdate_legal_review_settings: Switch legal review on or off for this installation\nupdate_loss_reason: Relabel, reorder or retire a loss reason\nupdate_partner_stage: Rename, reorder, retire or re-mean a partner stage\nupdate_pipeline: Update a pipeline (rename / reorder / set default — bounded config)\nupdate_review_template: Edit the questions for future outcome reviews, or retire or restore a template\nupdate_saved_view: Update a saved view's name or query state\nupdate_stage: Update a stage (rename / reorder / probability)\nupdate_web_form: Change a website form, pause it or resume it\nupload_company_logo: Replace the installation's own company logo with an uploaded image\nupload_company_logo_icon: Replace the installation's own square logo icon with an uploaded image\nupload_legal_entity_logo: Replace a legal entity's logo with an uploaded image\nupsert_partner: Create/update the partner extension on a company (adds `partner` to its relationship types)",
+      "description": "read_workspace topic actions lists each action's body\nactivate_home_repair: Activate exactly the reviewed automatic Home work\napply_legacy_loss_reasons: Apply the reviewed legacy mappings to the lost deals they match\narchive_automation: Delete an automation instance\narchive_exit_criterion: Remove a criterion from its stage (soft delete; archive is the delete)\narchive_legal_entity: Archive a legal entity nobody works for any more\narchive_pipeline: Retire a pipeline (soft delete; archive is the delete)\narchive_saved_view: Archive a saved view\narchive_stage: Remove a stage from its pipeline (soft delete; archive is the delete)\narchive_web_form: Archive a website form; its address stops taking submissions\nconfirm_site_read: Confirm a selected onboarding draft into the anchor company atomically\ncontrol_data_task: Pause, resume, retry or estimate a background correction\ncreate_acquisition_source: Add an acquisition source\ncreate_automation: Configure an automation instance from a catalog type (created paused)\ncreate_custom_field: Define a new custom field on an existing core object (a schema change)\ncreate_disqualify_reason: Add a disqualification reason\ncreate_exit_criterion: Add an exit criterion to a stage\ncreate_lead_origin: Add a lead origin\ncreate_legal_entity: Describe a further legal entity\ncreate_loss_reason: Add a loss reason\ncreate_partner_stage: Add a partner stage\ncreate_pipeline: Create a pipeline\ncreate_review_template: Add the question set an outcome's reviews ask from now on\ncreate_saved_view: Save a per-user view (columns, sort, filter state) for a resource\ncreate_stage: Create a stage in a pipeline\ncreate_web_form: Create a website form; a human sees its minted signing secret once\ndecide_legacy_loss_reason: Decide which loss reason one legacy note counts under\ndelete_disqualify_reason: Remove a disqualification reason no lead carries\ndelete_lead_origin: Remove a lead origin nothing uses\ndisconnect_finance_source: Disconnect the accounting source (admin/ops)\ndisconnect_provider: Disconnect a provider and destroy its sealed credential\nend_partner_program: End the partner program while keeping the company and commission history\nhandle_website_inquiries: Handle explicitly selected accepted inquiries using the reviewed saved policy\nlink_finance_customer: Link a source customer to a company (admin/ops)\nmark_booking_page_shared: Record that the caller shared their booking link\npropose_fx_rate_refresh: Enqueue an async FX-rate refresh (stages 🟡 proposals)\nput_product_translation: Set the product's name and description in one language\nrecord_tax_rate: Record a standard or reduced tax rate for a country from a day on\nrefresh_ai_model_rates: Re-price the models this installation calls from the providers' own catalogues\nremove_legal_entity_logo: Take a legal entity's logo off\nremove_own_logo: Take the installation's own company logo off the record\nremove_own_logo_icon: Take the installation's own square logo icon off the record\nrename_custom_field: Rename a custom field or change whether create dialogs offer it (not a schema change)\nreorder_pipelines: Put the live pipelines in a new order\nreorder_stages: Put a pipeline's stages in a new order\nrestore_legal_entity: Bring an archived legal entity back\nrestore_pipeline: Put a retired pipeline back in use\nretire_custom_field: Retire (soft-retire) a custom field\nretry_automation_run: Run one failed firing again, from the event that triggered it\nsave_booking_alias: Choose, change or clear the caller's friendly booking address\nsave_booking_page: Configure and activate the caller's booking page\nsave_my_linkedin: Record or correct your own LinkedIn profile\nsave_own_company: Save the installation's own company\nset_ai_model_rate: Set an AI model price effective today or later (append-forward)\nset_ai_price_sync: Turn the daily model price sync on or off (ai_model_rate update)\nset_fx_rate: Set an FX rate effective today or later, or in the past before any stored rate\nsync_finance_source: Queue a sync of the connected source now (admin/ops)\nunlink_finance_customer: Remove a customer's link (admin/ops)\nupdate_acquisition_source: Relabel, reorder or retire an acquisition source\nupdate_automation: Update params or flip status (enable / pause)\nupdate_custom_field_options: Edit a picklist custom field's allowed options (regenerates the column's CHECK)\nupdate_disqualify_reason: Rename, reorder or (de)activate a disqualification reason\nupdate_duplicate_settings: Let any owner of a duplicate merge the whole case, or not\nupdate_exit_criterion: Edit a criterion's label, kind, requiredness, hint or position\nupdate_follow_up_settings: Change the follow-up window or the private-mail request check (admin/ops)\nupdate_lead_origin: Rename, reorder, re-weight or retire a lead origin\nupdate_lead_settings: Change how this installation handles leads (admin/ops)\nupdate_legal_entity: Change a legal entity's description\nupdate_legal_review_settings: Switch legal review on or off for this installation\nupdate_loss_reason: Relabel, reorder or retire a loss reason\nupdate_partner_stage: Rename, reorder, retire or re-mean a partner stage\nupdate_pipeline: Update a pipeline (rename / reorder / set default — bounded config)\nupdate_review_template: Edit the questions for future outcome reviews, or retire or restore a template\nupdate_saved_view: Update a saved view's name or query state\nupdate_stage: Update a stage (rename / reorder / probability)\nupdate_web_form: Change a website form, pause it or resume it\nupload_company_logo: Replace the installation's own company logo with an uploaded image\nupload_company_logo_icon: Replace the installation's own square logo icon with an uploaded image\nupload_legal_entity_logo: Replace a legal entity's logo with an uploaded image\nupsert_partner: Create/update the partner extension on a company (adds `partner` to its relationship types)",
       "enum": [
         "activate_home_repair",
         "apply_legacy_loss_reasons",
@@ -2128,6 +2128,7 @@ update_custom_field_options, update_exit_criterion, update_web_form, upsert_part
         "rename_custom_field",
         "reorder_pipelines",
         "reorder_stages",
+        "restore_legal_entity",
         "restore_pipeline",
         "retire_custom_field",
         "retry_automation_run",
@@ -2182,7 +2183,7 @@ update_custom_field_options, update_exit_criterion, update_web_form, upsert_part
       "type": "string"
     },
     "id": {
-      "description": "archive_automation, archive_exit_criterion, archive_legal_entity, archive_pipeline, archive_saved_view, archive_stage, archive_web_form, create_exit_criterion, delete_disqualify_reason, delete_lead_origin, end_partner_program, handle_website_inquiries, put_product_translation, remove_legal_entity_logo, rename_custom_field, reorder_stages, restore_pipeline, retire_custom_field, retry_automation_run, update_acquisition_source, update_automation, update_custom_field_options, update_disqualify_reason, update_exit_criterion, update_lead_origin, update_legal_entity, update_loss_reason, update_partner_stage, update_pipeline, update_review_template, update_saved_view, update_stage, update_web_form, upload_legal_entity_logo, upsert_partner only",
+      "description": "archive_automation, archive_exit_criterion, archive_legal_entity, archive_pipeline, archive_saved_view, archive_stage, archive_web_form, create_exit_criterion, delete_disqualify_reason, delete_lead_origin, end_partner_program, handle_website_inquiries, put_product_translation, remove_legal_entity_logo, rename_custom_field, reorder_stages, restore_legal_entity, restore_pipeline, retire_custom_field, retry_automation_run, update_acquisition_source, update_automation, update_custom_field_options, update_disqualify_reason, update_exit_criterion, update_lead_origin, update_legal_entity, update_loss_reason, update_partner_stage, update_pipeline, update_review_template, update_saved_view, update_stage, update_web_form, upload_legal_entity_logo, upsert_partner only",
       "type": "string"
     },
     "idempotency_key": {
@@ -2190,7 +2191,7 @@ update_custom_field_options, update_exit_criterion, update_web_form, upsert_part
       "type": "string"
     },
     "if_version": {
-      "description": "archive_exit_criterion, archive_legal_entity, archive_pipeline, archive_stage, end_partner_program, remove_legal_entity_logo, rename_custom_field, reorder_stages, update_acquisition_source, update_automation, update_exit_criterion, update_legal_entity, update_loss_reason, update_saved_view, update_stage, update_web_form, upload_legal_entity_logo, upsert_partner only: The version the caller read; the write is refused as skew if the record moved since",
+      "description": "archive_exit_criterion, archive_legal_entity, archive_pipeline, archive_stage, end_partner_program, remove_legal_entity_logo, rename_custom_field, reorder_stages, restore_legal_entity, update_acquisition_source, update_automation, update_exit_criterion, update_legal_entity, update_loss_reason, update_saved_view, update_stage, update_web_form, upload_legal_entity_logo, upsert_partner only: The version the caller read; the write is refused as skew if the record moved since",
       "type": "integer"
     },
     "request_body": {
@@ -6076,6 +6077,9 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
               "format": "uuid",
               "type": "string"
             },
+            "duration_seconds": {
+              "type": "integer"
+            },
             "generated_at": {
               "type": "string"
             },
@@ -6084,118 +6088,6 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
             },
             "plan": {
               "properties": {
-                "advance": {
-                  "properties": {
-                    "best": {
-                      "properties": {
-                        "evidence": {
-                          "items": {
-                            "properties": {
-                              "record_id": {
-                                "format": "uuid",
-                                "type": "string"
-                              },
-                              "record_type": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "record_id",
-                              "record_type"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "nature": {
-                          "type": "string"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "evidence",
-                        "text"
-                      ],
-                      "type": "object"
-                    },
-                    "fallback": {
-                      "properties": {
-                        "evidence": {
-                          "items": {
-                            "properties": {
-                              "record_id": {
-                                "format": "uuid",
-                                "type": "string"
-                              },
-                              "record_type": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "record_id",
-                              "record_type"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "nature": {
-                          "type": "string"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "evidence",
-                        "text"
-                      ],
-                      "type": "object"
-                    },
-                    "minimum": {
-                      "properties": {
-                        "evidence": {
-                          "items": {
-                            "properties": {
-                              "record_id": {
-                                "format": "uuid",
-                                "type": "string"
-                              },
-                              "record_type": {
-                                "type": "string"
-                              }
-                            },
-                            "required": [
-                              "record_id",
-                              "record_type"
-                            ],
-                            "type": "object"
-                          },
-                          "type": "array"
-                        },
-                        "nature": {
-                          "type": "string"
-                        },
-                        "text": {
-                          "type": "string"
-                        }
-                      },
-                      "required": [
-                        "evidence",
-                        "text"
-                      ],
-                      "type": "object"
-                    }
-                  },
-                  "required": [
-                    "best",
-                    "fallback",
-                    "minimum"
-                  ],
-                  "type": "object"
-                },
                 "company_arc": {
                   "items": {
                     "properties": {
@@ -6251,6 +6143,40 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
                     "type": "object"
                   },
                   "type": "array"
+                },
+                "intent": {
+                  "properties": {
+                    "evidence": {
+                      "items": {
+                        "properties": {
+                          "record_id": {
+                            "format": "uuid",
+                            "type": "string"
+                          },
+                          "record_type": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "record_id",
+                          "record_type"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    },
+                    "nature": {
+                      "type": "string"
+                    },
+                    "text": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "evidence",
+                    "text"
+                  ],
+                  "type": "object"
                 },
                 "likely_asks": {
                   "items": {
@@ -6322,44 +6248,6 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
                     },
                     "listen_for": {
                       "type": "string"
-                    },
-                    "paths": {
-                      "items": {
-                        "properties": {
-                          "evidence": {
-                            "items": {
-                              "properties": {
-                                "record_id": {
-                                  "format": "uuid",
-                                  "type": "string"
-                                },
-                                "record_type": {
-                                  "type": "string"
-                                }
-                              },
-                              "required": [
-                                "record_id",
-                                "record_type"
-                              ],
-                              "type": "object"
-                            },
-                            "type": "array"
-                          },
-                          "label": {
-                            "type": "string"
-                          },
-                          "play": {
-                            "type": "string"
-                          }
-                        },
-                        "required": [
-                          "evidence",
-                          "label",
-                          "play"
-                        ],
-                        "type": "object"
-                      },
-                      "type": "array"
                     },
                     "watch_for": {
                       "type": "string"
@@ -6496,44 +6384,6 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
                 "readiness": {
                   "type": "string"
                 },
-                "scenarios": {
-                  "items": {
-                    "properties": {
-                      "evidence": {
-                        "items": {
-                          "properties": {
-                            "record_id": {
-                              "format": "uuid",
-                              "type": "string"
-                            },
-                            "record_type": {
-                              "type": "string"
-                            }
-                          },
-                          "required": [
-                            "record_id",
-                            "record_type"
-                          ],
-                          "type": "object"
-                        },
-                        "type": "array"
-                      },
-                      "label": {
-                        "type": "string"
-                      },
-                      "play": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "evidence",
-                      "label",
-                      "play"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
-                },
                 "top_risk": {
                   "properties": {
                     "avoid": {
@@ -6587,28 +6437,9 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
                     "text"
                   ],
                   "type": "object"
-                },
-                "unknowns": {
-                  "items": {
-                    "properties": {
-                      "kind": {
-                        "type": "string"
-                      },
-                      "question": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "kind",
-                      "question"
-                    ],
-                    "type": "object"
-                  },
-                  "type": "array"
                 }
               },
               "required": [
-                "advance",
                 "meeting_type",
                 "meeting_type_confidence",
                 "readiness"
@@ -6670,6 +6501,12 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
                 "type": "object"
               },
               "type": "array"
+            },
+            "starts_at": {
+              "type": "string"
+            },
+            "starts_precision": {
+              "type": "string"
             }
           },
           "required": [

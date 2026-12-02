@@ -88,12 +88,15 @@ func everyMailboxCall(api API) map[string]func(context.Context) error {
 			_, err := api.EnsureSubscription(ctx, "t", "https://crm.example/hook", "state", after.Add(time.Hour))
 			return err
 		},
-		"GetMIME":       func(ctx context.Context) error { _, err := api.GetMIME(ctx, "t", "f1", "m1"); return err },
-		"EstimateAfter": func(ctx context.Context) error { _, err := api.EstimateAfter(ctx, "t", after); return err },
-		"ListAfter":     func(ctx context.Context) error { _, _, err := api.ListAfter(ctx, "t", after, "", 10); return err },
-		"FolderID":      func(ctx context.Context) error { _, err := api.FolderID(ctx, "t", "sentitems"); return err },
-		"ListFolders":   func(ctx context.Context) error { _, _, err := api.ListFolders(ctx, "t"); return err },
-		"SendMIME":      func(ctx context.Context) error { return api.SendMIME(ctx, "t", []byte("Subject: hi\r\n\r\nbody")) },
+		"GetMIME": func(ctx context.Context) error { _, err := api.GetMIME(ctx, "t", "f1", "m1"); return err },
+		"EstimateAfter": func(ctx context.Context) error {
+			_, err := api.EstimateAfter(ctx, "t", after, HistoryFolders(nil))
+			return err
+		},
+		"ListAfter":   func(ctx context.Context) error { _, _, err := api.ListAfter(ctx, "t", after, "", 10); return err },
+		"FolderID":    func(ctx context.Context) error { _, err := api.FolderID(ctx, "t", "sentitems"); return err },
+		"ListFolders": func(ctx context.Context) error { _, _, err := api.ListFolders(ctx, "t"); return err },
+		"SendMIME":    func(ctx context.Context) error { return api.SendMIME(ctx, "t", []byte("Subject: hi\r\n\r\nbody")) },
 		"FindSentByMessageID": func(ctx context.Context) error {
 			_, _, err := api.FindSentByMessageID(ctx, "t", "a@b")
 			return err

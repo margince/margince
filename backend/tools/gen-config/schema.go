@@ -216,6 +216,9 @@ func valueSchema(s setting) (object, error) {
 		return object{}.with("$ref", lit(routingRef)), nil
 	case s.shape.Choices != nil:
 		return object{}.with("type", lit("string")).with("enum", lit(s.shape.Choices)), nil
+	case s.shape.ItemChoices != nil:
+		item := object{}.with("type", lit("string")).with("enum", lit(s.shape.ItemChoices))
+		return object{}.with("type", lit("array")).with("items", item.raw()), nil
 	case s.TypeName() == config.Duration.Name():
 		return object{}.with("type", lit("string")), nil
 	case s.TypeName() == config.NonEmpty.Name():

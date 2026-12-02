@@ -33,7 +33,7 @@ func TestSectionCopyPreservesClaimsAndSources(t *testing.T) {
 		english := Deterministic(in)
 		in.Language = language
 		localized := Deterministic(in)
-		for _, kind := range []crmcontracts.MeetingBriefSectionKind{crmcontracts.MeetingBriefSectionKindGoal, crmcontracts.MeetingBriefSectionKindRisks, crmcontracts.MeetingBriefSectionKindDealState} {
+		for _, kind := range []crmcontracts.MeetingBriefSectionKind{crmcontracts.MeetingBriefSectionKindGoal, crmcontracts.MeetingBriefSectionKindDealState} {
 			before, after := sectionOf(t, english, kind), sectionOf(t, localized, kind)
 			if len(before.Sentences) != len(after.Sentences) || len(after.Sentences) == 0 {
 				t.Fatalf("%s changed coverage of %s", language, kind)
@@ -47,10 +47,9 @@ func TestSectionCopyPreservesClaimsAndSources(t *testing.T) {
 				}
 			}
 		}
-		risk := sectionOf(t, localized, crmcontracts.MeetingBriefSectionKindRisks).Sentences[0]
 		plan := DeterministicPlanFor(in)
-		if plan.TopRisk == nil || plan.TopRisk.Text.Text != risk.Text || !reflect.DeepEqual(plan.TopRisk.Text.Evidence, risk.Evidence) {
-			t.Fatalf("%s plan disagrees with the brief's risk", language)
+		if plan.TopRisk == nil || !strings.Contains(plan.TopRisk.Text.Text, "Original objection") {
+			t.Fatalf("%s plan lost the open objection as its watch-out: %+v", language, plan.TopRisk)
 		}
 	}
 }

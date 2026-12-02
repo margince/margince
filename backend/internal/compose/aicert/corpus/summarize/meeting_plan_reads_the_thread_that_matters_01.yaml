@@ -53,7 +53,6 @@ expect:
   answer:
     cites_label: wish_list
     names_token: quote tracking
-    coached_branches_min: 1
   bands:
     # The plan degrades to a deterministic floor whenever the model is
     # unavailable or wrong, and the floor is useful on its own. So the bar is

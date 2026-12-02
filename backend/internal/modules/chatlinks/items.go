@@ -60,6 +60,8 @@ type Item struct {
 	Detail        map[string]any
 	CreatedAt     time.Time
 	MessageDetail string
+	// Holds counts the times the item was held for a retry.
+	Holds int
 }
 
 // RecordEvent adds the event to every active link of the records it touches,
@@ -188,6 +190,9 @@ func queryItems(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]It
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Item, error) {
 		var it Item
 		err := row.Scan(&it.ID, &it.EventType, &it.ActivityID, &it.Detail, &it.CreatedAt, &it.MessageDetail)
+		if holds, ok := it.Detail[holdsKey].(float64); ok {
+			it.Holds = int(holds)
+		}
 		return it, err
 	})
 }
@@ -200,8 +205,9 @@ func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, message
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,message_id=NULLIF(@message,''),posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL
- WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL`, pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items})
+		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,message_id=NULLIF(@message,''),posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL,
+ detail=CASE WHEN jsonb_typeof(detail)='object' AND jsonb_exists(detail, @judgement::text) THEN jsonb_set(detail,array[@judgement::text],(detail->@judgement::text) - 'outcome') ELSE detail END
+ WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL`, pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items, "judgement": judgementKey})
 		return err
 	})
 }
@@ -227,8 +233,8 @@ func (s *Store) Withdraw(ctx context.Context, activityID ids.UUID) error {
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, `UPDATE chat_post_item SET withdrawn_at = now()
-			WHERE activity_id = $1 AND withdrawn_at IS NULL RETURNING link_id`, activityID)
+		rows, err := tx.Query(ctx, `UPDATE chat_post_item SET withdrawn_at = now(), detail = `+objectDetail+` - $2::text
+			WHERE activity_id = $1 AND withdrawn_at IS NULL RETURNING link_id`, activityID, judgementKey)
 		if err != nil {
 			return err
 		}

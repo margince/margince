@@ -78,7 +78,7 @@ func TestTheMeetingKindIsReadFromWhatTheRecordsSay(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			in := fullInput()
 			tc.shape(&in)
-			got := classifyMeeting(in)
+			got := classifyMeeting(in, nil)
 			if got.Value != tc.want {
 				t.Errorf("meeting kind = %q, want %q (signals %v)", got.Value, tc.want, got.Signals)
 			}
@@ -96,7 +96,7 @@ func TestAConflictingSubjectIsReadInAFixedOrder(t *testing.T) {
 	in.Subject = "Demo and pricing"
 	in.Deal = nil
 	for range 20 {
-		if got := classifyMeeting(in); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial {
+		if got := classifyMeeting(in, nil); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeCommercial {
 			t.Fatalf("meeting kind = %q, want the first family in the table (commercial)", got.Value)
 		}
 	}
@@ -111,12 +111,12 @@ func TestDiscoverySplitsOnWhetherTheRoomHasMet(t *testing.T) {
 	in.Deal = nil
 	in.Attendees = []AttendeeIn{{ContactID: contactID, FullName: "Ana Roth", FirstTime: true}}
 	in.PriorMeetings = nil
-	if got := classifyMeeting(in); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
+	if got := classifyMeeting(in, nil); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
 		t.Errorf("a room that has never met = %q, want first_discovery", got.Value)
 	}
 
 	in.PriorMeetings = []PriorMeetingIn{{ID: activityID, Subject: "Last time", StartsAt: instantOn(2)}}
-	if got := classifyMeeting(in); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery {
+	if got := classifyMeeting(in, nil); got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFollowupDiscovery {
 		t.Errorf("a room that has met = %q, want followup_discovery", got.Value)
 	}
 }

@@ -52,7 +52,7 @@ func (w *Flusher) outboundAudience(ctx context.Context, chat chatlinks.Chat, lin
 	return out, err
 }
 
-func (w *Flusher) outboundSource(ctx context.Context, id ids.UUID, audience outboundAudience) (sharedText, error) {
+func (w *Flusher) outboundSource(ctx context.Context, link chatlinks.Link, id ids.UUID, audience outboundAudience) (sharedText, error) {
 	var out sharedText
 	err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
 		if err := auth.RequireReadForReaders(ctx, "activity", audience.readers...); err != nil {
@@ -74,9 +74,29 @@ func (w *Flusher) outboundSource(ctx context.Context, id ids.UUID, audience outb
 				return err
 			}
 		}
-		return nil
+		filed, err := filedOnLink(ctx, tx, link, id)
+		out.filed = filed
+		return err
 	})
 	return out, err
+}
+
+// filedOnLink reports whether the activity is still filed on the record the
+// link shows. The event that queued an item names the record at that moment,
+// and a later move to another record must not post it here.
+func filedOnLink(ctx context.Context, tx pgx.Tx, link chatlinks.Link, activity ids.UUID) (bool, error) {
+	ref := linkRecord(link)
+	where := map[string]string{
+		chatlinks.RecordDeal:    "l.deal_id = $2",
+		chatlinks.RecordCompany: "l.company_id = $2",
+		chatlinks.RecordProject: "(l.project_id = $2 OR l.deal_id IN (SELECT id FROM deal WHERE project_id = $2))",
+	}[ref.Type]
+	if where == "" {
+		return false, nil
+	}
+	var filed bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM activity_link l WHERE l.activity_id = $1 AND `+where+`)`, activity, ref.ID).Scan(&filed)
+	return filed, err
 }
 
 func outboundReaders(ctx context.Context, tx pgx.Tx, link chatlinks.Link, audience messaging.Conversation, botID string) ([]principal.Principal, error) {

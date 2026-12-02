@@ -33,6 +33,19 @@ export function useLegalEntities(enabled = true) {
   });
 }
 
+/** The archived entities alone, for the list's Archived view. */
+export function useArchivedLegalEntities() {
+  return useQuery({
+    queryKey: [...LEGAL_ENTITIES_KEY, "archived"],
+    queryFn: async () =>
+      unwrap(
+        await api.GET("/legal-entities", {
+          params: { query: { include_archived: true } },
+        }),
+      ).data.filter((entity) => entity.archived_at),
+  });
+}
+
 function useInvalidateEntities() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: LEGAL_ENTITIES_KEY });
@@ -69,6 +82,19 @@ export function useArchiveLegalEntity() {
     mutationFn: async (entity: Readonly<{ id: string; version: number }>) =>
       unwrap(
         await api.POST("/legal-entities/{id}/archive", {
+          params: { path: { id: entity.id }, ...ifMatch(entity.version) },
+        }),
+      ),
+    onSuccess: invalidate,
+  });
+}
+
+export function useRestoreLegalEntity() {
+  const invalidate = useInvalidateEntities();
+  return useMutation({
+    mutationFn: async (entity: Readonly<{ id: string; version: number }>) =>
+      unwrap(
+        await api.POST("/legal-entities/{id}/restore", {
           params: { path: { id: entity.id }, ...ifMatch(entity.version) },
         }),
       ),

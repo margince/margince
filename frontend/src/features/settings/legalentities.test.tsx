@@ -118,7 +118,12 @@ function backend(
     if (request.method === "PATCH" || request.method === "POST") {
       return jsonResponse(entity("le-saved"));
     }
-    return jsonResponse({ data: rows });
+    // Like the server, the list leaves archived rows out unless asked.
+    const withArchived =
+      new URL(request.url).searchParams.get("include_archived") === "true";
+    return jsonResponse({
+      data: rows.filter((row) => withArchived || !("archived_at" in row)),
+    });
   });
 }
 
@@ -208,11 +213,12 @@ it("lists each entity's jurisdiction beside its country, the default's being the
   expect(within(vienna).getByText("France")).toBeInTheDocument();
   expect(within(vienna).getByText("Austria")).toBeInTheDocument();
   expect(within(vienna).queryByText("FR")).toBeNull();
+  // The default's country and jurisdiction are both the installation's.
   expect(
-    await within(screen.getByTestId("legal-entity-le-default")).findByText(
+    await within(screen.getByTestId("legal-entity-le-default")).findAllByText(
       "Germany",
     ),
-  ).toBeInTheDocument();
+  ).toHaveLength(2);
 });
 
 it("names an entity's country, not its code", async () => {
@@ -229,12 +235,13 @@ it("names an entity's country, not its code", async () => {
   expect(within(saigon).queryByText("VN")).toBeNull();
 });
 
-it("says where the default's legal name and country are set while it has none", async () => {
+it("says where the default's legal name is set while it has none, and names the installation's country", async () => {
   vi.stubGlobal("fetch", backend(READER, [...DEFAULT_ONLY, VIENNA]));
   render(<LegalEntitiesCard />);
   const source = en["legalEntities.fromCompanyProfile"];
   const row = await screen.findByTestId("legal-entity-le-default");
-  expect(within(row).getAllByText(source)).toHaveLength(2);
+  expect(within(row).getAllByText(source)).toHaveLength(1);
+  expect(await within(row).findAllByText("Germany")).toHaveLength(2);
   // A further entity keeps its own values, and the note is not on its row.
   const vienna = screen.getByTestId("legal-entity-le-vienna");
   expect(within(vienna).queryByText(source)).toBeNull();
@@ -259,8 +266,8 @@ it("shows the default's legal name once the company profile holds one", async ()
   const row = await screen.findByTestId("legal-entity-le-default");
   expect(within(row).getByText("Acme GmbH")).toBeInTheDocument();
   expect(
-    within(row).getAllByText(en["legalEntities.fromCompanyProfile"]),
-  ).toHaveLength(1);
+    within(row).queryByText(en["legalEntities.fromCompanyProfile"]),
+  ).toBeNull();
 });
 
 it("names the default entity of an undescribed company in words", async () => {
@@ -761,4 +768,85 @@ it("puts a refusal the decoder names under offering on its field", async () => {
     ),
   ).toBeVisible();
   await waitFor(() => expect(icp).toHaveFocus());
+});
+
+const GRAZ = entity("le-graz", {
+  display_name: "Acme Graz",
+  country: "at",
+  jurisdiction: "at",
+  version: 7,
+  archived_at: "2026-11-01T08:00:00Z",
+});
+
+it("offers no Archived view while nothing is archived", async () => {
+  vi.stubGlobal("fetch", backend(ADMIN, [...DEFAULT_ONLY, VIENNA]));
+  render(<LegalEntitiesCard />);
+  await screen.findByTestId("legal-entity-le-vienna");
+  expect(screen.queryByRole("button", { name: /^Archived/ })).toBeNull();
+});
+
+it("lists archived entities apart and restores one on the version it read", async () => {
+  const user = userEvent.setup();
+  const calls: Call[] = [];
+  vi.stubGlobal(
+    "fetch",
+    backend(ADMIN, [...DEFAULT_ONLY, VIENNA, GRAZ], calls),
+  );
+  render(<LegalEntitiesCard />);
+  await screen.findByTestId("legal-entity-le-vienna");
+  expect(screen.queryByTestId("legal-entity-le-graz")).toBeNull();
+  await user.click(await screen.findByRole("button", { name: /^Archived/ }));
+  await screen.findByTestId("legal-entity-le-graz");
+  expect(screen.queryByTestId("legal-entity-le-vienna")).toBeNull();
+  await user.click(
+    screen.getByRole("button", { name: "Actions for Acme Graz" }),
+  );
+  expect(
+    screen.queryByRole("button", { name: en["legalEntities.edit"] }),
+  ).toBeNull();
+  await user.click(
+    await screen.findByRole("button", { name: en["legalEntities.restore"] }),
+  );
+  await waitFor(() =>
+    expect(
+      calls.find(
+        (call) =>
+          call.method === "POST" &&
+          call.url.endsWith("/legal-entities/le-graz/restore"),
+      )?.ifMatch,
+    ).toBe("7"),
+  );
+});
+
+it("says in words why a restore is refused when another entity took the name", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal(
+    "fetch",
+    backend(ADMIN, [...DEFAULT_ONLY, GRAZ], [], {
+      "/restore": {
+        type: "about:blank",
+        title: "Conflict",
+        status: 409,
+        code: "legal_entity_restore_name_taken",
+        detail: "a live legal entity or the company already has this name",
+      },
+    }),
+  );
+  render(<LegalEntitiesCard />);
+  await user.click(await screen.findByRole("button", { name: /^Archived/ }));
+  await rowVerb(user, "Acme Graz", en["legalEntities.restore"]);
+  expect(
+    await screen.findByText(en["legalEntities.restoreNameTaken"]),
+  ).toBeInTheDocument();
+});
+
+it("offers a reader no Restore on an archived entity", async () => {
+  const user = userEvent.setup();
+  vi.stubGlobal("fetch", backend(READER, [...DEFAULT_ONLY, GRAZ]));
+  render(<LegalEntitiesCard />);
+  await user.click(await screen.findByRole("button", { name: /^Archived/ }));
+  await screen.findByTestId("legal-entity-le-graz");
+  expect(
+    screen.queryByRole("button", { name: "Actions for Acme Graz" }),
+  ).toBeNull();
 });

@@ -214,6 +214,17 @@ test("does not let a pasted cursor or limit override the paging it computed", as
   expect(calls.at(-1)).not.toContain("limit=1&");
 });
 
+test("asks for the widest read on the page after the first", async () => {
+  const user = userEvent.setup();
+  const calls = stubContacts(contactsFixture(), { next_cursor: "next" });
+  render(<CompanyContactsList companyId="o-1" />);
+
+  await screen.findByText("Dietmar Rietsch");
+  await user.click(screen.getByRole("button", { name: "Next" }));
+  await waitFor(() => expect(calls.at(-1)).toContain("cursor=next"));
+  expect(new URL(calls.at(-1) ?? "").searchParams.get("limit")).toBe("200");
+});
+
 test.each([
   ["en", en],
   ["de", de],

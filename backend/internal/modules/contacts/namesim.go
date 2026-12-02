@@ -63,6 +63,13 @@ var legalConnectives = map[string]bool{"&": true, "und": true, "and": true}
 // pinned by PO-PARAM-JW-2 so the spec's worked examples stay reproducible.
 func NormalizeContactName(s string) string { return foldedNameKey(s) }
 
+// StoredContactNameKey is NormalizeContactName without the dash rule, for keys
+// that are hashed and stored: site lead source ids and vCard review identities.
+// Rows written before dashes read as spaces carry this key, so it must not move.
+func StoredContactNameKey(s string) string {
+	return collapseSpaces(strings.ReplaceAll(namematch.Fold(s), "'", ""))
+}
+
 // foldedNameKey is the key both dedupe lanes compare on. It is namematch.Fold
 // without the ASCII apostrophe, with a dash read as a space ("Karl-Heinz" is
 // "Karl Heinz"), and with whitespace collapsed.

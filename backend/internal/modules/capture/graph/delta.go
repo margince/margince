@@ -68,10 +68,32 @@ const (
 	folderSent  = "sentitems"
 )
 
-// syncedFolders are the only folders mail capture reads, Sent Items first. The
-// standing sync walks them and a history import keeps to them, so Junk Email,
-// Deleted Items, Drafts and every other folder are never fetched.
+// syncedFolders are the only folders the standing sync reads, Sent Items first.
+// A history import starts from them too (HistoryFolders), so Junk Email, Deleted
+// Items and Drafts are never fetched.
 var syncedFolders = [...]string{folderSent, folderInbox}
+
+// errFolderAbsent is a well-known folder the mailbox does not have, such as an
+// Archive that was never created. It is a fact about the mailbox, not an outage.
+var errFolderAbsent = errors.New("graph: the mailbox has no such folder")
+
+// FolderArchive is the well-known Archive folder, the one extra folder a
+// history import may read. Mail moved there carries no sent-folder marker, so
+// it is never attested as sent by the owner, whatever its From header says.
+const FolderArchive = "archive"
+
+// HistoryFolders is the folder list a history import counts and walks: the
+// synced folders, then any extra the installation opted into. The preview and
+// the walk both read their scope from here.
+func HistoryFolders(extra []string) []string {
+	out := append([]string(nil), syncedFolders[:]...)
+	for _, name := range extra {
+		if name == FolderArchive && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
 
 // deltaPage is one page of a messages delta. A tombstoned entry
 // carries @removed instead of message fields — nothing to fetch for it.

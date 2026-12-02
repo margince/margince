@@ -102,7 +102,10 @@ export function contactsFixture(): CompanyContact[] {
  * test can assert the dials the screen actually sent rather than the ones it
  * meant to.
  */
-export function stubContacts(rows: CompanyContact[]): string[] {
+export function stubContacts(
+  rows: CompanyContact[],
+  first: { next_cursor: string | null } = { next_cursor: null },
+): string[] {
   const calls: string[] = [];
   // The api client hands fetch a Request, not a string — reading `.url` is what
   // the other screen fixtures do, and a `toString()` on the Request yields
@@ -117,11 +120,12 @@ export function stubContacts(rows: CompanyContact[]): string[] {
           : input.url;
     calls.push(url);
     if (url.includes("/companies/") && url.includes("/contacts")) {
+      const next = url.includes("cursor=") ? null : first.next_cursor;
       return Promise.resolve(
         new Response(
           JSON.stringify({
             data: rows,
-            page: { has_more: false, next_cursor: null },
+            page: { has_more: next !== null, next_cursor: next },
           }),
           { status: 200, headers: { "content-type": "application/json" } },
         ),

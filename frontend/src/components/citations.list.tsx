@@ -214,6 +214,7 @@ export function SentenceList({
   nameOf,
   citations = "per-sentence",
   leadWithJudgement = false,
+  natures = true,
 }: Readonly<{
   sentences: BriefSentence[];
   onOpenRecord?: (entityType: string, entityId: string) => void;
@@ -244,6 +245,9 @@ export function SentenceList({
   // block adds is what the agent makes of them. Four sentences at one volume
   // have no shape to scan.
   leadWithJudgement?: boolean;
+  // Whether each line names its kind ("Suggested:"). Off where every line of a
+  // panel is the same kind, so the word would repeat on every line.
+  natures?: boolean;
 }>) {
   const [lead, ...rest] = leadWithJudgement
     ? judgementFirst(sentences)
@@ -268,7 +272,7 @@ export function SentenceList({
         // Indexed: two sentences may read the same, and a text key merges them.
         // biome-ignore lint/suspicious/noArrayIndexKey: the list is replaced wholesale on every read, never reordered in place
         <li key={index}>
-          <NatureBadge sentence={sentence} />
+          {natures && <NatureBadge sentence={sentence} />}
           {sentence.text}
           {citations === "per-sentence" && citationsFor(shown[index] ?? [])}
         </li>

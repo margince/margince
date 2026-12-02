@@ -11,6 +11,7 @@ import {
   briefOmitted,
   briefReady,
   briefWithPlan,
+  briefWithRequest,
   meetingFacts,
   preparedFor,
 } from "./fixtures";
@@ -27,6 +28,7 @@ afterEach(cleanup);
 function mount(
   state: Parameters<typeof MeetingBriefView>[0]["state"],
   onOpenRecord = vi.fn(),
+  formatStart?: (utcIso: string, precision: "instant" | "day") => string,
 ) {
   render(
     <StoryProviders>
@@ -37,6 +39,7 @@ function mount(
         onOpenRecord={onOpenRecord}
         titleId="t"
         onClose={() => {}}
+        formatStart={formatStart}
       />
     </StoryProviders>,
   );
@@ -44,16 +47,15 @@ function mount(
 }
 
 describe("the prepared brief", () => {
-  it("leads with the ask and puts the watch-out above the rest", () => {
+  it("leads with what the meeting is about, then the goal", () => {
     mount({ kind: "ready", brief: briefReady });
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
-    // The goal is first and the risks are second. Everything the server sends
-    // after them is body; a reader who stops after two headings has still met
-    // the two that change what they say in the room.
-    expect(headings[0]).toBe(englishCopy["contact.meeting.goal"]);
-    expect(headings[1]).toBe(englishCopy["contact.meeting.risks"]);
+    expect(headings.slice(0, 2)).toEqual([
+      englishCopy["contact.meeting.about"],
+      englishCopy["contact.meeting.goal"],
+    ]);
   });
 
   it("draws no heading for a section the server did not send", () => {
@@ -62,7 +64,6 @@ describe("the prepared brief", () => {
       sections: briefReady.sections.filter((s) => s.kind === "goal"),
     };
     mount({ kind: "ready", brief: sparse });
-    expect(screen.queryByText(englishCopy["contact.meeting.risks"])).toBeNull();
     expect(
       screen.queryByText(englishCopy["contact.meeting.commitments"]),
     ).toBeNull();
@@ -155,33 +156,68 @@ describe("the preparation plan", () => {
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
-    expect(headings[0]).toBe(englishCopy["contact.meeting.objective"]);
-    // And the sections a reader already had are still on the page, not buried:
-    // an outline plan that hid the risks would be a regression.
-    expect(headings).toContain(englishCopy["contact.meeting.risks"]);
-    expect(headings).toContain(englishCopy["contact.meeting.goal"]);
+    expect(headings.slice(0, 2)).toEqual([
+      englishCopy["contact.meeting.about"],
+      englishCopy["contact.meeting.objective"],
+    ]);
+    // The goal panel goes: the plan's objective says what it would, with a
+    // move attached.
+    expect(headings).not.toContain(englishCopy["contact.meeting.goal"]);
+    // Nobody stated a request, and the lead says so rather than guessing.
+    expect(
+      screen.getByText(englishCopy["contact.meeting.aboutUnstated"]),
+    ).toBeTruthy();
+  });
+
+  it("leads with what they want, then the outcome, then the questions", () => {
+    mount({ kind: "ready", brief: briefWithRequest });
+    const headings = screen
+      .getAllByRole("heading", { level: 3 })
+      .map((h) => h.textContent);
+    expect(headings.slice(0, 3)).toEqual([
+      englishCopy["contact.meeting.about"],
+      englishCopy["contact.meeting.objective"],
+      englishCopy["contact.meeting.questions"],
+    ]);
+    expect(
+      screen.getByText(/run the depot rollout in two regions/),
+    ).toBeTruthy();
+  });
+
+  it("shows each ranked question with why and what to listen for", () => {
+    mount({ kind: "ready", brief: briefWithRequest });
+    const panel = screen
+      .getByRole("heading", { name: englishCopy["contact.meeting.questions"] })
+      .closest("section");
+    expect(panel).not.toBeNull();
+    const scope = within(panel as HTMLElement);
+    for (const question of briefWithRequest.plan?.questions ?? []) {
+      expect(scope.getByText(question.ask)).toBeTruthy();
+      expect(scope.getByText(question.listen_for)).toBeTruthy();
+    }
+    expect(
+      scope.getAllByText(englishCopy["contact.meeting.question.listenFor"]),
+    ).toHaveLength(2);
+  });
+
+  it("states the start and the booked length from the meeting record", () => {
+    const formatStart = vi.fn(() => "26/06/2026, 15:15");
+    mount({ kind: "ready", brief: briefWithRequest }, vi.fn(), formatStart);
+    expect(formatStart).toHaveBeenCalledWith("2026-06-26T08:15:00Z", "instant");
+    expect(screen.getByText("26/06/2026, 15:15")).toBeTruthy();
+    expect(screen.getByText(/30 min/)).toBeTruthy();
   });
 
   it("renders nothing of the plan when the brief carries none", () => {
     mount({ kind: "ready", brief: briefReady });
+    // A brief with no plan did not look for a request, so it cannot say
+    // nobody stated one.
+    expect(
+      screen.queryByText(englishCopy["contact.meeting.aboutUnstated"]),
+    ).toBeNull();
     expect(
       screen.queryByText(englishCopy["contact.meeting.objective"]),
     ).toBeNull();
-    expect(screen.queryByText(englishCopy["contact.meeting.close"])).toBeNull();
-  });
-
-  it("states the three ways to close, in order", () => {
-    mount({ kind: "ready", brief: briefWithPlan });
-    const legs = screen
-      .getAllByRole("heading", { level: 4 })
-      .map((h) => h.textContent);
-    expect(legs).toEqual(
-      expect.arrayContaining([
-        englishCopy["contact.meeting.advance.minimum"],
-        englishCopy["contact.meeting.advance.best"],
-        "Fallback",
-      ]),
-    );
   });
 
   it("draws one warning panel, not two", () => {
@@ -225,11 +261,19 @@ describe("the preparation plan", () => {
     expect(screen.getByText("Own the delay and name a date.")).toBeTruthy();
   });
 
-  it("shows what the record does not say", () => {
-    mount({ kind: "ready", brief: briefWithPlan });
-    expect(
-      screen.getByText("Who else has to agree before this can go ahead?"),
-    ).toBeTruthy();
+  it("carries no gaps, risks, close, scenarios, kind labels or freshness line", () => {
+    mount({ kind: "ready", brief: briefModelPlan });
+    for (const gone of [
+      "Gaps in the record",
+      "Risks and watch-outs",
+      "Close the meeting",
+      "Alternative scenarios",
+      "Prepared from the latest data",
+    ]) {
+      expect(screen.queryByText(gone)).toBeNull();
+    }
+    expect(screen.queryByText(/^Suggested:/)).toBeNull();
+    expect(screen.queryByText(/^Assessment:/)).toBeNull();
   });
 
   it("keeps the indigo lead for a model and the accent for a composition", () => {
@@ -266,10 +310,10 @@ describe("the preparation plan", () => {
       model.container.querySelectorAll(".panel").length,
     );
     expect(model.container.querySelector(".panel-accent")).toBeNull();
-    // TWO badges, and no more. The wire names a writer for the SECTIONS and a
-    // writer for the PREPARATION, and each of those two leads discloses its
-    // own half; one per panel would be the same sentence said ten times.
-    expect(screen.getAllByText("AI-assisted")).toHaveLength(2);
+    // One panel badge, on the plan's lead. The header names the sections'
+    // writer, so hiding the goal panel loses no disclosure.
+    expect(screen.getAllByText("AI-assisted")).toHaveLength(1);
+    expect(screen.getByText(englishCopy["co.brief.by.model"])).toBeTruthy();
     expect(model.container.querySelectorAll(".panel").length).toBeGreaterThan(
       2,
     );
@@ -284,12 +328,15 @@ describe("the coaching layer", () => {
     ).toBeNull();
   });
 
-  it("leads the page for a lead, and says which view this is", () => {
+  it("follows the call plan for a lead, and says which view this is", () => {
     mount({ kind: "ready", brief: briefManager });
     const headings = screen
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
-    expect(headings[0]).toBe(englishCopy["contact.meeting.coach.title"]);
+    const coach = headings.indexOf(englishCopy["contact.meeting.coach.title"]);
+    expect(coach).toBeGreaterThan(
+      headings.indexOf(englishCopy["contact.meeting.objective"]),
+    );
     expect(
       screen.getByText(englishCopy["contact.meeting.coach.eyebrow"]),
     ).toBeTruthy();
@@ -334,14 +381,6 @@ describe("the coaching layer", () => {
     for (const heading of repHeadings) {
       expect(leadHeadings.has(heading)).toBe(true);
     }
-  });
-
-  it("gives the lead the coach's reading of each branch", () => {
-    mount({ kind: "ready", brief: briefManager });
-    expect(
-      screen.getByText(englishCopy["contact.meeting.coach.paths"]),
-    ).toBeTruthy();
-    expect(screen.getByText("It becomes a price negotiation")).toBeTruthy();
   });
 });
 

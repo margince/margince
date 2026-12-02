@@ -7,6 +7,7 @@ import { EditAction } from "../../components/edit";
 import {
   type ListPage,
   type ListQuery,
+  type ListReach,
   ListTable,
   listFetchLimit,
   useListQuery,
@@ -26,10 +27,11 @@ import "../lists/listsection.css";
 
 type OfferTemplate = components["schemas"]["OfferTemplate"];
 
-async function fetchTemplatesPage(
+export async function fetchTemplatesPage(
   query: ListQuery,
   cursor: string | null,
   signal?: AbortSignal,
+  reach?: ListReach,
 ): Promise<ListPage<OfferTemplate>> {
   const data = unwrap(
     await api.GET("/offer-templates", {
@@ -39,7 +41,7 @@ async function fetchTemplatesPage(
           sort: query.sort || undefined,
           include_archived: query.includeArchived || undefined,
           cursor: cursor || undefined,
-          limit: listFetchLimit(query.perPage),
+          limit: listFetchLimit(query.perPage, reach),
           ...query.filters,
         },
       },

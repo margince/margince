@@ -947,6 +947,7 @@ var Declared = map[string][]string{
 	"POST /v1/legal-entities":                                                  {},
 	"POST /v1/legal-entities/{id}/archive":                                     {},
 	"POST /v1/legal-entities/{id}/logo":                                        {},
+	"POST /v1/legal-entities/{id}/restore":                                     {},
 	"POST /v1/legal-reviews/{id}/decide":                                       {},
 	"POST /v1/legal-reviews/{id}/withdraw":                                     {},
 	"POST /v1/link-suggestions/{id}/accept":                                    {},

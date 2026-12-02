@@ -25,11 +25,9 @@ func TestSiteLeadSourceIDIsCompanyStableAcrossPagesAndNameReflow(t *testing.T) {
 	if teamPage != aboutPage {
 		t.Fatal("the lead natural key changed on a whitespace/case reflow, or across pages of the same site")
 	}
-	// A different company is a different lead even for the same name.
 	if teamPage == siteLeadSourceID(ids.NewV7(), "Anna Muster", "") {
 		t.Fatal("the same name at two companies collapsed to one lead key")
 	}
-	// Two distinct contacts who share a name stay distinct via published email.
 	if siteLeadSourceID(company, "Anna Muster", "anna1@acme.example") ==
 		siteLeadSourceID(company, "Anna Muster", "anna2@acme.example") {
 		t.Fatal("two contacts sharing a name but not an email share one key")
@@ -42,9 +40,21 @@ func TestSiteLeadSourceIDIsCompanyStableAcrossPagesAndNameReflow(t *testing.T) {
 	}
 }
 
-// The two dimensions a contact key has to fold, kept together because a key
-// that has one and not the other still mints a duplicate lead — and each was
-// held by only one of the two normalizers this key used to be spelled with.
+// Stored leads carry ids hashed from the name key from before a dash read as a
+// space. A crawl that hashed the new key would mint each hyphenated contact again.
+func TestSiteLeadSourceIDKeepsTheStoredKeyForAHyphenatedName(t *testing.T) {
+	const stored = "ca922ea13b0c09bd4eeda252305881a5336a1d808e2a6259e86cb274a0033cf2"
+	company := ids.MustParse("0190a1b2-c3d4-7e5f-8a9b-0c1d2e3f4a5b")
+	if got := siteLeadSourceID(company, "Karl-Heinz Fischer", ""); got != stored {
+		t.Errorf("source id for Karl-Heinz Fischer = %s, want the stored %s", got, stored)
+	}
+	if siteContactIdentity("Karl-Heinz Fischer", "") != siteContactIdentity("Karl Heinz Fischer", "") {
+		t.Error("the read's own fold stopped reading a dash as a space")
+	}
+}
+
+// The two dimensions a contact key has to fold. A key that has one and not the
+// other still mints a duplicate lead.
 func TestSiteLeadSourceIDFoldsTheDACHPairAndReflowedWhitespace(t *testing.T) {
 	company := ids.NewV7()
 	for _, c := range []struct {
@@ -65,15 +75,8 @@ func TestSiteLeadSourceIDFoldsTheDACHPairAndReflowedWhitespace(t *testing.T) {
 	}
 }
 
-// The identity every step of a site read folds on, and the pair that made it
-// have to be more than a name.
-//
-// The page lane and the cross-page merge used to fold on the NAME alone while
-// the lead key folded on name plus the printed address. Two keys, and the
-// looser one ran first: two colleagues whose names differ only by an accent
-// were folded into one before the address that tells them apart was ever
-// consulted, and one of the two published contacts was dropped. The lead key
-// could not put back a contact the merge had already discarded.
+// The identity every step of a site read folds on is name plus address. Two
+// colleagues whose names differ only by an accent are two published contacts.
 func TestSiteContactIdentityKeepsTwoContactsTheAddressesTellApart(t *testing.T) {
 	// The contact key unaccents, which is what makes one contact spelled two
 	// ways one contact — and exactly why the address has to be part of this.
@@ -85,13 +88,10 @@ func TestSiteContactIdentityKeepsTwoContactsTheAddressesTellApart(t *testing.T) 
 		t.Error("two published contacts with different printed addresses folded into one — the page lane " +
 			"discards one of them before the lead key can tell them apart")
 	}
-	// One contact, two spellings of their name, one address: still one contact.
 	if siteContactIdentity("José Silva", "jose@acme.example") !=
 		siteContactIdentity("Jose Silva", "  JOSE@acme.example ") {
 		t.Error("one contact listed twice under two spellings took two identities")
 	}
-	// And it is the SAME identity the cross-read lead key is built on, so the
-	// two cannot decide differently about one pair.
 	company := ids.NewV7()
 	if (siteLeadSourceID(company, "José Silva", "jose@acme.example") ==
 		siteLeadSourceID(company, "Jose Silva", "silva@acme.example")) !=

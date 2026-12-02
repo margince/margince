@@ -3,7 +3,6 @@ import { expect, type Page, test } from "@playwright/test";
 import { de } from "../src/i18n/de";
 import type { MessageKey } from "../src/i18n/en";
 import { type MockApiOptions, mockApi } from "./seed";
-import { itemsOf } from "./waits";
 
 // The meeting brief a rep opens two minutes before a room.
 //
@@ -128,6 +127,16 @@ async function boxOf(page: Page, selector: string) {
   return box as NonNullable<typeof box>;
 }
 
+// A panel's heading box. The visibility wait comes first so a missing panel
+// fails in seconds and by name, not as a boundingBox timeout.
+async function headingBox(page: Page, key: MessageKey) {
+  const heading = page.getByRole("heading", { name: copy(key), exact: true });
+  await expect(heading).toBeVisible();
+  const box = await heading.boundingBox();
+  expect(box, `the "${copy(key)}" heading has no box`).not.toBeNull();
+  return box as NonNullable<typeof box>;
+}
+
 test("AC-meeting-brief-1: a rep opens the brief and meets the ask before the detail", async ({
   page,
 }) => {
@@ -136,14 +145,16 @@ test("AC-meeting-brief-1: a rep opens the brief and meets the ask before the det
     page.getByRole("heading", { name: copy("contact.meeting.title") }),
   ).toBeVisible();
 
-  // The ask, then the watch-out, then everything else. A reader who stops
-  // after the first screen has still met the two that change what they say.
-  const goal = await boxOf(page, ".panel-accent");
-  const risk = await boxOf(page, ".panel-warning");
-  expect(goal.y).toBeLessThan(risk.y);
+  // What the meeting is about, then its goal, then the detail. A reader who
+  // stops after the first screen has still met what the buyer wants.
+  const about = await headingBox(page, "contact.meeting.about");
+  const goal = await headingBox(page, "contact.meeting.goal");
+  const detail = await headingBox(page, "contact.meeting.what_changed");
+  expect(about.y).toBeLessThan(goal.y);
+  expect(goal.y).toBeLessThan(detail.y);
   await expect(
-    page.getByRole("heading", { name: copy("contact.meeting.goal") }),
-  ).toBeVisible();
+    page.getByRole("heading", { name: copy("contact.meeting.about") }),
+  ).toBeInViewport();
 });
 
 test("AC-meeting-brief-2: nothing runs off the side of the page", async ({
@@ -176,8 +187,8 @@ test("AC-meeting-brief-4: the brief is wide enough to prepare in", async ({
 }) => {
   await openBrief(page);
   const drawer = await boxOf(page, DRAWER);
-  // The reading drawer's --drawerReadingWidth. A narrower drawer put the close plan's
-  // three columns at 100px each, which is not a plan anybody can read.
+  // The reading drawer's --drawerReadingWidth. A narrower drawer wraps a cited
+  // sentence and its receipts into a column too thin to read before a call.
   expect(drawer.width).toBeGreaterThan(600);
 });
 
@@ -197,49 +208,29 @@ test.describe("with a preparation plan", () => {
     page,
   }) => {
     await openBrief(page, { meetingBrief: "plan" });
-    const objective = await boxOf(page, ".panel-accent");
-    const close = await boxOf(page, ".mb-advance");
-    expect(objective.y).toBeLessThan(close.y);
-    // An outline plan ADDS to the brief. The watch-out a reader already had
-    // must still be on the page, not buried behind it.
-    await expect(page.locator(".panel-warning")).toBeVisible();
+    const about = await headingBox(page, "contact.meeting.about");
+    const objective = await headingBox(page, "contact.meeting.objective");
+    const commitments = await headingBox(page, "contact.meeting.commitments");
+    expect(about.y).toBeLessThan(objective.y);
+    // An outline plan ADDS to the brief. The sections a reader already had
+    // stay on the page, under the plan rather than in place of it.
+    expect(objective.y).toBeLessThan(commitments.y);
     // Background is collapsed until the reader opens it, and then it shows.
     await page.getByText(copy("contact.meeting.background")).click();
     await expect(page.locator(".mb-background")).toBeVisible();
   });
 
-  test("AC-meeting-brief-13: the three ways to close sit side by side", async ({
-    page,
-  }) => {
-    await openBrief(page, { meetingBrief: "plan" });
-    const legs = page.locator(".mb-advance > *");
-    // toHaveCount waits; a bare all() answers [] on a drawer whose frame has
-    // painted and whose body has not, and reports three missing legs.
-    await expect(legs).toHaveCount(3);
-    const boxes = await Promise.all(
-      (await itemsOf(legs)).map((leg) => leg.boundingBox()),
-    );
-    const [first, second, third] = boxes.map(
-      (box) => box as NonNullable<typeof box>,
-    );
-    // Same row: a close plan read as three stacked paragraphs is a list, and
-    // the point of the three is that a reader compares them at a glance.
-    expect(Math.abs(first.y - second.y)).toBeLessThanOrEqual(1);
-    expect(Math.abs(second.y - third.y)).toBeLessThanOrEqual(1);
-  });
 });
 
 test.describe("for a lead reading a teammate's meeting", () => {
-  test("AC-meeting-brief-15: the coaching leads, and the rep's own brief is under it", async ({
+  test("AC-meeting-brief-15: the coaching follows the rep's own plan", async ({
     page,
   }) => {
     await openBrief(page, { meetingBrief: "manager" });
-    const coach = await boxOf(page, ".panel-accent");
-    const advance = await boxOf(page, ".mb-advance");
-    expect(coach.y).toBeLessThan(advance.y);
-    await expect(
-      page.getByRole("heading", { name: copy("contact.meeting.coach.title") }),
-    ).toBeVisible();
+    // The lead reads the call plan the rep reads first, then what to coach.
+    const objective = await headingBox(page, "contact.meeting.objective");
+    const coach = await headingBox(page, "contact.meeting.coach.title");
+    expect(objective.y).toBeLessThan(coach.y);
     // It says which view this is: a lead who cannot tell they are reading the
     // manager view cannot tell what their rep is seeing.
     await expect(
@@ -275,20 +266,19 @@ test.describe("on a phone", () => {
     expect(await pageOverflow(page)).toEqual([]);
   });
 
-  test("AC-meeting-brief-14: the close plan stacks on a phone", async ({
+  test("AC-meeting-brief-14: the preparation plan fits a phone", async ({
     page,
   }) => {
     await openBrief(page, { meetingBrief: "plan" });
-    const legs = page.locator(".mb-advance > *");
-    await expect(legs).toHaveCount(3);
-    const boxes = await Promise.all(
-      (await itemsOf(legs)).map((leg) => leg.boundingBox()),
-    );
-    const ys = boxes.map((box) => (box as NonNullable<typeof box>).y);
-    // Strictly increasing: three columns in 390px would be 110px each, which is
-    // a column of broken words rather than a plan.
-    expect(ys[1]).toBeGreaterThan(ys[0]);
-    expect(ys[2]).toBeGreaterThan(ys[1]);
+    const drawer = await boxOf(page, DRAWER);
+    const objective = await boxOf(page, ".mb-objective");
+    const arc = await boxOf(page, ".mb-arc-row");
+    // The plan's two grids, the objective beside its icon and a moment beside
+    // its date, stay inside the 390px sheet.
+    for (const box of [objective, arc]) {
+      expect(box.x).toBeGreaterThanOrEqual(drawer.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(drawer.x + drawer.width);
+    }
     expect(await pageOverflow(page)).toEqual([]);
   });
 

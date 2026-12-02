@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../../api/schema";
 import { installFetchStub, StoryProviders } from "../../../testing/story-utils";
-import { CoachPanel, MeetingPaths } from "./coaching";
+import { CoachPanel } from "./coaching";
 import { briefManager } from "./fixtures";
 import "./meetingbrief.css";
 
@@ -50,7 +50,6 @@ function layer(writtenByModel: boolean) {
       <StoryProviders>
         <div className="mb-stack" style={{ maxWidth: 665 }}>
           <CoachPanel coaching={coaching} writtenByModel={writtenByModel} />
-          <MeetingPaths coaching={coaching} writtenByModel={writtenByModel} />
         </div>
       </StoryProviders>
     );

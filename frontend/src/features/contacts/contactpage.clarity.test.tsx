@@ -66,12 +66,15 @@ describe("a contact with little context", () => {
   it("names who wrote the record on the Research tab's details", async () => {
     const user = userEvent.setup();
     mount("research", sparse);
-    const label = await screen.findByText("Source", {
+    const label = await screen.findByText("Entered by", {
       selector: ".fieldgrid-label",
     });
+    expect(
+      screen.queryByText("Source", { selector: ".fieldgrid-label" }),
+    ).toBeNull();
     const sourceFact = label.nextElementSibling;
     if (!(sourceFact instanceof HTMLElement)) {
-      throw new Error("the Source fact is not on the page");
+      throw new Error("the Entered by fact is not on the page");
     }
     await user.click(within(sourceFact).getByRole("button"));
     expect(screen.getByText("manual")).toBeTruthy();

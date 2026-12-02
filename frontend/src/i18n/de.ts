@@ -2587,6 +2587,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "trust.dismiss": "Ausblenden",
   "trust.save": "Speichern",
   "trust.typedByYou": "Von dir eingetragen",
+  "trust.enteredBy": "Erfasst von",
   "trust.typedByHuman": "Von einer Person eingetragen",
   "trust.typedByBuyer": "Von der Käuferseite eingetragen",
   "trust.typedByPrefix": "Eingetragen von",
@@ -7034,7 +7035,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "legalEntities.countryPlaceholder": "Land auswählen",
   "legalEntities.archiveTitle": "{name} archivieren?",
   "legalEntities.archiveBody":
-    "Er verschwindet aus dieser Liste, und niemand kann ihm mehr zugeordnet werden.",
+    "Er wandert nach „Archiviert“, und niemand kann ihm zugeordnet werden, bis du ihn wiederherstellst.",
+  "legalEntities.restore": "Wiederherstellen",
+  "legalEntities.viewLabel": "Welche Rechtsträger angezeigt werden",
+  "legalEntities.viewLive": "In Verwendung",
+  "legalEntities.viewArchived": "Archiviert",
+  "legalEntities.restoreNameTaken":
+    "Ein anderer Rechtsträger in Verwendung oder das Unternehmensprofil hat diesen Namen. Benenne zuerst den anderen um und stelle dann diesen wieder her.",
   "legalEntities.hasMembers":
     "Für diesen Rechtsträger arbeiten noch Mitglieder. Ordne sie zuerst auf der Seite Mitglieder einem anderen zu.",
   "legalEntities.assessedAgainst":
@@ -18956,20 +18963,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.modelHint":
     "Jedes Modell, das der Anbieter bereitstellt, funktioniert. Die Tests haben die Zusammenstellung oben bewertet, nicht ein Modell für jede Stufe.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
-  "firstRun.ai.setupTitle.consumer_class_brokered":
+  "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 zum Selbstbetrieb, über OpenRouter",
   "firstRun.ai.setupTitle.gemini_cloud": "Google Gemini",
   "firstRun.ai.setupTitle.gemini_vertex_eu":
     "Google Gemini in der EU, über Google Cloud",
   "firstRun.ai.setupTitle.gemma4_local_ollama":
     "Gemma 4 auf deinem eigenen Server, über Ollama",
-  "firstRun.ai.setupTitle.openrouter_cloud":
-    "Offene Modelle von OpenAI und Mistral, über OpenRouter",
-  "firstRun.ai.setupTitle.openrouter_cloud_eu":
+  "firstRun.ai.setupTitle.openrouter_mistral_eu":
     "Mistral-Modelle in der EU, über OpenRouter",
-  "firstRun.ai.setupTitle.openrouter_openai": "OpenAI GPT-6, über OpenRouter",
-  "firstRun.ai.setupTitle.qwen3_local_vllm":
-    "Qwen3 auf deinem eigenen Server, über vLLM",
+  "firstRun.ai.setupTitle.openrouter_openai": "OpenAI-Modelle, über OpenRouter",
   "firstRun.ai.setup": "Modelle: {setup}",
   "firstRun.ai.setupHint":
     "Die Zusammenstellung, die die Tests für diesen Anbieter bewertet haben, ein Modell pro Stufe. Du kannst jedes davon später in den Einstellungen unter KI ändern.",
@@ -21422,30 +21425,22 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.brief": "Vorbereitung erstellen",
   "contact.meeting.empty": "Zu diesem Termin ist noch nichts erfasst.",
   "contact.meeting.loading": "Vorbereitung wird erstellt…",
-  "contact.meeting.assembledNow": "Aus den neuesten Daten erstellt",
   "contact.meeting.header": "Auf einen Blick",
   "contact.meeting.what_changed": "Seit dem letzten Kontakt",
   "contact.meeting.goal": "Ziel dieses Termins",
   "contact.meeting.attendees": "Teilnehmende",
   "contact.meeting.commitments": "Offene Zusagen",
   "contact.meeting.deal_state": "Stand des Deals",
-  "contact.meeting.risks": "Risiken und Warnsignale",
   "contact.meeting.talking_points": "Vorgeschlagene Gesprächspunkte",
   "contact.meeting.company_context": "Beim letzten Treffen",
   "contact.meeting.objective": "Angestrebtes Ergebnis",
   "contact.meeting.openWith": "Einstieg",
   "contact.meeting.arc": "Verlauf der Beziehung",
-  "contact.meeting.close": "Termin abschließen",
-  "contact.meeting.advance.minimum": "Mindestziel",
-  "contact.meeting.advance.best": "Bestes Ziel",
-  "contact.meeting.advance.fallback": "Alternative",
-  "contact.meeting.unknowns": "Lücken im Datensatz",
   "contact.meeting.likelyAsks": "Wahrscheinliche Fragen",
   "contact.meeting.beReady": "Vorbereitet sein auf",
   "contact.meeting.say": "Sagen",
   "contact.meeting.show": "Zeigen",
   "contact.meeting.avoid": "Vermeiden",
-  "contact.meeting.scenarios": "Alternative Szenarien",
   "contact.meeting.relevance.high": "Wahrscheinlich",
   "contact.meeting.relevance.medium": "Möglich",
   "contact.meeting.relevance.low": "Weniger wahrscheinlich",
@@ -21454,11 +21449,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.listenFor": "Achte auf",
   "contact.meeting.coach.watchFor": "Warnsignale",
   "contact.meeting.coach.interveneIf": "Nur eingreifen, wenn",
-  "contact.meeting.coach.paths": "Mögliche Ergebnisse",
   "contact.meeting.background": "Hintergrund und Quellen",
   "contact.meeting.omittedSource": "Nicht in dieser Vorbereitung",
   "contact.meeting.preparedFor": "Erstellt für {name}",
   "contact.meeting.preparedForAt": "Erstellt für {name} · {company}",
+  "contact.meeting.about": "Worum es in diesem Termin geht",
+  "contact.meeting.aboutUnstated":
+    "Bisher hat niemand in diesem Termin ein Anliegen genannt.",
+  "contact.meeting.questions": "Fragen für das Gespräch",
+  "contact.meeting.question.listenFor": "Achte auf",
 
   "today.source.suggestions": "Vorschläge",
 

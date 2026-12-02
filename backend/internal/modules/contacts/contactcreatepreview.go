@@ -79,7 +79,7 @@ func (s *Store) PreviewContactCreationForActor(ctx context.Context, in CreateCon
 		if out.Social, err = contactSocialInputs(in.Social); err != nil {
 			return err
 		}
-		out.Acquisition = normalizedAcquisition(acquisitionForCreate(in))
+		out.Acquisition = normalizedAcquisition(acquisitionForCreate(ctx, in))
 		return nil
 	})
 	if err != nil {

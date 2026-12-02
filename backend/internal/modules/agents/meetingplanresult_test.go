@@ -5,8 +5,6 @@ package agents
 
 import (
 	"reflect"
-	"slices"
-	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -14,45 +12,20 @@ import (
 
 // Citations carries the whole plan, and this is what says so.
 //
-// The evidence list names what a tool call reached. A field added to the plan
-// whose citations Citations does not walk is a set of records read without
-// evidence, and nothing else would notice. So this walks the struct instead of
-// trusting the method: every field that can hold evidence must be reported.
+// The evidence list names what a tool call reached. A plan field Citations
+// does not walk is records read without evidence, so this walks the struct.
 func TestCitationsReachesEveryFieldThatCanCarryEvidence(t *testing.T) {
-	// One citation per evidence-bearing field, each with its own record id, so
-	// a field the method skips is a specific id that never arrives.
+	// Each planted citation has its own record id. A field Citations skips is
+	// an id that never arrives.
 	var planted []ids.UUID
-	cite := func() []MeetingBriefCite {
+	var plan MeetingPlanResult
+	plantCitations(reflect.ValueOf(&plan).Elem(), func() []MeetingBriefCite {
 		id := ids.NewV7()
 		planted = append(planted, id)
 		return []MeetingBriefCite{{RecordType: "activity", RecordID: id}}
-	}
-	line := func() MeetingBriefLine {
-		return MeetingBriefLine{Text: "x", Evidence: cite()}
-	}
-	plan := MeetingPlanResult{
-		Objective: new(line()),
-		Opening:   new(line()),
-		TopRisk: &MeetingPlanRiskPart{
-			Text: line(),
-		},
-		LikelyAsks: []MeetingPlanAskPart{
-			{Basis: line()},
-		},
-		Questions: []MeetingPlanAskLine{
-			{Evidence: cite()},
-		},
-		Scenarios: []MeetingPlanBranch{
-			{Evidence: cite()},
-		},
-		Arc: []MeetingPlanMoment{
-			{Summary: line()},
-		},
-		Advance: MeetingPlanAdvancePart{
-			Minimum:  line(),
-			Best:     line(),
-			Fallback: line(),
-		},
+	})
+	if len(planted) < 7 {
+		t.Fatalf("planted %d citations; the walk no longer reaches the plan's fields", len(planted))
 	}
 
 	got := map[ids.UUID]bool{}
@@ -61,48 +34,31 @@ func TestCitationsReachesEveryFieldThatCanCarryEvidence(t *testing.T) {
 	}
 	for i, want := range planted {
 		if !got[want] {
-			t.Errorf("Citations did not report the record planted in field %d; "+
+			t.Errorf("Citations did not report planted citation %d; "+
 				"a field it does not walk is records an agent reads without being charged", i)
 		}
 	}
-
-	// And the census the claim rests on: every field of the struct that can
-	// hold evidence is one of the ones exercised above. A new one fails here
-	// rather than going uncounted in production.
-	evidenceBearing := []string{
-		"Objective", "Opening", "TopRisk", "LikelyAsks",
-		"Questions", "Scenarios", "Arc", "Advance",
-	}
-	shape := reflect.TypeFor[MeetingPlanResult]()
-	for field := range shape.Fields() {
-		if !canCarryEvidence(field.Type) {
-			continue
-		}
-		if !contains(evidenceBearing, field.Name) {
-			t.Errorf("field %q can carry evidence and is not in this test's census; "+
-				"add it here and to Citations, or an agent reads it for free", field.Name)
-		}
-	}
 }
 
-// canCarryEvidence reports whether a field's type reaches a MeetingBriefCite.
-func canCarryEvidence(shape reflect.Type) bool {
-	switch shape.Kind() {
-	case reflect.Pointer, reflect.Slice:
-		return canCarryEvidence(shape.Elem())
-	case reflect.Struct:
-		for field := range shape.Fields() {
-			if canCarryEvidence(field.Type) {
-				return true
+var citeList = reflect.TypeFor[[]MeetingBriefCite]()
+
+// plantCitations fills every evidence list reachable from value, allocating
+// pointers and one-element slices on the way, so a new field is planted too.
+func plantCitations(value reflect.Value, cite func() []MeetingBriefCite) {
+	switch {
+	case value.Type() == citeList:
+		value.Set(reflect.ValueOf(cite()))
+	case value.Kind() == reflect.Pointer:
+		value.Set(reflect.New(value.Type().Elem()))
+		plantCitations(value.Elem(), cite)
+	case value.Kind() == reflect.Slice:
+		value.Set(reflect.MakeSlice(value.Type(), 1, 1))
+		plantCitations(value.Index(0), cite)
+	case value.Kind() == reflect.Struct:
+		for i := range value.NumField() {
+			if value.Type().Field(i).IsExported() {
+				plantCitations(value.Field(i), cite)
 			}
 		}
-		return false
-	default:
-		return shape.String() == "[]agents.MeetingBriefCite" ||
-			strings.HasSuffix(shape.String(), "MeetingBriefCite")
 	}
-}
-
-func contains(names []string, want string) bool {
-	return slices.Contains(names, want)
 }

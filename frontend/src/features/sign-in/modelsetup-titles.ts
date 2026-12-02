@@ -11,12 +11,10 @@ import type { ModelSetupId } from "../../lib/modelsetups.gen";
  */
 export const MODEL_SETUP_TITLES = {
   anthropic_cloud: "firstRun.ai.setupTitle.anthropic_cloud",
-  consumer_class_brokered: "firstRun.ai.setupTitle.consumer_class_brokered",
+  openrouter_gemma4: "firstRun.ai.setupTitle.openrouter_gemma4",
   gemini_cloud: "firstRun.ai.setupTitle.gemini_cloud",
   gemini_vertex_eu: "firstRun.ai.setupTitle.gemini_vertex_eu",
   gemma4_local_ollama: "firstRun.ai.setupTitle.gemma4_local_ollama",
-  openrouter_cloud: "firstRun.ai.setupTitle.openrouter_cloud",
-  openrouter_cloud_eu: "firstRun.ai.setupTitle.openrouter_cloud_eu",
+  openrouter_mistral_eu: "firstRun.ai.setupTitle.openrouter_mistral_eu",
   openrouter_openai: "firstRun.ai.setupTitle.openrouter_openai",
-  qwen3_local_vllm: "firstRun.ai.setupTitle.qwen3_local_vllm",
 } as const satisfies Record<ModelSetupId, MessageKey>;

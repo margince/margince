@@ -12104,7 +12104,7 @@
     },
     {
       "name": "change_settings",
-      "tokens": 3259,
+      "tokens": 3290,
       "agents": [],
       "required_by_cases": [
         "case116_the_rate_and_the_logo",
