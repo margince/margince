@@ -81,7 +81,7 @@ func (r riskAwareRetriever) AssembleContext(ctx context.Context, anchor datasour
 		// denials deserve different answers: a deal this caller cannot read has
 		// no section to speak of, while a deal whose coverage was withheld is
 		// one the assistant must be told it did not check.
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return out, nil
 		}
 		return retrieval.Context{}, err

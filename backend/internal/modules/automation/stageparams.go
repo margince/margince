@@ -115,7 +115,7 @@ func validateStageScope(ctx context.Context, lookup StageLookup, params map[stri
 	}
 	for _, stage := range scope.StageIDs {
 		_, pipeline, err := lookup.StageSemantic(ctx, stage)
-		if err != nil && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrPermissionDenied) {
+		if err != nil && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrArchived) && !errors.Is(err, apperrors.ErrPermissionDenied) {
 			return err
 		}
 		if err != nil || pipeline != scope.PipelineID {
