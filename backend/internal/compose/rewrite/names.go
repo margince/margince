@@ -114,7 +114,7 @@ func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool 
 		word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
 		runes := []rune(word)
 		lower := strings.ToLower(word)
-		if len(runes) < 2 || !unicode.IsUpper(runes[0]) || isAcronym(runes) || firstPerson(lower) {
+		if len(runes) < 2 || !unicode.IsUpper(runes[0]) || isAcronym(runes) || speakerI(lower) {
 			continue
 		}
 		isName := false
@@ -142,9 +142,9 @@ func withoutMarkup(sentence string) string {
 	})
 }
 
-// firstPerson reports "I'm", "I'll" and the other forms of "I", which are
+// speakerI reports "I'm", "I'll" and the other forms of "I", which are
 // always capitalized and name nobody.
-func firstPerson(lower string) bool {
+func speakerI(lower string) bool {
 	return strings.HasPrefix(lower, "i'") || strings.HasPrefix(lower, "i\u2019")
 }
 
