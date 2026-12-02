@@ -174,80 +174,142 @@ func spellingIn(files []languageText) languageSpelling {
 	}
 }
 
-// typeArgument spells one type argument, which may hold one level of brackets
-// and no comma outside them.
-const typeArgument = `(?:[^\[\],]|\[[^\[\]]*\])*`
+// typeArgument spells one type argument, which may nest brackets two deep and
+// holds no comma outside them. A regular pattern cannot follow any depth.
+const typeArgument = `(?:[^\[\],]|\[(?:[^\[\]]|\[[^\[\]]*\])*\])*`
 
 var (
 	genericHead     = regexp.MustCompile(`^type\s+\w+\[`)
 	numberedType    = regexp.MustCompile(`(?s)^type\s+(\w+)\s+(?:=\s*)?(` + containerPrefix + `)(.*)$`)
 	numberedKey     = regexp.MustCompile(`map\[\x00(\d+)\x00\]`)
-	numberedElement = regexp.MustCompile(`^\x00(\d+)\x00\s*$`)
+	numberedParam   = regexp.MustCompile(`^\s*\x00(\d+)\x00\s*$`)
+	genericInstance = regexp.MustCompile(`^(\w+)\[`)
 )
 
 // numberedParams drops a generic declaration's type parameter list and spells
 // each parameter in the type as its position between NUL bytes. So no
-// parameter reads as a package type of its name. A constraint's own brackets
-// and commas neither end nor split the list.
+// parameter reads as a package type of its name.
 func numberedParams(declaration string) string {
 	head := genericHead.FindStringIndex(declaration)
 	if head == nil {
 		return declaration
 	}
-	var params []string
-	depth, start := 0, head[1]
-	for i := head[1]; i < len(declaration); i++ {
-		switch c := declaration[i]; {
+	params, body, closed := typeList(declaration[head[1]:])
+	if !closed {
+		return declaration
+	}
+	for at, param := range params {
+		if name := strings.Fields(param + " _")[0]; name != "_" {
+			named := regexp.MustCompile(`(^|[^.\w])` + regexp.QuoteMeta(name) + `\b`)
+			body = named.ReplaceAllString(body, "${1}\x00"+strconv.Itoa(at)+"\x00")
+		}
+	}
+	return declaration[:head[1]-1] + body
+}
+
+// typeList splits a list of type parameters or arguments that starts just
+// past its [. It splits at commas outside any bracket and answers the text
+// after its ]. A constraint's own brackets and commas neither end nor split it.
+func typeList(text string) (items []string, rest string, closed bool) {
+	depth, start := 0, 0
+	for i := 0; i < len(text); i++ {
+		switch c := text[i]; {
 		case c == '[' || c == '(' || c == '{':
 			depth++
 		case depth > 0 && (c == ']' || c == ')' || c == '}'):
 			depth--
-		case c == ',' || c == ']':
-			params, start = append(params, strings.Fields(declaration[start:i] + " _")[0]), i+1
+		case depth == 0 && (c == ',' || c == ']'):
+			items, start = append(items, text[start:i]), i+1
 			if c == ']' {
-				return declaration[:head[1]-1] + numbered(declaration[i+1:], params)
+				return items, text[i+1:], true
 			}
 		}
 	}
-	return declaration
+	return nil, text, false
 }
 
-func numbered(body string, params []string) string {
-	for at, param := range params {
-		if param != "_" {
-			named := regexp.MustCompile(`(^|[^.\w])` + regexp.QuoteMeta(param) + `\b`)
-			body = named.ReplaceAllString(body, "${1}\x00"+strconv.Itoa(at)+"\x00")
-		}
-	}
-	return body
+// languagePosition is a type parameter that makes a generic type's literal
+// language-keyed when given the language. It is a map's key, or the language
+// map its elements are.
+type languagePosition struct {
+	at      int
+	element bool
+}
+
+// forwardedInstance is a generic type declared as another one's instance, as
+// in "type Box[K comparable] Table[K]", which takes Table's positions too.
+type forwardedInstance struct {
+	name, target string
+	arguments    []string
 }
 
 // languageInstances spells each instance of a generic type that numberedParams
 // read as a map or container of maps holding the language. One instance gives
-// key to a parameter a map is keyed by. Another gives languageMap to the
-// parameter its elements are.
+// key at a position a map is keyed by. Another gives languageMap at the
+// position its elements are.
 func languageInstances(declarations []string, key, languageMap string) []string {
+	positions := languagePositions(declarations)
 	var instances []string
+	for _, name := range slices.Sorted(maps.Keys(positions)) {
+		for _, position := range positions[name] {
+			argument := key
+			if position.element {
+				argument = languageMap
+			}
+			instances = append(instances, name+`\[`+strings.Repeat(typeArgument+`,`, position.at)+
+				`\s*`+argument+`\s*(?:,`+typeArgument+`)*\]`)
+		}
+	}
+	return instances
+}
+
+// languagePositions runs to a fixed point, since a type may forward its
+// parameter to one declared later or to another forwarding type.
+func languagePositions(declarations []string) map[string][]languagePosition {
+	positions, forwards := map[string][]languagePosition{}, []forwardedInstance{}
+	// add reads at from the digits a pattern matched, which parse short of an
+	// overflow no parameter list reaches.
+	add := func(name, at string, element bool) bool {
+		n, err := strconv.Atoi(at)
+		position := languagePosition{n, element}
+		if err != nil || slices.Contains(positions[name], position) {
+			return false
+		}
+		positions[name] = append(positions[name], position)
+		return true
+	}
 	for _, declaration := range declarations {
 		generic := numberedType.FindStringSubmatch(declaration)
 		if generic == nil {
 			continue
 		}
 		for _, keyedBy := range numberedKey.FindAllStringSubmatch(generic[2], -1) {
-			instances = append(instances, instanceAt(generic[1], keyedBy[1], key))
+			add(generic[1], keyedBy[1], false)
 		}
-		element := numberedElement.FindStringSubmatch(generic[3])
-		if element != nil && strings.Trim(generic[2], "*") != "" {
-			instances = append(instances, instanceAt(generic[1], element[1], languageMap))
+		if element := numberedParam.FindStringSubmatch(generic[3]); element != nil && strings.Trim(generic[2], "*") != "" {
+			add(generic[1], element[1], true)
+		}
+		if target := genericInstance.FindStringSubmatchIndex(generic[3]); target != nil {
+			arguments, rest, closed := typeList(generic[3][target[1]:])
+			if closed && strings.TrimSpace(rest) == "" {
+				forwards = append(forwards, forwardedInstance{generic[1], generic[3][target[2]:target[3]], arguments})
+			}
 		}
 	}
-	return instances
-}
-
-// instanceAt spells name given argument at a position of its type arguments.
-func instanceAt(name, position, argument string) string {
-	at, _ := strconv.Atoi(position)
-	return name + `\[` + strings.Repeat(typeArgument+`,`, at) + `\s*` + argument + `\s*(?:,` + typeArgument + `)*\]`
+	for grew := true; grew; {
+		grew = false
+		for _, forward := range forwards {
+			for _, position := range positions[forward.target] {
+				if position.at >= len(forward.arguments) {
+					continue
+				}
+				if param := numberedParam.FindStringSubmatch(forward.arguments[position.at]); param != nil {
+					grew = add(forward.name, param[1], position.element) || grew
+				}
+			}
+		}
+	}
+	return positions
 }
 
 // declaredAs answers the types a declaration matching pattern names, and each

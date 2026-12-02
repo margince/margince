@@ -273,6 +273,14 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var ids = Table[string]{}\nvar x = Copy{textlang.English: \"a\"}\n", "x"},
 		{"a constraint holding brackets and commas", "type Table[V ~[]byte, K interface{ ~string; Key(a, b int) }] map[K]V\n" +
 			"var ids = Table[[]byte, string]{}\nvar x = Table[[]byte, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a generic type that forwards its key to another", "type Table[K comparable] map[K]string\n" +
+			"type Box[K comparable] Table[K]\nvar ids = Box[string]{}\nvar x = Box[textlang.Lang]{textlang.English: \"a\"}\n", "x"},
+		{"a generic type that fixes another's key", "type Pair[K comparable, V any] map[K]V\n" +
+			"type Box[V any] Pair[textlang.Lang, V]\nvar x = Box[string]{textlang.English: \"a\"}\n", "x"},
+		{"a constraint holding a comma before the key", "type Table[V interface{ M(int, int) }, K comparable] map[K]V\n" +
+			"var ids = Table[any, string]{}\nvar x = Table[any, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"an argument nested two brackets deep before the language", "type N[V any, K comparable] map[K]V\n" +
+			"var ids = N[map[[2]int]string, string]{}\nvar x = N[map[[2]int]string, textlang.Lang]{textlang.English: nil}\n", "x"},
 		{"a type switch", "func f(v any) any {\n\tswitch v.(type) {\n\tdefault:\n\t\treturn map[textlang.Lang]string{}\n\t}\n}\n", "f"},
 		{"a local type named like a key alias", "type locale = textlang.Lang\n" +
 			"func f() any { type locale string; return map[locale]string{} }\n", "f"},
