@@ -245,6 +245,24 @@ func TestArchivingACriterionKeepsItReadableAndFreesItsKey(t *testing.T) {
 	}
 }
 
+// An edit through another stage does not find the criterion, archived or not,
+// as the archive through another stage does not.
+func TestAnArchivedCriterionIsNotFoundThroughAnotherStage(t *testing.T) {
+	e := setupConfigEnv(t)
+	ctx := e.as()
+	owner, other := openStage(t, e, SemanticOpen), openStage(t, e, SemanticOpen)
+	criterion := ids.From[ids.ExitCriterionKind](ids.UUID(addCriterion(t, e, owner, "buyer_confirmed").Id))
+	if err := e.store.ArchiveStageExitCriterion(ctx, owner, criterion, nil); err != nil {
+		t.Fatalf("archiving the criterion: %v", err)
+	}
+
+	label := "Edited"
+	_, err := e.store.UpdateStageExitCriterion(ctx, other, criterion, UpdateCriterionInput{Label: &label})
+	if !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("editing an archived criterion through another stage → %v, want ErrNotFound", err)
+	}
+}
+
 // The survivors close the gap, so the editor never draws a hole and a later
 // insert cannot collide with a position the archive left behind.
 func TestArchivingACriterionClosesTheGapItLeft(t *testing.T) {
