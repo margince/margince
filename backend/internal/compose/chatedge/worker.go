@@ -15,6 +15,7 @@ import (
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -57,7 +58,8 @@ type Decoded struct {
 	// into the message's Parts.
 	Media []MediaRef
 	// CounterpartyName reads the customer's name from the provider, for a
-	// network whose webhook sends none. A failure files the message unnamed.
+	// network whose webhook sends none. The worker asks only when the sender has
+	// no contact yet. A failure files the message unnamed.
 	CounterpartyName func(ctx context.Context, connection ids.UUID) (string, error)
 }
 
@@ -121,11 +123,18 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) 
 func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decoded Decoded, lastAttempt bool) error {
 	decoded.Message.StoredOriginal = rawID
 	// A paused or stale link must not reach the provider for files or a name.
-	if len(decoded.Media) != 0 || decoded.needsName() {
+	askName := decoded.needsName()
+	if len(decoded.Media) != 0 || askName {
 		var live bool
 		err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
-			var err error
-			_, live, err = capture.CheckStoredChatLinkTx(ctx, tx, connection, rawID)
+			link, found, err := capture.CheckStoredChatLinkTx(ctx, tx, connection, rawID)
+			if err != nil || !found {
+				return err
+			}
+			live = true
+			if askName {
+				askName, err = w.createsContact(ctx, tx, link, decoded)
+			}
 			return err
 		})
 		if err != nil || !live {
@@ -137,7 +146,9 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 	if err := attach(ctx, connection, decoded.Media, lastAttempt, &decoded.Message); err != nil {
 		return fmt.Errorf("%s: downloading a message's file: %w", w.Name, err)
 	}
-	w.name(ctx, connection, &decoded)
+	if askName {
+		w.name(ctx, connection, &decoded)
+	}
 	for _, drop := range decoded.Message.PartDrops {
 		w.Log.InfoContext(ctx, w.Name+": files of a message were not kept", "reason", drop.Reason, "count", drop.Count)
 	}
@@ -162,12 +173,21 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 	return err
 }
 
-// name fills in the counterparty's name the stored item lacks. The name only
-// labels a new contact, so a provider that cannot answer leaves the fallback.
-func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded) {
-	if !decoded.needsName() {
-		return
+// createsContact reports whether the message's sender is bound to no contact
+// yet. The provider's name only labels a new contact, and each read of it
+// spends the account's API quota.
+func (w *Worker[T]) createsContact(ctx context.Context, tx pgx.Tx, link capture.LiveChatLink, decoded Decoded) (bool, error) {
+	identity := capture.ChatCounterpartyIdentity(decoded.Binding(link.ChatLink), decoded.Message)
+	bound, err := contacts.ChannelIdentityBoundTx(ctx, tx, identity)
+	if err != nil {
+		return false, fmt.Errorf("%s: looking up the sender's contact: %w", w.Name, err)
 	}
+	return !bound, nil
+}
+
+// name fills in the counterparty's name the stored item lacks. A provider that
+// cannot answer leaves the fallback.
+func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded) {
 	name, err := decoded.CounterpartyName(ctx, connection)
 	if err != nil {
 		w.Log.InfoContext(ctx, w.Name+": the customer's name could not be read; the message files without it", "error", err)
