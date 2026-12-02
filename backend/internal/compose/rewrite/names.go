@@ -8,18 +8,20 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // keepsMeaning reports whether a kept answer sentence says what its source
-// sentence says. The stems match (claims), it keeps the same names, and it
-// negates the same number of times. sourceText and
+// sentence says. The stems match (claims), it keeps the same names, it
+// negates the same number of times, and it adds no promise. sourceText and
 // answerText are the whole bodies, which show a first word to be a name.
 func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
 	both := answerText + "\n" + sourceText
 	return claims(lang, answer, source) &&
 		specifics.Negations(answer, lang) == specifics.Negations(source, lang) &&
+		!addsPromise(lang, answer, source) &&
 		sameNames(nameStems(lang, answer, answerText, both), nameStems(lang, source, sourceText, both))
 }
 
@@ -106,15 +108,15 @@ func wordSetOf(words ...string) map[string]bool {
 // capitalized inside a sentence. A past tense after it, or a Vietnamese tense
 // marker, makes it a name too, unless either body also writes it in lower case.
 func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool {
-	words := strings.Fields(sentence)
+	words := strings.Fields(withoutMarkup(sentence))
 	names := map[string]bool{}
 	for i, raw := range words {
 		word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
 		runes := []rune(word)
-		if len(runes) < 2 || !unicode.IsUpper(runes[0]) || isAcronym(runes) {
+		lower := strings.ToLower(word)
+		if len(runes) < 2 || !unicode.IsUpper(runes[0]) || isAcronym(runes) || firstPerson(lower) {
 			continue
 		}
-		lower := strings.ToLower(word)
 		isName := false
 		switch {
 		case i == 0:
@@ -130,6 +132,38 @@ func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool 
 		}
 	}
 	return names
+}
+
+// withoutMarkup drops a list marker and the marks before the first word, so
+// "- Call Anna" and "## Next steps" open with their first word.
+func withoutMarkup(sentence string) string {
+	return strings.TrimLeftFunc(listItem.ReplaceAllString(sentence, ""), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+}
+
+// firstPerson reports "I'm", "I'll" and the other forms of "I", which are
+// always capitalized and name nobody.
+func firstPerson(lower string) bool {
+	return strings.HasPrefix(lower, "i'") || strings.HasPrefix(lower, "i\u2019")
+}
+
+// inventedName returns a name the answer writes that no word of the source
+// holds, in any case, or "". German capitalizes every noun, so it has none.
+func inventedName(lang textlang.Lang, source, answer string) string {
+	if lang == textlang.German {
+		return ""
+	}
+	known := knownNames(source)
+	both := answer + "\n" + source
+	for _, sentence := range sentencesOf(answer) {
+		for stem := range nameStems(lang, sentence, answer, both) {
+			if !known[salutation.FoldName(stem)] {
+				return stem
+			}
+		}
+	}
+	return ""
 }
 
 func isAcronym(runes []rune) bool {
