@@ -2,6 +2,7 @@
 import { cleanup, render, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { leadRow } from "../../testing/brief.fixtures";
 import { jsonResponse, StoryProviders } from "../../testing/story-utils";
 import { meetingsToWarm, useWarmMeetingBriefs } from "./worklist.warmbriefs";
 
@@ -9,12 +10,12 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 
 afterEach(cleanup);
 
-function row(move?: {
-  action: string;
-  activity_id?: string;
-  blocked_reason?: string;
-}): WorklistItem {
-  return { move } as unknown as WorklistItem;
+let rows = 0;
+
+// A real Worklist row with the move under test.
+function row(move?: WorklistItem["move"]): WorklistItem {
+  rows += 1;
+  return { ...leadRow(`row-${rows}`), move };
 }
 
 describe("warming meeting briefs from the Worklist", () => {
@@ -47,24 +48,31 @@ describe("warming meeting briefs from the Worklist", () => {
         return jsonResponse({ activity_id: "x", sections: [] });
       }),
     );
-    function Warm({ own, ids }: Readonly<{ own: boolean; ids: string[] }>) {
+    function Warm({
+      scope,
+      ids,
+    }: Readonly<{ scope: "mine" | "team"; ids: string[] }>) {
       useWarmMeetingBriefs(
         ids.map((id) => row({ action: "open_meeting_brief", activity_id: id })),
-        own,
+        scope,
+        "",
       );
       return null;
     }
     render(
       <StoryProviders>
-        <Warm own={false} ids={["team-1"]} />
-        <Warm own ids={["m-1", "m-2"]} />
+        <Warm scope="team" ids={["team-1"]} />
+        <Warm scope="mine" ids={["m-1", "m-2"]} />
       </StoryProviders>,
     );
     await waitFor(() =>
-      expect(asked.sort()).toEqual([
-        "/activities/m-1/meeting-brief",
-        "/activities/m-2/meeting-brief",
-      ]),
+      expect(new Set(asked)).toEqual(
+        new Set([
+          "/activities/m-1/meeting-brief",
+          "/activities/m-2/meeting-brief",
+        ]),
+      ),
     );
+    expect(asked).toHaveLength(2);
   });
 });

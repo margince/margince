@@ -4,6 +4,7 @@ import type { components } from "../../api/schema";
 import { meetingBriefQuery } from "../../lib/meetingbriefquery";
 
 type WorklistItem = components["schemas"]["WorklistItem"];
+type WorklistScope = components["schemas"]["Worklist"]["scope"];
 
 // The meetings near the top of the list are the ones a rep opens next. Each
 // warm costs a model call, so only these few are written ahead.
@@ -26,14 +27,16 @@ export function meetingsToWarm(queue: readonly WorklistItem[]): string[] {
 /**
  * Writes the briefs of the meetings near the top of the reader's own list
  * ahead of time, so opening one shows the model's brief at once. A team or
- * colleague's list is not warmed: those meetings are not the reader's to open
+ * colleague's list is not warmed. Those meetings are not the reader's to open
  * next, and each warm costs a model call.
  */
 export function useWarmMeetingBriefs(
   queue: readonly WorklistItem[],
-  ownList: boolean,
+  scope: WorklistScope,
+  owner: string,
 ): void {
   const queryClient = useQueryClient();
+  const ownList = scope === "mine" && owner === "";
   const warmed = ownList ? meetingsToWarm(queue).join(",") : "";
   useEffect(() => {
     for (const meeting of warmed.split(",").filter(Boolean)) {

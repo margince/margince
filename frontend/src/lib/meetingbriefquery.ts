@@ -19,9 +19,12 @@ export function meetingBriefQuery(
 ) {
   return {
     staleTime: BRIEF_FRESH_MS,
-    queryKey: withoutModel
-      ? ["meetingBrief", activityId, projectId, "without-model"]
-      : ["meetingBrief", activityId, projectId],
+    queryKey: [
+      "meetingBrief",
+      activityId,
+      projectId,
+      ...(withoutModel ? ["without-model"] : []),
+    ],
     queryFn: async () =>
       unwrap(
         await api.GET("/activities/{id}/meeting-brief", {

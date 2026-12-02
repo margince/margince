@@ -104,7 +104,7 @@ export function WorklistScreen({
   // The rows, which DO grow. Deduped in the query, because a re-rank between
   // reads can serve one row on two pages.
   const queue = day.data ? loadedQueue(day.data.pages) : [];
-  useWarmMeetingBriefs(queue, scope === "mine" && owner === "");
+  useWarmMeetingBriefs(queue, scope, owner);
   return (
     <div className={shellClass(embedded)}>
       {/* No label: the shell already heads this page, and a second "Worklist"
