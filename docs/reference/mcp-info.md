@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 244.5 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 63988 |
+| Approx. wire tokens | 64006 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.4 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
-| Input schemas | 149.3 KB | 61% | Yes, every step |
+| Input schemas | 149.4 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **200.4 KB** | **81%** | **the recurring cost** |
+| **Description + input schema** | **200.5 KB** | **81%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -104,7 +104,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_relationships`](#read_relationships) | Read who your team knows, and how well | yes |  | 365 |
 | [`read_reports`](#read_reports) | Read sales reports | yes |  | 3352 |
 | [`read_tags`](#read_tags) | Read tags | yes |  | 357 |
-| [`read_view`](#read_view) | Read a view | yes |  | 1925 |
+| [`read_view`](#read_view) | Read a view | yes |  | 1943 |
 | [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1482 |
@@ -9273,6 +9273,10 @@ find_records to find or list records, and read_reports for the standard metrics 
         "acquisition_sources"
       ],
       "type": "string"
+    },
+    "without_model": {
+      "description": "views: meeting_brief",
+      "type": "boolean"
     },
     "year": {
       "description": "views: sales_goal_plan, sales_goal_sellers, sales_progress",
