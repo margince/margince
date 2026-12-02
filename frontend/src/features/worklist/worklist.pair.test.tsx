@@ -131,12 +131,17 @@ describe("deciding a duplicate pair on the row", () => {
   });
 
   // A reader who may change only one record may only give it away, so only
-  // the other record offers Keep.
+  // the other record offers Keep. They may still say the two are different.
   it("offers only the record the server says must survive", () => {
     const row = pairRow();
     draw({ ...row, pair: row.pair && { ...row.pair, keep_id: RIGHT } });
     expect(screen.queryByRole("button", { name: "Keep Acme GmbH" })).toBeNull();
     expect(screen.getByRole("button", { name: "Keep ACME Gmbh" })).toBeTruthy();
+    expect(
+      screen.getByRole("button", {
+        name: englishCopy["worklist.pair.notDuplicate"],
+      }),
+    ).toBeTruthy();
   });
 
   // THE case this component exists for. Merging KEEPS one record and archives

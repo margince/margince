@@ -100,18 +100,11 @@ func (s *Service) duplicateItem(
 		Right:    right,
 		Evidence: evidenceRows(pair.Evidence),
 	}
-	// Two questions, and each answers a different verb. Authority asks whether
-	// this reader could change these records, which is all a dismissal needs:
-	// DisposeDedupeCandidate's not-a-duplicate arm takes write authority over
-	// both sides and nothing else. Settleable asks whether the MERGE would be
-	// accepted from anyone, which only the merge needs — two companies each
-	// carrying live work do not combine, whoever presses.
-	//
-	// So the pair the merge refuses still carries dismiss. It is a real false
-	// positive somebody is entitled to clear, and gating both verbs on the
-	// merge's own refusal left it on the page as a question nobody could answer
-	// from here.
-	if decidable.both(pair.EntityType, pair.LeftID, pair.RightID) {
+	// Two questions, one per verb. The dismissal asks only authority:
+	// contacts.MayDecidePair, as the endpoint does. The merge also asks
+	// settleable, because two companies that each carry live work do not
+	// combine. So a pair the merge refuses still carries dismiss.
+	if decidable.decide(pair.EntityType, pair.LeftID, pair.RightID) {
 		item.Actions = append(item.Actions, actionDismiss)
 	}
 	if offer := decidable.mergeOffer(pair.EntityType, pair.LeftID, pair.RightID); offer.May && settleable[pair.ID] {
@@ -129,11 +122,10 @@ type pairFaces map[string]map[ids.UUID]RecordFace
 // pairFaces is. An id with no entry is one they could not.
 type pairAuthority map[string]map[ids.UUID]bool
 
-// both is the pair's own question: a merge touches two records, so authority
-// over one of them is not authority to decide it.
-func (a pairAuthority) both(entityType string, left, right ids.UUID) bool {
+// decide is the dismissal's question of a filed pair.
+func (a pairAuthority) decide(entityType string, left, right ids.UUID) bool {
 	rows := a[entityType]
-	return rows[left] && rows[right]
+	return contacts.MayDecidePair(contacts.PairWriters{Left: rows[left], Right: rows[right]})
 }
 
 // mergeOffer is the merge's own question of a filed pair.
