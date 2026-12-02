@@ -31,7 +31,7 @@ func TestTheSectionsPromptIsTheSameForTwoReadsOnOneDay(t *testing.T) {
 // A read without the model never calls it, and says the records wrote it.
 func TestAReadWithoutTheModelNeverCallsIt(t *testing.T) {
 	lane := &laneReturning{reply: `{"sections":[]}`}
-	s := (&Service{now: time.Now}).WithLane(lane)
+	s := (&Service{now: func() time.Time { return at(10) }}).WithLane(lane)
 	written := s.write(WithoutModel(context.Background()), fullInput())
 	if lane.sent != nil {
 		t.Fatal("the model was called for a read that asked for none")
