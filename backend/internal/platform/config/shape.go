@@ -16,6 +16,8 @@ type Shape struct {
 	Go reflect.Type
 	// Choices are an enum's values; nil for any other type.
 	Choices []string
+	// ItemChoices are the values a list of an enum admits per item; nil for any other type.
+	ItemChoices []string
 	// Min and Max are the bounds as an operator writes them, or "".
 	Min, Max  string
 	AllowNone bool
@@ -26,11 +28,16 @@ type Shape struct {
 
 type choiceLister interface{ choices() []string }
 
+type itemChoiceLister interface{ itemChoices() []string }
+
 // Shape describes the value. It fails only on a default JSON cannot encode.
 func (s *Setting[T]) Shape() (Shape, error) {
 	out := Shape{Go: reflect.TypeFor[T](), AllowNone: s.spec.AllowNone}
 	if c, ok := s.spec.Type.(choiceLister); ok {
 		out.Choices = c.choices()
+	}
+	if c, ok := s.spec.Type.(itemChoiceLister); ok {
+		out.ItemChoices = c.itemChoices()
 	}
 	if limit, ok := s.spec.Min.Get(); ok {
 		out.Min = s.spec.Type.Format(limit)

@@ -40,6 +40,14 @@ type listType[T any] struct{ elem Type[T] }
 // List is a sequence of elem values.
 func List[T any](elem Type[T]) Type[[]T] { return listType[T]{elem: elem} }
 
+// itemChoices are the enum values each item must be, or nil when items are free.
+func (l listType[T]) itemChoices() []string {
+	if c, ok := l.elem.(choiceLister); ok {
+		return c.choices()
+	}
+	return nil
+}
+
 func (l listType[T]) Name() string { return "list<" + l.elem.Name() + ">" }
 
 func (l listType[T]) Parse(s string) ([]T, error) {
