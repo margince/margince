@@ -57,7 +57,8 @@ type Decoded struct {
 	// into the message's Parts.
 	Media []MediaRef
 	// CounterpartyName reads the customer's name from the provider, for a
-	// network whose webhook sends none. A failure files the message unnamed.
+	// network whose webhook sends none. It returns a Refusal for a failure
+	// repeating cannot cure, and the message files unnamed.
 	CounterpartyName func(ctx context.Context, connection ids.UUID) (string, error)
 }
 
@@ -132,12 +133,15 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 			return err
 		}
 	}
-	// The files come before the transaction, so no database transaction waits on
-	// a provider's server.
+	// The name and the files come before the transaction, so no database
+	// transaction waits on a provider's server. The name comes first, so a retry
+	// it asks for downloads no file twice.
+	if err := w.name(ctx, connection, &decoded, lastAttempt); err != nil {
+		return fmt.Errorf("%s: reading the customer's name: %w", w.Name, err)
+	}
 	if err := attach(ctx, connection, decoded.Media, lastAttempt, &decoded.Message); err != nil {
 		return fmt.Errorf("%s: downloading a message's file: %w", w.Name, err)
 	}
-	w.name(ctx, connection, &decoded)
 	for _, drop := range decoded.Message.PartDrops {
 		w.Log.InfoContext(ctx, w.Name+": files of a message were not kept", "reason", drop.Reason, "count", drop.Count)
 	}
@@ -162,18 +166,25 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 	return err
 }
 
-// name fills in the counterparty's name the stored item lacks. The name only
-// labels a new contact, so a provider that cannot answer leaves the fallback.
-func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded) {
+// name fills in the counterparty's name the stored item lacks. A failure that
+// may pass is returned for River to retry, because a contact keeps the name its
+// first message gave it. A Refusal, or any failure on the last attempt, files
+// the message under the fallback name.
+func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded, lastAttempt bool) error {
 	if !decoded.needsName() {
-		return
+		return nil
 	}
 	name, err := decoded.CounterpartyName(ctx, connection)
-	if err != nil {
+	var refusal *Refusal
+	switch {
+	case err == nil:
+		decoded.Message.Counterparty.DisplayName = name
+	case !errors.As(err, &refusal) && !lastAttempt:
+		return err
+	default:
 		w.Log.InfoContext(ctx, w.Name+": the customer's name could not be read; the message files without it", "error", err)
-		return
 	}
-	decoded.Message.Counterparty.DisplayName = name
+	return nil
 }
 
 func (d *Decoded) needsName() bool {
