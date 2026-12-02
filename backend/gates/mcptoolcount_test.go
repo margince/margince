@@ -128,9 +128,7 @@ const publishedToolCeiling = 48
 //
 // It is the measured size plus room for a copy fix, and no room for a new
 // action's text. Raising it is a decision made in the pull request that needs it.
-// Raised by 400 bytes for the finance match tools (suggested matches and a
-// bulk confirm) that link accounting customers to companies.
-const publishedCatalogByteCeiling = 252_250
+const publishedCatalogByteCeiling = 250_700
 
 type mcpInfoFile struct {
 	Totals struct {
