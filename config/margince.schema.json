@@ -1380,7 +1380,10 @@
         "null"
       ],
       "items": {
-        "type": "string"
+        "type": "string",
+        "enum": [
+          "archive"
+        ]
       }
     },
     "graph_notification_url": {
