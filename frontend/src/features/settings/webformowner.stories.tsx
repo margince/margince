@@ -20,7 +20,6 @@ function routeSeats() {
             id: "u-anna",
             email: "anna@margince.test",
             display_name: "Anna Weber",
-            timezone: "Europe/Berlin",
             status: "active",
             is_agent: false,
           },
