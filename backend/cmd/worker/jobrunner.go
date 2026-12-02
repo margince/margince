@@ -437,10 +437,11 @@ func geocoderFor(setting string) geocode.Client {
 }
 
 // bulkReserveFault refuses a reserve that leaves mailbox history and CSV import
-// jobs no pooled connection. The boot and the config check both apply it.
+// jobs fewer than the two pooled connections one job can hold. The boot and the
+// config check both apply it.
 func bulkReserveFault(reserved int, maxConns int32) error {
-	if reserved > 0 && int64(reserved) >= int64(maxConns) {
-		return fmt.Errorf("jobs.bulk_reserved_connections is %d, which leaves no connection of the pool's %d for mailbox history and CSV import jobs", reserved, maxConns)
+	if reserved > 0 && int64(reserved) > int64(maxConns)-2 {
+		return fmt.Errorf("jobs.bulk_reserved_connections is %d, which leaves fewer than two connections of the pool's %d for mailbox history and CSV import jobs", reserved, maxConns)
 	}
 	return nil
 }
