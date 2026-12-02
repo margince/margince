@@ -83,7 +83,7 @@ func TestAGiverWhoSeesAPrivateContactThroughAReadShareGrantsNothing(t *testing.T
 	e := w.e
 	w.shareRead(t, e.AdminUser)
 	admin := integration.OnSeat(e.As(e.AdminUser, nil, integration.AdminPerms), principal.SeatFull)
-	task := w.fileTask(t, e.Rep1, e.AdminUser, w.contact)
+	task := w.fileTask(t, e.Rep1, e.Rep1, w.contact)
 	if err := w.writeNote(admin, w.contact); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("the giver's own note through a read share: %v, want a permission refusal", err)
 	}
