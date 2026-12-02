@@ -4,8 +4,10 @@
 package capture
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -38,5 +40,22 @@ func TestASetupRefusalReachesTheClientWithItsCodeAndNotMetasText(t *testing.T) {
 				t.Errorf("the answer carries Meta's own message: %s", body)
 			}
 		})
+	}
+}
+
+// Meta's own words never reach the client, so the log is the only place an
+// operator can read why Meta refused.
+func TestASetupRefusalLogsMetasCause(t *testing.T) {
+	var logged bytes.Buffer
+	restore := slog.Default()
+	slog.SetDefault(slog.New(slog.NewTextHandler(&logged, &slog.HandlerOptions{Level: slog.LevelWarn})))
+	t.Cleanup(func() { slog.SetDefault(restore) })
+
+	cause := errors.Join(whatsapp.ErrAuth, &whatsapp.GraphError{Code: 190, Message: "Error validating access token"})
+	writeChannelErr(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/v1/channel-connections/whatsapp", nil), setupFailure(cause))
+
+	line := logged.String()
+	if !strings.Contains(line, "code 190") || !strings.Contains(line, SetupTokenRejected) {
+		t.Errorf("the refusal logged %q, want Meta's cause and the code %s", line, SetupTokenRejected)
 	}
 }

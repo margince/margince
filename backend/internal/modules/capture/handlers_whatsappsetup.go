@@ -5,6 +5,7 @@ package capture
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -66,6 +67,9 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 	refused, ok := errors.AsType[*WhatsAppSetupError](err)
 	if !ok {
 		return false
+	}
+	if refused.cause != nil {
+		slog.WarnContext(r.Context(), "whatsapp setup refused", "code", refused.Code, "err", refused.cause)
 	}
 	unprocessable := http.StatusUnprocessableEntity
 	switch refused.Code {
