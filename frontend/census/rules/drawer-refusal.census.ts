@@ -1,20 +1,14 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// In a drawer, a refused write or read is one WriteRefused notice, as in a
-// panel. An ErrorLine there says a field's fault or a standing state. A drawer
-// is a dialog whose box is modal-drawer, read off modalClass in modal.tsx. Its
-// scope is what it renders, plus each component used only in drawer scope, to
-// a fixed point. It stops at a nested dialog and at a design-system module.
+// In a drawer, a refused write or read is WriteRefused; ErrorLine stays for a
+// field's fault or a standing state. A drawer's box is modal-drawer.
 //
-// It misses a child shared with a page that reads a failure itself
-// (TaskWriteFailure), and JSX built by a capitalised function call or a
-// component handed as a prop. It misses a namespace import or `export *` of
-// ErrorLine, Callout or Modal, though the floor finds such a drawer intent. It
-// misses a failure string a hook builds from arguments that read no failure,
-// and a nested destructure of `error`. It also misses a wrapper that spreads
-// its props onto Modal, a hand-made role="dialog" drawer, and a lazy() load
-// through a helper.
+// Misses: a shared child that reads a failure itself (TaskWriteFailure). JSX
+// from a capitalised function call. A component handed as a prop. A namespace
+// import or `export *`. A hook's string from arguments that read no failure. A
+// nested destructure of `error`. A wrapper spreading its props onto Modal. A
+// hand-made role="dialog" drawer. A lazy() load through a helper.
 
 import { join, relative, sep } from "node:path";
 import ts from "typescript";

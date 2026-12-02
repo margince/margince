@@ -139,8 +139,7 @@ export const Saving: Story = {
   render: () => <ResolveSheetDemo pending />,
 };
 
-// A save the server refused: the sheet stays open with the server's reason
-// last in the body, so the answer typed is not lost to a silent failure.
+// A refused save keeps the sheet open, the server's reason last in the body.
 export const Refused: Story = {
   render: () => (
     <ResolveSheetDemo
