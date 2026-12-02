@@ -1204,27 +1204,11 @@
 .co-move-defer:hover:not(:disabled) {
   background: none;
 }
-/* A finger is not a cursor. `--controlHeight` is the rung a pointer hits, and
-   under a thumb it is the row a reader misses — a miss among these verbs
-   undoes a promise or sends a draft.
-   THE VERBS AND THE WAY OUT, and nothing else. A move's verbs, a to-do's verb
-   and the head's link are the three things in this pane a reader aims at; the
-   sources under a reason are an inline run inside a sentence, and a 44px floor
-   there spaces a citation row like a list of buttons. Naming the three rather
-   than the pane is what keeps that distinction — `.co-lead .btn` reaches every
-   chip in the basis as well.
-   Each selector is three classes deep, which also settles the head: the link
-   variant declares `min-block-size: 0` at two, so these outrank it on
-   specificity rather than on whichever sheet the bundler emits first, and a
-   contract that rests on load order is not a contract.
-   The floor is the pane's, not the rung's: what height a button stands at
-   everywhere is the design system's to say, and a screen sheet answering it a
-   second time is how two heights of one control ship. */
+/* The head's way out is a link, which drops every Button's touch floor; three
+   classes deep it outranks the link's `min-block-size: 0` in any sheet order. */
 @media (pointer: coarse) {
-  .co-lead .today-verb .btn,
-  .co-lead .co-todo .btn,
   .co-lead .panel-head .btn {
-    min-block-size: 44px;
+    min-block-size: max(var(--controlHeight), 44px);
   }
 }
 /* The panel's own name, at body weight and laid out as a row, moved into

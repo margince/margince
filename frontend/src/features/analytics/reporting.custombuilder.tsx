@@ -197,7 +197,6 @@ export function CustomReportDrawer({
                 {...field}
                 value={description}
                 onChange={(event) => setDescription(event.target.value)}
-                rows={3}
               />
             )}
           </Field>

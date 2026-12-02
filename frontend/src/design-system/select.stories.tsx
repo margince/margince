@@ -402,7 +402,6 @@ function CardHeadFilter() {
       <IconAction label="Search history" icon={<Search aria-hidden />} />
       <div style={{ inlineSize: "9rem" }}>
         <Select
-          appearance="compact"
           aria-label="History"
           options={CUTS}
           value={cut}
@@ -413,12 +412,8 @@ function CardHeadFilter() {
   );
 }
 
-/**
- * The compact face: the field's box on the button height, for a view filter in
- * a card head. It stands as tall as the `IconAction` beside it, and it is not
- * the filled button a record's one value wears.
- */
-export const Compact: Story = {
+/** A view filter in a card head stands as tall as the `IconAction` beside it. */
+export const BesideAnIconAction: Story = {
   render: () => <CardHeadFilter />,
   play: async ({ canvasElement }) => {
     // browser: layout, the filter stands as tall as the icon button beside it
@@ -431,8 +426,8 @@ export const Compact: Story = {
   },
 };
 
-/** The compact face in the dark theme. */
-export const CompactDark: Story = {
+/** The card-head filter in the dark theme. */
+export const BesideAnIconActionDark: Story = {
   globals: { theme: "dark" },
   render: () => <CardHeadFilter />,
 };

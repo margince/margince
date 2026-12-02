@@ -44,6 +44,17 @@ const HEIGHT =
 
 const THE_HEIGHT = "var(--controlHeight)";
 
+/** The height, and every token tokens.css declares as exactly the height. */
+export function heightsIn(tokensCss: string): Set<string> {
+  const aliases = tokensCss.matchAll(
+    /(--[\w-]+)\s*:\s*var\(--controlHeight\)\s*;/g,
+  );
+  return new Set([
+    THE_HEIGHT,
+    ...[...aliases].map(([, name]) => `var(${name})`),
+  ]);
+}
+
 /** One height a pressable thing declares, and where. */
 type Finding = {
   where: string;
@@ -55,13 +66,14 @@ type Finding = {
 
 /**
  * Every height in one sheet that a pressable thing declares and that is not
- * `--controlHeight`. `keys` is what ACCEPTED is looked up by: the classes the
- * rule selects, plus the selector itself.
+ * `--controlHeight` or a token declared as it. `keys` is what ACCEPTED is
+ * looked up by: the classes the rule selects, plus the selector itself.
  */
 export function findingsIn(
   where: string,
   css: string,
   corpus: Set<string>,
+  heights: ReadonlySet<string> = new Set([THE_HEIGHT]),
 ): Finding[] {
   const out: Finding[] = [];
   for (const rule of rulesIn(css)) {
@@ -71,7 +83,7 @@ export function findingsIn(
       subjects.some(selectsButton) || names.some((name) => corpus.has(name));
     if (!pressable) continue;
     const said = [...rule.body.matchAll(HEIGHT)]
-      .filter((found) => found[2].trim() !== THE_HEIGHT)
+      .filter((found) => !heights.has(found[2].trim()))
       .map((found) => `${found[1]}:${found[2].trim()}`);
     if (said.length === 0) continue;
     const selector = rule.selector.replaceAll(/\s+/g, " ");
@@ -91,13 +103,12 @@ function saysWhere(finding: Finding): string {
 }
 
 export const ACCEPTED = new Map<string, string>([
-  // Fields. A text box is taller than a verb: a place to put something is not
-  // a verb you hit (tokens.css, --inputHeight).
-  ["input", "the text field's own box, --inputHeight, and its two flush arms"],
+  // Fields and shapes that are not a verb's box.
   [
-    "select-control",
-    "the Select TRIGGER stands in a form column where a text box would, so it " +
-      "takes the field's box rather than the control's",
+    "input",
+    "a text field gives its height to the frame around it (a shell, a filter " +
+      "chip, a flush icon), and under a coarse pointer it floors at 44px, as " +
+      "every control does",
   ],
   [
     "topbar-search",
@@ -108,6 +119,11 @@ export const ACCEPTED = new Map<string, string>([
     ".record-split-verbs .btn:not(.btn-primary)",
     "a verb tile in the record's verb bar stacks a glyph over its word, so it " +
       "is a two-line box that takes an equal share of the bar's width",
+  ],
+  [
+    "stage-ladder-bar-step",
+    "a stage ladder step is a bar over its stage's name, as tall as the two " +
+      "under any pointer, and not a verb's box",
   ],
   [
     ".standing-timeline-mark",
@@ -123,9 +139,21 @@ export const ACCEPTED = new Map<string, string>([
   ],
   ["btn-link", "the same affordance, worn by Button's link variant"],
   ["stat-card-open", "the card's own 'open' link, not a control on it"],
-  // Touch floors, not second heights. Each stands at --controlHeight for a
-  // mouse and is lifted under `@media (pointer: coarse)`, where WCAG 2.2 AA asks
-  // 44px of a thumb. `max()` keeps them a floor.
+  // Touch floors, not second heights. Under a coarse pointer every control
+  // floors at 44px (WCAG 2.5.5); `max()` keeps each a floor over --controlHeight.
+  [
+    ".btn, .iconbtn, .btn.btn-bare",
+    "every Button and bare glyph takes the coarse-pointer 44px floor " +
+      "(base.css); a rule drawing one at its own height outranks it",
+  ],
+  [
+    ".btn-icon",
+    "an icon-only Button stays square at the coarse-pointer 44px floor",
+  ],
+  [
+    ".filterpill",
+    "a filter pill takes the coarse-pointer 44px floor every control takes",
+  ],
   [
     ".topbar-trail .iconbtn, .topbar-trail .btn.btn-bare",
     "the top bar's glyphs take a 44px-tall box under a coarse pointer, as wide " +
@@ -139,8 +167,8 @@ export const ACCEPTED = new Map<string, string>([
   ],
   [
     ".segmented button",
-    "a segment takes the coarse-pointer 44px floor; the strip is --controlHeight " +
-      "for a mouse, which is what makes it read as one control",
+    "under a coarse pointer the track floors at 44px, so a segment stands at " +
+      "44px less the track's inset and reaches its edge with a touch layer",
   ],
   [
     "rail-count-go",
@@ -148,30 +176,24 @@ export const ACCEPTED = new Map<string, string>([
       "a mouse and a target for a thumb",
   ],
   [
-    "record-details-toggle",
-    "the queue drawer's handle takes the coarse-pointer 44px floor, for the " +
-      "reason the chips beside it do",
-  ],
-  [
-    ".worklist-more .btn",
-    "the worklist's one load-more verb takes the coarse-pointer 44px floor " +
-      "the row verbs beside it get",
-  ],
-  [
     "button:has(> .visibility-opens)",
     "a visibility mark's button takes the coarse-pointer 44px floor; the pill " +
       "inside it keeps its own height, so a row of marks keeps one line",
   ],
   [
-    ".lt-search, .lt-vtrigger, .lt-vpanel :is(.lt-mi, .lt-mback), .lt-vfoot .btn",
-    "the list's search field and View button, the panel's rows, its way back " +
-      "and its footer verbs take the coarse-pointer 44px floor; at a fine " +
-      "pointer they are --controlHeight",
+    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vtab, .lt-frow, .lt-pager button, .lt-vpanel :is(.lt-mi, .lt-mback)",
+    "the list's own controls that are not a Button (searches, view tabs, " +
+      "filter rows, pages, menu rows) take the coarse-pointer 44px floor",
   ],
   [
     "worklist-rank-select",
     "the rank NUMBER made pressable, held at the column's floor so a row " +
       "offering no press keeps its title at the same x",
+  ],
+  [
+    ".field-shell .btn-icon",
+    "a glyph button inside a field, a date's calendar: a box at the control " +
+      "height would grow the field by its edge",
   ],
   [
     "token-remove",
@@ -210,11 +232,9 @@ export const ACCEPTED = new Map<string, string>([
       "thing in a row rather than a list of today's verb groups",
   ],
   [
-    ".co-lead .today-verb .btn, .co-lead .co-todo .btn, .co-lead .panel-head .btn",
-    "the 44px target floor a coarse pointer owes an aimed-at control " +
-      "(WCAG 2.5.8), scoped to the needs-you panel's verbs and its head link — " +
-      "named one by one rather than as the pane, so the sources under a move's " +
-      "reason stay an inline citation run at their own height",
+    ".co-lead .panel-head .btn",
+    "the needs-you panel's head link takes the coarse-pointer 44px floor " +
+      "every Button gets, which the link variant otherwise drops",
   ],
   [
     "worklist-row-why",
@@ -239,7 +259,6 @@ export const ACCEPTED = new Map<string, string>([
   ],
   ["fdz", "a drop ZONE is an area to aim at, not a control"],
   ["fdz-input", "the invisible file input covering that zone"],
-  ["filterpill", "chip-shaped, and the chip is its own rung on the toolbar"],
   [
     "chip-dense",
     "a fact chip at the badge's geometry, sharing a line with badges; as a " +
@@ -298,11 +317,15 @@ function readingOf(modules: readonly CensusFile[], tree: CensusTree): Reading {
   const pressable = pressableClasses(sheets);
   const buttons = buttonClasses(modules);
   const corpus = new Set([...pressable, ...buttons]);
+  const tokens = sheets.find((sheet) =>
+    sheet.rel.endsWith("design-system/tokens.css"),
+  );
+  const heights = heightsIn(tokens?.text ?? "");
   const reading = {
     pressable,
     buttons,
     findings: sheets.flatMap((sheet) =>
-      findingsIn(sheet.rel, sheet.text, corpus),
+      findingsIn(sheet.rel, sheet.text, corpus, heights),
     ),
   };
   readings.set(tree, reading);

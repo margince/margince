@@ -48,7 +48,6 @@ function Demo({
           link: "Link",
         }}
         placeholder="Write your message…"
-        rows={6}
         thinking={thinking}
       />
       <div className="t-caption">
@@ -63,6 +62,18 @@ function Demo({
 
 /** Empty, showing the placeholder. */
 export const Empty: Story = { render: () => <Demo initial="" /> };
+
+/** Forty lines: the surface stops at fifteen and scrolls inside. */
+export const LongText: Story = {
+  render: () => (
+    <Demo
+      initial={Array.from(
+        { length: 40 },
+        (_, at) => `<p>Line ${at + 1} of the call notes</p>`,
+      ).join("")}
+    />
+  ),
+};
 
 /** A model writing the first draft: its speck rows stand where the words will land. */
 export const Thinking: Story = {
@@ -177,8 +188,6 @@ function MarkdownDemo({ initial }: Readonly<{ initial: string }>) {
           link: "Link",
           heading: "Heading",
         }}
-        rows={8}
-        grow
       />
       <pre className="t-caption" style={{ whiteSpace: "pre-wrap", margin: 0 }}>
         {value || "—"}

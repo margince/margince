@@ -57,7 +57,6 @@ function OutcomeWords({
         label={t("log.body")}
         hint={t("worklist.verb.meetingBodyHint")}
         transcript={transcript}
-        rows={6}
         value={draft.body}
         onChange={(body) => onChange({ ...draft, body })}
       />

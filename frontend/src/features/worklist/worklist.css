@@ -467,14 +467,6 @@
 .worklist-more > p {
   margin: 0;
 }
-/* A thumb needs the WCAG 2.2 target the row verbs already get; `max()` so a
-   later rise in the shared control height is not capped by this floor. */
-@media (pointer: coarse) {
-  .worklist-more .btn {
-    min-block-size: max(var(--controlHeight), 44px);
-  }
-}
-
 /* The queue on a phone.
  *
  * The row is a three-column line — rank, text, verbs — and the verbs are

@@ -271,35 +271,19 @@ describe("the button appearance", () => {
   });
 });
 
-describe("the compact appearance", () => {
-  it("wears the field's box on the button height, and stays a combobox", async () => {
-    const user = userEvent.setup();
-    const { trigger, changes } = renderSelect({
-      appearance: "compact",
-      value: "qualify",
-    });
-    expect(trigger.classList.contains("select-control")).toBe(true);
-    expect(trigger.classList.contains("select-compact")).toBe(true);
-    expect(trigger.classList.contains("btn")).toBe(false);
-    await pickOption(user, trigger, "Won");
-    expect(changes).toEqual(["won"]);
-  });
-
-  // `.select-control` sets the field height with one class, so the compact
-  // rule wins only by coming after it in the same sheet.
-  it("takes --controlHeight in the sheet that holds the field height, after it", () => {
-    const rules = rulesOf([join(__dirname, "atoms.css")]);
-    const field = rules.findIndex(
-      (rule) => rule.selector === ".select-control",
+describe("the field face's height", () => {
+  // A field is the control height under a mouse and floors at 44px under a
+  // thumb, as the controls beside it do.
+  it("takes the touch floor every control takes", () => {
+    const floors = rulesOf([join(__dirname, "atoms.css")]).filter((rule) =>
+      declaredValues(rule.body, "min-block-size").includes(
+        "max(var(--inputHeight), 44px)",
+      ),
     );
-    const compact = rules.findIndex(
-      (rule) => rule.selector === ".select-compact",
-    );
-    expect(field).toBeGreaterThanOrEqual(0);
-    expect(compact).toBeGreaterThan(field);
-    expect(
-      declaredValues(rules[compact]?.body ?? "", "min-block-size"),
-    ).toEqual(["var(--controlHeight)"]);
+    expect(floors.map((rule) => rule.selector)).toEqual([
+      ".input",
+      ".field-shell",
+    ]);
   });
 });
 

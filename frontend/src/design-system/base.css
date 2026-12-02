@@ -635,6 +635,23 @@ a:not([class]):focus-visible {
     filter var(--dur-state) var(--ease-out),
     transform var(--dur-move) var(--ease-spring);
 }
+/* Under a thumb every control floors at 44px, the house touch target (WCAG
+   2.5.5); a control drawn at its own height says so with a more specific rule. */
+@media (pointer: coarse) {
+  .btn,
+  .iconbtn,
+  .btn.btn-bare {
+    min-block-size: max(var(--controlHeight), 44px);
+  }
+  .iconbtn,
+  .btn.btn-bare {
+    min-inline-size: max(var(--controlHeight), 44px);
+  }
+  .btn-icon {
+    inline-size: max(var(--controlHeight), 44px);
+    block-size: max(var(--controlHeight), 44px);
+  }
+}
 .iconbtn svg,
 .btn.btn-bare svg {
   inline-size: var(--controlIcon);

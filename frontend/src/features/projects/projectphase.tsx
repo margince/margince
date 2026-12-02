@@ -202,7 +202,6 @@ export function AdvanceProjectModal({
           <Textarea
             {...control}
             data-testid="project-advance-reason"
-            rows={3}
             value={reason}
             onChange={(event) => {
               setReason(event.target.value);

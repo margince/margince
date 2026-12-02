@@ -303,7 +303,6 @@ function ReasonRow({
               warningId,
               control["aria-describedby"],
             )}
-            grow
             maxLength={1000}
             value={explanation}
             onChange={(event) => onExplanationChange(event.target.value)}

@@ -309,7 +309,6 @@ export function ManageRoomDialog({
           {(control) => (
             <Textarea
               {...control}
-              rows={3}
               value={welcome}
               disabled={finished}
               onChange={(event) => setWelcome(event.target.value)}
