@@ -68,6 +68,7 @@ cp "$work/lib-clean.sh" "$work/lib clean.sh"
 cp "$work/lib-early.sh" "$work/lib early.sh"
 verdict pass sourced-quoted-path-with-space 'source "$(dirname "$0")/lib clean.sh"'
 verdict pass sourced-escaped-space '. lib\ clean.sh'
+verdict pass sourced-single-quoted-space ". 'lib clean.sh'"
 verdict fail sourced-quoted-path-with-space-followed '. "$(dirname "$0")/lib early.sh"'
 verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
 verdict fail sourced-in-if-test 'if source lib-early.sh; then :; fi'
