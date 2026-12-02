@@ -79428,6 +79428,9 @@ type FileNotFound = Problem
 // Forbidden RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type Forbidden = Problem
 
+// IdempotencyKeyRefused RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type IdempotencyKeyRefused = Problem
+
 // NameTakenConflict RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type NameTakenConflict = Problem
 
@@ -79443,11 +79446,17 @@ type PayloadTooLarge = Problem
 // PermissionDenied RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type PermissionDenied = Problem
 
+// PicturesBusy RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type PicturesBusy = Problem
+
 // RetentionHeld RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type RetentionHeld = Problem
 
 // Retired RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type Retired = Problem
+
+// RetryLater RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type RetryLater = Problem
 
 // RoleCannotCapture RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type RoleCannotCapture = Problem
