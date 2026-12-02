@@ -710,6 +710,8 @@ paths:
             in their Review queue to share the contact with the caller. `share_requested` is
             true while that request is open, and false once the owner declined it or when no
             owner can be asked. A second attempt files no second request.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -734,6 +736,7 @@ paths:
                     details:
                       share_requested: true
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contacts/vcard-import:
     post:
       tags: [Contacts]
@@ -871,6 +874,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Contacts]
       operationId: archiveContact
@@ -936,6 +940,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contacts/{id}/360:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -1863,6 +1868,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contacts/{id}/enrichment-runs/{run_id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -2080,10 +2086,13 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409':
           description: A domain already maps to another company.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/for-address:
     get:
       tags: [Companies]
@@ -2164,10 +2173,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: 'A state conflict (a concurrent edit or a duplicate). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`).'
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Companies]
       operationId: archiveCompany
@@ -2227,6 +2239,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/hierarchy-rollup:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -2599,6 +2612,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/link-candidates:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -2661,6 +2675,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/dossier:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -3145,6 +3160,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/enrich:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -3766,10 +3782,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: The company already states this fact; confirm or correct it instead.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/profile-fields:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -3867,6 +3886,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Add a partner stage.
 
@@ -3906,6 +3926,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /commissions:
     get:
       tags: [Commissions]
@@ -4328,6 +4349,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /deal-suggestions/{id}/dismiss:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -4362,6 +4384,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /deals:
     get:
       tags: [Deals]
@@ -4576,6 +4599,7 @@ paths:
               schema: {$ref: '#/components/schemas/Deal'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422':
           description: Validation error (e.g. stage not in pipeline, lost without lost_reason).
           content:
@@ -4592,6 +4616,7 @@ paths:
                     details:
                       errors:
                         - {field: stage_id, code: stage_not_in_pipeline}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /deals/slipping:
     get:
       tags: [Deals]
@@ -4686,6 +4711,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /deals/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -4732,6 +4758,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Deals]
       operationId: archiveDeal
@@ -4811,7 +4838,9 @@ paths:
                     code: approval_required
                     detail: Advancing to a closed-won stage is confirm-first; supply an approval token.
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /deals/{id}/move-pipeline:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -4918,6 +4947,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /deals/{id}/stakeholders:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -5361,6 +5391,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Record a decision from a sales review as a task on its deal. An open decision with the same text on the same deal is returned instead of a second one.
 
@@ -5586,10 +5617,13 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409':
           description: Another project already has this source_system and source_id.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /bulk/preview:
     post:
       tags: [Bulk]
@@ -5648,12 +5682,14 @@ paths:
               schema: {$ref: '#/components/schemas/BulkChangeResult'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '429':
           description: The change would take this agent past its write budget for the window.
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /bulk/{id}:
     parameters:
       - {name: id, in: path, required: true, schema: {type: string, format: uuid}}
@@ -5739,6 +5775,7 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /projects/transfer-ownership:
     post:
       tags: [Projects]
@@ -5774,7 +5811,9 @@ paths:
               schema: {$ref: '#/components/schemas/TransferProjectOwnershipResult'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /projects/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -5823,6 +5862,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Projects]
       operationId: archiveProject
@@ -5884,6 +5924,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /projects/{id}/handoff:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -5981,6 +6022,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /projects/{id}/health-assessments/{assessment_id}/corrections:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6018,6 +6060,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /projects/{id}/stakeholders:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6192,6 +6235,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /pipelines/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6229,6 +6273,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Update a pipeline (rename / reorder / set default — bounded config).
 
@@ -6314,6 +6359,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /pipelines/{id}/stage-order:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6350,6 +6396,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /stages:
     get:
       tags: [Pipelines]
@@ -6399,6 +6446,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /stages/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6449,6 +6497,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Pipelines]
       operationId: archiveStage
@@ -6667,7 +6716,9 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /stages/{id}/exit-criteria/{criterion_id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -6819,7 +6870,9 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /activities:
     get:
       tags: [Activities]
@@ -6978,7 +7031,9 @@ paths:
               schema: {$ref: '#/components/schemas/Activity'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /activities/deal-filing:
     get:
       tags: [Activities]
@@ -7093,6 +7148,7 @@ paths:
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '502': {$ref: '#/components/responses/CalendarUnavailable'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Activities]
       operationId: archiveActivity
@@ -7420,6 +7476,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/VersionConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /link-types:
     get:
       tags: [Links]
@@ -7647,7 +7704,9 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /activities/relink-bulk:
     post:
       tags: [Activities]
@@ -7679,7 +7738,9 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /activities/{id}/transcript-proposals:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -8080,7 +8141,7 @@ paths:
               schema: {$ref: '#/components/schemas/Problem'}
         '409': {$ref: '#/components/responses/SendRefused'}
         '422': {$ref: '#/components/responses/SendValidationError'}
-        '503': {$ref: '#/components/responses/WriteContention'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /emails:
     post:
       tags: [Activities, AI]
@@ -8128,7 +8189,7 @@ paths:
               schema: {$ref: '#/components/schemas/Problem'}
         '409': {$ref: '#/components/responses/SendRefused'}
         '422': {$ref: '#/components/responses/SendValidationError'}
-        '503': {$ref: '#/components/responses/WriteContention'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /scheduled-sends:
     get:
       tags: [Activities]
@@ -8388,7 +8449,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/SendRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
-        '503': {$ref: '#/components/responses/WriteContention'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /scheduling/invitations/{id}/availability:
     get:
       tags: [Activities]
@@ -8464,7 +8525,9 @@ paths:
                   id: {type: string, format: uuid}
                   url: {type: string}
                   expires_at: {type: string, format: date-time}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '502': {$ref: '#/components/responses/CalendarUnavailable'}
+        '503': {$ref: '#/components/responses/RetryLater'}
         default:
           description: The operation could not be completed.
           content:
@@ -8698,8 +8761,10 @@ paths:
           content:
             application/json:
               schema: {$ref: '#/components/schemas/MeetingInvitation'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '502': {$ref: '#/components/responses/CalendarUnavailable'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Reserve a meeting and request a calendar-native invitation.
 
@@ -9208,10 +9273,13 @@ paths:
             A live lead already owns this email (`duplicate_email`), or a live contact holds the
             email or the LinkedIn profile (`contact_holds_email`). `existing_id` names the contact and
             `field` the key that matched, only when the caller can read the contact.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /activities/follow-up-settings:
     get:
       tags: [Activities]
@@ -9403,10 +9471,13 @@ paths:
             A live contact holds the new email or LinkedIn profile (`contact_holds_email`).
             `existing_id` names the contact and `field` the key that matched, only when the caller
             can read the contact.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Leads]
       operationId: disqualifyLead
@@ -9483,6 +9554,8 @@ paths:
             (`contact_held_by_colleague` with `share_requested`, as on `createContact`).
             An email or LinkedIn profile the edit gives the lead that a live contact holds answers
             `contact_holds_email`, with the details `createLead` gives.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9498,6 +9571,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /leads/{id}/link-company:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9566,6 +9640,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /leads/{id}/promote-preview:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9630,6 +9705,8 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: Lead was never promoted, has already been demoted, a live lead now holds its email (`duplicate_email`), or a live contact now holds its email or profile (`contact_holds_email`, with `existing_id` and `field` when the caller can read that contact).
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9641,6 +9718,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /leads/{id}/reopen:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9673,10 +9751,13 @@ paths:
             The lead is not disqualified, so there is nothing to reopen, or a live lead now holds
             its email (`duplicate_email`), or a live contact does (`contact_holds_email`, with the
             details `createLead` gives).
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /leads/{id}/partner-acceptance:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9706,10 +9787,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: The lead was already accepted for its partner (`already_accepted`).
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /leads/{id}/score:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -9877,6 +9961,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Add a lead origin.
 
@@ -9916,6 +10001,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Leads]
       operationId: deleteLeadOrigin
@@ -9974,6 +10060,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Add an acquisition source.
 
@@ -10015,6 +10102,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /loss-reasons:
     get:
       tags: [Deals]
@@ -10052,6 +10140,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Add a loss reason.
 
@@ -10092,6 +10181,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /loss-reasons/legacy:
     get:
       tags: [Deals]
@@ -10153,6 +10243,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /loss-reasons/legacy/apply:
     post:
       tags: [Deals]
@@ -10222,6 +10313,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Add a responsibility role.
 
@@ -10262,6 +10354,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /records/{record_type}/{record_id}/assignments:
     parameters:
       - name: record_type
@@ -10319,6 +10412,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /assignments/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -10351,6 +10445,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Assignments]
       operationId: archiveRecordAssignment
@@ -10403,6 +10498,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Add a disqualification reason.
 
@@ -10434,6 +10530,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/NameTakenConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Rename, reorder or (de)activate a disqualification reason.
 
@@ -11660,8 +11757,10 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422':
           $ref: '#/components/responses/ValidationError'
+        '503': {$ref: '#/components/responses/RetryLater'}
       security: [{bearerAuth: []}]
       requestBody:
         required: true
@@ -14350,6 +14449,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /onboarding/company/proposal:
     get:
       tags: [Companies]
@@ -14512,11 +14612,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
-        '503':
-          description: Every picture decode stayed busy; send the same file again after `Retry-After`.
-          content:
-            application/problem+json:
-              schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/PicturesBusy'}
     delete:
       tags: [Companies]
       operationId: deleteAnchorCompanyLogo
@@ -14594,11 +14690,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
-        '503':
-          description: Every picture decode stayed busy; send the same file again after `Retry-After`.
-          content:
-            application/problem+json:
-              schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/PicturesBusy'}
     delete:
       tags: [Companies]
       operationId: deleteAnchorCompanyLogoIcon
@@ -14840,11 +14932,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
-        '503':
-          description: Every picture decode stayed busy; send the same file again after `Retry-After`.
-          content:
-            application/problem+json:
-              schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/PicturesBusy'}
     delete:
       tags: [Companies]
       operationId: deleteLegalEntityLogo
@@ -15130,10 +15218,13 @@ paths:
         '409':
           description: >-
             The draft cannot be confirmed as submitted, and `code` says which of the three it is: `already_confirmed` (this dossier was confirmed already — reload the company), `not_confirmable` (the read has produced no draft yet — wait for it or start a new one), or `version_skew` (the draft moved since it was reviewed — inspect it again). It is also `setting_locked_by_boot_source` when the draft renames the company and a boot source sets `installation.name`.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /connectors:
     get:
       tags: [Connectors]
@@ -16324,6 +16415,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /worklist/ready/undo:
     post:
       tags: [Brief]
@@ -16358,6 +16450,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /worklist/team:
     get:
       tags: [Brief]
@@ -17793,10 +17886,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: Already decided (approved/rejected).
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /approvals/{id}/reject:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -17986,7 +18082,9 @@ paths:
               schema: {$ref: '#/components/schemas/DataSubjectRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /data-subject-requests/deadline:
     get:
       tags: [Compliance]
@@ -18666,6 +18764,8 @@ paths:
         '409':
           description: >-
             The slug already exists in your company, or the derived column name is taken platform-wide (the physical column namespace on a shared core table is global).
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -18726,7 +18826,7 @@ paths:
                     status: 501
                     code: not_implemented
                     detail: operation custom-field schema changes is specified but not yet implemented
-        '503': {$ref: '#/components/responses/WriteContention'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /custom-fields/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -18768,6 +18868,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /custom-fields/{id}/lists:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -18853,7 +18954,9 @@ paths:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /custom-fields/{id}/options:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -18900,6 +19003,8 @@ paths:
         '409':
           description: >-
             The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, or a record that holds one is under a retention hold.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -18957,7 +19062,7 @@ paths:
                     status: 501
                     code: not_implemented
                     detail: operation custom-field schema changes is specified but not yet implemented
-        '503': {$ref: '#/components/responses/WriteContention'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /consent-purposes:
     get:
       tags: [Compliance]
@@ -19074,7 +19179,10 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: The record is already restricted. Pinning is not a way to extend a window already running.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Pin an activity to the retention floor, restricting it. Requires a stated reason; audited.
 
@@ -19128,8 +19236,12 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {description: The record is already held. Placing is not a way to restate a hold already running.}
+        '409':
+          description: The record is already held. Placing is not a way to restate a hold already running.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Place a legal hold on a record. Requires a stated reason; audited.
 
@@ -19212,7 +19324,9 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/ContactConsentState'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contacts/{id}/consent/suppress:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -19561,6 +19675,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contacts/{id}/publish:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -19658,6 +19773,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/ControllerMailRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contacts/{id}/consent/confirm-request:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -19698,6 +19814,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contacts/{id}/consent/qualifying-events:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -19950,10 +20067,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: 'Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `transfer_pending`).'
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     get:
       tags: [Identity]
       operationId: getOwnershipRequest
@@ -20031,10 +20151,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: 'Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `declined`).'
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     get:
       tags: [Identity]
       operationId: getEditAccessRequest
@@ -20119,10 +20242,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: 'Another handover of this record is open (`code`: `transfer_pending`).'
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     get:
       tags: [Identity]
       operationId: getOwnershipOffer
@@ -20224,7 +20350,9 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /record-grants/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -20339,10 +20467,13 @@ paths:
         '409':
           description: >-
             Refused, with the reason distinguished by the problem `code`: `already_invited` (a member with this email exists and is still waiting on an invitation; resend it with `POST /users/{id}/resend-invite`. Answered only to a caller who may read `user_admin`; any other caller is answered `email_taken` or the seat refusal, as for any other taken address), `email_taken` (a member with this email already exists), `no_delivery_channel` (this installation has neither an outbound-email channel nor a public base URL, so neither the mailed link nor an admin-issued one could reach the member — an invite would create an ACTIVE account nobody could ever sign in as), or `company_not_described` (this installation has not yet saved its own company through `PUT /company`; the onboarding gate holds every admin on the company form until it is saved, so no seat of any role is added before then, and a client may read any non-admin seat as proof that the company exists. Asked after the caller's grant, so a caller who may not invite is answered 403 either way).
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /users/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -20443,6 +20574,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/VersionConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /users/{id}/remove:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -20782,7 +20914,9 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /users/{id}/resend-invite:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -20817,6 +20951,8 @@ paths:
         '409':
           description: >-
             Refused, with the reason distinguished by the problem `code`: `mail_unavailable` (this installation has no outbound relay or no link origin, so nothing can be mailed; `issueUserPasswordLink` is the way then), `member_not_invited` (the member has already set a password, or is suspended or deactivated), or `archived_role_held` (the member holds an archived role; an admin gives them a live role first).
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -20826,6 +20962,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /roles:
     get:
       tags: [Identity]
@@ -21072,6 +21209,7 @@ paths:
               schema: {$ref: '#/components/schemas/VoiceProfile'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /voice-profiles/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -21197,6 +21335,7 @@ paths:
                   summary: {$ref: '#/components/schemas/VoiceCorpusSummary'}
                   ingest_stats: {$ref: '#/components/schemas/VoiceIngestStats'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422':
           description: |-
             Unusable input. details.errors[].code is stable and voiceable:
@@ -21205,6 +21344,7 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /voice-profiles/{id}/sources/preview:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -21304,6 +21444,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Queue a durable build over the current included corpus.
 
@@ -21377,6 +21518,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Explicitly activate a candidate version that awaited owner review.
 
@@ -21404,6 +21546,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Reject a candidate; the last known-good remains active.
 
@@ -21430,6 +21573,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Restore an earlier artifact byte-for-byte as a new forward active version.
 
@@ -21539,6 +21683,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /products/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -21727,6 +21872,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /deal-rooms/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22387,6 +22533,8 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409':
           description: A template with this name already exists, or a default already exists for this locale.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -22408,6 +22556,7 @@ paths:
                     code: offer_template_default_conflict
                     detail: 'A default template already exists for locale "de-DE"; archive or un-default it first.'
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /offer-templates/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22455,6 +22604,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Offers]
       operationId: archiveOfferTemplate
@@ -22567,6 +22717,7 @@ paths:
         '403': {$ref: '#/components/responses/Forbidden'}
         '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /activity-review-templates/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22652,7 +22803,9 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Offer'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /offers/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22859,7 +23012,9 @@ paths:
               schema: {$ref: '#/components/schemas/Offer'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /offers/{id}/accept:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22950,7 +23105,9 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Offer'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /offers/{id}/render:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -22997,6 +23154,7 @@ paths:
                     status: 501
                     code: not_implemented
                     detail: operation RenderOffer is specified but not yet implemented
+        '503': {$ref: '#/components/responses/RetryLater'}
   /offers/{id}/pdf:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -23120,7 +23278,9 @@ paths:
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /signals/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -23180,7 +23340,9 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Signal'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
         Triage a signal (acknowledge / resolve / dismiss, severity).
 
@@ -23234,11 +23396,13 @@ paths:
             application/json:
               schema: {$ref: '#/components/schemas/Signal'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422':
           description: The signal has no raw_ref to resolve, or is already terminally resolved/dropped.
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /signals/{id}/warmth:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -23855,7 +24019,9 @@ paths:
               schema: {$ref: '#/components/schemas/ForecastCall'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /forecast/shares:
     get:
       tags: [Reports]
@@ -25900,7 +26066,9 @@ paths:
               schema: {$ref: '#/components/schemas/Contract'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /contracts/{id}:
     get:
       tags: [Contracts]
@@ -27008,10 +27176,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: 'The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`).'
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/profile-fields/{field}/confirm:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -27044,10 +27215,13 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409':
           description: 'The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`).'
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/facts/{factKey}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -27085,6 +27259,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/VersionConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
     delete:
       tags: [Companies]
       operationId: deleteCompanyFact
@@ -27109,6 +27284,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/VersionConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /companies/{id}/facts/{factKey}/confirm:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -27138,6 +27314,7 @@ paths:
         '404': {$ref: '#/components/responses/NotFound'}
         '409': {$ref: '#/components/responses/VersionConflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
+        '503': {$ref: '#/components/responses/RetryLater'}
   /knowledge/corpora:
     get:
       tags: [Knowledge]
@@ -27732,6 +27909,40 @@ components:
         The write met concurrent work on the same records and changed nothing
         (`write_contention`, with `Retry-After`). Nothing in the request is wrong: send the same
         request again after the wait.
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    RetryLater:
+      description: |-
+        The call changed nothing, and the same call sent again after `Retry-After` may succeed.
+        `code` says why. `write_contention`: the write met concurrent work on the same records.
+        `request_timed_out`: the server stopped the request for time; if it had already saved, a
+        retry under the same Idempotency-Key answers `409 idempotency_key_failed`.
+        `idempotency_unavailable`: the agent tool's retry key could not be recorded, so the call
+        was not run.
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    IdempotencyKeyRefused:
+      description: |-
+        The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+        the first request under the key is still running; send the same request again after
+        `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+        retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+        started; check whether it took effect before you retry under a new key.
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+    PicturesBusy:
+      description: Every picture decode stayed busy (`pictures_busy`); send the same file again after `Retry-After`.
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -27796,11 +28007,15 @@ components:
     NameTakenConflict:
       description: >-
         `name_taken`: another entry of this list already holds the name, compared trimmed and ignoring case; the detail names it. Any other state conflict answers its own code.
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     Conflict:
       description: State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision).
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -27813,6 +28028,8 @@ components:
         `requested_category` the caller claimed. `details.review` is the review exactly as
         `GET /communication-reviews/{id}` serves it to this caller, so a client needs no second
         request; it is absent when the caller may not read the review.
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/SendRefusal'}
@@ -27820,11 +28037,15 @@ components:
       description: |-
         The installation cannot send its own mail (`conflict`), or the consent engine refuses this
         mail to this contact (`consent_not_granted`).
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     VersionConflict:
       description: 'Optimistic-lock failure — the entity changed since the version in If-Match (`code: version_skew`).'
+      headers:
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -27894,6 +28115,12 @@ components:
             mailboxNotConnected:
               value: {type: 'https://errors.gradion.com/mailbox_not_connected', title: Unprocessable Entity, status: 422, code: mailbox_not_connected, detail: connect a mailbox to send}
   schemas:
+    RetryAfterSeconds:
+      type: integer
+      description: |-
+        The `Retry-After` header: whole seconds to wait before sending the same request again.
+        Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+        `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
     AssuranceReviewDeliveries:
       type: object
       description: >-
