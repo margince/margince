@@ -109424,6 +109424,16 @@ export interface operations {
                     file: string;
                     /** @description When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy. */
                     reuse_identical?: boolean;
+                    /**
+                     * @description When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
+                     *     is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,
+                     *     GIF or WebP image; anything else answers 422. No list, count or document read shows a
+                     *     held file. Only the user who uploaded it reaches it by id: its readings, download,
+                     *     filing and delete. Filing a chat from it makes it a live file on the new message.
+                     *     Deleting it removes it at once. One neither filed nor deleted is deleted 24 hours
+                     *     after upload.
+                     */
+                    hold_for_chat_capture?: boolean;
                 };
             };
         };

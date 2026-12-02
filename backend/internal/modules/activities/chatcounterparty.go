@@ -39,7 +39,7 @@ func (s *Store) OtherChatCounterparty(ctx context.Context, read ExtractionRead) 
 	}
 	var shows string
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		parentType, err := resolveAttachmentParent(ctx, tx, read.AttachmentID, principal.ActionRead)
+		parentType, err := resolveHeldAttachmentParent(ctx, tx, read.AttachmentID, principal.ActionRead)
 		if err != nil {
 			return err
 		}
