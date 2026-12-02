@@ -1,0 +1,60 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+import (
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"strings"
+	"testing"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+)
+
+type rejectingZaloReceiver struct {
+	called bool
+}
+
+func (r *rejectingZaloReceiver) Receive(context.Context, []byte, string) (crmcontracts.ZaloWebhookReceipt, error) {
+	r.called = true
+	return crmcontracts.ZaloWebhookReceipt{}, ErrChannelEventRejected
+}
+
+func TestZaloSetupProbeDoesNotReachTheEventReceiver(t *testing.T) {
+	for _, test := range []struct {
+		name      string
+		body      string
+		signature string
+		want      int
+	}{
+		{name: "empty body", want: http.StatusOK},
+		{name: "empty object", body: " { } ", want: http.StatusOK},
+		{name: "unsigned event", body: `{"event_name":"user_send_text"}`, want: http.StatusForbidden},
+		{name: "malformed body", body: "{{}", want: http.StatusForbidden},
+		{name: "signed request", body: "{}", signature: "invalid", want: http.StatusForbidden},
+	} {
+		t.Run(test.name, func(t *testing.T) {
+			receiver := &rejectingZaloReceiver{}
+			handler := NewZaloEventHandlers(receiver)
+			req := httptest.NewRequest(http.MethodPost, "/v1/channel-events/zalo-oa", strings.NewReader(test.body))
+			if test.signature != "" {
+				req.Header.Set(zalo.SignatureHeader, test.signature)
+			}
+			rec := httptest.NewRecorder()
+			handler.ReceiveZaloOAWebhook(rec, req)
+			if rec.Code != test.want || receiver.called != (test.want == http.StatusForbidden) {
+				t.Fatalf("status %d, receiver called %t, want status %d", rec.Code, receiver.called, test.want)
+			}
+			if test.want == http.StatusOK {
+				var receipt crmcontracts.ZaloWebhookReceipt
+				if err := json.Unmarshal(rec.Body.Bytes(), &receipt); err != nil || receipt.Stored != 0 {
+					t.Fatalf("receipt %s, want no stored events (decode error %v)", rec.Body, err)
+				}
+			}
+		})
+	}
+}
