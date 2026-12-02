@@ -14,9 +14,8 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// qwenLocalVLLM is config/presets/qwen3_local_vllm.yaml's binding: chat tiers on
-// vllm's compiled default and the embedder at a port of its own, because vLLM
-// serves one model per process.
+// qwenLocalVLLM binds chat tiers on vllm's compiled default and the embedder at
+// a port of its own, because vLLM serves one model per process.
 const qwenLocalVLLM = `profile: sovereign
 tiers:
   local_small: {provider: vllm, model: "mlx-community/Qwen3-14B-4bit"}

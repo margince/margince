@@ -4,12 +4,7 @@
  * sheet — belongs to the design system's wide drawer and is not restated here.
  * What is here is only how this brief's content sits inside it. */
 
-/* The scroll lane is a container so the close plan can answer to the drawer's
-   width rather than the window's: the same drawer is 665px on a laptop and
-   full-width on a phone, and a three-column grid keyed to the viewport would
-   be three columns in both. */
 .mb-body {
-  container-type: inline-size;
   display: flex;
   flex-direction: column;
   gap: var(--space-4);
@@ -117,25 +112,6 @@
   color: var(--textPrimary);
 }
 
-/* The three ways to close. A container query rather than a viewport one: the
-   same drawer is 665px on a laptop and full-width on a phone, and a grid keyed
-   to the window would be three columns in both. */
-.mb-advance {
-  display: grid;
-  gap: var(--space-4);
-}
-
-@container (min-width: 34rem) {
-  .mb-advance {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  .mb-advance > * + * {
-    padding-inline-start: var(--space-4);
-    border-inline-start: 1px solid var(--borderSubtle);
-  }
-}
-
 .mb-ask {
   display: flex;
   flex-direction: column;
@@ -156,22 +132,6 @@
 
 .mb-ask-prepare {
   margin: 0;
-}
-
-/* The branch and what to do about it. A grid rather than a flex row so the
-   badges share one column and the plays line up beside them. */
-.mb-path-row {
-  display: grid;
-  grid-template-columns: minmax(6rem, auto) 1fr;
-  gap: var(--space-3);
-  align-items: baseline;
-  width: 100%;
-}
-
-@container (max-width: 26rem) {
-  .mb-path-row {
-    grid-template-columns: 1fr;
-  }
 }
 
 .mb-coach-lead {

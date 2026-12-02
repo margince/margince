@@ -24,9 +24,9 @@ func TestObjectiveLanguageKeepsRecommendationsAndEvidence(t *testing.T) {
 			in := fullInput()
 			in.Commitments = nil
 			typ := MeetingType{Value: kind}
-			english := objectiveFor(in, typ, rankClaims(in))
+			english := objectiveFor(in, typ, nil, rankClaims(in))
 			in.Language = language
-			got := objectiveFor(in, typ, rankClaims(in))
+			got := objectiveFor(in, typ, nil, rankClaims(in))
 			if got == nil || got.Sentence.Text == "" || got.Caveat == "" || !reflect.DeepEqual(got.Sentence.Evidence, english.Sentence.Evidence) || got.Sentence.Nature != english.Sentence.Nature {
 				t.Fatalf("%s %s lost objective facts", language, kind)
 			}

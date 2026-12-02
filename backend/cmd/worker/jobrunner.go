@@ -90,9 +90,10 @@ func startJobRunner(ctx context.Context, pool *pgxpool.Pool, vault keyvault.Vaul
 		ClientID:     cfg.gmailClientID,
 		ClientSecret: cfg.gmailClientSecret,
 	}, compose.GraphConfig{
-		ClientID:     cfg.graphClientID,
-		ClientSecret: cfg.graphClientSecret,
-		Tenant:       cfg.graphTenant,
+		ClientID:       cfg.graphClientID,
+		ClientSecret:   cfg.graphClientSecret,
+		Tenant:         cfg.graphTenant,
+		HistoryFolders: cfg.graphHistory,
 	}, cfg.captureConfig, logger)
 	watchCfg := gmailWatchConfig(cfg, cfg.gmailAppWired())
 

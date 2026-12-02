@@ -3,8 +3,8 @@
 
 // The bounded backfill (ADR-0063): Graph enumerates a mailbox backward from a
 // date boundary via /me/messages $filter=receivedDateTime ge. The walk keeps to
-// the folders the standing sync reads, and the estimate is the provider's
-// @odata.count over those folders. The page walk uses the same GetMIME and
+// the history folder list (HistoryFolders), and the estimate is the provider's
+// @odata.count over the same folders. The page walk uses the same GetMIME and
 // capture path as incremental sync, so a message both paths see lands once.
 
 package graph
@@ -83,7 +83,11 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 		return connector.BackfillEstimate{}, err
 	}
 	return authorized(ctx, c, st, func(refreshed oauthflow.TokenRefresh) (connector.BackfillEstimate, error) {
-		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after)
+		present, err := c.historyFolderIDs(ctx, refreshed.AccessToken)
+		if err != nil {
+			return connector.BackfillEstimate{}, err
+		}
+		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after, c.presentNames(present))
 		if err != nil {
 			return connector.BackfillEstimate{}, err
 		}
@@ -113,7 +117,7 @@ func (c *Connector) backfillPageWith(
 	// folders' opaque ids first and steps over mail filed anywhere else. Sent
 	// Items is also the proof the owner sent a message. Without it the page
 	// would store its mail as unattested for good, so a failure stops the page.
-	folders, err := c.syncedFolderIDs(ctx, access)
+	folders, err := c.historyFolderIDs(ctx, access)
 	if err != nil {
 		return connector.BackfillPageResult{}, err
 	}
@@ -177,17 +181,45 @@ func (c *Connector) backfillPageWith(
 	return res, nil
 }
 
-// syncedFolderIDs maps each synced folder's opaque id to its well-known name.
-func (c *Connector) syncedFolderIDs(ctx context.Context, access string) (map[string]string, error) {
-	out := make(map[string]string, len(syncedFolders))
-	for _, folder := range syncedFolders {
+// historyFolderList is the folder list the import's preview and walk share.
+func (c *Connector) historyFolderList() []string {
+	if c.historyFolders == nil {
+		return HistoryFolders(nil)
+	}
+	return c.historyFolders
+}
+
+// historyFolderIDs maps each history folder's opaque id to its well-known name.
+// An extra folder the mailbox lacks is left out. A missing synced folder stops
+// the page, because Sent Items is the proof the owner sent mail.
+func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
+	list := c.historyFolderList()
+	out := make(map[string]string, len(list))
+	for _, folder := range list {
 		id, err := c.api.FolderID(ctx, access, folder)
+		if errors.Is(err, errFolderAbsent) && !slices.Contains(syncedFolders[:], folder) {
+			continue
+		}
 		if err != nil {
 			return nil, err
 		}
 		out[id] = folder
 	}
 	return out, nil
+}
+
+// presentNames lists the history folders found, in history order.
+func (c *Connector) presentNames(found map[string]string) []string {
+	var out []string
+	for _, folder := range c.historyFolderList() {
+		for _, name := range found {
+			if name == folder {
+				out = append(out, folder)
+				break
+			}
+		}
+	}
+	return out
 }
 
 // backfillOne settles one listed message from its fetched MIME. Its bool is the

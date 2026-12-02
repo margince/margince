@@ -79,7 +79,7 @@ refusal: the model must ask before it archives.
    ```bash
    for candidate in claude gpt; do
      MARGINCE_E2E_LLM=1 E2E_LLM_CANDIDATE=$candidate E2E_LLM_VIA=cli E2E_LLM_ALL_RUNS=1 \
-       E2E_LLM_STACK_PRESET=config/presets/openrouter_cloud_eu.yaml \
+       E2E_LLM_STACK_PRESET=config/presets/openrouter_mistral_eu.yaml \
        SCENARIO=case65_clear_out_the_dead_deals make e2e-llm
    done
    ```

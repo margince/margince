@@ -45,11 +45,6 @@ export const meetingFixture: Envelope = {
           avoid: "Offering a discount before they ask.",
           show: "The pilot savings.",
         },
-        advance: {
-          best: grounded("A signed order."),
-          fallback: grounded("A date for the order."),
-          minimum: grounded("The name of the signer."),
-        },
       },
     },
     briefing: {

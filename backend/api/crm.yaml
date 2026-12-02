@@ -20025,8 +20025,10 @@ paths:
       operationId: receiveZaloOAWebhook
       security: []   # anonymous: the X-ZEvent-Signature MAC with a connected Official Account's secret key is the authentication
       x-agent-access: human-only
-      summary: Take a signed Zalo Official Account webhook event (anonymous).
+      summary: Acknowledge Zalo webhook setup or take a signed Official Account event.
       description: |
+        An unsigned setup POST with an empty body or empty JSON object returns `200`
+        with a zero-event receipt after the readiness, rate and body-size checks.
         Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
         raw body, timestamp and the OA secret key>`). The signature is checked against every
         connected Official Account's secret key before any field but the two it covers is read.
@@ -20037,13 +20039,14 @@ paths:
         delivery is stored once. The call makes no request to Zalo, because Zalo expects the
         answer within two seconds.
       requestBody:
-        required: true
+        required: false
+        description: A signed event body, or an empty body or empty JSON object for setup.
         content:
           application/json:
             schema: { $ref: '#/components/schemas/ZaloWebhookEvent' }
       responses:
         '200':
-          description: The event was taken.
+          description: A setup check was acknowledged or an event was taken.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ZaloWebhookReceipt' }
@@ -22298,6 +22301,38 @@ paths:
       responses:
         '200':
           description: The archived entity.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/LegalEntity' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /legal-entities/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags: [Companies]
+      operationId: restoreLegalEntity
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: restore_legal_entity, router: change_settings, action: restore_legal_entity, tier: auto_execute, scope: write, served_by: route }
+      summary: Bring an archived legal entity back.
+      description: |
+        The undo of `archiveLegalEntity`, and it needs the same `legal_entity:delete`. The
+        entity returns to `listLegalEntities` without `include_archived`. Restoring an entity
+        that is not archived succeeds and changes nothing, so a retried call answers as the
+        first did.
+
+        A live entity, or the company itself, may have taken the name while this one was
+        archived. That is refused as 409 `legal_entity_restore_name_taken`: rename the other
+        one first. A stale `If-Match` version is refused as 409 `version_skew`.
+      parameters:
+        - $ref: '#/components/parameters/IfMatch'
+      responses:
+        '200':
+          description: The restored entity.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/LegalEntity' }
@@ -53079,7 +53114,8 @@ components:
             The live request the contact's acquisition records: they asked for a quote or a
             meeting, or gave permission in person. A send may rest on it with no age limit until
             somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact;
-            absent when there is none or it was taken back, and on lists.
+            absent when there is none or it was taken back, and on lists. A source stated at create
+            (`acquisition_source`) is never such a request.
         created_from_activity_id:
           type: [string, 'null']
           format: uuid
@@ -53267,7 +53303,7 @@ components:
         merged_into_id: { type: [string, 'null'], format: uuid, description: Set when this row was merged away. }
         converted_from_lead_id: { type: [string, 'null'], format: uuid, description: Canonical origin pointer if promoted from a lead. }
         strength: { allOf: [ { $ref: '#/components/schemas/RelationshipStrength' } ], readOnly: true, description: 'Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number — the factors + contributing activities are the explanation.' }
-        source: { type: string, description: 'The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older contact can show another value until the background correction reaches it.' }
+        source: { type: string, description: 'The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact''s details came from. An older contact can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
@@ -53436,7 +53472,7 @@ components:
           type: [string, 'null']
           description: The employer name to resolve or create. Not with `company_id`; blank leaves resolution to the work email domain.
         acquisition_source:
-          description: 'Where the contact came from, as the user creating it states. The contact''s privacy page prints it. `other` needs `acquisition_note`.'
+          description: 'Where the contact came from, as the user creating it states. The contact''s privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from us, so it supports no send. `other` needs `acquisition_note`.'
           allOf: [{ $ref: '#/components/schemas/ContactStatedSource' }]
         acquisition_note:
           type: [string, 'null']
@@ -54130,7 +54166,7 @@ components:
             each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or
             without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on
             `listCompanies` and `getCompany`; write responses omit it.
-        source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older company can show another value until the background correction reaches it.' }
+        source: { type: string, description: 'The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.' }
         source_system: { type: [string, 'null'], readOnly: true, description: 'The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.' }
         captured_by: { type: string, readOnly: true, description: 'Server-stamped from the authenticated principal (human:<uuid> | agent:<id> | connector:<name>); never client-supplied.' }
         created_by:
@@ -57455,6 +57491,17 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        starts_at:
+          type: string
+          format: date-time
+          description: When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+        starts_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `starts_at`, present beside it. `day` is an all-day meeting.
+        duration_seconds:
+          type: integer
+          minimum: 0
+          description: How long the meeting is booked for, from the meeting record. Absent when it has no length.
         generated_at:
           type: string
           format: date-time
@@ -57467,8 +57514,7 @@ components:
           type: array
           description: >-
             The sections that had something to say, in ADR-0097 D5's fixed order. A section with
-            no surviving sentence is absent, never present-and-empty: `risks` in particular is
-            specified as omitted when empty, and the same rule reads honestly for every other.
+            no surviving sentence is absent, never present-and-empty.
           items: { $ref: '#/components/schemas/MeetingBriefSection' }
         omitted:
           type: array
@@ -57504,18 +57550,13 @@ components:
         The preparation plan: what to DO in the room, as against `sections`, which is what is
         KNOWN about it.
 
-        Every item is one of four kinds of claim. A FACT restates a record. An ASSESSMENT is a
-        reading drawn from records, labelled as one. A RECOMMENDATION is a move to make. An
-        UNKNOWN is a gap in the record, and is the only kind carrying no evidence — it is
-        generated from the ABSENCE of a record, never from a writer leaving a field out, which
-        is the difference between "nobody captured the decision route" and "the model forgot to
-        mention it".
+        Every item is one of three kinds of claim. A FACT restates a record. An ASSESSMENT is a
+        reading drawn from records, labelled as one. A RECOMMENDATION is a move to make.
 
         Assessments and recommendations cite records the caller can open, or they are dropped
         whole — the same grounding rule every sentence in `sections` runs.
       required:
-        [generated_by, readiness, meeting_type, likely_asks, questions, scenarios,
-         company_arc, advance, unknowns]
+        [generated_by, readiness, meeting_type, likely_asks, questions, company_arc]
       properties:
         generated_by:
           $ref: '#/components/schemas/WrittenBy'
@@ -57525,6 +57566,7 @@ components:
         readiness:
           $ref: '#/components/schemas/MeetingPlanReadiness'
         meeting_type: { $ref: '#/components/schemas/MeetingPlanType' }
+        intent: { $ref: '#/components/schemas/MeetingPlanIntent' }
         objective: { $ref: '#/components/schemas/MeetingPlanObjective' }
         opening:
           $ref: '#/components/schemas/CompanyBriefSentence'
@@ -57537,13 +57579,9 @@ components:
           items: { $ref: '#/components/schemas/MeetingPlanAsk' }
         questions:
           type: array
-          maxItems: 5
-          description: What to ask them, ranked. Three is a plan a rep can hold; the cap is five.
-          items: { $ref: '#/components/schemas/MeetingPlanQuestion' }
-        scenarios:
-          type: array
           maxItems: 3
-          items: { $ref: '#/components/schemas/MeetingPlanScenario' }
+          description: What to ask them, ranked. Three is a plan a rep can hold.
+          items: { $ref: '#/components/schemas/MeetingPlanQuestion' }
         company_arc:
           type: array
           maxItems: 5
@@ -57551,14 +57589,6 @@ components:
             The moments that change TODAY's conversation, oldest first, built from the whole
             history this caller may read rather than from the newest page of it.
           items: { $ref: '#/components/schemas/MeetingPlanArcMoment' }
-        advance: { $ref: '#/components/schemas/MeetingPlanAdvance' }
-        unknowns:
-          type: array
-          description: >-
-            What the record does not say, each with the question that would close it. Derived
-            from absence, so an empty list means the record answered everything this plan asks
-            of it — not that nobody looked.
-          items: { $ref: '#/components/schemas/MeetingPlanUnknown' }
         manager_coaching:
           $ref: '#/components/schemas/MeetingPlanCoaching'
           description: >-
@@ -57579,7 +57609,7 @@ components:
         Who gets it is decided by the server, never asked for by a client. The rule is the
         same one that governs raising a coaching notice: a seat that may coach at all, and a
         live team shared with somebody in the room.
-      required: [focus, failure_mode, listen_for, watch_for, intervene_if, paths]
+      required: [focus, failure_mode, listen_for, watch_for, intervene_if]
       properties:
         focus:
           type: string
@@ -57598,21 +57628,6 @@ components:
           description: >-
             The narrow condition under which a lead should step in. Narrow on purpose: a lead
             who takes over a rep's meeting has coached nobody.
-        paths:
-          type: array
-          maxItems: 3
-          description: >-
-            The plan's own branches as a lead reads them: each carries the label of a plan
-            scenario and, in `play`, what the lead watches for and asks the rep, never the rep's
-            play again. A branch the model wrote no coach line for is left out, so this can be empty.
-          items: { $ref: '#/components/schemas/MeetingPlanCoachingPath' }
-
-    MeetingPlanCoachingPath:
-      type: object
-      required: [label, play]
-      properties:
-        label: { type: string }
-        play: { type: string }
 
     MeetingPlanReadiness:
       type: string
@@ -57625,9 +57640,9 @@ components:
 
         `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
         for. Useful, but not yet the thing a rep walks in holding.
-        `prepared` — it also carries the risk with its response, at least two likely asks and at
-        least three questions. A client leads with the plan at `prepared` and keeps the cited
-        summary in front at `outline`, so a half-built plan never displaces what already worked.
+        `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+        one question or likely ask. A client leads with the plan at `prepared` and keeps the
+        cited summary in front at `outline`.
 
     MeetingPlanTypeValue:
       type: string
@@ -57660,6 +57675,19 @@ components:
       properties:
         value: { $ref: '#/components/schemas/MeetingPlanTypeValue' }
         confidence: { $ref: '#/components/schemas/MeetingPlanTier' }
+
+    MeetingPlanIntent:
+      type: object
+      description: |
+        What the other side wants and what the meeting is about, read only from what a contact
+        in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+        a sender outside the meeting, a booking confirmation or an invitation reply never
+        states it. Absent when nothing they wrote says what they want.
+      required: [sentence]
+      properties:
+        sentence:
+          $ref: '#/components/schemas/CompanyBriefSentence'
+          description: One cited `fact` or `assessment`, citing their own message or claim.
 
     MeetingPlanObjective:
       type: object
@@ -57725,18 +57753,6 @@ components:
           minItems: 1
           items: { $ref: '#/components/schemas/CompanyBriefEvidence' }
 
-    MeetingPlanScenario:
-      type: object
-      description: What the meeting may turn into, and what to do if it does.
-      required: [label, play, evidence]
-      properties:
-        label: { type: string }
-        play: { type: string }
-        evidence:
-          type: array
-          minItems: 1
-          items: { $ref: '#/components/schemas/CompanyBriefEvidence' }
-
     MeetingPlanArcMoment:
       type: object
       description: >-
@@ -57751,54 +57767,19 @@ components:
           $ref: '#/components/schemas/CompanyBriefSentence'
           description: A `fact` citing the conversations the moment is made of.
 
-    MeetingPlanAdvance:
-      type: object
-      description: >-
-        How to close: the least that still counts, the most worth aiming at, and what to fall
-        back to. A meeting that ends with none of the three ended with nothing.
-      required: [minimum, best, fallback]
-      properties:
-        minimum: { $ref: '#/components/schemas/CompanyBriefSentence' }
-        best: { $ref: '#/components/schemas/CompanyBriefSentence' }
-        fallback: { $ref: '#/components/schemas/CompanyBriefSentence' }
-
-    MeetingPlanUnknownKind:
-      type: string
-      enum:
-        [intent_not_captured, no_open_deal, decision_route_not_captured, no_prior_meeting,
-         no_commitments_captured, no_history, attendees_not_visible]
-      x-extensible-enum: true
-      x-enum-varnames:
-        [MeetingPlanUnknownIntentNotCaptured, MeetingPlanUnknownNoOpenDeal,
-         MeetingPlanUnknownDecisionRouteNotCaptured, MeetingPlanUnknownNoPriorMeeting,
-         MeetingPlanUnknownNoCommitmentsCaptured, MeetingPlanUnknownNoHistory,
-         MeetingPlanUnknownAttendeesNotVisible]
-      description: >-
-        Which gap this is. A closed vocabulary so a surface can order and label them, and so a
-        writer cannot invent an eighth.
-
-    MeetingPlanUnknown:
-      type: object
-      required: [kind, question]
-      properties:
-        kind: { $ref: '#/components/schemas/MeetingPlanUnknownKind' }
-        question:
-          type: string
-          description: The question to ask in the room that would close this gap.
-
     MeetingBriefSection:
       type: object
-      description: One of the nine fixed sections, with its cited sentences.
+      description: One of the eight fixed sections, with its cited sentences.
       required: [kind, sentences]
       properties:
         kind:
           type: string
-          enum: [header, goal, what_changed, attendees, commitments, deal_state, risks, talking_points, company_context]
+          enum: [header, goal, what_changed, attendees, commitments, deal_state, talking_points, company_context]
           x-extensible-enum: true
           description: |
-            The eight of ADR-0097 D5 plus `what_changed`, in the order a reader reads them. A
-            closed enum rather than a free-text heading, so a surface can label, order and
-            collapse them and no writer can invent a tenth.
+            The sections in the order a reader reads them. A closed enum rather than a free-text
+            heading, so a surface can label, order and collapse them and no writer can invent a
+            ninth.
 
             `header` — meeting, time, company, deal and how long since the last touch (deterministic).
             `goal` — the single next-step target; it leads because burying the ask is the
@@ -57810,7 +57791,6 @@ components:
             `attendees` — who is in the room, with the first-timers flagged.
             `commitments` — what was agreed, ours and theirs, each with its source and status.
             `deal_state` — where the deal stands: last conversation, objections, open questions.
-            `risks` — watch-outs; absent rather than empty when there are none.
             `talking_points` — each tied to a specific captured statement.
             `company_context` — background, collapsed and last.
         sentences:
@@ -59431,14 +59411,6 @@ components:
         evidence: { type: array, items: { $ref: '#/components/schemas/AgentRecordRef' } }
         nature: { type: string }
         text: { type: string }
-    AgentPlay:
-      description: 'A named way the conversation can go and what to do then.'
-      type: object
-      required: [evidence, label, play]
-      properties:
-        evidence: { type: array, items: { $ref: '#/components/schemas/AgentRecordRef' } }
-        label: { type: string }
-        play: { type: string }
     AgentCommitmentSubject:
       description: 'A record a commitment is about.'
       type: object
@@ -59487,15 +59459,8 @@ components:
     AgentMeetingPlan:
       description: 'What to do in the room, built over the same records as the brief.'
       type: object
-      required: [advance, meeting_type, meeting_type_confidence, readiness]
+      required: [meeting_type, meeting_type_confidence, readiness]
       properties:
-        advance:
-          type: object
-          required: [best, fallback, minimum]
-          properties:
-            best: { $ref: '#/components/schemas/AgentGroundedLine' }
-            fallback: { $ref: '#/components/schemas/AgentGroundedLine' }
-            minimum: { $ref: '#/components/schemas/AgentGroundedLine' }
         company_arc:
           type: array
           items:
@@ -59506,6 +59471,7 @@ components:
               summary: { $ref: '#/components/schemas/AgentGroundedLine' }
               title: { type: string }
               to: { type: string }
+        intent: { $ref: '#/components/schemas/AgentGroundedLine' }
         likely_asks:
           type: array
           items:
@@ -59524,7 +59490,6 @@ components:
             focus: { type: string }
             intervene_if: { type: string }
             listen_for: { type: string }
-            paths: { type: array, items: { $ref: '#/components/schemas/AgentPlay' } }
             watch_for: { type: string }
         meeting_type: { type: string }
         meeting_type_confidence: { type: string }
@@ -59542,7 +59507,6 @@ components:
               listen_for: { type: string }
               why: { type: string }
         readiness: { type: string }
-        scenarios: { type: array, items: { $ref: '#/components/schemas/AgentPlay' } }
         top_risk:
           type: object
           required: [avoid, say, show, text]
@@ -59551,24 +59515,19 @@ components:
             say: { type: string }
             show: { type: string }
             text: { $ref: '#/components/schemas/AgentGroundedLine' }
-        unknowns:
-          type: array
-          items:
-            type: object
-            required: [kind, question]
-            properties:
-              kind: { type: string }
-              question: { type: string }
     AgentMeetingBrief:
       description: 'The written brief for the booked meeting the record leads to, when there is one.'
       type: object
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
+        duration_seconds: { type: integer }
         generated_at: { type: string }
         generated_by: { type: string }
         plan: { $ref: '#/components/schemas/AgentMeetingPlan' }
         project_id: { type: string, format: uuid }
+        starts_at: { type: string }
+        starts_precision: { type: string }
         sections:
           type: array
           items:

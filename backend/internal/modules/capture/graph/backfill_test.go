@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"slices"
 	"testing"
 	"time"
 
@@ -338,5 +339,79 @@ func TestBackfillEndsThePageWhenEveryMessageIsRefused(t *testing.T) {
 	sink := &pickySink{refuse: "bad@acme.com"}
 	if _, err := pinnedConn(api).BackfillPage(context.Background(), authBytes(t), time.Time{}, "", sink); err == nil {
 		t.Fatal("a run of refused messages should end the page")
+	}
+}
+
+func TestBackfillReadsArchiveOnlyWhenTheInstallationAddsIt(t *testing.T) {
+	newAPI := func() *fakeAPI {
+		return &fakeAPI{
+			listIDs:    []string{"m-in", "m-arch"},
+			archiveIDs: map[string]bool{"m-arch": true},
+			raws: map[string][]byte{
+				"m-in":   rawMsg("in@mail.example", "alice@acme.com"),
+				"m-arch": rawMsg("arch@mail.example", owner),
+			},
+		}
+	}
+	for _, tc := range []struct {
+		name  string
+		extra []string
+		want  int
+	}{{"default", nil, 1}, {"archive added", []string{FolderArchive}, 2}} {
+		sink := &recordingSink{}
+		res, err := pinnedConn(newAPI()).WithHistoryFolders(tc.extra).BackfillPage(context.Background(), authBytes(t), time.Time{}, "", sink)
+		if err != nil {
+			t.Fatalf("%s: BackfillPage: %v", tc.name, err)
+		}
+		if res.Scanned != tc.want || len(sink.recs) != tc.want {
+			t.Errorf("%s: scanned %d, stored %d, want %d", tc.name, res.Scanned, len(sink.recs), tc.want)
+		}
+		for _, rec := range sink.recs {
+			if rec.NaturalKey.SourceID == "arch@mail.example" && rec.Counterparty.SentByOwner() {
+				t.Errorf("%s: archived mail must not attest the owner sent it", tc.name)
+			}
+		}
+	}
+}
+
+func TestBackfillWithArchiveEnabledStillRunsOnAMailboxWithoutOne(t *testing.T) {
+	api := &fakeAPI{
+		listIDs:   []string{"m-in"},
+		noArchive: true,
+		estimate:  3,
+		raws:      map[string][]byte{"m-in": rawMsg("in@mail.example", "alice@acme.com")},
+	}
+	conn := pinnedConn(api).WithHistoryFolders([]string{FolderArchive})
+	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	if want := HistoryFolders(nil); !slices.Equal(api.estimateFolders, want) {
+		t.Fatalf("estimate counted %v, want only the folders that exist: %v", api.estimateFolders, want)
+	}
+	sink := &recordingSink{}
+	res, err := conn.BackfillPage(context.Background(), authBytes(t), time.Time{}, "", sink)
+	if err != nil || res.Scanned != 1 {
+		t.Fatalf("BackfillPage = %+v, %v; want the inbox message walked without Archive", res, err)
+	}
+}
+
+func TestEstimateCountsTheSameFoldersTheWalkReads(t *testing.T) {
+	api := &fakeAPI{estimate: 5}
+	conn := pinnedConn(api).WithHistoryFolders([]string{FolderArchive})
+	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	ids, err := conn.historyFolderIDs(context.Background(), "tok")
+	if err != nil {
+		t.Fatalf("historyFolderIDs: %v", err)
+	}
+	walked := make([]string, 0, len(ids))
+	for _, name := range ids {
+		walked = append(walked, name)
+	}
+	slices.Sort(walked)
+	counted := slices.Sorted(slices.Values(api.estimateFolders))
+	if !slices.Equal(counted, walked) {
+		t.Errorf("estimate counted %v but the walk reads %v", counted, walked)
 	}
 }

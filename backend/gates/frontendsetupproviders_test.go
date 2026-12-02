@@ -221,9 +221,7 @@ func TestOnboardingBindsAPresetOfTheChosenVendor(t *testing.T) {
 // ungradedSetupWaivers names the providers whose preset may bind a model with
 // no certification record, each with why. One that no longer needs it
 // fails AssertAllMatched.
-var ungradedSetupWaivers = gatekit.Waive(map[string]string{
-	"openrouter": "openrouter_cloud is re-certified in the full sweep of #12751; until then its records are stale or absent",
-})
+var ungradedSetupWaivers = gatekit.Waive(map[string]string{})
 
 // Every task the binding onboarding writes answers on a model that was measured,
 // read by the same lookup Settings shows. A stale record still counts. Any prompt

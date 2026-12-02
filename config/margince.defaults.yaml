@@ -37,6 +37,7 @@ gmail_push_service_account: null
 gmail_push_token: ${file:/run/secrets/gmail_push_token}
 graph_client_id: null
 graph_client_secret: ${file:/run/secrets/graph_client_secret}
+graph_history_folders: null
 graph_notification_url: ${file:/run/secrets/graph_notification_url}
 graph_push_token: ${file:/run/secrets/graph_push_token}
 graph_tenant: null

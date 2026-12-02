@@ -50,6 +50,7 @@ type apiConfig struct {
 	graphClientID         string
 	graphClientSecret     string
 	graphTenant           string
+	graphHistoryFolders   []string
 	microsoftSignInTenant string
 	connectorStateKey     string
 	webhookKey            string
@@ -142,7 +143,7 @@ func fromRegistry(loaded *config.Config, posture runtimeenv.Environment) (apiCon
 		gmailPushToken: config.Val(loaded, ps.GmailPushToken), gmailPushAudience: config.Val(loaded, ps.GmailPushAudience),
 		gmailPushSA: config.Val(loaded, ps.GmailPushServiceAccount), gmailJWKSURL: config.Val(loaded, ps.GmailJWKSURL),
 		graphPushToken: config.Val(loaded, ps.GraphPushToken), graphClientID: config.Val(loaded, ps.GraphClientID),
-		graphClientSecret: config.Val(loaded, ps.GraphClientSecret), graphTenant: config.Val(loaded, ps.GraphTenant),
+		graphClientSecret: config.Val(loaded, ps.GraphClientSecret), graphTenant: config.Val(loaded, ps.GraphTenant), graphHistoryFolders: config.Val(loaded, ps.GraphHistoryFolders),
 		microsoftSignInTenant: config.Val(loaded, ps.MicrosoftSignInTenant), connectorStateKey: connectorStateKey(loaded),
 		webhookKey: config.Val(loaded, ps.WebhookKey), metricsToken: config.Val(loaded, ps.MetricsToken), metricsAccess: config.Val(loaded, ps.MetricsAccess),
 		vatCheckBaseURL: config.Val(loaded, ps.VATCheckBaseURL), geocodeBaseURL: config.Val(loaded, ps.GeocodeBaseURL),

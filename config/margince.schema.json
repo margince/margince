@@ -1373,6 +1373,19 @@
         "${file:/run/secrets/name}"
       ]
     },
+    "graph_history_folders": {
+      "description": "Extra Microsoft folders that Import older email counts and reads besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "archive"
+        ]
+      }
+    },
     "graph_notification_url": {
       "description": "Public URL, token included, that Microsoft posts Graph change notices to; unset leaves Outlook capture on the poll.",
       "type": [

@@ -10,6 +10,7 @@ package capture
 // message.
 
 import (
+	"bytes"
 	"context"
 	"net/http"
 	"time"
@@ -56,7 +57,7 @@ func (h ChannelHandlers) WithZaloEvents(events ZaloEventHandlers) ChannelHandler
 	return h
 }
 
-// ReceiveZaloOAWebhook takes one signed event from Zalo.
+// ReceiveZaloOAWebhook acknowledges setup probes and takes signed events from Zalo.
 func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request) {
 	if !h.gate.allow(w, r) {
 		return
@@ -65,12 +66,23 @@ func (h ZaloEventHandlers) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.R
 	if !ok {
 		return
 	}
-	receipt, err := h.receiver.Receive(r.Context(), body, r.Header.Get(zalo.SignatureHeader))
+	signature := r.Header.Get(zalo.SignatureHeader)
+	if len(r.Header.Values(zalo.SignatureHeader)) == 0 && isEmptyZaloProbe(body) {
+		httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloWebhookReceipt{})
+		return
+	}
+	receipt, err := h.receiver.Receive(r.Context(), body, signature)
 	if err != nil {
 		h.gate.fail(w, r, err)
 		return
 	}
 	httperr.WriteJSON(w, http.StatusOK, receipt)
+}
+
+func isEmptyZaloProbe(body []byte) bool {
+	body = bytes.TrimSpace(body)
+	return len(body) == 0 ||
+		(len(body) >= 2 && body[0] == '{' && body[len(body)-1] == '}' && len(bytes.TrimSpace(body[1:len(body)-1])) == 0)
 }
 
 // CreateZaloOAConnection connects a Zalo Official Account.

@@ -39,3 +39,17 @@ func TestShapeWritesACompoundDefaultAsJSON(t *testing.T) {
 		t.Fatalf("map shape = %+v, %v", shape, err)
 	}
 }
+
+func TestShapeCarriesTheValuesEachItemOfAnEnumListMayTake(t *testing.T) {
+	folders := config.Define(config.Spec[[]string]{
+		Key: "folders", Env: "X_FOLDERS", Type: config.List(config.Enum("archive")), Doc: "d",
+	})
+	shape, err := folders.Shape()
+	if err != nil || !slices.Equal(shape.ItemChoices, []string{"archive"}) || shape.Choices != nil {
+		t.Fatalf("enum list shape = %+v, %v", shape, err)
+	}
+	free := config.Define(config.Spec[[]string]{Key: "free", Env: "X_FREE", Type: config.List(config.String), Doc: "d"})
+	if shape, err = free.Shape(); err != nil || shape.ItemChoices != nil {
+		t.Fatalf("free list shape = %+v, %v", shape, err)
+	}
+}
