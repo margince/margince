@@ -3,8 +3,8 @@
 
 // gen-messaging-rules compiles each extension's policy/ folder into the
 // messagingrules_gen.go beside it: the messaging.Rules the pack declares. With
-// -check it writes nothing and exits 1 when a policy does not compile or a
-// generated file differs from its sources.
+// -check it writes nothing. It exits 1 when a policy does not compile, an
+// instrument names no source, or a generated file differs from its sources.
 package main
 
 import (
@@ -74,10 +74,15 @@ func generate(unit string, check bool) error {
 }
 
 // compileAndRender compiles the unit's policy folder in whichever layout it
-// has and answers the generated source for package pkg.
+// has and answers the generated source for package pkg. Every instrument must
+// name its source, or be waived until one is found.
 func compileAndRender(unit, pkg string) ([]byte, error) {
-	compiled, err := messagingpolicy.CompileUnit(os.DirFS(filepath.Join(unit, "policy")))
+	policy := os.DirFS(filepath.Join(unit, "policy"))
+	compiled, err := messagingpolicy.CompileUnit(policy)
 	if err != nil {
+		return nil, err
+	}
+	if err := messagingpolicy.CheckSourced(policy, compiled); err != nil {
 		return nil, err
 	}
 	if !compiled.PerCountry {
