@@ -135,13 +135,13 @@ func describe(e entry) (description, bool) {
 		}, true
 	}
 	if key, rest, completion := completionChangeKey(fields, after); completion {
-		values := map[string]string{"fields": strings.Join(rest, ", ")}
+		values := map[string]string{fieldsValueKey: strings.Join(rest, ", ")}
 		return description{
 			summary: crmcontracts.MagicSentence{Key: key, Values: &values},
 			reason:  reasonFromEvidence(evidence, after),
 		}, true
 	}
-	values := map[string]string{"fields": strings.Join(fields, ", ")}
+	values := map[string]string{fieldsValueKey: strings.Join(fields, ", ")}
 	return description{
 		summary: crmcontracts.MagicSentence{Key: "magic.action.fields_changed", Values: &values},
 		reason:  reasonFromEvidence(evidence, after),
@@ -172,6 +172,9 @@ func plainChangeKey(fields []string, after map[string]any) (string, bool) {
 }
 
 const isDoneField = "is done"
+
+// fieldsValueKey names the sentence value that lists the changed fields.
+const fieldsValueKey = "fields"
 
 // completionChangeKey reads a completion written with other fields as a verb
 // plus the rest, so "Done" is never listed as a field.
