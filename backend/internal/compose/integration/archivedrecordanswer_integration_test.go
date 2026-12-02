@@ -34,7 +34,7 @@ import (
 // editableWhileArchived names the archive operations whose record still takes
 // an edit after it is archived, and why.
 var editableWhileArchived = gatekit.Waive(map[string]string{
-	"archiveTag": "an admin renames an archived tag to free its name before a restore, so its edit is not refused",
+	"archiveTag": "a live tag may hold an archived tag's name, so an admin renames the archived one before a restore",
 })
 
 // archiveDoor is one archive operation, and the edit of the same record.

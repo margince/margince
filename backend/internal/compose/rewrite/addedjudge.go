@@ -55,7 +55,7 @@ func addedLineProblem(line string, lang textlang.Lang, source string, minWords i
 		return "states " + specifics.Texts(facts) + "; a warm line states no fact"
 	}
 	switch {
-	case wordsFor(lang).promise.MatchString(strings.ToLower(line)):
+	case promises(lang, line) > 0:
 		return "makes a promise; a warm line commits to nothing"
 	case inventsName(line, lang, source):
 		return "names someone the words do not name"
@@ -69,7 +69,7 @@ func deadlineLineProblem(line string, lang textlang.Lang, source string) string 
 	if !finished(line) {
 		return "is not one finished sentence"
 	}
-	if wordsFor(lang).promise.MatchString(strings.ToLower(line)) {
+	if promises(lang, line) > 0 {
 		return "makes a promise; it only asks for an answer by a date"
 	}
 	facts := specifics.Stated(line, lang)
@@ -109,7 +109,9 @@ func addressesUnknown(line, source string) bool {
 
 // discourseOpeners lead a sentence in with a comma and speak to nobody.
 var discourseOpeners = wordSetOf("certainly", "ideally", "finally", "also", "lastly", "otherwise", "meanwhile", "however",
-	"please", "kindly", "sure", "so", "now", "then", "bitte", "gerne", "idealerweise", "abschließend", "außerdem", "übrigens")
+	"please", "kindly", "sure", "so", "now", "then", "thanks", "thank", "yes", "no", "okay", "ok", "well", "great", "sorry",
+	"unfortunately", "fortunately", "first", "besides", "again", "hi", "hello", "hey", "bitte", "gerne", "idealerweise",
+	"abschließend", "außerdem", "übrigens", "danke", "ja", "nein", "leider", "hallo", "vâng", "dạ")
 
 // finished reports one sentence that ends in a full stop, an exclamation or a
 // question mark, which a closing quote or bracket may follow.

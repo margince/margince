@@ -61,7 +61,8 @@ type fakeFile struct {
 	redirect  string
 }
 
-// mediaFake is the Graph API and the file hosts of both networks.
+// mediaFake is the Graph API, the file hosts of both networks, and a Zalo user
+// detail that refuses every customer.
 type mediaFake struct {
 	srv   *httptest.Server
 	mu    sync.Mutex
@@ -120,6 +121,13 @@ func (f *mediaFake) serve(w http.ResponseWriter, r *http.Request) {
 		}
 		return
 	}
+	if r.URL.Path == "/v3.0/oa/user/detail" {
+		answer := map[string]any{"error": -213, "message": "user has not followed the OA"}
+		if err := json.NewEncoder(w).Encode(answer); err != nil {
+			http.Error(w, "encode", http.StatusInternalServerError)
+		}
+		return
+	}
 	name := strings.TrimPrefix(r.URL.Path, "/dl/")
 	file := f.files[name]
 	if file == nil {
@@ -145,7 +153,7 @@ func (f *mediaFake) serve(w http.ResponseWriter, r *http.Request) {
 func (f *mediaFake) clients() chatedge.MediaClients {
 	return chatedge.MediaClients{
 		WhatsApp: whatsapp.NewClient(f.srv.Client(), f.srv.URL, "", whatsapp.WithMediaHosts("127.0.0.1"), whatsapp.WithoutDialGuardForTest()),
-		Zalo:     zalo.NewClient(f.srv.Client(), "", "", zalo.WithMediaHosts("127.0.0.1"), zalo.WithoutDialGuardForTest()),
+		Zalo:     zalo.NewClient(f.srv.Client(), "", f.srv.URL, zalo.WithMediaHosts("127.0.0.1"), zalo.WithoutDialGuardForTest()),
 	}
 }
 

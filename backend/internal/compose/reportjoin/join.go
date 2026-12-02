@@ -46,8 +46,8 @@ func (j Join) Scope(ctx context.Context, arg func(any) int) (string, error) {
 }
 
 // Masks applies the target kind field exclusions to joined rows.
-func (j Join) Masks(ctx context.Context, arg func(any) int) ([]string, error) {
-	clauses, err := auth.MaskExclusionClauses(ctx, j.object, reportExtensionAlias, arg)
+func (j Join) Masks(ctx context.Context, tx pgx.Tx, arg func(any) int) ([]string, error) {
+	clauses, err := auth.MaskExclusionClauses(ctx, tx, j.object, reportExtensionAlias, arg)
 	if err != nil {
 		return nil, err
 	}

@@ -438,6 +438,9 @@ func (s *Store) ArchiveSubscription(ctx context.Context, id ids.UUID) (Subscript
 	}
 	var out Subscription
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, "webhook_subscription", id, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		archived, err := auth.ArchivedAlready(ctx, tx, "webhook_subscription", id)
 		if err != nil {
 			return err

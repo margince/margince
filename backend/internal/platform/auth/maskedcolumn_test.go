@@ -32,7 +32,7 @@ func maskedActor(masks ...principal.FieldMask) context.Context {
 // nothing for the guard being there.
 func TestMaskedColumnSQLIsTheBareColumnWithoutAMask(t *testing.T) {
 	t.Parallel()
-	got, err := auth.MaskedColumnSQL(maskedActor(), "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(maskedActor(), nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -49,7 +49,7 @@ func TestMaskedColumnSQLNullsEveryRowUnderAnAlwaysMask(t *testing.T) {
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways,
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -68,7 +68,7 @@ func TestMaskedColumnSQLNullsOnlyTheUnwritableRowsUnderAConditionedMask(t *testi
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority,
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -96,7 +96,7 @@ func TestMaskedColumnSQLWithholdsEverywhereWhenTheUpdateVerbIsGone(t *testing.T)
 			}},
 		},
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
 	}
@@ -114,7 +114,7 @@ func TestMaskedColumnSQLMasksTheBaseColumnUnderTheFieldsMask(t *testing.T) {
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskAlways,
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor_base",
+	got, err := auth.MaskedColumnSQL(ctx, nil, "deal", "amount_minor", "d", "amount_minor_base",
 		func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
@@ -139,7 +139,7 @@ func TestMaskedExpressionSQLGuardsARenderedValueByItsRow(t *testing.T) {
 	ctx := maskedActor(principal.FieldMask{
 		Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority,
 	})
-	got, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d", fold, func(any) int { return 1 })
+	got, err := auth.MaskedExpressionSQL(ctx, nil, "deal", "amount_minor", "d", fold, func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedExpressionSQL: %v", err)
 	}
@@ -159,7 +159,7 @@ func TestMaskedExpressionSQLGuardsARenderedValueByItsRow(t *testing.T) {
 func TestMaskedExpressionSQLIsTheBareExpressionWithoutAMask(t *testing.T) {
 	t.Parallel()
 	const fold = "sum(d.amount_minor_base)"
-	got, err := auth.MaskedExpressionSQL(maskedActor(), "deal", "amount_minor", "d", fold, func(any) int { return 1 })
+	got, err := auth.MaskedExpressionSQL(maskedActor(), nil, "deal", "amount_minor", "d", fold, func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedExpressionSQL: %v", err)
 	}
@@ -184,7 +184,7 @@ func TestMaskedColumnSQLWithholdsWhereWriteAuthorityCannotBeAnswered(t *testing.
 			}},
 		},
 	})
-	got, err := auth.MaskedColumnSQL(ctx, "product", "unit_price_minor", "p", "unit_price_minor",
+	got, err := auth.MaskedColumnSQL(ctx, nil, "product", "unit_price_minor", "p", "unit_price_minor",
 		func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskedColumnSQL: %v", err)
@@ -261,7 +261,7 @@ func TestTheSQLArmsMatchTheGroupAMaskWithholds(t *testing.T) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 
-	_, masked, err := auth.MaskExcludedClause(ctx, fieldmask.Deal, "amount_minor", "d", arg)
+	_, masked, err := auth.MaskExcludedClause(ctx, nil, fieldmask.Deal, "amount_minor", "d", arg)
 	if err != nil {
 		t.Fatal(err)
 	}

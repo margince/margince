@@ -345,11 +345,11 @@ func enrichForecastEvidence(ctx context.Context, tx pgx.Tx, facts []reporting.Fa
 		return nil
 	}
 	var b reportingBindings
-	owner, err := auth.MaskedExpressionSQL(ctx, string(recordTypeDeal), fieldOwnerID, "d", "u.display_name", b.arg)
+	owner, err := auth.MaskedExpressionSQL(ctx, tx, string(recordTypeDeal), fieldOwnerID, "d", "u.display_name", b.arg)
 	if err != nil {
 		return err
 	}
-	stage, err := auth.MaskedExpressionSQL(ctx, string(recordTypeDeal), "stage_id", "d", "s.name", b.arg)
+	stage, err := auth.MaskedExpressionSQL(ctx, tx, string(recordTypeDeal), "stage_id", "d", "s.name", b.arg)
 	if err != nil {
 		return err
 	}

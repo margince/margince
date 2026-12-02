@@ -110,7 +110,7 @@ func (g *graphAssembly) readOpenDeals() error {
 	// order at the tail, and the ranking above it is over figures this reader
 	// may read. No amount reaches Go at all — the card draws a name and a
 	// stage.
-	orderKey, err := auth.MaskedColumnSQL(g.ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	orderKey, err := auth.MaskedColumnSQL(g.ctx, g.tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return err
 	}

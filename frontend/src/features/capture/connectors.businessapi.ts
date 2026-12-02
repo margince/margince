@@ -20,9 +20,12 @@ export type BusinessAccount = Pick<
   | "lastProcessedAt"
   | "lastErrorClass"
 > & { name: string };
-export type BusinessDraft =
-  components["schemas"]["CreateWhatsAppConnectionRequest"] &
-    components["schemas"]["CreateZaloOAConnectionRequest"];
+// The typed fields only; createBusinessAccount sets `verify` itself.
+export type BusinessDraft = Omit<
+  components["schemas"]["CreateWhatsAppConnectionRequest"],
+  "verify"
+> &
+  components["schemas"]["CreateZaloOAConnectionRequest"];
 export const blankBusinessDraft: BusinessDraft = {
   readerTeamId: "",
   wabaId: "",
@@ -59,10 +62,9 @@ export const businessFields: Record<
   BusinessProvider,
   readonly CredentialField[]
 > = {
+  // The number is picked from Meta's list of the account, not typed.
   whatsapp: [
     { key: "wabaId", label: "connectors.business.wabaId" },
-    { key: "phoneNumberId", label: "connectors.business.phoneNumberId" },
-    { key: "displayPhoneNumber", label: "connectors.business.phone" },
     access,
     appSecret,
   ],
@@ -115,10 +117,37 @@ async function readBusinessAccounts(
   );
 }
 
+export type WhatsAppNumber = components["schemas"]["WhatsAppPhoneNumber"];
+export type WhatsAppSetup = components["schemas"]["WhatsAppSetupResult"];
+
+export async function findWhatsAppNumbers(
+  wabaId: string,
+  accessToken: string,
+): Promise<WhatsAppNumber[]> {
+  return unwrap(
+    await api.POST("/channel-connections/whatsapp/phone-numbers", {
+      body: { wabaId, accessToken },
+      cache: "no-store",
+    }),
+  ).data;
+}
+
+export async function checkWhatsAppSetup(id: string): Promise<WhatsAppSetup> {
+  return unwrap(
+    await api.POST("/channel-connections/whatsapp/{id}/setup", {
+      params: { path: { id } },
+    }),
+  );
+}
+
 export async function createBusinessAccount(
   provider: BusinessProvider,
   draft: BusinessDraft,
-): Promise<{ verifyToken?: string; webhookUrl?: string }> {
+): Promise<{
+  verifyToken?: string;
+  webhookUrl?: string;
+  setup?: WhatsAppSetup;
+}> {
   if (provider === "whatsapp") {
     const {
       readerTeamId,
@@ -137,12 +166,14 @@ export async function createBusinessAccount(
           displayPhoneNumber,
           accessToken,
           appSecret,
+          verify: true,
         },
       }),
     );
     return {
       verifyToken: created.verifyToken,
       webhookUrl: created.connection.webhookUrl,
+      setup: created.setup,
     };
   }
   const {

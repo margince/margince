@@ -123,7 +123,7 @@ func readCaseAuthority(ctx context.Context, tx pgx.Tx, c contactCase, policy boo
 }
 
 func caseAuthorityFor(ctx context.Context, c contactCase, policy bool, writable map[ids.UUID]bool) caseAuthority {
-	a := caseAuthority{c: c, mayAct: auth.Allows(ctx, contactEntity, principal.ActionUpdate), writable: writable}
+	a := caseAuthority{c: c, mayAct: !readSeat(ctx) && auth.Allows(ctx, contactEntity, principal.ActionUpdate), writable: writable}
 	if actor, ok := principal.Actor(ctx); ok && policy {
 		a.delegator = actor
 	}
@@ -154,7 +154,7 @@ func (a caseAuthority) mergeMode() crmcontracts.ContactCaseMergeMode {
 
 // mayDismiss mirrors admitPairDecision for one pair of the case.
 func (a caseAuthority) mayDismiss(e caseEdge) bool {
-	return a.mayAct && ((a.writable[e.Left] && a.writable[e.Right]) || a.delegate([]ids.UUID{e.Left, e.Right}))
+	return a.mayAct && MayDecidePair(PairWriters{Left: a.writable[e.Left], Right: a.writable[e.Right]})
 }
 
 // mergeOffer mirrors the pair route's merge of one open, filed pair. The

@@ -120,6 +120,8 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 		return err
 	}
 	return s.Tx(ctx, func(tx pgx.Tx) error {
+		// Read before the pipeline lock too, which refuses a retired pipeline:
+		// its archived stages still answer the no-op.
 		if archived, err := auth.ArchivedAlready(ctx, tx, "stage", id.UUID); err != nil || archived {
 			return err
 		}
@@ -178,7 +180,7 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 func lockStageConfig(ctx context.Context, tx pgx.Tx, id ids.StageID) (ids.PipelineID, error) {
 	var pipelineID ids.PipelineID
 	err := tx.QueryRow(ctx,
-		`SELECT pipeline_id FROM stage WHERE id = $1 AND archived_at IS NULL`, id).Scan(&pipelineID)
+		`SELECT pipeline_id FROM stage WHERE id = $1`, id).Scan(&pipelineID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return pipelineID, apperrors.ErrNotFound
 	}

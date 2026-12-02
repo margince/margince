@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { meFixture } from "../../testing/mefixture";
 import {
   ContactCommitmentsCard,
-  ContactDealCard,
+  ContactRelatedDealsCard,
   ContactUnderstandingCard,
 } from "./contactcards";
 import { ContactMemory } from "./contactmemory";
@@ -50,11 +50,7 @@ export const OverviewPanels: Story = {
             firstName="Dana"
             onAllTasks={none}
           />
-          <ContactDealCard
-            view={populated}
-            firstName="Dana"
-            onOpenDeals={none}
-          />
+          <ContactRelatedDealsCard view={populated} onOpenDeals={none} />
           <ContactMemory
             view={populated}
             onOpenEmail={none}
@@ -101,21 +97,37 @@ export const OverviewChannelConversation: Story = {
   },
 };
 
+const fleetDeal = {
+  deal_id: "d-1",
+  title: "Fleet retrofit, 40 vehicles",
+  stage: "negotiation",
+  amount_minor: 9_500_000,
+  currency: "EUR",
+  close_date: "2026-09-30",
+};
+
 // A deal with money, stage and a close date, and more than one stakeholder in
-// the room. This is the populated end of ContactDealCard, which
-// `populated` never reaches (its own commercial section carries no deal).
+// the room. Beside it, a deal tied only by a shared meeting. This is the populated
+// end of ContactRelatedDealsCard, which `populated` never reaches (its own
+// commercial section carries no deal).
 const dealWithCommittee: View = {
   ...populated,
   commercial: {
     role: "champion",
-    deal: {
-      deal_id: "d-1",
-      title: "Fleet retrofit, 40 vehicles",
-      stage: "negotiation",
-      amount_minor: 9_500_000,
-      currency: "EUR",
-      close_date: "2026-09-30",
-    },
+    deal: fleetDeal,
+    related_deals: [
+      { deal: fleetDeal, basis: "stakeholder", role: "champion" },
+      {
+        deal: {
+          deal_id: "d-2",
+          title: "Depot chargers",
+          stage: "qualified",
+          amount_minor: 1_200_000,
+          currency: "EUR",
+        },
+        basis: "meeting",
+      },
+    ],
     committee: [
       { contact_id: "p-2", full_name: "Mika Voss", role: "economic_buyer" },
       { contact_id: "p-3", full_name: "Jonas Reiter", role: "influencer" },
@@ -319,7 +331,7 @@ const foldedActivities: View = {
 };
 
 // The gaps `OverviewPanels` above leaves. The withheld deal card, and the one
-// with a deal and a committee. Every commitments loop kind, including a done
+// with related deals. Every commitments loop kind, including a done
 // row. The What was said card's full channel set and its empty state.
 export const OverviewGaps: Story = {
   render: () => {
@@ -327,14 +339,9 @@ export const OverviewGaps: Story = {
     return (
       <StoryProviders>
         <div className="record-stack" style={{ maxWidth: 720 }}>
-          <ContactDealCard
-            view={withheld}
-            firstName="Dana"
-            onOpenDeals={none}
-          />
-          <ContactDealCard
+          <ContactRelatedDealsCard view={withheld} onOpenDeals={none} />
+          <ContactRelatedDealsCard
             view={dealWithCommittee}
-            firstName="Dana"
             onOpenDeals={none}
           />
           <ContactCommitmentsCard

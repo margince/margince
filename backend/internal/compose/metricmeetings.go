@@ -28,7 +28,7 @@ func readReportingMeetings(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	held, withheld, err := heldMeetingSource(ctx, &b, frame.EvaluatedAt, reportingEarliest(frame), frame.EvaluatedAt)
+	held, withheld, err := heldMeetingSource(ctx, tx, &b, frame.EvaluatedAt, reportingEarliest(frame), frame.EvaluatedAt)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -71,7 +71,7 @@ type heldMeeting struct {
 // heldMeetingSource renders the held meetings this seat may read that took
 // place in [from, to), as their history stood at at. withheld says a field
 // mask narrowed them.
-func heldMeetingSource(ctx context.Context, b *reportingBindings, at, from, to time.Time) (heldMeeting, bool, error) {
+func heldMeetingSource(ctx context.Context, tx pgx.Tx, b *reportingBindings, at, from, to time.Time) (heldMeeting, bool, error) {
 	// The reader Weekly counts its own held meetings through, so the two place
 	// a meeting on the same day.
 	held := storekit.MeetingHeldAsOfSQL("a", b.add(at), activities.ReversedCancellationSQL)
@@ -81,7 +81,7 @@ func heldMeetingSource(ctx context.Context, b *reportingBindings, at, from, to t
 	if err != nil {
 		return heldMeeting{}, false, err
 	}
-	fieldScope, withheld, err := reportingFieldScope(ctx, string(recordTypeActivity), "a", reportingMeetingFields(), b)
+	fieldScope, withheld, err := reportingFieldScope(ctx, tx, string(recordTypeActivity), "a", reportingMeetingFields(), b)
 	if err != nil {
 		return heldMeeting{}, false, err
 	}

@@ -17,10 +17,10 @@
 // withholds all three sections together, so one flag is the honest shape.
 
 import { useQuery } from "@tanstack/react-query";
-import { api } from "../../../api/client";
-import type { components } from "../../../api/schema";
-import { DEAL_COVERAGE_KEY } from "../../../lib/activitykeys";
-import { unwrap } from "../../../lib/problem";
+import { api } from "../api/client";
+import type { components } from "../api/schema";
+import { DEAL_COVERAGE_KEY } from "./activitykeys";
+import { unwrap } from "./problem";
 
 type DealCoverage = components["schemas"]["DealCoverage"];
 
