@@ -163,3 +163,34 @@ describe("comparing the colleagues a reader chooses", () => {
     expect(table?.closest(".table-scroll")).not.toBeNull();
   });
 });
+
+describe("a coverage read that failed", () => {
+  it("names the failure with the server's cause, and Retry reads again", async () => {
+    const user = userEvent.setup();
+    const read = vi.fn(
+      async () =>
+        new Response(
+          JSON.stringify({
+            title: "Unavailable",
+            status: 503,
+            detail: "The graph store is restarting.",
+          }),
+          {
+            status: 503,
+            headers: { "content-type": "application/problem+json" },
+          },
+        ),
+    );
+    vi.stubGlobal("fetch", read);
+    show(<CoverageExplorer companyId="o-1" />);
+    await open(user);
+
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain(en["acctCoverage.loadFailed"]);
+    expect(alert.textContent).toContain("The graph store is restarting.");
+    expect(screen.queryByText(en["acctCoverage.noneAtAll"])).toBeNull();
+    const before = read.mock.calls.length;
+    await user.click(screen.getByRole("button", { name: en["common.retry"] }));
+    expect(read.mock.calls.length).toBeGreaterThan(before);
+  });
+});

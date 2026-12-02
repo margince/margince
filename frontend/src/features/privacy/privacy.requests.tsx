@@ -14,10 +14,10 @@ import {
 import { Field, Textarea } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { type Fact, FactList } from "../../design-system/factlist";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
+import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { Select, type SelectOption } from "../../design-system/select";
 import { StatusBadge } from "../../design-system/statusbadge";
@@ -277,6 +277,7 @@ export function DsrDetail({
   const movedOn = problem !== null && isIllegalTransition(problem);
   const open = canWork && !isTerminal(dsr.status);
   const rest = email.refused(patch.error).rest;
+  const refusal = movedOn ? t("privacy.movedOn") : rest;
 
   return (
     <Modal open onClose={onClose} labelledBy={titleId} intent="drawer">
@@ -302,11 +303,6 @@ export function DsrDetail({
                 patch.mutate({ id: dsr.id, body: { assignee_id: assignee } })
               }
             />
-          )}
-          {/* Announced, never standing: the badges do not move on a refused
-              write, so this line alone says the press changed nothing. */}
-          {patch.isError && (movedOn || rest) && (
-            <ErrorLine>{movedOn ? t("privacy.movedOn") : rest}</ErrorLine>
           )}
           {isTerminal(dsr.status) && <p>{t("privacy.closed")}</p>}
           {dsr.proof && <RequestProof proof={dsr.proof} />}
@@ -359,6 +355,10 @@ export function DsrDetail({
               onTransition={transition}
             />
           )}
+          <WriteRefused
+            titleKey="privacy.statusNotChanged"
+            message={patch.isError && refusal ? refusal : null}
+          />
         </div>
       </DrawerBody>
     </Modal>

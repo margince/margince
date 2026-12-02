@@ -5,8 +5,8 @@ import { useId, useState } from "react";
 import { Button, Field } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { DrawerBody, DrawerFoot } from "../design-system/drawerbands";
-import { ErrorLine } from "../design-system/errorline";
 import { Checkbox, Radio } from "../design-system/field";
+import { WriteRefused } from "../design-system/querystates";
 import { Select } from "../design-system/select";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
@@ -270,13 +270,10 @@ export function CaseForm({
         {previewed && preview.data && (
           <CasePreview contactCase={contactCase} outcome={preview.data} />
         )}
-        {refused ? (
-          <Callout tone="danger" title={t("contactCase.refused")} />
-        ) : (
-          problemCodeOf(failure) !== "case_changed" && (
-            <ErrorLine error={failure} />
-          )
-        )}
+        <WriteRefused
+          titleKey={refused ? "contactCase.refused" : "contactCase.notMerged"}
+          error={problemCodeOf(failure) === "case_changed" ? null : failure}
+        />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button onClick={onClose} disabled={merge.isPending}>

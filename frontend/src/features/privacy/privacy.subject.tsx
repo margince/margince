@@ -11,10 +11,10 @@ import {
 } from "../../components/contactcase.entry";
 import { useContactCase } from "../../components/contactcase.queries";
 import { Button } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { downloadBytes, filenameFromDisposition } from "../../lib/download";
-import { problemMessageOf, throwProblem } from "../../lib/problem";
+import { throwProblem } from "../../lib/problem";
 import { isUuid } from "../../lib/uuid";
 
 type DataSubjectRequest = components["schemas"]["DataSubjectRequest"];
@@ -88,9 +88,7 @@ function DsrPackageDownload({ requestId }: Readonly<{ requestId: string }>) {
         <Download aria-hidden />
         {t("privacy.downloadPackage")}
       </Button>
-      {download.isError && (
-        <ErrorLine>{problemMessageOf(download.error, t)}</ErrorLine>
-      )}
+      <WriteRefused titleKey="privacy.packageFailed" error={download.error} />
     </div>
   );
 }

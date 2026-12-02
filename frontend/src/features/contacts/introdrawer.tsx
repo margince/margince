@@ -19,8 +19,8 @@ import {
   Textarea,
 } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import { blankRequired } from "../../lib/problem";
@@ -229,7 +229,7 @@ export function IntroDrawer({
             },
           ]}
         />
-        {saving.isError ? <ErrorLine error={saving.error} /> : null}
+        <WriteRefused titleKey="contact.intro.notSaved" error={saving.error} />
       </div>
       {/* Not "Send": nothing here reaches the contact. */}
       <div className="actions">

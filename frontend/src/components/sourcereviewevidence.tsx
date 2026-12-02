@@ -12,7 +12,7 @@ import type { components } from "../api/schema";
 import { AppLink } from "../design-system/applink";
 import { Button } from "../design-system/atoms";
 import { ChoiceList } from "../design-system/choicelist";
-import { ErrorLine } from "../design-system/errorline";
+import { WriteRefused } from "../design-system/querystates";
 import { activityDay } from "../format/activitywhen";
 import { formatDate } from "../format/format";
 import { useLocale, useT } from "../i18n";
@@ -90,7 +90,15 @@ export function SourceReviewEvidence({
   return (
     <>
       {read.isPending && <p role="status">{t("common.loading")}</p>}
-      <ErrorLine error={read.isError ? read.error : null} />
+      <WriteRefused
+        titleKey="notice.evidenceFailed"
+        error={read.isError ? read.error : null}
+        actions={
+          <Button variant="ghost" onClick={() => read.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
       <EvidenceAnswers
         candidates={candidates}
         originalKind={originalKind}
@@ -114,11 +122,6 @@ export function SourceReviewEvidence({
           disabled={read.isFetchingNextPage}
         >
           {t("notice.source.moreEvidence")}
-        </Button>
-      )}
-      {read.isError && (
-        <Button variant="link" onClick={() => read.refetch()}>
-          {t("common.retry")}
         </Button>
       )}
     </>

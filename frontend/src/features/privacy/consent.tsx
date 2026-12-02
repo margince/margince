@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type ReactNode, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
@@ -10,8 +10,8 @@ import {
   EmptyState,
   Skeleton,
 } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
+import { PanelNotices } from "../../design-system/panelnotices";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -223,57 +223,39 @@ function ConsentRow({
   entry,
   purpose,
   events,
+  pending,
+  refusedBy,
+  onWrite,
 }: Readonly<{
   mayWrite: boolean;
   contactId: string;
   entry: ContactConsentState;
   purpose: ConsentPurpose | undefined;
   events: ConsentEvent[];
+  pending: boolean;
+  /** The panel notice's id while this row's write is the refused one. */
+  refusedBy?: string;
+  onWrite: (write: ConsentWrite) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const queryClient = useQueryClient();
   const granted = entry.state === "granted";
   const [showLog, setShowLog] = useState(false);
   const requiresDoi = purpose?.requires_double_opt_in ?? false;
-
-  const setState = useMutation({
-    mutationFn: async (newState: "granted" | "withdrawn") => {
-      return unwrap(
-        await api.POST("/contacts/{id}/consent", {
-          params: { path: { id: contactId } },
-          body: {
-            purpose_id: entry.purpose_id,
-            new_state: newState,
-            source: "manual",
-            // Only a grant needs it: a withdrawal demonstrates nothing, and the
-            // server stores no wording for one.
-            ...(newState === "granted"
-              ? {
-                  wording: t("consent.operatorWording", {
-                    label: purpose?.label ?? entry.purpose_key ?? "",
-                  }),
-                }
-              : {}),
-          },
-        }),
-      );
-    },
-    // The write endpoint returns only the updated state row, not the new
-    // consent_event — so the proof log can only pick up the transition just
-    // made by refetching, not by patching the cache from this response.
-    onSuccess: () => {
-      for (const key of [
-        "contact-consent",
-        "contactConsentGuard",
-        "contact360",
-      ]) {
-        queryClient.invalidateQueries({ queryKey: [key, contactId] });
-      }
-      queryClient.invalidateQueries({ queryKey: ["communication-review"] });
-    },
-  });
+  const write = () =>
+    onWrite({
+      contactId,
+      purposeId: entry.purpose_id,
+      newState: granted ? "withdrawn" : "granted",
+      // Only a grant needs it: a withdrawal demonstrates nothing, and the
+      // server stores no wording for one.
+      wording: granted
+        ? undefined
+        : t("consent.operatorWording", {
+            label: purpose?.label ?? entry.purpose_key ?? "",
+          }),
+    });
 
   return (
     <PanelRow className="consent-row">
@@ -304,8 +286,9 @@ function ConsentRow({
             button would promise something every click fails to do. */}
         {mayWrite && (granted || !requiresDoi) && (
           <Button
-            disabled={setState.isPending}
-            onClick={() => setState.mutate(granted ? "withdrawn" : "granted")}
+            disabled={pending}
+            aria-describedby={refusedBy}
+            onClick={write}
           >
             {granted ? t("consent.withdraw") : t("consent.grant")}
           </Button>
@@ -326,10 +309,47 @@ function ConsentRow({
           })}
         </p>
       )}
-      <ErrorLine error={setState.error} />
       {showLog && <ConsentProofLog events={events} />}
     </PanelRow>
   );
+}
+
+type ConsentWrite = {
+  contactId: string;
+  purposeId: string;
+  newState: "granted" | "withdrawn";
+  wording?: string;
+};
+
+function useConsentWrite() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (write: ConsentWrite) =>
+      unwrap(
+        await api.POST("/contacts/{id}/consent", {
+          params: { path: { id: write.contactId } },
+          body: {
+            purpose_id: write.purposeId,
+            new_state: write.newState,
+            source: "manual",
+            wording: write.wording,
+          },
+        }),
+      ),
+    // The write endpoint returns only the updated state row, not the new
+    // consent_event — so the proof log can only pick up the transition just
+    // made by refetching, not by patching the cache from this response.
+    onSuccess: (_row, write) => {
+      for (const key of [
+        "contact-consent",
+        "contactConsentGuard",
+        "contact360",
+      ]) {
+        queryClient.invalidateQueries({ queryKey: [key, write.contactId] });
+      }
+      queryClient.invalidateQueries({ queryKey: ["communication-review"] });
+    },
+  });
 }
 
 export function ConsentSection({
@@ -357,6 +377,8 @@ export function ConsentSection({
   // empty state before the real list ever arrives.
   const noPurposes = purposesQuery.isSuccess && purposes.length === 0;
   const consent = consentQuery.data;
+  const setState = useConsentWrite();
+  const refusalId = useId();
 
   // requires_double_opt_in lives only on ConsentPurpose, so a row's DOI gate
   // depends on purposesQuery having succeeded. A failed fetch that fell back
@@ -409,6 +431,14 @@ export function ConsentSection({
           events={consent.events.filter(
             (event) => event.purpose_id === entry.purpose_id,
           )}
+          pending={setState.isPending}
+          refusedBy={
+            setState.isError &&
+            setState.variables?.purposeId === entry.purpose_id
+              ? refusalId
+              : undefined
+          }
+          onWrite={setState.mutate}
         />
       ));
     }
@@ -420,6 +450,17 @@ export function ConsentSection({
         <p className="t-sub">{t("consent.defaultDeny")}</p>
       </PanelBody>
       {body}
+      <PanelNotices
+        refused={
+          setState.isError
+            ? {
+                title: t("consent.notChanged"),
+                error: setState.error,
+                id: refusalId,
+              }
+            : undefined
+        }
+      />
       {/* Keyed on the contact: a mutation result is about the record it was
           asked for, and React would otherwise reuse this component across a
           navigation between two cached contacts and leave the previous

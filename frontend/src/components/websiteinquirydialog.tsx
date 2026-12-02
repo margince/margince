@@ -8,7 +8,7 @@ import type { components } from "../api/schema";
 import { ifMatch, requireVersion } from "../api/version";
 import { Badge, Button, Field, TextInput } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
-import { QueryStates } from "../design-system/querystates";
+import { QueryStates, WriteRefused } from "../design-system/querystates";
 import { RecordFormDialog } from "../design-system/recordformdialog";
 import { Select } from "../design-system/select";
 import { formatDateTime, formatNumber } from "../format/format";
@@ -309,7 +309,7 @@ function InquiryPolicyEditor({
               {t("inquiry.stillNeeded", { fields: missing.join(", ") })}
             </ErrorLine>
           )}
-          <ErrorLine error={save.error} />
+          <WriteRefused titleKey="inquiry.notSaved" error={save.error} />
         </form>
       }
       actions={

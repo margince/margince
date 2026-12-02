@@ -13,10 +13,9 @@ import type { components } from "../api/schema";
 import { requireVersion } from "../api/version";
 import { Button } from "../design-system/atoms";
 import { CellStack } from "../design-system/cellstack";
-import { ErrorLine } from "../design-system/errorline";
 import { useRowSelection } from "../design-system/listselection";
 import { ListTable } from "../design-system/listtable";
-import { QueryStates } from "../design-system/querystates";
+import { QueryStates, WriteRefused } from "../design-system/querystates";
 import { RecordFormDialog } from "../design-system/recordformdialog";
 import { formatDateTime } from "../format/format";
 import { type Translator, useLocale, useT } from "../i18n";
@@ -174,7 +173,7 @@ export function WebsiteInquiryExistingDialog({
               />
             </QueryStates>
           )}
-          <ErrorLine error={handle.error} />
+          <WriteRefused titleKey="inquiry.notHandled" error={handle.error} />
         </div>
       }
       actions={

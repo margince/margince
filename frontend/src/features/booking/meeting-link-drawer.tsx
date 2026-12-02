@@ -11,10 +11,10 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
 import { ProviderMark } from "../../design-system/provider-mark";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select, type SelectOption } from "../../design-system/select";
 import { formatNumber } from "../../format/format";
 import {
@@ -363,7 +363,7 @@ function LinkForm({
           notice={profile.notice_minutes}
           onChangeHours={onChangeHours}
         />
-        <ErrorLine error={save.error} />
+        <WriteRefused titleKey="scheduling.linkNotSaved" error={save.error} />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button onClick={onClose} disabled={save.isPending}>

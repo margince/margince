@@ -13,6 +13,7 @@ import {
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { forReader, holdsEveryWord, searchWords } from "../../format/collate";
 import { formatNumber } from "../../format/format";
 import { type Locale, useLocale, useT } from "../../i18n";
@@ -125,7 +126,20 @@ function CoverageGrid({ companyId }: Readonly<{ companyId: string }>) {
   }
   // A failed read is unavailable, never "nobody is connected": the two call for
   // opposite next moves and only a read that succeeded can make the second claim.
-  if (query.isError || !graph) {
+  if (query.isError) {
+    return (
+      <WriteRefused
+        titleKey="acctCoverage.loadFailed"
+        error={query.error}
+        actions={
+          <Button variant="ghost" onClick={() => query.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
+    );
+  }
+  if (!graph) {
     return <ErrorLine>{t("co.section.unavailable")}</ErrorLine>;
   }
   if (colleagues.length === 0) {

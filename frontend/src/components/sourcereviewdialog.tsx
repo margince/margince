@@ -15,8 +15,8 @@ import { ChoiceList } from "../design-system/choicelist";
 import { ConfirmModal } from "../design-system/confirmmodal";
 import { DateInput, type ISODate } from "../design-system/dateinput";
 import { useSettledValue } from "../design-system/debouncedsearch";
-import { ErrorLine } from "../design-system/errorline";
 import { FieldRow } from "../design-system/fieldgrid";
+import { WriteRefused } from "../design-system/querystates";
 import { TimezoneSelect } from "../design-system/timezoneselect";
 import { acquisitionKindLabel } from "../format/acquisitionkind";
 import { formatDate } from "../format/format";
@@ -24,7 +24,7 @@ import { startOfDayInZone } from "../format/timezone";
 import { useLocale, useT } from "../i18n";
 import { useCan, useCanWrite } from "../lib/capability";
 import { acquisitionCaption } from "../lib/noticeacquisition";
-import { problemMessageOf, unwrap } from "../lib/problem";
+import { unwrap } from "../lib/problem";
 import {
   OTHER_KINDS,
   SOURCE_ANSWER_LABEL,
@@ -167,7 +167,6 @@ function SourceReviewForm({
       confirmLabel={t(unsure ? "notice.source.leave" : "notice.source.confirm")}
       confirmDisabled={!canConfirm}
       pending={assessment.isPending}
-      error={assessment.isError ? problemMessageOf(assessment.error, t) : null}
       onConfirm={() => {
         if (unsure) onClose();
         else if (request && previewReady && preview.data)
@@ -258,6 +257,7 @@ function SourceReviewForm({
           </p>
         </>
       )}
+      <WriteRefused titleKey="notice.notSaved" error={assessment.error} />
     </ConfirmModal>
   );
 }
@@ -347,12 +347,15 @@ function SourceAssessmentPreview({
   if (query.isFetching) return <p role="status">{t("common.loading")}</p>;
   if (query.isError)
     return (
-      <>
-        <ErrorLine error={query.error} />
-        <Button variant="link" onClick={() => query.refetch()}>
-          {t("common.retry")}
-        </Button>
-      </>
+      <WriteRefused
+        titleKey="notice.previewFailed"
+        error={query.error}
+        actions={
+          <Button variant="ghost" onClick={() => query.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
     );
   return query.data && typeof query.data.preview_token === "string" ? (
     <SourcePreviewResult preview={query.data} />

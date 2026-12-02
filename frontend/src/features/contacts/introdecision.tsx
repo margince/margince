@@ -18,8 +18,8 @@ import {
   Textarea,
 } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { formatDate } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { labelFor } from "../../lib/labelfor";
@@ -156,9 +156,10 @@ export function IntroDecisionDrawer({
             />
           )}
         </Field>
-        {decide.isError ? (
-          <ErrorLine>{t("contact.intro.decideFailed")}</ErrorLine>
-        ) : null}
+        <WriteRefused
+          titleKey="contact.intro.decideNotSaved"
+          error={decide.error}
+        />
       </div>
       <div className="actions">
         <Button onClick={onClose} variant="ghost">

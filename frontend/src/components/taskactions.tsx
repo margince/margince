@@ -17,6 +17,7 @@ import {
 import { focusableWithin } from "../design-system/dialogfocus";
 import { DrawerBody, DrawerHead } from "../design-system/drawerbands";
 import { Heading } from "../design-system/heading";
+import { WriteRefused } from "../design-system/querystates";
 import { SourceEvidence } from "../design-system/sourceevidence";
 import { formatActivityWhen } from "../format/activitywhen";
 import { useLocale, useT } from "../i18n";
@@ -196,7 +197,15 @@ export function TaskDetailDialog({
         </DrawerHead>
         <DrawerBody ref={body}>
           {query.isPending && <PendingBody label={t("tasks.detailLoading")} />}
-          <ErrorLine error={query.error} />
+          <WriteRefused
+            titleKey="tasks.detailLoadFailed"
+            error={query.error}
+            actions={
+              <Button variant="ghost" onClick={() => query.refetch()}>
+                {t("common.retry")}
+              </Button>
+            }
+          />
           {task && (
             <div className="form-stack task-detail-sections">
               {logging && (
