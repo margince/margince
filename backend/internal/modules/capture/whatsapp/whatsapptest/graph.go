@@ -54,6 +54,21 @@ type Graph struct {
 	IgnoreSubscribe bool
 	// SubscribeCalls counts the subscription POSTs per account.
 	SubscribeCalls map[string]int
+	// Overrides holds the callback address each account's subscription sends
+	// its events to, when one was given.
+	Overrides map[string]whatsapp.Webhook
+	// CheckCallback is Meta's call to an override address with its verify
+	// token. A false answer refuses the subscription, as Meta does.
+	CheckCallback func(whatsapp.Webhook) bool
+	// Apps holds each app's secret, for the code exchange and debug_token.
+	Apps map[string]string
+	// Codes maps a login dialog's code to the token it is traded for. A code
+	// works once.
+	Codes map[string]string
+	// Registered holds each registered number's PIN.
+	Registered map[string]string
+	// FailRegister answers the next N registrations with a refusal.
+	FailRegister int
 }
 
 // New starts the fake and returns it with a client that reaches it.
@@ -62,6 +77,7 @@ func New(t *testing.T) (*Graph, *whatsapp.Client) {
 	g := &Graph{
 		Numbers: map[string][]whatsapp.PhoneNumber{}, Subscribed: map[string][]string{},
 		Tokens: map[string]Token{}, PageSize: 2, SubscribeCalls: map[string]int{},
+		Overrides: map[string]whatsapp.Webhook{}, Apps: map[string]string{}, Codes: map[string]string{}, Registered: map[string]string{},
 	}
 	srv := httptest.NewServer(http.HandlerFunc(g.serve))
 	t.Cleanup(srv.Close)
@@ -75,9 +91,25 @@ func (g *Graph) Subscriptions(account string) int {
 	return g.SubscribeCalls[account]
 }
 
+// Registration returns the PIN a number was registered with, if it was.
+func (g *Graph) Registration(phone string) (string, bool) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	pin, ok := g.Registered[phone]
+	return pin, ok
+}
+
 func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
+	switch strings.TrimPrefix(r.URL.Path, "/"+Version) {
+	case "/oauth/access_token":
+		g.exchange(w, r)
+		return
+	case "/debug_token":
+		g.debugToken(w, r)
+		return
+	}
 	token, ok := g.Tokens[strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")]
 	switch {
 	case !ok || token.Expired:
@@ -96,6 +128,8 @@ func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 		writeJSON(w, map[string]string{"id": token.App})
 	case len(parts) != 2:
 		w.WriteHeader(http.StatusNotFound)
+	case parts[1] == "register" && r.Method == http.MethodPost:
+		g.register(w, r, token, parts[0])
 	case !slices.Contains(token.Accounts, parts[0]):
 		graphError(w, http.StatusBadRequest, 100, "Unsupported get request")
 	default:
@@ -111,7 +145,7 @@ func (g *Graph) serveAccount(w http.ResponseWriter, r *http.Request, token Token
 	case edge == "subscribed_apps" && r.Method == http.MethodGet:
 		g.subscribedApps(w, account)
 	case edge == "subscribed_apps" && r.Method == http.MethodPost:
-		g.subscribe(w, token, account)
+		g.subscribe(w, r, token, account)
 	default:
 		w.WriteHeader(http.StatusNotFound)
 	}
@@ -134,17 +168,103 @@ func (g *Graph) subscribedApps(w http.ResponseWriter, account string) {
 	writeJSON(w, list)
 }
 
-func (g *Graph) subscribe(w http.ResponseWriter, token Token, account string) {
+func (g *Graph) subscribe(w http.ResponseWriter, r *http.Request, token Token, account string) {
 	g.SubscribeCalls[account]++
 	if g.FailSubscribe > 0 {
 		g.FailSubscribe--
 		graphError(w, http.StatusInternalServerError, 2, "Service temporarily unavailable")
 		return
 	}
+	var hook struct {
+		URI   string `json:"override_callback_uri"`
+		Token string `json:"verify_token"`
+	}
+	if r.ContentLength > 0 && json.NewDecoder(r.Body).Decode(&hook) != nil {
+		graphError(w, http.StatusBadRequest, 100, "Invalid parameter")
+		return
+	}
+	if hook.URI != "" {
+		webhook := whatsapp.Webhook{CallbackURL: hook.URI, VerifyToken: hook.Token}
+		if g.CheckCallback != nil && !g.CheckCallback(webhook) {
+			graphError(w, http.StatusBadRequest, 2200, "Callback verification failed")
+			return
+		}
+		g.Overrides[account] = webhook
+	}
 	if !g.IgnoreSubscribe && !slices.Contains(g.Subscribed[account], token.App) {
 		g.Subscribed[account] = append(g.Subscribed[account], token.App)
 	}
 	writeJSON(w, map[string]bool{"success": true})
+}
+
+// exchange trades a known code once for its token, if the app's id, secret
+// and the redirect address are sent.
+func (g *Graph) exchange(w http.ResponseWriter, r *http.Request) {
+	q := r.URL.Query()
+	token, known := g.Codes[q.Get("code")]
+	secret, app := g.Apps[q.Get("client_id")]
+	if !known || !app || secret != q.Get("client_secret") || q.Get("redirect_uri") == "" {
+		graphError(w, http.StatusBadRequest, 100, "Invalid verification code format.")
+		return
+	}
+	delete(g.Codes, q.Get("code"))
+	writeJSON(w, map[string]string{"access_token": token, "token_type": "bearer"})
+}
+
+// debugToken answers which app issued the input token and the accounts it
+// manages, to an app token of the form id|secret.
+func (g *Graph) debugToken(w http.ResponseWriter, r *http.Request) {
+	appID, secret, _ := strings.Cut(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer "), "|")
+	if known, ok := g.Apps[appID]; !ok || known != secret {
+		graphError(w, http.StatusBadRequest, 190, "Invalid OAuth access token")
+		return
+	}
+	token, ok := g.Tokens[r.URL.Query().Get("input_token")]
+	type scope struct {
+		Scope   string   `json:"scope"`
+		Targets []string `json:"target_ids"`
+	}
+	type data struct {
+		AppID   string  `json:"app_id"`
+		IsValid bool    `json:"is_valid"`
+		Scopes  []scope `json:"granular_scopes"`
+	}
+	answer := data{AppID: token.App, IsValid: ok && !token.Expired}
+	if !token.NoManagement {
+		answer.Scopes = append(answer.Scopes, scope{Scope: "whatsapp_business_management", Targets: token.Accounts})
+	}
+	writeJSON(w, struct {
+		Data data `json:"data"`
+	}{answer})
+}
+
+// register sets the PIN of a number in an account the token may manage. A
+// registered number refuses another PIN, as Meta's two-step check does.
+func (g *Graph) register(w http.ResponseWriter, r *http.Request, token Token, phone string) {
+	var body struct {
+		Product string `json:"messaging_product"`
+		PIN     string `json:"pin"`
+	}
+	if json.NewDecoder(r.Body).Decode(&body) != nil || body.Product != "whatsapp" || len(body.PIN) != 6 {
+		graphError(w, http.StatusBadRequest, 100, "Invalid parameter")
+		return
+	}
+	owned := slices.ContainsFunc(token.Accounts, func(account string) bool {
+		return slices.ContainsFunc(g.Numbers[account], func(n whatsapp.PhoneNumber) bool { return n.ID == phone })
+	})
+	pin, registered := g.Registered[phone]
+	switch {
+	case !owned:
+		graphError(w, http.StatusBadRequest, 100, "Unsupported post request")
+	case g.FailRegister > 0:
+		g.FailRegister--
+		graphError(w, http.StatusBadRequest, 133005, "Two step verification PIN mismatch")
+	case registered && pin != body.PIN:
+		graphError(w, http.StatusBadRequest, 133005, "Two step verification PIN mismatch")
+	default:
+		g.Registered[phone] = body.PIN
+		writeJSON(w, map[string]bool{"success": true})
+	}
 }
 
 // numbersPage answers one page, with an "after" cursor equal to the index of

@@ -42,6 +42,8 @@ type messengerOAuthHandlers struct {
 	installed      func(context.Context, string) (capture.LiveBot, error)
 	historyProfile chatlinks.HistoryProfileReader
 	pool           *pgxpool.Pool
+	// whatsappSignup holds a finished WhatsApp login; nil until composed.
+	whatsappSignup *whatsappSignupSession
 }
 
 // signer signs and verifies this flow's states, naming the live company.
@@ -61,6 +63,7 @@ func WithMessengerOAuth(cfg GraphConfig, private bool) Option {
 				s.addRedirectURI(vendor, "channel_connect", s.slackChannelCallbackURL())
 			}
 		}
+		withWhatsAppSignup(s, pool)
 	}
 }
 

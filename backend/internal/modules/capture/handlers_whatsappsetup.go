@@ -40,7 +40,7 @@ func (h ChannelHandlers) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *
 	if !h.composed(w, r) {
 		return
 	}
-	_, setup, err := h.store.CheckWhatsAppSetup(r.Context(), ids.UUID(id))
+	_, setup, err := h.store.CheckWhatsAppSetup(r.Context(), ids.UUID(id), deref(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return

@@ -75,7 +75,23 @@ const drawerCopy = {
     removeOthers: "oauthApp.microsoft.removeOthers",
     removeSignIn: "oauthApp.microsoft.removeSignIn",
   },
+  meta: {
+    title: "oauthApp.drawer.meta.title",
+    intro: "oauthApp.drawer.meta.intro",
+    value: "oauthApp.drawer.meta.value",
+    unlockMail: "oauthApp.unlock.whatsapp",
+    save: "oauthApp.meta.save",
+    removeTitle: "oauthApp.meta.removeConfirmTitle",
+    removeSecret: "oauthApp.meta.removeSecret",
+    removeUsedBy: "oauthApp.meta.removeUsedBy",
+    removeOthers: "oauthApp.meta.removeOthers",
+    removeSignIn: "oauthApp.meta.removeOthers",
+  },
 } as const;
+
+// Slack and Meta apps serve messaging only: no calendar and no sign-in.
+const messagingOnly = (provider: Vendor) =>
+  provider === "slack" || provider === "meta";
 
 /**
  * Setting up one vendor's app: the console steps of `OAuthAppSteps`, ending in
@@ -157,6 +173,7 @@ function SetupForm({
   const [tenant, setTenant] = useState<string | undefined>(undefined);
   const [clientSecret, setClientSecret] = useState("");
   const [signingSecret, SigningSecret] = useState("");
+  const [configId, setConfigId] = useState<string | undefined>(undefined);
   const status = app.data;
   // The installation's own app refuses every value, so the form only explains.
   const state = status ? vendorAppState(status, provider, t) : undefined;
@@ -165,11 +182,13 @@ function SetupForm({
   const id =
     clientId ?? (state?.origin === "stored" ? (status?.client_id ?? "") : "");
   const directory = tenant ?? status?.tenant ?? "";
+  const signupConfig = configId ?? status?.config_id ?? "";
   const ready =
     status !== undefined &&
     lockReason === undefined &&
     id.trim() !== "" &&
-    clientSecret.trim() !== "";
+    clientSecret.trim() !== "" &&
+    (provider !== "meta" || signupConfig.trim() !== "");
   const locked = !canManage || save.isPending || lockReason !== undefined;
   // Held while the PUT is out too: a reload then still warns, and a refused
   // save keeps the draft claimed. The drawer itself will not close meanwhile.
@@ -177,7 +196,8 @@ function SetupForm({
     clientId !== undefined ||
     tenant !== undefined ||
     clientSecret !== "" ||
-    signingSecret !== "";
+    signingSecret !== "" ||
+    configId !== undefined;
   useUnsavedGuard(dirty);
   // Cancel asks as Escape and the X do. A save closes without asking.
   const [asking, setAsking] = useState(false);
@@ -191,6 +211,7 @@ function SetupForm({
         ...(provider === "slack"
           ? { signingSecret: signingSecret.trim() }
           : {}),
+        ...(provider === "meta" ? { configId: signupConfig.trim() } : {}),
         tenant: directory.trim(),
       },
       {
@@ -209,10 +230,10 @@ function SetupForm({
       <DrawerBody className="oauthapp-drawer-body">
         <p className="t-body">{t(copy.value, { company })}</p>
         <div className="oauthapp-unlocks">
-          <Chip icon={provider === "slack" ? MessagesSquare : Mail}>
+          <Chip icon={messagingOnly(provider) ? MessagesSquare : Mail}>
             {t(copy.unlockMail)}
           </Chip>
-          {provider !== "slack" && (
+          {!messagingOnly(provider) && (
             <>
               <Chip icon={CalendarDays}>{t("oauthApp.unlock.calendar")}</Chip>
               <Chip icon={LogIn}>{t("oauthApp.unlock.signIn")}</Chip>
@@ -280,6 +301,23 @@ function SetupForm({
                   value={signingSecret}
                   disabled={locked}
                   onChange={(event) => SigningSecret(event.target.value)}
+                />
+              )}
+            </Field>
+          )}
+          {provider === "meta" && (
+            <Field
+              label={t("oauthApp.configId")}
+              hint={t("oauthApp.configIdHint")}
+              required
+            >
+              {(control) => (
+                <TextInput
+                  {...control}
+                  value={signupConfig}
+                  autoComplete="off"
+                  disabled={locked}
+                  onChange={(event) => setConfigId(event.target.value)}
                 />
               )}
             </Field>
@@ -412,7 +450,7 @@ export function RemoveOAuthAppDialog({
       <ConfirmPhraseBox
         title={t("oauthApp.removeImpactTitle")}
         impact={
-          provider === "slack"
+          messagingOnly(provider)
             ? [t(copy.removeSecret), t(copy.removeUsedBy), t(copy.removeOthers)]
             : [
                 t(copy.removeSecret),

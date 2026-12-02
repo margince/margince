@@ -390,15 +390,5 @@ func (c *Client) SubscribedApps(ctx context.Context, caller Caller, wabaID strin
 // SubscribeApp subscribes the token's app to the account's webhooks. Meta
 // treats a repeated subscription as a success, so a retry is safe.
 func (c *Client) SubscribeApp(ctx context.Context, caller Caller, wabaID string) error {
-	raw, err := c.do(ctx, http.MethodPost, c.graphURL(wabaID, "subscribed_apps")+caller.query(url.Values{}), caller.Token, nil, maxResponseBytes)
-	if err != nil {
-		return err
-	}
-	var result struct {
-		Success bool `json:"success"`
-	}
-	if err := json.Unmarshal(raw, &result); err != nil || !result.Success {
-		return fmt.Errorf("whatsapp: the subscription answer did not confirm success: %w", ErrUnreachable)
-	}
-	return nil
+	return c.post(ctx, caller, c.graphURL(wabaID, "subscribed_apps"), nil)
 }

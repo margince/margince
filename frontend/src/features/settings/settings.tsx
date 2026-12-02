@@ -300,6 +300,7 @@ export const SETTINGS_PAGE_VIEWS = {
         import("./sharedmailboxes"),
         import("../automations/extension-units"),
         import("../capture/integrations-provider"),
+        import("./whatsappsignupapp"),
       ]),
     (
       [
@@ -310,6 +311,7 @@ export const SETTINGS_PAGE_VIEWS = {
         { SharedMailboxesCard },
         { ExtensionUnitsCard },
         { ProviderCard },
+        { WhatsAppSignupAppPanel },
       ],
       { tab },
     ) =>
@@ -329,6 +331,7 @@ export const SETTINGS_PAGE_VIEWS = {
                 <WorkspaceBotPanel provider="telegram" />
                 <TelegramBusinessPanel />
                 <BusinessAccountsPanel provider="whatsapp" />
+                <WhatsAppSignupAppPanel />
                 <BusinessAccountsPanel provider="zalo-oa" />
               </>
             }
