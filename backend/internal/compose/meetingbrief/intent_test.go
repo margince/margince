@@ -370,6 +370,34 @@ func TestATitleDoesNotEndTheQuotedSentence(t *testing.T) {
 	}
 }
 
+// A formal salutation is a greeting however many words it takes.
+func TestALongFormalSalutationIsDroppedFromTheQuote(t *testing.T) {
+	for _, greeting := range []string{"Sehr geehrte Damen und Herren,", "Kính gửi anh chị Lan,"} {
+		quote := intentQuote(greeting + "\nwir brauchen zwei Entwickler ab März für die neue Plattform.")
+		if !strings.HasPrefix(quote, "wir brauchen") {
+			t.Errorf("quote = %q, want the salutation %q dropped", quote, greeting)
+		}
+	}
+}
+
+// An address form such as "Team" ends its sentence; only a title abbreviates.
+func TestAnAddressFormBeforeAPeriodEndsTheSentence(t *testing.T) {
+	quote := intentQuote("Hi Team. We need two engineers for the platform from March. Thanks. More text.")
+	if !strings.Contains(quote, "two engineers") || strings.Contains(quote, "Thanks") {
+		t.Errorf("quote = %q, want the greeting and the request and nothing more", quote)
+	}
+}
+
+// A name typed in lower case keeps its case at the start of a line.
+func TestAnAskersNameKeepsItsCase(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	intent := statedIntentFor(in, rankClaims(in))
+	intent.Author = "van Dijk"
+	if why := in.words().intentQuestions(intent)[0].Why; !strings.HasPrefix(why, "van Dijk ") {
+		t.Errorf("why = %q, want the name as typed", why)
+	}
+}
+
 // A request whose sender matched nobody still reads as a sentence in every
 // line built on it.
 func TestAnUnnamedAskerReadsInEveryLanguage(t *testing.T) {

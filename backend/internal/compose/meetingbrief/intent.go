@@ -39,8 +39,6 @@ const (
 	greetingMaxRunes = 40
 	// A comma-ended greeting is a salutation and a name, not a wrapped request.
 	greetingMaxWords = 4
-	// A capitalised address form this short before a period is a title: "Dr.".
-	titleMaxRunes = 4
 	// A request older than this before the meeting is not why it was booked.
 	intentWindow = 90 * 24 * time.Hour
 )
@@ -177,6 +175,9 @@ func isGreeting(line string) bool {
 		return false
 	}
 	if strings.HasSuffix(line, ",") {
+		if greeting, ok := salutation.Opening(line); ok && greeting.Closed {
+			return true
+		}
 		return len(strings.Fields(line)) <= greetingMaxWords
 	}
 	return strings.HasSuffix(line, "!")
@@ -204,10 +205,14 @@ func leadSentences(text string, n int) string {
 	return text
 }
 
+// periodTitles are the titles written with a period that abbreviates. An address
+// form such as "Team" or "Sir" ends a sentence with its period.
+var periodTitles = map[string]bool{"dr": true, "prof": true, "mr": true, "mrs": true, "ms": true, "mx": true, "hr": true, "fr": true}
+
 // endsInTitle reports text whose last word is a title such as "Dr" or "Hr",
 // whose period abbreviates and does not end the sentence.
 func endsInTitle(text string) bool {
 	word := text[strings.LastIndexByte(text, ' ')+1:]
 	first, _ := utf8.DecodeRuneInString(word)
-	return unicode.IsUpper(first) && utf8.RuneCountInString(word) <= titleMaxRunes && salutation.IsAddressForm(word)
+	return unicode.IsUpper(first) && periodTitles[strings.ToLower(word)]
 }

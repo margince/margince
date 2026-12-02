@@ -181,9 +181,14 @@ func commercialRoom(typ MeetingType) bool {
 func (said briefCopy) intentQuestions(intent *Intent) []Question {
 	who := said.asker(intent)
 	cite := intent.Sentence.Evidence
+	whyFirst := fmt.Sprintf(said.Say(intentWords.WhyFirst), who)
+	if intent.Author == "" {
+		// Only the fallback is ours to capitalise; a name keeps the case it was typed in.
+		whyFirst = upperFirst(whyFirst)
+	}
 	return []Question{
 		{
-			Ask: said.Say(intentWords.AskFirst), Why: upperFirst(fmt.Sprintf(said.Say(intentWords.WhyFirst), who)),
+			Ask: said.Say(intentWords.AskFirst), Why: whyFirst,
 			ListenFor: said.Say(intentWords.ListenFirst), Evidence: cite,
 		},
 		{
@@ -194,7 +199,8 @@ func (said briefCopy) intentQuestions(intent *Intent) []Question {
 }
 
 // restatesIntent reports a claim the intent was read from, which the intent
-// questions already ask about. Another priority in the same message is not.
+// questions already ask about. For an intent read from a claim, another
+// priority from the same message is not.
 func restatesIntent(intent *Intent, claim ClaimIn) bool {
 	return intent != nil && ofKind(kindPriority, kindSuccessCriterion)(claim) &&
 		claim.SourceID == intent.Sentence.Evidence[0].EntityID &&

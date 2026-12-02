@@ -208,7 +208,7 @@ func relationshipRoom(typ MeetingType) bool {
 // nobody. The fallback reads in every slot the request lines put it.
 func (said briefCopy) asker(intent *Intent) string {
 	if intent.Author == "" {
-		return said.Say(intentWords.Buyer)
+		return said.Say(moveWords.Buyer)
 	}
 	return intent.Author
 }
