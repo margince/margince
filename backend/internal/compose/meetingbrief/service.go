@@ -382,7 +382,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 func (s *Service) readBodiesAndCompany(
 	ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID, zone *time.Location, history []HistoryIn,
 ) ([]ExcerptIn, []CompanyTopicIn, int, error) {
-	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)), room.Room)
+	excerpts, err := s.readRoomExcerpts(ctx, tx, room, excerptTargets(clusterThreads(threadsOf(history), zone)))
 	if err != nil {
 		return nil, nil, 0, err
 	}

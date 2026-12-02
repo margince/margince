@@ -77,7 +77,7 @@ var excerptQuery = `
 // alone. A row that does not pass simply does not come back — pass one already
 // counted it, and the omission already says so.
 func (s *Service) readExcerpts(
-	ctx context.Context, tx pgx.Tx, wanted []string, room []ids.UUID,
+	ctx context.Context, tx pgx.Tx, wanted []string, speaks map[ids.UUID]bool,
 ) ([]ExcerptIn, error) {
 	if len(wanted) == 0 {
 		return nil, nil
@@ -127,16 +127,6 @@ func (s *Service) readExcerpts(
 	if err != nil {
 		return nil, err
 	}
-	var authors []ids.UUID
-	for _, voice := range voices {
-		if contact, _, ok := authorContact(voice); ok {
-			authors = append(authors, contact)
-		}
-	}
-	speaks, err := buyerSide(ctx, tx, authors, room)
-	if err != nil {
-		return nil, err
-	}
 	for i := range excerpts {
 		id, err := ids.Parse(excerpts[i].ActivityID)
 		if err != nil {
@@ -148,6 +138,15 @@ func (s *Service) readExcerpts(
 		}
 	}
 	return excerpts, nil
+}
+
+// readRoomExcerpts reads the excerpts with the buyer's side of this room named.
+func (s *Service) readRoomExcerpts(ctx context.Context, tx pgx.Tx, room meeting, wanted []string) ([]ExcerptIn, error) {
+	speaks, err := s.buyerSide(ctx, tx, room)
+	if err != nil {
+		return nil, err
+	}
+	return s.readExcerpts(ctx, tx, wanted, speaks)
 }
 
 // excerptTargets picks which activities are worth a body read: the first and

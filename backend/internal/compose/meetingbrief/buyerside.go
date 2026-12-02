@@ -3,19 +3,17 @@
 
 package meetingbrief
 
-// Who speaks for the buyer: a contact in the meeting, or a colleague who works
-// now at a company where someone in the meeting works. A referrer from another
-// company, a former employee or a sending system does not.
+// Who speaks for the buyer: a contact in the meeting, or a colleague of the
+// lead attendee who works now at their company. A contact at another company,
+// someone who has left or a sending system does not.
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
-	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -29,33 +27,24 @@ func authorContact(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
 	return ids.UUID(*voice.Author.ContactId), name, name != ""
 }
 
-// buyerSide reports which of these authors speak for the buyer of a meeting
-// whose room holds these contacts.
-func buyerSide(ctx context.Context, tx pgx.Tx, authors, room []ids.UUID) (map[ids.UUID]bool, error) {
+// buyerSide is who speaks for the buyer: the room, and the colleagues of the
+// lead attendee at the company the brief is about. Only the lead's company
+// counts, so a referrer's coworker in a shared room is not the buyer's side.
+// The colleagues come from readColleagues, under the reader's row scope.
+func (s *Service) buyerSide(ctx context.Context, tx pgx.Tx, room meeting) (map[ids.UUID]bool, error) {
 	out := map[ids.UUID]bool{}
-	if len(authors) == 0 || len(room) == 0 {
+	for _, contact := range room.Room {
+		out[contact] = true
+	}
+	if len(room.Attendees) == 0 {
 		return out, nil
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	wanted, inRoom := arg(authors), arg(room)
-	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT a.id FROM unnest($%[1]d::uuid[]) AS a(id)
-		 WHERE a.id = ANY($%[2]d::uuid[])
-		    OR EXISTS (SELECT 1 FROM relationship theirs
-		                 JOIN relationship ours ON ours.company_id = theirs.company_id
-		                WHERE theirs.contact_id = a.id AND ours.contact_id = ANY($%[2]d::uuid[])
-		                  AND %[3]s AND %[4]s)`,
-		wanted, inRoom, employment.CurrentMembershipSQL("theirs"), employment.CurrentMembershipSQL("ours")), args...)
+	colleagues, err := s.readColleagues(ctx, tx, []ids.UUID{room.Attendees[0].ContactID}, room)
 	if err != nil {
-		return nil, fmt.Errorf("meeting brief: reading who speaks for the buyer: %w", err)
+		return nil, err
 	}
-	speakers, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
-	if err != nil {
-		return nil, fmt.Errorf("meeting brief: reading who speaks for the buyer: %w", err)
-	}
-	for _, speaker := range speakers {
-		out[speaker] = true
+	for _, c := range colleagues {
+		out[c.ID] = true
 	}
 	return out, nil
 }

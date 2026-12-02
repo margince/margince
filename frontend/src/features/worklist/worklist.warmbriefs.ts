@@ -9,15 +9,14 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 // warm costs a model call, so only these few are written ahead.
 const WARMED_MEETINGS = 3;
 
-// A warmed brief stays fresh this long, so opening it does not ask again.
-const WARM_FOR_MS = 5 * 60 * 1000;
-
 /** The meetings, in list order, whose brief a row on the list opens. */
 export function meetingsToWarm(queue: readonly WorklistItem[]): string[] {
   const out: string[] = [];
   for (const item of queue) {
     const meeting = item.move?.activity_id;
     if (item.move?.action !== "open_meeting_brief" || !meeting) continue;
+    // A blocked move cannot open its brief, so warming it only spends a call.
+    if (item.move.blocked_reason) continue;
     if (!out.includes(meeting)) out.push(meeting);
     if (out.length === WARMED_MEETINGS) break;
   }
@@ -25,18 +24,20 @@ export function meetingsToWarm(queue: readonly WorklistItem[]): string[] {
 }
 
 /**
- * Writes the briefs of the meetings near the top of the list ahead of time,
- * so opening one from the list shows the model's brief at once.
+ * Writes the briefs of the meetings near the top of the reader's own list
+ * ahead of time, so opening one shows the model's brief at once. A team or
+ * colleague's list is not warmed: those meetings are not the reader's to open
+ * next, and each warm costs a model call.
  */
-export function useWarmMeetingBriefs(queue: readonly WorklistItem[]): void {
+export function useWarmMeetingBriefs(
+  queue: readonly WorklistItem[],
+  ownList: boolean,
+): void {
   const queryClient = useQueryClient();
-  const warmed = meetingsToWarm(queue).join(",");
+  const warmed = ownList ? meetingsToWarm(queue).join(",") : "";
   useEffect(() => {
     for (const meeting of warmed.split(",").filter(Boolean)) {
-      void queryClient.prefetchQuery({
-        ...meetingBriefQuery(meeting),
-        staleTime: WARM_FOR_MS,
-      });
+      void queryClient.prefetchQuery(meetingBriefQuery(meeting));
     }
   }, [warmed, queryClient]);
 }

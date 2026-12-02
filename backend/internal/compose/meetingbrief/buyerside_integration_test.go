@@ -14,10 +14,11 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// The buyer's side is the room and the room's colleagues at its own company,
-// as they work there now. A referrer elsewhere and a former employee are not.
+// The buyer's side is the room and the lead attendee's colleagues at their
+// company, as they work there now and as the reader may see them.
 func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	ctx := context.Background()
 	owner, err := pgx.Connect(ctx, os.Getenv("MARGINCE_TEST_DSN"))
@@ -42,17 +43,21 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 		}
 	}()
 	newgen, elsewhere := ids.NewV7(), ids.NewV7()
-	daniel, nabil, stefan, former, stranger := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
+	reader, other := ids.NewV7(), ids.NewV7()
+	daniel, nabil, advisor, advisorsCoworker, former, hidden := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
 	exec := func(sql string, args ...any) {
 		t.Helper()
 		if _, err := tx.Exec(ctx, sql, args...); err != nil {
 			t.Fatalf("seeding: %v", err)
 		}
 	}
+	exec(`INSERT INTO app_user (id, email, display_name) VALUES ($1, $3, 'Reader'), ($2, $4, 'Other')`,
+		reader, other, "reader-"+reader.String()+"@brief.test", "other-"+other.String()+"@brief.test")
 	exec(`INSERT INTO company (id, display_name, source, captured_by) VALUES ($1, 'newgen AG', 'manual', 'human:seed'), ($2, 'Elsewhere GmbH', 'manual', 'human:seed')`, newgen, elsewhere)
-	for _, contact := range []ids.UUID{daniel, nabil, stefan, former, stranger} {
-		exec(`INSERT INTO contact (id, full_name, source, captured_by) VALUES ($1, 'Someone', 'manual', 'human:seed')`, contact)
+	for _, contact := range []ids.UUID{daniel, nabil, advisor, advisorsCoworker, former} {
+		exec(`INSERT INTO contact (id, full_name, owner_id, source, captured_by) VALUES ($1, 'Someone', $2, 'manual', 'human:seed')`, contact, reader)
 	}
+	exec(`INSERT INTO contact (id, full_name, owner_id, visibility, source, captured_by) VALUES ($1, 'Private', $2, 'owner', 'manual', 'human:seed')`, hidden, other)
 	job := func(contact, company ids.UUID, ended bool) {
 		t.Helper()
 		end := "NULL"
@@ -64,16 +69,48 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	}
 	job(daniel, newgen, false)
 	job(nabil, newgen, false)
-	job(stefan, elsewhere, false)
 	job(former, newgen, true)
+	job(hidden, newgen, false)
+	job(advisor, elsewhere, false)
+	job(advisorsCoworker, elsewhere, false)
 
-	got, err := buyerSide(ctx, tx, []ids.UUID{daniel, nabil, stefan, former, stranger}, []ids.UUID{daniel})
+	// Daniel leads; an advisor from another company sits in the same room.
+	room := meeting{
+		Room:      []ids.UUID{daniel, advisor},
+		Attendees: []attendeeRow{{ContactID: daniel}, {ContactID: advisor}},
+	}
+	as := func(scope principal.RowScope) context.Context {
+		return principal.WithActor(ctx, principal.Principal{
+			Type: principal.PrincipalHuman, ID: "human:" + reader.String(), UserID: reader,
+			Permissions: principal.Permissions{RowScope: scope, Objects: map[string]principal.ObjectGrant{
+				"contact": {Read: true}, "company": {Read: true}, "relationship": {Read: true},
+			}},
+		})
+	}
+	s := &Service{}
+	got, err := s.buyerSide(as(principal.RowScopeAll), tx, room)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for contact, want := range map[ids.UUID]bool{daniel: true, nabil: true, stefan: false, former: false, stranger: false} {
-		if got[contact] != want {
-			t.Errorf("contact %s speaks for the buyer = %v, want %v", contact, got[contact], want)
+	for name, c := range map[string]struct {
+		contact ids.UUID
+		want    bool
+	}{
+		"the lead attendee":          {daniel, true},
+		"the lead's colleague":       {nabil, true},
+		"an attendee from elsewhere": {advisor, true},
+		"the advisor's coworker":     {advisorsCoworker, false},
+		"someone who has left":       {former, false},
+	} {
+		if got[c.contact] != c.want {
+			t.Errorf("%s speaks for the buyer = %v, want %v", name, got[c.contact], c.want)
 		}
+	}
+	own, err := s.buyerSide(as(principal.RowScopeOwn), tx, room)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if own[hidden] {
+		t.Error("a colleague the reader may not see was taken as the buyer's side")
 	}
 }

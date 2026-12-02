@@ -9,7 +9,11 @@ type WorklistItem = components["schemas"]["WorklistItem"];
 
 afterEach(cleanup);
 
-function row(move?: { action: string; activity_id?: string }): WorklistItem {
+function row(move?: {
+  action: string;
+  activity_id?: string;
+  blocked_reason?: string;
+}): WorklistItem {
   return { move } as unknown as WorklistItem;
 }
 
@@ -21,6 +25,11 @@ describe("warming meeting briefs from the Worklist", () => {
       row({ action: "open_meeting_brief", activity_id: "m-1" }),
       row({ action: "open_meeting_brief" }),
       row({ action: "open_meeting_brief", activity_id: "m-2" }),
+      row({
+        action: "open_meeting_brief",
+        activity_id: "m-x",
+        blocked_reason: "no_access",
+      }),
       row(),
       row({ action: "open_meeting_brief", activity_id: "m-3" }),
       row({ action: "open_meeting_brief", activity_id: "m-4" }),
@@ -38,16 +47,17 @@ describe("warming meeting briefs from the Worklist", () => {
         return jsonResponse({ activity_id: "x", sections: [] });
       }),
     );
-    function Warm() {
-      useWarmMeetingBriefs([
-        row({ action: "open_meeting_brief", activity_id: "m-1" }),
-        row({ action: "open_meeting_brief", activity_id: "m-2" }),
-      ]);
+    function Warm({ own, ids }: Readonly<{ own: boolean; ids: string[] }>) {
+      useWarmMeetingBriefs(
+        ids.map((id) => row({ action: "open_meeting_brief", activity_id: id })),
+        own,
+      );
       return null;
     }
     render(
       <StoryProviders>
-        <Warm />
+        <Warm own={false} ids={["team-1"]} />
+        <Warm own ids={["m-1", "m-2"]} />
       </StoryProviders>,
     );
     await waitFor(() =>
