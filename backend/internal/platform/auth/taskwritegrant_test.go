@@ -5,7 +5,10 @@ package auth
 
 import (
 	"context"
+	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestContentEditAdmitsTaskWorkOnlyForContentEdits(t *testing.T) {
@@ -26,5 +29,35 @@ func TestContentEditAdmitsTaskWorkOnlyForContentEdits(t *testing.T) {
 				t.Fatalf("taskWorkAdmitted = %v, want %v", got, tc.wantAdmit)
 			}
 		})
+	}
+}
+
+// giver is a full-seat human whose role updates every record type a task names.
+func giver(scope principal.RowScope) principal.Principal {
+	g := human(scope)
+	g.SeatType = principal.SeatFull
+	g.Permissions.Objects = map[string]principal.ObjectGrant{}
+	for table := range taskLinkColumns {
+		g.Permissions.Objects[table] = principal.ObjectGrant{Read: true, Update: true}
+	}
+	return g
+}
+
+// An all-scope giver changes every row, yet sees a contact kept private to a
+// colleague only through a share. They pass on adding to it only when that
+// share is a write share, as EnsureAttachTarget asks of them.
+func TestAGiverPassesOnAPrivateContactOnlyThroughAWriteShare(t *testing.T) {
+	for _, scope := range []principal.RowScope{principal.RowScopeAll, principal.RowScopeTeam} {
+		got := giverAuthority(giver(scope), tableContact, "t", func(any) int { return 1 })
+		if !strings.Contains(got, "t.visibility") || !strings.Contains(got, "rg.access = 'write'") {
+			t.Errorf("a %s-scope giver passes on a private contact without a write share:\n%s", scope, got)
+		}
+	}
+}
+
+// A table no capture privacy narrows leaves an all-scope giver unnarrowed.
+func TestAnAllScopeGiverPassesOnEveryDeal(t *testing.T) {
+	if got := giverAuthority(giver(principal.RowScopeAll), tableDeal, "t", func(any) int { return 1 }); got != truePredicate {
+		t.Errorf("an all-scope giver's deal authority is narrowed: %s", got)
 	}
 }
