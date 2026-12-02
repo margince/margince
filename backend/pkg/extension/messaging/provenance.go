@@ -222,6 +222,12 @@ func (r Rules) validateCitation(c Citation) error {
 	if err != nil {
 		return err
 	}
+	// The citation's source is the link a rep is shown, so a law checked by
+	// hand with no address can be declared but not cited.
+	if resolved.SourceURL == "" {
+		return fmt.Errorf("citation %q cites instrument %q, which names no source-url; "+
+			"a cited law needs the official address a rep can open", c.Code, c.Instrument)
+	}
 	if err := validateSourceURL(resolved.SourceURL); err != nil {
 		return fmt.Errorf("citation %q: %w", c.Code, err)
 	}

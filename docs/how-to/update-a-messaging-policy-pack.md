@@ -279,7 +279,8 @@ digest or a check by hand, never both.
 ## Every instrument names its source
 
 Each instrument states a `source-url`, or someone reads it and sets `checked-by-hand` and
-`checked-by`. A check by hand needs no address, for a law with no official text online.
+`checked-by`. A check by hand needs no address, for a law with no official text online. Such a
+law can be declared but not cited: a citation's source is the link a rep opens, so citing it fails.
 `CheckSourced` in `backend/internal/platform/messagingpolicy/sourced.go` holds this, and
 `gen-messaging-rules` runs it when it writes and with `-check`. Its failure names the unit, the
 layer and the instrument.

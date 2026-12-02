@@ -53,6 +53,10 @@ func TestACitationMustNameDeclaredLawWithALinkableSource(t *testing.T) {
 		{"an http source", func(r *Rules) { r.Citations[0].SourceURL = "http://example.org/uwg" }},
 		{"a script source", func(r *Rules) { r.Citations[0].SourceURL = "javascript:alert(1)" }},
 		{"no source anywhere", func(r *Rules) { r.Instruments[0].SourceURL = "" }},
+		{"a law checked by hand with no address", func(r *Rules) {
+			r.Instruments[0].SourceURL = ""
+			r.Instruments[0].CheckedByHandAt, r.Instruments[0].CheckedBy = reviewedOn, "A. Reader"
+		}},
 		{"no provision anywhere", func(r *Rules) { r.Instruments[0].Provision, r.Citations[0].Provision = "", "" }},
 		{"an empty code", func(r *Rules) { r.Citations[0].Code = "" }},
 		{"an unknown territory", func(r *Rules) { r.Citations[0].Territory = "sender_on_the_moon" }},
