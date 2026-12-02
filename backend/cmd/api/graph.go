@@ -23,12 +23,13 @@ import (
 // /connectors/graph/* keeps its declared 501.
 func graphOptions(cfg apiConfig, pool *pgxpool.Pool, vault keyvault.Vault, logger *slog.Logger, stdout io.Writer) ([]compose.Option, error) {
 	graphCfg := compose.GraphConfig{
-		ClientID:      cfg.graphClientID,
-		ClientSecret:  cfg.graphClientSecret,
-		Tenant:        cfg.graphTenant,
-		StateKey:      cfg.connectorStateKey,
-		PublicBaseURL: cfg.publicBaseURL,
-		APIBaseURL:    cfg.apiBaseURL,
+		ClientID:       cfg.graphClientID,
+		ClientSecret:   cfg.graphClientSecret,
+		Tenant:         cfg.graphTenant,
+		HistoryFolders: cfg.graphHistoryFolders,
+		StateKey:       cfg.connectorStateKey,
+		PublicBaseURL:  cfg.publicBaseURL,
+		APIBaseURL:     cfg.apiBaseURL,
 	}
 	opts := []compose.Option{compose.WithGraphCapture(graphCfg), compose.WithMessengerOAuth(graphCfg, cfg.posture.IsNonProduction())}
 	// The notification webhook needs only the pool and an insert-only client —

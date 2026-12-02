@@ -16,6 +16,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/modules/capture/graph"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/shared/runtimeenv"
 )
@@ -91,6 +92,10 @@ var (
 		Key: "graph_client_secret", Env: "MARGINCE_GRAPH_CLIENT_SECRET", Flag: "graph-client-secret", Type: config.String, Secret: true, Roles: both,
 		Doc: "Microsoft client secret of the Outlook and Microsoft 365 capture connector.",
 	})
+	GraphHistoryFolders = config.Define(config.Spec[[]string]{
+		Key: "graph_history_folders", Env: "MARGINCE_GRAPH_HISTORY_FOLDERS", Flag: "graph-history-folders", Type: config.List(config.Enum(graph.FolderArchive)), Roles: both,
+		Doc: "Extra Microsoft folders that Import older email counts and reads besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items.",
+	})
 	GraphTenant = config.Define(config.Spec[string]{
 		Key: "graph_tenant", Env: "MARGINCE_GRAPH_TENANT", Flag: "graph-tenant", Type: config.String, Roles: both,
 		Validate: oneGraphAuthority,
@@ -126,7 +131,7 @@ func FakeModelFault(c *config.Config, posture runtimeenv.Environment) error {
 func Settings() []config.Any {
 	return []config.Any{
 		Redis, RedisPassword, AIRouting, AIFake, LogLevel, LogFormat, PublicBaseURL, WebhookKey,
-		VATCheckBaseURL, GeocodeBaseURL, GmailClientID, GmailClientSecret, GraphClientID, GraphClientSecret, GraphTenant,
+		VATCheckBaseURL, GeocodeBaseURL, GmailClientID, GmailClientSecret, GraphClientID, GraphClientSecret, GraphHistoryFolders, GraphTenant,
 		SchemaDSN, Addr, InlineRelay, MCPAppsBaseURL, APIBaseURL, ConnectorStateKey, MetricsToken, MetricsAccess,
 		TrustedProxies, GmailPushToken, GmailPushAudience, GmailPushServiceAccount, GmailJWKSURL, GraphPushToken,
 		MicrosoftSignInTenant,
