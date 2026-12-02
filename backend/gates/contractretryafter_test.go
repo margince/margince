@@ -7,7 +7,7 @@ package gates
 
 // A wait the contract promises in prose is a header a generated client can
 // read. Two places promise it. A response whose description names
-// `Retry-After` declares the RetryAfter header. A parameter whose description
+// `Retry-After` declares the header, typed by the RetryAfterSeconds schema. A parameter whose description
 // says a status comes "with `Retry-After`" binds every operation that takes it:
 // the operation declares that status, and its response declares the header.
 
@@ -23,7 +23,7 @@ import (
 )
 
 const (
-	retryAfterHeaderRef  = "#/components/headers/RetryAfter"
+	retryAfterSchemaRef  = "#/components/schemas/RetryAfterSeconds"
 	idempotencyKeyRef    = "#/components/parameters/IdempotencyKey"
 	sharedResponsePrefix = "#/components/responses/"
 	sharedParamPrefix    = "#/components/parameters/"
@@ -36,12 +36,18 @@ type retryAfterResponse struct {
 	Ref         string `yaml:"$ref"`
 	Description string `yaml:"description"`
 	Headers     map[string]struct {
-		Ref string `yaml:"$ref"`
+		Required bool `yaml:"required"`
+		Schema   struct {
+			Ref string `yaml:"$ref"`
+		} `yaml:"schema"`
 	} `yaml:"headers"`
 }
 
+// declaresRetryAfter holds the header inline and optional: openapi-typescript makes
+// a header $ref required, and most answers of a shared 409 carry no wait.
 func (r retryAfterResponse) declaresRetryAfter() bool {
-	return r.Headers["Retry-After"].Ref == retryAfterHeaderRef
+	header, ok := r.Headers["Retry-After"]
+	return ok && !header.Required && header.Schema.Ref == retryAfterSchemaRef
 }
 
 type retryAfterOperation struct {
@@ -165,7 +171,7 @@ func TestEveryPromisedWaitIsADeclaredRetryAfterHeader(t *testing.T) {
 	}
 	sort.Strings(findings)
 	for _, finding := range findings {
-		t.Errorf("%s. Add `Retry-After: { $ref: '%s' }` under the response's headers, or reference a shared response that has it.", finding, retryAfterHeaderRef)
+		t.Errorf("%s. Add `Retry-After: { schema: { $ref: '%s' } }` under the response's headers, or reference a shared response that has it.", finding, retryAfterSchemaRef)
 	}
 }
 

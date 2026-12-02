@@ -711,7 +711,7 @@ paths:
             true while that request is open, and false once the owner declined it or when no
             owner can be asked. A second attempt files no second request.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -2087,7 +2087,7 @@ paths:
         '409':
           description: A domain already maps to another company.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -2174,7 +2174,7 @@ paths:
         '409':
           description: 'A state conflict (a concurrent edit or a duplicate). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`).'
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -3783,7 +3783,7 @@ paths:
         '409':
           description: The company already states this fact; confirm or correct it instead.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -5618,7 +5618,7 @@ paths:
         '409':
           description: Another project already has this source_system and source_id.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9274,7 +9274,7 @@ paths:
             email or the LinkedIn profile (`contact_holds_email`). `existing_id` names the contact and
             `field` the key that matched, only when the caller can read the contact.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9472,7 +9472,7 @@ paths:
             `existing_id` names the contact and `field` the key that matched, only when the caller
             can read the contact.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9555,7 +9555,7 @@ paths:
             An email or LinkedIn profile the edit gives the lead that a live contact holds answers
             `contact_holds_email`, with the details `createLead` gives.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9706,7 +9706,7 @@ paths:
         '409':
           description: Lead was never promoted, has already been demoted, a live lead now holds its email (`duplicate_email`), or a live contact now holds its email or profile (`contact_holds_email`, with `existing_id` and `field` when the caller can read that contact).
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9752,7 +9752,7 @@ paths:
             its email (`duplicate_email`), or a live contact does (`contact_holds_email`, with the
             details `createLead` gives).
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -9788,7 +9788,7 @@ paths:
         '409':
           description: The lead was already accepted for its partner (`already_accepted`).
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -15219,7 +15219,7 @@ paths:
           description: >-
             The draft cannot be confirmed as submitted, and `code` says which of the three it is: `already_confirmed` (this dossier was confirmed already — reload the company), `not_confirmable` (the read has produced no draft yet — wait for it or start a new one), or `version_skew` (the draft moved since it was reviewed — inspect it again). It is also `setting_locked_by_boot_source` when the draft renames the company and a boot source sets `installation.name`.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -17887,7 +17887,7 @@ paths:
         '409':
           description: Already decided (approved/rejected).
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -18765,7 +18765,7 @@ paths:
           description: >-
             The slug already exists in your company, or the derived column name is taken platform-wide (the physical column namespace on a shared core table is global).
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -19004,7 +19004,7 @@ paths:
           description: >-
             The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, or a record that holds one is under a retention hold.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -19180,7 +19180,7 @@ paths:
         '409':
           description: The record is already restricted. Pinning is not a way to extend a window already running.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
@@ -19239,7 +19239,7 @@ paths:
         '409':
           description: The record is already held. Placing is not a way to restate a hold already running.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/RetryLater'}
       description: |-
@@ -20068,7 +20068,7 @@ paths:
         '409':
           description: 'Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `transfer_pending`).'
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -20152,7 +20152,7 @@ paths:
         '409':
           description: 'Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `declined`).'
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -20243,7 +20243,7 @@ paths:
         '409':
           description: 'Another handover of this record is open (`code`: `transfer_pending`).'
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -20468,7 +20468,7 @@ paths:
           description: >-
             Refused, with the reason distinguished by the problem `code`: `already_invited` (a member with this email exists and is still waiting on an invitation; resend it with `POST /users/{id}/resend-invite`. Answered only to a caller who may read `user_admin`; any other caller is answered `email_taken` or the seat refusal, as for any other taken address), `email_taken` (a member with this email already exists), `no_delivery_channel` (this installation has neither an outbound-email channel nor a public base URL, so neither the mailed link nor an admin-issued one could reach the member — an invite would create an ACTIVE account nobody could ever sign in as), or `company_not_described` (this installation has not yet saved its own company through `PUT /company`; the onboarding gate holds every admin on the company form until it is saved, so no seat of any role is added before then, and a client may read any non-admin seat as proof that the company exists. Asked after the caller's grant, so a caller who may not invite is answered 403 either way).
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -20952,7 +20952,7 @@ paths:
           description: >-
             Refused, with the reason distinguished by the problem `code`: `mail_unavailable` (this installation has no outbound relay or no link origin, so nothing can be mailed; `issueUserPasswordLink` is the way then), `member_not_invited` (the member has already set a password, or is suspended or deactivated), or `archived_role_held` (the member holds an archived role; an admin gives them a live role first).
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -22534,7 +22534,7 @@ paths:
         '409':
           description: A template with this name already exists, or a default already exists for this locale.
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -27177,7 +27177,7 @@ paths:
         '409':
           description: 'The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`).'
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -27216,7 +27216,7 @@ paths:
         '409':
           description: 'The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`).'
           headers:
-            Retry-After: {$ref: '#/components/headers/RetryAfter'}
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
             application/problem+json:
               schema: {$ref: '#/components/schemas/Problem'}
@@ -27851,13 +27851,6 @@ components:
         read finds nothing yet. The token is matched without case, and every other preference is
         ignored. A row the caller may not see still answers `404`. Every answer of an operation
         that takes this header carries `Vary: Prefer`.
-  headers:
-    RetryAfter:
-      description: |-
-        Whole seconds to wait before sending the same request again. Sent on a refusal that
-        clears by itself, such as `write_contention`, `request_timed_out`,
-        `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
-      schema: {type: integer, minimum: 1}
   responses:
     NothingYet:
       description: |-
@@ -27917,7 +27910,7 @@ components:
         (`write_contention`, with `Retry-After`). Nothing in the request is wrong: send the same
         request again after the wait.
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -27930,7 +27923,7 @@ components:
         `idempotency_unavailable`: the agent tool's retry key could not be recorded, so the call
         was not run.
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -27942,14 +27935,14 @@ components:
         retry. `idempotency_key_failed`: an earlier request under the key failed after it had
         started; check whether it took effect before you retry under a new key.
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     PicturesBusy:
       description: Every picture decode stayed busy (`pictures_busy`); send the same file again after `Retry-After`.
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -28015,14 +28008,14 @@ components:
       description: >-
         `name_taken`: another entry of this list already holds the name, compared trimmed and ignoring case; the detail names it. Any other state conflict answers its own code.
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     Conflict:
       description: State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision).
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -28036,7 +28029,7 @@ components:
         `GET /communication-reviews/{id}` serves it to this caller, so a client needs no second
         request; it is absent when the caller may not read the review.
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/SendRefusal'}
@@ -28045,14 +28038,14 @@ components:
         The installation cannot send its own mail (`conflict`), or the consent engine refuses this
         mail to this contact (`consent_not_granted`).
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
     VersionConflict:
       description: 'Optimistic-lock failure — the entity changed since the version in If-Match (`code: version_skew`).'
       headers:
-        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+        Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
       content:
         application/problem+json:
           schema: {$ref: '#/components/schemas/Problem'}
@@ -28122,6 +28115,13 @@ components:
             mailboxNotConnected:
               value: {type: 'https://errors.gradion.com/mailbox_not_connected', title: Unprocessable Entity, status: 422, code: mailbox_not_connected, detail: connect a mailbox to send}
   schemas:
+    RetryAfterSeconds:
+      type: integer
+      minimum: 1
+      description: |-
+        The `Retry-After` header: whole seconds to wait before sending the same request again.
+        Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+        `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
     AssuranceReviewDeliveries:
       type: object
       description: >-

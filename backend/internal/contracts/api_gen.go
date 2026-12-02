@@ -68448,6 +68448,11 @@ type RetentionSettings struct {
 	RetainOnly bool `json:"retain_only"`
 }
 
+// RetryAfterSeconds The `Retry-After` header: whole seconds to wait before sending the same request again.
+// Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+// `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
+type RetryAfterSeconds = int
+
 // ReviewChannelDeliveryRequest defines model for ReviewChannelDeliveryRequest.
 type ReviewChannelDeliveryRequest struct {
 	Acknowledged bool                               `json:"acknowledged"`

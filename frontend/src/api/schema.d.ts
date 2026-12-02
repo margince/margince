@@ -28848,6 +28848,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description The `Retry-After` header: whole seconds to wait before sending the same request again.
+         *     Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+         *     `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
+         */
+        RetryAfterSeconds: number;
         /** @enum {string} */
         ChatNetwork: "whatsapp" | "telegram" | "zalo";
         ChatIdentity: {
@@ -68077,7 +68083,7 @@ export interface components {
          */
         WriteContention: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68094,7 +68100,7 @@ export interface components {
          */
         RetryLater: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68110,7 +68116,7 @@ export interface components {
          */
         IdempotencyKeyRefused: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68120,7 +68126,7 @@ export interface components {
         /** @description Every picture decode stayed busy (`pictures_busy`); send the same file again after `Retry-After`. */
         PicturesBusy: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68203,7 +68209,7 @@ export interface components {
         /** @description `name_taken`: another entry of this list already holds the name, compared trimmed and ignoring case; the detail names it. Any other state conflict answers its own code. */
         NameTakenConflict: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68213,7 +68219,7 @@ export interface components {
         /** @description State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision). */
         Conflict: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68231,7 +68237,7 @@ export interface components {
          */
         SendRefused: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68244,7 +68250,7 @@ export interface components {
          */
         ControllerMailRefused: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68254,7 +68260,7 @@ export interface components {
         /** @description Optimistic-lock failure — the entity changed since the version in If-Match (`code: version_skew`). */
         VersionConflict: {
             headers: {
-                "Retry-After": components["headers"]["RetryAfter"];
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68531,14 +68537,7 @@ export interface components {
         PreferAbsent: string;
     };
     requestBodies: never;
-    headers: {
-        /**
-         * @description Whole seconds to wait before sending the same request again. Sent on a refusal that
-         *     clears by itself, such as `write_contention`, `request_timed_out`,
-         *     `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
-         */
-        RetryAfter: number;
-    };
+    headers: never;
     pathItems: never;
 }
 export type $defs = Record<string, never>;
@@ -70058,7 +70057,7 @@ export interface operations {
              */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -70131,7 +70130,7 @@ export interface operations {
              */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -70506,7 +70505,7 @@ export interface operations {
              */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -72165,7 +72164,7 @@ export interface operations {
             /** @description A domain already maps to another company. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -72328,7 +72327,7 @@ export interface operations {
             /** @description A state conflict (a concurrent edit or a duplicate). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -74521,7 +74520,7 @@ export interface operations {
             /** @description The company already states this fact; confirm or correct it instead. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -76941,7 +76940,7 @@ export interface operations {
             /** @description Another project already has this source_system and source_id. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -82437,7 +82436,7 @@ export interface operations {
             /** @description Slot no longer available (`code: slot_taken`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -83936,7 +83935,7 @@ export interface operations {
              */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84245,7 +84244,7 @@ export interface operations {
              */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84336,7 +84335,7 @@ export interface operations {
              */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84542,7 +84541,7 @@ export interface operations {
             /** @description Lead was never promoted, has already been demoted, a live lead now holds its email (`duplicate_email`), or a live contact now holds its email or profile (`contact_holds_email`, with `existing_id` and `field` when the caller can read that contact). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84623,7 +84622,7 @@ export interface operations {
              */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84688,7 +84687,7 @@ export interface operations {
             /** @description The lead was already accepted for its partner (`already_accepted`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -93767,7 +93766,7 @@ export interface operations {
             /** @description The draft cannot be confirmed as submitted, and `code` says which of the three it is: `already_confirmed` (this dossier was confirmed already — reload the company), `not_confirmable` (the read has produced no draft yet — wait for it or start a new one), or `version_skew` (the draft moved since it was reviewed — inspect it again). It is also `setting_locked_by_boot_source` when the draft renames the company and a boot source sets `installation.name`. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -98882,7 +98881,7 @@ export interface operations {
             /** @description Already decided (approved/rejected). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -100144,7 +100143,7 @@ export interface operations {
             /** @description The slug already exists in your company, or the derived column name is taken platform-wide (the physical column namespace on a shared core table is global). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -100435,7 +100434,7 @@ export interface operations {
             /** @description The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, or a record that holds one is under a retention hold. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -100828,7 +100827,7 @@ export interface operations {
             /** @description The record is no longer restricted — the window elapsed and the suspended erasure already completed, or another administrator released it first. Re-read the list; there is nothing left to release. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -100893,7 +100892,7 @@ export interface operations {
             /** @description The record is already restricted. Pinning is not a way to extend a window already running. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -101104,7 +101103,7 @@ export interface operations {
             /** @description The record is already held. Placing is not a way to restate a hold already running. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -101170,7 +101169,7 @@ export interface operations {
             /** @description The record is not held. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
@@ -102332,7 +102331,7 @@ export interface operations {
             /** @description Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `transfer_pending`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102468,7 +102467,7 @@ export interface operations {
             /** @description Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `declined`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102608,7 +102607,7 @@ export interface operations {
             /** @description Another handover of this record is open (`code`: `transfer_pending`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102941,7 +102940,7 @@ export interface operations {
             /** @description Refused, with the reason distinguished by the problem `code`: `already_invited` (a member with this email exists and is still waiting on an invitation; resend it with `POST /users/{id}/resend-invite`. Answered only to a caller who may read `user_admin`; any other caller is answered `email_taken` or the seat refusal, as for any other taken address), `email_taken` (a member with this email already exists), `no_delivery_channel` (this installation has neither an outbound-email channel nor a public base URL, so neither the mailed link nor an admin-issued one could reach the member — an invite would create an ACTIVE account nobody could ever sign in as), or `company_not_described` (this installation has not yet saved its own company through `PUT /company`; the onboarding gate holds every admin on the company form until it is saved, so no seat of any role is added before then, and a client may read any non-admin seat as proof that the company exists. Asked after the caller's grant, so a caller who may not invite is answered 403 either way). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -103950,7 +103949,7 @@ export interface operations {
             /** @description Refused, with the reason distinguished by the problem `code`: `mail_unavailable` (this installation has no outbound relay or no link origin, so nothing can be mailed; `issueUserPasswordLink` is the way then), `member_not_invited` (the member has already set a password, or is suspended or deactivated), or `archived_role_held` (the member holds an archived role; an admin gives them a live role first). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -106719,7 +106718,7 @@ export interface operations {
             /** @description A template with this name already exists, or a default already exists for this locale. */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -112797,7 +112796,7 @@ export interface operations {
             /** @description The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -112882,7 +112881,7 @@ export interface operations {
             /** @description The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
-                    "Retry-After": components["headers"]["RetryAfter"];
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
