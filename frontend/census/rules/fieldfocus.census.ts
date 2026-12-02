@@ -215,9 +215,8 @@ function holders(off: Chain): number[] {
   return out;
 }
 
-// A ring on the field's own box has to win the cascade over the rule that turns
-// it off, in each longhand that rule turns off. The cascade weighs a longhand's
-// importance first; across two sheets a tie falls to bundle order, no promise.
+// A ring on the field's own box must win each longhand the off rule turns off.
+// Importance decides first. Across two sheets a tie is bundle order: no promise.
 function outranks(ring: Placed, off: Placed): boolean {
   const ringWeight = specificity(ring.alternative);
   const offWeight = specificity(off.alternative);

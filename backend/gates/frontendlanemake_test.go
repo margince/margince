@@ -7,7 +7,6 @@ package gates
 
 import (
 	"fmt"
-	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -53,13 +52,16 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 	if main == "" {
 		return makefile{}, fmt.Errorf("make runs in %s, which holds no Makefile", dir)
 	}
-	loaded := makefile{targets: map[string]*recipeTarget{}, vars: map[string]string{}, expanded: map[string]string{}}
-	files, err := makefileClosure(root, dir, main, func(file string) bool { return tree.files[file] })
-	if err != nil {
+	loaded := makefile{targets: map[string]*recipeTarget{}}
+	reading := &makeReading{root: root, dir: dir, exists: func(file string) bool { return tree.files[file] }}
+	if err := reading.read(main); err != nil {
 		return loaded, err
 	}
+	files := reading.files
+	loaded.vars = readLiteralVars(reading.text.String())
+	loaded.topLevel, loaded.expanded = makeText(reading.text.String())
 	for _, file := range files {
-		targets, vars := parseRecipes(t, filepath.Join(root, file))
+		targets, _ := parseRecipes(t, filepath.Join(root, file))
 		for name, target := range targets {
 			if loaded.targets[name] == nil {
 				loaded.targets[name] = &recipeTarget{}
@@ -67,16 +69,10 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 			loaded.targets[name].pulls = append(loaded.targets[name].pulls, target.pulls...)
 			loaded.targets[name].recipes = append(loaded.targets[name].recipes, target.recipes...)
 		}
-		for name, value := range vars {
-			loaded.vars[name] = value
-		}
 		body, err := gatekit.ReadFile(filepath.Join(root, file))
 		if err != nil {
 			return loaded, err
 		}
-		lines, vars := makeText(string(body))
-		loaded.topLevel = append(loaded.topLevel, lines...)
-		maps.Copy(loaded.expanded, vars)
 		for _, rule := range fallbackRule.FindAllStringSubmatch(string(body), -1) {
 			if inline := strings.TrimSpace(rule[1]); inline != "" {
 				loaded.fallback = append(loaded.fallback, inline)
@@ -87,33 +83,47 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 		}
 	}
 	loaded.files = files
-	loaded.defaultGoal, err = defaultGoal(root, files)
-	if err != nil {
-		return loaded, err
-	}
-	return loaded, nil
+	goal, err := defaultGoal(root, files)
+	loaded.defaultGoal = goal
+	return loaded, err
 }
 
-// makefileClosure is main and every file it includes, at any depth. Make reads
-// each include relative to the directory it runs in.
-func makefileClosure(root, dir, main string, exists func(string) bool) ([]string, error) {
-	files := []string{main}
-	for i := 0; i < len(files); i++ {
-		body, err := gatekit.ReadFile(filepath.Join(root, files[i]))
-		if err != nil {
-			return nil, err
+// makeReading is a Makefile read as make reads it. Each include line gives way
+// to the files it includes, the order make sets variables in.
+type makeReading struct {
+	root, dir string
+	exists    func(string) bool
+	files     []string
+	text      strings.Builder
+}
+
+// read takes in file and, in place of each include line, the files it names
+// that are not in yet.
+func (m *makeReading) read(file string) error {
+	m.files = append(m.files, file)
+	body, err := gatekit.ReadFile(filepath.Join(m.root, file))
+	if err != nil {
+		return err
+	}
+	for line := range strings.SplitSeq(string(body), "\n") {
+		if !includeLine.MatchString(line) {
+			m.text.WriteString(line + "\n")
+			continue
 		}
-		included, err := makefileIncludes(dir, files[i], string(body), exists)
+		included, err := makefileIncludes(m.dir, file, line, m.exists)
 		if err != nil {
-			return nil, err
+			return err
 		}
-		for _, file := range included {
-			if !slices.Contains(files, file) {
-				files = append(files, file)
+		for _, next := range included {
+			if slices.Contains(m.files, next) {
+				continue
+			}
+			if err := m.read(next); err != nil {
+				return err
 			}
 		}
 	}
-	return files, nil
+	return nil
 }
 
 type makeCall struct {

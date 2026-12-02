@@ -23,8 +23,15 @@ type jsFile struct {
 	binders map[string][]jsBinder
 	// broken marks each token a line break comes before.
 	broken []bool
-	// initialisers maps a declared name to its first initialiser, built once.
-	initialisers map[string]int
+	// declarations holds each const, let and var by the name it declares.
+	declarations map[string][]jsDeclaration
+}
+
+// jsDeclaration is one const, let or var. at is its declarer token, init the
+// token after its "=" or -1, and scope the block it holds the name over.
+type jsDeclaration struct {
+	at, init int
+	scope    tsSpan
 }
 
 type jsCall struct {
@@ -92,6 +99,7 @@ func parseJSFile(file, source string) (*jsFile, error) {
 		}
 	}
 	parsed.indexBinders()
+	parsed.indexDeclarations()
 	return parsed, nil
 }
 
@@ -194,21 +202,12 @@ func (f *jsFile) declaration(name string) (string, bool) {
 }
 
 func (f *jsFile) initialiser(name string) (int, bool) {
-	if f.initialisers == nil {
-		f.initialisers = map[string]int{}
-		tr := f.tree
-		for i := range tr.tokens {
-			declared := tr.word(i + 1)
-			if _, seen := f.initialisers[declared]; seen || declared == "" || !slices.Contains(jsDeclarers, tr.word(i)) {
-				continue
-			}
-			if at := f.assignedAfter(i + 2); at > 0 {
-				f.initialisers[declared] = at
-			}
+	for _, declared := range f.declarations[name] {
+		if declared.init >= 0 {
+			return declared.init, true
 		}
 	}
-	at, ok := f.initialisers[name]
-	return at, ok
+	return -1, false
 }
 
 // assignedAfter is the token after a declaration's "=", or -1 when it has none.
@@ -227,18 +226,68 @@ func (f *jsFile) assignedAfter(from int) int {
 	return -1
 }
 
-// assignments are the values a later `name = value` gives a declared name.
-// compounded reports a `name += value`, whose result the census cannot spell.
-func (f *jsFile) assignments(name string) (values []int, compounded bool) {
+// declarationAt is the innermost declaration of name whose block holds token at.
+// A use at -1 sees only the file's own top level.
+func (f *jsFile) declarationAt(name string, at int) (jsDeclaration, bool) {
+	var found jsDeclaration
+	ok := false
+	for _, declared := range f.declarations[name] {
+		if at >= declared.scope.from && at <= declared.scope.to && (!ok || declared.scope.from > found.scope.from) {
+			found, ok = declared, true
+		}
+	}
+	return found, ok
+}
+
+func (f *jsFile) indexDeclarations() {
+	tr := f.tree
+	f.declarations = map[string][]jsDeclaration{}
+	for i := range tr.tokens {
+		name := tr.word(i + 1)
+		if name == "" || !slices.Contains(jsDeclarers, tr.word(i)) || tr.word(i+2) == "of" || tr.word(i+2) == "in" {
+			continue
+		}
+		scope := tsSpan{-1, len(tr.tokens)}
+		switch block := tr.parent[i]; {
+		case block >= 0 && tr.is(block, "(") && tr.word(block-1) == "for":
+			scope = tsSpan{block, f.bodyEnd(tr.match[block] + 1)}
+		case block >= 0:
+			scope = tsSpan{block, tr.match[block]}
+		}
+		f.declarations[name] = append(f.declarations[name], jsDeclaration{at: i, init: f.assignedAfter(i + 2), scope: scope})
+	}
+}
+
+// noDeclaration stands for a name no declaration in scope binds.
+var noDeclaration = jsDeclaration{at: -1, init: -1}
+
+// bindingAt is what binds name at token at: the innermost binder, unless a
+// declaration in a block inside the binder's scope holds at.
+func (f *jsFile) bindingAt(name string, at int) (jsBinder, bool, jsDeclaration) {
+	binder, scoped := f.binderAt(name, at)
+	declared, ok := f.declarationAt(name, at)
+	if !ok || scoped && declared.scope.from <= binder.from {
+		return binder, scoped, noDeclaration
+	}
+	return jsBinder{}, false, declared
+}
+
+// assignments are the values `name = value` gives the declaration at token owner,
+// or -1 for none, past writes a nearer binding takes. compounded reports a
+// `name += value`, whose result the census cannot spell.
+func (f *jsFile) assignments(name string, owner int) (values []int, compounded bool) {
 	tr := f.tree
 	for i := range tr.tokens {
 		if tr.word(i) != name || tr.is(i-1, ".") || tr.is(i-1, "?.") || slices.Contains(jsDeclarers, tr.word(i-1)) {
 			continue
 		}
+		if _, scoped, written := f.bindingAt(name, i); scoped || written.at != owner {
+			continue
+		}
 		switch {
 		case tr.is(i+1, "+=") || tr.is(i+1, "??=") || tr.is(i+1, "||="):
 			compounded = true
-		case tr.is(i+1, "=") && !tr.is(tr.parent[i], "("):
+		case tr.is(i+1, "="):
 			values = append(values, i+2)
 		}
 	}
@@ -314,10 +363,13 @@ func (r *tsReader) evalName(file string, at int, name string, depth int) []pathV
 	if parsed == nil {
 		return nil
 	}
-	binder, scoped := parsed.binderAt(name, at)
+	binder, scoped, declared := parsed.bindingAt(name, at)
 	key := file + "\x00" + name
-	if scoped {
+	switch {
+	case scoped:
 		key += "\x00" + itoaToken(binder.at)
+	case declared.at >= 0:
+		key += "\x00d" + itoaToken(declared.at)
 	}
 	if known, done := r.names[key]; done {
 		r.opaque = append(r.opaque, known.opaque...)
@@ -333,7 +385,7 @@ func (r *tsReader) evalName(file string, at int, name string, depth int) []pathV
 	if scoped {
 		values = r.binderValues(file, binder, name, depth)
 	} else {
-		values = r.bindings(file, name, depth)
+		values = r.bindings(file, name, declared, depth)
 	}
 	delete(r.working, key)
 	if r.cut == cut {
@@ -342,11 +394,14 @@ func (r *tsReader) evalName(file string, at int, name string, depth int) []pathV
 	return values
 }
 
-func (r *tsReader) bindings(file, name string, depth int) []pathValue {
+func (r *tsReader) bindings(file, name string, declared jsDeclaration, depth int) []pathValue {
 	parsed := r.files[file]
-	if at, ok := parsed.initialiser(name); ok {
-		out := r.eval(file, at, parsed.text(at, parsed.statementEnd(at)), depth)
-		assigned, compounded := parsed.assignments(name)
+	if declared.at >= 0 {
+		var out []pathValue
+		if declared.init >= 0 {
+			out = r.eval(file, declared.init, parsed.text(declared.init, parsed.statementEnd(declared.init)), depth)
+		}
+		assigned, compounded := parsed.assignments(name, declared.at)
 		if compounded {
 			r.mark("a path built up across assignments")
 		}

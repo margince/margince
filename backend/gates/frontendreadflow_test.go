@@ -13,9 +13,9 @@ import (
 )
 
 // A path the literal or expression net finds is a read unless the census shows
-// where its value ends. That is a Set, a comparison, a stdin option, or a
-// declared function's parameter that reaches no read. An unknown call keeps the
-// read, and so does a chain past the depth bound.
+// where its value ends. That is a Set, a comparison, a stdin option, the path a
+// write is handed, or a declared function's parameter that reaches no read. An
+// unknown call keeps the read, and so does a chain past the depth bound.
 
 var (
 	// absorbingCalls keep or compare a value; none hands a path on to a read.
@@ -119,6 +119,9 @@ func (r *tsReader) callFlow(file string, open int, callee string, at, origin, de
 			return parsed.entryKeyAt(parts[last].from, origin) == "cwd", true
 		}
 		return true, true
+	}
+	if position == 0 && r.writesPath(file, callee) {
+		return false, true
 	}
 	name := sinkName(callee)
 	if eachTable.MatchString(callee) {

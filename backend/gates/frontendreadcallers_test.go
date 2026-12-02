@@ -83,7 +83,7 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 					}
 					continue
 				}
-				at := slices.IndexFunc(words, func(word string) bool { return callsScript(caller.file, word, file) })
+				at := scriptRunAt(caller.file, words, file)
 				if at < 0 {
 					continue
 				}
@@ -106,6 +106,34 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 		}
 	}
 	return values, sites
+}
+
+// scriptLaunchers run the script named after their own options.
+var scriptLaunchers = []string{"node", "tsx", "ts-node", "vite-node", "bun", "deno", "bash", "sh", "zsh", "exec", "env", "npx", "time"}
+
+// assignmentWord sets a variable for the command after it.
+var assignmentWord = regexp.MustCompile(`^[A-Za-z_]\w*=`)
+
+// scriptRunAt is the word of a command that runs file: the command itself, or
+// the script a launcher before it runs. A path in any other word only names it.
+// A workflow's "- run:" and a recipe's @ come before the command.
+func scriptRunAt(caller string, words []string, file string) int {
+	command := 0
+	for command < len(words) && (assignmentWord.MatchString(words[command]) || slices.Contains(shellKeywords, words[command]) ||
+		words[command] == "-" || strings.HasSuffix(words[command], ":")) {
+		command++
+	}
+	for at := command; at < len(words); at++ {
+		launcher := at - 1
+		for launcher > command && strings.HasPrefix(words[launcher], "-") {
+			launcher--
+		}
+		runs := at == command || launcher >= command && slices.Contains(scriptLaunchers, path.Base(strings.TrimLeft(words[launcher], "@+-")))
+		if runs && callsScript(caller, strings.TrimLeft(words[at], "@+"), file) {
+			return at
+		}
+	}
+	return -1
 }
 
 // callsScript reports a word that names file, from its caller's directory or

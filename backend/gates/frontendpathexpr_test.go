@@ -348,24 +348,24 @@ var (
 // evalMember reads a namespace import's export, or a property of an object
 // literal the file declares.
 func (r *tsReader) evalMember(file string, at int, receiver, property string, depth int) []pathValue {
-	if binder, scoped := r.files[file].binderAt(receiver, at); scoped {
+	parsed := r.files[file]
+	binder, scoped, declared := parsed.bindingAt(receiver, at)
+	if scoped {
 		if binder.source.to > binder.source.from {
-			return r.spanValues(file, binder.from-1, binder.source, append(slices.Clone(binder.keys), property), depth)
+			return r.spanValues(file, binder.source, append(slices.Clone(binder.keys), property), depth)
 		}
 		if imported, ok := r.importOf(file, receiver); ok && imported.original == "*" {
 			r.mark("a parameter that shadows an imported namespace")
 		}
 		return nil
 	}
-	if imported, ok := r.importOf(file, receiver); ok && imported.original == "*" && imported.module != "" {
+	if imported, ok := r.importOf(file, receiver); ok && declared.at < 0 && imported.original == "*" && imported.module != "" {
 		return r.evalName(imported.module, -1, property, depth)
 	}
-	parsed := r.files[file]
-	start, ok := parsed.initialiser(receiver)
-	if _, scoped := parsed.binderAt(receiver, at); scoped || !ok || !parsed.tree.is(start, "{") {
+	if declared.init < 0 || !parsed.tree.is(declared.init, "{") {
 		return nil
 	}
-	for _, entry := range parsed.tree.entries(start) {
+	for _, entry := range parsed.tree.entries(declared.init) {
 		if entry.key == property {
 			return r.eval(file, entry.value.from, parsed.text(entry.value.from, entry.value.to), depth)
 		}
@@ -373,7 +373,8 @@ func (r *tsReader) evalMember(file string, at int, receiver, property string, de
 	return nil
 }
 
-// A count the census cannot spell leaves the depth of the path unknown.
+// A count the census cannot spell leaves the depth of the path unknown. A path
+// repeated once keeps its anchor; an anchored one repeated more names no place.
 func (r *tsReader) evalRepeat(file string, at int, text, count string, depth int) []pathValue {
 	times, err := strconv.Atoi(strings.TrimSpace(count))
 	if err != nil || times < 0 || times > maxPathValues {
@@ -382,7 +383,11 @@ func (r *tsReader) evalRepeat(file string, at int, text, count string, depth int
 	}
 	var out []pathValue
 	for _, value := range r.eval(file, at, text, depth) {
-		out = append(out, pathValue{strings.Repeat(value.path, times), false})
+		if value.anchored && times > 1 {
+			r.mark("an anchored path repeated more than once")
+			return nil
+		}
+		out = append(out, pathValue{strings.Repeat(value.path, times), value.anchored && times == 1})
 	}
 	return out
 }
@@ -584,14 +589,12 @@ func (r *tsReader) spreadElements(file string, at int, expr string, depth int) (
 	if !jsIdentifier.MatchString(expr) || depth >= maxEvalDepth || parsed == nil {
 		return nil, false
 	}
-	if _, scoped := parsed.binderAt(expr, at); scoped {
+	_, scoped, declared := parsed.bindingAt(expr, at)
+	if scoped || declared.init < 0 {
 		return nil, false
 	}
-	initialiser, ok := parsed.declaration(expr)
-	if !ok {
-		return nil, false
-	}
-	elements, ok := r.spreadElements(file, at, initialiser, depth+1)
+	initialiser := parsed.text(declared.init, parsed.statementEnd(declared.init))
+	elements, ok := r.spreadElements(file, declared.init, initialiser, depth+1)
 	for _, call := range parsed.calls {
 		switch call.callee {
 		case expr + ".push":

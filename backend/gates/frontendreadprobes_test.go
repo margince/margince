@@ -58,13 +58,14 @@ func probeForms() []formCase {
 	}
 }
 
-// plainTextForms are files of a kind no dedicated reader reads.
+// plainTextForms are files of a kind no dedicated reader reads. A program
+// among them is refused as well as read.
 func plainTextForms() []formCase {
 	return []formCase{
 		{name: "an extensionless python script", reader: "frontend/scripts/tool",
-			source: "#!/usr/bin/env python3\nopen('../docs/reference/copy.md').read()\n", read: copyMD},
+			source: "#!/usr/bin/env python3\nopen('../docs/reference/copy.md').read()\n", read: copyMD, refused: "cannot parse"},
 		{name: "an awk program", reader: "frontend/scripts/lib/r.awk",
-			source: "BEGIN { while ((getline line < \"../docs/reference/copy.md\") > 0) n++ }\n", read: copyMD},
+			source: "BEGIN { while ((getline line < \"../docs/reference/copy.md\") > 0) n++ }\n", read: copyMD, refused: "cannot parse"},
 		{name: "a TOML file", reader: "frontend/r.toml", source: "[tool]\npath = \"../docs/reference/copy.md\"\n", read: copyMD},
 		{name: "a JSONC file", reader: "frontend/r.jsonc", source: "// a comment\n{\"page\": \"../docs/reference/copy.md\"}\n", read: copyMD},
 		{name: "a .env file", reader: "frontend/.env", source: "DOCS=../docs/handbook\n", read: "docs/handbook"},
@@ -374,5 +375,77 @@ func runnerDirectoryForms() []workflowForm {
 			laneStep{Run: "cat \"${GITHUB_WORKSPACE}/backend/go.mod\"", WorkingDirectory: temp}},
 		{formCase{name: "an expression after the runner's directory", refused: "cannot spell"},
 			laneStep{Run: "cat VERSION", WorkingDirectory: temp + "/${{ matrix.dir }}"}},
+	}
+}
+
+// scopeForms resolve a name at the place it is used: a block's own declaration,
+// parameter or loop binder hides an outer one of that name.
+func scopeForms() []formCase {
+	const test = "frontend/src/a/r.test.ts"
+	const outer = "join(import.meta.dirname, \"../../../docs/handbook/a.md\")"
+	const inner = "join(import.meta.dirname, \"../../../docs/reference/copy.md\")"
+	return []formCase{
+		{name: "a destructured object a block declares again", reader: test, exact: []string{copyMD},
+			source: "const config = { page: " + outer + " };\nfunction load() {\n  const config = { page: " + inner + " };\n" +
+				"  const { page } = config;\n  return readFileSync(page);\n}\nload();"},
+		{name: "a member of an object a block declares again", reader: test, exact: []string{copyMD},
+			source: "const config = { page: " + outer + " };\nfunction load() {\n  const config = { page: " + inner + " };\n" +
+				"  return readFileSync(config.page);\n}\nload();"},
+		{name: "a name a block declares again", reader: test, exact: []string{copyMD},
+			source: "const page = " + outer + ";\nfunction load() {\n  const page = " + inner + ";\n  return readFileSync(page);\n}\nload();"},
+		{name: "a write to a parameter of the same name", reader: test, exact: []string{copyMD},
+			source: "let page = " + inner + ";\nfunction reset(page) {\n  page = " + outer + ";\n  return page;\n}\nreadFileSync(page);"},
+		{name: "a write to a loop binder of the same name", reader: test, exact: []string{copyMD},
+			source: "let page = " + inner + ";\nfor (let page of [\"x\"]) page = " + outer + ";\nreadFileSync(page);"},
+		{name: "an assignment in a condition's parentheses", reader: test, exact: []string{copyMD},
+			source: "let page = \"\";\nif ((page = " + inner + ")) readFileSync(page);"},
+		{name: "an assignment in a for statement's head", reader: test, exact: []string{copyMD},
+			source: "let page = \"\";\nfor (page = " + inner + "; ready; ) readFileSync(page);"},
+	}
+}
+
+// fourthReviewForms are shapes a fourth review found the census misread.
+func fourthReviewForms() []formCase {
+	const test = "frontend/src/a/r.test.ts"
+	const helper = "frontend/src/testing/docs.ts"
+	const shards = "frontend/scripts/shards.mjs"
+	return []formCase{
+		{name: "a call through a namespace import of an export * as", reader: helper, read: copyMD,
+			source: "export function readDoc(name: string) {\n  return readFileSync(join(import.meta.dirname, \"../../../docs/reference\", name));\n}",
+			others: map[string]string{"frontend/src/testing/barrel.ts": `export * as docs from "./docs";`,
+				test: "import * as api from \"../testing/barrel\";\napi.docs.readDoc(\"copy.md\");"}},
+		{name: "a script path a caller only echoes", reader: shards, refused: "no caller runs",
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n",
+			disk:   map[string]string{".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: echo frontend/scripts/shards.mjs docs/reference/copy.md\n"}},
+		{name: "a script a launcher runs past its options", reader: shards, read: copyMD,
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n",
+			disk:   map[string]string{".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: node --no-warnings frontend/scripts/shards.mjs docs/reference/copy.md\n"}},
+		{name: "a Python script", reader: "frontend/scripts/r.py", refused: "cannot parse",
+			source: "import os\nopen(os.path.join('..', 'docs', 'reference', 'copy.md'))\n"},
+		{name: "an awk program that opens no file", reader: "frontend/scripts/lib/r.awk", net: true, exact: []string{},
+			source: "{ n++ }\nEND { print n }\n"},
+		{name: "a path only a write is handed", reader: "frontend/scripts/r.ts", net: true, exact: []string{},
+			source: "import { writeFileSync } from \"node:fs\";\n" + rootFromScripts +
+				"const out = join(repoRoot, \"docs/reference/copy.md\");\nwriteFileSync(out, text);"},
+		{name: "an anchored path repeated once", reader: test, exact: []string{"."},
+			source: `readdirSync(join(import.meta.dirname, "../../..").repeat(1));`},
+		{name: "an anchored path repeated twice", reader: test, refused: "anchored path repeated",
+			source: `readFileSync(join(import.meta.dirname, "../../../docs/").repeat(2));`},
+	}
+}
+
+func thirdReviewMakeForms() []makeForm {
+	root := makeCall{".", "lint"}
+	const shell = "PAGE = $(shell cat docs/reference/copy.md)\n"
+	const recipe = "lint:\n\techo $(PAGE)\n"
+	return []makeForm{
+		{formCase{name: "an included ?= keeps a value already set", read: copyMD},
+			map[string]string{"Makefile": shell + "include x.mk\n" + recipe, "x.mk": "PAGE ?= nothing\n"}, root},
+		{formCase{name: "an included += appends to a value already set", read: copyMD},
+			map[string]string{"Makefile": shell + "include x.mk\n" + recipe, "x.mk": "PAGE += more\n"}, root},
+		{formCase{name: "an assignment after an include overrides it", read: copyMD},
+			map[string]string{"Makefile": "include x.mk\n" + shell + recipe, "x.mk": "PAGE = nothing\n"}, root},
+		{formCase{name: "an included literal ?= keeps a value already set", read: copyMD},
+			map[string]string{"Makefile": "PAGE := docs/reference/copy.md\ninclude x.mk\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE ?= VERSION\n"}, root},
 	}
 }

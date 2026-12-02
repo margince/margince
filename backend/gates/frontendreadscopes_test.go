@@ -191,16 +191,17 @@ func (r *tsReader) patternValues(file string, binder jsBinder, depth int) []path
 	if binder.source.to <= binder.source.from {
 		return nil
 	}
-	return r.spanValues(file, binder.from-1, binder.source, binder.keys, depth)
+	return r.spanValues(file, binder.source, binder.keys, depth)
 }
 
 // spanValues follows keys into the literal a span holds, through the names that
-// hold one. A key is a property of an object, or "" for each element of a list.
-func (r *tsReader) spanValues(file string, at int, span tsSpan, keys []string, depth int) []pathValue {
+// hold one, each bound where the span uses it. A key is a property of an object,
+// or "" for each element of a list.
+func (r *tsReader) spanValues(file string, span tsSpan, keys []string, depth int) []pathValue {
 	parsed := r.files[file]
 	tr := parsed.tree
 	if len(keys) == 0 {
-		return r.eval(file, at, parsed.text(span.from, span.to), depth)
+		return r.eval(file, span.from, parsed.text(span.from, span.to), depth)
 	}
 	if depth > maxEvalDepth || span.to <= span.from {
 		return nil
@@ -210,18 +211,22 @@ func (r *tsReader) spanValues(file string, at int, span tsSpan, keys []string, d
 	case tr.is(first, "{") && keys[0] != "":
 		for _, entry := range tr.entries(first) {
 			if entry.key == keys[0] {
-				return r.spanValues(file, at, entry.value, keys[1:], depth+1)
+				return r.spanValues(file, entry.value, keys[1:], depth+1)
 			}
 		}
 	case tr.is(first, "[") && keys[0] == "":
 		var out []pathValue
 		for _, element := range tr.split(first) {
-			out = append(out, r.spanValues(file, at, element, keys[1:], depth+1)...)
+			out = append(out, r.spanValues(file, element, keys[1:], depth+1)...)
 		}
 		return out[:min(len(out), maxPathValues)]
 	case span.to == first+1 && tr.word(first) != "":
-		if start, ok := parsed.initialiser(tr.word(first)); ok {
-			return r.spanValues(file, at, tsSpan{start, parsed.statementEnd(start)}, keys, depth+1)
+		binder, scoped, declared := parsed.bindingAt(tr.word(first), first)
+		switch {
+		case scoped && binder.source.to > binder.source.from:
+			return r.spanValues(file, binder.source, slices.Concat(binder.keys, keys), depth+1)
+		case declared.init >= 0:
+			return r.spanValues(file, tsSpan{declared.init, parsed.statementEnd(declared.init)}, keys, depth+1)
 		}
 	}
 	return nil
@@ -293,8 +298,11 @@ func (r *tsReader) callSites(file, function string) []jsImport {
 			switch {
 			case imported.reexport && imported.original == "*" && imported.local != "*":
 				for _, consumer := range r.importers[imported.file] {
-					if consumer.original == imported.local {
+					switch {
+					case consumer.original == imported.local:
 						sites = append(sites, jsImport{file: consumer.file, local: consumer.local + "." + next.name})
+					case consumer.original == "*" && !consumer.reexport:
+						sites = append(sites, jsImport{file: consumer.file, local: consumer.local + "." + imported.local + "." + next.name})
 					}
 				}
 			case imported.reexport && (imported.original == next.name || imported.local == "*"):

@@ -70,13 +70,14 @@ func (r *tsReader) guessValues(file string, at int, expr string) []pathValue {
 
 // boundTexts are the spans a name takes its value from at token at.
 func (f *jsFile) boundTexts(name string, at int) (spans []tsSpan, compounded bool) {
-	if binder, ok := f.binderAt(name, at); ok {
+	binder, scoped, declared := f.bindingAt(name, at)
+	if scoped {
 		return []tsSpan{binder.fallback}, false
 	}
-	if start, ok := f.initialiser(name); ok {
-		spans = append(spans, tsSpan{start, f.statementEnd(start)})
+	if declared.init >= 0 {
+		spans = append(spans, tsSpan{declared.init, f.statementEnd(declared.init)})
 	}
-	assigned, compounded := f.assignments(name)
+	assigned, compounded := f.assignments(name, declared.at)
 	for _, start := range assigned {
 		spans = append(spans, tsSpan{start, f.statementEnd(start)})
 	}
@@ -327,11 +328,10 @@ func (f *jsFile) unboundArgument(r *tsReader, file string, at int, arg string) s
 }
 
 func (f *jsFile) binds(r *tsReader, file, name string, at int) bool {
-	_, scoped := f.binderAt(name, at)
-	_, declared := f.initialiser(name)
+	_, scoped, declared := f.bindingAt(name, at)
 	_, imported := r.importOf(file, name)
-	assigned, _ := f.assignments(name)
-	return scoped || declared || imported || len(assigned) > 0 || f.functionNamed(name)
+	assigned, _ := f.assignments(name, declared.at)
+	return scoped || declared.at >= 0 || imported || len(assigned) > 0 || f.functionNamed(name)
 }
 
 var computedMember = regexp.MustCompile(`^([\w$.]+)\[[^\]]+\]$`)
@@ -342,11 +342,12 @@ func (f *jsFile) literalHolder(r *tsReader, file, receiver string, at int) bool 
 	if !jsIdentifier.MatchString(receiver) {
 		return false
 	}
-	if _, scoped := f.binderAt(receiver, at); scoped {
+	_, scoped, declared := f.bindingAt(receiver, at)
+	if scoped {
 		return false
 	}
-	if start, ok := f.initialiser(receiver); ok {
-		return f.tree.is(start, "{") || f.tree.is(start, "[")
+	if declared.init >= 0 {
+		return f.tree.is(declared.init, "{") || f.tree.is(declared.init, "[")
 	}
 	return !f.binds(r, file, receiver, at)
 }
@@ -355,15 +356,20 @@ func (f *jsFile) literalHolder(r *tsReader, file, receiver string, at int) bool 
 func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
 	var spans []tsSpan
 	for _, call := range f.calls {
-		function, fromFS := r.moduleFunction(file, call.callee, fsModules)
-		if !fromFS {
-			function = sinkName(call.callee)
-		}
-		if parts := f.tree.split(call.at); slices.Contains(fsWrites, function) && len(parts) > 0 {
+		if parts := f.tree.split(call.at); r.writesPath(file, call.callee) && len(parts) > 0 {
 			spans = append(spans, tsSpan{parts[0].from, parts[0].to})
 		}
 	}
 	return spans
+}
+
+// writesPath reports a call that writes or removes the path it is handed first.
+func (r *tsReader) writesPath(file, callee string) bool {
+	function, fromFS := r.moduleFunction(file, callee, fsModules)
+	if !fromFS {
+		function = sinkName(callee)
+	}
+	return slices.Contains(fsWrites, function)
 }
 
 // onlyWritten reports an expression at token at that only a write receives:

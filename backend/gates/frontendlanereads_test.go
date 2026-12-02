@@ -126,7 +126,7 @@ const (
 	subprocessReads readerKind = "subprocess"
 	workflowReads   readerKind = "workflow and action"
 	// plainReader is any other text file in the lane's trees. Every path-shaped
-	// token in it counts, since no tool that reads it is known.
+	// token in it counts, since no tool that reads it is known; a program fails.
 	plainReader readerKind = "plain text"
 )
 
@@ -154,6 +154,28 @@ func readerKindOf(file, source string) readerKind {
 		return plainReader
 	}
 	return kind
+}
+
+// programEndings name languages the census has no reader for. Plain text sees
+// a path such a program spells out, and misses one it builds from pieces.
+var programEndings = []string{".py", ".rb", ".pl", ".pm", ".php", ".lua", ".tcl", ".ps1", ".bat", ".cmd", ".fish", ".zsh", ".awk"}
+
+// awkOpens is how an awk program opens a file or runs a command. One without it
+// reads only the input its caller hands it, which the caller's line names.
+var awkOpens = regexp.MustCompile(`\bgetline\b|\bsystem\s*\(|\bprintf?\b[^\n;]*\|`)
+
+// programRefusals refuses a plain-text reader that is a program: one with a
+// program's ending, or a shebang no dedicated reader takes.
+func programRefusals(file, source string) []error {
+	shebang, _, _ := strings.Cut(source, "\n")
+	isAwk := path.Ext(file) == ".awk" || (strings.HasPrefix(shebang, "#!") && strings.Contains(shebang, "awk"))
+	switch {
+	case isAwk && !awkOpens.MatchString(commentFree(file, source)):
+		return nil
+	case !isAwk && !slices.Contains(programEndings, path.Ext(file)) && !strings.HasPrefix(shebang, "#!"):
+		return nil
+	}
+	return []error{readRefusal{file, "a program in a language the census cannot parse"}}
 }
 
 func shebangKind(source string) readerKind {
@@ -202,6 +224,8 @@ func sinkReadsOf(ts *tsReader, file, source string) ([]string, []error) {
 		return shellReads(ts.tree, file, source)
 	case markupReader:
 		return markupReads(ts.tree, file, source), nil
+	case plainReader:
+		return nil, programRefusals(file, source)
 	}
 	return nil, nil
 }
