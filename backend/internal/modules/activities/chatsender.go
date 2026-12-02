@@ -32,7 +32,8 @@ func chatSenderUnstated(a crmcontracts.Activity, author *crmcontracts.ActivityAu
 // resolveChatSenders names each such sender by the one contact its message is
 // filed under, when the reader may see that contact. A group chat, a second
 // filed contact or a party that is not our seat leaves the sender unnamed. So
-// does a sender id bound to another contact.
+// does a sender id bound to another contact. An archived filed contact does not
+// count as a second one.
 func resolveChatSenders(ctx context.Context, tx pgx.Tx, authors []unresolvedAuthor) error {
 	if len(authors) == 0 || !auth.ReadGranted(ctx, "contact") {
 		return nil
@@ -70,9 +71,10 @@ func resolveChatSenders(ctx context.Context, tx pgx.Tx, authors []unresolvedAuth
 		  FROM one_to_one o
 		  CROSS JOIN LATERAL (
 		    SELECT DISTINCT l.contact_id FROM activity_link l
-		     WHERE l.activity_id = o.activity_id AND l.contact_id IS NOT NULL
+		      JOIN contact live ON live.id = l.contact_id AND live.archived_at IS NULL
+		     WHERE l.activity_id = o.activity_id
 		     LIMIT 2) filed
-		  JOIN contact p ON p.id = filed.contact_id AND p.archived_at IS NULL
+		  JOIN contact p ON p.id = filed.contact_id
 		 WHERE NOT EXISTS (SELECT 1 FROM contact_channel_identity bound
 		                    WHERE bound.provider = o.channel_provider AND bound.channel_user_id = o.channel_user_id
 		                      AND bound.archived_at IS NULL AND bound.contact_id <> p.id)`,

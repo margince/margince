@@ -215,6 +215,7 @@ export function SentenceList({
   citations = "per-sentence",
   leadWithJudgement = false,
   natures = true,
+  sourcesOnce = false,
 }: Readonly<{
   sentences: BriefSentence[];
   onOpenRecord?: (entityType: string, entityId: string) => void;
@@ -248,6 +249,9 @@ export function SentenceList({
   // Whether each line names its kind ("Suggested:"). Off where every line of a
   // panel is the same kind, so the word would repeat on every line.
   natures?: boolean;
+  // Whether a source shows once in the whole list rather than once per run of
+  // lines. For a panel whose lines all rest on one conversation.
+  sourcesOnce?: boolean;
 }>) {
   const [lead, ...rest] = leadWithJudgement
     ? judgementFirst(sentences)
@@ -263,9 +267,10 @@ export function SentenceList({
   );
   const lines = lead ? rest : sentences;
   // Read in display order, so the lead's sources count as the line above.
-  const [leadShown, ...shown] = sourcesNotAbove(
-    lead ? [lead, ...rest] : [undefined, ...sentences],
-  );
+  const ordered = lead ? [lead, ...rest] : [undefined, ...sentences];
+  const [leadShown, ...shown] = sourcesOnce
+    ? firstCitations(ordered.map((sentence) => sentence?.evidence ?? []))
+    : sourcesNotAbove(ordered);
   const list = (
     <ul className="co-brief-lines">
       {lines.map((sentence, index) => (
@@ -304,6 +309,24 @@ export function SentenceList({
  * lines written from one meeting all cite it. One chip under each would read as
  * three sources where there is one.
  */
+/**
+ * Each list of sources, less the ones an earlier list already holds. A panel
+ * then draws every source once, at the first line resting on it.
+ */
+export function firstCitations<T extends Cited>(
+  lists: readonly (readonly T[])[],
+): T[][] {
+  const key = (cited: Cited) => `${cited.entity_type}:${cited.entity_id}`;
+  const seen = new Set<string>();
+  return lists.map((list) => {
+    const fresh = list.filter((cited) => !seen.has(key(cited)));
+    for (const cited of list) {
+      seen.add(key(cited));
+    }
+    return fresh;
+  });
+}
+
 function sourcesNotAbove(
   sentences: readonly (BriefSentence | undefined)[],
 ): Cited[][] {

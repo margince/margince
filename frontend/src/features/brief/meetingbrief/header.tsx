@@ -32,11 +32,13 @@ export function BriefHeader({
   meeting,
   preparedFor,
   formatStart,
+  writing = false,
 }: Readonly<{
   brief?: MeetingBrief;
   meeting?: MeetingFacts;
   preparedFor?: PreparedFor;
   formatStart?: (utcIso: string, precision: OccurredPrecision) => string;
+  writing?: boolean;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -92,6 +94,11 @@ export function BriefHeader({
         <div className="mb-badges">
           <WrittenBy by={brief.generated_by} />
         </div>
+      )}
+      {writing && (
+        <p className="t-sub" role="status">
+          {t("contact.meeting.writing")}
+        </p>
       )}
     </>
   );

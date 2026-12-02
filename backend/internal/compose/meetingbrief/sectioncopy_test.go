@@ -31,6 +31,7 @@ func TestSectionCopyPreservesClaimsAndSources(t *testing.T) {
 		in := fullInput()
 		in.Commitments = append(in.Commitments, ClaimIn{Kind: kindObjection, ContactName: "Other Name", Body: "Original objection", Status: statusOpen, SourceID: activityID})
 		english := Deterministic(in)
+		englishPlan := DeterministicPlanFor(in)
 		in.Language = language
 		localized := Deterministic(in)
 		for _, kind := range []crmcontracts.MeetingBriefSectionKind{crmcontracts.MeetingBriefSectionKindGoal, crmcontracts.MeetingBriefSectionKindDealState} {
@@ -48,8 +49,14 @@ func TestSectionCopyPreservesClaimsAndSources(t *testing.T) {
 			}
 		}
 		plan := DeterministicPlanFor(in)
-		if plan.TopRisk == nil || !strings.Contains(plan.TopRisk.Text.Text, "Original objection") {
+		if plan.TopRisk == nil || englishPlan.TopRisk == nil || !strings.Contains(plan.TopRisk.Text.Text, "Original objection") {
 			t.Fatalf("%s plan lost the open objection as its watch-out: %+v", language, plan.TopRisk)
+		}
+		if !reflect.DeepEqual(plan.TopRisk.Text.Evidence, englishPlan.TopRisk.Text.Evidence) {
+			t.Errorf("%s watch-out cites %v, the English one %v", language, plan.TopRisk.Text.Evidence, englishPlan.TopRisk.Text.Evidence)
+		}
+		if language != "en" && plan.TopRisk.Text.Text == englishPlan.TopRisk.Text.Text {
+			t.Errorf("%s left the watch-out untranslated: %q", language, plan.TopRisk.Text.Text)
 		}
 	}
 }

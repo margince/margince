@@ -177,7 +177,7 @@ func (s *Store) StartExtractionReadFor(
 		// Update, not read: what a reading exists to produce is a change to the
 		// deal. A caller who may read a document but not write what it says has
 		// nothing to gain from a reading whose every outcome they could not accept.
-		if _, err := resolveAttachmentParent(ctx, tx, attachmentID, principal.ActionUpdate); err != nil {
+		if _, err := resolveHeldAttachmentParent(ctx, tx, attachmentID, principal.ActionUpdate); err != nil {
 			return err
 		}
 		if err := refuseWithheldBytes(ctx, tx, attachmentID); err != nil {
@@ -308,7 +308,7 @@ func (s *Store) rearmIfAbandonedExtraction(
 func (s *Store) GetExtractionRead(ctx context.Context, attachmentID, readID ids.UUID) (ExtractionRead, error) {
 	var out ExtractionRead
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		if _, err := resolveAttachmentParent(ctx, tx, attachmentID, principal.ActionRead); err != nil {
+		if _, err := resolveHeldAttachmentParent(ctx, tx, attachmentID, principal.ActionRead); err != nil {
 			return err
 		}
 		var err error
@@ -339,7 +339,7 @@ func (s *Store) LatestExtractionRead(ctx context.Context, attachmentID ids.UUID,
 	}
 	var out ExtractionRead
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		if _, err := resolveAttachmentParent(ctx, tx, attachmentID, principal.ActionRead); err != nil {
+		if _, err := resolveHeldAttachmentParent(ctx, tx, attachmentID, principal.ActionRead); err != nil {
 			return err
 		}
 		var err error

@@ -23,11 +23,17 @@ type Connection struct {
 }
 
 // Customer is one entry in the source's customer directory: what an
-// administrator maps onto a company. The core never matches one
-// automatically, because a wrong guess puts money on the wrong account.
+// administrator maps onto a company. The core suggests a company by name and
+// domain. It never links one without an administrator's confirmation, because
+// a wrong guess puts money on the wrong account.
 type Customer struct {
 	ExternalID  string
 	DisplayName string
+	// Website and Email are the customer's own, as the source keeps them; empty
+	// when it keeps none. The core reads a web domain from them for its
+	// suggestions: the website first, then the mail address.
+	Website string
+	Email   string
 	// UpdatedAt is the source's own modification stamp, when it keeps one. The
 	// mirror never uses it to detect change: a source that touches every row
 	// nightly would otherwise look like one that changed every row.

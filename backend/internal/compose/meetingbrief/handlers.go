@@ -33,7 +33,11 @@ func (h Handlers) GetMeetingBrief(w http.ResponseWriter, r *http.Request, id crm
 		project := ids.From[ids.ProjectKind](ids.UUID(*params.ProjectId))
 		requested = &project
 	}
-	brief, err := h.svc.GetScoped(r.Context(), ids.UUID(id), requested)
+	ctx := r.Context()
+	if params.WithoutModel != nil && *params.WithoutModel {
+		ctx = WithoutModel(ctx)
+	}
+	brief, err := h.svc.GetScoped(ctx, ids.UUID(id), requested)
 	if err != nil {
 		modelfailure.Write(w, r, err)
 		return
