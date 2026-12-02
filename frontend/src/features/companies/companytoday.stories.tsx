@@ -7,7 +7,8 @@ import { Panel } from "../../design-system/panel";
 import { company360 } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import type { AccountScan } from "./accountscan";
-import { NeedsList, useTodayReading } from "./companytoday";
+import { NeedsList } from "./companytoday";
+import { useTodayReading } from "./companytoday.reading";
 
 // What needs a contact on the account, under the Overview's cards: a booked
 // meeting, a manual draft, and whatever the account's own suggestions advise.
