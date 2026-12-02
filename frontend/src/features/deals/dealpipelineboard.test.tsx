@@ -356,4 +356,77 @@ describe("DealPipelineBoard", () => {
       expect(panel.getByRole("button", { name: "Mark lost" })).toBeTruthy();
     });
   });
+
+  // The drawer's set-aside speaks as the deal page's does: the loaded deal's
+  // own `writable` decides whether it hides the move for the reader alone.
+  describe("summary set-aside", () => {
+    const REASON = "Nobody has been contacted yet. Open with the champion.";
+    beforeEach(() => {
+      vi.stubGlobal(
+        "fetch",
+        vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+          const req =
+            input instanceof Request ? input : new Request(String(input), init);
+          if (req.url.endsWith("/v1/me")) {
+            return jsonResponse(meFixture({ allow: { deal: ["update"] } }));
+          }
+          if (req.url.includes("/v1/deals/d1/status")) {
+            return jsonResponse({
+              deal_id: "d1",
+              story: { sentences: [] },
+              generated_at: "2026-08-24T00:00:00Z",
+              generated_by: "deterministic",
+              next: {
+                action: "draft_email",
+                reason: REASON,
+                evidence: [],
+                fingerprint: "a".repeat(64),
+              },
+            });
+          }
+          return jsonResponse({ title: "Not found", status: 404 }, 404);
+        }),
+      );
+    });
+
+    async function openSummary(writable: boolean) {
+      const user = userEvent.setup();
+      renderBoard([openDeal], null, {
+        deals: [deal({ writable })],
+        stages: openThenWon,
+        onAdvance: () => Promise.resolve(false),
+      });
+      await user.click(
+        screen.getByRole("button", { name: "Deal summary: Fleet retrofit" }),
+      );
+      const drawer = await screen.findByRole("dialog", {
+        name: "Fleet retrofit",
+      });
+      await within(drawer).findByText(REASON);
+      return within(drawer);
+    }
+
+    it("tells a reader who may not change the deal that it hides the move for them", async () => {
+      const drawer = await openSummary(false);
+      expect(
+        await drawer.findByRole("button", {
+          name: englishCopy["record.setAside.forMe"],
+        }),
+      ).toBeTruthy();
+      expect(
+        drawer.queryByRole("button", {
+          name: englishCopy["record.setAside.verb"],
+        }),
+      ).toBeNull();
+    });
+
+    it("offers the deal's writer the plain set-aside", async () => {
+      const drawer = await openSummary(true);
+      expect(
+        await drawer.findByRole("button", {
+          name: englishCopy["record.setAside.verb"],
+        }),
+      ).toBeTruthy();
+    });
+  });
 });

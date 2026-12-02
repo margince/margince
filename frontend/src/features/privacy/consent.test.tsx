@@ -629,6 +629,39 @@ describe("ConsentSection", () => {
       screen.queryByRole("button", { name: /issue double opt-in/i }),
     ).not.toBeInTheDocument();
   });
+
+  it("keeps a refused write on the contact it was sent for", async () => {
+    stubRoutes({
+      "GET /contacts/contact-2/consent": () => jsonResponse(CONSENT),
+      "POST /contacts/contact-1/consent": () =>
+        jsonResponse({ title: "Forbidden", status: 403 }, 403),
+    });
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    const section = (contactId: string) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <ConsentSection contactId={contactId} contact={writableContact} />
+        </LocaleProvider>
+      </QueryClientProvider>
+    );
+    const { rerender } = rtlRender(section("contact-1"));
+    const messages = await findConsentRow("Deal messages");
+    await userEvent.click(
+      within(messages).getByRole("button", { name: en["consent.withdraw"] }),
+    );
+    expect(await screen.findByText(en["consent.notChanged"])).toBeVisible();
+
+    rerender(section("contact-2"));
+    await waitFor(() =>
+      expect(screen.queryByText(en["consent.notChanged"])).toBeNull(),
+    );
+    const other = await findConsentRow("Deal messages");
+    expect(
+      within(other).getByRole("button", { name: en["consent.withdraw"] }),
+    ).not.toHaveAttribute("aria-describedby");
+  });
 });
 
 // The link the confirm page has always been able to render, and that nothing

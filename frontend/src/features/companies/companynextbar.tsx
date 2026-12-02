@@ -7,11 +7,15 @@ import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { type LatePromise, latePromise } from "../../lib/latepromise";
-import { useReadsOnly, useSetAsideWords } from "../../lib/setasidewords";
+import {
+  setAsideSnooze,
+  useReadsOnly,
+  useSetAsideWords,
+} from "../../lib/setasidewords";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { taskDetail } from "../../lib/taskdetail";
 import { useViewerZone } from "../../lib/viewerzone";
-import { useCompanySetAside } from "./companysetaside";
+import { DismissFailed, useCompanySetAside } from "./companysetaside";
 import {
   MayBeDoneVerb,
   momentBasis,
@@ -112,7 +116,7 @@ export function CompanyNextBar({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const companyZone = useCompanyZone();
-  const { deferOf } = useCompanySetAside(view.company.id);
+  const { deferOf, failure } = useCompanySetAside(view.company.id);
   const words = useSetAsideWords(useReadsOnly("company", view.company));
   const fallback = momentFallbackVerb({
     view,
@@ -158,33 +162,30 @@ export function CompanyNextBar({
   if (moment) {
     const defer = momentDefer(moment, deferOf);
     return (
-      <RecordNextBar
-        // A company moment is an owed promise, which outranks a new mail.
-        urgent
-        about={moment.evidence.map((item) => item.id)}
-        // The task the moment cites is the thing to do; the headline is the
-        // server's sentence about it, kept for a moment that cites none.
-        title={task?.subject ?? moment.headline}
-        late={lateTag}
-        detail={task && taskDetail(task)}
-        sub={heldBy(said?.sentence ?? moment.why_now)}
-        insight={momentBasis(moment)}
-        action={
-          moment.may_be_done ? (
-            <MayBeDoneVerb moment={moment} companyId={view.company.id} />
-          ) : (
-            momentVerb({ moment, onOpenRecord, fallback })
-          )
-        }
-        snooze={
-          defer && {
-            onSnooze: defer.onDefer,
-            pending: defer.pending,
-            ...words,
+      <>
+        <RecordNextBar
+          // A company moment is an owed promise, which outranks a new mail.
+          urgent
+          about={moment.evidence.map((item) => item.id)}
+          // The task the moment cites is the thing to do; the headline is the
+          // server's sentence about it, kept for a moment that cites none.
+          title={task?.subject ?? moment.headline}
+          late={lateTag}
+          detail={task && taskDetail(task)}
+          sub={heldBy(said?.sentence ?? moment.why_now)}
+          insight={momentBasis(moment)}
+          action={
+            moment.may_be_done ? (
+              <MayBeDoneVerb moment={moment} companyId={view.company.id} />
+            ) : (
+              momentVerb({ moment, onOpenRecord, fallback })
+            )
           }
-        }
-        more={more}
-      />
+          snooze={setAsideSnooze(defer, words)}
+          more={more}
+        />
+        {failure && <DismissFailed failure={failure} />}
+      </>
     );
   }
   return (

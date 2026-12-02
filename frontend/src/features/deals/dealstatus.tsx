@@ -13,7 +13,7 @@ import { formatDayMonth } from "../../format/format";
 import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
-import { useSetAsideWords } from "../../lib/setasidewords";
+import { setAsideSnooze, useSetAsideWords } from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
 import { hasMoveControl, MoveButton } from "../records/movebutton";
 import {
@@ -98,8 +98,8 @@ export function DealStatusCardPanel({
   onOpenEmail?: (activityId: string) => void;
   // The other open tasks, for the Next bar's tail.
   more?: NextBarMore;
-  // Whether this reader may not change the deal, so its move's verbs are
-  // locked and its set-aside hides the move for them alone.
+  // Whether this reader may not change the deal: its set-aside then says it
+  // hides the move for them alone.
   viewOnly?: boolean;
 }>) {
   const t = useT();
@@ -428,11 +428,7 @@ function DealNextBar({
           ) : undefined
         }
         action={dealMoveVerb(dealId, card, move)}
-        snooze={
-          snooze
-            ? { onSnooze: snooze.onDefer, pending: snooze.pending, ...words }
-            : undefined
-        }
+        snooze={setAsideSnooze(snooze, words)}
         more={more}
       />
       {notNow.failure && <ErrorLine error={notNow.failure} />}

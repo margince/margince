@@ -25,7 +25,11 @@ import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
 import "../records/record360/record360.css";
 import { useCompanyZone } from "../../lib/companyzone";
-import { useReadsOnly, useSetAsideWords } from "../../lib/setasidewords";
+import {
+  setAsideSnooze,
+  useReadsOnly,
+  useSetAsideWords,
+} from "../../lib/setasidewords";
 import { useViewerZone } from "../../lib/viewerzone";
 import { openContactTab } from "../worklist/worklist.return";
 
@@ -254,13 +258,7 @@ function MomentBar({
       snooze={
         moment.may_be_done || moment.rule === "privacy_notice_due"
           ? undefined
-          : {
-              onSnooze: defer.onDefer,
-              pending: defer.pending,
-              // The dismissal holds until the card's evidence changes, not to
-              // a date, so it is no snooze.
-              ...words,
-            }
+          : setAsideSnooze(defer, words)
       }
       more={more}
     />

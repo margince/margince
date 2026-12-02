@@ -23,7 +23,9 @@ export type NextBarMore = Readonly<{
 export type NextBarSnooze = Readonly<{
   onSnooze: () => void;
   pending?: boolean;
+  /** What the deferral does, where it is no snooze to a date. */
   label?: string;
+  /** Who it hides the move from, said on hover and focus. */
   hint?: string;
 }>;
 
@@ -56,8 +58,6 @@ export function NextBar({
   insight?: ReactNode;
   // The verb that settles the move, as the caller's own `Button`.
   action?: ReactNode;
-  // `label` names what the deferral does where it is no snooze to a date;
-  // `hint` says on hover and focus who it hides the move from.
   snooze?: NextBarSnooze;
   // The other open tasks, behind a link to the record's task list. `peek`
   // names them on hover and focus, so "+2 tasks" is never a lone number.

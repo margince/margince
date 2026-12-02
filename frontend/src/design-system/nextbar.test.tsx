@@ -92,7 +92,8 @@ describe("the Next bar", () => {
     expect(card).toHaveTextContent("Update the capacity sheet");
   });
 
-  it("keeps the set-aside open to a reader whose verb is locked", () => {
+  it("keeps the set-aside open to a reader whose verb is locked", async () => {
+    const user = userEvent.setup();
     const onSnooze = vi.fn();
     render(
       <NextBar
@@ -107,7 +108,13 @@ describe("the Next bar", () => {
     );
     const hide = screen.getByRole("button", { name: "Hide for me" });
     expect(hide).toBeEnabled();
-    hide.click();
+    expect(screen.queryByRole("tooltip")).toBeNull();
+    await user.tab();
+    expect(hide).toHaveFocus();
+    expect(screen.getByRole("tooltip")).toHaveTextContent(
+      "Hides this card only for you.",
+    );
+    await user.click(hide);
     expect(onSnooze).toHaveBeenCalledOnce();
   });
 });

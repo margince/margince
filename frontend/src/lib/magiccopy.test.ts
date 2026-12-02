@@ -20,7 +20,7 @@ describe("lineSentence for a task completion written with other fields", () => {
         lineWith("magic.action.task_done_fields_changed", "subject"),
         t,
       ),
-    ).toBe("Marked the task done and changed Subject");
+    ).toBe(t("magic.action.task_done_fields_changed", { fields: "Subject" }));
   });
 
   it("says a reopen as a verb", () => {
@@ -29,6 +29,8 @@ describe("lineSentence for a task completion written with other fields", () => {
         lineWith("magic.action.task_reopened_fields_changed", "subject"),
         t,
       ),
-    ).toBe("Reopened the task and changed Subject");
+    ).toBe(
+      t("magic.action.task_reopened_fields_changed", { fields: "Subject" }),
+    );
   });
 });

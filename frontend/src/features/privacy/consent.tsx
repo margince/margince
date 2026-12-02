@@ -336,9 +336,8 @@ function useConsentWrite() {
           },
         }),
       ),
-    // The write endpoint returns only the updated state row, not the new
-    // consent_event — so the proof log can only pick up the transition just
-    // made by refetching, not by patching the cache from this response.
+    // The write returns the state row alone, without the new consent event.
+    // So the proof log shows the change only after a refetch.
     onSuccess: (_row, write) => {
       for (const key of [
         "contact-consent",
@@ -379,6 +378,10 @@ export function ConsentSection({
   const consent = consentQuery.data;
   const setState = useConsentWrite();
   const refusalId = useId();
+  // One section serves every contact it is shown for, so a write answers only
+  // the contact it was sent for.
+  const writeHere = setState.variables?.contactId === contactId;
+  const refusedHere = setState.isError && writeHere;
 
   // requires_double_opt_in lives only on ConsentPurpose, so a row's DOI gate
   // depends on purposesQuery having succeeded. A failed fetch that fell back
@@ -431,10 +434,9 @@ export function ConsentSection({
           events={consent.events.filter(
             (event) => event.purpose_id === entry.purpose_id,
           )}
-          pending={setState.isPending}
+          pending={setState.isPending && writeHere}
           refusedBy={
-            setState.isError &&
-            setState.variables?.purposeId === entry.purpose_id
+            refusedHere && setState.variables?.purposeId === entry.purpose_id
               ? refusalId
               : undefined
           }
@@ -452,7 +454,7 @@ export function ConsentSection({
       {body}
       <PanelNotices
         refused={
-          setState.isError
+          refusedHere
             ? {
                 title: t("consent.notChanged"),
                 error: setState.error,

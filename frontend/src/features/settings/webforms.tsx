@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Globe } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import { ifMatch } from "../../api/version";
 import { ArchiveAction } from "../../components/archive";
@@ -194,8 +194,8 @@ function HandlingAction({
   );
 }
 
-// Every verb a form offers, behind one menu so the row reads as facts. A press
-// on the row itself opens Edit, the verb an admin reaches for most.
+// Every verb a form offers, behind one menu. A press on the row itself opens
+// Edit, the verb an admin reaches for most.
 function FormMenu({
   form,
   canEdit,
@@ -341,22 +341,25 @@ function formColumns({
 }
 
 // Whether the pasted code works, read off the last post the form landed. An
-// older server sends no field at all, so the cell says nothing either way.
+// older server sends no field, and the cell then names no post.
 function LastPostCell({ form }: Readonly<{ form: WebForm }>) {
   const readerZone = useViewerZone();
   const t = useT();
   const { locale } = useLocale();
   const lastPostAt = form.last_post_at;
+  let lastPost: ReactNode = null;
+  if (lastPostAt === null) {
+    lastPost = <span className="webform-none">{t("webForms.row.noPost")}</span>;
+  } else if (lastPostAt !== undefined) {
+    lastPost = (
+      <span className="t-num">
+        {formatDate(lastPostAt, locale, readerZone)}
+      </span>
+    );
+  }
   return (
     <CellStack>
-      {lastPostAt === null && (
-        <span className="webform-none">{t("webForms.row.noPost")}</span>
-      )}
-      {lastPostAt && (
-        <span className="t-num">
-          {formatDate(lastPostAt, locale, readerZone)}
-        </span>
-      )}
+      {lastPost}
       <IntakeLine intake={form.intake} />
     </CellStack>
   );

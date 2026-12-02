@@ -16,6 +16,7 @@ import { useOwnToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { routeHash } from "../../lib/router";
+import { useReadsOnly } from "../../lib/setasidewords";
 import { useWriteTo } from "../../lib/writeto";
 import { DealCardMenu } from "./dealcardmenu";
 import { dealMailAside } from "./dealmailaside";
@@ -103,6 +104,7 @@ export function DealPipelineBoard({
       />
       <DealSummaryDrawer
         summary={summary}
+        record={summary ? records.get(summary.deal.id) : undefined}
         onClose={() => setSummary((was) => was && { ...was, open: false })}
       />
       {taskFor && (
@@ -168,10 +170,17 @@ type SummaryState = Readonly<{ deal: BoardDeal; open: boolean }>;
  */
 function DealSummaryDrawer({
   summary,
+  record,
   onClose,
-}: Readonly<{ summary: SummaryState | null; onClose: () => void }>) {
+}: Readonly<{
+  summary: SummaryState | null;
+  // The loaded deal, whose `writable` decides the set-aside's words.
+  record: Deal | undefined;
+  onClose: () => void;
+}>) {
   const t = useT();
   const titleId = useId();
+  const viewOnly = useReadsOnly("deal", record);
   return (
     <Modal
       open={summary?.open ?? false}
@@ -184,7 +193,11 @@ function DealSummaryDrawer({
       </Heading>
       {summary && (
         <div className="record-stack">
-          <DealStatusCardPanel key={summary.deal.id} deal={summary.deal} />
+          <DealStatusCardPanel
+            key={summary.deal.id}
+            deal={summary.deal}
+            viewOnly={viewOnly}
+          />
           <p>
             <AppLink
               className="entity-link"
