@@ -1,0 +1,148 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package activities
+
+// A chat screenshot held for its capture. It is stored archived, so no list,
+// count or document read shows it, and only the user who dropped it reaches it
+// by id. Filing a chat from it makes it live on the message. Discard deletes it,
+// and the retention sweep deletes one nobody filed or discarded.
+
+import (
+	"context"
+	"fmt"
+	"slices"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// heldChatSource is the source of a held screenshot. Filing sets it to
+// attachmentSource, so a held row is an archived row with this source.
+const heldChatSource = "chat_capture_held"
+
+// HeldChatScreenshotRetention is how long a screenshot left without filing or
+// discarding is kept. A reload loses the capture panel, so nobody can come back
+// to it, and a day covers a reader who leaves the panel open.
+const HeldChatScreenshotRetention = 24 * time.Hour
+
+// reachableAttachmentSQL admits a live file, or a held screenshot of the
+// caller's own. It takes the named argument @holder, from holderOf.
+const reachableAttachmentSQL = `(archived_at IS NULL OR (source = '` + heldChatSource + `' AND captured_by = @holder))`
+
+// holderOf is the captured_by of the caller's own held screenshots. A job that
+// reads one for its user carries that user's UserID, so it reaches it too.
+func holderOf(ctx context.Context) string {
+	p, ok := principal.Actor(ctx)
+	if !ok || p.UserID.IsZero() {
+		return ""
+	}
+	return principal.HumanIDPrefix + p.UserID.String()
+}
+
+// holdField is the upload part a refused hold names.
+const holdField = "hold_for_chat_capture"
+
+// refuseUnholdable admits a hold only for a signed-in user's image dropped on a
+// record a chat is filed on. An agent's held file would carry the agent's id,
+// which holderOf never matches, so nobody could file or discard it.
+func refuseUnholdable(ctx context.Context, in AttachmentInput) error {
+	if !in.HoldForChatCapture {
+		return nil
+	}
+	if p, ok := principal.Actor(ctx); !ok || p.Type != principal.PrincipalHuman {
+		return &ChatCaptureError{
+			Field: holdField, Code: "not_signed_in",
+			Message: "only a signed-in user captures a chat from a screenshot; upload the file without this flag",
+		}
+	}
+	if !slices.Contains(chatParents, in.EntityType) {
+		return &ChatCaptureError{
+			Field: holdField, Code: codeUnsupportedEntityType,
+			Message: "a chat is captured on a contact, lead or deal; upload the file without this flag",
+		}
+	}
+	if !slices.Contains(ChatImageMIMEs(), bareMediaType(in.ContentType)) {
+		return &ChatCaptureError{
+			Field: holdField, Code: "not_an_image",
+			Message: "a chat is read from a JPEG, PNG, GIF or WebP screenshot; this file is none of them",
+		}
+	}
+	return nil
+}
+
+// PurgeUnfiledChatScreenshots deletes up to limit held screenshots older than
+// HeldChatScreenshotRetention, oldest first, and answers how many went. The
+// retention sweep calls it as the system; a deeper backlog waits for its next pass.
+func (s *Store) PurgeUnfiledChatScreenshots(ctx context.Context, limit int) (int, error) {
+	if err := auth.RequireSystem(ctx); err != nil {
+		return 0, err
+	}
+	var purged int
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		var err error
+		purged, err = deleteHeldScreenshots(ctx, tx, `created_at < @cutoff AND id IN (
+			SELECT id FROM attachment WHERE source = @held_source AND archived_at IS NOT NULL AND created_at < @cutoff
+			 ORDER BY created_at LIMIT @limit)`,
+			pgx.NamedArgs{"cutoff": s.now().Add(-HeldChatScreenshotRetention), "limit": limit})
+		return err
+	})
+	return purged, err
+}
+
+// discardHeldScreenshot deletes the file if it is a held screenshot the caller
+// already resolved as theirs, and reports whether it did. A screenshot filed
+// since is live again, and the caller archives it as any other file.
+func discardHeldScreenshot(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, error) {
+	n, err := deleteHeldScreenshots(ctx, tx, `id = @id`, pgx.NamedArgs{"id": id})
+	return n == 1, err
+}
+
+// deleteHeldScreenshots deletes the held rows the predicate names, with an
+// audit row and an attachment.archived event each. The row's delete trigger
+// hands the bytes to the stored-object reap.
+func deleteHeldScreenshots(ctx context.Context, tx pgx.Tx, predicate string, args pgx.NamedArgs) (int, error) {
+	args["held_source"] = heldChatSource
+	rows, err := tx.Query(ctx, `DELETE FROM attachment
+		 WHERE source = @held_source AND archived_at IS NOT NULL AND `+predicate+`
+		 RETURNING id, entity_type, entity_id, content_type, byte_size`, args)
+	if err != nil {
+		return 0, fmt.Errorf("activities: deleting held chat screenshots: %w", err)
+	}
+	type gone struct {
+		id, parentID ids.UUID
+		parentType   string
+		contentType  *string
+		byteSize     *int64
+	}
+	deleted, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (gone, error) {
+		var g gone
+		err := row.Scan(&g.id, &g.parentType, &g.parentID, &g.contentType, &g.byteSize)
+		return g, err
+	})
+	if err != nil {
+		return 0, err
+	}
+	for _, g := range deleted {
+		auditID, err := storekit.Audit(ctx, tx, "delete", "attachment", g.id, map[string]any{
+			fieldEntityType: g.parentType, fieldEntityID: g.parentID.String(), fieldSource: heldChatSource,
+		}, nil)
+		if err != nil {
+			return 0, err
+		}
+		if err := storekit.EmitEvent(ctx, tx, auditID, g.id, crmcontracts.PublicEventAttachmentArchived{
+			ParentType: g.parentType, ParentId: openapi_types.UUID(g.parentID),
+			ContentType: g.contentType, ByteSize: g.byteSize,
+		}); err != nil {
+			return 0, err
+		}
+	}
+	return len(deleted), nil
+}

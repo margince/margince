@@ -7223,6 +7223,7 @@ public.idx_attachment_entity CREATE INDEX idx_attachment_entity ON public.attach
 public.idx_attachment_extraction_activity_live CREATE INDEX idx_attachment_extraction_activity_live ON public.attachment_extraction USING btree (activity_announced_at NULLS FIRST) WHERE (status = ANY (ARRAY['queued'::text, 'running'::text]))
 public.idx_attachment_extraction_activity_settled CREATE INDEX idx_attachment_extraction_activity_settled ON public.attachment_extraction USING btree (finished_at DESC) WHERE (status = ANY (ARRAY['done'::text, 'failed'::text]))
 public.idx_attachment_extraction_latest CREATE INDEX idx_attachment_extraction_latest ON public.attachment_extraction USING btree (attachment_id, created_at DESC)
+public.idx_attachment_held_chat CREATE INDEX idx_attachment_held_chat ON public.attachment USING btree (created_at) WHERE (source = 'chat_capture_held'::text)
 public.idx_attachment_held_copy CREATE INDEX idx_attachment_held_copy ON public.attachment USING btree (checksum, byte_size) WHERE ((checksum IS NOT NULL) AND (NOT bytes_withheld))
 public.idx_attachment_owner_activity CREATE INDEX idx_attachment_owner_activity ON public.attachment USING btree (owner_activity_id) WHERE (owner_activity_id IS NOT NULL)
 public.idx_attachment_owner_company CREATE INDEX idx_attachment_owner_company ON public.attachment USING btree (owner_company_id) WHERE (owner_company_id IS NOT NULL)

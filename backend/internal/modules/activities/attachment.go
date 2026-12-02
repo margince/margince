@@ -51,6 +51,7 @@ const (
 	fieldCategory   = "category"
 	fieldTitle      = "title"
 	fieldStatus     = "status"
+	fieldSource     = "source"
 )
 
 // ensureAttachmentParentVisible enforces that the caller can see the parent
@@ -122,7 +123,8 @@ func ensureAttachmentParentWritableLive(ctx context.Context, tx pgx.Tx, entityTy
 // GetAttachmentMeta and ArchiveAttachment both need this. A row-scope miss is
 // ErrNotFound, and so is an object denial to a caller who cannot read the
 // parent. One who can is refused a change with ErrPermissionDenied. A missing
-// or archived row is ErrNotFound too, having no live parent to resolve.
+// or archived row is ErrNotFound too, having no live parent to resolve, except
+// a held chat screenshot of the caller's own (reachableAttachmentSQL).
 // OpenAttachment does not call this. It reads storage_key in the same round
 // trip, so the key it opens is from the snapshot the gates read.
 //
@@ -135,7 +137,8 @@ func ensureAttachmentParentWritableLive(ctx context.Context, tx pgx.Tx, entityTy
 func resolveAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action) (entityType string, err error) {
 	var entityID ids.UUID
 	row := tx.QueryRow(ctx,
-		`SELECT entity_type, entity_id FROM attachment WHERE id = $1 AND archived_at IS NULL`, id)
+		`SELECT entity_type, entity_id FROM attachment WHERE id = @id AND `+reachableAttachmentSQL,
+		pgx.StrictNamedArgs{"id": id, "holder": holderOf(ctx)})
 	switch scanErr := row.Scan(&entityType, &entityID); {
 	case errors.Is(scanErr, pgx.ErrNoRows):
 		return "", apperrors.ErrNotFound
@@ -167,7 +170,7 @@ func resolveAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action
 
 // OpenAttachment resolves a live attachment (row-scoped through its parent)
 // and opens its object for reading; the caller closes the reader. Archived
-// or invisible attachments read as ErrNotFound.
+// or invisible attachments read as ErrNotFound, as resolveAttachmentParent says.
 func (s *Store) OpenAttachment(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error) {
 	var (
 		meta crmcontracts.Attachment
@@ -178,7 +181,8 @@ func (s *Store) OpenAttachment(ctx context.Context, id ids.UUID) (crmcontracts.A
 		var entityID ids.UUID
 		var withheld bool
 		row := tx.QueryRow(ctx, `SELECT entity_type, entity_id, storage_key, bytes_withheld
-			   FROM attachment WHERE id = $1 AND archived_at IS NULL`, id)
+			   FROM attachment WHERE id = @id AND `+reachableAttachmentSQL,
+			pgx.StrictNamedArgs{"id": id, "holder": holderOf(ctx)})
 		switch err := row.Scan(&entityType, &entityID, &storageKey, &withheld); {
 		case errors.Is(err, pgx.ErrNoRows):
 			return apperrors.ErrNotFound
