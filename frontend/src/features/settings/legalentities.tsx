@@ -12,7 +12,7 @@ import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
 import { FilterPills } from "../../design-system/filterpills";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
-import { QueryStates } from "../../design-system/querystates";
+import { QueryStates, WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { useFieldFaults } from "../../design-system/savepage";
 import { jurisdictionName } from "../../format/jurisdiction";
@@ -362,7 +362,10 @@ function NewEntityDialog({ onClose }: Readonly<{ onClose: () => void }>) {
           />
           <CountryField {...field("country")} />
           <JurisdictionField {...field("jurisdiction")} />
-          {refused.rest !== null && <ErrorLine>{refused.rest}</ErrorLine>}
+          <WriteRefused
+            titleKey="legalEntities.notSaved"
+            message={refused.rest}
+          />
         </form>
       }
       actions={

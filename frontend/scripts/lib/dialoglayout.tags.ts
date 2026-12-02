@@ -203,6 +203,21 @@ function loadedBy(
   return { spec: spec.text, name };
 }
 
+// The name `export default function X` or `export default X` binds.
+const byDefault = (m: ts.ModifierLike) =>
+  m.kind === ts.SyntaxKind.DefaultKeyword;
+function defaultName(source: ts.SourceFile): string | undefined {
+  for (const s of source.statements) {
+    if (ts.isFunctionDeclaration(s) && ts.getModifiers(s)?.some(byDefault)) {
+      return s.name?.text;
+    }
+    if (ts.isExportAssignment(s) && ts.isIdentifier(s.expression)) {
+      return s.expression.text;
+    }
+  }
+  return undefined;
+}
+
 // The component a wrapper call stands for. `memo(X)` and `forwardRef(X)` hand
 // X's own element tree through, and reading the binding as an element of its
 // own judged none of X's rows. `lazy` stands for what its loader imports.
@@ -215,9 +230,11 @@ function wrappedBy(
   if (handed) return { def: alias(handed, hops) };
   const lazy = loadedBy(x);
   const file = lazy && moduleFor(source.fileName, lazy.spec);
-  return lazy && file
-    ? { def: follow(sourceFileAt(file), lazy.name, hops) }
-    : undefined;
+  if (!lazy || !file) return undefined;
+  const loaded = sourceFileAt(file);
+  const name =
+    lazy.name === "default" ? (defaultName(loaded) ?? lazy.name) : lazy.name;
+  return { def: follow(loaded, name, hops) };
 }
 
 // What an alias names, read from the scope it sits in. A name alone reads the

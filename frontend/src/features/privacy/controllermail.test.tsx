@@ -320,9 +320,16 @@ describe("the preview of a mail the installation sends for a rep", () => {
     const user = userEvent.setup();
 
     const dialog = await screen.findByRole("dialog");
-    await user.click(
-      await within(dialog).findByRole("button", { name: en["common.retry"] }),
-    );
+    const retry = await within(dialog).findByRole("button", {
+      name: en["common.retry"],
+    });
+    // The failed read is first in the drawer, ahead of the relay's notes.
+    expect(
+      retry.compareDocumentPosition(
+        within(dialog).getByText(en["controllerMail.relayTitle"]),
+      ) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    await user.click(retry);
 
     expect(
       await within(dialog).findByText("Ihre Kontaktdaten prüfen"),
