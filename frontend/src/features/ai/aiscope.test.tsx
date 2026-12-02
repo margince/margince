@@ -100,7 +100,11 @@ function stubFetch(
         url: url.pathname.replace(/^\/v1/, "") + url.search,
         body,
       };
-      seen.push(record);
+      // The drawer's records-only read goes out beside every full read; these
+      // tests are about the full read and the scope it carries.
+      if (url.searchParams.get("without_model") !== "true") {
+        seen.push(record);
+      }
       const handler =
         routes[`${request.method} ${url.pathname.replace(/^\/v1/, "")}`];
       return handler ? handler(record) : fallback();

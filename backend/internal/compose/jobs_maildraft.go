@@ -24,8 +24,8 @@ const mailDraftRetentionActor = "system:mail_draft_retention"
 // could cancel it.
 const mailDraftRetentionBatch = 500
 
-// MailDraftRetentionArgs schedules one purge of drafts nobody has saved within
-// activities.MailDraftRetention.
+// MailDraftRetentionArgs schedules one purge of drafts unsaved within activities.MailDraftRetention
+// and of chat screenshots unfiled within activities.HeldChatScreenshotRetention.
 type MailDraftRetentionArgs struct{}
 
 // Kind is the stable job identifier River persists in river_job.
@@ -47,14 +47,14 @@ type mailDraftRetentionWorker struct {
 }
 
 func (w *mailDraftRetentionWorker) Work(ctx context.Context, _ *river.Job[MailDraftRetentionArgs]) error {
-	wsCtx := ctx
-	wsCtx = principal.SystemActing(wsCtx, mailDraftRetentionActor)
+	wsCtx := principal.SystemActing(ctx, mailDraftRetentionActor)
 	purged, err := w.drafts.PurgeStaleMailDrafts(wsCtx, mailDraftRetentionBatch)
 	if err != nil {
 		return jobs.FaultContext(ctx, err)
 	}
-	if purged > 0 {
-		w.log.InfoContext(wsCtx, "mail draft retention: untouched drafts purged", "drafts", purged)
+	screenshots, err := w.drafts.PurgeUnfiledChatScreenshots(wsCtx, mailDraftRetentionBatch)
+	if purged+screenshots > 0 {
+		w.log.InfoContext(wsCtx, "mail draft retention: unsaved work purged", "drafts", purged, "screenshots", screenshots)
 	}
-	return nil
+	return jobs.FaultContext(ctx, err)
 }

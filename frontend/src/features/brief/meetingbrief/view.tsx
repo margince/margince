@@ -37,7 +37,8 @@ export type BriefViewState =
   // No onRetry for a failure a retry cannot change.
   | { kind: "failed"; message: string; onRetry?: () => void }
   | { kind: "withheld" }
-  | { kind: "ready"; brief: MeetingBrief };
+  // writing: this is the records-only brief, and the model's is on its way.
+  | { kind: "ready"; brief: MeetingBrief; writing?: boolean };
 
 function stateOf(state: BriefViewState) {
   switch (state.kind) {
@@ -105,6 +106,7 @@ export function MeetingBriefView({
           meeting={meeting}
           preparedFor={preparedFor}
           formatStart={formatStart}
+          writing={state.kind === "ready" && state.writing === true}
         />
       </DrawerHead>
       <DrawerBody>
@@ -121,11 +123,7 @@ export function MeetingBriefView({
           >
             {brief && (
               <div className="mb-stack">
-                <AboutPanel
-                  brief={brief}
-                  onOpenRecord={onOpenRecord}
-                  onOpenEmail={onOpenEmail}
-                />
+                <AboutPanel brief={brief} />
                 {brief.plan && (
                   <>
                     <ObjectivePanel

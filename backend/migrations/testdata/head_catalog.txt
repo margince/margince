@@ -6663,6 +6663,7 @@ public.finance_external_customer.captured_by text NOT NULL gen=- def=-
 public.finance_external_customer.connection_id uuid NOT NULL gen=- def=-
 public.finance_external_customer.created_at timestamp with time zone NOT NULL gen=- def=now()
 public.finance_external_customer.display_name text NOT NULL gen=- def=-
+public.finance_external_customer.domain text gen=- def=-
 public.finance_external_customer.external_customer_id text NOT NULL gen=- def=-
 public.finance_external_customer.finance_external_customer_connection_fk FOREIGN KEY (connection_id) REFERENCES finance_connection(id) ON DELETE RESTRICT
 public.finance_external_customer.finance_external_customer_connection_id_extern_key UNIQUE (connection_id, external_customer_id)
@@ -6671,8 +6672,8 @@ public.finance_external_customer.finance_external_customer_version_js_safe CHECK
 public.finance_external_customer.id uuid NOT NULL gen=- def=uuidv7()
 public.finance_external_customer.source text NOT NULL gen=- def=-
 public.finance_external_customer.sync_hash text NOT NULL gen=- def=-
-public.finance_external_customer.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
-public.finance_external_customer.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
+public.finance_external_customer.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"domain": 20000, "source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"domain":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
+public.finance_external_customer.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.finance_external_customer FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"domain": 20000, "source": 20000, "sync_hash": 20000, "captured_by": 20000, "external_customer_id": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"captured_by":20000,"domain":20000,"external_customer_id":20000,"source":20000,"sync_hash":20000}')
 public.finance_external_customer.trg_finance_external_customer_updated CREATE TRIGGER trg_finance_external_customer_updated BEFORE UPDATE ON public.finance_external_customer FOR EACH ROW EXECUTE FUNCTION set_updated_at_bump_version()
 public.finance_external_customer.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.finance_external_customer.version bigint NOT NULL gen=- def=1
@@ -7222,6 +7223,7 @@ public.idx_attachment_entity CREATE INDEX idx_attachment_entity ON public.attach
 public.idx_attachment_extraction_activity_live CREATE INDEX idx_attachment_extraction_activity_live ON public.attachment_extraction USING btree (activity_announced_at NULLS FIRST) WHERE (status = ANY (ARRAY['queued'::text, 'running'::text]))
 public.idx_attachment_extraction_activity_settled CREATE INDEX idx_attachment_extraction_activity_settled ON public.attachment_extraction USING btree (finished_at DESC) WHERE (status = ANY (ARRAY['done'::text, 'failed'::text]))
 public.idx_attachment_extraction_latest CREATE INDEX idx_attachment_extraction_latest ON public.attachment_extraction USING btree (attachment_id, created_at DESC)
+public.idx_attachment_held_chat CREATE INDEX idx_attachment_held_chat ON public.attachment USING btree (created_at) WHERE (source = 'chat_capture_held'::text)
 public.idx_attachment_held_copy CREATE INDEX idx_attachment_held_copy ON public.attachment USING btree (checksum, byte_size) WHERE ((checksum IS NOT NULL) AND (NOT bytes_withheld))
 public.idx_attachment_owner_activity CREATE INDEX idx_attachment_owner_activity ON public.attachment USING btree (owner_activity_id) WHERE (owner_activity_id IS NOT NULL)
 public.idx_attachment_owner_company CREATE INDEX idx_attachment_owner_company ON public.attachment USING btree (owner_company_id) WHERE (owner_company_id IS NOT NULL)

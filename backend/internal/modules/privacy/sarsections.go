@@ -195,6 +195,7 @@ func sarRecordSections(pkg *SARPackage, contactID ids.ContactID, leads, messages
 		      END AS filename
 		   FROM attachment at
 		   WHERE (at.entity_type = 'contact' AND at.entity_id = $1)
+		      OR (at.entity_type = 'lead' AND at.entity_id IN (SELECT id FROM lead WHERE promoted_contact_id = $1))
 		      OR (at.entity_type = 'activity' AND at.entity_id = ANY($2))`, []any{contactID.UUID, messages}},
 	}
 }

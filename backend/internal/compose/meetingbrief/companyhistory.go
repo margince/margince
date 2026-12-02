@@ -54,11 +54,11 @@ type CompanyTopicIn struct {
 	Direction string `json:"direction,omitempty"`
 }
 
-// readColleagues lists the other current contacts at the companies the room's
-// contacts work at. The coworker set is an edge, so it takes the same edge and
-// contact row scope as the network's coworker read.
-func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, room meeting) ([]colleague, error) {
-	if len(room.Room) == 0 {
+// readColleagues lists the current contacts at the companies these contacts
+// work at, other than the room. The coworker set is an edge, so it takes the
+// same edge and contact row scope as the network's coworker read.
+func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, of []ids.UUID, room meeting) ([]colleague, error) {
+	if len(of) == 0 {
 		return nil, nil
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
@@ -66,7 +66,7 @@ func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, room meeting) (
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	roomPos := arg(room.Room)
+	ofPos, roomPos := arg(of), arg(room.Room)
 	contactScope, err := scopeFor(ctx, "contact", "p", arg)
 	if err != nil {
 		return nil, err
@@ -93,7 +93,7 @@ func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, room meeting) (
 		     AND NOT (p.id = ANY($%d)) AND (%s) AND (%s)) coworkers
 		 WHERE edge_rank = 1
 		 ORDER BY full_name, id
-		 LIMIT %d`, roomPos, roomPos, contactScope, edgeScope, companyColleagueCap), args...)
+		 LIMIT %d`, ofPos, roomPos, contactScope, edgeScope, companyColleagueCap), args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the contacts at the company: %w", err)
 	}
@@ -106,7 +106,7 @@ func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, room meeting) (
 func (s *Service) readCompanyHistory(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time, own []HistoryIn,
 ) ([]HistoryIn, []colleague, error) {
-	colleagues, err := s.readColleagues(ctx, tx, room)
+	colleagues, err := s.readColleagues(ctx, tx, room.Room, room)
 	if err != nil || len(colleagues) == 0 {
 		return nil, nil, err
 	}

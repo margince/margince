@@ -879,6 +879,7 @@ public.finance_customer_link.captured_by document
 public.finance_customer_link.external_customer_id document
 public.finance_external_customer.captured_by document
 public.finance_external_customer.display_name exempt external customer identities retain the provider name
+public.finance_external_customer.domain document
 public.finance_external_customer.external_customer_id document
 public.finance_external_customer.source document
 public.finance_external_customer.sync_hash document

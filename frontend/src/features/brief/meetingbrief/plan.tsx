@@ -10,7 +10,7 @@ import { Eyebrow } from "../../../design-system/eyebrow";
 import { FactList } from "../../../design-system/factlist";
 import { Panel, PanelBody, PanelRow } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
-import { SentenceList } from "../../records/record360";
+import { firstCitations, SentenceList } from "../../records/record360";
 import { GlanceLine } from "./sections";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -60,6 +60,11 @@ export function ObjectivePanel({
     return null;
   }
   const byModel = plan.generated_by === "model";
+  // The opening usually rests on the conversation the objective cites.
+  const [, openingCites] = firstCitations([
+    plan.objective.sentence.evidence,
+    plan.opening?.evidence ?? [],
+  ]);
   return (
     <Panel
       title={t("contact.meeting.objective")}
@@ -82,7 +87,7 @@ export function ObjectivePanel({
           <div className="mb-open">
             <Eyebrow as="h4">{t("contact.meeting.openWith")}</Eyebrow>
             <Claim
-              sentence={plan.opening}
+              sentence={{ ...plan.opening, evidence: openingCites ?? [] }}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}
             />
@@ -96,15 +101,7 @@ export function ObjectivePanel({
 // What this meeting is about: what they want, in their own words, over the
 // meeting itself. The lead panel, and the only one that says who wrote the
 // plan; every panel under it is the same writer's work.
-export function AboutPanel({
-  brief,
-  onOpenRecord,
-  onOpenEmail,
-}: Readonly<{
-  brief: MeetingBrief;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+export function AboutPanel({ brief }: Readonly<{ brief: MeetingBrief }>) {
   const t = useT();
   const plan = brief.plan;
   const byModel = (plan?.generated_by ?? brief.generated_by) === "model";
@@ -121,11 +118,13 @@ export function AboutPanel({
       }
     >
       <PanelBody>
+        {/* No sources here: the lead says what they want in one read, and the
+            panels under it carry the citations. */}
         {plan?.intent && (
-          <Claim
-            sentence={plan.intent.sentence}
-            onOpenRecord={onOpenRecord}
-            onOpenEmail={onOpenEmail}
+          <SentenceList
+            sentences={[plan.intent.sentence]}
+            natures={false}
+            citations="none"
           />
         )}
         {/* Only a plan can say nobody stated a request. A brief without one
@@ -133,11 +132,7 @@ export function AboutPanel({
         {plan && !plan.intent && (
           <p className="mb-caveat">{t("contact.meeting.aboutUnstated")}</p>
         )}
-        <GlanceLine
-          brief={brief}
-          onOpenRecord={onOpenRecord}
-          onOpenEmail={onOpenEmail}
-        />
+        <GlanceLine brief={brief} />
       </PanelBody>
     </Panel>
   );
@@ -158,18 +153,19 @@ export function Questions({
   if (plan.questions.length === 0) {
     return null;
   }
+  const cites = firstCitations(plan.questions.map((q) => q.evidence));
   return (
     <Panel
       title={t("contact.meeting.questions")}
       titleLevel={3}
       tone={plan.generated_by === "model" ? "ai" : undefined}
     >
-      {plan.questions.map((question) => (
+      {plan.questions.map((question, index) => (
         <PanelRow key={question.ask}>
           <div className="mb-ask">
             <strong>{question.ask}</strong>
             <Claim
-              sentence={{ text: question.why, evidence: question.evidence }}
+              sentence={{ text: question.why, evidence: cites[index] ?? [] }}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}
             />
@@ -250,13 +246,16 @@ export function LikelyAsks({
   if (plan.likely_asks.length === 0) {
     return null;
   }
+  const cites = firstCitations(
+    plan.likely_asks.map((ask) => ask.basis.evidence),
+  );
   return (
     <Panel
       title={t("contact.meeting.likelyAsks")}
       titleLevel={3}
       tone={plan.generated_by === "model" ? "ai" : undefined}
     >
-      {plan.likely_asks.map((ask) => (
+      {plan.likely_asks.map((ask, index) => (
         <PanelRow key={ask.question}>
           <div className="mb-ask">
             <div className="mb-ask-head">
@@ -266,7 +265,7 @@ export function LikelyAsks({
               </Badge>
             </div>
             <Claim
-              sentence={ask.basis}
+              sentence={{ ...ask.basis, evidence: cites[index] ?? [] }}
               onOpenRecord={onOpenRecord}
               onOpenEmail={onOpenEmail}
             />

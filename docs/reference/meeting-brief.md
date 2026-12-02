@@ -12,9 +12,11 @@ These hold when all else changes. Each is stated in
 `backend/internal/compose/meetingbrief/doc.go` and checked by the tests next to
 it.
 
-1. **No cache, ever.** `generated_at` is always the time of the read. A reader
-   opens this in the minutes before a meeting. A stored brief could miss a promise
-   logged an hour before, which already changed the deal. There is no cache table, no stored hash and no route to build it again.
+1. **Never stored.** `generated_at` is always the time of the read, and the
+   records are read on every open. For 15 minutes the same prompt gets the
+   model's same answer back, with no wait. The prompt carries the day, not the
+   second, so two opens on one day can share one answer. Any change to the
+   records changes the prompt.
 2. **Every sentence is cited or dropped.** A sentence whose sources do not point
    to records the caller can open is dropped *whole*. It is never shown without
    a source. The rule lives in `internal/compose/claims` and is shared with the
@@ -51,6 +53,13 @@ not stay quiet. It names two sources today:
 | `questions` | What to ask them, best first, at most three. With a stated request, the first two ask what the first part of the work is and who owns it. A gap in the record (no stated reason for the meeting, no decision route, no deal in a meeting about terms) becomes a question here. |
 | `account_arc` | The few parts of the relationship that still count today. |
 
+### Opening fast
+
+`without_model=true` answers with the brief the records alone write, at the
+speed of the reads, and `generated_by` says `deterministic`. The screen asks
+for both at once, shows this one first, and puts the default answer in its
+place once it comes.
+
 ### `readiness`
 
 `plan.readiness` is `outline` or `prepared`. `prepared` means the plan has an
@@ -67,17 +76,21 @@ The code works out `readiness` after it checks the sources. A plan whose
 
 ### The buyer's request
 
-`intent` is read only from what a contact in the meeting wrote, in
-`backend/internal/compose/meetingbrief/intent.go`. It is an open priority or
-success criterion one of them named. Failing that, it is the newest message one
-of them wrote, cut to their own first two sentences. The author is matched by
-contact id against all contacts in the meeting, never by name. Only the 90 days
-before the meeting count. Our own messages, a colleague's note, a sender outside
-the meeting, a calendar invite and a reply to one never count.
+`intent` is read only from what the buyer's side wrote, in
+`backend/internal/compose/meetingbrief/intent.go`. The buyer's side is a
+contact in the meeting, or a colleague who works now at a company where
+someone in the meeting works (`backend/internal/compose/meetingbrief/buyerside.go`).
+A contact at another company, someone who has left and a sending system are not.
+
+The request is an open priority or success criterion one of them named. Failing
+that, it is the newest message one of them wrote, cut to their own first two
+sentences. The author is matched by contact id, never by name. Only the 90 days
+before the meeting count. Our own messages, a colleague's note, a calendar
+invite and a reply to one never count.
 
 A model may write the request in its own words. Every record it cites must be
-a message a contact in the meeting wrote, or the record the code read the
-request from. Otherwise the code's own `intent` stays. The model is shown each
+a message the buyer's side wrote, or the record the code read the request
+from. Otherwise the code's own `intent` stays. The model is shown each
 message without its quoted thread. With a stated request, the plan drops the
 question about what the meeting is for.
 

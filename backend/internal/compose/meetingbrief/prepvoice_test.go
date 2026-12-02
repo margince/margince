@@ -61,7 +61,7 @@ func TestThePlanPromptCarriesTheSpeakerAndBothPromptsHoldTheRule(t *testing.T) {
 		ActivityID: "a1", Subject: "Partnership", Direction: "inbound",
 		Speaker: &contactbrief.Speaker{Kind: contactbrief.SpeakerYou},
 	}
-	message := promptMessageOf(excerpt, HistoryIn{})
+	message := promptMessageOf(excerpt, HistoryIn{}, false)
 	if message.Speaker == nil || message.Speaker.Kind != contactbrief.SpeakerYou {
 		t.Fatalf("prompt message speaker = %+v, want you", message.Speaker)
 	}

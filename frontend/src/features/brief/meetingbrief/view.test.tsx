@@ -200,6 +200,48 @@ describe("the preparation plan", () => {
     ).toHaveLength(2);
   });
 
+  it("says what the meeting is about with no source chips", () => {
+    const { container } = render(
+      <StoryProviders>
+        <MeetingBriefView
+          state={{ kind: "ready", brief: briefWithRequest }}
+          onOpenRecord={vi.fn()}
+          titleId="t"
+          onClose={() => {}}
+        />
+      </StoryProviders>,
+    );
+    const panel = within(container)
+      .getByRole("heading", { name: englishCopy["contact.meeting.about"] })
+      .closest("section") as HTMLElement;
+    expect(within(panel).getByText(/run the depot rollout/)).toBeTruthy();
+    expect(
+      panel.querySelectorAll(
+        ".co-brief-cite, .co-brief-cite-flat, .co-brief-cites",
+      ),
+    ).toHaveLength(0);
+  });
+
+  it("shows a source once per panel, at the first line resting on it", () => {
+    const { container } = render(
+      <StoryProviders>
+        <MeetingBriefView
+          state={{ kind: "ready", brief: briefWithRequest }}
+          onOpenRecord={vi.fn()}
+          titleId="t"
+          onClose={() => {}}
+        />
+      </StoryProviders>,
+    );
+    const panel = within(container)
+      .getByRole("heading", { name: englishCopy["contact.meeting.questions"] })
+      .closest("section") as HTMLElement;
+    // Both questions rest on the one message; its chip is drawn once.
+    expect(
+      panel.querySelectorAll(".co-brief-cite, .co-brief-cite-flat"),
+    ).toHaveLength(1);
+  });
+
   it("states the start and the booked length from the meeting record", () => {
     const formatStart = vi.fn(() => "26/06/2026, 15:15");
     mount({ kind: "ready", brief: briefWithRequest }, vi.fn(), formatStart);

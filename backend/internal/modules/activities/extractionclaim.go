@@ -163,7 +163,7 @@ func requireExtractionAuthority(ctx context.Context, tx pgx.Tx, readID ids.UUID)
 	if err != nil {
 		return fmt.Errorf("resolve extraction reading: %w", err)
 	}
-	_, err = resolveAttachmentParent(ctx, tx, attachmentID, principal.ActionUpdate)
+	_, err = resolveHeldAttachmentParent(ctx, tx, attachmentID, principal.ActionUpdate)
 	return err
 }
 

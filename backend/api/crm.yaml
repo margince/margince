@@ -5898,6 +5898,7 @@ paths:
       description: |
         The directory the last sync brought in, ordered by name. A customer is never linked
         automatically: guessing which customer is which company puts money on the wrong account.
+        `listFinanceCustomerMatches` suggests links for an administrator to confirm.
       parameters:
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
@@ -5955,6 +5956,84 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /finance/source/matches:
+    get:
+      tags: [Finance]
+      operationId: listFinanceCustomerMatches
+      x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: Companies suggested for the source's unlinked customers.
+      description: |
+        Each entry is an unlinked customer and the one company that shares its web domain or
+        its name, among the companies the caller can see. A suggestion links nothing; an
+        administrator confirms it. A page may hold fewer entries than the limit and still have
+        more after it, because the walk over the directory stops after a bounded number of
+        customers.
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: One page of suggestions.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinanceCustomerMatchListResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    post:
+      tags: [Finance]
+      operationId: confirmFinanceCustomerMatches
+      security: [ { cookieAuth: [] } ]   # human session only — rejects agent bearer/Passport (x-agent-access: human-only)
+      x-agent-access: human-only
+      x-human-only-reason: covered
+      summary: Link several source customers to companies at once (admin/ops).
+      description: |
+        Writes every link in one transaction, or none: a refusal on one customer leaves all of
+        them as they were. It links only a customer that is unlinked or already on the named
+        company; one linked elsewhere since the suggestions were read answers 409 and moves
+        nothing. An agent links one customer at a time with `link_finance_customer`.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ConfirmFinanceCustomerMatchesRequest' }
+      responses:
+        '200':
+          description: Linked.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ConfirmFinanceCustomerMatchesResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /companies/{id}/finance-matches:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Companies, Finance]
+      operationId: listCompanyFinanceMatches
+      x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      summary: The source's unlinked customers suggested for this company.
+      description: |
+        Exactly the accounting settings page's suggestions whose company is this one, by web
+        domain or by name. Empty when no source is connected or the caller may not change the
+        company.
+      responses:
+        '200':
+          description: The suggested customers, domain matches first.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/FinanceCustomerMatchList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
 
   /companies/{id}/capture-triage:
     parameters:
@@ -10223,11 +10302,11 @@ paths:
       description: |
         The prep dossier for a meeting, in the fixed eight-section order of ADR-0097 D5.
 
-        **Assembled fresh on every open.** There is no cache and no regenerate route, which is
-        the deliberate difference from the contact brief (`GET /contacts/{id}/brief`): a reader
-        opens this in the minutes before walking into a room, and a brief served from a cached
-        artifact would describe a state of play a commitment logged an hour ago has already
-        moved past. Nothing here is stored, so nothing here can be stale.
+        **Assembled fresh on every open.** The brief is never stored and there is no regenerate
+        route, the deliberate difference from the contact brief (`GET /contacts/{id}/brief`).
+        The records are read on every open. The model's answer to an identical prompt is reused
+        for up to 15 minutes, so a repeat open does not wait for the model again; any change
+        to what the brief is written from changes the prompt and is written afresh.
 
         **Every sentence is cited or dropped.** A sentence whose citations do not resolve to
         records the caller can open is dropped whole rather than shown uncited — the same
@@ -10251,6 +10330,13 @@ paths:
         off, because every gate that decides what a brief may say is the caller's own and a
         passport is already capped by the granting human's live seat.
       parameters:
+        - name: without_model
+          in: query
+          schema: { type: boolean, default: false }
+          description: >-
+            `true` answers with the brief the records alone write, without waiting for a model,
+            and `generated_by` says `deterministic`. A surface shows it at once and replaces it
+            with the default answer when that arrives.
         - name: project_id
           in: query
           schema: { type: string, format: uuid }
@@ -38427,6 +38513,16 @@ paths:
                 reuse_identical:
                   type: boolean
                   description: 'When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy.'
+                hold_for_chat_capture:
+                  type: boolean
+                  description: |
+                    When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
+                    is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,
+                    GIF or WebP image; anything else answers 422. No list, count or document read shows a
+                    held file. Only the user who uploaded it reaches it by id: its readings, download,
+                    filing and delete. Filing a chat from it makes it a live file on the new message.
+                    Deleting it removes it at once. One neither filed nor deleted is deleted 24 hours
+                    after upload.
       responses:
         '200':
           description: The identical file the record already held. For mail taken over by a mailbox, an upload also reuses the same file from capture without `reuse_identical`.
@@ -55142,6 +55238,58 @@ components:
       properties:
         id: { type: string, format: uuid }
         display_name: { type: string }
+
+    FinanceCustomerMatch:
+      type: object
+      required: [external_id, display_name, company, reason]
+      properties:
+        external_id: { type: string }
+        display_name: { type: string }
+        domain: { type: string, description: "The customer's web domain, when its source states one." }
+        company: { $ref: '#/components/schemas/FinanceLinkedCompany' }
+        reason:
+          type: string
+          enum: [domain, name]
+          x-extensible-enum: true
+          description: '`domain` when the company holds the customer''s web domain; `name` when only the names agree.'
+
+    FinanceCustomerMatchListResponse:
+      type: object
+      required: [data, page]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/FinanceCustomerMatch' } }
+        page: { $ref: '#/components/schemas/PageInfo' }
+
+    FinanceCustomerMatchList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/FinanceCustomerMatch' } }
+
+    ConfirmFinanceCustomerMatchesRequest:
+      type: object
+      required: [matches]
+      additionalProperties: false
+      properties:
+        matches:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { $ref: '#/components/schemas/FinanceCustomerMatchConfirmation' }
+
+    FinanceCustomerMatchConfirmation:
+      type: object
+      required: [external_id, company_id]
+      additionalProperties: false
+      properties:
+        external_id: { type: string, minLength: 1, maxLength: 200 }
+        company_id: { type: string, format: uuid }
+
+    ConfirmFinanceCustomerMatchesResponse:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/FinanceSourceCustomer' } }
 
     LinkFinanceSourceCustomerRequest:
       type: object

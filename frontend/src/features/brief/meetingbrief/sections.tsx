@@ -48,31 +48,19 @@ function find(
   return sections.find((section) => section.kind === kind);
 }
 
-// The meeting itself, in one line above the panels. No panel chrome: it is the
-// answer to "which meeting is this", which a reader checks in a glance and
-// never returns to.
-export function GlanceLine({
-  brief,
-  onOpenRecord,
-  onOpenEmail,
-}: Readonly<{
-  brief: MeetingBrief;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+// The meeting itself, in one line under what they want. No sources: the line
+// restates the meeting the drawer is open on.
+export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
   const header = find(brief.sections, "header");
   if (!header) {
     return null;
   }
   return (
-    <section>
-      <SentenceList
-        natures={false}
-        sentences={header.sentences}
-        onOpenRecord={onOpenRecord}
-        onOpenEmail={onOpenEmail}
-      />
-    </section>
+    <SentenceList
+      natures={false}
+      citations="none"
+      sentences={header.sentences}
+    />
   );
 }
 
@@ -110,6 +98,7 @@ export function GoalPanel({
       <PanelBody>
         <SentenceList
           natures={false}
+          sourcesOnce
           sentences={goal.sentences}
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
@@ -153,6 +142,7 @@ export function BodyPanels({
             <PanelBody>
               <SentenceList
                 natures={false}
+                sourcesOnce
                 sentences={section.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenEmail={onOpenEmail}
@@ -193,6 +183,7 @@ export function Background({
         {context && (
           <SentenceList
             natures={false}
+            sourcesOnce
             sentences={context.sentences}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}

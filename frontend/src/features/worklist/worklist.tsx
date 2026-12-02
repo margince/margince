@@ -37,6 +37,7 @@ export { WORKLIST_FILTER_PARAM };
 import { useViewerZone } from "../../lib/viewerzone";
 import { WorklistBody } from "./worklist.body";
 import { accumulatedDay } from "./worklist.reads";
+import { useWarmMeetingBriefs } from "./worklist.warmbriefs";
 
 // Home's drawer restyles the queue as Home's cards (worklist.embedded.css).
 function shellClass(embedded: boolean): string {
@@ -103,6 +104,7 @@ export function WorklistScreen({
   // The rows, which DO grow. Deduped in the query, because a re-rank between
   // reads can serve one row on two pages.
   const queue = day.data ? loadedQueue(day.data.pages) : [];
+  useWarmMeetingBriefs(queue, scope, owner);
   return (
     <div className={shellClass(embedded)}>
       {/* No label: the shell already heads this page, and a second "Worklist"

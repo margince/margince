@@ -5,9 +5,9 @@
 // which holds no query and can therefore be put in front of a test or a story
 // in any of its states.
 
-import { useQuery } from "@tanstack/react-query";
+import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../../api/client";
+import type { components } from "../../../api/schema";
 import { Modal } from "../../../design-system/atoms";
 import {
   type PickableProject,
@@ -18,11 +18,14 @@ import { formatActivityWhen } from "../../../format/activitywhen";
 import { formatDate } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { ENTITY, isEntityKind } from "../../../lib/entity";
-import { problemMessageOf, problemStatus, unwrap } from "../../../lib/problem";
+import { meetingBriefQuery } from "../../../lib/meetingbriefquery";
+import { problemMessageOf, problemStatus } from "../../../lib/problem";
 import { navigate } from "../../../lib/router";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { MeetingFacts, PreparedFor } from "./header";
 import { type BriefViewState, MeetingBriefView } from "./view";
+
+type MeetingBrief = components["schemas"]["MeetingBrief"];
 
 // A cited deal or contact goes to its own screen.
 //
@@ -83,47 +86,25 @@ export function ContactMeetingBrief({
     setChosenFor(activityId);
     setProjectId("");
   }
+  const enabled = open && activityId != null;
   const brief = useQuery({
-    enabled: open && activityId != null,
-    queryKey: ["meetingBrief", activityId, projectId],
-    queryFn: async () => {
-      return unwrap(
-        await api.GET("/activities/{id}/meeting-brief", {
-          params: {
-            path: { id: activityId ?? "" },
-            query: projectId ? { project_id: projectId } : undefined,
-          },
-        }),
-      );
-    },
+    enabled,
+    ...meetingBriefQuery(activityId ?? "", projectId),
   });
+  // The records-only brief answers in about a second; the model's version can
+  // take half a minute. The reader gets the first at once and the second when
+  // it lands.
+  const draft = useQuery({
+    enabled: enabled && !brief.isSuccess,
+    ...meetingBriefQuery(activityId ?? "", projectId, true),
+  });
+  const shown = brief.data ?? draft.data;
   // A scope the server reports while the reader chose none is the meeting's
   // own filing: the brief is about that project whatever the reader picks,
   // so the picker stands down and the line alone says so.
-  const filedByMeeting = brief.data?.scope != null && projectId === "";
+  const filedByMeeting = shown?.scope != null && projectId === "";
 
-  let state: BriefViewState;
-  if (brief.isSuccess && brief.data) {
-    state = { kind: "ready", brief: brief.data };
-  } else if (
-    brief.isError &&
-    isWithheld(problemStatus(brief.error), projectId)
-  ) {
-    state = { kind: "withheld" };
-  } else if (brief.isError && problemStatus(brief.error) === 404) {
-    // The meeting is filed under another project: the picker is the way out.
-    state = { kind: "failed", message: problemMessageOf(brief.error, t) };
-  } else if (brief.isError) {
-    state = {
-      kind: "failed",
-      message: problemMessageOf(brief.error, t),
-      onRetry: () => {
-        void brief.refetch();
-      },
-    };
-  } else {
-    state = { kind: "loading" };
-  }
+  const state = briefState(brief, draft, projectId, t);
 
   return (
     <Modal
@@ -146,15 +127,15 @@ export function ContactMeetingBrief({
         }
         scopeSlot={
           <>
-            {filedByMeeting && brief.data?.scope && (
-              <ScopeLine scope={brief.data.scope} />
+            {filedByMeeting && shown?.scope && (
+              <ScopeLine scope={shown.scope} />
             )}
-            {!filedByMeeting && (brief.isSuccess || projectId !== "") && (
+            {!filedByMeeting && (shown != null || projectId !== "") && (
               <ProjectPicker
                 projects={projects}
                 projectId={projectId}
                 onChange={setProjectId}
-                scope={brief.data?.scope}
+                scope={shown?.scope}
               />
             )}
           </>
@@ -169,4 +150,42 @@ export function ContactMeetingBrief({
 // filed under another one, and the server's sentence and the picker say so.
 function isWithheld(status: number, projectId: string): boolean {
   return status === 403 || (status === 404 && projectId === "");
+}
+
+type BriefRead = UseQueryResult<MeetingBrief>;
+
+// What the drawer shows: the full brief, the records-only one while the full
+// one is still written, or why there is none.
+function briefState(
+  brief: BriefRead,
+  draft: BriefRead,
+  projectId: string,
+  t: ReturnType<typeof useT>,
+): BriefViewState {
+  if (brief.isSuccess) {
+    return { kind: "ready", brief: brief.data };
+  }
+  if (brief.isPending && draft.isSuccess) {
+    return { kind: "ready", brief: draft.data, writing: true };
+  }
+  if (!brief.isError) {
+    return { kind: "loading" };
+  }
+  const status = problemStatus(brief.error);
+  if (isWithheld(status, projectId)) {
+    return { kind: "withheld" };
+  }
+  const message = problemMessageOf(brief.error, t);
+  // A 404 for a named project: the meeting is filed under another one, and the
+  // picker is the way out, not a retry.
+  if (status === 404) {
+    return { kind: "failed", message };
+  }
+  return {
+    kind: "failed",
+    message,
+    onRetry: () => {
+      void brief.refetch();
+    },
+  };
 }

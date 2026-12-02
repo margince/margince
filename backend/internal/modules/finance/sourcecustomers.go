@@ -48,18 +48,18 @@ func (s *Store) ListSourceCustomers(
 	if err := auth.Require(ctx, objectIntegrations, principal.ActionRead); err != nil {
 		return nil, crmcontracts.PageInfo{}, err
 	}
+	position, resumes, err := decodeDirectoryCursor(cursor)
+	if err != nil {
+		return nil, crmcontracts.PageInfo{}, err
+	}
 	var after *directoryPosition
-	if cursor != nil && *cursor != "" {
-		position, err := storekit.DecodeOpaque[directoryPosition](*cursor)
-		if err != nil || position.ID == "" {
-			return nil, crmcontracts.PageInfo{}, fmt.Errorf("%w: the cursor is not one this list issued", apperrors.ErrInvalidArgument)
-		}
+	if resumes {
 		after = &position
 	}
 	size := storekit.ClampLimit(limit)
 	out := []crmcontracts.FinanceSourceCustomer{}
 	var page crmcontracts.PageInfo
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.tx(ctx, func(tx pgx.Tx) error {
 		conn, connected, err := readConnection(ctx, tx)
 		if err != nil || !connected {
 			return err
@@ -152,29 +152,41 @@ func (s *Store) LinkCustomer(
 	}
 	var out crmcontracts.FinanceSourceCustomer
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		// Write authority on the company, not visibility: a link puts money on
-		// its account, which a read-only share must not be able to do.
-		if err := auth.EnsureWritableLive(ctx, tx, "company", companyID.UUID); err != nil {
-			return err
-		}
-		conn, name, err := s.lockDirectoryEntry(ctx, tx, externalID)
-		if err != nil {
-			return err
-		}
-		if err := writeLink(ctx, tx, conn, externalID, companyID); err != nil {
-			return err
-		}
-		var companyName string
-		if err := tx.QueryRow(ctx, `SELECT display_name FROM company WHERE id = $1`, companyID).Scan(&companyName); err != nil {
-			return fmt.Errorf("read the linked company: %w", err)
-		}
-		out = crmcontracts.FinanceSourceCustomer{
-			ExternalId: externalID, DisplayName: name,
-			Company: &crmcontracts.FinanceLinkedCompany{Id: openapi_types.UUID(companyID.UUID), DisplayName: companyName},
-		}
-		return nil
+		var err error
+		out, err = s.linkInTx(ctx, tx, externalID, companyID)
+		return err
 	})
 	return out, err
+}
+
+// linkInTx links one customer inside the caller's transaction, after the
+// caller's grant checks.
+func (s *Store) linkInTx(
+	ctx context.Context, tx pgx.Tx, externalID string, companyID ids.CompanyID,
+) (crmcontracts.FinanceSourceCustomer, error) {
+	// Write authority on the company, not visibility: a link puts money on
+	// its account, which a read-only share must not be able to do.
+	if err := auth.EnsureWritableLive(ctx, tx, "company", companyID.UUID); err != nil {
+		return crmcontracts.FinanceSourceCustomer{}, err
+	}
+	conn, name, err := s.lockDirectoryEntry(ctx, tx, externalID)
+	if err != nil {
+		return crmcontracts.FinanceSourceCustomer{}, err
+	}
+	if err := writeLink(ctx, tx, conn, externalID, companyID); err != nil {
+		return crmcontracts.FinanceSourceCustomer{}, err
+	}
+	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
+		return crmcontracts.FinanceSourceCustomer{}, err
+	}
+	var companyName string
+	if err := tx.QueryRow(ctx, `SELECT display_name FROM company WHERE id = $1`, companyID).Scan(&companyName); err != nil {
+		return crmcontracts.FinanceSourceCustomer{}, fmt.Errorf("read the linked company: %w", err)
+	}
+	return crmcontracts.FinanceSourceCustomer{
+		ExternalId: externalID, DisplayName: name,
+		Company: &crmcontracts.FinanceLinkedCompany{Id: openapi_types.UUID(companyID.UUID), DisplayName: companyName},
+	}, nil
 }
 
 // UnlinkCustomer archives a customer's live link. The sync stops reading its

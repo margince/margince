@@ -3916,6 +3916,7 @@ export interface paths {
          * The connected source's customers, and the company each is linked to.
          * @description The directory the last sync brought in, ordered by name. A customer is never linked
          *     automatically: guessing which customer is which company puts money on the wrong account.
+         *     `listFinanceCustomerMatches` suggests links for an administrator to confirm.
          */
         get: operations["listFinanceSourceCustomers"];
         put?: never;
@@ -3950,6 +3951,62 @@ export interface paths {
          *     company it was linked to.
          */
         delete: operations["unlinkFinanceSourceCustomer"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/source/matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Companies suggested for the source's unlinked customers.
+         * @description Each entry is an unlinked customer and the one company that shares its web domain or
+         *     its name, among the companies the caller can see. A suggestion links nothing; an
+         *     administrator confirms it. A page may hold fewer entries than the limit and still have
+         *     more after it, because the walk over the directory stops after a bounded number of
+         *     customers.
+         */
+        get: operations["listFinanceCustomerMatches"];
+        put?: never;
+        /**
+         * Link several source customers to companies at once (admin/ops).
+         * @description Writes every link in one transaction, or none: a refusal on one customer leaves all of
+         *     them as they were. It links only a customer that is unlinked or already on the named
+         *     company; one linked elsewhere since the suggestions were read answers 409 and moves
+         *     nothing. An agent links one customer at a time with `link_finance_customer`.
+         */
+        post: operations["confirmFinanceCustomerMatches"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/companies/{id}/finance-matches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * The source's unlinked customers suggested for this company.
+         * @description Exactly the accounting settings page's suggestions whose company is this one, by web
+         *     domain or by name. Empty when no source is connected or the caller may not change the
+         *     company.
+         */
+        get: operations["listCompanyFinanceMatches"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -6770,11 +6827,11 @@ export interface paths {
          * The pre-meeting brief for one booked meeting — goal, commitments, where the deal stands.
          * @description The prep dossier for a meeting, in the fixed eight-section order of ADR-0097 D5.
          *
-         *     **Assembled fresh on every open.** There is no cache and no regenerate route, which is
-         *     the deliberate difference from the contact brief (`GET /contacts/{id}/brief`): a reader
-         *     opens this in the minutes before walking into a room, and a brief served from a cached
-         *     artifact would describe a state of play a commitment logged an hour ago has already
-         *     moved past. Nothing here is stored, so nothing here can be stale.
+         *     **Assembled fresh on every open.** The brief is never stored and there is no regenerate
+         *     route, the deliberate difference from the contact brief (`GET /contacts/{id}/brief`).
+         *     The records are read on every open. The model's answer to an identical prompt is reused
+         *     for up to 15 minutes, so a repeat open does not wait for the model again; any change
+         *     to what the brief is written from changes the prompt and is written afresh.
          *
          *     **Every sentence is cited or dropped.** A sentence whose citations do not resolve to
          *     records the caller can open is dropped whole rather than shown uncited — the same
@@ -38773,6 +38830,36 @@ export interface components {
             /** Format: uuid */
             id: string;
             display_name: string;
+        };
+        FinanceCustomerMatch: {
+            external_id: string;
+            display_name: string;
+            /** @description The customer's web domain, when its source states one. */
+            domain?: string;
+            company: components["schemas"]["FinanceLinkedCompany"];
+            /**
+             * @description `domain` when the company holds the customer's web domain; `name` when only the names agree.
+             * @enum {string}
+             */
+            reason: "domain" | "name";
+        };
+        FinanceCustomerMatchListResponse: {
+            data: components["schemas"]["FinanceCustomerMatch"][];
+            page: components["schemas"]["PageInfo"];
+        };
+        FinanceCustomerMatchList: {
+            data: components["schemas"]["FinanceCustomerMatch"][];
+        };
+        ConfirmFinanceCustomerMatchesRequest: {
+            matches: components["schemas"]["FinanceCustomerMatchConfirmation"][];
+        };
+        FinanceCustomerMatchConfirmation: {
+            external_id: string;
+            /** Format: uuid */
+            company_id: string;
+        };
+        ConfirmFinanceCustomerMatchesResponse: {
+            data: components["schemas"]["FinanceSourceCustomer"][];
         };
         LinkFinanceSourceCustomerRequest: {
             /** Format: uuid */
@@ -73966,6 +74053,100 @@ export interface operations {
             404: components["responses"]["NotFound"];
         };
     };
+    listFinanceCustomerMatches: {
+        parameters: {
+            query?: {
+                /**
+                 * @description Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
+                 *     effective `sort` of the originating request (field + direction) plus the last row's keyset
+                 *     (sort-key tuple + the `created_at`/`id` tie-breaker). **Stability:** results are stable
+                 *     under concurrent inserts/updates, because the cursor names a row rather than a count of rows
+                 *     to skip. A list that takes `offset` refuses it together with a cursor. Supplying `cursor`
+                 *     together with a `sort` that differs from the one the cursor was minted under returns
+                 *     `422 code: cursor_param_mismatch` — re-issue the query without the cursor. Filters are
+                 *     **not** fingerprinted by the cursor: changing a filter mid-walk changes which rows the
+                 *     remaining pages see, so re-issue the query without the cursor when changing filters.
+                 */
+                cursor?: components["parameters"]["Cursor"];
+                /** @description Max items in the page. A value below 1 is refused with `422`; a value above 200 is served as 200. */
+                limit?: components["parameters"]["Limit"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description One page of suggestions. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCustomerMatchListResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    confirmFinanceCustomerMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmFinanceCustomerMatchesRequest"];
+            };
+        };
+        responses: {
+            /** @description Linked. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfirmFinanceCustomerMatchesResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listCompanyFinanceMatches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The suggested customers, domain matches first. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FinanceCustomerMatchList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
     getCompanyCaptureTriage: {
         parameters: {
             query?: never;
@@ -79194,6 +79375,8 @@ export interface operations {
     getMeetingBrief: {
         parameters: {
             query?: {
+                /** @description `true` answers with the brief the records alone write, without waiting for a model, and `generated_by` says `deterministic`. A surface shows it at once and replaces it with the default answer when that arrives. */
+                without_model?: boolean;
                 /** @description The body of work to prepare for, for a meeting filed under NO project. A meeting filed under a project scopes itself by that filing: naming the same project here is accepted, naming a different one is `404` — the brief for a meeting about one engagement is not available as a brief about another. Must be a live project the caller can read. */
                 project_id?: string;
             };
@@ -109244,6 +109427,16 @@ export interface operations {
                     file: string;
                     /** @description When true, a live file with the same bytes already filed on this record, against the same agreement, is answered with 200 instead of storing a copy. */
                     reuse_identical?: boolean;
+                    /**
+                     * @description When true, the file is a chat screenshot held for `fileChatCapture`, not a document. It
+                     *     is only for a signed-in user, on a contact, lead or deal, and only for a JPEG, PNG,
+                     *     GIF or WebP image; anything else answers 422. No list, count or document read shows a
+                     *     held file. Only the user who uploaded it reaches it by id: its readings, download,
+                     *     filing and delete. Filing a chat from it makes it a live file on the new message.
+                     *     Deleting it removes it at once. One neither filed nor deleted is deleted 24 hours
+                     *     after upload.
+                     */
+                    hold_for_chat_capture?: boolean;
                 };
             };
         };
