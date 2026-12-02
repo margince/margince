@@ -75,9 +75,8 @@ func promises(lang textlang.Lang, text string) int {
 var germanBecome = regexp.MustCompile(`\b(?:werde|werden|wirst|werdet)\b[^,.;:!?]*`)
 
 // withoutNonPromises is text in lower case without the helpers that promise
-// nothing: one that opens a question ("Will you send it?"), and a German
-// "werden" that ends its clause on a past participle, which is a passive
-// ("Die Anfragen werden von uns bearbeitet").
+// nothing. One opens a question: "Will you send it?". The other is a German
+// passive, a "werden" whose clause ends on a past participle.
 func withoutNonPromises(lang textlang.Lang, text string) string {
 	lowered := strings.ToLower(text)
 	if asks := wordsFor(lang).asks; asks != nil {
@@ -105,10 +104,9 @@ func germanParticiple(word string) bool {
 }
 
 // promisesUnbacked reports an answer sentence that promises while no source
-// sentence that promises shares a word with it. A kept sentence may repeat
-// or reword the rep's own promise ("we will review and reply" becomes "we
-// shall review and shall respond"), but a sentence the rep wrote as a plain
-// statement or ask stays one: "We ship on Friday" never becomes "We shall ship".
+// sentence that promises shares a word with it. A kept sentence may repeat or
+// reword the rep's own promise. A plain statement stays one: "We ship on
+// Friday" never becomes "We shall ship".
 func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	if promises(lang, answer) == 0 {
 		return false

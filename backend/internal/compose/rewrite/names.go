@@ -162,7 +162,7 @@ func inventedName(lang textlang.Lang, source, answer string) string {
 			names[opener] = true
 		}
 		for stem := range names {
-			if !known[salutation.FoldName(stem)] && !(lang == textlang.German && germanCommonNoun(stem)) {
+			if !known[salutation.FoldName(stem)] && (lang != textlang.German || !germanCommonNoun(stem)) {
 				return stem
 			}
 		}
@@ -178,8 +178,8 @@ func firstOf(words []string) string {
 }
 
 // englishActsNow reports a capitalized English opener that a present tense
-// follows and that reads as no noun by its ending: "Mallory sends", but not
-// "Delivery takes" or "Pricing looks".
+// follows, as in "Mallory sends". An opener with a noun ending, as in
+// "Delivery takes", is none.
 func englishActsNow(lang textlang.Lang, opener string, words []string) bool {
 	if lang != textlang.English || len(words) < 2 || !unicode.IsUpper([]rune(words[0])[0]) ||
 		pronouns[opener] || englishOpeners[opener] || discourseOpeners[opener] || speakerI(opener) {
@@ -194,8 +194,9 @@ func englishActsNow(lang textlang.Lang, opener string, words []string) bool {
 
 // englishNounEndings mark a noun and almost never a name; -er, -or and -ary
 // are left out for Peter, Victor and Mary.
-var englishNounEndings = []string{"ing", "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ery", "ure", "age", "ship",
-	"dom", "ism", "ics"}
+var englishNounEndings = []string{
+	"ing", "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ery", "ure", "age", "ship", "dom", "ism", "ics",
+}
 
 // germanCommonNoun reports a German noun by its ending, plural included, or a
 // common noun a rewrite adds without an article: "Vielen Dank", "Bei Fragen".
