@@ -12,13 +12,11 @@ export type SyncWait = Readonly<{ syncedAt: string | null; until: number }>;
 
 const SYNC_POLL_MS = 3_000;
 
-// The account's finance summary. It lives here rather than beside the finance
-// card because the KPI row reads the same figure. One query key keeps the two
-// readings on a page in agreement, and the second costs no request. With a
-// `wait`, it reads again until the queued sync has landed, has failed, or the
-// wait ends. A failed sync leaves `last_synced_at` as it was, so its state ends it.
-// An error read before any healthy reading of the wait predates the link, so
-// it does not end the wait.
+// The account's finance summary, here because the KPI row reads it too: one
+// query key keeps both readings in agreement for one request. With a `wait`, it
+// reads again until the queued sync lands, fails, or the wait ends. A failure
+// keeps `last_synced_at`, so the state ends it, but only after a healthy reading
+// in the wait: an error before one predates the link.
 export function useFinanceSummary(
   companyId: string,
   enabled = true,
