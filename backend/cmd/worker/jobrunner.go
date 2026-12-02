@@ -212,7 +212,15 @@ func newJobRunner(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, 
 	if err != nil {
 		return nil, err
 	}
+	caps, err := compose.ParseKindCaps(config.Val(cfg.settings, ps.JobKindCaps))
+	if err != nil {
+		return nil, fmt.Errorf("jobs.kind_caps: %w", err)
+	}
 	return compose.NewJobRunner(pool, logger, compose.JobRunnerConfig{
+		KindLimits: compose.KindAdmissionLimits{
+			PerKind: config.Val(cfg.settings, ps.JobKindMaxRunning), Caps: caps,
+			Reserved: config.Val(cfg.settings, ps.JobBulkReservedConnections),
+		},
 		Paused:                workPause(ctx),
 		ModelBound:            modelPath.Bound,
 		ListsEnabled:          cfg.listsEnabled,

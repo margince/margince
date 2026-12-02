@@ -170,6 +170,9 @@ func workerFaults(c *config.Config, posture runtimeenv.Environment) []error {
 			faults = append(faults, err)
 		}
 	}
+	if _, err := compose.ParseKindCaps(config.Val(c, ps.JobKindCaps)); err != nil {
+		faults = append(faults, fmt.Errorf("jobs.kind_caps: %w", err))
+	}
 	faults = append(faults, deployconfig.Faults(c.Files())...)
 	return append(faults, compose.MailFaults(c)...)
 }

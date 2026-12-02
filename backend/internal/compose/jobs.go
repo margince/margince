@@ -88,6 +88,8 @@ type JobRunnerConfig struct {
 	DrainWindow time.Duration
 	// Paused snoozes every job while it answers true: an installation whose
 	// trial has ended does no background work. Nil never pauses.
+	// KindLimits bounds how many jobs of one kind run at once; the zero value limits none.
+	KindLimits KindAdmissionLimits
 	Paused     func(context.Context) bool
 	ModelBound func() bool // unbound: gated model jobs no-op; nil is always bound
 	// SendBlob is the object store the send lane AND the document reading read
@@ -393,6 +395,7 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 	}
 	if pool != nil {
 		reg.sessionSlots = make(chan struct{}, database.WorkerSessionCapacity(pool.Config().MaxConns))
+		reg.admission = newKindAdmission(cfg.KindLimits, int(pool.Config().MaxConns))
 	}
 	reg.paused, reg.modelBound = cfg.Paused, cfg.ModelBound
 

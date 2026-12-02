@@ -1892,6 +1892,41 @@
       ],
       "default": "20s"
     },
+    "jobs": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bulk_reserved_connections": {
+          "description": "Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero reserves none.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0
+        },
+        "kind_caps": {
+          "description": "Cap for single job kinds as kind=count, comma separated. A job at its cap waits in the queue and does not fail.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind_max_running": {
+          "description": "Jobs of one kind that run at once in a worker, for kinds jobs.kind_caps does not name. Each holds a pooled connection. Zero sets no limit.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "default": 0
+        }
+      }
+    },
     "keyvault_root_key": {
       "description": "Standard Base64 of the 32-byte root key that seals connector credentials and keys the erasure list and preference links; unset disables the vault.",
       "type": [

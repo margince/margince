@@ -28,6 +28,7 @@ var (
 func WriteJobProcessMetrics(w io.Writer) {
 	httpserver.WriteLine(w, "# HELP margince_worker_pinned_sessions Session-lock connection reservations.\n# TYPE margince_worker_pinned_sessions gauge\nmargince_worker_pinned_sessions %d\n", pinnedSessions.Load())
 	httpserver.WriteLine(w, "# HELP margince_worker_session_budget_snoozes_total Jobs yielding before borrowing a session-lock connection.\n# TYPE margince_worker_session_budget_snoozes_total counter\nmargince_worker_session_budget_snoozes_total %d\n", sessionBudgetSnoozes.Load())
+	writeKindAdmissionMetrics(w)
 }
 
 type sessionBudgetWorker[T river.JobArgs] struct {

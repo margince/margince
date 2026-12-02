@@ -130,6 +130,6 @@ func Settings() []config.Any {
 		SchemaDSN, Addr, InlineRelay, MCPAppsBaseURL, APIBaseURL, ConnectorStateKey, MetricsToken, MetricsAccess,
 		TrustedProxies, GmailPushToken, GmailPushAudience, GmailPushServiceAccount, GmailJWKSURL, GraphPushToken,
 		MicrosoftSignInTenant,
-		WorkerDatabaseConnections, WorkerDatabaseCache, DataTasksPace, GmailPubsubTopic, GraphNotificationURL, JobDrainWindow, CertLogBaseURL, ObserveAddr, ObservePprof, AITaskDir,
+		WorkerDatabaseConnections, WorkerDatabaseCache, JobKindMaxRunning, JobKindCaps, JobBulkReservedConnections, DataTasksPace, GmailPubsubTopic, GraphNotificationURL, JobDrainWindow, CertLogBaseURL, ObserveAddr, ObservePprof, AITaskDir,
 	}
 }

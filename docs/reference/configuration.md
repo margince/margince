@@ -478,6 +478,14 @@ admin can also change under Settings. One that also says kept by a reset keeps i
 |---|---|---|---|---|---|---|
 | `integrations.automatic_lookup` | `MARGINCE_INTEGRATIONS_AUTOMATIC_LOOKUP` | — | `bool`, stored | `true` | api, worker | Look each new contact up once against the connected data provider for the free details, with no request from a user. |
 
+### `jobs`
+
+| Key | Env | Flag | Type | Default | Programs | Doc |
+|---|---|---|---|---|---|---|
+| `jobs.bulk_reserved_connections` | `MARGINCE_JOB_BULK_RESERVED_CONNECTIONS` | `--job-bulk-reserved-connections` | `int` | `0` | worker | Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero reserves none. |
+| `jobs.kind_caps` | `MARGINCE_JOB_KIND_CAPS` | `--job-kind-caps` | `list<string>` | — | worker | Cap for single job kinds as kind=count, comma separated. A job at its cap waits in the queue and does not fail. |
+| `jobs.kind_max_running` | `MARGINCE_JOB_KIND_MAX_RUNNING` | `--job-kind-max-running` | `int` | `0` | worker | Jobs of one kind that run at once in a worker, for kinds `jobs.kind_caps` does not name. Each holds a pooled connection. Zero sets no limit. |
+
 ### `license`
 
 | Key | Env | Flag | Type | Default | Programs | Doc |

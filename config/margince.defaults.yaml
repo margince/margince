@@ -222,6 +222,11 @@ installation:
 integrations:
   automatic_lookup: true
 
+jobs:
+  bulk_reserved_connections: 0
+  kind_caps: null
+  kind_max_running: 0
+
 license:
   token: ${file:/run/secrets/license.token}
   token_file: null
