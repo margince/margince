@@ -15,7 +15,7 @@
 # corpus grows, and a list in this comment would read as true long after it
 # stopped being.
 #
-# This is the SOVEREIGN counterpart of consumer_class_brokered.yaml: the same
+# This is the SOVEREIGN counterpart of openrouter_gemma4.yaml: the same
 # open-weight family, but served here instead of brokered, so it files under a
 # different profile and the two records never share a filename. The brokered
 # preset answers "which weights are worth buying hardware for"; this one answers

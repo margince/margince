@@ -18,7 +18,7 @@ import (
 // and the one a failed call falls to with the state of each rung's record.
 func TestThePresetReportNamesEachRungAndItsRecordsState(t *testing.T) {
 	out := renderPresets([]presetReport{{
-		File: "openrouter_cloud_eu.yaml",
+		File: "openrouter_mistral_eu.yaml",
 		Rungs: []aicert.PresetRungState{
 			{
 				Task: ai.TaskSummarize, FirstTier: "cheap_cloud", FirstModel: "vendor/a", FirstState: aicert.StatusCurrent,
@@ -31,7 +31,7 @@ func TestThePresetReportNamesEachRungAndItsRecordsState(t *testing.T) {
 		},
 	}})
 	for _, want := range []string{
-		"openrouter_cloud_eu.yaml",
+		"openrouter_mistral_eu.yaml",
 		"summarize", "cheap_cloud · vendor/a · current", "premium · vendor/b · absent",
 		"cold_start", "cheap_cloud · vendor/a · stale", "none",
 	} {
