@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/jackc/pgx/v5"
 
@@ -182,13 +183,33 @@ func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, 
 	return "(" + standing + " OR (" + tasked + "))", nil
 }
 
-// AttachableSubset is EnsureAttachTarget over many live rows, in one
-// statement. Absent means refused, for whatever reason.
+// AttachableSubset is EnsureAttachTarget over many live rows. Absent means
+// refused, for whatever reason. The open tasks are read only for the rows the
+// caller's own right refused, so a page with none costs one statement.
 func AttachableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
-	ctx, err := WithAttachTaskWork(ctx, tx, table, rowIDs)
+	standing, err := attachableRows(ctx, tx, table, rowIDs)
 	if err != nil {
 		return nil, err
 	}
+	var refused []ids.UUID
+	for _, id := range rowIDs {
+		if !standing[id] {
+			refused = append(refused, id)
+		}
+	}
+	if len(refused) == 0 {
+		return standing, nil
+	}
+	withTasks, err := WithAttachTaskWork(ctx, tx, table, refused)
+	if _, loaded := withTasks.Value(attachGiversKey{table}).(workGivers); err != nil || !loaded {
+		return standing, err
+	}
+	tasked, err := attachableRows(withTasks, tx, table, refused)
+	maps.Copy(standing, tasked)
+	return standing, err
+}
+
+func attachableRows(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	terms := []string{fmt.Sprintf("id = ANY($%d)", arg(rowIDs)), "archived_at IS NULL"}
