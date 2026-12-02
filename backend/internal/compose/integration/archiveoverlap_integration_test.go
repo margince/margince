@@ -50,12 +50,7 @@ func TestAnOverlappingSecondArchiveIsANoOp(t *testing.T) {
 	}
 	// The fixture's edge is an employment, which locks its contact first; a
 	// billing edge takes the path every other kind takes.
-	cases = append(cases, overlapCase{name: "archiveRelationship/billing_contact", op: "archiveRelationship",
-		fixture: func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-			contact, company := madeContact(t, e), madeCompany(t, e)
-			return byID(made(t, e, "/v1/relationships", AnyMap{"kind": "billing_contact", "role": "recipient",
-				"contact_id": contact.ID, "company_id": company.ID}), nil)
-		}})
+	cases = append(cases, overlapCase{name: "archiveRelationship/billing_contact", op: "archiveRelationship", fixture: madeBillingEdge})
 	slices.SortFunc(cases, func(a, b overlapCase) int { return strings.Compare(a.name, b.name) })
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,6 +68,13 @@ func TestAnOverlappingSecondArchiveIsANoOp(t *testing.T) {
 		})
 	}
 	leasedArchives.AssertAllMatched(t)
+}
+
+func madeBillingEdge(t *testing.T, e *apptest.AppEnv) archivedSubject {
+	t.Helper()
+	contact, company := madeContact(t, e), madeCompany(t, e)
+	edge := AnyMap{"kind": "billing_contact", "role": "recipient", "contact_id": contact.ID, "company_id": company.ID}
+	return byID(made(t, e, "/v1/relationships", edge), nil)
 }
 
 // assertOverlappingArchives holds the record's row while two archives of it
