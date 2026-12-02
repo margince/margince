@@ -54,13 +54,14 @@ func slackHost(host string) bool {
 }
 
 // slackIdentity takes the ID from /archives/<ID> or the channel parameter.
-// When a link carries both, they must agree.
+// When a link carries both, they must agree. Slack spells every channel ID in
+// upper case, and the bot reads the channel back by that spelling.
 func slackIdentity(link *url.URL, segments []string, text string) (string, error) {
 	fromPath := ""
 	if len(segments) >= 2 && segments[0] == "archives" {
-		fromPath = segments[1]
+		fromPath = strings.ToUpper(segments[1])
 	}
-	fromQuery := link.Query().Get("channel")
+	fromQuery := strings.ToUpper(link.Query().Get("channel"))
 	switch {
 	case fromPath != "" && fromQuery != "" && fromPath != fromQuery:
 		return "", ErrChannelNotFound
@@ -207,8 +208,9 @@ func linkable(channels []chatwire.Channel) []chatwire.Channel {
 
 // ChannelIdentity resolves what the member typed against the channels the bot
 // can see, for every provider, before the chat is asked for one channel. A
-// Slack or Teams link already names its channel, so it returns as typed and
-// the list is never read. The chat's own read of the channel gives its spelling.
+// Slack or Teams link already names its channel, so its identity comes from the
+// link (Slack ids upper-cased) and the list is never read. The chat's own read
+// of the channel then gives the spelling a link stores.
 func ChannelIdentity(ctx context.Context, chat Chat, provider, raw string) (string, error) {
 	typed, parsed, err := identityOf(ctx, chat, provider, raw)
 	switch {

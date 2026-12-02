@@ -160,6 +160,8 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 		ContentType: header.Header.Get("Content-Type"),
 		Content:     file,
 		ContractID:  contractID,
+
+		HoldForChatCapture: r.FormValue("hold_for_chat_capture") == formFlagSet,
 	}
 	// 200, not 201, when the sender asked for a file the record already holds
 	// instead of a copy, and it was there.

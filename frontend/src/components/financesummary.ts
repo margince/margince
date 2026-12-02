@@ -3,13 +3,32 @@ import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { unwrap } from "../lib/problem";
 
+/**
+ * A sync the reader is waiting for: the `last_synced_at` the summary read when
+ * it was queued, and the clock time after which the card stops asking.
+ */
+export type SyncWait = Readonly<{ syncedAt: string | null; until: number }>;
+
+const SYNC_POLL_MS = 3_000;
+
 // The account's finance summary. It lives here rather than beside the finance
 // card because the KPI row reads the same figure. One query key keeps the two
-// readings on a page in agreement, and the second costs no request.
-export function useFinanceSummary(companyId: string, enabled = true) {
+// readings on a page in agreement, and the second costs no request. With a
+// `wait`, it reads again until the queued sync has landed or the wait ends.
+export function useFinanceSummary(
+  companyId: string,
+  enabled = true,
+  wait?: SyncWait,
+) {
   return useQuery<components["schemas"]["CompanyFinanceSummary"]>({
     enabled,
     queryKey: ["finance-summary", companyId],
+    refetchInterval: (query) =>
+      wait !== undefined &&
+      (query.state.data?.last_synced_at ?? null) === wait.syncedAt &&
+      Date.now() < wait.until
+        ? SYNC_POLL_MS
+        : false,
     queryFn: async () => {
       return unwrap(
         await api.GET("/companies/{id}/finance-summary", {

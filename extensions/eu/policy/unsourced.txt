@@ -3,7 +3,8 @@
 # Each line is `<layer> | <instrument> | <reason>`. gen-messaging-rules -check
 # fails an instrument with neither key that no line names, and a line that names
 # no such instrument, so this list only shrinks. backend/gates/messagingunsourced_test.go
-# pins its length. To clear a line, give the instrument the official address of
+# pins the total across every unit's list (unsourcedInstrumentCeiling), not this
+# file's length. To clear a line, give the instrument the official address of
 # its text as source-url, or have someone read it and set checked-by-hand and
 # checked-by.
 bg/bg.md | Закон за електронната търговия (Electronic Commerce Act) | no official Bulgarian database address for the current text was found; the copies found are commercial or translations

@@ -25,7 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// chatFixture is a screenshot uploaded to a contact and read for a chat by the
+// chatFixture is a screenshot held on a contact and read for a chat by the
 // real reader over a scripted model.
 type chatFixture struct {
 	env        *integration.Env
@@ -45,7 +45,7 @@ func readChatScreenshot(t *testing.T, modelReply string) chatFixture {
 	contact := env.SeedContact(t, "Lena Hoffmann", &env.AdminUser)
 	att, err := store.UploadAttachment(ctx, activities.AttachmentInput{
 		EntityType: "contact", EntityID: contact, Filename: "chat.png", ContentType: "image/png",
-		Content: bytes.NewReader(tallPNG(t)),
+		Content: bytes.NewReader(tallPNG(t)), HoldForChatCapture: true,
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -92,7 +92,7 @@ func TestAConfirmedChatScreenshotLandsAsOneMessageWithTheImageAttached(t *testin
 		filed, f.contact, chatScreenshotText); n != 1 {
 		t.Fatal("the chat is not one whatsapp message on the contact carrying the read text")
 	}
-	if n := f.env.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND entity_type = 'activity' AND entity_id = $2`,
+	if n := f.env.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND entity_type = 'activity' AND entity_id = $2 AND archived_at IS NULL`,
 		f.attachment, filed); n != 1 {
 		t.Fatal("the screenshot did not move onto the activity it was filed as")
 	}

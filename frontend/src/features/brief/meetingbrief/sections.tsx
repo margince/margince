@@ -1,12 +1,6 @@
-// The nine brief sections, arranged by what a reader does with them.
-//
-// The server sends them in ADR-0097 D5's reading order and this file does not
-// re-sort that order for its own sake — it gives three of them a shape their
-// job earns and leaves the rest as panels. The goal leads because burying the
-// ask is the canonical prep failure. The risks take the warning tint because a
-// watch-out a reader scrolls past is a watch-out they walk in without. The
-// company background collapses because it is the one section that is context
-// rather than preparation.
+// The eight brief sections, arranged by what a reader does with them. Three
+// get their own shape: the header is one glance line, the goal leads, and the
+// company background collapses as context rather than preparation.
 //
 // A section the server did not send renders nothing at all: absent means the
 // section had nothing to say, and a heading over an empty space tells a reader
@@ -24,8 +18,8 @@ type BriefSection = components["schemas"]["MeetingBriefSection"];
 type SectionKind = BriefSection["kind"];
 
 // The order a reader reads them in, which is not the order they arrive in.
-// `goal` and `risks` are drawn by their own components above this list, and
-// `header` sits in the glance line, so the three are absent here.
+// `goal` and `company_context` are drawn by their own components, and `header`
+// sits in the glance line, so the three are absent here.
 const BODY_ORDER: SectionKind[] = [
   "what_changed",
   "commitments",
@@ -48,31 +42,19 @@ function find(
   return sections.find((section) => section.kind === kind);
 }
 
-// The meeting itself, in one line above the panels. No panel chrome: it is the
-// answer to "which meeting is this", which a reader checks in a glance and
-// never returns to.
-export function GlanceLine({
-  brief,
-  onOpenRecord,
-  onOpenEmail,
-}: Readonly<{
-  brief: MeetingBrief;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+// The meeting itself, in one line under what they want. No sources: the line
+// restates the meeting the drawer is open on.
+export function GlanceLine({ brief }: Readonly<{ brief: MeetingBrief }>) {
   const header = find(brief.sections, "header");
   if (!header) {
     return null;
   }
   return (
-    <section>
-      <SentenceList
-        natures={false}
-        sentences={header.sentences}
-        onOpenRecord={onOpenRecord}
-        onOpenEmail={onOpenEmail}
-      />
-    </section>
+    <SentenceList
+      natures={false}
+      citations="none"
+      sentences={header.sentences}
+    />
   );
 }
 
@@ -110,6 +92,7 @@ export function GoalPanel({
       <PanelBody>
         <SentenceList
           natures={false}
+          sourcesOnce
           sentences={goal.sentences}
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
@@ -153,6 +136,7 @@ export function BodyPanels({
             <PanelBody>
               <SentenceList
                 natures={false}
+                sourcesOnce
                 sentences={section.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenEmail={onOpenEmail}
@@ -193,6 +177,7 @@ export function Background({
         {context && (
           <SentenceList
             natures={false}
+            sourcesOnce
             sentences={context.sentences}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}

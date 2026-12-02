@@ -36,6 +36,8 @@ func (h teamRoutingHTTP) Do(r *http.Request) (*http.Response, error) {
 				break
 			}
 			body = `{"id":"CHANNEL","displayName":"` + team + ` pilot","membershipType":"standard"}`
+		case "members":
+			body = `{"value":[{"@odata.type":"#microsoft.graph.aadUserConversationMember","userId":"ME","tenantId":"TENANT","roles":["owner"]},{"@odata.type":"#microsoft.graph.aadUserConversationMember","userId":"BOT","tenantId":"TENANT","roles":[]}]}`
 		default:
 			h.t.Fatalf("unexpected team resource: %s", r.URL.Path)
 		}
@@ -134,5 +136,18 @@ func TestATeamsChannelIsTypedByTheNameTheProductionListGivesIt(t *testing.T) {
 	}
 	if got, err := chatlinks.ChannelIdentity(ctx, two, chatlinks.ProviderTeams, "B / General"); err != nil || got != "B/CHANNEL" {
 		t.Errorf("typing the full name = %q, %v; want B/CHANNEL", got, err)
+	}
+}
+
+func TestADeliveryPreviewMatchesALinkStoredInAnotherCaseOfItsTeam(t *testing.T) {
+	credential := chatwire.BotCredential{Workspace: "TENANT", Member: "A", NativeTeam: "native-a", BotMember: "BOT", ServiceURL: "https://smba.trafficmanager.net/amer/", Credential: messaging.Credential{AppID: "APP"}}
+	ctx := context.Background()
+	room, err := teams.NewBot(teamRoutingHTTP{t}, "graph", "connector", credential).Audience(ctx, "a/CHANNEL")
+	if err != nil {
+		t.Fatal(err)
+	}
+	personal := teams.New(teamRoutingHTTP{t}, "token", "TENANT", "ME")
+	if err := previewAudienceMatches(ctx, personal, outboundAudience{conversation: room, bot: "BOT"}); err != nil {
+		t.Fatalf("a link stored as a/CHANNEL under bot team A = %v; want its preview to match", err)
 	}
 }

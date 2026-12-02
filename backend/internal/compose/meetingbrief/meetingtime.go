@@ -3,11 +3,18 @@
 
 package meetingbrief
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	"time"
 
-// bookedSeconds is the meeting's length as the wire carries it.
+	"github.com/margince/margince/backend/internal/compose/activitywhen"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+)
+
+// bookedSeconds is the meeting's length as the wire carries it. A negative
+// stored length is no length the contract can state, so it reads as unknown.
 func (in Input) bookedSeconds() *int {
-	if in.DurationSeconds == nil {
+	if in.DurationSeconds == nil || *in.DurationSeconds < 0 {
 		return nil
 	}
 	seconds := int(*in.DurationSeconds)
@@ -16,9 +23,15 @@ func (in Input) bookedSeconds() *int {
 
 // startsPrecision says how to read the start the wire carries.
 func (in Input) startsPrecision() *crmcontracts.OccurredPrecision {
-	precision := crmcontracts.OccurredPrecisionOccurredPrecisionInstant
-	if in.StartsDateOnly {
-		precision = crmcontracts.OccurredPrecisionOccurredPrecisionDay
+	return activitywhen.PrecisionOf(occurredday.Moment{At: in.StartsAt, DateOnly: in.StartsDateOnly})
+}
+
+// today is the brief's own date in the installation zone, as the prompt states
+// it.
+func (in Input) today() string {
+	zone := in.Zone
+	if zone == nil {
+		zone = time.UTC
 	}
-	return &precision
+	return in.Now.In(zone).Format(time.DateOnly)
 }

@@ -221,26 +221,25 @@ func mirrorCustomer(
 	ctx context.Context, tx pgx.Tx, connectionID ids.UUID,
 	customer SourceCustomer, source, by string,
 ) error {
-	hash := hashOf(customer.ExternalID, customer.DisplayName)
+	after := directoryEntryOf(customer)
 	before, id, found, err := findExternalCustomer(ctx, tx, connectionID, customer.ExternalID)
 	if err != nil {
 		return err
 	}
-	after := externalCustomerImage{DisplayName: customer.DisplayName, SyncHash: hash}
 	switch {
 	case found && before == after:
 		return nil
 	case found:
-		return updateExternalCustomer(ctx, tx, id, customer, hash, before, after)
+		return updateExternalCustomer(ctx, tx, id, before, after)
 	}
 	id = ids.NewV7()
 	if _, err := tx.Exec(ctx, `
 		INSERT INTO finance_external_customer
 		       (id, connection_id, external_customer_id, display_name,
-		        sync_hash, source, captured_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-		id, connectionID, customer.ExternalID, customer.DisplayName,
-		hash, source, by); err != nil {
+		        domain, sync_hash, source, captured_by)
+		VALUES ($1, $2, $3, $4, NULLIF($5, ''), $6, $7, $8)`,
+		id, connectionID, customer.ExternalID, after.DisplayName,
+		after.Domain, after.SyncHash, source, by); err != nil {
 		return fmt.Errorf("mirror the source's customer: %w", err)
 	}
 	if _, err := storekit.Audit(ctx, tx, "create", entityExternalCustomer, id, nil, after); err != nil {
@@ -251,8 +250,7 @@ func mirrorCustomer(
 
 // updateExternalCustomer rewrites one directory entry the source restated.
 func updateExternalCustomer(
-	ctx context.Context, tx pgx.Tx, id ids.UUID, customer SourceCustomer,
-	hash string, before, after externalCustomerImage,
+	ctx context.Context, tx pgx.Tx, id ids.UUID, before, after externalCustomerImage,
 ) error {
 	// The row is already held by findExternalCustomer's FOR UPDATE, which is
 	// where this read-modify-write begins. Taken again here so the guard
@@ -263,9 +261,9 @@ func updateExternalCustomer(
 	}
 	if _, err := tx.Exec(ctx, `
 		UPDATE finance_external_customer
-		   SET display_name = $2, sync_hash = $3
+		   SET display_name = $2, domain = NULLIF($3, ''), sync_hash = $4
 		 WHERE id = $1`,
-		id, customer.DisplayName, hash); err != nil {
+		id, after.DisplayName, after.Domain, after.SyncHash); err != nil {
 		return fmt.Errorf("update the mirrored customer: %w", err)
 	}
 	if _, err := storekit.Audit(ctx, tx, "update", entityExternalCustomer, id, before, after); err != nil {
@@ -282,10 +280,10 @@ func findExternalCustomer(
 	// FOR UPDATE for the reason findInvoice takes it: this read is the first
 	// half of a read-modify-write, and two sweeps must not both write.
 	err = tx.QueryRow(ctx, `
-		SELECT id, display_name, sync_hash FROM finance_external_customer
+		SELECT id, display_name, coalesce(domain, ''), sync_hash FROM finance_external_customer
 		 WHERE connection_id = $1 AND external_customer_id = $2
 		   FOR UPDATE`,
-		connectionID, externalID).Scan(&id, &image.DisplayName, &image.SyncHash)
+		connectionID, externalID).Scan(&id, &image.DisplayName, &image.Domain, &image.SyncHash)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return externalCustomerImage{}, ids.UUID{}, false, nil
 	}

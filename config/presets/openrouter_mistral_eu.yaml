@@ -38,8 +38,6 @@
 # integration) and calls draw on that key's limits. A deployment on this preset
 # should, before it relies on premium or frontier.
 #
-# `cheap_cloud` deliberately does NOT join them — see the note on that tier.
-#
 # The EU endpoint also bills about 10% above the default one across every model
 # below. The seeded price sheet carries the DEFAULT-endpoint number, because it
 # is keyed by model id and both presets bind the same ids; a deployment running

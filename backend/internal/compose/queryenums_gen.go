@@ -509,6 +509,9 @@ var queryMinimumTable = map[string][]queryMinimum{
 	"GET /v1/finance/source/customers": {
 		{Name: "limit", Minimum: 1},
 	},
+	"GET /v1/finance/source/matches": {
+		{Name: "limit", Minimum: 1},
+	},
 	"GET /v1/imports": {
 		{Name: "limit", Minimum: 1},
 	},
