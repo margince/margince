@@ -84,7 +84,7 @@ func (f *relatedDealsFixture) seat(t *testing.T, deal ids.DealID, role string) {
 }
 
 // related reads the card as reader sees it, by deal.
-func (f *relatedDealsFixture) related(t *testing.T, reader context.Context) (*crmcontracts.Contact360Commercial, map[ids.UUID]crmcontracts.Contact360RelatedDeal) {
+func (f *relatedDealsFixture) related(reader context.Context, t *testing.T) (*crmcontracts.Contact360Commercial, map[ids.UUID]crmcontracts.Contact360RelatedDeal) {
 	t.Helper()
 	page, err := contactPageAsOf(f.e, f.now).Assemble(reader, f.contact)
 	if err != nil {
@@ -117,7 +117,7 @@ func TestASharedMeetingAndTaskRelateADealWithoutAnAssertedRole(t *testing.T) {
 		t.Fatalf("seating a colleague: %v", err)
 	}
 
-	commercial, byDeal := f.related(t, f.rep())
+	commercial, byDeal := f.related(f.rep(), t)
 	entry, ok := byDeal[offer.UUID]
 	if !ok || len(byDeal) != 1 {
 		t.Fatalf("related deals = %+v, want the one deal the meeting and task tie", commercial.RelatedDeals)
@@ -144,7 +144,7 @@ func TestASeatWinsOverASharedTaskAndKeepsItsRecordedRole(t *testing.T) {
 	f.seat(t, seated, "economic_buyer")
 	f.filedToBoth(t, "task", seated, "")
 
-	commercial, byDeal := f.related(t, f.rep())
+	commercial, byDeal := f.related(f.rep(), t)
 	if len(commercial.RelatedDeals) != 2 || ids.UUID(commercial.RelatedDeals[0].Deal.DealId) != seated.UUID {
 		t.Fatalf("related deals = %+v, want the seated deal first and each deal once", commercial.RelatedDeals)
 	}
@@ -174,7 +174,7 @@ func TestADealOnTheEmployerAloneIsNotRelated(t *testing.T) {
 		t.Fatalf("creating the employer's deal: %v", err)
 	}
 
-	commercial, _ := f.related(t, f.rep())
+	commercial, _ := f.related(f.rep(), t)
 	if len(commercial.RelatedDeals) != 0 || commercial.Deal != nil {
 		t.Errorf("related deals = %+v, want none: the employer is the only tie", commercial.RelatedDeals)
 	}
@@ -190,7 +190,7 @@ func TestARelatedDealKeepsTheAmountMaskTheDealListApplies(t *testing.T) {
 	perms := integration.AccountRepPerms
 	perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "amount_minor", Condition: principal.MaskOutsideWriteAuthority}}
 
-	_, byDeal := f.related(t, f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms))
+	_, byDeal := f.related(f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms), t)
 	entry, ok := byDeal[theirs.UUID]
 	if !ok {
 		t.Fatalf("related deals = %v, want the deal the meeting ties", byDeal)
@@ -198,7 +198,7 @@ func TestARelatedDealKeepsTheAmountMaskTheDealListApplies(t *testing.T) {
 	if entry.Deal.AmountMinor != nil {
 		t.Errorf("amount = %d, want it masked: the rep may not change another team's deal", *entry.Deal.AmountMinor)
 	}
-	_, unmasked := f.related(t, f.e.Admin())
+	_, unmasked := f.related(f.e.Admin(), t)
 	if got := unmasked[theirs.UUID].Deal.AmountMinor; got == nil || *got != 4200000 {
 		t.Errorf("the admin reads amount %v, want 4200000", got)
 	}
@@ -214,7 +214,7 @@ func TestATieTheReaderMayNotSeeRelatesNothing(t *testing.T) {
 	f.filedToBoth(t, "meeting", canceled, "canceled")
 
 	for name, reader := range map[string]context.Context{"the rep": f.rep(), "the admin": f.e.Admin()} {
-		if commercial, _ := f.related(t, reader); len(commercial.RelatedDeals) != 0 {
+		if commercial, _ := f.related(reader, t); len(commercial.RelatedDeals) != 0 {
 			t.Errorf("%s sees related deals %+v, want none", name, commercial.RelatedDeals)
 		}
 	}
@@ -228,7 +228,7 @@ func TestAReaderWhoMayNotReadActivitiesSeesNoActivityTie(t *testing.T) {
 	perms.Objects = maps.Clone(perms.Objects)
 	delete(perms.Objects, "activity")
 
-	commercial, _ := f.related(t, f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms))
+	commercial, _ := f.related(f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms), t)
 	if len(commercial.RelatedDeals) != 0 {
 		t.Errorf("related deals = %+v, want none: the tie is an activity this reader may not read", commercial.RelatedDeals)
 	}
@@ -255,7 +255,7 @@ func TestAReaderWhoMayNotReadDealsGetsNoRelatedDealOnAnyPath(t *testing.T) {
 	if !slices.Contains(page.SectionsOmitted, crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedCommercial) {
 		t.Errorf("omitted sections = %v, want commercial named", page.SectionsOmitted)
 	}
-	if _, byDeal := f.related(t, f.rep()); len(byDeal) != 3 {
+	if _, byDeal := f.related(f.rep(), t); len(byDeal) != 3 {
 		t.Errorf("the rep with the deal grant sees %d related deals, want all 3 ties", len(byDeal))
 	}
 }

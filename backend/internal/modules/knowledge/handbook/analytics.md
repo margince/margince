@@ -150,7 +150,7 @@ number is built** and gives you three things:
 1. **The definition** of the filter, the grouping and the total, in words.
    Each field has the name the question builder gives it.
 2. **Source rows**: the records behind the number, limited to what the report
-   covered. Amounts are shown as money. A column shows under its builder name. A column with no such name is hidden.
+   covered. Amounts are shown as money. The record ID, the amounts, the stage, the owner and the pipeline have headings of their own. Every other column shows under its name in the question builder. A column with neither is hidden.
 3. **A warning where the figures may be old.** If the link did
    not say when the number was worked out, the figures were worked out again
    right now. The panel says so: "If an exchange rate changed since, they may

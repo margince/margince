@@ -2,7 +2,7 @@ import { api } from "../../api/client";
 import type { Departure } from "../../lib/navigatefrom";
 import { unwrap } from "../../lib/problem";
 import type { useCreateReport } from "./reporting.create";
-import type { ReportAction } from "./reporting.model";
+import { REPORT_NAME_CHARACTERS, type ReportAction } from "./reporting.model";
 
 // Back must not reopen an archived report, and a snapshot leaves the reader on
 // the edition they are reading.
@@ -26,7 +26,10 @@ export async function sendReportAction(
   switch (action.kind) {
     case "duplicate": {
       const data = await createReport({
-        name: (action.name ?? action.report.name).slice(0, 160),
+        name: (action.name ?? action.report.name).slice(
+          0,
+          REPORT_NAME_CHARACTERS,
+        ),
         description: action.report.description,
         audience: "private",
         selection: action.report.selection,

@@ -72,7 +72,7 @@ export function useReportVerbs(
     canSchedule,
     canEditReport: canEdit && canManage,
     canArchiveReport: canArchive && canManage,
-    canRestoreReport: canEdit && manageable && !!report.archived_at,
+    canRestoreReport: canArchive && manageable && !!report.archived_at,
     canScheduleReport: canSchedule && canManage,
     canFreezeReport: canFreeze && canReadEditions && canManage,
   };

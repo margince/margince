@@ -179,17 +179,21 @@ describe("an unmapped company's Finance tab offers a match", () => {
     expect(await screen.findByText("€186,420")).toBeTruthy();
   });
 
-  it("stops reading again once the sync the link queued has failed", async () => {
+  it("stops reading again once the queued sync fails after a healthy reading", async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     let state = "unmapped";
     const calls = backend(ADMIN, [SUGGESTION], {
-      summary: () => ({
-        company_id: "o-1",
-        state,
-        last_synced_at: "2026-11-01T09:00:00Z",
-      }),
+      summary: () => {
+        const reading = {
+          company_id: "o-1",
+          state,
+          last_synced_at: "2026-11-01T09:00:00Z",
+        };
+        if (state === "connected") state = "error";
+        return reading;
+      },
       confirm: () => {
-        state = "error";
+        state = "connected";
         return json({ data: [SUGGESTION] });
       },
     });
@@ -201,8 +205,10 @@ describe("an unmapped company's Finance tab offers a match", () => {
     await user.click(await screen.findByTestId("finance-match-open"));
     await user.click(await screen.findByTestId("finance-match-DOM-1"));
     await waitFor(() => expect(reads()).toBe(2));
+    await vi.advanceTimersByTimeAsync(3_000);
+    await waitFor(() => expect(reads()).toBe(3));
     await vi.advanceTimersByTimeAsync(30_000);
-    expect(reads()).toBe(2);
+    expect(reads()).toBe(3);
   });
 
   it("says a customer linked meanwhile was not linked, and reads the list again", async () => {

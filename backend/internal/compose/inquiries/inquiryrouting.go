@@ -272,7 +272,7 @@ func (r Routing) owner(ctx context.Context, target datasource.EntityRef) (*ids.U
 
 func inquiryRecipientDenied(err error) bool {
 	_, ineligible := errors.AsType[*auth.AssigneeNotAllowedError](err)
-	return ineligible || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied)
+	return ineligible || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied)
 }
 
 // ReuseArrivalTask is activities.Store.ReuseWebsiteArrivalTask, for the

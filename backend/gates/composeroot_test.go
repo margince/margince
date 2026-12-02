@@ -182,12 +182,13 @@ const (
 	// Raised by 9 production lines for the task tail, which pairs each task
 	// with its own row's position after a reply task is dropped.
 	// Raised by 2 production lines for the directed-instruction check on a moved
-	// message. Raised by 45 for the report restore stub, the stage charts'
+	// message. Raised by 51 for the report restore stub, the stage charts'
 	// live-pipeline check and the own-records group floor.
 	// Raised by 8 production lines for the per-kind database connection limit
 	// met with the retention job's two purge functions.
-	// Raised by 6 for compose lines the two sides added outside the raises above.
-	composeRootProductionLines = 233_897
+	// Raised by 6 production lines for the Outlook mail connector builder, which
+	// the history folder case drives with a fake Graph API.
+	composeRootProductionLines = 233_903
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -226,7 +227,9 @@ const (
 	// the unexported pairing.
 	// Raised by 152 for the own-records floor, restore grant and archived-pipeline
 	// stage chart case, which drive the unexported analytics run and evaluator.
-	composeRootTestLines = 364_574
+	// Raised by 50 for the extension job pause case and the related deals gate
+	// cases, which drive the unexported job worker and the contact handlers.
+	composeRootTestLines = 364_624
 )
 
 // A read under these floors stopped early or read the wrong place, and would

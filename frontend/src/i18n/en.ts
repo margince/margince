@@ -4988,10 +4988,10 @@ export const en = {
   "commercial.offer.expired": "Expired",
   "commercial.offer.superseded": "Superseded",
   "co.section.restricted": "Hidden for your role",
-  // The same word the tab strip uses (`tab.tasks`): a tab called Tasks
-  // opening a card called Next steps reads as a wrong turn.
   "co.tasks.open": "Open",
   "co.tasks.suggested": "Suggested next steps",
+  // The same word the tab strip uses (`tab.tasks`): a tab called Tasks
+  // opening a card called Next steps reads as a wrong turn.
   "co.next.title": "Tasks",
   "co.next.empty": "No open tasks for this company.",
   "co.next.overdue": "Overdue",

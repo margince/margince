@@ -97,7 +97,10 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question
-	if intent != nil && !relationshipRoom(typ) {
+	if relationshipRoom(typ) {
+		intent = nil // the request is not scoped here, so its claim is asked as well
+	}
+	if intent != nil {
 		out = said.intentQuestions(intent)
 	}
 	for _, claim := range ranked.all(func(claim ClaimIn) bool {

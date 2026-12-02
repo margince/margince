@@ -476,7 +476,7 @@ func (s *Service) decisionsToDepth(ctx context.Context, depth int) ([]crmcontrac
 	if len(pairs) > 0 {
 		settleable, err = s.duplicates.SettleablePairs(ctx, pairs)
 		switch {
-		case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+		case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 			settleable = nil
 		case err != nil:
 			return nil, laneCount{}, err

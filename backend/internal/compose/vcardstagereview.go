@@ -165,7 +165,7 @@ func stageReviewsWith(
 		if noteErr := recordFailure(ctx, activity, entry); noteErr != nil {
 			log.ErrorContext(ctx, "a mailed card's staging failure could not raise a notice for its importer",
 				"activity", activity, "card", r.Index+1, "err", noteErr)
-			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 				failures = append(failures, fmt.Errorf("staging card %d: %v (its failure notice also could not be raised: %w)",
 					r.Index+1, err, noteErr))
 				continue

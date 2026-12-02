@@ -108,6 +108,12 @@ describe("CompanyTaskRows: where each task stands on the 360's own day", () => {
     expect(screen.queryByRole("checkbox")).toBeNull();
   });
 
+  it("names the year of a due day outside the 360's own year", () => {
+    renderRows([step({ due_at: "2027-01-15T12:00:00Z" })]);
+
+    expect(screen.getByText(/2027/)).toBeTruthy();
+  });
+
   it("says the account has no open task rather than drawing no row", () => {
     const { container } = renderRows([]);
 

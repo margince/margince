@@ -10,10 +10,12 @@ package agents
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 
 	"github.com/margince/margince/backend/internal/modules/agents/apps"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/baselanguage"
@@ -137,8 +139,10 @@ func (t updateRecord) applyRecord(ctx context.Context, args updateRecordArgs, pa
 		return datasource.Record{}, wireRecord{}, err
 	}
 	target := datasource.EntityRef{Type: datasource.EntityType(args.RecordType), ID: args.ID}
+	// The read answers live records only, so an archived record reads as
+	// absent. Its writer tells archived (409) from hidden (404), so a miss goes on.
 	before, err = t.p.Read(ctx, target)
-	if err != nil {
+	if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
 		return datasource.Record{}, wireRecord{}, err
 	}
 	ref, err := t.p.Update(ctx, datasource.UpdateInput{

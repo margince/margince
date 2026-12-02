@@ -150,7 +150,7 @@ func (h analyticsShareHandlers) OpenForecastShare(
 // it. One that lens refuses gets no name, so a link never names whom it may not.
 func sharedScopeLabel(ctx context.Context, tx pgx.Tx, scope forecasting.Scope) (string, error) {
 	resolved, err := ResolveAnalyticsScope(ctx, tx, requestedFromForecastScope(scope))
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return "", nil
 	}
 	return resolved.Label, err

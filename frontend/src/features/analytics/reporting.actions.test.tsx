@@ -18,6 +18,7 @@ import { reportingStoryReport } from "../../testing/reporting.fixtures";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
 import { ReportingDefinitions } from "./reporting.definitions";
@@ -277,6 +278,45 @@ it("restores an archived report from its actions menu", async () => {
     await screen.findByText(englishCopy["reporting.restoreDone"]),
   ).toBeInTheDocument();
   expect(restore).toHaveBeenCalledTimes(1);
+});
+
+it("offers no restore to a reader who may edit reports but not archive them", async () => {
+  const user = userEvent.setup({ delay: null });
+  installFetchStub({
+    ...reportingStoryRoutes(),
+    "GET /me": meRoute(
+      {
+        report_definition: ["read", "create", "update"],
+        report_edition: ["read", "create"],
+        report_schedule: ["read", "create", "update"],
+        pipeline: ["read"],
+      },
+      { seat: "full" },
+    ),
+    "GET /analytics/reports/report": () =>
+      jsonResponse({
+        ...reportingStoryReport,
+        archived_at: "2026-11-02T09:00:00Z",
+      }),
+  });
+  render(
+    <StoryProviders>
+      <ReportingReportDetail reportId="report" />
+    </StoryProviders>,
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.actions"],
+    }),
+  );
+  expect(
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.duplicate"],
+    }),
+  ).toBeVisible();
+  expect(
+    screen.queryByRole("button", { name: englishCopy["reporting.restore"] }),
+  ).not.toBeInTheDocument();
 });
 
 it("creates a fiscal-quarter count target on every pipeline and pages the target list", async () => {

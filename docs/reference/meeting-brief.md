@@ -80,7 +80,8 @@ The code works out `readiness` after it checks the sources. A plan whose
 `intent` is read only from what the buyer's side wrote, in
 `backend/internal/compose/meetingbrief/intent.go`. The buyer's side is a
 contact in the meeting. It also takes in each colleague who works now at the
-lead contact's company (`backend/internal/compose/meetingbrief/buyerside.go`). A
+company of the contact in the meeting who comes first by name
+(`backend/internal/compose/meetingbrief/buyerside.go`). A
 colleague of a contact from another company, someone who has left and a sending
 system are not.
 

@@ -160,22 +160,28 @@ func TestASuggestionPageEndingTheDirectoryHasNoMore(t *testing.T) {
 	}
 }
 
-// spelledDomainBooksSource holds one customer whose name spells a company's
-// domain and who has no web domain of its own.
+// spelledDomainBooksSource holds two customers whose names spell a company's
+// domain: one with no web domain, one with a domain nobody holds.
 type spelledDomainBooksSource struct{ testBooksSource }
 
 func (spelledDomainBooksSource) Customers(context.Context) ([]finance.SourceCustomer, error) {
-	return []finance.SourceCustomer{{ExternalID: "SPELL-1", DisplayName: "northwind.example"}}, nil
+	return []finance.SourceCustomer{
+		{ExternalID: "SPELL-1", DisplayName: "northwind.example"},
+		{ExternalID: "SPELL-2", DisplayName: "northwind.example", Website: "https://beta.example"},
+	}, nil
 }
 
-// A customer with no domain of its own matches by its name, even when that
-// name spells the company's domain. A domain reason would show no domain.
-func TestACustomerWithNoDomainMatchesByItsName(t *testing.T) {
+// A customer matches by its name when that name spells the company's domain,
+// whether or not it has a domain of its own. A domain reason would show the
+// wrong domain.
+func TestACustomerWhoseNameSpellsADomainMatchesByItsName(t *testing.T) {
 	f := setupMatchFixtureOf(t, spelledDomainBooksSource{})
 
-	got := f.suggestions(f.admin, t)["SPELL-1"]
-	if ids.UUID(got.Company.Id) != f.northwind.UUID || got.Reason != crmcontracts.FinanceCustomerMatchReasonName {
-		t.Errorf("SPELL-1 = %+v, want Northwind Traders by name", got)
+	got := f.suggestions(f.admin, t)
+	for _, id := range []string{"SPELL-1", "SPELL-2"} {
+		if ids.UUID(got[id].Company.Id) != f.northwind.UUID || got[id].Reason != crmcontracts.FinanceCustomerMatchReasonName {
+			t.Errorf("%s = %+v, want Northwind Traders by name", id, got[id])
+		}
 	}
 }
 

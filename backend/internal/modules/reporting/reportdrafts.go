@@ -31,7 +31,7 @@ func (s *Service) editableReport(ctx context.Context, tx pgx.Tx, id ids.UUID, ve
 	if err := s.canEditReport(ctx, tx, report); err != nil {
 		return report, err
 	}
-	if err := refuseArchived(report); err != nil {
+	if err := auth.RefuseArchived(ctx, tx, "report_definition", id); err != nil {
 		return report, err
 	}
 	if report.Version != version {

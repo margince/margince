@@ -53,8 +53,9 @@ export function ReportingFilters({
 }>) {
   const t = useT();
   const zone = useCompanyZone();
-  // The day the period's bounds are counted in, not the viewer's own.
-  const today = isoOrBlank(dayInZone(useNow(0), zone)) || undefined;
+  // The day the period's bounds are counted in, not the viewer's own. It is
+  // read each minute, so the new day is taken once midnight passes.
+  const today = isoOrBlank(dayInZone(useNow(60_000), zone)) || undefined;
   const context = useAnalyticsContext();
   // A view whose figures take no pipeline never waits on the pipelines.
   const pipelines = usePipelines(showPipeline);

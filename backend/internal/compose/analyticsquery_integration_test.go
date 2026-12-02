@@ -762,8 +762,8 @@ func TestAReadersOwnSmallGroupIsServedAndAColleaguesIsNot(t *testing.T) {
 	if err != nil {
 		t.Fatalf("a rep's own grouped question was refused: %v", err)
 	}
-	if own.Withheld || len(own.Rows) != 1 || own.Rows[0]["deals"] == nil {
-		t.Fatalf("three of the rep's own deals were withheld: %+v", own)
+	if !servesOneGroupOfThree(own, "owner_id", e.Rep1) {
+		t.Fatalf("the rep's own group of three was not served alone: %+v", own)
 	}
 
 	team, err := e.askAnalytics(e.reportReaderCtx(), t, ask)
@@ -811,9 +811,19 @@ func TestAnUnscopedReportKeepsTheFloorForAnOwnLensReader(t *testing.T) {
 	if err != nil {
 		t.Fatalf("the reader's own question was refused: %v", err)
 	}
-	if own.Withheld || len(own.Rows) != 1 {
-		t.Fatalf("the reader's own three deals were withheld: %+v", own)
+	if !servesOneGroupOfThree(own, "stage_id", e.stages[60]) {
+		t.Fatalf("the reader's own stage of three deals was not served alone: %+v", own)
 	}
+}
+
+// servesOneGroupOfThree answers whether the answer is the one named group with
+// three deals, so a group served from the wrong scope fails.
+func servesOneGroupOfThree(answer AnalyticsAnswer, key string, group ids.UUID) bool {
+	if answer.Withheld || len(answer.Rows) != 1 {
+		return false
+	}
+	row := answer.Rows[0]
+	return row[key] == group.String() && (row["deals"] == float64(3) || row["deals"] == int64(3))
 }
 
 func TestAFilterOnAColleaguesDealsIsStillRefusedToAnOwnLensReader(t *testing.T) {

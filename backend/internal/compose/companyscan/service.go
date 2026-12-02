@@ -265,7 +265,7 @@ func (s *Service) Run(ctx context.Context, scanID ids.UUID, companyID ids.Compan
 	said := langcopy.For(lang)
 	in, fingerprint, err := s.assemble(ctx, companyID, lang)
 	if err != nil {
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return s.fail(ctx, h, said.Say(scanWords.Denied))
 		}
 		return s.fail(ctx, h, said.Say(scanWords.Failed))

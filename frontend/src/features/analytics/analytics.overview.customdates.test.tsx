@@ -104,7 +104,7 @@ describe("A custom interval with no days yet", () => {
   });
 
   it("says an interval past twelve months before it is asked", async () => {
-    open(
+    const asked = open(
       "#/analytics/overview?overview=sales&period=custom&from=2025-01-01&through=2026-01-01",
       () => salesEvaluation(),
       { template: "sdr" },
@@ -112,6 +112,9 @@ describe("A custom interval with no days yet", () => {
     expect(
       await screen.findByText(englishCopy["reporting.interval.tooLong"]),
     ).toBeVisible();
+    expect(
+      asked.some(({ url }) => url.pathname.endsWith("/analytics/evaluate")),
+    ).toBe(false);
   });
 
   it("shows the prompt on the report overview and no loading bars", async () => {

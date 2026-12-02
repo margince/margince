@@ -119,7 +119,7 @@ func activityRefusalOf(err error, fields map[string]string) (migration.Reason, b
 		return migration.Why(migration.ReasonActivityEmpty), true
 	case errors.Is(err, apperrors.ErrRetentionHold):
 		return migration.Why(migration.ReasonActivityHeld), true
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		return migration.Why(migration.ReasonLinkNotAttachable), true
 	}
 	return migration.Reason{}, false

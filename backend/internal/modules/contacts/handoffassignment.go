@@ -35,7 +35,7 @@ func HandoffAssignmentTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (crmcontra
 // HandoffReassignableTx does not widen the prospect's existing write scope.
 func HandoffReassignableTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, error) {
 	err := authorizeHandoffReassignment(ctx, tx, id)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return err == nil, err

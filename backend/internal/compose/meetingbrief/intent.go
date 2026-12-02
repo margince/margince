@@ -177,7 +177,7 @@ func isGreeting(line string) bool {
 	}
 	if strings.HasSuffix(line, ",") {
 		if greeting, ok := salutation.Opening(line); ok && greeting.Closed {
-			return true
+			return greeting.End == len(line)
 		}
 		return len(strings.Fields(line)) <= greetingMaxWords
 	}
