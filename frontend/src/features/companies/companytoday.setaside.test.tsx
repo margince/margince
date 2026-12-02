@@ -131,3 +131,38 @@ it("sets the account's moment aside, and the Undo puts it back", async () => {
 
   await screen.findByText(PROMISE.headline);
 });
+
+it("says on the bar when the set-aside did not reach the server", async () => {
+  installFetchStub({
+    "GET /me": meRoute({ company: ["read", "update"] }),
+    "GET /companies/o-1/360": () => jsonResponse(view(PROMISE)),
+    "POST /companies/o-1/suggestions/dismiss": () =>
+      jsonResponse({ title: "Internal Server Error", status: 500 }, 500),
+  });
+  render(
+    <QueryClientProvider
+      client={
+        new QueryClient({ defaultOptions: { queries: { retry: false } } })
+      }
+    >
+      <LocaleProvider initial="en">
+        <ToastProvider>
+          <Page />
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  const user = userEvent.setup();
+
+  await screen.findByText(PROMISE.headline);
+  await user.click(
+    screen.getByRole("button", { name: en["record.setAside.verb"] }),
+  );
+
+  expect(
+    await screen.findByText((text) =>
+      text.startsWith(en["co.suggest.dismissFailed"]),
+    ),
+  ).toBeTruthy();
+  expect(screen.getByText(PROMISE.headline)).toBeTruthy();
+});
