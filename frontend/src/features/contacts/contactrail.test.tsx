@@ -74,6 +74,8 @@ function inboundEmail(): Activity {
 // A reader holding every grant, looking at a relationship with something on it:
 // they wrote three days ago, we wrote five days before that, one colleague
 // knows them, and there is an open deal with a meeting booked against it.
+const fleetDeal = { deal_id: "d-1", title: "Fleet retrofit" };
+
 const granted: Contact360 = {
   as_of: "2026-08-18T09:00:00Z",
   contact,
@@ -114,10 +116,8 @@ const granted: Contact360 = {
     committee: [
       { contact_id: "p-2", full_name: "Ines Klaas", role: "economic_buyer" },
     ],
-    deal: { deal_id: "d-1", title: "Fleet retrofit" },
-    related_deals: [
-      { deal: { deal_id: "d-1", title: "Fleet retrofit" }, basis: "stakeholder" },
-    ],
+    deal: fleetDeal,
+    related_deals: [{ deal: fleetDeal, basis: "stakeholder" }],
   },
   next_meeting: {
     activity_id: "a-2",
