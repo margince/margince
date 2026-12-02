@@ -40,14 +40,16 @@ var namedType = regexp.MustCompile(`^type\s+(\w+)\s+(?:=\s*)?(\w+)\s*$`)
 // languageSpelling is how one directory's text spells a language-keyed map
 // and the named types that hold one.
 type languageSpelling struct {
-	keyedMap string
-	mapTypes []string
+	keyedMap  string
+	mapTypes  []string
+	instances []string
 }
 
-// literal matches a literal of a language map, of a named type that holds one,
-// or of a container whose elements are either.
+// literal matches a literal of a language map or of a named type that holds
+// one. A generic map type given the language as its key counts, and so does a
+// container whose elements are any of these.
 func (s languageSpelling) literal() *regexp.Regexp {
-	spelled := []string{s.keyedMap + valueType}
+	spelled := append([]string{s.keyedMap + valueType}, s.instances...)
 	for _, name := range s.mapTypes {
 		spelled = append(spelled, name+typeParams+`\{`)
 	}
@@ -153,9 +155,43 @@ func spellingIn(files []languageText) languageSpelling {
 	}
 	declared := `^type\s+(\w+)` + typeParams + `\s+(?:=\s*)?`
 	lang := `(?:` + strings.Join(qualifiers, "|") + `)\.Lang\b`
-	keys := declaredAs(declarations, declared+lang, namedAs)
-	keyedMap := `map\[(?:` + strings.Join(append([]string{lang}, keys...), "|") + `)\]`
-	return languageSpelling{keyedMap: keyedMap, mapTypes: declaredAs(declarations, declared+containerPrefix+keyedMap, namedAs)}
+	key := `(?:` + strings.Join(append([]string{lang}, declaredAs(declarations, declared+lang, namedAs)...), "|") + `)`
+	keyedMap := `map\[` + key + `\]`
+	return languageSpelling{
+		keyedMap:  keyedMap,
+		mapTypes:  declaredAs(declarations, declared+containerPrefix+keyedMap, namedAs),
+		instances: languageInstances(declarations, key),
+	}
+}
+
+var (
+	genericType = regexp.MustCompile(`^type\s+(\w+)\[([^\]]*)\]\s+(?:=\s*)?(` + containerPrefix + `)`)
+	mapKey      = regexp.MustCompile(`map\[(\w+)\]`)
+)
+
+// languageInstances spells an instance of each generic map type keyed by one
+// of its type parameters, or a container of such maps. The instance gives key
+// as that parameter's argument, and the { of its literal follows.
+func languageInstances(declarations []string, key string) []string {
+	var instances []string
+	for _, declaration := range declarations {
+		generic := genericType.FindStringSubmatch(declaration)
+		if generic == nil {
+			continue
+		}
+		var params []string
+		for param := range strings.SplitSeq(generic[2], ",") {
+			params = append(params, strings.Fields(param + " _")[0])
+		}
+		for _, keyedBy := range mapKey.FindAllStringSubmatch(generic[3], -1) {
+			if at := slices.Index(params, keyedBy[1]); at >= 0 {
+				before := strings.Repeat(`[^\[\],]*,`, at)
+				instances = append(instances, generic[1]+`\[`+before+`\s*`+key+`\s*(?:,[^\[\]]*)?\]\{`)
+				break
+			}
+		}
+	}
+	return instances
 }
 
 // declaredAs answers the types a declaration matching pattern names, and each
