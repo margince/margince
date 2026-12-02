@@ -106,9 +106,8 @@ func dealSeatReader(pool *pgxpool.Pool) dealstatus.SeatReader {
 // a permission they do not have. So the card asks first and offers the advice
 // without the link where the answer is no.
 //
-// It asks auth.AttachableSubset rather than EnsureAttachTarget per seat: that
-// probe takes a FOR SHARE lock for the writers it is built for, and a card read
-// has nothing to lock against.
+// It asks auth.AttachableSubset, not EnsureAttachTarget per seat. That probe
+// takes a FOR SHARE lock, and a card read has nothing to lock against.
 func seatsThisReaderMayFileAgainst(
 	ctx context.Context, tx pgx.Tx, seats []deals.DealStakeholder,
 ) (map[ids.UUID]bool, error) {
