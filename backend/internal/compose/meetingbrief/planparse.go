@@ -8,9 +8,8 @@ package meetingbrief
 // Three refusals, each closing a different hole. A field whose nature is not
 // one the field allows is dropped, so a judgement cannot be filed where the
 // plan states facts. A sentence citing a record the briefing never carried is
-// dropped, which is the same allowlist the sections run. And `unknowns` is not
-// read from the reply at all: a gap is a fact about the RECORD, and a model
-// inventing one would be inventing the absence of evidence.
+// dropped, which is the same allowlist the sections run. And the meeting type
+// is not read from the reply at all.
 
 import (
 	"encoding/json"
@@ -22,12 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/claims"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/ai"
-	"github.com/margince/margince/backend/internal/shared/kernel/mailsubject"
 )
-
-// scenarioCap bounds the branches. Three is a thing a rep can hold walking in;
-// a decision tree is triage handed back to them.
-const scenarioCap = 3
 
 // groundedLine is claims.Grounded over this package's sentence shape.
 func groundedLine(sentence Sentence, known map[Evidence]string) bool {
@@ -68,7 +62,6 @@ type planReply struct {
 	TopRisk    *replyRisk      `json:"top_risk"`
 	LikelyAsks []replyAsk      `json:"likely_asks"`
 	Questions  []replyQuestion `json:"questions"`
-	Scenarios  []replyScenario `json:"scenarios"`
 }
 
 type replyEvidence struct {
@@ -107,13 +100,6 @@ type replyQuestion struct {
 	Evidence  []replyEvidence `json:"evidence"`
 }
 
-type replyScenario struct {
-	Label    string          `json:"label"`
-	Play     string          `json:"play"`
-	Coach    string          `json:"coach"`
-	Evidence []replyEvidence `json:"evidence"`
-}
-
 // ParsePlan reads a reply and keeps what it is allowed to say.
 //
 // Exported alongside PlanRequest so a certification case parses the reply
@@ -125,10 +111,9 @@ func ParsePlan(reply string, in Input, floor Plan) (Plan, error) {
 	}
 	parsed = readPlanRefs(parsed, planRefs(in, floor))
 	known := knownRecords(in)
-	// Type and unknowns are the floor's, always. The first is read from
-	// signals the records carry and the second from their absence; neither is
-	// a thing a writer may propose.
-	written := Plan{Type: floor.Type, Unknowns: floor.Unknowns}
+	// The type is the floor's, always: it is read from signals the records
+	// carry, never proposed by a writer.
+	written := Plan{Type: floor.Type}
 
 	written.Intent = keptIntent(parsed.Intent, in, floor.Intent, known)
 	if sentence, ok := keptPlanSentence(parsed.Objective, "objective", known); ok {
@@ -140,7 +125,6 @@ func ParsePlan(reply string, in Input, floor Plan) (Plan, error) {
 	written.TopRisk = keptRisk(parsed.TopRisk, known)
 	written.LikelyAsks = keptAsks(parsed.LikelyAsks, known)
 	written.Questions = keptQuestions(parsed.Questions, known)
-	written.Scenarios = keptScenarios(parsed.Scenarios, known)
 
 	if emptyReply(written) {
 		return Plan{}, errors.New("the meeting plan reply said nothing this meeting's records support")
@@ -152,7 +136,7 @@ func ParsePlan(reply string, in Input, floor Plan) (Plan, error) {
 // dropped is the same as no answer, and the floor is the honest response.
 func emptyReply(written Plan) bool {
 	return written.Intent == nil && written.Objective == nil && written.Opening == nil && written.TopRisk == nil &&
-		len(written.LikelyAsks) == 0 && len(written.Questions) == 0 && len(written.Scenarios) == 0
+		len(written.LikelyAsks) == 0 && len(written.Questions) == 0
 }
 
 // keptIntent is the model's account of what the buyer wants, kept only when
@@ -294,40 +278,6 @@ func keptQuestions(raw []replyQuestion, known map[Evidence]string) []Question {
 			Ask: question.Ask, Why: question.Why,
 			ListenFor: question.ListenFor, Evidence: cited,
 		})
-	}
-	return out
-}
-
-// keptCoach is the scenario's coach line when it holds as advice to the lead.
-// It must rest on the branch's own records, name no id, not open with the
-// writer, and not repeat the play. Otherwise the branch has no coach line.
-func keptCoach(scenario replyScenario, cited []Evidence, known map[Evidence]string) string {
-	coach := strings.TrimSpace(scenario.Coach)
-	if coach == "" || spellsAnID(coach) || mailsubject.Topic(coach) == mailsubject.Topic(scenario.Play) ||
-		claims.OpensWithWriterSubject(coach) || !groundedLine(Sentence{Text: coach, Evidence: cited}, known) {
-		return ""
-	}
-	return coach
-}
-
-func keptScenarios(raw []replyScenario, known map[Evidence]string) []Scenario {
-	out := make([]Scenario, 0, len(raw))
-	for _, scenario := range raw {
-		if len(out) == scenarioCap {
-			break
-		}
-		if strings.TrimSpace(scenario.Label) == "" || strings.TrimSpace(scenario.Play) == "" {
-			continue
-		}
-		// A play is not refused for a writer subject: the rep speaks it aloud, so I and we belong.
-		if spellsAnID(scenario.Label, scenario.Play) {
-			continue
-		}
-		cited := citedRecords(scenario.Evidence)
-		if !groundedEvidenceOnly(cited, known) {
-			continue
-		}
-		out = append(out, Scenario{Label: scenario.Label, Play: scenario.Play, Coach: keptCoach(scenario, cited, known), Evidence: cited})
 	}
 	return out
 }

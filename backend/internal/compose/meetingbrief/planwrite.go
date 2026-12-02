@@ -51,14 +51,10 @@ func writePlanWithModel(
 // withPlanFloor puts back every field the model did not answer.
 func withPlanFloor(written, floor Plan) Plan {
 	merged := written
-	// Type and unknowns are already the floor's — ParsePlan refuses to read
-	// either from a reply — and the arc and the advance are not asked for at
-	// all: one is a record of what happened and the other is a fixed ladder,
-	// and neither reads better for being rephrased.
+	// The type is the floor's; ParsePlan never reads one from a reply. The arc
+	// is not asked for: it is a record of what happened.
 	merged.Type = floor.Type
-	merged.Unknowns = floor.Unknowns
 	merged.Arc = floor.Arc
-	merged.Advance = floor.Advance
 	if merged.Objective == nil {
 		merged.Objective = floor.Objective
 	}
@@ -77,22 +73,19 @@ func withPlanFloor(written, floor Plan) Plan {
 	if len(merged.Questions) == 0 {
 		merged.Questions = floor.Questions
 	}
-	if len(merged.Scenarios) == 0 {
-		merged.Scenarios = floor.Scenarios
-	}
 	if merged.Intent != nil {
-		merged.Unknowns = withoutIntentGap(merged.Unknowns)
+		merged.Questions = withoutIntentQuestion(merged.Questions)
 	}
 	return merged
 }
 
-// withoutIntentGap drops the "nobody said what this is for" gap once a request
-// is stated, so the plan does not say both.
-func withoutIntentGap(unknowns []Unknown) []Unknown {
-	out := make([]Unknown, 0, len(unknowns))
-	for _, unknown := range unknowns {
-		if unknown.Kind != crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownIntentNotCaptured {
-			out = append(out, unknown)
+// withoutIntentQuestion drops "what would make this hour worth your time"
+// once a request is stated, so the plan does not ask what it already knows.
+func withoutIntentQuestion(questions []Question) []Question {
+	out := make([]Question, 0, len(questions))
+	for _, question := range questions {
+		if !question.asksIntent {
+			out = append(out, question)
 		}
 	}
 	return out

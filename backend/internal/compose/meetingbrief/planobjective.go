@@ -207,7 +207,7 @@ func responseFor(claim ClaimIn, in Input) Response {
 // asker names who made the request, or "them" when the sender matched nobody.
 func (said briefCopy) asker(intent *Intent) string {
 	if intent.Author == "" {
-		return said.Say(advanceWords.Them)
+		return said.Say(intentWords.Them)
 	}
 	return intent.Author
 }

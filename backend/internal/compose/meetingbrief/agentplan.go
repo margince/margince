@@ -22,11 +22,6 @@ func agentMeetingPlan(plan *crmcontracts.MeetingPlan) *agents.MeetingPlanResult 
 		Readiness:  string(plan.Readiness),
 		Type:       string(plan.MeetingType.Value),
 		Confidence: string(plan.MeetingType.Confidence),
-		Advance: agents.MeetingPlanAdvancePart{
-			Minimum:  agentBriefLine(plan.Advance.Minimum),
-			Best:     agentBriefLine(plan.Advance.Best),
-			Fallback: agentBriefLine(plan.Advance.Fallback),
-		},
 	}
 	if plan.Intent != nil {
 		line := agentBriefLine(plan.Intent.Sentence)
@@ -65,13 +60,6 @@ func agentMeetingPlan(plan *crmcontracts.MeetingPlan) *agents.MeetingPlanResult 
 			Evidence:  agentCites(question.Evidence),
 		})
 	}
-	for _, scenario := range plan.Scenarios {
-		out.Scenarios = append(out.Scenarios, agents.MeetingPlanBranch{
-			Label:    scenario.Label,
-			Play:     scenario.Play,
-			Evidence: agentCites(scenario.Evidence),
-		})
-	}
 	for _, moment := range plan.CompanyArc {
 		out.Arc = append(out.Arc, agents.MeetingPlanMoment{
 			From:    moment.From.UTC().Format(time.RFC3339),
@@ -81,11 +69,6 @@ func agentMeetingPlan(plan *crmcontracts.MeetingPlan) *agents.MeetingPlanResult 
 		})
 	}
 	out.Coaching = agentCoaching(plan.ManagerCoaching)
-	for _, unknown := range plan.Unknowns {
-		out.Unknowns = append(out.Unknowns, agents.MeetingPlanGap{
-			Kind: string(unknown.Kind), Question: unknown.Question,
-		})
-	}
 	return out
 }
 
@@ -113,11 +96,6 @@ func agentCoaching(coaching *crmcontracts.MeetingPlanCoaching) *agents.MeetingPl
 		ListenFor:   coaching.ListenFor,
 		WatchFor:    coaching.WatchFor,
 		InterveneIf: coaching.InterveneIf,
-	}
-	for _, path := range coaching.Paths {
-		part.Paths = append(part.Paths, agents.MeetingPlanBranch{
-			Label: path.Label, Play: path.Play,
-		})
 	}
 	return part
 }

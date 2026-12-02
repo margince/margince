@@ -6,13 +6,13 @@ package meetingbrief
 import "github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 
 var intentWords = struct {
-	Claim, Message                     langcopy.Phrase
-	AskFirst, WhyFirst, ListenFirst    langcopy.Phrase
-	AskOwner, WhyOwner, ListenOwner    langcopy.Phrase
-	Objective, Opening                 langcopy.Phrase
-	Ready, ReadyPlay, Early, EarlyPlay langcopy.Phrase
-	Pricing, PricingPlay               langcopy.Phrase
+	Claim, Message                  langcopy.Phrase
+	AskFirst, WhyFirst, ListenFirst langcopy.Phrase
+	AskOwner, WhyOwner, ListenOwner langcopy.Phrase
+	Objective, Opening              langcopy.Phrase
+	Them                            langcopy.Phrase
 }{
+	Them:        langcopy.Phrase{En: "them", De: "ihnen", Vi: "họ"},
 	Claim:       langcopy.Phrase{En: "%s named this as a priority: “%s”", De: "%s hat dies als Priorität genannt: „%s“", Vi: "%s đã nêu đây là ưu tiên: “%s”"},
 	Message:     langcopy.Phrase{En: "%s wrote on %s: “%s”", De: "%s schrieb am %s: „%s“", Vi: "%s đã viết vào %s: “%s”"},
 	AskFirst:    langcopy.Phrase{En: "What is the first piece of work you would want done, and by when?", De: "Was wäre das erste Arbeitspaket, das Sie erledigt haben möchten, und bis wann?", Vi: "Phần việc đầu tiên bạn muốn hoàn thành là gì, và trước khi nào?"},
@@ -23,10 +23,4 @@ var intentWords = struct {
 	ListenOwner: langcopy.Phrase{En: "A named owner and reviewer, and whether they want to steer the work or hand it over.", De: "Wer verantwortlich ist und wer abnimmt, und ob sie die Arbeit selbst steuern oder abgeben wollen.", Vi: "Ai phụ trách, ai nghiệm thu, và họ muốn tự điều phối công việc hay giao lại."},
 	Objective:   langcopy.Phrase{En: "Turn %s's request into a first piece of work: what it is, who owns it and when it starts. Leave with a dated next step.", De: "Mache aus der Anfrage von %s ein erstes Arbeitspaket: was es ist, wer verantwortlich ist und wann es beginnt. Vereinbare einen nächsten Schritt mit Termin.", Vi: "Biến yêu cầu của %s thành phần việc đầu tiên: đó là gì, ai phụ trách và khi nào bắt đầu. Kết thúc với một bước tiếp theo có ngày cụ thể."},
 	Opening:     langcopy.Phrase{En: "Open on what %s asked for, and ask what the first piece of work would be.", De: "Beginne mit dem, worum %s gebeten hat, und frage nach dem ersten Arbeitspaket.", Vi: "Mở đầu bằng điều %s đã yêu cầu và hỏi phần việc đầu tiên sẽ là gì."},
-	Ready:       langcopy.Phrase{En: "They are ready to start", De: "Sie wollen bald starten", Vi: "Họ sẵn sàng bắt đầu"},
-	ReadyPlay:   langcopy.Phrase{En: "Agree the first piece of work and its owner on their side, and book the scoping session before the call ends.", De: "Vereinbare das erste Arbeitspaket und wer auf ihrer Seite verantwortlich ist, und lege den Termin zur Umfangsklärung noch im Gespräch fest.", Vi: "Thống nhất phần việc đầu tiên và ai phụ trách phía họ, rồi đặt lịch buổi xác định phạm vi trước khi kết thúc cuộc gọi."},
-	Early:       langcopy.Phrase{En: "It is still taking shape", De: "Es nimmt noch Gestalt an", Vi: "Mọi thứ vẫn đang định hình"},
-	EarlyPlay:   langcopy.Phrase{En: "Pick one candidate piece of work, and agree what a small first step would prove and who judges it.", De: "Wähle ein mögliches Arbeitspaket und vereinbare, was ein kleiner erster Schritt zeigen soll und wer das beurteilt.", Vi: "Chọn một phần việc khả thi, rồi thống nhất bước đầu nhỏ sẽ chứng minh điều gì và ai đánh giá."},
-	Pricing:     langcopy.Phrase{En: "They ask for prices first", De: "Sie fragen zuerst nach Preisen", Vi: "Họ hỏi giá trước"},
-	PricingPlay: langcopy.Phrase{En: "Ask what they want priced and for when, agree what you will send, and book a time to go through it together.", De: "Frage, was bis wann bepreist werden soll, vereinbare, was du schickst, und lege einen Termin fest, um es gemeinsam durchzugehen.", Vi: "Hỏi họ muốn báo giá cho việc gì và khi nào, thống nhất những gì bạn sẽ gửi và đặt lịch để cùng xem xét."},
 }

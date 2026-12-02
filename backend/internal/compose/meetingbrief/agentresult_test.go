@@ -43,7 +43,7 @@ func wireBrief() crmcontracts.MeetingBrief {
 				Evidence: []crmcontracts.CompanyBriefEvidence{{EntityType: "activity", EntityId: activity}},
 			}},
 		}, {
-			Kind: crmcontracts.MeetingBriefSectionKindRisks,
+			Kind: crmcontracts.MeetingBriefSectionKindDealState,
 			Sentences: []crmcontracts.CompanyBriefSentence{{
 				Text:     "The security pack is four days past its promise.",
 				Nature:   &assessment,
