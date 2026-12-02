@@ -131,12 +131,6 @@ export const SetAsideForMe: Story = {
       hint: "Hides this card only for you. The owner and your team still see it.",
     },
   },
-  play: async ({ canvasElement }) => {
-    const canvas = within(canvasElement);
-    await expect(
-      canvas.getByRole("button", { name: "Hide for me" }),
-    ).toBeEnabled();
-  },
 };
 
 /** A lead ready to qualify: a good tag and an outlined verb, nothing to

@@ -8,6 +8,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
+import { Button } from "./atoms";
 import { NextBar } from "./nextbar";
 
 afterEach(cleanup);
@@ -89,5 +90,24 @@ describe("the Next bar", () => {
     });
     expect(card).toHaveTextContent("Book the site visit");
     expect(card).toHaveTextContent("Update the capacity sheet");
+  });
+
+  it("keeps the set-aside open to a reader whose verb is locked", () => {
+    const onSnooze = vi.fn();
+    render(
+      <NextBar
+        title="Dana has gone quiet"
+        action={<Button reason="Ask Lena for edit access.">Draft email</Button>}
+        snooze={{
+          onSnooze,
+          label: "Hide for me",
+          hint: "Hides this card only for you.",
+        }}
+      />,
+    );
+    const hide = screen.getByRole("button", { name: "Hide for me" });
+    expect(hide).toBeEnabled();
+    hide.click();
+    expect(onSnooze).toHaveBeenCalledOnce();
   });
 });

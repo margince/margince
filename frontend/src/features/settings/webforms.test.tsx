@@ -354,7 +354,7 @@ describe("WebFormsCard", () => {
     const row = await screen.findByTestId("web-form-wf-1");
     expect(await within(row).findByText("Jane Doe")).toBeTruthy();
     expect(
-      screen.getByRole("columnheader", { name: "New leads go to" }),
+      screen.getByRole("columnheader", { name: en["webForms.col.owner"] }),
     ).toBeTruthy();
   });
 
@@ -374,7 +374,7 @@ describe("WebFormsCard", () => {
     );
     render(<WebFormsCard />);
     const row = await screen.findByTestId("web-form-wf-1");
-    expect(within(row).getByText("Inquiry handling")).toBeTruthy();
+    expect(within(row).getByText(en["inquiry.handling"])).toBeTruthy();
     expect(within(row).queryByText("Jane Doe")).toBeNull();
   });
 
@@ -384,12 +384,16 @@ describe("WebFormsCard", () => {
     render(<WebFormsCard />);
     await user.click(await screen.findByTestId("web-form-wf-1"));
     expect(
-      await screen.findByRole("heading", { name: "Edit website form" }),
+      await screen.findByRole("heading", {
+        name: en["webForms.drawer.editTitle"],
+      }),
     ).toBeTruthy();
     await user.click(screen.getByRole("button", { name: "Cancel" }));
     await waitFor(() =>
       expect(
-        screen.queryByRole("heading", { name: "Edit website form" }),
+        screen.queryByRole("heading", {
+          name: en["webForms.drawer.editTitle"],
+        }),
       ).toBeNull(),
     );
     await user.click(
@@ -397,7 +401,9 @@ describe("WebFormsCard", () => {
     );
     await user.click(await screen.findByTestId("edit-web-form"));
     expect(
-      await screen.findByRole("heading", { name: "Edit website form" }),
+      await screen.findByRole("heading", {
+        name: en["webForms.drawer.editTitle"],
+      }),
     ).toBeTruthy();
   });
 
@@ -407,7 +413,7 @@ describe("WebFormsCard", () => {
     render(<WebFormsCard />);
     await user.click(await screen.findByTestId("web-form-wf-1"));
     expect(
-      screen.queryByRole("heading", { name: "Edit website form" }),
+      screen.queryByRole("heading", { name: en["webForms.drawer.editTitle"] }),
     ).toBeNull();
   });
 
