@@ -31,8 +31,8 @@ func chatSenderUnstated(a crmcontracts.Activity, author *crmcontracts.ActivityAu
 
 // resolveChatSenders names each such sender by the one contact its message is
 // filed under, when the reader may see that contact. A group chat, a second
-// filed contact, a party that is not our seat, or a sender id bound to another
-// contact leaves the sender unnamed.
+// filed contact or a party that is not our seat leaves the sender unnamed. So
+// does a sender id bound to another contact.
 func resolveChatSenders(ctx context.Context, tx pgx.Tx, authors []unresolvedAuthor) error {
 	if len(authors) == 0 || !auth.ReadGranted(ctx, "contact") {
 		return nil
