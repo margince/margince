@@ -197,6 +197,17 @@ func (e *estEnv) insertLabeledActivity(t *testing.T, ws ids.UUID) {
 	}
 }
 
+// insertDeclinedActivity seeds one activity the classify pass settled without
+// labelling: every rung declined it, so it carries the decline stamp and no label.
+func (e *estEnv) insertDeclinedActivity(t *testing.T) {
+	t.Helper()
+	if _, err := e.owner.Exec(context.Background(), `
+		INSERT INTO activity (kind, source, captured_by, capture_label_declined_at, capture_label_declined_ruleset)
+		VALUES ('email', 'gmail', 'system', $1, 'ruleset')`, inWindow); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // insertRate seeds one ai_model_rate for a fake-provider model (every fixture
 // here rates the offline fake router's bindings, so the provider is fixed).
 func (e *estEnv) insertRate(t *testing.T, model string, in, out int64) {
@@ -266,6 +277,36 @@ func TestEstimatorPricesObservedHistory(t *testing.T) {
 	}
 	if got.InputTokens <= 0 {
 		t.Fatalf("InputTokens = %d, want > 0", got.InputTokens)
+	}
+}
+
+// TestEstimatorClassifyDividesByEverySettledMessage: four messages were labeled
+// and four declined, so the classify spend is spread over eight, not four.
+func TestEstimatorClassifyDividesByEverySettledMessage(t *testing.T) {
+	e := setupEstimator(t)
+	ws, wsCtx := e.seedWorkspace(t)
+	user := e.seedUser(t, ws)
+	connID := e.seedConnection(t, user, "gmail")
+	e.seedBackfill(t, connID, 6, 100, 80, 10, 2)
+	e.insertRate(t, "cloud-model", 1_000_000, 2_000_000)
+	e.insertRate(t, "embed-model", 0, 0)
+	e.insertRate(t, "local-model", 0, 0)
+
+	e.insertCall(t, callRow{task: ai.TaskCaptureClassify, tier: ai.TierCheapCloud, provider: ai.ProviderFake, model: "cloud-model", tokensIn: 2_000_000, tokensOut: 200_000})
+	for range 4 {
+		e.insertLabeledActivity(t, ws)
+		e.insertDeclinedActivity(t)
+	}
+
+	got, err := e.newEstimator(ws).EstimateBackfill(wsCtx, capture.ProviderMailbox("gmail"), user, 100)
+	if err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	// units = 80; denom = 8 settled messages.
+	want := ai.PriceCall(ai.Usage{TokensIn: 2_000_000, TokensOut: 200_000},
+		ai.ModelRate{InputPerMTokMicroUSD: 1_000_000, OutputPerMTokMicroUSD: 2_000_000}) * 80 / 8 / microsPerMinor
+	if got.CostMinor != want {
+		t.Fatalf("CostMinor = %d, want %d (spend over 8 settled messages)", got.CostMinor, want)
 	}
 }
 

@@ -22,8 +22,9 @@ type unitRule struct {
 	// marks the estimate heuristic — this is where enrich's zero-contacts guard lives.
 	observedUnits func(scanned int64, y capture.BackfillYields) (units int64, ok bool)
 	// observedDenom is the observed-unit count the window's served slices are
-	// divided by for the priced-slice cost: classify's exact labeled-message
-	// count (absorbs batching + solo re-asks), else the summed COMPLETED served
+	// divided by for the priced-slice cost. For classify it is the count of settled
+	// messages, labeled or declined, which absorbs batching and solo re-asks.
+	// Otherwise it is the summed COMPLETED served
 	// calls (one enrich call per contact, one embed call per entity). Completed —
 	// not all served — so a metering_failed retry, whose spend rides the token
 	// numerator, does not inflate the call denominator and divide its own cost out.
