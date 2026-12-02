@@ -150,8 +150,9 @@ address, pin `only` to a slug for an EU region on the connection.
 ### Checked through the config path
 
 We took the numbers in section 3 with the preferences put in by hand. We then
-took them again through a preset named with `ROUTING=`, where the default comes
-from config, as in a real installation:
+took them again through a preset named with `ROUTING=`, where the default
+comes from config, as in a real installation. That mixed OpenRouter preset is
+gone now, replaced by one preset for each model family:
 
 | | `draft_reply` | | `cold_start` | |
 |---|---|---|---|---|

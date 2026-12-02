@@ -90,8 +90,9 @@ func TestAWalkWaitsAsLongAsItsSlowestRungNeeds(t *testing.T) {
 		"the fast model, then slow": {[]boundModel{fast, slow}, CallCeiling},
 		"only the slow model":       {[]boundModel{slow}, CallCeiling},
 	} {
-		if got := TaskDefaults(TaskColdStart, c.rungs).AttemptTimeout; got != c.want {
-			t.Errorf("%s: a try may take %s, want %s", name, got, c.want)
+		got := TaskDefaults(TaskColdStart, c.rungs)
+		if got.AttemptTimeout != c.want || got.WalkTimeout != walkBound(c.want) {
+			t.Errorf("%s: a try may take %s and the walk %s, want %s and %s", name, got.AttemptTimeout, got.WalkTimeout, c.want, walkBound(c.want))
 		}
 	}
 }

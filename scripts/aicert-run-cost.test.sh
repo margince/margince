@@ -59,6 +59,16 @@ out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT" "$TMP/run.log" "$TMP/aicert/resume")
 grep -qF "tokens in / out 1500000 / 300000, cost \$3.00 (at \$1 / \$5 per million)" <<<"$out" ||
 	fail "tier price: $out"
 
+# Several tiers and none tagged with the vendor name: the price stays unknown rather than the first listed.
+cat >"$TMP/bin/curl" <<'STUB'
+#!/usr/bin/env bash
+echo '{"data":{"endpoints":[
+ {"provider_name":"Alpha","tag":"alpha/flex","pricing":{"prompt":"0.0000005","completion":"0.0000025"}},
+ {"provider_name":"Alpha","tag":"alpha/fast","pricing":{"prompt":"0.000002","completion":"0.00001"}}]}}'
+STUB
+out=$(PATH="$TMP/bin:$PATH" bash "$SCRIPT" "$TMP/run.log" "$TMP/aicert/resume")
+grep -qF 'cost unknown: set PRICE_vendor_model_a=' <<<"$out" || fail "ambiguous tiers: $out"
+
 if bash "$SCRIPT" "$TMP/missing.log" "$TMP/aicert/resume" 2>/dev/null; then
 	fail "a missing run log must fail"
 fi

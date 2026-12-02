@@ -220,6 +220,8 @@ func renderOpenVsClosed(setups map[string]map[string]openVsClosedRow, titles map
 			t.Bands.Ready, t.Bands.UsableWithCare, t.Bands.NotReliableYet, t.NotMeasured,
 			waitingForRecheck(setups[s.file]), cost, againstBase(setups[s.file], base))
 	}
+	p.WriteString("\nRead the counts as a rough order. Each grade rests on one run, and an older record may be graded by " +
+		"another judge, so a gap of one or two features says little.\n")
 	p.WriteString("\nCost basis: one run is the mean tokens that feature's test cases used, priced at the list price in " +
 		"[`pricing.go`](../../backend/internal/modules/ai/pricing.go): input and output only, no cache discount. " +
 		"It compares models on equal work. It is not a forecast of a bill, because a real workspace calls the " +

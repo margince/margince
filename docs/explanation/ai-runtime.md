@@ -372,7 +372,7 @@ same metering, tracing and budget path that production does. `TestNoModelClientO
 attempt timeout on it. So one slow host spends at most its share, and the walk still reaches the rung
 above. A call that its deadline stops is recorded with the `timeout` sentinel.
 
-A task a user waits on gets a shorter deadline, built from the time the slowest certified model of its own route took.
+A task a user waits on gets a shorter deadline, built from the time the slowest measured cloud model of its own route took.
 It holds when each step of its route is a cloud model a record measured. A task whose time grows with
 its input keeps 300 seconds, as `latency_scales_with_input` in `ai-tasks.yaml` declares.
 

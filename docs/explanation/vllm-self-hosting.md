@@ -180,8 +180,8 @@ seeds:
 
 Serve the chat model with the flags in
 [enrich-with-a-local-llm.md](../how-to/enrich-with-a-local-llm.md#serve-the-model-with-vllm-instead),
-and the embedder with this command. With both servers up (0.87 and 0.1 of memory),
-about 9% of the machine is left free.
+and the embedder with this command. Give the chat command `--gpu-memory-utilization 0.87`, so
+the two servers hold 0.87 and 0.1 of memory and about 3% of the machine is left free.
 
 ```sh
 vllm serve BAAI/bge-m3 --runner pooling --port 8001 --gpu-memory-utilization 0.1

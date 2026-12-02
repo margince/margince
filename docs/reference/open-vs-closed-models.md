@@ -15,6 +15,8 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 | Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 28 | 7 | 3 | 0 | 5 | $0.0319 | 0.5× |
 | Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 5 | $0.0875 | 1.3× |
 
+Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
+
 Cost basis: one run is the mean tokens that feature's test cases used, priced at the list price in [`pricing.go`](../../backend/internal/modules/ai/pricing.go): input and output only, no cache discount. It compares models on equal work. It is not a forecast of a bill, because a real workspace calls the features in a different mix. The last column compares only the features both setups price, so its Gemini total differs from row to row.
 
 ## Feature by feature: Gemma 4 you could run yourself, through OpenRouter
