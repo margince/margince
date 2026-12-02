@@ -156,6 +156,9 @@ func RunAnalyticsQuery(
 		return AnalyticsAnswer{}, fmt.Errorf("compose: reading an analytics answer: %w", err)
 	}
 	answer := withheldAnswer(raw, plan, groupFloor, schema.Version)
+	// The floor in force is the installation's on every door. A reader's own
+	// records skip it, and the answer still names the number it would apply.
+	answer.Floor = int(floor)
 	answer.PopulationNarrowed = narrowed
 	answer.BaseCurrency, answer.RateDate = frame.BaseCurrency, frame.AsOf
 	answer.ExcludedByPermission, err = analyticsMaskExcluded(ctx, tx, frame, spec, plan, masks)
