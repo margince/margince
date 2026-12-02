@@ -192,7 +192,7 @@ workflow when the newest run is at least two hours old
 ([`scripts/pace-workflow.sh`](../../scripts/pace-workflow.sh), `make test-pace-workflow`).
 A cron line every six hours remains for a quiet `main`, when no push comes.
 
-Each run covers these lanes:
+Each run covers these lanes, the SPA lane in the CI image if one can be pulled:
 
 - the backend gate;
 - the real-Postgres lane and the SPA lane, called through `uses:` `_lane-integration.yml` and

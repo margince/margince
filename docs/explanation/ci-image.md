@@ -100,8 +100,8 @@ name. So `ci` is correct with or without the image, and only slower without it.
 
 `scripts/check-image-pins.sh` admits that one job output as a `container:`, read as it is or behind a
 condition that falls back to the empty string. A lane may take it as a `ci-image` input. That input is
-declared for `workflow_call` with no default but the empty one. A caller passes the job output, or
-nothing, as `main-health.yml` does, and then the lane runs on the runner. Each `pinned-image` output
+declared for `workflow_call` with no default but the empty one. A caller passes the job output, as
+`ci.yml` and `main-health.yml` do; given nothing, the lane runs on the runner. Each `pinned-image` output
 must come from the `ci-image` action.
 The action refuses to hand on a name that does not end in a digest.
 
