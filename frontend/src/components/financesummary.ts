@@ -6,9 +6,14 @@ import { unwrap } from "../lib/problem";
 
 /**
  * A sync the reader is waiting for: the `last_synced_at` the summary read when
- * it was queued, and the clock time after which the card stops asking.
+ * it was queued, the clock time it was queued at, and the clock time after
+ * which the card stops asking.
  */
-export type SyncWait = Readonly<{ syncedAt: string | null; until: number }>;
+export type SyncWait = Readonly<{
+  syncedAt: string | null;
+  since: number;
+  until: number;
+}>;
 
 const SYNC_POLL_MS = 3_000;
 
@@ -16,7 +21,7 @@ const SYNC_POLL_MS = 3_000;
 // query key keeps both readings in agreement for one request. With a `wait`, it
 // reads again until the queued sync lands, fails, or the wait ends. A failure
 // keeps `last_synced_at`, so the state ends it, but only after a healthy reading
-// in the wait: an error before one predates the link.
+// fetched in the wait: an error before one predates the link.
 export function useFinanceSummary(
   companyId: string,
   enabled = true,
@@ -34,6 +39,10 @@ export function useFinanceSummary(
         Date.now() >= wait.until
       ) {
         return false;
+      }
+      // The reading cached before the link says nothing about the sync.
+      if (query.state.dataUpdatedAt < wait.since) {
+        return SYNC_POLL_MS;
       }
       if (data?.state !== "error") {
         healthyDuring.current = wait;
