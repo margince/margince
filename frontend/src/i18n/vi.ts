@@ -1944,6 +1944,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.evidence": "Căn cứ",
   "reporting.evidenceStale":
     "Số liệu đã thay đổi sau khi tải trang này, nên các hồ sơ có thể khác với số liệu bạn đã mở. Chọn Thử lại để đọc lại số liệu, rồi mở lại các hồ sơ.",
+  "reporting.evidenceNotLoaded": "Không thể tải hồ sơ",
   "reporting.evidenceReadAt":
     "Số liệu được đọc lúc {at}, theo {currency}. Các hồ sơ được liệt kê như tại thời điểm đó.",
   "reporting.evidenceFrozenAt":
@@ -6847,6 +6848,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "legalEntities.logoHint":
     "PNG, JPEG, GIF, WebP, ICO hoặc SVG. Logo được lưu ngay khi bạn chọn.",
   "legalEntities.logoEmpty": "Thả ảnh vào đây hoặc chọn ảnh",
+  "legalEntities.logoNotSaved": "Không thể lưu logo",
   "legalEntities.logoRemove": "Gỡ logo",
   "legalEntities.countryPlaceholder": "Chọn quốc gia",
   "legalEntities.archiveTitle": "Chuyển {name} vào kho lưu trữ?",
@@ -13162,6 +13164,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "heldThreads.forContact": "Xem thư được giữ lại với liên hệ này",
   "heldThreads.withContact": "Chuỗi thư với",
   "heldThreads.allThreads": "Xem mọi chuỗi thư",
+  "heldThreads.notLoaded": "Không thể tải chuỗi thư",
+  "heldThreads.contactNotLoaded": "Không thể tải liên hệ",
   "heldThreads.contactUnavailable":
     "Liên hệ đã được chuyển vào kho lưu trữ hoặc bạn không xem được, nên các chuỗi thư của liên hệ không được liệt kê.",
   "heldThreads.statusFilter": "Trạng thái",
@@ -13212,6 +13216,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Margince tự phân loại người gửi. Tìm người gửi ở đây nếu muốn sửa phân loại hoặc bỏ lựa chọn bạn đã đặt. Bạn không cần làm gì thêm.",
   "senders.emptyBody":
     "Sau khi hộp thư đưa thư vào, từng người gửi sẽ hiển thị ở đây cùng kết quả.",
+  "senders.notLoaded": "Không thể tải địa chỉ gửi",
+  "senders.notSaved": "Không thể lưu quyết định về địa chỉ gửi",
   "senders.colSender": "Người gửi",
   "senders.colDecision": "Quyết định",
   "senders.colRecord": "Liên hệ",
@@ -15016,7 +15022,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "auto.setup.noAuthorizer": "Chọn người cấp quyền cho tự động hóa này.",
   "auto.setup.inactive":
     "Tài khoản của người cấp quyền không hoạt động. Chọn người khác.",
-  "auto.stages.loadError": "Không thể tải pipeline.",
+  "auto.stages.notLoaded": "Không thể tải pipeline",
   "auto.stages.choosePipeline": "Chọn pipeline",
   "auto.stages.chooseStages": "Chọn giai đoạn",
   "auto.quiet.customerList": "Danh sách khách hàng",
@@ -20488,7 +20494,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.intro.askedThrough": "Qua",
   "contact.intro.decideLegend": "Câu trả lời",
   "contact.intro.decideAction": "Ghi nhận câu trả lời",
-  "contact.intro.decideFailed": "Không thể ghi nhận câu trả lời. Thử lại.",
   "contact.intro.graphFailed": "Không thể tải các kết nối",
   "contact.intro.notSaved": "Không thể lưu lời giới thiệu",
   "contact.intro.decideNotSaved": "Không thể lưu câu trả lời",

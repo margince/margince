@@ -407,6 +407,8 @@ export const FromRefusedContact: Story = {
       "dialog",
       { name: englishCopy["heldThreads.title"] },
     );
-    await within(drawer).findByRole("alert");
+    await expect(await within(drawer).findByRole("alert")).toHaveTextContent(
+      englishCopy["heldThreads.contactNotLoaded"],
+    );
   },
 };

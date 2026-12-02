@@ -4,10 +4,11 @@
 import { Button, Field } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { describedByIds } from "../../design-system/describedby";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { formatNumber, identifierNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
-import { problemCodeOf, problemMessageOf } from "../../lib/problem";
+import { problemCodeOf } from "../../lib/problem";
 
 // The task sheet's timeout control and the two ways a read or a save of the
 // task's settings can fail.
@@ -30,16 +31,12 @@ export function ReadProblem({
   onRetry,
 }: Readonly<{ error: Error | null; onRetry: () => void }>) {
   const t = useT();
-  if (!error) return null;
   return (
-    <Callout
-      tone="danger"
-      kind="outcome"
-      title={t("aiTaskSheet.readFailed")}
+    <WriteRefused
+      titleKey="aiTaskSheet.readFailed"
+      error={error}
       actions={<Button onClick={onRetry}>{t("common.retry")}</Button>}
-    >
-      {problemMessageOf(error, t)}
-    </Callout>
+    />
   );
 }
 
@@ -54,11 +51,7 @@ export function SaveProblem({ error }: Readonly<{ error: Error | null }>) {
       </Callout>
     );
   }
-  return (
-    <Callout tone="danger" kind="outcome" title={t("aiTaskSheet.saveFailed")}>
-      {problemMessageOf(error, t)}
-    </Callout>
-  );
+  return <WriteRefused titleKey="aiTaskSheet.saveFailed" error={error} />;
 }
 
 export function TimeoutField({

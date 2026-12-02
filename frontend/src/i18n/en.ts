@@ -1913,6 +1913,7 @@ export const en = {
   "reporting.evidence": "Evidence",
   "reporting.evidenceStale":
     "The figures changed after this page loaded, so the records may differ from the figure you opened. Retry to read the figures again, then open the records.",
+  "reporting.evidenceNotLoaded": "Records did not load",
   "reporting.evidenceReadAt":
     "Figures read {at}, in {currency}. The records are listed as they stood then.",
   "reporting.evidenceFrozenAt":
@@ -6989,6 +6990,7 @@ export const en = {
   "legalEntities.logoHint":
     "PNG, JPEG, GIF, WebP, ICO or SVG. It is saved as soon as you choose it.",
   "legalEntities.logoEmpty": "Drop an image here or choose one",
+  "legalEntities.logoNotSaved": "Logo not saved",
   "legalEntities.logoRemove": "Remove logo",
   "legalEntities.countryPlaceholder": "Choose a country",
   "legalEntities.archiveTitle": "Archive {name}?",
@@ -13441,6 +13443,8 @@ export const en = {
   "heldThreads.forContact": "Show held mail with this contact",
   "heldThreads.withContact": "Threads with",
   "heldThreads.allThreads": "Show all threads",
+  "heldThreads.notLoaded": "Threads did not load",
+  "heldThreads.contactNotLoaded": "Contact did not load",
   "heldThreads.contactUnavailable":
     "The contact is archived or not visible to you, so its threads are not listed.",
   "heldThreads.statusFilter": "Status",
@@ -13491,6 +13495,8 @@ export const en = {
     "Margince sorts senders automatically. Find a sender here to correct a decision or remove your override. No action is needed.",
   "senders.emptyBody":
     "After your mailbox brings in mail, each sender appears here with its outcome.",
+  "senders.notLoaded": "Senders did not load",
+  "senders.notSaved": "Sender decision not saved",
   "senders.colSender": "Sender",
   "senders.colDecision": "Decision",
   "senders.colRecord": "Contact",
@@ -15360,7 +15366,7 @@ export const en = {
   "auto.setup.noAuthorizer": "Choose a person to authorize this automation.",
   "auto.setup.inactive":
     "The authorizer’s account is inactive. Choose another person.",
-  "auto.stages.loadError": "Could not load pipelines.",
+  "auto.stages.notLoaded": "Pipelines did not load",
   "auto.stages.choosePipeline": "Choose a pipeline",
   "auto.stages.chooseStages": "Choose stages",
   "auto.quiet.customerList": "Customer list",
@@ -20783,7 +20789,6 @@ export const en = {
   "contact.intro.askedThrough": "Through",
   "contact.intro.decideLegend": "Your answer",
   "contact.intro.decideAction": "Record answer",
-  "contact.intro.decideFailed": "The answer was not recorded. Retry.",
   "contact.intro.graphFailed": "Connections did not load",
   "contact.intro.notSaved": "Introduction not saved",
   "contact.intro.decideNotSaved": "Answer not saved",

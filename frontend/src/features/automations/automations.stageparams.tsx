@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import type { FieldControl } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { Button, type FieldControl } from "../../design-system/atoms";
+import { WriteRefused } from "../../design-system/querystates";
 import { MultiSelect, Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { usePipelines } from "../../lib/pipelines.queries";
@@ -22,8 +22,18 @@ export function StageParamSelect({
 }>) {
   const t = useT();
   const pipelines = usePipelines();
-  if (pipelines.isError) {
-    return <ErrorLine>{t("auto.stages.loadError")}</ErrorLine>;
+  if (pipelines.error) {
+    return (
+      <WriteRefused
+        titleKey="auto.stages.notLoaded"
+        error={pipelines.error}
+        actions={
+          <Button onClick={() => void pipelines.refetch()}>
+            {t("common.retry")}
+          </Button>
+        }
+      />
+    );
   }
   if (kind === "pipeline") {
     return (

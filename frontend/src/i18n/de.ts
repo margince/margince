@@ -1992,6 +1992,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.evidence": "Belege",
   "reporting.evidenceStale":
     "Die Zahlen haben sich geändert, nachdem diese Seite geladen wurde. Die Datensätze können daher von der geöffneten Zahl abweichen. Lies die Zahlen mit „Erneut versuchen“ neu und öffne die Datensätze dann noch einmal.",
+  "reporting.evidenceNotLoaded": "Datensätze nicht geladen",
   "reporting.evidenceReadAt":
     "Zahlen gelesen am {at}, in {currency}. Die Datensätze erscheinen im Stand von damals.",
   "reporting.evidenceFrozenAt":
@@ -7039,6 +7040,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "legalEntities.logoHint":
     "PNG, JPEG, GIF, WebP, ICO oder SVG. Es wird gespeichert, sobald du es auswählst.",
   "legalEntities.logoEmpty": "Bild hier ablegen oder auswählen",
+  "legalEntities.logoNotSaved": "Logo nicht gespeichert",
   "legalEntities.logoRemove": "Logo entfernen",
   "legalEntities.countryPlaceholder": "Land auswählen",
   "legalEntities.archiveTitle": "{name} archivieren?",
@@ -13533,6 +13535,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "heldThreads.forContact": "Zurückgehaltene E-Mails mit diesem Kontakt zeigen",
   "heldThreads.withContact": "Threads mit",
   "heldThreads.allThreads": "Alle Threads zeigen",
+  "heldThreads.notLoaded": "Threads nicht geladen",
+  "heldThreads.contactNotLoaded": "Kontakt nicht geladen",
   "heldThreads.contactUnavailable":
     "Der Kontakt ist archiviert oder für dich nicht sichtbar, daher werden seine Threads nicht angezeigt.",
   "heldThreads.statusFilter": "Status",
@@ -13583,6 +13587,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Margince sortiert E-Mail-Adressen automatisch. Suche hier, um eine Entscheidung zu korrigieren oder deine Ausnahme zu entfernen. Es besteht kein Handlungsbedarf.",
   "senders.emptyBody":
     "Sobald E-Mails in deinem Postfach eingehen, erscheint hier jede Absendeadresse mit ihrem Ergebnis.",
+  "senders.notLoaded": "Absendeadressen nicht geladen",
+  "senders.notSaved": "Einstufung nicht gespeichert",
   "senders.colSender": "Absendeadresse",
   "senders.colDecision": "Entscheidung",
   "senders.colRecord": "Kontakt",
@@ -15449,7 +15455,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Wähle eine Person, die diese Automatisierung autorisiert.",
   "auto.setup.inactive":
     "Das Konto der autorisierenden Person ist inaktiv. Wähle eine andere Person.",
-  "auto.stages.loadError": "Vertriebspipelines konnten nicht geladen werden.",
+  "auto.stages.notLoaded": "Vertriebspipelines nicht geladen",
   "auto.stages.choosePipeline": "Pipeline wählen",
   "auto.stages.chooseStages": "Phasen wählen",
   "auto.quiet.customerList": "Kundenliste",
@@ -21074,8 +21080,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.intro.askedThrough": "Über",
   "contact.intro.decideLegend": "Deine Antwort",
   "contact.intro.decideAction": "Antwort speichern",
-  "contact.intro.decideFailed":
-    "Die Antwort konnte nicht gespeichert werden. Bitte versuche es erneut.",
   "contact.intro.graphFailed": "Verbindungen nicht geladen",
   "contact.intro.notSaved": "Vorstellung nicht gespeichert",
   "contact.intro.decideNotSaved": "Antwort nicht gespeichert",
