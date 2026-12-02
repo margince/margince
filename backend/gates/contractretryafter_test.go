@@ -7,9 +7,9 @@ package gates
 
 // A wait the contract promises in prose is a header a generated client can
 // read. Two places promise it. A response whose description names
-// `Retry-After` declares the header, typed by the RetryAfterSeconds schema. A parameter whose description
-// says a status comes "with `Retry-After`" binds every operation that takes it:
-// the operation declares that status, and its response declares the header.
+// `Retry-After` declares the header, typed by RetryAfterSeconds. A parameter
+// that says a status comes "with `Retry-After`" binds each operation that takes
+// it. The operation declares that status, and its response declares the header.
 
 import (
 	"regexp"

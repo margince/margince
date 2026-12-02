@@ -28117,7 +28117,6 @@ components:
   schemas:
     RetryAfterSeconds:
       type: integer
-      minimum: 1
       description: |-
         The `Retry-After` header: whole seconds to wait before sending the same request again.
         Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,

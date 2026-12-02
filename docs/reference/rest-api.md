@@ -100,8 +100,8 @@ free again, so send the same request after the wait. If it saved before it stopp
 The `Retry-After` header is declared in `crm.yaml` as an optional header typed by the
 `RetryAfterSeconds` schema, in whole seconds. Each operation that takes `Idempotency-Key` declares
 its `409` and `503` with that header, so a generated client can read the wait.
-`backend/gates/contractretryafter_test.go` fails a response that names `Retry-After` in its
-description without declaring the header.
+`backend/gates/contractretryafter_test.go` fails a response whose text names `Retry-After` but
+which does not declare the header.
 
 ## Changes that wait for a human
 
