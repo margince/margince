@@ -526,6 +526,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /analytics/reports/{id}` | getReportingReport | Get reporting report | Read records | at once |
 | `PATCH /analytics/reports/{id}` | updateReportingReport | Update reporting report | Change records | at once |
 | `DELETE /analytics/reports/{id}` | archiveReportingReport | Archive reporting report | Change records | at once |
+| `POST /analytics/reports/{id}/restore` | restoreReportingReport | Restore an archived reporting report | Change records | at once |
 | `PUT /analytics/reports/{id}/draft` | saveReportingReportDraft | Save a reporting report draft | Change records | at once |
 | `DELETE /analytics/reports/{id}/draft` | discardReportingReportDraft | Discard a reporting report draft | Change records | at once |
 | `POST /analytics/reports/{id}/draft/publish` | publishReportingReportDraft | Publish a reporting report draft | Change records | at once |

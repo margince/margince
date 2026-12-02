@@ -2311,6 +2311,21 @@ func (e AnalyticsRefusalDetailsKind) Valid() bool {
 	}
 }
 
+// Defines values for AnalyticsRefusalDetailsReason.
+const (
+	AnalyticsRefusalDetailsReasonMixedCurrency AnalyticsRefusalDetailsReason = "mixed_currency"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsRefusalDetailsReason enum.
+func (e AnalyticsRefusalDetailsReason) Valid() bool {
+	switch e {
+	case AnalyticsRefusalDetailsReasonMixedCurrency:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AnalyticsScopeKind.
 const (
 	AnalyticsScopeKindManagedTeams AnalyticsScopeKind = "managed_teams"
@@ -23082,6 +23097,7 @@ func (e ReportingSelectionTargetBasis) Valid() bool {
 
 // Defines values for ReportingStatus.
 const (
+	ReportingStatusChoosePipeline     ReportingStatus = "choose_pipeline"
 	ReportingStatusFailed             ReportingStatus = "failed"
 	ReportingStatusInsufficientSample ReportingStatus = "insufficient_sample"
 	ReportingStatusNoData             ReportingStatus = "no_data"
@@ -23095,6 +23111,8 @@ const (
 // Valid indicates whether the value is a known member of the ReportingStatus enum.
 func (e ReportingStatus) Valid() bool {
 	switch e {
+	case ReportingStatusChoosePipeline:
+		return true
 	case ReportingStatusFailed:
 		return true
 	case ReportingStatusInsufficientSample:
@@ -37633,6 +37651,9 @@ type AnalyticsAnswer struct {
 	// ExcludedByPermission Visible records excluded by field masks. Absent when no mask applies.
 	ExcludedByPermission *int `json:"excluded_by_permission,omitempty" minimum:"0"`
 
+	// Floor The fewest records a group needs to be shown, as the floor in force judged this answer. Absent from an answer the floor did not judge.
+	Floor *int `json:"floor,omitempty" minimum:"1"`
+
 	// Labels Display names for the ids in the grouped columns that name a company or a project, keyed by column and then id, read under this caller's own grants. An id this caller may not name is absent, and so is a column with nothing named; the id still stands on the row. A withheld row carries no id, so nothing here names it.
 	Labels *AnalyticsIdLabels `json:"labels,omitempty"`
 
@@ -37891,12 +37912,21 @@ type AnalyticsRefusalDetails struct {
 	// Message What is wrong, in the asker's terms.
 	Message string `json:"message"`
 
+	// Params The names the reason speaks of. For `mixed_currency`: `fn` and `field` are the measure, `by` the field naming each row's currency, and `base` the converted measure to ask instead, absent when the population offers none.
+	Params *map[string]string `json:"params,omitempty"`
+
+	// Reason Names a refusal a client words in its reader's language, from `params`; absent when only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts in different currencies into one number.
+	Reason *AnalyticsRefusalDetailsReason `json:"reason,omitempty"`
+
 	// Suggest The smallest change that would have worked.
 	Suggest string `json:"suggest"`
 }
 
 // AnalyticsRefusalDetailsKind `invalid`: the question means nothing as asked, such as a sum over a stage name. `unsupported`: it names a population, field, aggregate or comparison this caller's vocabulary does not have. `privacy`: the answer would describe too few records.
 type AnalyticsRefusalDetailsKind string
+
+// AnalyticsRefusalDetailsReason Names a refusal a client words in its reader's language, from `params`; absent when only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts in different currencies into one number.
+type AnalyticsRefusalDetailsReason string
 
 // AnalyticsSchema The populations and fields one caller may ask about.
 type AnalyticsSchema struct {
@@ -67172,18 +67202,21 @@ type ReportingContext struct {
 	FrameworkRevision    int64 `json:"framework_revision"`
 
 	// Horizon The whole period the selection names, half-open: a current quarter runs to the quarter's end. `interval` is the part measured, and its `end_at` is the cutoff the actuals run through. Absent on editions captured before the field existed.
-	Horizon               *ReportingWindow       `json:"horizon,omitempty"`
-	Industry              *ReportingIndustry     `json:"industry,omitempty"`
-	InitiativeId          *ReportingInitiativeId `json:"initiative_id,omitempty"`
-	InitiativeLabel       *string                `json:"initiative_label,omitempty"`
-	InitiativeLaunchAt    *time.Time             `json:"initiative_launch_at,omitempty"`
-	Interval              ReportingWindow        `json:"interval"`
-	MemberIds             []openapi_types.UUID   `json:"member_ids"`
-	PeriodKind            string                 `json:"period_kind"`
-	PipelineId            *openapi_types.UUID    `json:"pipeline_id,omitempty"`
-	PopulationFingerprint string                 `json:"population_fingerprint"`
-	ProductId             *ReportingProductId    `json:"product_id,omitempty"`
-	ProductLabel          *string                `json:"product_label,omitempty"`
+	Horizon            *ReportingWindow       `json:"horizon,omitempty"`
+	Industry           *ReportingIndustry     `json:"industry,omitempty"`
+	InitiativeId       *ReportingInitiativeId `json:"initiative_id,omitempty"`
+	InitiativeLabel    *string                `json:"initiative_label,omitempty"`
+	InitiativeLaunchAt *time.Time             `json:"initiative_launch_at,omitempty"`
+	Interval           ReportingWindow        `json:"interval"`
+	MemberIds          []openapi_types.UUID   `json:"member_ids"`
+
+	// OnlyLivePipeline The installation's only live pipeline, absent when it has several, when an archived pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+	OnlyLivePipeline      *openapi_types.UUID `json:"only_live_pipeline,omitempty"`
+	PeriodKind            string              `json:"period_kind"`
+	PipelineId            *openapi_types.UUID `json:"pipeline_id,omitempty"`
+	PopulationFingerprint string              `json:"population_fingerprint"`
+	ProductId             *ReportingProductId `json:"product_id,omitempty"`
+	ProductLabel          *string             `json:"product_label,omitempty"`
 
 	// ProseLanguage Base language used for generated explanations. Absent on legacy readings, which use English.
 	ProseLanguage *string        `json:"prose_language,omitempty"`
@@ -67214,6 +67247,10 @@ type ReportingCoverage struct {
 	// Status `failed` means the database could not calculate this figure on this
 	// read. The other figures in the same evaluation are unaffected, and a
 	// later read may succeed.
+	//
+	// `choose_pipeline` means the figure compares the stages of one pipeline
+	// and the selection names none, while the installation has several.
+	// Nothing needs setting up: choosing a pipeline answers it.
 	Status   ReportingStatus `json:"status"`
 	Withheld bool            `json:"withheld"`
 }
@@ -67548,6 +67585,10 @@ type ReportingPoint struct {
 	// Status `failed` means the database could not calculate this figure on this
 	// read. The other figures in the same evaluation are unaffected, and a
 	// later read may succeed.
+	//
+	// `choose_pipeline` means the figure compares the stages of one pipeline
+	// and the selection names none, while the installation has several.
+	// Nothing needs setting up: choosing a pipeline answers it.
 	Status ReportingStatus `json:"status"`
 	Target *float64        `json:"target,omitempty"`
 	Upper  *float64        `json:"upper,omitempty"`
@@ -67791,6 +67832,10 @@ type ReportingSelectionTargetBasis string
 // ReportingStatus `failed` means the database could not calculate this figure on this
 // read. The other figures in the same evaluation are unaffected, and a
 // later read may succeed.
+//
+// `choose_pipeline` means the figure compares the stages of one pipeline
+// and the selection names none, while the installation has several.
+// Nothing needs setting up: choosing a pipeline answers it.
 type ReportingStatus string
 
 // ReportingTarget defines model for ReportingTarget.
@@ -80337,6 +80382,9 @@ type ListReportingReportsParams struct {
 
 	// Scheduled Return only reports with an enabled schedule.
 	Scheduled *bool `form:"scheduled,omitempty" json:"scheduled,omitempty"`
+
+	// Archived Return only archived reports instead of the live ones. An archived report takes no new snapshots or schedules; its saved snapshots stay readable.
+	Archived *bool `form:"archived,omitempty" json:"archived,omitempty"`
 }
 
 // CreateReportingReportParams defines parameters for CreateReportingReport.
@@ -105174,6 +105222,9 @@ type ServerInterface interface {
 	// Evaluate a saved report as a seat holding one role would see it.
 	// (GET /analytics/reports/{id}/reader-preview)
 	PreviewReportingReportAsRole(w http.ResponseWriter, r *http.Request, id Id, params PreviewReportingReportAsRoleParams)
+	// Restore an archived reporting report
+	// (POST /analytics/reports/{id}/restore)
+	RestoreReportingReport(w http.ResponseWriter, r *http.Request, id Id)
 	// List reporting report revisions
 	// (GET /analytics/reports/{id}/revisions)
 	ListReportingReportRevisions(w http.ResponseWriter, r *http.Request, id Id)
@@ -109260,6 +109311,12 @@ func (_ Unimplemented) ExplainReportingQuestionCard(w http.ResponseWriter, r *ht
 // Evaluate a saved report as a seat holding one role would see it.
 // (GET /analytics/reports/{id}/reader-preview)
 func (_ Unimplemented) PreviewReportingReportAsRole(w http.ResponseWriter, r *http.Request, id Id, params PreviewReportingReportAsRoleParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Restore an archived reporting report
+// (POST /analytics/reports/{id}/restore)
+func (_ Unimplemented) RestoreReportingReport(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -121999,6 +122056,19 @@ func (siw *ServerInterfaceWrapper) ListReportingReports(w http.ResponseWriter, r
 		return
 	}
 
+	// ------------- Optional query parameter "archived" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "archived", r.URL.Query(), &params.Archived, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "archived"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "archived", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListReportingReports(w, r, params)
 	}))
@@ -122849,6 +122919,40 @@ func (siw *ServerInterfaceWrapper) PreviewReportingReportAsRole(w http.ResponseW
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewReportingReportAsRole(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreReportingReport operation middleware
+func (siw *ServerInterfaceWrapper) RestoreReportingReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreReportingReport(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -169574,6 +169678,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/analytics/reports/{id}/reader-preview", wrapper.PreviewReportingReportAsRole)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/analytics/reports/{id}/restore", wrapper.RestoreReportingReport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/analytics/reports/{id}/revisions", wrapper.ListReportingReportRevisions)
