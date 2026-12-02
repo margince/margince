@@ -101,6 +101,7 @@ type fakeAPI struct {
 	listIDs       []string
 	sentIDs       map[string]bool // listed ids Graph filed under Sent Items
 	junkIDs       map[string]bool // listed ids Graph filed under Junk Email
+	archiveIDs    map[string]bool // listed ids Graph filed under Archive
 	skipIDs       map[string]bool // ids GetMIME refuses as a per-message drop
 	sentFolderErr error
 
@@ -310,7 +311,7 @@ func (f *fakeAPI) GetMIME(_ context.Context, _, folder, id string) ([]byte, erro
 	return f.raws[id], nil
 }
 
-func (f *fakeAPI) EstimateAfter(_ context.Context, _ string, after time.Time) (int, error) {
+func (f *fakeAPI) EstimateAfter(_ context.Context, _ string, after time.Time, _ []string) (int, error) {
 	f.estimateAfter = after
 	return f.estimate, nil
 }
@@ -326,6 +327,8 @@ func (f *fakeAPI) ListAfter(_ context.Context, _ string, _ time.Time, pageToken 
 			folder = sentFolderID
 		case f.junkIDs[id]:
 			folder = junkFolderID
+		case f.archiveIDs[id]:
+			folder = archiveFolderID
 		}
 		msgs = append(msgs, MessageRef{ID: id, ParentFolderID: folder, ReceivedAt: f.receivedAt[id]})
 	}
@@ -335,9 +338,10 @@ func (f *fakeAPI) ListAfter(_ context.Context, _ string, _ time.Time, pageToken 
 // The stub mailbox's folder ids: a listed message carries one of them, and
 // FolderID names the two the sync reads.
 const (
-	sentFolderID  = "folder-sent"
-	inboxFolderID = "folder-inbox"
-	junkFolderID  = "folder-junk"
+	sentFolderID    = "folder-sent"
+	inboxFolderID   = "folder-inbox"
+	junkFolderID    = "folder-junk"
+	archiveFolderID = "folder-archive"
 	// deletionsFolderID is Recoverable Items Deletions.
 	deletionsFolderID = "folder-deletions"
 )
@@ -352,6 +356,8 @@ func (f *fakeAPI) FolderID(_ context.Context, _, wellKnown string) (string, erro
 		return inboxFolderID, nil
 	case folderDeletions:
 		return deletionsFolderID, nil
+	case FolderArchive:
+		return archiveFolderID, nil
 	}
 	if f.sentFolderErr != nil {
 		return "", f.sentFolderErr

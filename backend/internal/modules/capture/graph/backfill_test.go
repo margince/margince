@@ -340,3 +340,35 @@ func TestBackfillEndsThePageWhenEveryMessageIsRefused(t *testing.T) {
 		t.Fatal("a run of refused messages should end the page")
 	}
 }
+
+func TestBackfillReadsArchiveOnlyWhenTheInstallationAddsIt(t *testing.T) {
+	newAPI := func() *fakeAPI {
+		return &fakeAPI{
+			listIDs:    []string{"m-in", "m-arch"},
+			archiveIDs: map[string]bool{"m-arch": true},
+			raws: map[string][]byte{
+				"m-in":   rawMsg("in@mail.example", "alice@acme.com"),
+				"m-arch": rawMsg("arch@mail.example", owner),
+			},
+		}
+	}
+	for _, tc := range []struct {
+		name  string
+		extra []string
+		want  int
+	}{{"default", nil, 1}, {"archive added", []string{FolderArchive}, 2}} {
+		sink := &recordingSink{}
+		res, err := pinnedConn(newAPI()).WithHistoryFolders(tc.extra).BackfillPage(context.Background(), authBytes(t), time.Time{}, "", sink)
+		if err != nil {
+			t.Fatalf("%s: BackfillPage: %v", tc.name, err)
+		}
+		if res.Scanned != tc.want || len(sink.recs) != tc.want {
+			t.Errorf("%s: scanned %d, stored %d, want %d", tc.name, res.Scanned, len(sink.recs), tc.want)
+		}
+		for _, rec := range sink.recs {
+			if rec.NaturalKey.SourceID == "arch@mail.example" && rec.Counterparty.SentByOwner() {
+				t.Errorf("%s: archived mail must not attest the owner sent it", tc.name)
+			}
+		}
+	}
+}

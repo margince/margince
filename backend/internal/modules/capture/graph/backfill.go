@@ -83,7 +83,7 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 		return connector.BackfillEstimate{}, err
 	}
 	return authorized(ctx, c, st, func(refreshed oauthflow.TokenRefresh) (connector.BackfillEstimate, error) {
-		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after)
+		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after, c.historyFolderList())
 		if err != nil {
 			return connector.BackfillEstimate{}, err
 		}
@@ -177,10 +177,19 @@ func (c *Connector) backfillPageWith(
 	return res, nil
 }
 
-// syncedFolderIDs maps each synced folder's opaque id to its well-known name.
+// historyFolderList is the folder list the import's preview and walk share.
+func (c *Connector) historyFolderList() []string {
+	if c.historyFolders == nil {
+		return HistoryFolders(nil)
+	}
+	return c.historyFolders
+}
+
+// syncedFolderIDs maps each history folder's opaque id to its well-known name.
 func (c *Connector) syncedFolderIDs(ctx context.Context, access string) (map[string]string, error) {
-	out := make(map[string]string, len(syncedFolders))
-	for _, folder := range syncedFolders {
+	list := c.historyFolderList()
+	out := make(map[string]string, len(list))
+	for _, folder := range list {
 		id, err := c.api.FolderID(ctx, access, folder)
 		if err != nil {
 			return nil, err

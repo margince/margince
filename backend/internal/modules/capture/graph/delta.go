@@ -68,10 +68,28 @@ const (
 	folderSent  = "sentitems"
 )
 
-// syncedFolders are the only folders mail capture reads, Sent Items first. The
-// standing sync walks them and a history import keeps to them, so Junk Email,
-// Deleted Items, Drafts and every other folder are never fetched.
+// syncedFolders are the only folders the standing sync reads, Sent Items first.
+// A history import starts from them too (HistoryFolders), so Junk Email, Deleted
+// Items and Drafts are never fetched.
 var syncedFolders = [...]string{folderSent, folderInbox}
+
+// FolderArchive is the well-known Archive folder, the one extra folder a
+// history import may read. Mail moved there carries no sent-folder marker, so
+// it is captured as received mail and never attests the owner sent it.
+const FolderArchive = "archive"
+
+// HistoryFolders is the folder list a history import counts and walks: the
+// synced folders, then any extra the installation opted into. The preview and
+// the walk both take it from here, so the two cannot disagree on scope.
+func HistoryFolders(extra []string) []string {
+	out := append([]string(nil), syncedFolders[:]...)
+	for _, name := range extra {
+		if name == FolderArchive && !slices.Contains(out, name) {
+			out = append(out, name)
+		}
+	}
+	return out
+}
 
 // deltaPage is one page of a messages delta. A tombstoned entry
 // carries @removed instead of message fields — nothing to fetch for it.
