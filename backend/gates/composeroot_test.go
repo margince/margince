@@ -186,7 +186,9 @@ const (
 	// live-pipeline check and the own-records group floor.
 	// Raised by 8 production lines for the per-kind database connection limit
 	// met with the retention job's two purge functions.
-	composeRootProductionLines = 233_897
+	// Raised by 6 production lines for the Outlook mail connector builder, which
+	// the history folder case drives with a fake Graph API.
+	composeRootProductionLines = 233_903
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
