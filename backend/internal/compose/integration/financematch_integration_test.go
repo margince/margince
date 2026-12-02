@@ -54,6 +54,13 @@ type matchFixture struct {
 
 func setupMatchFixture(t *testing.T) matchFixture {
 	t.Helper()
+	return setupMatchFixtureOf(t, matchBooksSource{})
+}
+
+// setupMatchFixtureOf mirrors the directory of provider instead of the one
+// that holds a customer for each way a suggestion is found.
+func setupMatchFixtureOf(t *testing.T, provider finance.Provider) matchFixture {
+	t.Helper()
 	e := Setup(t)
 	store := finance.NewStore(compose.InstallationDB(e.Pool), compose.FinanceRates()).
 		WithSources(testBooksSources{source: testBooksSource{}}).
@@ -62,7 +69,7 @@ func setupMatchFixture(t *testing.T) matchFixture {
 	if _, err := store.Connect(admin, testBooks); err != nil {
 		t.Fatalf("connect: %v", err)
 	}
-	if _, err := store.SyncConnection(admin, matchBooksSource{}); err != nil {
+	if _, err := store.SyncConnection(admin, provider); err != nil {
 		t.Fatalf("sync: %v", err)
 	}
 	northwind, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
@@ -129,6 +136,46 @@ func TestACustomerIsSuggestedOntoTheCompanyHoldingItsDomainOrItsName(t *testing.
 	}
 	if liveLinks(t, f.e) != 0 {
 		t.Error("a suggestion wrote a link")
+	}
+}
+
+// A page that ends on the directory's last entry is the last page. A page
+// with an entry after it offers the next one.
+func TestASuggestionPageEndingTheDirectoryHasNoMore(t *testing.T) {
+	f := setupMatchFixture(t)
+
+	pageOf := func(limit int) crmcontracts.PageInfo {
+		t.Helper()
+		_, page, err := f.store.SuggestMatches(f.admin, nil, &limit)
+		if err != nil {
+			t.Fatalf("suggestions of %d: %v", limit, err)
+		}
+		return page
+	}
+	if page := pageOf(3); page.HasMore || page.NextCursor != nil {
+		t.Errorf("a page ending on the last customer = %+v, want no more", page)
+	}
+	if page := pageOf(2); !page.HasMore || page.NextCursor == nil {
+		t.Errorf("a page with a customer after it = %+v, want more", page)
+	}
+}
+
+// spelledDomainBooksSource holds one customer whose name spells a company's
+// domain and who has no web domain of its own.
+type spelledDomainBooksSource struct{ testBooksSource }
+
+func (spelledDomainBooksSource) Customers(context.Context) ([]finance.SourceCustomer, error) {
+	return []finance.SourceCustomer{{ExternalID: "SPELL-1", DisplayName: "northwind.example"}}, nil
+}
+
+// A customer with no domain of its own matches by its name, even when that
+// name spells the company's domain. A domain reason would show no domain.
+func TestACustomerWithNoDomainMatchesByItsName(t *testing.T) {
+	f := setupMatchFixtureOf(t, spelledDomainBooksSource{})
+
+	got := f.suggestions(f.admin, t)["SPELL-1"]
+	if ids.UUID(got.Company.Id) != f.northwind.UUID || got.Reason != crmcontracts.FinanceCustomerMatchReasonName {
+		t.Errorf("SPELL-1 = %+v, want Northwind Traders by name", got)
 	}
 }
 
