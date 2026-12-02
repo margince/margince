@@ -319,6 +319,30 @@ const CASES: [spec: string, body: string, found: string[]][] = [
     ["failure read"],
   ],
   [
+    "passes a guard that holds without the failure when either side holds",
+    drawer(
+      '{(dirty || save.status === "error") && <ErrorLine>{t("x.tooLong")}</ErrorLine>}',
+    ),
+    [],
+  ],
+  [
+    "flags a guard that holds when both sides read the failure",
+    drawer(
+      '{(save.isError || save.status === "error") && <ErrorLine>{t("x.failed")}</ErrorLine>}',
+    ),
+    ["failure read"],
+  ],
+  [
+    "passes a line after an early return that may skip it without the failure",
+    `${drawer("<Body />")}\nfunction Body() { const save = useM(); if (!save.isError && ready) return null; return <ErrorLine>{t("x.tooLong")}</ErrorLine>; }`,
+    [],
+  ],
+  [
+    "flags a line after an early return on either side being fine",
+    `${drawer("<Body />")}\nfunction Body() { const save = useM(); if (!save.isError || closed) return null; return <ErrorLine>{t("x.failed")}</ErrorLine>; }`,
+    ["failure read"],
+  ],
+  [
     "flags the error case of a status switch",
     `${drawer("<Body />")}\nfunction Body() { const q = useQ(); switch (q.status) { case "error": return <ErrorLine>{t("x.failed")}</ErrorLine>; default: return null; } }`,
     ["failure read"],
@@ -404,6 +428,21 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
 
   it("follows a drawer-only child into the file it is imported from", () => {
     expect(plantedAcross(GUARDED_CHILD)).toEqual(["failure read"]);
+  });
+
+  it("counts no drawer in a design-system dialog that draws no known box", () => {
+    const popover = {
+      path: join(srcDir, "design-system", "plantedpopover.tsx"),
+      area: "src" as const,
+      text: `export function Popover({ children }) { return <div role="dialog">{children}</div>; }\n`,
+    };
+    const walked = (files: Parameters<typeof treeOf>[0]) => {
+      const tree = treeOf(files);
+      return (rule.floors?.(rule.corpus(tree), tree) ?? []).filter((f) =>
+        f.startsWith("the walk found"),
+      );
+    };
+    expect(walked([...WRAPPERS, popover])).toEqual(walked(WRAPPERS));
   });
 
   it("names the line of the finding", () => {

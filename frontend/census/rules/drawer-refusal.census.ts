@@ -391,7 +391,9 @@ function drawsDrawer(scan: Scan, n: ts.Node): boolean {
   }
   const drawn = (boxesAt(scan, n) ?? []).map((box) => box.includes(DRAWER));
   const wrapper = inDesignSystem(n) && !isStory(n.getSourceFile().fileName);
-  return wrapper ? drawn.every(Boolean) : drawn.some(Boolean);
+  return (
+    drawn.length > 0 && (wrapper ? drawn.every(Boolean) : drawn.some(Boolean))
+  );
 }
 
 // A local name for JSX, or a lower-case function that builds it, renders
@@ -721,6 +723,13 @@ const isFailedStatus = (x: ts.Expression) => {
   return ts.isStringLiteralLike(e) && e.text === FAILED_STATUS;
 };
 
+// "failed": the condition holds only when a request failed. "fine": it fails
+// only when a request failed, so `&&` and `||` swap which side decides.
+const either = (sides: (Polarity | undefined)[], p: Polarity) =>
+  sides.includes(p) ? p : undefined;
+const every = (sides: (Polarity | undefined)[], p: Polarity) =>
+  sides.every((side) => side === p) ? p : undefined;
+
 // Whether a condition holds when a request failed, or when it did not.
 function polarity(scan: Scan, e: ts.Expression): Polarity | undefined {
   const x = unwrapped(e);
@@ -737,8 +746,9 @@ function polarity(scan: Scan, e: ts.Expression): Polarity | undefined {
     if (status && NOT_EQUALS.has(op)) return "fine";
     if (BOTH_SIDES.has(op)) {
       const sides = [polarity(scan, x.left), polarity(scan, x.right)];
-      if (sides.includes("failed")) return "failed";
-      return sides.includes("fine") ? "fine" : undefined;
+      return op === ts.SyntaxKind.AmpersandAmpersandToken
+        ? either(sides, "failed") ?? every(sides, "fine")
+        : every(sides, "failed") ?? either(sides, "fine");
     }
   }
   return readsFailure(scan, x) ? "failed" : undefined;
