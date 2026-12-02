@@ -49,7 +49,7 @@ function plan(brief: MeetingBrief) {
     return (
       <StoryProviders>
         <div className="mb-stack" style={{ maxWidth: 665 }}>
-          <AboutPanel brief={brief} onOpenRecord={() => {}} />
+          <AboutPanel brief={brief} />
           <ObjectivePanel plan={it} onOpenRecord={() => {}} />
           <TopRisk plan={it} onOpenRecord={() => {}} />
           <Questions plan={it} onOpenRecord={() => {}} />
