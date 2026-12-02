@@ -193,3 +193,11 @@ func TestFaultForKindLeavesAnErrorThatIsAlreadyAFaultAlone(t *testing.T) {
 		t.Fatalf("a second pass changed the fault: %v", again)
 	}
 }
+
+func TestFaultForKindStillReplacesTextWrappedAroundAFault(t *testing.T) {
+	inner := FaultForKind(context.Background(), "some_kind", errors.New("boom"))
+	wrapped := fmt.Errorf("host db.internal refused: %w", inner)
+	if got := FaultForKind(context.Background(), "some_kind", wrapped); strings.Contains(got.Error(), "db.internal") {
+		t.Fatalf("outer text reached the stored error: %v", got)
+	}
+}
