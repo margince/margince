@@ -50,7 +50,7 @@ func visitReports(t *testing.T, extra ...extension.Extension) []registeredReport
 			t.Fatalf("preparing the visit table (%s): %v", stmt, err)
 		}
 	}
-	return composedReports(append([]extension.Extension{{
+	units := append([]extension.Extension{{
 		Name: "reportdemo",
 		RecordKinds: []extension.RecordKindDeclaration{{
 			Kind: "visit", DisplayName: "Visit", Table: reportDemoTable,
@@ -62,7 +62,13 @@ func visitReports(t *testing.T, extra ...extension.Extension) []registeredReport
 			{Name: "by_site", Label: "Visits by site", Population: "visit", By: "site"},
 			{Name: "by_tier", Label: "Visits by tier", Population: "visit", By: "tier"},
 		},
-	}}, extra...))
+	}}, extra...)
+	// A report reads the kind's row scope from the process-wide registry.
+	for _, unit := range units {
+		recordkinds.Register(unit.Name, unit.RecordKinds)
+	}
+	t.Cleanup(recordkinds.Reset)
+	return composedReports(units)
 }
 
 func seedVisits(t *testing.T, site string, live, archived int) {
@@ -110,8 +116,8 @@ func runRegisteredReport(ctx context.Context, t *testing.T, e *integration.Env, 
 	return extensionReportAnswer{}
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestARegisteredBreakdownCountsLiveRowsOfTheKind(t *testing.T) {
-	t.Parallel()
 	e := integration.Setup(t)
 	reports := visitReports(t)
 	seedVisits(t, "north", 6, 3)
@@ -134,8 +140,8 @@ func TestARegisteredBreakdownCountsLiveRowsOfTheKind(t *testing.T) {
 	}
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestAReaderWithoutTheKindsReadRightCannotRunItsReports(t *testing.T) {
-	t.Parallel()
 	e := integration.Setup(t)
 	reports := visitReports(t)
 	seedVisits(t, "north", 6, 0)
@@ -147,8 +153,8 @@ func TestAReaderWithoutTheKindsReadRightCannotRunItsReports(t *testing.T) {
 	}
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestTheFloorWithholdsTheSmallestGroupsAndTheTotal(t *testing.T) {
-	t.Parallel()
 	e := integration.Setup(t)
 	reports := visitReports(t)
 	seedVisits(t, "tiny", 1, 0)
@@ -170,8 +176,8 @@ func TestTheFloorWithholdsTheSmallestGroupsAndTheTotal(t *testing.T) {
 	}
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestAFieldMaskExcludesTheKindsRowsAndCountsThem(t *testing.T) {
-	t.Parallel()
 	e := integration.Setup(t)
 	reports := visitReports(t)
 	seedVisits(t, "north", 6, 0)
@@ -191,8 +197,8 @@ func TestAFieldMaskExcludesTheKindsRowsAndCountsThem(t *testing.T) {
 	}
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestABreakdownByANonTextColumnKeepsItsKeys(t *testing.T) {
-	t.Parallel()
 	e := integration.Setup(t)
 	reports := visitReports(t)
 	seedVisits(t, "north", 6, 0)
@@ -254,8 +260,8 @@ func TestAMultiselectCustomFieldSplitsDealsByCombinationWithoutDoubleCounting(t 
 	}
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestOneReportThatCannotRunLeavesTheOthersOnTheDirectory(t *testing.T) {
-	t.Parallel()
 	e := integration.Setup(t)
 	// A kind whose table is missing: its report fails when it runs.
 	broken := extension.Extension{
@@ -303,14 +309,11 @@ func TestOneReportThatCannotRunLeavesTheOthersOnTheDirectory(t *testing.T) {
 	}
 }
 
-// registerVisitKind declares the visit kind a deal's record field may name, in
-// the process-wide registry that field's options are checked against.
-func registerVisitKind(t *testing.T) {
-	recordkinds.Register("reportdemo", []extension.RecordKindDeclaration{{
-		Kind: "visit", DisplayName: "Visit", Table: reportDemoTable,
-		Fields:     []extension.RecordKindField{{Name: "code", Label: "Code"}, {Name: "site", Label: "Site"}, {Name: "tier", Label: "Tier"}},
-		NaturalKey: []string{"code"},
-	}})
+// prepareVisitTable makes the visit table. The fixture registers the kind into
+// the process-wide registry, which the test clears when it ends.
+func prepareVisitTable(t *testing.T) {
+	t.Helper()
+	reportfixture.PrepareTable(t)
 	t.Cleanup(recordkinds.Reset)
 }
 
@@ -321,7 +324,7 @@ type joinedVisitReport struct {
 
 func prepareJoinedVisitReport(t *testing.T) joinedVisitReport {
 	t.Helper()
-	f := reportfixture.Prepare(t, registerVisitKind)
+	f := reportfixture.Prepare(t, prepareVisitTable)
 	return joinedVisitReport{Fixture: f, report: registeredReport{name: "ext:reportdemo:joined", unit: "reportdemo", kind: extReportBreakdown, population: "pipeline-current", by: *f.Field.ColumnName + ".site"}}
 }
 
