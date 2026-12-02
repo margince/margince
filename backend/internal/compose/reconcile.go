@@ -175,7 +175,7 @@ func (s followUpStager) composeDraftedReply(
 		return followUpDraft{}, false, err
 	}
 	draft, answerable, err := draftFollowUpReply(ownerCtx, s.draft, proposal)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		// The owner may not read what a reply would have to quote. That is the
 		// gate working rather than a fault: composing under their authority is
 		// exactly what stops a card carrying a read they could not have made.

@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/projects/contractform.tsx frontend/src/features/projects/contractlifecycle.tsx frontend/src/features/projects/contractrenewal.ts frontend/src/features/companies/companycontracts.tsx frontend/src/components/contractterms.tsx frontend/src/features/companies/companyfinance.tsx frontend/src/features/companies/companyoverdue.tsx frontend/src/features/settings/financesource.tsx backend/internal/modules/contracts backend/internal/modules/finance backend/internal/modules/deals/win_evidence.go -->
+<!-- describes: frontend/src/features/projects/contractform.tsx frontend/src/features/projects/contractlifecycle.tsx frontend/src/features/projects/contractrenewal.ts frontend/src/features/companies/companycontracts.tsx frontend/src/components/contractterms.tsx frontend/src/features/companies/companyfinance.tsx frontend/src/features/companies/companyoverdue.tsx frontend/src/features/settings/financesource.tsx frontend/src/features/settings/financematches.tsx frontend/src/features/companies/financematch.tsx backend/internal/modules/contracts backend/internal/modules/finance backend/internal/modules/deals/win_evidence.go -->
 # Contracts and invoices
 
 Contracts and invoices both live on a company's own page in Margince. The
@@ -147,11 +147,16 @@ asks you first before it cancels or archives one.
 ## Finance and invoices
 
 The **Finance** tab on a company mirrors invoices from your accounting system.
-**The Finance tab is read-only.** Nothing in Margince creates or edits an
-invoice, and no permission can allow it. A customer in your accounting system
+**The Finance tab is read-only for invoices.** Nothing in Margince creates or
+edits an invoice, and no permission can allow it. The one thing the tab writes
+is a link to a customer, through **Match to a customer**. A customer in your accounting system
 never becomes a company record either; Margince only reads from it. The tab is
 missing while the company is a target, prospect or opportunity: an account
 nobody has ever invoiced has no money to report.
+
+To link a customer, you need permission to change integrations, which admin and ops users have.
+Finance read access alone does not let you link. An agent acting for you can link one customer at
+a time. Confirming several suggested matches at once is for you alone.
 
 You need finance read access to see the tab. It shows only on a company that
 you own or that someone shared with you, not on one a teammate owns. An admin
@@ -171,9 +176,11 @@ The sources on offer are the add-ons your installation was built with. Margince 
 
 After the first sync, the card lists the source's customers. Press **Link** on each one and pick its company. A company can have more than one customer in the source. Margince never links them by itself, so a guess never puts money on the wrong company.
 
-The sync runs every six hours. **Sync now** runs it sooner, and so does each **Link**, so a linked company's invoices do not wait for the next one. Margince only reads from the source and never writes to it.
+Above the list, **Suggested matches** pairs each unlinked customer with a company you can change. A pair shares a web domain, or the same name once a legal form like "GmbH" or "Ltd" is left off. Tick the pairs that are right and press **Link selected**. Up to 100 go at once, and if one is refused, none are linked. A company with no linked customer shows **Match to a customer** on its **Finance** tab, with the same suggestions for that company.
+
+The sync runs every six hours. **Sync now** runs it sooner, and so does each **Link** or **Link selected**, so a linked company's invoices do not wait for the next one. Margince only reads from the source and never writes to it.
 Until one is connected, the **Finance** card reads "No accounting system connected."
-Also called: connect finance, link accounting, sync invoices, connect a ledger, bookkeeping integration.
+Also called: connect finance, link accounting, sync invoices, connect a ledger, bookkeeping integration, match customers.
 
 ### What the Finance tab shows
 - **Net invoiced · 12 months**: issued, with credits taken off. It is called net

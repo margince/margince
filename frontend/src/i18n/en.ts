@@ -1416,6 +1416,7 @@ export const en = {
   "reporting.status.failed": "Could not be calculated",
   "reporting.status.unsupported": "Not supported",
   "reporting.status.not_configured": "Setup needed",
+  "reporting.status.choose_pipeline": "Choose a pipeline",
   "reporting.status.no_data": "No matching records",
   "reporting.status.partial": "Partial coverage",
   "reporting.status.ok": "Complete coverage",
@@ -1424,6 +1425,15 @@ export const en = {
   "reporting.fromDate": "From",
   "reporting.throughDate": "Through",
   "reporting.chooseDates": "Choose a start and end date to view this period.",
+  "reporting.interval.missing": "Choose a start and an end date.",
+  "reporting.interval.endBeforeStart":
+    "Choose an end date on or after the start date.",
+  "reporting.interval.tooLong":
+    "Choose an interval of no more than twelve months.",
+  "reporting.interval.afterCutoff": "Choose a start date no later than today.",
+  "reporting.interval.invalid": "Choose other dates for this interval.",
+  "reporting.targetPlanOwned":
+    "This month belongs to the published sales goals. Change it on the Sales goals page.",
   "reporting.expired":
     "Edition expired · Readings removed under the retention policy",
   "brief.weekly.legacyDefinitions":
@@ -1555,6 +1565,15 @@ export const en = {
   "reporting.freeze": "Save snapshot",
   "reporting.all": "All reports",
   "reporting.scheduled": "Scheduled",
+  "reporting.filterArchived": "Archived",
+  "reporting.archivedOn": "Archived on {date}",
+  "reporting.archivedBody":
+    "This report takes no new snapshots or schedules. Its saved snapshots stay here.",
+  "reporting.archiveDone": "Report archived",
+  "reporting.restore": "Restore report",
+  "reporting.restoreDone": "Report restored",
+  "reporting.archivedRefused":
+    "This report is archived, so it takes no new snapshots or schedules.",
   "reporting.frequency": "Frequency",
   "reporting.weekly": "Weekly",
   "reporting.monthly": "Monthly",
@@ -4799,6 +4818,14 @@ export const en = {
     "No accounting system connected. Invoices and payment behavior for this customer appear once one is.",
   "finance.unmapped":
     "Connected, but this company is not yet matched to a customer in the accounting system.",
+  "finance.match": "Match to a customer",
+  "finance.matchTitle": "Match to a customer in the accounting system",
+  "finance.matchList": "Suggested customers",
+  "finance.matchLink": "Link",
+  "finance.matchLinked": "Linked. The figures arrive with the next sync.",
+  "finance.matchNone":
+    "No customer in the accounting system shares this company’s web domain or name.",
+  "finance.matchSettings": "Link one in the accounting settings",
   "finance.netInvoiced": "Net invoiced · 12 months",
   "finance.coveragePeriod": "Invoices issued {from} to {to}",
   "finance.overdueRelationshipEnded":
@@ -4961,10 +4988,10 @@ export const en = {
   "commercial.offer.expired": "Expired",
   "commercial.offer.superseded": "Superseded",
   "co.section.restricted": "Hidden for your role",
-  // The same word the tab strip uses (`tab.tasks`): a tab called Tasks
-  // opening a card called Next steps reads as a wrong turn.
   "co.tasks.open": "Open",
   "co.tasks.suggested": "Suggested next steps",
+  // The same word the tab strip uses (`tab.tasks`): a tab called Tasks
+  // opening a card called Next steps reads as a wrong turn.
   "co.next.title": "Tasks",
   "co.next.empty": "No open tasks for this company.",
   "co.next.overdue": "Overdue",
@@ -9887,6 +9914,12 @@ export const en = {
   "analytics.q.recordId": "ID",
   "analytics.q.refusal.invalid": "This question cannot be answered as asked.",
   "analytics.q.refusal.privacy": "The answer would describe too few records.",
+  "analytics.q.refusal.mixedCurrency":
+    "{measure} would add amounts in different currencies into one number.",
+  "analytics.q.refusal.mixedCurrencyGroup":
+    "Group by “{currency}”, or filter “{currency}” to one currency.",
+  "analytics.q.refusal.mixedCurrencyBase":
+    "Group by “{currency}”, filter “{currency}” to one currency, or choose “{base}”, which is converted to the base currency.",
   "analytics.q.refusal.unsupported":
     "This question cannot be answered with what is available to you.",
   "analytics.q.removeMeasure": "Remove measure {n}",
@@ -9897,6 +9930,8 @@ export const en = {
   "analytics.q.withheldBody":
     "A group with too few records is hidden, along with enough of the rest that it cannot be worked out from the others.",
   "analytics.q.withheldTitle": "Some groups are withheld",
+  "analytics.q.withheldFloor_one": "A group shows from {count} record.",
+  "analytics.q.withheldFloor_other": "A group shows from {count} records.",
   "analytics.q.amountInvalid":
     "Enter each amount as a number with no more decimals than its currency has.",
   "analytics.q.needCurrencyFilter":
@@ -10232,6 +10267,7 @@ export const en = {
   "analytics.openDeals": "Open deals",
   "explain.sources": "Source rows",
   "explain.col.record": "Deal",
+  "explain.definition": "{population}: {measures}.",
   "explain.col.stage": "Stage",
   "explain.col.owner": "Owner",
   "explain.col.pipeline": "Pipeline",
@@ -19581,6 +19617,21 @@ export const en = {
   "financeSource.linkTitle": "Link {customer} to a company",
   "financeSource.findCompany": "Find a company",
   "financeSource.cancel": "Cancel",
+  "financeSource.matches": "Suggested matches",
+  "financeSource.matchesSub":
+    "Unlinked customers that share a web domain or a name with a company. Nothing is linked until you confirm.",
+  "financeSource.matchesUnit": "suggestions",
+  "financeSource.matchWhy": "Why",
+  "financeSource.matchReason.domain": "Same domain: {domain}",
+  "financeSource.matchReason.name": "Same name",
+  "financeSource.noMatches": "No suggestions",
+  "financeSource.noMatchesBody":
+    "No unlinked customer shares a web domain or a name with a company you can see.",
+  "financeSource.matchesConfirm": "Link selected",
+  "financeSource.matchesStale":
+    "Someone linked one of these customers meanwhile, so nothing was linked. Check the updated list and link again.",
+  "financeSource.matchesLinked_one": "{count} customer linked",
+  "financeSource.matchesLinked_other": "{count} customers linked",
 
   "webForms.title": "Website forms",
   "webForms.readOnly":
@@ -21215,6 +21266,8 @@ export const en = {
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",
+  "contact.meeting.writing":
+    "Margince is still writing the full brief. It replaces this one when it is ready.",
   "contact.meeting.questions": "Questions to ask",
   "contact.meeting.question.listenFor": "Listen for",
 

@@ -11,23 +11,11 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
-
-// noopRoomAdminPerms holds the deal room grant the harness admin lacks.
-var noopRoomAdminPerms = principal.Permissions{
-	RoleKeys: []string{"admin"},
-	Objects: map[string]principal.ObjectGrant{
-		"deal":      {Create: true, Read: true, Update: true, Delete: true},
-		"deal_room": {Create: true, Read: true, Update: true, Delete: true},
-	},
-	RowScope: principal.RowScopeAll,
-}
 
 // noopUpdate is one module's update, sent with a body that changes nothing, so
 // the store answers without writing.
@@ -65,9 +53,6 @@ func noopUpdates(admin context.Context, t *testing.T, e *Env) []noopUpdate {
 	var projectID ids.ProjectID
 	var dealID ids.DealID
 	var stageID openStage
-	var roomID ids.DealRoomID
-	rooms := dealrooms.NewStore(e.DB())
-	roomAdmin := e.As(e.AdminUser, nil, noopRoomAdminPerms)
 	return []noopUpdate{
 		{
 			name: "contact",
@@ -135,27 +120,6 @@ func noopUpdates(admin context.Context, t *testing.T, e *Env) []noopUpdate {
 			sendEmpty: func(ifVersion int64) error {
 				_, err := e.Deals.AdvanceDeal(admin, dealID,
 					deals.AdvanceDealInput{ToStageID: stageID.stage, IfVersion: &ifVersion})
-				return err
-			},
-		},
-		{
-			name: "deal room archived a second time",
-			seed: func(t *testing.T) int64 {
-				room, err := rooms.CreateRoom(roomAdmin, dealrooms.CreateRoomInput{
-					DealID: dealID, Title: "Brandauer renewal", Source: "manual",
-				})
-				if err != nil {
-					t.Fatalf("create deal room: %v", err)
-				}
-				roomID = ids.From[ids.DealRoomKind](ids.UUID(room.Id))
-				archived, err := rooms.ArchiveRoom(roomAdmin, roomID, nil)
-				if err != nil {
-					t.Fatalf("archive deal room: %v", err)
-				}
-				return *archived.Version
-			},
-			sendEmpty: func(ifVersion int64) error {
-				_, err := rooms.ArchiveRoom(roomAdmin, roomID, &ifVersion)
 				return err
 			},
 		},

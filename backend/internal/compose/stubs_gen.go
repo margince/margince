@@ -619,6 +619,10 @@ func (stubs) PreviewReportingReportAsRole(w nethttp.ResponseWriter, r *nethttp.R
 	httperr.NotImplemented(w, r, "PreviewReportingReportAsRole")
 }
 
+func (stubs) RestoreReportingReport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RestoreReportingReport")
+}
+
 func (stubs) ListReportingReportRevisions(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "ListReportingReportRevisions")
 }
@@ -1477,6 +1481,10 @@ func (stubs) UpdateCompanyFact(w nethttp.ResponseWriter, r *nethttp.Request, id 
 
 func (stubs) ConfirmCompanyFact(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, factKey crmcontracts.FactKey, params crmcontracts.ConfirmCompanyFactParams) {
 	httperr.NotImplemented(w, r, "ConfirmCompanyFact")
+}
+
+func (stubs) ListCompanyFinanceMatches(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "ListCompanyFinanceMatches")
 }
 
 func (stubs) GetCompanyFinanceSummary(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
@@ -2553,6 +2561,14 @@ func (stubs) UnlinkFinanceSourceCustomer(w nethttp.ResponseWriter, r *nethttp.Re
 
 func (stubs) LinkFinanceSourceCustomer(w nethttp.ResponseWriter, r *nethttp.Request, externalId string) {
 	httperr.NotImplemented(w, r, "LinkFinanceSourceCustomer")
+}
+
+func (stubs) ListFinanceCustomerMatches(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListFinanceCustomerMatchesParams) {
+	httperr.NotImplemented(w, r, "ListFinanceCustomerMatches")
+}
+
+func (stubs) ConfirmFinanceCustomerMatches(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ConfirmFinanceCustomerMatches")
 }
 
 func (stubs) SyncFinanceSource(w nethttp.ResponseWriter, r *nethttp.Request) {

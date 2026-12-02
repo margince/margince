@@ -99,6 +99,11 @@ func faultFor(ctx context.Context, kind string, err error) error {
 	if errors.As(err, &snooze) || errors.As(err, &cancel) {
 		return err
 	}
+	// A fault that already went through this seam keeps its sentence and its one
+	// log line. A wrapper above another faulting layer then logs nothing twice.
+	if settled, ok := err.(*fault); ok { //nolint:errorlint // only an error that IS a fault passes; text wrapped around one must still be replaced
+		return settled
+	}
 	if wait := postponed(ctx, kind, err); wait != nil {
 		return wait
 	}
@@ -424,6 +429,7 @@ type sentinelFault struct {
 var vocabulary = []sentinelFault{
 	{apperrors.ErrNothingYet, "nothing_yet", systemtext.Literal("jobs.nothing_yet.sentence"), systemtext.Literal("jobs.nothing_yet.remedy")},
 	{apperrors.ErrNotFound, "record_gone", systemtext.Literal("jobs.record_gone.sentence"), systemtext.Literal("jobs.record_gone.remedy")},
+	{apperrors.ErrArchived, "record_archived", systemtext.Literal("jobs.record_archived.sentence"), systemtext.Literal("jobs.record_archived.remedy")},
 	{apperrors.ErrConflict, "write_conflict", systemtext.Literal("jobs.write_conflict.sentence"), systemtext.Literal("jobs.write_conflict.remedy")},
 	{apperrors.ErrVersionSkew, "version_skew", systemtext.Literal("jobs.version_skew.sentence"), systemtext.Literal("jobs.version_skew.remedy")},
 	{apperrors.ErrPermissionDenied, "principal_not_permitted", systemtext.Literal("jobs.principal_not_permitted.sentence"), systemtext.Literal("jobs.principal_not_permitted.remedy")},

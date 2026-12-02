@@ -5,17 +5,19 @@ package meetingbrief
 
 // What the buyer said they want, read from their own words.
 //
-// Only a contact in this meeting's room can state it, matched by contact id.
-// A seller's message, a colleague's note, a referrer, a shared mailbox, an
-// invitation or an invitation reply never does, whatever its text says.
+// Only the buyer's side can state it (buyerSide), matched by contact id. Our own
+// messages never do, whatever the text says. Nor does a note from one of our
+// colleagues, a referrer's coworker at another company, or an invitation or its reply.
 
 import (
 	"fmt"
 	"slices"
 	"strings"
 	"time"
+	"unicode"
 	"unicode/utf8"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/mailquote"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 )
@@ -25,6 +27,8 @@ type Intent struct {
 	Sentence Sentence
 	// Author names who asked, for the lines built on the request.
 	Author string
+	// claimBody is the claim the request was read from, empty for a message.
+	claimBody string
 }
 
 const (
@@ -33,6 +37,8 @@ const (
 	intentMinRunes = 40
 	// A first line this short that ends in a comma or "!" is a greeting.
 	greetingMaxRunes = 40
+	// A comma-ended greeting is a salutation and a name, not a wrapped request.
+	greetingMaxWords = 4
 	// A request older than this before the meeting is not why it was booked.
 	intentWindow = 90 * 24 * time.Hour
 )
@@ -43,7 +49,8 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 	said := in.words()
 	for _, claim := range ranked.all(openOfKind(kindPriority, kindSuccessCriterion)) {
 		quote := intentQuote(claim.Body)
-		if quote == "" || (claim.OccurredAt != nil && !recentForIntent(in, claim.OccurredAt.At)) {
+		if quote == "" || (claim.OccurredAt != nil && !recentForIntent(in, claim.OccurredAt.At)) ||
+			onAnotherDeal(in, claim.SourceID) {
 			continue
 		}
 		return &Intent{
@@ -52,7 +59,8 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 				Nature:   natureFact,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
 			},
-			Author: claim.ContactName,
+			Author:    claim.ContactName,
+			claimBody: claim.Body,
 		}
 	}
 	for _, excerpt := range slices.Backward(in.Excerpts) {
@@ -65,28 +73,50 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 		}
 		return &Intent{
 			Sentence: Sentence{
-				Text:     fmt.Sprintf(said.Say(intentWords.Message), excerpt.RoomAuthor, said.dates.Day(excerpt.At), quote),
+				Text:     fmt.Sprintf(said.Say(intentWords.Message), excerpt.BuyerAuthor, said.dates.Day(excerpt.At), quote),
 				Nature:   natureFact,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: excerpt.ActivityID}},
 			},
-			Author: excerpt.RoomAuthor,
+			Author: excerpt.BuyerAuthor,
 		}
 	}
 	return nil
 }
 
-// buyerWrote reports a recent message a room contact wrote that is not
-// calendar traffic.
+// buyerWrote reports a recent message the buyer's side wrote that is not
+// calendar traffic. A request filed under another deal was made for that deal.
 func buyerWrote(in Input, excerpt ExcerptIn) bool {
-	return excerpt.RoomAuthor != "" && excerpt.CalendarMethod == "" && recentForIntent(in, excerpt.At)
+	return excerpt.BuyerAuthor != "" && excerpt.CalendarMethod == "" && recentForIntent(in, excerpt.At) &&
+		!onAnotherDeal(in, excerpt.ActivityID)
 }
 
+// recentForIntent reports a request made in the window before the meeting. For
+// a past meeting, what was said after it started cannot be why it was booked.
 func recentForIntent(in Input, at time.Time) bool {
-	return !at.Before(in.StartsAt.Add(-intentWindow))
+	if at.Before(in.StartsAt.Add(-intentWindow)) {
+		return false
+	}
+	started := in.StartsAt
+	if in.StartsDateOnly {
+		started = started.AddDate(0, 0, 1)
+	}
+	return !started.Before(in.Now) || !at.After(started)
+}
+
+func onAnotherDeal(in Input, activityID string) bool {
+	if in.Deal == nil {
+		return false
+	}
+	for _, row := range in.History {
+		if row.ID == activityID {
+			return row.OtherDeal != nil
+		}
+	}
+	return false
 }
 
 // buyerStated reports whether every record a sentence cites is a request the
-// buyer made: the floor's intent source, or a message a room contact wrote.
+// buyer made: the floor's intent source, or a message the buyer's side wrote.
 func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 	if len(cited) == 0 {
 		return false
@@ -95,14 +125,14 @@ func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 		if floor != nil && one == floor.Sentence.Evidence[0] {
 			continue
 		}
-		if !roomContactWrote(in, one) {
+		if !buyerSideWrote(in, one) {
 			return false
 		}
 	}
 	return true
 }
 
-func roomContactWrote(in Input, cited Evidence) bool {
+func buyerSideWrote(in Input, cited Evidence) bool {
 	if cited.EntityType != citeActivity {
 		return false
 	}
@@ -142,8 +172,16 @@ func intentQuote(body string) string {
 
 func isGreeting(line string) bool {
 	line = strings.TrimSpace(line)
-	return utf8.RuneCountInString(line) <= greetingMaxRunes &&
-		(strings.HasSuffix(line, ",") || strings.HasSuffix(line, "!"))
+	if utf8.RuneCountInString(line) > greetingMaxRunes {
+		return false
+	}
+	if strings.HasSuffix(line, ",") {
+		if greeting, ok := salutation.Opening(line); ok && greeting.Closed {
+			return greeting.End == len(line)
+		}
+		return len(strings.Fields(line)) <= greetingMaxWords
+	}
+	return strings.HasSuffix(line, "!")
 }
 
 // leadSentences keeps the first n sentences of text.
@@ -157,10 +195,25 @@ func leadSentences(text string, n int) string {
 		if next < len(text) && text[next] != ' ' {
 			continue
 		}
+		if r == '.' && endsInTitle(text[:i]) {
+			continue
+		}
 		count++
 		if count == n {
 			return text[:next]
 		}
 	}
 	return text
+}
+
+// periodTitles are the titles written with a period that abbreviates. An address
+// form such as "Team" or "Sir" ends a sentence with its period.
+var periodTitles = map[string]bool{"dr": true, "prof": true, "mr": true, "mrs": true, "ms": true, "mx": true, "hr": true, "fr": true}
+
+// endsInTitle reports text whose last word is a title such as "Dr" or "Hr",
+// whose period abbreviates and does not end the sentence.
+func endsInTitle(text string) bool {
+	word := text[strings.LastIndexByte(text, ' ')+1:]
+	first, _ := utf8.DecodeRuneInString(word)
+	return unicode.IsUpper(first) && periodTitles[strings.ToLower(word)]
 }

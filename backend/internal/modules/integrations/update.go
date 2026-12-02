@@ -327,7 +327,7 @@ func (s *Store) revertProviderFills(ctx context.Context, name string) (int, erro
 			_, err := s.revertFills.RevertOne(ctx, tx, name, subject)
 			return err
 		}); err != nil {
-			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 				skipped++
 				continue
 			}

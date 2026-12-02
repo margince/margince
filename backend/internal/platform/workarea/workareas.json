@@ -518,6 +518,7 @@
     "listCompanyContracts": "business",
     "listCompanyDocuments": "business",
     "listCompanyFacts": "business",
+    "listCompanyFinanceMatches": "business",
     "listCompanyLinkCandidates": "business",
     "listCompanyOfferedValues": "business",
     "listCompanyProfileFields": "business",
@@ -557,6 +558,7 @@
     "listDedupeCandidates": "business",
     "listDomainQuestions": "capture",
     "listExtensions": "admin_settings",
+    "listFinanceCustomerMatches": "capture",
     "listFinanceSourceCustomers": "capture",
     "listForecastCalls": "business",
     "listForecastShares": "business",
@@ -793,6 +795,7 @@
     "restoreList": "business",
     "restorePipeline": "admin_settings",
     "restoreRelationshipNudge": "business",
+    "restoreReportingReport": "business",
     "restoreReportingReportRevision": "business",
     "restoreTag": "business",
     "resumeDealRoom": "business",
@@ -1050,6 +1053,7 @@
     "confirmBookingReturn": "booking_pages",
     "confirmCompanyFact": "companies",
     "confirmCompanyProfileField": "companies",
+    "confirmFinanceCustomerMatches": "finance_source",
     "confirmMeetingReady": "worklist",
     "confirmMemberMerge": "sign_in",
     "confirmMyTotp": "own_security",
@@ -1569,6 +1573,7 @@
     "listCompanyContracts": "contracts",
     "listCompanyDocuments": "documents",
     "listCompanyFacts": "companies",
+    "listCompanyFinanceMatches": "companies",
     "listCompanyLinkCandidates": "companies",
     "listCompanyOfferedValues": "companies",
     "listCompanyProfileFields": "companies",
@@ -1611,6 +1616,7 @@
     "listExtensionHistory": "extensions",
     "listExtensionReports": "extensions",
     "listExtensions": "extensions",
+    "listFinanceCustomerMatches": "finance_source",
     "listFinanceSourceCustomers": "finance_source",
     "listForecastCalls": "forecast",
     "listForecastShares": "forecast",
@@ -1926,6 +1932,7 @@
     "restorePipeline": "pipelines",
     "restoreRecordChange": "audit",
     "restoreRelationshipNudge": "contacts",
+    "restoreReportingReport": "reports",
     "restoreReportingReportRevision": "reports",
     "restoreRole": "members",
     "restoreRoleGrants": "members",
@@ -3915,6 +3922,9 @@
     ],
     "restore_relationship_nudge": [
       "contacts"
+    ],
+    "restore_reporting_report": [
+      "reports"
     ],
     "restore_reporting_report_revision": [
       "reports"
@@ -6035,6 +6045,9 @@
       "admin_settings"
     ],
     "restore_relationship_nudge": [
+      "business"
+    ],
+    "restore_reporting_report": [
       "business"
     ],
     "restore_reporting_report_revision": [

@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -27,13 +28,14 @@ import (
 // emitted after archived_at is set, so a probe that required a live row would
 // decline to deliver the very event saying the file is gone, silently, because
 // an undeliverable event looks like one nobody subscribed to. An absent
-// row answers an empty type, which the caller reads as not-visible.
+// row answers an empty type, which the caller reads as not-visible. A held chat
+// screenshot answers the same, as nobody may see it until it is filed.
 func (s *Store) attachmentParent(ctx context.Context, attachmentID ids.UUID) (string, ids.UUID, error) {
 	var parentType string
 	var parentID ids.UUID
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx,
-			`SELECT entity_type, entity_id FROM attachment WHERE id = $1`, attachmentID).
+			`SELECT entity_type, entity_id FROM attachment WHERE id = $1 AND NOT `+storekit.HeldAttachmentSQL("attachment"), attachmentID).
 			Scan(&parentType, &parentID)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

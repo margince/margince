@@ -1487,6 +1487,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.status.failed": "Konnte nicht berechnet werden",
   "reporting.status.unsupported": "Nicht unterstützt",
   "reporting.status.not_configured": "Einrichtung erforderlich",
+  "reporting.status.choose_pipeline": "Pipeline auswählen",
   "reporting.status.no_data": "Keine passenden Datensätze",
   "reporting.status.partial": "Teilweise Daten",
   "reporting.status.ok": "Vollständige Daten",
@@ -1495,6 +1496,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.fromDate": "Von",
   "reporting.throughDate": "Bis einschließlich",
   "reporting.chooseDates": "Wähle ein Start- und Enddatum für diesen Zeitraum.",
+  "reporting.interval.missing": "Wähle ein Start- und ein Enddatum.",
+  "reporting.interval.endBeforeStart":
+    "Wähle ein Enddatum am oder nach dem Startdatum.",
+  "reporting.interval.tooLong":
+    "Wähle einen Zeitraum von höchstens zwölf Monaten.",
+  "reporting.interval.afterCutoff":
+    "Wähle ein Startdatum, das nicht nach heute liegt.",
+  "reporting.interval.invalid": "Wähle andere Daten für diesen Zeitraum.",
+  "reporting.targetPlanOwned":
+    "Dieser Monat gehört zu den veröffentlichten Umsatzzielen. Ändere ihn auf der Seite „Umsatzziele“.",
   "reporting.expired":
     "Ausgabe abgelaufen · Werte nach der Aufbewahrungsrichtlinie entfernt",
   "brief.weekly.legacyDefinitions":
@@ -1626,6 +1637,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.freeze": "Snapshot speichern",
   "reporting.all": "Alle Berichte",
   "reporting.scheduled": "Geplant",
+  "reporting.filterArchived": "Archiviert",
+  "reporting.archivedOn": "Archiviert am {date}",
+  "reporting.archivedBody":
+    "Dieser Bericht nimmt keine neuen Snapshots oder Zeitpläne an. Seine gespeicherten Snapshots bleiben hier.",
+  "reporting.archiveDone": "Bericht archiviert",
+  "reporting.restore": "Bericht wiederherstellen",
+  "reporting.restoreDone": "Bericht wiederhergestellt",
+  "reporting.archivedRefused":
+    "Dieser Bericht ist archiviert und nimmt keine neuen Snapshots oder Zeitpläne an.",
   "reporting.frequency": "Häufigkeit",
   "reporting.weekly": "Wöchentlich",
   "reporting.monthly": "Monatlich",
@@ -4874,6 +4894,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kein Buchhaltungssystem verbunden. Rechnungen und Zahlungsverhalten dieses Kunden erscheinen, sobald eines verbunden ist.",
   "finance.unmapped":
     "Verbunden, aber dieses Unternehmen ist noch keinem Kunden im Buchhaltungssystem zugeordnet.",
+  "finance.match": "Kunden zuordnen",
+  "finance.matchTitle": "Einem Kunden im Buchhaltungssystem zuordnen",
+  "finance.matchList": "Vorgeschlagene Kunden",
+  "finance.matchLink": "Verknüpfen",
+  "finance.matchLinked":
+    "Verknüpft. Die Zahlen kommen mit der nächsten Synchronisierung.",
+  "finance.matchNone":
+    "Kein Kunde im Buchhaltungssystem teilt die Webdomain oder den Namen dieses Unternehmens.",
+  "finance.matchSettings": "In den Buchhaltungseinstellungen verknüpfen",
   "finance.netInvoiced": "Netto fakturiert · 12 Monate",
   "finance.coveragePeriod": "Ausgestellte Rechnungen vom {from} bis {to}",
   "finance.overdueRelationshipEnded":
@@ -9954,6 +9983,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.q.refusal.invalid": "Diese Frage lässt sich so nicht beantworten.",
   "analytics.q.refusal.privacy":
     "Die Antwort würde zu wenige Datensätze beschreiben.",
+  "analytics.q.refusal.mixedCurrency":
+    "{measure} würde Beträge in verschiedenen Währungen zu einer Zahl addieren.",
+  "analytics.q.refusal.mixedCurrencyGroup":
+    "Gruppiere nach „{currency}“ oder filtere „{currency}“ auf eine Währung.",
+  "analytics.q.refusal.mixedCurrencyBase":
+    "Gruppiere nach „{currency}“, filtere „{currency}“ auf eine Währung oder wähle „{base}“, das in die Basiswährung umgerechnet ist.",
   "analytics.q.refusal.unsupported":
     "Diese Frage lässt sich mit dem, was dir zur Verfügung steht, nicht beantworten.",
   "analytics.q.removeMeasure": "Kennzahl {n} entfernen",
@@ -9964,6 +9999,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.q.withheldBody":
     "Eine Gruppe mit zu wenigen Datensätzen wird verborgen. Dazu werden so viele weitere Gruppen verborgen, dass sich die Gruppe nicht aus den übrigen herausrechnen lässt.",
   "analytics.q.withheldTitle": "Einige Gruppen sind verborgen",
+  "analytics.q.withheldFloor_one":
+    "Eine Gruppe wird ab {count} Datensatz gezeigt.",
+  "analytics.q.withheldFloor_other":
+    "Eine Gruppe wird ab {count} Datensätzen gezeigt.",
   "analytics.q.amountInvalid":
     "Gib jeden Betrag als Zahl mit nicht mehr Nachkommastellen ein, als seine Währung hat.",
   "analytics.q.needCurrencyFilter":
@@ -10310,6 +10349,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "analytics.openDeals": "Offene Deals",
   "explain.sources": "Quellzeilen",
   "explain.col.record": "Deal",
+  "explain.definition": "{population}: {measures}.",
   "explain.col.stage": "Phase",
   "explain.col.owner": "Verantwortlich",
   "explain.col.pipeline": "Pipeline",
@@ -19814,6 +19854,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "financeSource.linkTitle": "{customer} mit einem Unternehmen verknüpfen",
   "financeSource.findCompany": "Unternehmen suchen",
   "financeSource.cancel": "Abbrechen",
+  "financeSource.matches": "Vorgeschlagene Zuordnungen",
+  "financeSource.matchesSub":
+    "Nicht verknüpfte Kunden, die eine Webdomain oder einen Namen mit einem Unternehmen teilen. Verknüpft wird erst, wenn du bestätigst.",
+  "financeSource.matchesUnit": "Vorschläge",
+  "financeSource.matchWhy": "Grund",
+  "financeSource.matchReason.domain": "Gleiche Domain: {domain}",
+  "financeSource.matchReason.name": "Gleicher Name",
+  "financeSource.noMatches": "Keine Vorschläge",
+  "financeSource.noMatchesBody":
+    "Kein nicht verknüpfter Kunde teilt eine Webdomain oder einen Namen mit einem Unternehmen, das du sehen kannst.",
+  "financeSource.matchesConfirm": "Auswahl verknüpfen",
+  "financeSource.matchesStale":
+    "Jemand hat inzwischen einen dieser Kunden verknüpft, deshalb wurde nichts verknüpft. Prüfe die aktualisierte Liste und verknüpfe erneut.",
+  "financeSource.matchesLinked_one": "{count} Kunde verknüpft",
+  "financeSource.matchesLinked_other": "{count} Kunden verknüpft",
 
   "webForms.title": "Website-Formulare",
   "webForms.readOnly":
@@ -21495,6 +21550,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.about": "Worum es in diesem Termin geht",
   "contact.meeting.aboutUnstated":
     "Bisher hat niemand in diesem Termin ein Anliegen genannt.",
+  "contact.meeting.writing":
+    "Margince schreibt die ausführliche Vorbereitung noch und ersetzt diese hier, sobald sie fertig ist.",
   "contact.meeting.questions": "Fragen für das Gespräch",
   "contact.meeting.question.listenFor": "Achte auf",
 

@@ -196,7 +196,7 @@ func leadIndustryCarry(ctx context.Context, tx pgx.Tx, company *ids.CompanyID, i
 		return nil, nil //nolint:nilnil // nothing to carry is an answer, not a failure
 	}
 	err := auth.EnsureChangeable(ctx, tx, companyEntity, company.UUID)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return nil, nil //nolint:nilnil // a company the promoter may not change keeps its value
 	}
 	if err != nil {

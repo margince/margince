@@ -51,7 +51,7 @@ func refreshApprovalNotice(
 	}
 	service := NewApprovalsService(InstallationDB(pool))
 	approval, err := service.Get(ctx, *attempt.ApprovalID)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return attempt, facts, false, nil
 	}
 	if err != nil {
@@ -66,7 +66,7 @@ func refreshApprovalNotice(
 		return attempt, facts, false, nil
 	}
 	current, err := service.GetWire(ctx, *attempt.ApprovalID)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return attempt, facts, false, nil
 	}
 	if err != nil {

@@ -441,7 +441,7 @@ func (e *Engine) freezeReviewOutlook(ctx context.Context, tx pgx.Tx, review *Rev
 	}
 	outlooks, movements, drivers, err := e.forecast.CloseWeek(ctx, tx, start, end)
 	// Forecast authority may be narrower than the recorded-work review.
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return nil
 	}
 	if err != nil {

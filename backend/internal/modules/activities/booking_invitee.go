@@ -64,7 +64,7 @@ func (s *Store) bookingInvitee(ctx context.Context, in BookMeetingInput, address
 				continue
 			}
 			address, contact, err := s.calendar.InviteeAddress(ctx, in.Host, kind, link.EntityID, addresses)
-			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || (err == nil && address == "") {
+			if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) || (err == nil && address == "") {
 				return ids.Nil, "", ids.LeadID{}, errBookingInviteeRequired
 			}
 			if err != nil {

@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 244.5 KB |
+| Tool catalog | 244.8 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 63988 |
+| Approx. wire tokens | 64084 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -32,11 +32,11 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
-| Output schemas | 32.4 KB | 13% | **No**: a result's shape, never listed to a model |
+| Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
-| Input schemas | 149.3 KB | 61% | Yes, every step |
+| Input schemas | 149.5 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **200.4 KB** | **81%** | **the recurring cost** |
+| **Description + input schema** | **200.7 KB** | **81%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -77,7 +77,7 @@ descriptions and input schemas are what each step pays for.
 | [`change_offers`](#change_offers) | Work offers, contracts and deal rooms |  |  | 1068 |
 | [`change_record_parts`](#change_record_parts) | Change the parts of a record |  |  | 1017 |
 | [`change_relationships`](#change_relationships) | Work a company's relationships and briefs |  |  | 818 |
-| [`change_reports`](#change_reports) | Work saved reports and the forecast |  |  | 2014 |
+| [`change_reports`](#change_reports) | Work saved reports and the forecast |  |  | 2036 |
 | [`change_settings`](#change_settings) | Change how the company is set up |  |  | 3290 |
 | [`change_state`](#change_state) | Move a lead, deal, project or partner |  |  | 2360 |
 | [`change_tags`](#change_tags) | Change tags |  |  | 647 |
@@ -102,9 +102,9 @@ descriptions and input schemas are what each step pays for.
 | [`read_project`](#read_project) | Read a project or its handover | yes |  | 315 |
 | [`read_record`](#read_record) | Read a record | yes |  | 283 |
 | [`read_relationships`](#read_relationships) | Read who your team knows, and how well | yes |  | 365 |
-| [`read_reports`](#read_reports) | Read sales reports | yes |  | 3352 |
+| [`read_reports`](#read_reports) | Read sales reports | yes |  | 3367 |
 | [`read_tags`](#read_tags) | Read tags | yes |  | 357 |
-| [`read_view`](#read_view) | Read a view | yes |  | 1925 |
+| [`read_view`](#read_view) | Read a view | yes |  | 1949 |
 | [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
 | [`resolve_duplicates`](#resolve_duplicates) | Merge two records or dismiss a flagged pair |  |  | 617 |
 | [`run_research`](#run_research) | Run AI work for your user |  |  | 1482 |
@@ -2000,7 +2000,7 @@ discard_draft, launch_initiative, publish_draft, publish_framework, restore_revi
 {
   "properties": {
     "action": {
-      "description": "draft: save a report's next charts as a draft to publish later, or with no report_id create a new report only its author sees\narchive_report: Archive reporting report\ncreate_forecast_share: Issue a link that shows a forecast reading to a colleague\ncreate_initiative: Define a sales initiative as a draft\ncreate_report: Create reporting report\ncreate_schedule: Create reporting schedule\ncreate_target: Create reporting target\ndiscard_draft: Discard a reporting report draft\nfreeze_edition: Freeze reporting edition\nlaunch_initiative: Launch a draft\npublish_draft: Publish a reporting report draft\npublish_framework: Publish reporting framework\nrecord_decision: Record a decision from a sales review as a task on its deal\nrecord_decision_outcome: Record what work was completed and close the decision\nrecord_forecast_call: Record what somebody believes will close\nreplace_initiative_members: Set the picked and the excluded records\nresolve_input_check: Answer a finding from the nightly input check\nrestore_revision: Restore a reporting report revision\nretry_execution: Retry reporting execution\nrevoke_forecast_share: Close a share link before it expires\nstart_input_check: Run the input check now\nupdate_initiative: Change an initiative's definition\nupdate_report: Update reporting report\nupdate_schedule: Update reporting schedule\nupdate_target: Update reporting target",
+      "description": "draft: save a report's next charts as a draft to publish later, or with no report_id create a new report only its author sees\narchive_report: Archive reporting report\ncreate_forecast_share: Issue a link that shows a forecast reading to a colleague\ncreate_initiative: Define a sales initiative as a draft\ncreate_report: Create reporting report\ncreate_schedule: Create reporting schedule\ncreate_target: Create reporting target\ndiscard_draft: Discard a reporting report draft\nfreeze_edition: Freeze reporting edition\nlaunch_initiative: Launch a draft\npublish_draft: Publish a reporting report draft\npublish_framework: Publish reporting framework\nrecord_decision: Record a decision from a sales review as a task on its deal\nrecord_decision_outcome: Record what work was completed and close the decision\nrecord_forecast_call: Record what somebody believes will close\nreplace_initiative_members: Set the picked and the excluded records\nresolve_input_check: Answer a finding from the nightly input check\nrestore_report: Restore an archived reporting report\nrestore_revision: Restore a reporting report revision\nretry_execution: Retry reporting execution\nrevoke_forecast_share: Close a share link before it expires\nstart_input_check: Run the input check now\nupdate_initiative: Change an initiative's definition\nupdate_report: Update reporting report\nupdate_schedule: Update reporting schedule\nupdate_target: Update reporting target",
       "enum": [
         "archive_report",
         "create_forecast_share",
@@ -2019,6 +2019,7 @@ discard_draft, launch_initiative, publish_draft, publish_framework, restore_revi
         "record_forecast_call",
         "replace_initiative_members",
         "resolve_input_check",
+        "restore_report",
         "restore_revision",
         "retry_execution",
         "revoke_forecast_share",
@@ -6086,6 +6087,24 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
             "generated_by": {
               "type": "string"
             },
+            "omitted": {
+              "items": {
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "source"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
             "plan": {
               "properties": {
                 "company_arc": {
@@ -8342,6 +8361,10 @@ evidence, and quote coverage with each number.
       },
       "type": "array"
     },
+    "archived": {
+      "description": "standard only",
+      "type": "boolean"
+    },
     "as_of": {
       "description": "sdr_handoffs, sdr_summary only",
       "format": "date-time",
@@ -9091,7 +9114,7 @@ find_records to find or list records, and read_reports for the standard metrics 
       "type": "string"
     },
     "id": {
-      "description": "views: automation, bulk_change, company_360, company_contacts, company_coverage, company_documents, company_facts, company_finance_summary, company_graph, company_hierarchy_rollup, company_profile_fields, company_strength, company_vat_check, contact_360, contact_conversation_suggestions, contact_graph, contact_strength, custom_field_choice_use, custom_field_live_lists, deal_commitments, deal_documents, deal_outcome_reviews, deal_stakeholders, deal_status, dedupe_candidate, email_presentation, export_reporting_edition, import_run, latest_site_read, latest_technical_enrich, latest_transcript_read, lead_conversation_suggestions, list_members, meeting_brief, meeting_invitation, name_seats, pipeline, preview_contact_employment_import, project_health_assessments, project_stakeholders, read_record_references, reply_recipient, reporting_execution, reporting_executions, reporting_schedules, reporting_target, signal, signal_intro_path, signal_warmth, site_read, stage, stage_evidence, stage_exit_criteria, transcript_read; one value; a list of values for name_seats, read_record_references",
+      "description": "views: automation, bulk_change, company_360, company_contacts, company_coverage, company_documents, company_facts, company_finance_matches, company_finance_summary, company_graph, company_hierarchy_rollup, company_profile_fields, company_strength, company_vat_check, contact_360, contact_conversation_suggestions, contact_graph, contact_strength, custom_field_choice_use, custom_field_live_lists, deal_commitments, deal_documents, deal_outcome_reviews, deal_stakeholders, deal_status, dedupe_candidate, email_presentation, export_reporting_edition, import_run, latest_site_read, latest_technical_enrich, latest_transcript_read, lead_conversation_suggestions, list_members, meeting_brief, meeting_invitation, name_seats, pipeline, preview_contact_employment_import, project_health_assessments, project_stakeholders, read_record_references, reply_recipient, reporting_execution, reporting_executions, reporting_schedules, reporting_target, signal, signal_intro_path, signal_warmth, site_read, stage, stage_evidence, stage_exit_criteria, transcript_read; one value; a list of values for name_seats, read_record_references",
       "type": "string"
     },
     "if_recommendation": {
@@ -9273,6 +9296,10 @@ find_records to find or list records, and read_reports for the standard metrics 
         "acquisition_sources"
       ],
       "type": "string"
+    },
+    "without_model": {
+      "description": "views: meeting_brief",
+      "type": "boolean"
     },
     "year": {
       "description": "views: sales_goal_plan, sales_goal_sellers, sales_progress",

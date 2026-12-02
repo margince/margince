@@ -121,7 +121,7 @@ func (s *Store) applySiteContactFieldsTx(ctx context.Context, tx pgx.Tx, company
 	// company's site confirmation over one out-of-scope employee, while
 	// skipping leaves the lead to stage and the rest of the page to land.
 	if err := auth.EnsureWritableLive(ctx, tx, entityContact, contactID.UUID); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return false, nil
 		}
 		return false, fmt.Errorf("contacts: probing write authority over the site contact: %w", err)

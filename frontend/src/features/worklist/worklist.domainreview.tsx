@@ -189,7 +189,9 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
   const answer = useAnswer();
   const context = row.domain_context;
   const suggestion = context?.suggested_company;
-  const locked = !canEdit || answer.isPending;
+  // One write at a time: a reset while the other is in flight would hide its
+  // pending state and its refusal.
+  const locked = !canEdit || answer.isPending || defer.isPending;
   const failure = answer.error ?? defer.error;
   // Each write clears the other's refusal, so the card names the last one.
   const send = (verb: Answer["verb"], companyId?: string) => {
@@ -300,7 +302,11 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           label={t("worklist.domainReview.laterLabel")}
           description={t("worklist.domainReview.deferEffect")}
           control={
-            <Button pending={defer.isPending} onClick={deferRow}>
+            <Button
+              pending={defer.isPending}
+              disabled={answer.isPending}
+              onClick={deferRow}
+            >
               {t(
                 row.deferred
                   ? "worklist.domainReview.restore"
@@ -317,7 +323,7 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           control={
             <Button
               variant="ghost"
-              disabled={answer.isPending}
+              disabled={answer.isPending || defer.isPending}
               onClick={() => send("discard")}
             >
               {t("worklist.verb.discard")}

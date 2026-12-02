@@ -147,11 +147,12 @@ func digitCount(text string) int {
 }
 
 // copiesRun reports whether n consecutive words of outcome also run
-// consecutively in source, ignoring case and punctuation.
+// consecutively in source, ignoring case and punctuation. A combining mark
+// stays inside its word, as Devanagari and Thai write them.
 func copiesRun(outcome, source string, n int) bool {
 	words := func(text string) []string {
 		return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
-			return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+			return !unicode.IsLetter(r) && !unicode.IsDigit(r) && !unicode.IsMark(r)
 		})
 	}
 	out, from := words(outcome), " "+strings.Join(words(source), " ")+" "

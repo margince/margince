@@ -193,11 +193,58 @@ describe("the preparation plan", () => {
     const scope = within(panel as HTMLElement);
     for (const question of briefWithRequest.plan?.questions ?? []) {
       expect(scope.getByText(question.ask)).toBeTruthy();
+      expect(scope.getByText(question.why)).toBeTruthy();
       expect(scope.getByText(question.listen_for)).toBeTruthy();
     }
     expect(
       scope.getAllByText(englishCopy["contact.meeting.question.listenFor"]),
     ).toHaveLength(2);
+  });
+
+  it("says what the meeting is about with no source chips", () => {
+    const { container } = render(
+      <StoryProviders>
+        <MeetingBriefView
+          state={{ kind: "ready", brief: briefWithRequest }}
+          onOpenRecord={vi.fn()}
+          titleId="t"
+          onClose={() => {}}
+        />
+      </StoryProviders>,
+    );
+    const panel = within(container)
+      .getByRole("heading", { name: englishCopy["contact.meeting.about"] })
+      .closest("section") as HTMLElement;
+    expect(within(panel).getByText(/run the depot rollout/)).toBeTruthy();
+    expect(
+      panel.querySelectorAll(
+        ".co-brief-cite, .co-brief-cite-flat, .co-brief-cites",
+      ),
+    ).toHaveLength(0);
+  });
+
+  it("shows a source once per panel, at the first line resting on it", () => {
+    const { container } = render(
+      <StoryProviders>
+        <MeetingBriefView
+          state={{ kind: "ready", brief: briefWithRequest }}
+          onOpenRecord={vi.fn()}
+          titleId="t"
+          onClose={() => {}}
+        />
+      </StoryProviders>,
+    );
+    const panel = within(container)
+      .getByRole("heading", { name: englishCopy["contact.meeting.questions"] })
+      .closest("section") as HTMLElement;
+    // Both questions rest on the one message; its chip is drawn once, on the
+    // first question.
+    const chips = [...panel.querySelectorAll(".mb-ask")].map(
+      (row) =>
+        row.querySelectorAll(".co-brief-cite, .co-brief-cite-flat").length,
+    );
+    expect(chips).toEqual([1, ...chips.slice(1).map(() => 0)]);
+    expect(chips.length).toBeGreaterThan(1);
   });
 
   it("states the start and the booked length from the meeting record", () => {
@@ -217,6 +264,26 @@ describe("the preparation plan", () => {
     ).toBeNull();
     expect(
       screen.queryByText(englishCopy["contact.meeting.objective"]),
+    ).toBeNull();
+  });
+
+  it("keeps the header line out of a model plan's tint when the sections were composed", () => {
+    const { container } = render(
+      <StoryProviders>
+        <MeetingBriefView
+          state={{
+            kind: "ready",
+            brief: { ...briefModelPlan, generated_by: "deterministic" },
+          }}
+          onOpenRecord={vi.fn()}
+          titleId="t"
+          onClose={() => {}}
+        />
+      </StoryProviders>,
+    );
+    expect(container.querySelector(".panel-ai")).not.toBeNull();
+    expect(
+      screen.getByText(/Retrofit-Abstimmung with Anna Weber/).closest(".panel"),
     ).toBeNull();
   });
 
@@ -334,9 +401,11 @@ describe("the coaching layer", () => {
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
     const coach = headings.indexOf(englishCopy["contact.meeting.coach.title"]);
-    expect(coach).toBeGreaterThan(
-      headings.indexOf(englishCopy["contact.meeting.objective"]),
+    const objective = headings.indexOf(
+      englishCopy["contact.meeting.objective"],
     );
+    expect(objective).toBeGreaterThan(-1);
+    expect(coach).toBeGreaterThan(objective);
     expect(
       screen.getByText(englishCopy["contact.meeting.coach.eyebrow"]),
     ).toBeTruthy();

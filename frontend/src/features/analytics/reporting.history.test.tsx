@@ -75,6 +75,28 @@ it("filters saved reports by schedules and opens the persisted layout", async ()
   expect(window.location.hash).toContain("report");
 });
 
+it("lists the archived reports on their own, so their snapshots stay in reach", async () => {
+  const user = userEvent.setup({ delay: null });
+  installFetchStub(reportingStoryRoutes());
+  const fetch = vi.spyOn(globalThis, "fetch");
+  render(
+    <StoryProviders>
+      <ReportingLibrary />
+    </StoryProviders>,
+  );
+  await user.click(await screen.findByRole("button", { name: "Archived" }));
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(
+        ([input]) =>
+          input instanceof Request &&
+          input.url.includes("archived=true") &&
+          !input.url.includes("scheduled="),
+      ),
+    ).toBe(true),
+  );
+});
+
 it("compares frozen editions and opens evidence from the selected side", async () => {
   const user = userEvent.setup({ delay: null });
   installFetchStub({
@@ -210,6 +232,41 @@ it("duplicates a shared report into a private definition", async () => {
     ),
   );
   await waitFor(() => expect(window.location.hash).toContain("copy"));
+});
+
+it("cuts a duplicate's name to the length the server takes", async () => {
+  const user = userEvent.setup({ delay: null });
+  const longName = "Q".repeat(118);
+  const duplicate = vi.fn(() =>
+    jsonResponse({ ...reportingStoryReport, id: "copy" }),
+  );
+  installFetchStub({
+    ...reportingStoryRoutes(),
+    "GET /analytics/reports/report": () =>
+      jsonResponse({ ...reportingStoryReport, name: longName }),
+    "POST /analytics/reports": duplicate,
+  });
+  render(
+    <StoryProviders>
+      <ReportingReportDetail reportId="report" />
+    </StoryProviders>,
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.actions"],
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.duplicate"],
+    }),
+  );
+  await waitFor(() =>
+    expect(duplicate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: `Copy of ${longName}`.slice(0, 120) }),
+      expect.any(URL),
+    ),
+  );
 });
 
 it("retries only failed or suspended runs and refreshes their status", async () => {

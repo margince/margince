@@ -33,7 +33,7 @@ func SafeVoiceBuildFailure(err error, language textlang.Lang) string {
 	if err == nil {
 		return voiceFailureWords.Failed.In(language)
 	}
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return voiceFailureWords.Denied.In(language)
 	}
 	if errors.Is(err, ErrProviderQuota) {

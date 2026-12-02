@@ -93,10 +93,13 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 // questionsFor is what to ask THEM.
 //
 // The buyer's request first, then their claims, then what the record does not
-// hold.
+// hold. A relationship meeting does not press the request into scoped work.
 func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question
+	if relationshipRoom(typ) {
+		intent = nil // the request is not scoped here, so its claim is asked as well
+	}
 	if intent != nil {
 		out = said.intentQuestions(intent)
 	}
@@ -181,9 +184,14 @@ func commercialRoom(typ MeetingType) bool {
 func (said briefCopy) intentQuestions(intent *Intent) []Question {
 	who := said.asker(intent)
 	cite := intent.Sentence.Evidence
+	whyFirst := fmt.Sprintf(said.Say(intentWords.WhyFirst), who)
+	if intent.Author == "" {
+		// Only the fallback is ours to capitalise; a name keeps the case it was typed in.
+		whyFirst = upperFirst(whyFirst)
+	}
 	return []Question{
 		{
-			Ask: said.Say(intentWords.AskFirst), Why: fmt.Sprintf(said.Say(intentWords.WhyFirst), who),
+			Ask: said.Say(intentWords.AskFirst), Why: whyFirst,
 			ListenFor: said.Say(intentWords.ListenFirst), Evidence: cite,
 		},
 		{
@@ -194,8 +202,10 @@ func (said briefCopy) intentQuestions(intent *Intent) []Question {
 }
 
 // restatesIntent reports a claim the intent was read from, which the intent
-// questions already ask about.
+// questions already ask about. For an intent read from a claim, another
+// priority from the same message is not.
 func restatesIntent(intent *Intent, claim ClaimIn) bool {
 	return intent != nil && ofKind(kindPriority, kindSuccessCriterion)(claim) &&
-		claim.SourceID == intent.Sentence.Evidence[0].EntityID
+		claim.SourceID == intent.Sentence.Evidence[0].EntityID &&
+		(intent.claimBody == "" || intent.claimBody == claim.Body)
 }

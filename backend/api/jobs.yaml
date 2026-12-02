@@ -1421,7 +1421,10 @@ kinds:
       stored_object_reap takes. It is the only way out for a draft whose
       anchor was deleted or fell out of its author's scope — reading one
       answers not found, so nobody can find it to discard it — and a draft
-      holds a subject's address and the words written to them.
+      holds a subject's address and the words written to them. The same pass
+      deletes a chat screenshot held for a capture that nobody filed or
+      discarded within a day: a reload loses the capture, so nobody else
+      would ever remove it.
 
   oauth_client_unused_sweep:
     role: worker

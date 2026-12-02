@@ -34,7 +34,7 @@ var headerWords = struct {
 	Target:         langcopy.Phrase{En: "target %s", De: "Zieltermin %s", Vi: "mục tiêu %s"},
 	Close:          langcopy.Phrase{En: "close %s", De: "Abschluss %s", Vi: "chốt %s"},
 	Meeting:        langcopy.Phrase{En: "Meeting", De: "Besprechung", Vi: "Cuộc họp"},
-	With:           langcopy.Phrase{En: "%s with %s, %s.", De: "%s mit %s, %s.", Vi: "%s với %s, %s."},
+	With:           langcopy.Phrase{En: "%s with %s.", De: "%s mit %s.", Vi: "%s với %s."},
 	Phase:          langcopy.Phrase{En: "its current phase", De: "die aktuelle Phase", Vi: "giai đoạn hiện tại"},
 	Move:           langcopy.Phrase{En: "Move %s on from %s.", De: "Bringe %s über %s hinaus voran.", Vi: "Đưa %s tiến lên từ %s."},
 	MoveTarget:     langcopy.Phrase{En: "Move %s on from %s, against a target of %s.", De: "Bringe %s über %s hinaus voran, mit dem Zieltermin %s.", Vi: "Đưa %s tiến lên từ %s, hướng tới mục tiêu ngày %s."},

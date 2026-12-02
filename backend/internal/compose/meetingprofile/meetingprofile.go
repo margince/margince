@@ -143,7 +143,7 @@ func Apply(
 	if err == nil {
 		err = contacts.ApplyMeetingProfileTx(ctx, tx, transcript, stated)
 	}
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		log.InfoContext(ctx, "meeting company profile skipped", "reason", err)
 		return nil
 	}

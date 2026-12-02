@@ -99,7 +99,7 @@ func mayFileUnder(decider context.Context, tx pgx.Tx, record participantRecord) 
 		return false, nil
 	}
 	err := auth.EnsureLinkTarget(decider, tx, string(record.entity), record.id)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	if err != nil {

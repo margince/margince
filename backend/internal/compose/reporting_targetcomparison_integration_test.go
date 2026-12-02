@@ -117,11 +117,8 @@ func (q targetQuarter) comparison(t *testing.T, selection crmcontracts.Reporting
 func (q targetQuarter) comparisonFor(reader context.Context, t *testing.T, selection crmcontracts.ReportingSelection) (crmcontracts.ReportingEvaluation, crmcontracts.ReportingTargetComparison) {
 	t.Helper()
 	evaluation, err := q.service.Evaluate(reader, selection)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(evaluation.Metrics) != 1 || evaluation.Metrics[0].TargetComparison == nil {
-		t.Fatalf("metrics %+v, want the landing with its target comparison", evaluation.Metrics)
+	if err != nil || len(evaluation.Metrics) != 1 || evaluation.Metrics[0].TargetComparison == nil {
+		t.Fatalf("metrics %+v %v, want the landing with its target comparison", evaluation.Metrics, err)
 	}
 	return evaluation, *evaluation.Metrics[0].TargetComparison
 }
@@ -170,9 +167,12 @@ func TestAComparisonTheQuarterCannotSupportSaysWhyAndOffersOneItCan(t *testing.T
 	if err := config.Save(q.human, StoredConfig(q.env.Pool), identity.ForecastForwardMeasure, string(forecasting.MeasureLikely)); err != nil {
 		t.Fatal(err)
 	}
+	// Naming the only live pipeline reads every pipeline; naming one of two does not.
+	_, only := q.comparison(t, pipeline)
+	q.env.seedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Partners', false, 1)`)
 	_, got = q.comparison(t, pipeline)
-	if got.Status != "incompatible" || *got.Incompatibility != "pipeline" {
-		t.Fatalf("pipeline comparison %+v, want the whole-company target refused for one pipeline", got)
+	if only.Status != "compared" || *only.Target != 80_000_000 || got.Status != "incompatible" || *got.Incompatibility != "pipeline" || got.SupportedSelection.PipelineId != nil {
+		t.Fatalf("only live pipeline %+v, one of two %+v, want the whole-company target held for the first and refused for the second", only, got)
 	}
 }
 

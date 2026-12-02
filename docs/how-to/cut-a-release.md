@@ -236,7 +236,8 @@ the same `bundle` bake as `release-tag.yml`, so every path matches the bundle. T
 Before the upload, the lane runs `bin/margince-<role> --version` for the `linux-arm64` tree. Each program
 must print `margince-<role> <version> (revision <commit>)`, with the version of the dist release.
 
-`build-archive` of the release CLI turns each folder into an archive and three SBOM files.
+`build-archive --release <version>` of the release CLI turns each folder into an archive and three
+SBOM files. It refuses a tree whose `VERSION` names another release.
 `add-artifacts` uploads both platforms, with the role images, in one call. The dist service refuses a
 platform that comes in parts.
 

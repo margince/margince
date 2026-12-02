@@ -22,23 +22,20 @@ type unitRule struct {
 	// marks the estimate heuristic — this is where enrich's zero-contacts guard lives.
 	observedUnits func(scanned int64, y capture.BackfillYields) (units int64, ok bool)
 	// observedDenom is the observed-unit count the window's served slices are
-	// divided by for the priced-slice cost: classify's exact labeled-message
-	// count (absorbs batching + solo re-asks), else the summed COMPLETED served
+	// divided by for the priced-slice cost. For classify it is the count of settled
+	// messages, labeled or declined, which absorbs batching and solo re-asks.
+	// Otherwise it is the summed COMPLETED served
 	// calls (one enrich call per contact, one embed call per entity). Completed —
 	// not all served — so a metering_failed retry, whose spend rides the token
 	// numerator, does not inflate the call denominator and divide its own cost out.
-	observedDenom func(slices []ai.ServedTaskTotal, labeled int64) int64
-	// denomIsCalls says whether observedDenom is a COUNT OF CALLS (Σcalls) rather
-	// than a count of some other unit. It decides how a partly-unpriced mix
-	// re-weights: when the denominator is call-based (enrich per contact, embed
-	// per entity — one call per unit), the priced slices' share of the cost is
-	// their share of the calls, so pricedDenom scales by pricedCalls/Σcalls.
-	// When it is NOT call-based (classify's denominator is labeled MESSAGES, and
-	// one call is a variable-size batch), that call-fraction reweight overquotes:
-	// a 10-message priced batch and a 1-message unpriced retry are 1 call each,
-	// so a 50/50 call split would double the per-message cost. For those tasks
-	// the priced cost is spread across the FULL observed denominator and the
-	// unpriced share falls to $0 (already flagged heuristic) — no reweight.
+	observedDenom func(slices []ai.ServedTaskTotal, settled int64) int64
+	// denomIsCalls says whether observedDenom counts calls rather than another
+	// unit. It decides how a partly-unpriced mix re-weights. A call-based
+	// denominator (enrich per contact, embed per entity) scales pricedDenom by
+	// pricedCalls/Σcalls. Classify counts settled messages, and one call is a
+	// variable-size batch. That reweight would overquote there: a 10-message
+	// priced batch and a 1-message unpriced retry are one call each. Its priced
+	// cost spreads over the full denominator. The unpriced share falls to $0.
 	denomIsCalls bool
 	// floor is the per-UNIT token means for the cold-start work-shape floor,
 	// derived from the real prompt shape (the constants + rationale in floor.go).
@@ -56,8 +53,8 @@ var unitRulesByName = map[string]unitRule{
 		observedUnits: func(scanned int64, y capture.BackfillYields) (int64, bool) {
 			return scanned * y.Captured / y.Scanned, true // messages
 		},
-		observedDenom: func(_ []ai.ServedTaskTotal, labeled int64) int64 { return labeled },
-		denomIsCalls:  false, // labeled MESSAGES, not calls: a call is a variable-size batch
+		observedDenom: func(_ []ai.ServedTaskTotal, settled int64) int64 { return settled },
+		denomIsCalls:  false, // settled MESSAGES, not calls: a call is a variable-size batch
 		// Per message: the truncated body plus the batch system/schema prompt
 		// amortized across the batch; one short verdict out.
 		floor: ai.Usage{

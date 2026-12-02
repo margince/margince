@@ -72,6 +72,7 @@ var carriesNoColleagueFigure = gatekit.Waive(map[string]string{
 	"discardReportingReportDraft":     "answers the definition left after the draft is dropped, with no figure",
 	"publishReportingReportDraft":     "answers the definition the draft became, with no figure",
 	"listReportingReportRevisions":    "lists a report's past definitions, with no figure",
+	"restoreReportingReport":          "answers the restored report definition, with no figure",
 	"restoreReportingReportRevision":  "answers the definition a past revision restored, with no figure",
 	"listReportingSchedules":          "lists when a report is sent and to whom, with no figure",
 	"createReportingSchedule":         "answers the schedule just made, with no figure",

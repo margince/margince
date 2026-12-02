@@ -120,7 +120,7 @@ func Rows(ctx context.Context, tx pgx.Tx, spec Spec, idList []ids.UUID) ([][]str
 	records := make([]map[string]json.RawMessage, 0, len(idList))
 	for _, id := range idList {
 		record, err := read(ctx, tx, spec.Object, id)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			continue
 		}
 		if err != nil {

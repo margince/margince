@@ -134,6 +134,9 @@ function DrawerActions({
   onLaunch: (current: SalesInitiative) => void;
 }>) {
   const t = useT();
+  // A save that lands moves the drawer forward, so stepping back under it
+  // would be undone the moment it answers.
+  const writing = pending.goal || pending.members || pending.launch;
   return (
     <DrawerFoot>
       <Button variant="ghost" onClick={onClose}>
@@ -147,7 +150,11 @@ function DrawerActions({
       {step === "members" && saved && (
         <>
           {!live && (
-            <Button variant="ghost" onClick={() => onStep("goal")}>
+            <Button
+              variant="ghost"
+              disabled={writing}
+              onClick={() => onStep("goal")}
+            >
               {t("reporting.backToGoal")}
             </Button>
           )}
@@ -165,7 +172,11 @@ function DrawerActions({
       )}
       {step === "review" && saved && (
         <>
-          <Button variant="ghost" onClick={() => onStep("members")}>
+          <Button
+            variant="ghost"
+            disabled={writing}
+            onClick={() => onStep("members")}
+          >
             {t("reporting.backToIncludedRecords")}
           </Button>
           <Button
@@ -377,7 +388,14 @@ export function InitiativeDrawer({
           launch: launch.isPending,
         }}
         onClose={onClose}
-        onStep={setStep}
+        // A refusal belongs to the step it was made on, not the step the
+        // reader moves to.
+        onStep={(next) => {
+          saveGoal.reset();
+          saveMembers.reset();
+          launch.reset();
+          setStep(next);
+        }}
         onSaveGoal={() => {
           const blank = blankRequired(locale, {
             name: [t("reporting.initiativeName"), goal.name],

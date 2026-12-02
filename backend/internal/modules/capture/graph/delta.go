@@ -74,7 +74,8 @@ const (
 var syncedFolders = [...]string{folderSent, folderInbox}
 
 // errFolderAbsent is a well-known folder the mailbox does not have, such as an
-// Archive that was never created. It is a fact about the mailbox, not an outage.
+// Archive that was never created. FolderID wraps it with ErrUnreachable too, so
+// a caller checks errFolderAbsent before it treats the error as an outage.
 var errFolderAbsent = errors.New("graph: the mailbox has no such folder")
 
 // FolderArchive is the well-known Archive folder, the one extra folder a

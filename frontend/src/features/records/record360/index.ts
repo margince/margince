@@ -16,6 +16,7 @@ export {
   type CitedKind,
   type CitedSibling,
   citationChips,
+  firstCitations,
   type OpenReceipt,
   SentenceList,
   WrittenBy,

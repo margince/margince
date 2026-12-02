@@ -122,11 +122,16 @@ func registerMicrosoftConnectors(
 	if !appReachable(resolve, g.canSync()) {
 		return
 	}
-	reg.Register(graph.New(newGraphAuthorizer(resolve, g), graph.NewAPI(nil, "")).
-		WithBackfillTuning(tuning).
-		WithHistoryFolders(g.HistoryFolders).
-		WithBounceSink(newBounceSink(pool, blob)).WithSharedMailboxes(graph.SharedMailboxConfig{}))
+	reg.Register(outlookMailConnector(newGraphAuthorizer(resolve, g), graph.NewAPI(nil, ""), g, tuning).
+		WithBounceSink(newBounceSink(pool, blob)))
 	reg.Register(graphcal.New(newGraphCalAuthorizer(resolve, g), graphcal.NewAPI(nil, "")))
+}
+
+// outlookMailConnector is the Outlook mail connector with the installation's
+// history settings applied.
+func outlookMailConnector(oauth graph.Authorizer, api graph.API, g GraphConfig, tuning connector.BackfillTuning) *graph.Connector {
+	return graph.New(oauth, api).WithBackfillTuning(tuning).WithHistoryFolders(g.HistoryFolders).
+		WithSharedMailboxes(graph.SharedMailboxConfig{})
 }
 
 // microsoftBackedConnectors are the connect flows one Entra registration serves,

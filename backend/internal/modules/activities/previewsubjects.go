@@ -48,7 +48,7 @@ func (s *Store) withReadablePreviewSubjects(ctx context.Context, preview SendPre
 				err = auth.EnsureReadable(readCtx, tx, subject.kind, subject.id)
 			}
 			if err != nil {
-				if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+				if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 					continue
 				}
 				return fmt.Errorf("activities: read recipient evidence access: %w", err)
@@ -72,7 +72,7 @@ func mayUpdate(ctx context.Context, tx pgx.Tx, subject previewSubject) (bool, er
 	if err == nil {
 		err = auth.EnsureWritable(writeCtx, tx, subject.kind, subject.id)
 	}
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return err == nil, err

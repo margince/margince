@@ -10,12 +10,16 @@ package gates
 // gen-messaging-rules -check refuses an instrument with no source unless its
 // unit's unsourced.txt waives it, and refuses a line that waives nothing. This
 // pins the total across every unit. It also refuses a line the base branch
-// does not hold, so a sourced instrument's slot cannot pass to a new one.
+// does not hold, or whose instrument has a source there. So a sourced
+// instrument's slot cannot pass to a new one.
 
 import (
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
+	"slices"
+	"strings"
 	"testing"
 	"testing/fstest"
 
@@ -55,34 +59,58 @@ func TestNoMessagingInstrumentJoinsTheUnsourcedWaivers(t *testing.T) {
 	}
 }
 
-// assertWaiversAlreadyHeld fails a waiver line the base branch's copy of the
-// folder's list does not hold. A list the base branch does not have yet is
-// the change that introduces it, and holds whatever it starts with.
+// assertWaiversAlreadyHeld fails a waiver the base branch does not already
+// hold. The base's list must hold the line, when the base has a list, and the
+// base's layer must name the instrument with no source. So a new list cannot
+// waive an instrument that had a source before.
 func assertWaiversAlreadyHeld(t *testing.T, folder string, lines map[string]bool) {
 	t.Helper()
 	base := os.Getenv("CHECK_BASE_REF")
 	if base == "" {
 		base = "origin/main"
 	}
-	rel, err := filepath.Rel(repoRoot, filepath.Join(folder, messagingpolicy.UnsourcedWaiverFile))
+	rel, err := filepath.Rel(repoRoot, folder)
 	if err != nil {
 		t.Fatal(err)
 	}
-	raw, err := exec.Command("git", "-C", repoRoot, "show", base+":"+filepath.ToSlash(rel)).Output()
-	if err != nil {
-		if exec.Command("git", "-C", repoRoot, "rev-parse", "--verify", "--quiet", base).Run() != nil {
-			t.Fatalf("cannot read %s to compare the unsourced waivers against it: fetch it, or set CHECK_BASE_REF", base)
+	list := path.Join(filepath.ToSlash(rel), messagingpolicy.UnsourcedWaiverFile)
+	if raw, found := showAtBase(t, base, list); found {
+		held, err := messagingpolicy.UnsourcedWaivers(fstest.MapFS{messagingpolicy.UnsourcedWaiverFile: {Data: raw}})
+		if err != nil {
+			t.Fatalf("%s at %s: %v", list, base, err)
 		}
-		return
-	}
-	held, err := messagingpolicy.UnsourcedWaivers(fstest.MapFS{messagingpolicy.UnsourcedWaiverFile: {Data: raw}})
-	if err != nil {
-		t.Fatalf("%s at %s: %v", rel, base, err)
+		for line := range lines {
+			if !held[line] {
+				t.Errorf("%s waives %q, which %s does not: give that instrument its official source-url instead "+
+					"of a new waiver", list, line, base)
+			}
+		}
 	}
 	for line := range lines {
-		if !held[line] {
-			t.Errorf("%s waives %q, which %s does not: give that instrument its official source-url instead "+
-				"of a new waiver", rel, line, base)
+		layer, instrument, _ := strings.Cut(line, " | ")
+		var unsourced []string
+		if raw, found := showAtBase(t, base, path.Join(filepath.ToSlash(rel), layer)); found {
+			if unsourced, err = messagingpolicy.UnsourcedIn(fstest.MapFS{layer: {Data: raw}}, layer); err != nil {
+				t.Fatalf("%s at %s: %v", layer, base, err)
+			}
+		}
+		if !slices.Contains(unsourced, instrument) {
+			t.Errorf("%s waives %q, which %s names nowhere without a source: give that instrument its official "+
+				"source-url instead of a new waiver", list, line, base)
 		}
 	}
+}
+
+// showAtBase reads one file of the base branch, and reports false when the
+// base does not have it. A base ref that cannot be read fails the test.
+func showAtBase(t *testing.T, base, rel string) ([]byte, bool) {
+	t.Helper()
+	raw, err := exec.Command("git", "-C", repoRoot, "show", base+":"+rel).Output()
+	if err == nil {
+		return raw, true
+	}
+	if exec.Command("git", "-C", repoRoot, "rev-parse", "--verify", "--quiet", base).Run() != nil {
+		t.Fatalf("cannot read %s to compare the unsourced waivers against it: fetch it, or set CHECK_BASE_REF", base)
+	}
+	return nil, false
 }

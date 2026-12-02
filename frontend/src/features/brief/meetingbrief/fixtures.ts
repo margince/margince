@@ -195,11 +195,23 @@ export const briefWithPlan: MeetingBrief = {
 
 // A booking the buyer asked for: the plan leads with their request, cites the
 // message it came from, and asks about it. Built by adding to the rep's plan.
+// The header line names the same moved start as `starts_at`.
 export const briefWithRequest: MeetingBrief = {
   ...briefWithPlan,
   starts_at: "2026-06-26T08:15:00Z",
   starts_precision: "instant",
   duration_seconds: 1800,
+  sections: NINE.map((part) =>
+    part.kind === "header"
+      ? section("header", [
+          {
+            text: "Retrofit-Abstimmung with Anna Weber, 26 June, 15:15.",
+            nature: "fact",
+            evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
+          },
+        ])
+      : part,
+  ),
   plan: {
     ...(briefWithPlan.plan as NonNullable<MeetingBrief["plan"]>),
     readiness: "prepared",

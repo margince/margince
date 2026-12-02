@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54193,
+    "tokens": 54254,
     "median_tool_tokens": 807,
-    "mean_tool_tokens": 1128
+    "mean_tool_tokens": 1129
   },
   "agents": [
     {
@@ -84,7 +84,7 @@
     },
     {
       "name": "read_reports",
-      "tokens": 3352
+      "tokens": 3367
     },
     {
       "name": "change_settings",
@@ -108,7 +108,7 @@
     },
     {
       "name": "change_reports",
-      "tokens": 2014
+      "tokens": 2036
     },
     {
       "name": "change_capture",
@@ -116,7 +116,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1925
+      "tokens": 1949
     },
     {
       "name": "change_attention",

@@ -79,7 +79,7 @@ func readEmailAccess(
 		switch err := auth.EnsureActivityWritable(ctx, tx, id.UUID); {
 		case err == nil:
 			writable = true
-		case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+		case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
 			// Denied. Not an error to report: the caller may read this message and
 			// may not change who else does.
 		default:

@@ -108,6 +108,8 @@ Ask a question about won and lost deals, and group it by **Loss reason from the 
 - **Mapped from a note**: an administrator matched the deal's older note to a reason.
 - **Note not mapped**: the deal has only a note, and nobody has matched it yet.
 
+A reason given on too few deals is hidden, together with enough other groups that it cannot be worked out from the rest. The answer then says how many deals a group needs, for example "A group shows from 5 records". When the report covers only your own deals, nothing is hidden, because you can open each of them. A colleague's or a team's deals keep the rule.
+
 Deals lost before the list existed have only a note. Under **Settings → Deals → Loss reasons**, **Older loss notes** lists each note once, with how many deals carry it. An administrator picks the reason each note counts as and presses **Apply to deals**. Margince updates those deals in the background, for the decisions on the page. Each note stays as it was written, and a reason picked at close is never replaced. A decided note stays on the list, so you can change its reason and apply it again.
 
 ## Where do deals and leads stop moving?
@@ -191,6 +193,8 @@ Open a saved report and choose **Save snapshot**, or set up a weekly or monthly 
 To schedule a report, it needs a retention rule for editions and a fixed scope you may see. Ask an admin if either is missing. The schedule keeps the version of the report you picked. Editing the live report does not change that schedule behind your back. When their settings differ, choose **Use current report settings** to update the schedule.
 
 Open **History and schedules** for past runs. It tells apart runs that are waiting, running, complete, partial, failed, skipped and suspended. Use the reason shown to fix a failed run and try it again. A schedule stops when its owner loses the access it needs. Fix the access, then start the schedule again. A paused schedule stays paused until someone starts it again.
+
+**Archive report** under **Report actions** pauses the report's schedules and takes it off the list. Its saved snapshots stay: choose **Archived** on **Analytics → Reports** to find it again. An archived report says when it was archived, and it takes no new snapshots or schedules.
 
 Select an edition in the history to see the values, targets, graphs and records it held at that time. Later edits to the records do not work it out again. Privacy erasure and retention can remove records or end the edition; those states stay in view. Compare two complete editions that come one after the other to see their values side by side. When the two cannot be compared, no difference is shown. That happens when definitions changed, the group counted changed, records were held back or a time span is not complete.
 

@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/company360"
+	"github.com/margince/margince/backend/internal/compose/financematch"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
@@ -44,11 +45,10 @@ func (f financeBillingContacts) BillingContactsFor(
 	return company360.BillingContactPayload(rows), hidden.Wire(), nil
 }
 
-// newFinanceHandlers builds the invoicing transport over the two edges it cannot
-// reach for itself: the installation's base currency, and who receives an invoice.
-// The company page's billing section reads the same contacts, so the two panels agree.
+// newFinanceHandlers binds the edges finance cannot reach itself: base currency, invoice
+// recipients (the contacts the company page's billing section reads) and the company matcher.
 func newFinanceHandlers(pool *pgxpool.Pool) finance.Handlers {
 	return finance.NewHandlers(InstallationDB(pool), FinanceRates()).
 		WithBillingContacts(financeBillingContacts{contacts: contacts.NewStore(InstallationDB(pool))}).
-		WithPaymentAge(identity.PaymentAgeForFinance)
+		WithPaymentAge(identity.PaymentAgeForFinance).WithCompanyMatcher(financematch.Matcher{})
 }

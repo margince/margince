@@ -334,7 +334,7 @@ jobs:
               -v "$PWD":/work \
               -e HOME=/tmp \
               "$RELEASE_MANAGEMENT_IMAGE" \
-              build-archive --platform "$platform" --tree "$tree" --out dist/archive
+              build-archive --release "$VERSION" --platform "$platform" --tree "$tree" --out dist/archive
           done
           # The runner is arm64, so its tree can run. Each program must name
           # the release the dist service carries.
