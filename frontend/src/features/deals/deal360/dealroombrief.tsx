@@ -16,11 +16,11 @@ import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
 import { unwrap } from "../../../lib/problem";
+import { useDealCoverage } from "../../../lib/usedealcoverage";
 import { useParticipants } from "../dealroomaccess";
 import { ROOM_BRIEF_PREFIX } from "../dealroombrief.key";
 import { useRoomThreads } from "../dealroomconversation";
 import { useRoomDocuments } from "../dealroomdocuments";
-import { useDealCoverage } from "./usedealcoverage";
 import { useDealRecipientAddress } from "./usedealrecipient";
 import "./dealroomtab.css";
 

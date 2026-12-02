@@ -9,7 +9,7 @@
 import { useQueries } from "@tanstack/react-query";
 import { addressKey } from "../../lib/addresskey";
 import { contactQuery } from "../../lib/contact.queries";
-import { useDealCoverage } from "../deals/deal360/usedealcoverage";
+import { useDealCoverage } from "../../lib/usedealcoverage";
 import { useAccountRecipient, useAnchorProject } from "./composefiling";
 import type { RelinkKind } from "./composerelink";
 

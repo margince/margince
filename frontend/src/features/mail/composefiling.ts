@@ -67,7 +67,7 @@ export function useAnchorProject(
         }),
       );
     },
-    enabled: entityType === "deal",
+    enabled: entityType === "deal" && entityId !== "",
     staleTime: 60_000,
   });
   return {
