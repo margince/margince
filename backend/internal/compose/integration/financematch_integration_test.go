@@ -14,6 +14,7 @@ import (
 	"context"
 	"errors"
 	"maps"
+	"slices"
 	"testing"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -38,6 +39,7 @@ func (matchBooksSource) Customers(context.Context) ([]finance.SourceCustomer, er
 		{ExternalID: "NAME-2", DisplayName: "Fabrikam GmbH"},
 		{ExternalID: "NONE-3", DisplayName: "Quietly Unrelated"},
 		{ExternalID: "MAIL-4", DisplayName: "Solo Trader", Email: "solo@gmail.com"},
+		{ExternalID: "SUB-5", DisplayName: "Yak Europe", Website: "https://eu.northwind.example"},
 	}, nil
 }
 
@@ -105,8 +107,11 @@ func TestACustomerIsSuggestedOntoTheCompanyHoldingItsDomainOrItsName(t *testing.
 	f := setupMatchFixture(t)
 
 	got := f.suggestions(f.admin, t)
-	if len(got) != 2 {
-		t.Fatalf("suggestions = %+v, want DOM-1 and NAME-2 alone", got)
+	if len(got) != 3 {
+		t.Fatalf("suggestions = %+v, want DOM-1, NAME-2 and SUB-5 alone", got)
+	}
+	if ids.UUID(got["SUB-5"].Company.Id) != f.northwind.UUID {
+		t.Errorf("SUB-5 = %+v, want Northwind Traders by the parent of its website's host", got["SUB-5"])
 	}
 	byDomain := got["DOM-1"]
 	if ids.UUID(byDomain.Company.Id) != f.northwind.UUID || byDomain.Reason != crmcontracts.FinanceCustomerMatchReasonDomain ||
@@ -119,8 +124,8 @@ func TestACustomerIsSuggestedOntoTheCompanyHoldingItsDomainOrItsName(t *testing.
 	}
 
 	company, err := f.store.CompanyMatches(f.admin, f.northwind)
-	if err != nil || len(company) != 1 || company[0].ExternalId != "DOM-1" {
-		t.Errorf("Northwind's suggestions = %+v, %v; want DOM-1 alone", company, err)
+	if err != nil || len(company) != 2 || company[0].ExternalId != "SUB-5" || company[1].ExternalId != "DOM-1" {
+		t.Errorf("Northwind's suggestions = %+v, %v; want SUB-5 and DOM-1 in name order, the settings page's", company, err)
 	}
 	if liveLinks(t, f.e) != 0 {
 		t.Error("a suggestion wrote a link")
@@ -144,15 +149,15 @@ func TestConfirmingSuggestionsLinksEveryCustomerWithAnAuditRowOrNone(t *testing.
 	}
 
 	linked, err := f.store.ConfirmMatches(f.admin, []crmcontracts.FinanceCustomerMatchConfirmation{
-		confirmation("NAME-2", f.fabrikam), confirmation("DOM-1", f.northwind),
+		confirmation("NAME-2", f.fabrikam), confirmation("DOM-1", f.northwind), confirmation("SUB-5", f.northwind),
 	})
-	if err != nil || len(linked) != 2 {
-		t.Fatalf("confirm = %+v, %v; want two links", linked, err)
+	if err != nil || len(linked) != 3 {
+		t.Fatalf("confirm = %+v, %v; want three links", linked, err)
 	}
-	if n := liveLinks(t, f.e); n != 2 {
-		t.Errorf("%d live links, want 2", n)
+	if n := liveLinks(t, f.e); n != 3 {
+		t.Errorf("%d live links, want 3", n)
 	}
-	if n := audits(); n != 2 {
+	if n := audits(); n != 3 {
 		t.Errorf("%d link audit rows, want one per link", n)
 	}
 	if got := f.suggestions(f.admin, t); len(got) != 0 {
@@ -217,5 +222,57 @@ func TestAWorkspaceWithNoSourceSuggestsNothing(t *testing.T) {
 		confirmation("NAME-2", companyIDOf(e.SeedCompany(t, "Other", nil))),
 	}); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("confirm without a source = %v, want ErrNotFound", err)
+	}
+}
+
+// A suggestion read before another administrator linked the customer elsewhere
+// is refused whole. The other link stays where it was put.
+func TestAStaleConfirmationNeverMovesACustomerLinkedMeanwhile(t *testing.T) {
+	f := setupMatchFixture(t)
+	if _, err := f.store.LinkCustomer(f.admin, "DOM-1", f.fabrikam); err != nil {
+		t.Fatal(err)
+	}
+	_, err := f.store.ConfirmMatches(f.admin, []crmcontracts.FinanceCustomerMatchConfirmation{
+		confirmation("NAME-2", f.fabrikam), confirmation("DOM-1", f.northwind),
+	})
+	if !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("a stale confirmation = %v, want ErrConflict", err)
+	}
+	if n := f.e.WsCount(t, `SELECT count(*) FROM finance_customer_link
+		WHERE external_customer_id = 'DOM-1' AND company_id = $1 AND archived_at IS NULL`, f.fabrikam); n != 1 {
+		t.Errorf("DOM-1 has %d live links on the company it was linked to, want 1", n)
+	}
+	if n := liveLinks(t, f.e); n != 1 {
+		t.Errorf("%d live links after the refused batch, want the one made meanwhile", n)
+	}
+	if _, err := f.store.ConfirmMatches(f.admin, []crmcontracts.FinanceCustomerMatchConfirmation{
+		confirmation("DOM-1", f.fabrikam),
+	}); err != nil {
+		t.Errorf("confirming the company the customer is already on = %v, want no change and no error", err)
+	}
+}
+
+// Two companies of one name: the customer is offered on the tab of the company
+// the settings page suggests, and on no other.
+func TestOnlyTheSelectedCompanysTabOffersTheCustomer(t *testing.T) {
+	f := setupMatchFixture(t)
+	twin := companyIDOf(f.e.SeedCompany(t, "Fabrikam", nil))
+	chosen := ids.UUID(f.suggestions(f.admin, t)["NAME-2"].Company.Id)
+	other := f.fabrikam
+	if chosen == f.fabrikam.UUID {
+		other = twin
+	}
+	offers := func(company ids.CompanyID) bool {
+		matches, err := f.store.CompanyMatches(f.admin, company)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return slices.ContainsFunc(matches, func(m crmcontracts.FinanceCustomerMatch) bool { return m.ExternalId == "NAME-2" })
+	}
+	if !offers(companyIDOf(chosen)) {
+		t.Error("the suggested company's tab does not offer NAME-2")
+	}
+	if offers(other) {
+		t.Error("the other company of the same name offers NAME-2 too")
 	}
 }

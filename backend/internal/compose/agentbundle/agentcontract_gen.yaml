@@ -3671,8 +3671,9 @@ paths:
       security: [{bearerAuth: []}]
       summary: The source's unlinked customers suggested for this company.
       description: |-
-        The customers whose suggestion on the accounting settings page is this company, by web
-        domain or by name. Empty when no source is connected.
+        Exactly the accounting settings page's suggestions whose company is this one, by web
+        domain or by name. Empty when no source is connected or the caller may not change the
+        company.
       responses:
         '200':
           description: The suggested customers, domain matches first.

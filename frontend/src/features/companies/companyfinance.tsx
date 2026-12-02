@@ -1,7 +1,10 @@
 import { Landmark } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
-import { useFinanceSummary } from "../../components/financesummary";
+import {
+  type SyncWait,
+  useFinanceSummary,
+} from "../../components/financesummary";
 import { Eyebrow } from "../../design-system/eyebrow";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { Sparkline } from "../../design-system/readings";
@@ -39,6 +42,9 @@ import "./companytabs.css";
 // numbers — which is why the server sends the state at all.
 
 type FinanceSummary = components["schemas"]["CompanyFinanceSummary"];
+
+// How long the card keeps reading after a link, waiting for the sync it queued.
+const SYNC_WAIT_MS = 5 * 60_000;
 type FinanceState = components["schemas"]["FinanceSummaryState"];
 
 // Which §7 card state each finance state renders as. The mapping is explicit
@@ -111,7 +117,8 @@ export function CompanyFinanceCard({
   const t = useT();
   const { locale } = useLocale();
   const readerZone = useViewerZone();
-  const query = useFinanceSummary(companyId);
+  const [syncWait, setSyncWait] = useState<SyncWait>();
+  const query = useFinanceSummary(companyId, true, syncWait);
 
   if (!hasFinance(lifecycle)) {
     return null;
@@ -188,7 +195,15 @@ export function CompanyFinanceCard({
             <FinanceBody summary={summary} />
           </SurfaceState>
           {summary.state === "unmapped" && (
-            <FinanceMatchAction companyId={companyId} />
+            <FinanceMatchAction
+              companyId={companyId}
+              onLinked={() =>
+                setSyncWait({
+                  syncedAt: summary.last_synced_at ?? null,
+                  until: Date.now() + SYNC_WAIT_MS,
+                })
+              }
+            />
           )}
         </PanelBody>
       </Panel>

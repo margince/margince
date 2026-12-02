@@ -19259,6 +19259,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "financeSource.noMatchesBody":
     "Không có khách hàng chưa liên kết nào có cùng tên miền web hoặc cùng tên với một công ty bạn xem được.",
   "financeSource.matchesConfirm": "Liên kết mục đã chọn",
+  "financeSource.matchesStale":
+    "Ai đó vừa liên kết một trong các khách hàng này, nên chưa có gì được liên kết. Hãy kiểm tra danh sách đã cập nhật và liên kết lại.",
   "financeSource.matchesLinked_one": "Đã liên kết {count} khách hàng",
   "financeSource.matchesLinked_other": "Đã liên kết {count} khách hàng",
 

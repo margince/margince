@@ -44,8 +44,6 @@ const (
 	matchScanLimit = 400
 	// matchScanBatch is how many unlinked entries one read takes.
 	matchScanBatch = 100
-	// companyMatchCandidates bounds the entries a company's suggestions score.
-	companyMatchCandidates = 20
 	// confirmLimit is the contract's maxItems for one bulk confirmation.
 	confirmLimit = 100
 )
@@ -104,28 +102,21 @@ func (s *Store) SuggestMatches(
 		if err != nil || !connected {
 			return err
 		}
-		var last *directoryPosition
 		scanned := 0
-		for {
-			entries, err := readUnlinkedEntries(ctx, tx, conn.id, after, matchScanBatch)
+		return walkUnlinked(ctx, tx, conn.id, after, func(entry unlinkedEntry) (bool, error) {
+			scanned++
+			match, found, err := s.suggestionFor(ctx, tx, entry)
 			if err != nil {
-				return err
+				return false, err
 			}
-			for _, entry := range entries {
-				scanned++
-				last = &directoryPosition{Name: entry.name, ID: entry.externalID}
-				if err := s.suggestFor(ctx, tx, entry, &out); err != nil {
-					return err
-				}
-				if len(out) == size || scanned == matchScanLimit {
-					return nextPage(*last, &page)
-				}
+			if found {
+				out = append(out, match)
 			}
-			if len(entries) < matchScanBatch {
-				return nil
+			if len(out) < size && scanned < matchScanLimit {
+				return false, nil
 			}
-			after = last
-		}
+			return true, nextPage(directoryPosition{Name: entry.name, ID: entry.externalID}, &page)
+		})
 	})
 	return out, page, err
 }
@@ -153,19 +144,20 @@ func decodeDirectoryCursor(cursor *string) (directoryPosition, bool, error) {
 	return position, true, nil
 }
 
-// suggestFor appends the entry's suggestion, if any: the best candidate the
-// caller may link onto. A company the caller sees but may not write is passed
-// over, because confirming it would be refused (linkInTx).
-func (s *Store) suggestFor(
-	ctx context.Context, tx pgx.Tx, entry unlinkedEntry, out *[]crmcontracts.FinanceCustomerMatch,
-) error {
+// suggestionFor is the entry's one suggestion, if any: the best candidate the
+// caller may link onto. Both pages ask it, so they agree on every pair. A
+// company the caller sees but may not write is passed over, because confirming
+// it would be refused (linkInTx).
+func (s *Store) suggestionFor(
+	ctx context.Context, tx pgx.Tx, entry unlinkedEntry,
+) (crmcontracts.FinanceCustomerMatch, bool, error) {
 	candidates, err := s.matcher.MatchCompanies(ctx, tx, entry.name, entry.domain)
 	if err != nil || len(candidates) == 0 {
-		return err
+		return crmcontracts.FinanceCustomerMatch{}, false, err
 	}
 	visible, err := visibleCompanies(ctx, tx, candidates)
 	if err != nil {
-		return err
+		return crmcontracts.FinanceCustomerMatch{}, false, err
 	}
 	for _, candidate := range candidates {
 		company, ok := visible[candidate.CompanyID]
@@ -174,14 +166,13 @@ func (s *Store) suggestFor(
 		}
 		writable, err := auth.WritableBy(ctx, tx, "company", candidate.CompanyID.UUID)
 		if err != nil {
-			return err
+			return crmcontracts.FinanceCustomerMatch{}, false, err
 		}
 		if writable {
-			*out = append(*out, entry.match(company, candidate.Reason))
-			return nil
+			return entry.match(company, candidate.Reason), true, nil
 		}
 	}
-	return nil
+	return crmcontracts.FinanceCustomerMatch{}, false, nil
 }
 
 func readUnlinkedEntries(
@@ -260,10 +251,10 @@ func visibleCompanies(
 	return out, rows.Err()
 }
 
-// CompanyMatches answers the unlinked customers whose suggestion is this
-// company, and none when the caller may not write it. It scores the entries
-// that share a domain with the company or have a close name. The matcher then
-// decides, as on the settings page, so the two pages agree on every pair.
+// CompanyMatches answers the settings page's suggestions whose company is this
+// one, and none when the caller may not write it. It walks the whole unlinked
+// directory, because only the matcher can say which entries select this
+// company. A prefilter of its own would disagree with the settings page.
 func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]crmcontracts.FinanceCustomerMatch, error) {
 	if err := requireMatchReader(ctx); err != nil {
 		return nil, err
@@ -281,51 +272,42 @@ func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]
 		if err != nil || !connected {
 			return err
 		}
-		entries, err := scanUnlinked(tx.Query(ctx, `
-			SELECT c.external_customer_id, c.display_name, coalesce(c.domain, '')
-			  FROM finance_external_customer c, company o
-			 WHERE c.connection_id = $1 AND o.id = $2
-			   AND NOT EXISTS (SELECT 1 FROM finance_customer_link l
-			                    WHERE l.connection_id = c.connection_id
-			                      AND l.external_customer_id = c.external_customer_id
-			                      AND l.archived_at IS NULL)
-			   AND (c.domain IN (SELECT d.domain FROM company_domain d
-			                      WHERE d.company_id = o.id AND d.archived_at IS NULL)
-			        OR similarity(lower(c.display_name), lower(o.display_name)) >= 0.3)
-			 ORDER BY similarity(lower(c.display_name), lower(o.display_name)) DESC, c.external_customer_id
-			 LIMIT $3`, conn.id, companyID, companyMatchCandidates))
-		if err != nil {
-			return err
-		}
-		return s.keepMatchesOf(ctx, tx, companyID, entries, &out)
+		return walkUnlinked(ctx, tx, conn.id, nil, func(entry unlinkedEntry) (bool, error) {
+			match, found, err := s.suggestionFor(ctx, tx, entry)
+			if found && ids.UUID(match.Company.Id) == companyID.UUID {
+				out = append(out, match)
+			}
+			return false, err
+		})
+	})
+	slices.SortStableFunc(out, func(a, b crmcontracts.FinanceCustomerMatch) int {
+		return cmp.Compare(reasonRank(a.Reason), reasonRank(b.Reason))
 	})
 	return out, err
 }
 
-func (s *Store) keepMatchesOf(
-	ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, entries []unlinkedEntry, out *[]crmcontracts.FinanceCustomerMatch,
+// walkUnlinked visits the unlinked directory in name order after the
+// position, until visit asks to stop or the directory ends.
+func walkUnlinked(
+	ctx context.Context, tx pgx.Tx, connectionID ids.UUID, after *directoryPosition,
+	visit func(unlinkedEntry) (bool, error),
 ) error {
-	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
-		return err
-	}
-	var company crmcontracts.FinanceLinkedCompany
-	if err := tx.QueryRow(ctx, `SELECT id, display_name FROM company WHERE id = $1`, companyID).
-		Scan(&company.Id, &company.DisplayName); err != nil {
-		return fmt.Errorf("read the company: %w", err)
-	}
-	for _, entry := range entries {
-		candidates, err := s.matcher.MatchCompanies(ctx, tx, entry.name, entry.domain)
+	for {
+		entries, err := readUnlinkedEntries(ctx, tx, connectionID, after, matchScanBatch)
 		if err != nil {
 			return err
 		}
-		if at := slices.IndexFunc(candidates, func(c CompanyCandidate) bool { return c.CompanyID == companyID }); at >= 0 {
-			*out = append(*out, entry.match(company, candidates[at].Reason))
+		for _, entry := range entries {
+			if stop, err := visit(entry); stop || err != nil {
+				return err
+			}
 		}
+		if len(entries) < matchScanBatch {
+			return nil
+		}
+		tail := entries[len(entries)-1]
+		after = &directoryPosition{Name: tail.name, ID: tail.externalID}
 	}
-	slices.SortStableFunc(*out, func(a, b crmcontracts.FinanceCustomerMatch) int {
-		return cmp.Compare(reasonRank(a.Reason), reasonRank(b.Reason))
-	})
-	return nil
 }
 
 func reasonRank(reason crmcontracts.FinanceCustomerMatchReason) int {
@@ -336,7 +318,9 @@ func reasonRank(reason crmcontracts.FinanceCustomerMatchReason) int {
 }
 
 // ConfirmMatches writes every link in one transaction. Each one passes the
-// gates a single link passes, so a refusal on one leaves none written.
+// gates a single link passes, so a refusal on one leaves none written. A
+// suggestion links an unlinked customer only: one another administrator linked
+// elsewhere since the page was read is refused, never moved.
 func (s *Store) ConfirmMatches(
 	ctx context.Context, matches []crmcontracts.FinanceCustomerMatchConfirmation,
 ) ([]crmcontracts.FinanceSourceCustomer, error) {
@@ -356,7 +340,11 @@ func (s *Store) ConfirmMatches(
 	out := make([]crmcontracts.FinanceSourceCustomer, 0, len(ordered))
 	err = s.tx(ctx, func(tx pgx.Tx) error {
 		for _, each := range ordered {
-			linked, err := s.linkInTx(ctx, tx, each.ExternalId, ids.From[ids.CompanyKind](ids.UUID(each.CompanyId)))
+			companyID := ids.From[ids.CompanyKind](ids.UUID(each.CompanyId))
+			if err := s.refuseLinkedElsewhere(ctx, tx, each.ExternalId, companyID); err != nil {
+				return err
+			}
+			linked, err := s.linkInTx(ctx, tx, each.ExternalId, companyID)
 			if err != nil {
 				return err
 			}
@@ -368,6 +356,28 @@ func (s *Store) ConfirmMatches(
 		return nil, err
 	}
 	return out, nil
+}
+
+// refuseLinkedElsewhere answers ErrConflict when the customer's live link names
+// another company. It holds the entry's write lock, which linkInTx takes again
+// in the same transaction, so no link can land between the check and the write.
+func (s *Store) refuseLinkedElsewhere(ctx context.Context, tx pgx.Tx, externalID string, companyID ids.CompanyID) error {
+	conn, _, err := s.lockDirectoryEntry(ctx, tx, externalID)
+	if err != nil {
+		return err
+	}
+	var elsewhere bool
+	if err := tx.QueryRow(ctx, `
+		SELECT EXISTS (SELECT 1 FROM finance_customer_link
+		                WHERE connection_id = $1 AND external_customer_id = $2
+		                  AND archived_at IS NULL AND company_id <> $3)`,
+		conn, externalID, companyID).Scan(&elsewhere); err != nil {
+		return fmt.Errorf("read the customer link: %w", err)
+	}
+	if elsewhere {
+		return fmt.Errorf("%w: customer %q was linked to a company meanwhile; reload the suggestions", apperrors.ErrConflict, externalID)
+	}
+	return nil
 }
 
 // confirmationOrder validates the batch and orders it by customer, so two

@@ -40,7 +40,14 @@ function json(body: unknown) {
 
 // The backend at the HTTP boundary for an unmapped company, recording what the
 // card sends.
-function backend(allow: GrantSpec, suggestions: unknown[] = [SUGGESTION]) {
+function backend(
+  allow: GrantSpec,
+  suggestions: unknown[] = [SUGGESTION],
+  answers: Readonly<{
+    summary?: () => unknown;
+    confirm?: () => Response;
+  }> = {},
+) {
   const calls: Call[] = [];
   vi.stubGlobal(
     "fetch",
@@ -54,11 +61,13 @@ function backend(allow: GrantSpec, suggestions: unknown[] = [SUGGESTION]) {
       });
       if (path === "/me") return json(meFixture({ allow }));
       if (path === "/companies/o-1/finance-summary")
-        return json({ company_id: "o-1", state: "unmapped" });
+        return json(
+          answers.summary?.() ?? { company_id: "o-1", state: "unmapped" },
+        );
       if (path === "/companies/o-1/finance-matches")
         return json({ data: suggestions });
       if (request.method === "POST" && path === "/finance/source/matches")
-        return json({ data: [SUGGESTION] });
+        return answers.confirm?.() ?? json({ data: [SUGGESTION] });
       return json({ data: [], page: { has_more: false, next_cursor: null } });
     }),
   );
@@ -82,6 +91,7 @@ beforeEach(() => {
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -133,5 +143,65 @@ describe("an unmapped company's Finance tab offers a match", () => {
     ).toBeTruthy();
     await waitFor(() => expect(calls.some((c) => c.path === "/me")).toBe(true));
     expect(screen.queryByTestId("finance-match-open")).toBeNull();
+  });
+
+  it("shows the figures once the sync the link queued lands, without a reload", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let phase: "unmapped" | "linked" | "synced" = "unmapped";
+    const before = "2026-11-01T09:00:00Z";
+    backend(ADMIN, [SUGGESTION], {
+      summary: () =>
+        phase === "unmapped"
+          ? { company_id: "o-1", state: "unmapped", last_synced_at: before }
+          : phase === "linked"
+            ? { company_id: "o-1", state: "connected", last_synced_at: before }
+            : {
+                company_id: "o-1",
+                state: "connected",
+                last_synced_at: "2026-11-01T09:05:00Z",
+                net_invoiced: { amount_minor: 18642000, currency: "EUR" },
+              },
+      confirm: () => {
+        phase = "linked";
+        return json({ data: [SUGGESTION] });
+      },
+    });
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(<CompanyFinanceCard companyId="o-1" lifecycle="customer" />);
+
+    await user.click(await screen.findByTestId("finance-match-open"));
+    await user.click(await screen.findByTestId("finance-match-DOM-1"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(screen.queryByText("€186,420")).toBeNull();
+
+    phase = "synced";
+    await vi.advanceTimersByTimeAsync(3_000);
+    expect(await screen.findByText("€186,420")).toBeTruthy();
+  });
+
+  it("says a customer linked meanwhile was not linked, and reads the list again", async () => {
+    const calls = backend(ADMIN, [SUGGESTION], {
+      confirm: () =>
+        new Response(
+          JSON.stringify({ code: "conflict", message: "linked meanwhile" }),
+          {
+            status: 409,
+            headers: { "content-type": "application/problem+json" },
+          },
+        ),
+    });
+    const user = userEvent.setup();
+    render(<CompanyFinanceCard companyId="o-1" lifecycle="customer" />);
+
+    await user.click(await screen.findByTestId("finance-match-open"));
+    await user.click(await screen.findByTestId("finance-match-DOM-1"));
+    expect(
+      await screen.findByText(englishCopy["financeSource.matchesStale"]),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(
+        calls.filter((c) => c.path === "/companies/o-1/finance-matches"),
+      ).toHaveLength(2),
+    );
   });
 });

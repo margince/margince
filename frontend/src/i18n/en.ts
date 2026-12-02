@@ -19573,6 +19573,8 @@ export const en = {
   "financeSource.noMatchesBody":
     "No unlinked customer shares a web domain or a name with a company you can see.",
   "financeSource.matchesConfirm": "Link selected",
+  "financeSource.matchesStale":
+    "Someone linked one of these customers meanwhile, so nothing was linked. Check the updated list and link again.",
   "financeSource.matchesLinked_one": "{count} customer linked",
   "financeSource.matchesLinked_other": "{count} customers linked",
 

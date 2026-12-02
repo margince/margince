@@ -19806,6 +19806,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "financeSource.noMatchesBody":
     "Kein nicht verknüpfter Kunde teilt eine Webdomain oder einen Namen mit einem Unternehmen, das du sehen kannst.",
   "financeSource.matchesConfirm": "Auswahl verknüpfen",
+  "financeSource.matchesStale":
+    "Jemand hat inzwischen einen dieser Kunden verknüpft, deshalb wurde nichts verknüpft. Prüfe die aktualisierte Liste und verknüpfe erneut.",
   "financeSource.matchesLinked_one": "{count} Kunde verknüpft",
   "financeSource.matchesLinked_other": "{count} Kunden verknüpft",
 

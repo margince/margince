@@ -15,7 +15,7 @@ import { LoadMoreButton, QueryGate } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { unwrap } from "../../lib/problem";
+import { problemCodeOf, unwrap } from "../../lib/problem";
 
 // Settings → Accounting: the companies suggested for the source's unlinked
 // customers, by web domain or by name. Nothing links until an administrator
@@ -153,6 +153,16 @@ function ConfirmBar({
           },
         }),
       ),
+    // Linked meanwhile by someone else: both lists are read again, so the
+    // reader sees which pairs are left.
+    onError: async (error) => {
+      if (problemCodeOf(error) === "conflict") {
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: MATCHES_KEY }),
+          queryClient.invalidateQueries({ queryKey: CUSTOMERS_KEY }),
+        ]);
+      }
+    },
     onSuccess: async (linked) => {
       onDone();
       toast.show(
@@ -181,7 +191,11 @@ function ConfirmBar({
       >
         {t("financeSource.matchesConfirm")}
       </Button>
-      <ErrorLine error={confirm.error} />
+      {problemCodeOf(confirm.error) === "conflict" ? (
+        <ErrorLine>{t("financeSource.matchesStale")}</ErrorLine>
+      ) : (
+        <ErrorLine error={confirm.error} />
+      )}
     </>
   );
 }

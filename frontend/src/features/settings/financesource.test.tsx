@@ -474,4 +474,42 @@ describe("FinanceSourceCard", () => {
     expect(screen.queryByText(englishCopy["financeSource.matches"])).toBeNull();
     expect(calls.some((c) => c.path === "/finance/source/matches")).toBe(false);
   });
+
+  it("says a customer linked meanwhile was not linked, and reads the suggestions again", async () => {
+    let matchReads = 0;
+    backend({
+      "GET /finance/source": () =>
+        jsonResponse({ available: AVAILABLE, connection: CONNECTION }),
+      "GET /finance/source/customers": () => jsonResponse({ data: [], page }),
+      "GET /finance/source/matches": () => {
+        matchReads++;
+        return jsonResponse({
+          data: [
+            {
+              external_id: "NAME-2",
+              display_name: "Fabrikam GmbH",
+              company: { id: "co-f", display_name: "Fabrikam" },
+              reason: "name",
+            },
+          ],
+          page,
+        });
+      },
+      "POST /finance/source/matches": () =>
+        jsonResponse({ code: "conflict", message: "linked meanwhile" }, 409),
+    });
+    const user = userEvent.setup();
+    render(<FinanceSourceCard />);
+
+    await user.click(
+      await screen.findByRole("checkbox", {
+        name: "Select Fabrikam GmbH → Fabrikam",
+      }),
+    );
+    await user.click(screen.getByTestId("finance-matches-confirm"));
+    expect(
+      await screen.findByText(englishCopy["financeSource.matchesStale"]),
+    ).toBeTruthy();
+    await waitFor(() => expect(matchReads).toBe(2));
+  });
 });

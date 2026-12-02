@@ -12,7 +12,7 @@ import { QueryGate } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { unwrap } from "../../lib/problem";
+import { problemCodeOf, unwrap } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 
@@ -25,7 +25,8 @@ type FinanceCustomerMatch = components["schemas"]["FinanceCustomerMatch"];
 
 export function FinanceMatchAction({
   companyId,
-}: Readonly<{ companyId: string }>) {
+  onLinked,
+}: Readonly<{ companyId: string; onLinked: () => void }>) {
   const t = useT();
   const canLink = useCanWrite("integrations", "update");
   const [open, setOpen] = useState(false);
@@ -40,7 +41,11 @@ export function FinanceMatchAction({
         </Button>
       </div>
       {open && (
-        <MatchModal companyId={companyId} onClose={() => setOpen(false)} />
+        <MatchModal
+          companyId={companyId}
+          onLinked={onLinked}
+          onClose={() => setOpen(false)}
+        />
       )}
     </>
   );
@@ -48,8 +53,13 @@ export function FinanceMatchAction({
 
 function MatchModal({
   companyId,
+  onLinked,
   onClose,
-}: Readonly<{ companyId: string; onClose: () => void }>) {
+}: Readonly<{
+  companyId: string;
+  onLinked: () => void;
+  onClose: () => void;
+}>) {
   const t = useT();
   const headingId = useId();
   const toast = useToast();
@@ -74,8 +84,18 @@ function MatchModal({
           },
         }),
       ),
+    // Linked meanwhile by someone else: the list is read again, so the reader
+    // sees what is left to pick.
+    onError: async (error) => {
+      if (problemCodeOf(error) === "conflict") {
+        await queryClient.invalidateQueries({
+          queryKey: ["finance-matches", companyId],
+        });
+      }
+    },
     onSuccess: async () => {
       toast.show(t("finance.matchLinked"));
+      onLinked();
       onClose();
       await Promise.all([
         queryClient.invalidateQueries({
@@ -155,7 +175,11 @@ function MatchModal({
           )
         }
       </QueryGate>
-      <ErrorLine error={link.error} />
+      {problemCodeOf(link.error) === "conflict" ? (
+        <ErrorLine>{t("financeSource.matchesStale")}</ErrorLine>
+      ) : (
+        <ErrorLine error={link.error} />
+      )}
       <div className="actions">
         <Button variant="ghost" onClick={onClose} disabled={link.isPending}>
           {t("financeSource.cancel")}

@@ -3976,7 +3976,9 @@ export interface paths {
         /**
          * Link several source customers to companies at once (admin/ops).
          * @description Writes every link in one transaction, or none: a refusal on one customer leaves all of
-         *     them as they were. An agent links one customer at a time with `link_finance_customer`.
+         *     them as they were. It links only a customer that is unlinked or already on the named
+         *     company; one linked elsewhere since the suggestions were read answers 409 and moves
+         *     nothing. An agent links one customer at a time with `link_finance_customer`.
          */
         post: operations["confirmFinanceCustomerMatches"];
         delete?: never;
@@ -3997,8 +3999,9 @@ export interface paths {
         };
         /**
          * The source's unlinked customers suggested for this company.
-         * @description The customers whose suggestion on the accounting settings page is this company, by web
-         *     domain or by name. Empty when no source is connected.
+         * @description Exactly the accounting settings page's suggestions whose company is this one, by web
+         *     domain or by name. Empty when no source is connected or the caller may not change the
+         *     company.
          */
         get: operations["listCompanyFinanceMatches"];
         put?: never;
@@ -74111,6 +74114,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
