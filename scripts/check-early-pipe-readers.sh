@@ -32,8 +32,10 @@ sets_pipefail() { # file
 # tidy_path PATH — PATH with its . and .. segments folded, so one library
 # reached by two spellings is scanned once.
 tidy_path() { # path
-  local part parts=() IFS=/
-  for part in $1; do
+  local part parts=() segments=() IFS=/
+  # read splits without the filename expansion an unquoted $1 would do.
+  read -r -a segments <<<"$1"
+  for part in "${segments[@]}"; do
     case "$part" in
       '' | .) ;;
       ..) if [[ ${#parts[@]} -gt 0 && "${parts[${#parts[@]} - 1]}" != .. ]]; then

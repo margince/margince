@@ -86,6 +86,11 @@ mkdir "$work/a"$'\x01'"b" "$work/a\$b"
 cp "$work/lib-early.sh" "$work/a"$'\x01'"b/lib.sh"
 cp "$work/lib-clean.sh" "$work/a\$b/lib.sh"
 verdict fail "a"$'\x01'"b/sourced-from-a-directory-holding-the-marker-byte" '. "$(dirname "$0")/lib.sh"'
+cp "$work/lib-early.sh" "$work/lib [1].sh"
+cp "$work/lib-clean.sh" "$work/lib 1.sh"
+pushd "$work" >/dev/null
+verdict fail sourced-path-holding-a-glob '. "./lib [1].sh"'
+popd >/dev/null
 verdict fail sourced-quoted-path-with-space-followed '. "$(dirname "$0")/lib early.sh"'
 verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
 verdict fail sourced-in-if-test 'if source lib-early.sh; then :; fi'
