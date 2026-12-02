@@ -154,7 +154,7 @@ func (s *Store) GetDealLines(ctx context.Context, dealID ids.DealID) (crmcontrac
 // mask withholds them.
 func dealAmountReadable(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool, error) {
 	args := []any{dealID}
-	clause, masked, err := auth.MaskExcludedClause(ctx, "deal", "amount_minor", "deal", func(value any) int {
+	clause, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", "amount_minor", "deal", func(value any) int {
 		args = append(args, value)
 		return len(args)
 	})

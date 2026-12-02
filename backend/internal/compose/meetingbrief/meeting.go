@@ -143,7 +143,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	// the attendee line read one rule (relstrength.InteractionCountsAtSQL).
 	nowAt := fmt.Sprintf("$%d", arg(now))
 	happened := relstrength.InteractionCountsAtSQL("pa", nowAt)
-	clauses, err := roomClauses(ctx, arg)
+	clauses, err := roomClauses(ctx, tx, arg)
 	if err != nil {
 		return meeting{}, err
 	}
@@ -321,7 +321,7 @@ type roomScopes struct {
 // who holds no seat. Nothing is filtered, so the attendee list and its cap
 // are untouched — which is what keeps this a withheld FIELD and not a
 // withheld section, on a response that carries no channel to name one.
-func roomClauses(ctx context.Context, arg func(any) int) (roomScopes, error) {
+func roomClauses(ctx context.Context, tx pgx.Tx, arg func(any) int) (roomScopes, error) {
 	var out roomScopes
 	var err error
 	if out.deal, err = scopeFor(ctx, "deal", "dd", arg); err != nil {
@@ -345,7 +345,7 @@ func roomClauses(ctx context.Context, arg func(any) int) (roomScopes, error) {
 	// The INNER alias, because the outer select reads this sub-select's column
 	// rather than the deal's: masking it at the source means the pass-through
 	// above cannot be the way around it.
-	if out.amount, err = auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "dd", "amount_minor", arg); err != nil {
+	if out.amount, err = auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "dd", "amount_minor", arg); err != nil {
 		return roomScopes{}, err
 	}
 	return out, nil

@@ -76,7 +76,7 @@ func commissionCredits(ctx context.Context, tx pgx.Tx, frame crmcontracts.Report
 	if err != nil {
 		return nil, err
 	}
-	visible, err := partnerNameVisible(ctx, &b)
+	visible, err := partnerNameVisible(ctx, tx, &b)
 	if err != nil {
 		return nil, err
 	}

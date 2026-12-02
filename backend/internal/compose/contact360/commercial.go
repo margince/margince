@@ -127,7 +127,7 @@ func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.Con
 	// The card prints the deal's figure, so a mask that withholds it on the
 	// deal list has to withhold it here. A masked row keeps its name and stage
 	// and loses the amount, which is what the list does too.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return nil, err
 	}
