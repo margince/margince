@@ -105,8 +105,9 @@ func wordSetOf(words ...string) map[string]bool {
 // nameStems returns the stems of the names in a sentence. A capitalized word
 // inside the sentence is a name, except a German noun. The first word is a
 // name when a helper verb follows it (English, German) or when text writes it
-// capitalized inside a sentence. A past tense after it, or a Vietnamese tense
-// marker, makes it a name too, unless either body also writes it in lower case.
+// capitalized inside a sentence. A past or English present tense after it, or a
+// Vietnamese tense marker, makes it a name too, unless either body also writes
+// it in lower case.
 func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool {
 	words := strings.Fields(withoutMarkup(sentence))
 	names := map[string]bool{}
@@ -121,7 +122,7 @@ func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool 
 		switch {
 		case i == 0:
 			isName = writtenInsideASentence(lower, text) || startsWithName(lang, raw, words) ||
-				actsAfterOpening(lang, lower, words) && !writtenInLowerCase(lower, both)
+				(actsAfterOpening(lang, lower, words) || englishActsNow(lang, lower, words)) && !writtenInLowerCase(lower, both)
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
 		default:
@@ -156,25 +157,13 @@ func inventedName(lang textlang.Lang, source, answer string) string {
 	known := knownNames(source)
 	both := answer + "\n" + source
 	for _, sentence := range sentencesOf(answer) {
-		words := strings.Fields(withoutMarkup(sentence))
-		names := nameStems(lang, sentence, answer, both)
-		if opener := strings.ToLower(strings.TrimFunc(firstOf(words), func(r rune) bool { return !unicode.IsLetter(r) })); englishActsNow(lang, opener, words) {
-			names[opener] = true
-		}
-		for stem := range names {
+		for stem := range nameStems(lang, sentence, answer, both) {
 			if !known[salutation.FoldName(stem)] && (lang != textlang.German || !germanCommonNoun(stem)) {
 				return stem
 			}
 		}
 	}
 	return ""
-}
-
-func firstOf(words []string) string {
-	if len(words) == 0 {
-		return ""
-	}
-	return words[0]
 }
 
 // englishActsNow reports a capitalized English opener that a present tense

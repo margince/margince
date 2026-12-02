@@ -108,6 +108,8 @@ func TestAKeptSentenceGainsNoNameAndNoPromise(t *testing.T) {
 		{"Warmer adds a contracted promise", "Send the signed offer.", "Could you send the signed offer, and I'll call you after?", VerbWarmer, textlang.English},
 		{"More formal adds a promise", "Please send the signed offer.", "Kindly send the signed offer, and I shall call you afterwards.", VerbFormal, textlang.English},
 		{"More formal adds a name", "Please send the signed offer.", "Kindly send the signed offer to Mallory.", VerbFormal, textlang.English},
+		{"Warmer swaps the subject for an invented name", "She sends the offer today.", "Mallory sends the offer today.", VerbWarmer, textlang.English},
+		{"More formal swaps the subject for an invented name", "She sends the offer today.", "Mallory sends the offer today.", VerbFormal, textlang.English},
 		{"Add a deadline adds a promise to a kept sentence", "Please send the signed offer.", "Please send the signed offer, and I will call you after. Please reply by 2026-12-04.", VerbDeadline, textlang.English},
 		{"a German promise", "Schick mir bitte das Angebot.", "Könntest du mir bitte das Angebot schicken, dann werde ich dich anrufen?", VerbWarmer, textlang.German},
 		{"a Vietnamese promise", "Anh gửi báo giá cho tôi nhé.", "Anh gửi báo giá cho tôi nhé, tôi sẽ gọi lại sau.", VerbWarmer, textlang.Vietnamese},
