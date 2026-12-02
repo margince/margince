@@ -72,6 +72,9 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 	case SetupTokenRejected:
 		writeSetupProblem(w, r, unprocessable, SetupTokenRejected,
 			"Meta rejected the access token: it expired or was revoked. Create a new system-user token and try again.")
+	case SetupAppSecretMismatch:
+		writeSetupProblem(w, r, unprocessable, SetupAppSecretMismatch,
+			"The app secret does not belong to the app that issued the access token. Copy the app secret of that app from the Meta App Dashboard.")
 	case SetupPermissionMissing:
 		writeSetupProblem(w, r, unprocessable, SetupPermissionMissing,
 			"The access token lacks a permission for this account. Grant whatsapp_business_management and whatsapp_business_messaging for this WhatsApp Business Account, then try again.")

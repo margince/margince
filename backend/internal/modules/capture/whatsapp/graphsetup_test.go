@@ -19,7 +19,7 @@ func TestPhoneNumbersFollowsEveryPage(t *testing.T) {
 		graph.Numbers["w1"] = append(graph.Numbers["w1"], whatsapp.PhoneNumber{ID: id, DisplayPhoneNumber: "+1 " + id})
 	}
 
-	numbers, err := client.PhoneNumbers(context.Background(), "tok", "w1")
+	numbers, err := client.PhoneNumbers(context.Background(), whatsapp.Caller{Token: "tok"}, "w1")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,14 +35,14 @@ func TestSetupCallsClassifyMetasRefusals(t *testing.T) {
 	graph.Tokens["other"] = whatsapptest.Token{App: "app1", Accounts: []string{"w2"}}
 	ctx := context.Background()
 
-	if _, err := client.PhoneNumbers(ctx, "expired", "w1"); !errors.Is(err, whatsapp.ErrAuth) {
+	if _, err := client.PhoneNumbers(ctx, whatsapp.Caller{Token: "expired"}, "w1"); !errors.Is(err, whatsapp.ErrAuth) {
 		t.Errorf("an expired token got %v, want ErrAuth", err)
 	}
-	if _, err := client.PhoneNumbers(ctx, "narrow", "w1"); !errors.Is(err, whatsapp.ErrPermission) {
+	if _, err := client.PhoneNumbers(ctx, whatsapp.Caller{Token: "narrow"}, "w1"); !errors.Is(err, whatsapp.ErrPermission) {
 		t.Errorf("a token without the management permission got %v, want ErrPermission", err)
 	}
 	var graphErr *whatsapp.GraphError
-	if _, err := client.SubscribedApps(ctx, "other", "w1"); !errors.As(err, &graphErr) || graphErr.Code != 100 {
+	if _, err := client.SubscribedApps(ctx, whatsapp.Caller{Token: "other"}, "w1"); !errors.As(err, &graphErr) || graphErr.Code != 100 {
 		t.Errorf("a token of another business got %v, want Graph code 100", err)
 	}
 }
@@ -52,19 +52,33 @@ func TestSubscribeAppIsListedAfterwards(t *testing.T) {
 	graph.Tokens["tok"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}}
 	ctx := context.Background()
 
-	app, err := client.TokenApp(ctx, "tok")
+	app, err := client.TokenApp(ctx, whatsapp.Caller{Token: "tok"})
 	if err != nil || app != "app1" {
 		t.Fatalf("TokenApp = %q, %v; want app1", app, err)
 	}
-	if err := client.SubscribeApp(ctx, "tok", "w1"); err != nil {
+	if err := client.SubscribeApp(ctx, whatsapp.Caller{Token: "tok"}, "w1"); err != nil {
 		t.Fatal(err)
 	}
-	apps, err := client.SubscribedApps(ctx, "tok", "w1")
+	apps, err := client.SubscribedApps(ctx, whatsapp.Caller{Token: "tok"}, "w1")
 	if err != nil || len(apps) != 1 || apps[0] != "app1" {
 		t.Errorf("subscribed apps = %v, %v; want [app1]", apps, err)
 	}
 	graph.FailSubscribe = 1
-	if err := client.SubscribeApp(ctx, "tok", "w1"); !whatsapp.IsRetryable(err) {
+	if err := client.SubscribeApp(ctx, whatsapp.Caller{Token: "tok"}, "w1"); !whatsapp.IsRetryable(err) {
 		t.Errorf("a 500 from Meta got %v, want a retryable error", err)
+	}
+}
+
+func TestAnAppSecretOfAnotherAppIsRefusedByItsProof(t *testing.T) {
+	graph, client := whatsapptest.New(t)
+	graph.Tokens["tok"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Secret: "the-apps-secret"}
+	ctx := context.Background()
+
+	if _, err := client.TokenApp(ctx, whatsapp.Caller{Token: "tok", AppSecret: "the-apps-secret"}); err != nil {
+		t.Fatalf("the token's own app secret got %v", err)
+	}
+	var graphErr *whatsapp.GraphError
+	if _, err := client.TokenApp(ctx, whatsapp.Caller{Token: "tok", AppSecret: "another-apps-secret"}); !errors.As(err, &graphErr) || graphErr.Code != 100 {
+		t.Errorf("another app's secret got %v, want Meta's appsecret_proof refusal", err)
 	}
 }

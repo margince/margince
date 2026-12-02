@@ -13980,7 +13980,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Abonniere messages für eingehende Kundennachrichten. Möchtest du Antworten aus der WhatsApp Business App auf dem Handy erfassen, richte für diese Nummer Meta Coexistence ein und abonniere zusätzlich smb_message_echoes. Mit Metas Testnummer kannst du zuerst den Empfang testen.",
   "connectors.business.metaConfirmAccount": "Konto-Abo prüfen",
   "connectors.business.metaAccountHelp":
-    "Prüfen und verbinden hat die App für das WhatsApp Business-Konto dieser Nummer abonniert. Wähle Einrichtung prüfen im Kontomenü, um es erneut zu bestätigen.",
+    "Die App muss das WhatsApp Business-Konto abonnieren, zu dem die Nummer gehört. Wähle Einrichtung prüfen im Kontomenü: Margince fragt Meta und abonniert die App, wenn das Abo fehlt.",
   "connectors.business.metaAdmin": "Anleitung für den Meta-App-Admin",
   "connectors.business.metaAccountCheck":
     "Rufe GET /<ID des WhatsApp-Geschäftskontos>/subscribed_apps mit einem berechtigten Zugriffstoken auf. Fehlt die App, sende POST an denselben Pfad und prüfe erneut.",

@@ -13598,7 +13598,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes. Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước.",
   "connectors.business.metaConfirmAccount": "Kiểm tra đăng ký tài khoản",
   "connectors.business.metaAccountHelp":
-    "Xác minh và kết nối đã đăng ký ứng dụng với tài khoản WhatsApp Business sở hữu số này. Chọn Kiểm tra thiết lập trong menu tài khoản để xác nhận lại.",
+    "Ứng dụng phải đăng ký với tài khoản WhatsApp Business sở hữu số này. Chọn Kiểm tra thiết lập trong menu tài khoản: Margince hỏi Meta và đăng ký ứng dụng nếu còn thiếu.",
   "connectors.business.metaAdmin": "Hướng dẫn cho quản trị viên ứng dụng Meta",
   "connectors.business.metaAccountCheck":
     "Gọi GET /<WhatsApp Business Account ID>/subscribed_apps bằng mã truy cập có quyền. Nếu ứng dụng chưa có trong danh sách, gửi POST đến cùng đường dẫn rồi kiểm tra lại.",

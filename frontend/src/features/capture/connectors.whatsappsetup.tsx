@@ -36,7 +36,8 @@ export function WhatsAppNumberStep({
 }>) {
   const t = useT();
   const find = useMutation({
-    mutationFn: () => findWhatsAppNumbers(wabaId.trim(), accessToken.trim()),
+    mutationFn: (account: { wabaId: string; accessToken: string }) =>
+      findWhatsAppNumbers(account.wabaId, account.accessToken),
     gcTime: 0,
   });
   const numbers = find.data ?? [];
@@ -47,7 +48,11 @@ export function WhatsAppNumberStep({
         <Button
           pending={find.isPending}
           onClick={() => {
-            if (ready()) find.mutate();
+            if (ready())
+              find.mutate({
+                wabaId: wabaId.trim(),
+                accessToken: accessToken.trim(),
+              });
           }}
         >
           {t("connectors.whatsapp.findNumbers")}

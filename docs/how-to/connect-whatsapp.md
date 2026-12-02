@@ -26,11 +26,13 @@ WhatsApp Business Account id, the access token and the app secret, and chooses *
 `GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
 Nothing is stored by the lookup. The admin picks a number and a reader team, then chooses **Verify and connect**.
 
-**Verify and connect** sends `POST /v1/channel-connections/whatsapp` with `verify: true`. The server checks with Meta
-first, and writes nothing when a step fails:
+**Verify and connect** sends `POST /v1/channel-connections/whatsapp` with `verify: true`. A blank field, a missing
+reader team or a number that is already connected is refused before Meta is called. The server then checks with Meta,
+and writes nothing when a step fails:
 
 1. The number must be in the account's list for that token. The display number is then the one Meta lists.
 2. It reads the app the token was issued for (`GET /app`) and the account's `GET /{waba-id}/subscribed_apps`.
+   Each of these calls carries `appsecret_proof`, made from the app secret, so Meta refuses a secret of another app.
 3. When that app is missing, it subscribes it with `POST /{waba-id}/subscribed_apps` and reads the list again.
    The subscription is per account, so the second number of an account finds it in place and makes no second one.
 
@@ -39,6 +41,7 @@ A refusal answers `422`, or `502` when Meta could not be reached, with a `code` 
 | Code | What to do |
 |---|---|
 | `whatsapp_token_rejected` | The token expired or was revoked. Create a new system-user token. |
+| `whatsapp_app_secret_mismatch` | The app secret is not the secret of the token's app. Copy it from that app. |
 | `whatsapp_permission_missing` | Grant `whatsapp_business_management` and `whatsapp_business_messaging` for the account. |
 | `whatsapp_account_not_readable` | The token cannot read that account id. It may belong to another business. |
 | `whatsapp_number_not_in_account` | The number is not in that account. Find the numbers again and pick one. |

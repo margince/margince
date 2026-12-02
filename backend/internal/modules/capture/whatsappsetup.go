@@ -10,10 +10,13 @@ package capture
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -36,6 +39,8 @@ type WhatsAppSetup struct {
 // The codes of the setup steps Meta can refuse. writeWhatsAppSetupErr gives
 // each its status and the admin's remedy.
 const (
+	//nolint:gosec // G101: an error code, not a credential
+	SetupAppSecretMismatch       = "whatsapp_app_secret_mismatch"
 	SetupTokenRejected           = "whatsapp_token_rejected"
 	SetupPermissionMissing       = "whatsapp_permission_missing"
 	SetupAccountNotReadable      = "whatsapp_account_not_readable"
@@ -66,6 +71,8 @@ func setupFailure(err error) error {
 		code = SetupPermissionMissing
 	case whatsapp.IsRetryable(err):
 		code = SetupUnreachable
+	case isGraph && graph.Code == graphCodeNoObject && strings.Contains(graph.Message, "appsecret_proof"):
+		code = SetupAppSecretMismatch
 	case isGraph && graph.Code == graphCodeNoObject:
 		code = SetupAccountNotReadable
 	}
@@ -88,25 +95,26 @@ func (s *ChannelStore) LookupWhatsAppNumbers(ctx context.Context, wabaID, token 
 	if strings.TrimSpace(wabaID) == "" || strings.TrimSpace(token) == "" {
 		return nil, fmt.Errorf("enter the WhatsApp Business Account id and the access token: %w", apperrors.ErrInvalidArgument)
 	}
-	numbers, err := s.whatsappGraph.PhoneNumbers(ctx, token, wabaID)
+	numbers, err := s.whatsappGraph.PhoneNumbers(ctx, whatsapp.Caller{Token: token}, wabaID)
 	if err != nil {
 		return nil, setupFailure(err)
 	}
 	return numbers, nil
 }
 
-// VerifyAndConnectWhatsApp checks the number and the subscription with Meta,
-// then connects the number as ConnectWhatsApp does. The display number is
-// Meta's. A refusal leaves nothing written, and a retry finds a subscription
-// the first attempt made and does not make it again.
+// VerifyAndConnectWhatsApp checks the number, the token and app secret pair,
+// and the subscription with Meta, then connects the number as ConnectWhatsApp
+// does. The display number is Meta's. What Margince can refuse on its own is
+// refused before Meta is called. A refusal leaves nothing written, and a retry
+// finds the subscription the first attempt made.
 func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest) (WhatsAppConnection, string, WhatsAppSetup, error) {
 	if err := s.readyForWhatsAppSetup(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	if strings.TrimSpace(req.WABAID) == "" || strings.TrimSpace(req.PhoneNumberID) == "" || strings.TrimSpace(req.AccessToken) == "" {
-		return WhatsAppConnection{}, "", WhatsAppSetup{}, fmt.Errorf("enter the account id, pick a number and enter the access token: %w", apperrors.ErrInvalidArgument)
+	if err := s.refuseBeforeMeta(ctx, req); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	setup, err := s.ensureWhatsAppSetup(ctx, req.AccessToken, req.WABAID, req.PhoneNumberID)
+	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: req.AccessToken, AppSecret: req.AppSecret}, req.WABAID, req.PhoneNumberID)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
@@ -128,8 +136,36 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID) (Wha
 	if err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
-	setup, err := s.ensureWhatsAppSetup(ctx, string(token), conn.WABAID, conn.PhoneNumberID)
+	_, sealed, err := s.unsealWhatsApp(ctx, id, whatsappEventsRef)
+	if err != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, err
+	}
+	var events whatsappSecrets
+	if err := json.Unmarshal(sealed, &events); err != nil {
+		return WhatsAppConnection{}, WhatsAppSetup{}, fmt.Errorf("capture: reading a number's sealed webhook secrets: %w", err)
+	}
+	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}, conn.WABAID, conn.PhoneNumberID)
 	return conn, setup, err
+}
+
+// refuseBeforeMeta answers what the connect would refuse anyway, so a refused
+// connect never leaves a subscription made on Meta's side.
+func (s *ChannelStore) refuseBeforeMeta(ctx context.Context, req ConnectWhatsAppRequest) error {
+	if err := (chatAccount{ReaderTeam: req.ReaderTeam, Required: req.required()}).validate(); err != nil {
+		return err
+	}
+	var live bool
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
+			 WHERE archived_at IS NULL AND `+whatsappRow+` AND account_id = $1)`, req.PhoneNumberID).Scan(&live)
+	})
+	if err != nil {
+		return fmt.Errorf("capture: checking whether a whatsapp number is connected: %w", err)
+	}
+	if live {
+		return fmt.Errorf("this phone number is already connected; disconnect it first: %w", apperrors.ErrConflict)
+	}
+	return nil
 }
 
 func (s *ChannelStore) readyForWhatsAppSetup(ctx context.Context, action principal.Action) error {
@@ -145,8 +181,8 @@ func (s *ChannelStore) readyForWhatsAppSetup(ctx context.Context, action princip
 // ensureWhatsAppSetup confirms the number is in the account, then that the
 // token's app is subscribed to the account. The subscription is per account, so
 // the second number of an account finds it in place.
-func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, token, wabaID, phoneID string) (WhatsAppSetup, error) {
-	numbers, err := s.whatsappGraph.PhoneNumbers(ctx, token, wabaID)
+func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, caller whatsapp.Caller, wabaID, phoneID string) (WhatsAppSetup, error) {
+	numbers, err := s.whatsappGraph.PhoneNumbers(ctx, caller, wabaID)
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
@@ -155,21 +191,21 @@ func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, token, wabaID, p
 		return WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}
 	}
 	setup := WhatsAppSetup{Number: numbers[at]}
-	app, err := s.whatsappGraph.TokenApp(ctx, token)
+	app, err := s.whatsappGraph.TokenApp(ctx, caller)
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
-	subscribed, err := s.whatsappGraph.SubscribedApps(ctx, token, wabaID)
+	subscribed, err := s.whatsappGraph.SubscribedApps(ctx, caller, wabaID)
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
 	if slices.Contains(subscribed, app) {
 		return setup, nil
 	}
-	if err := s.whatsappGraph.SubscribeApp(ctx, token, wabaID); err != nil {
+	if err := s.whatsappGraph.SubscribeApp(ctx, caller, wabaID); err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
-	if subscribed, err = s.whatsappGraph.SubscribedApps(ctx, token, wabaID); err != nil {
+	if subscribed, err = s.whatsappGraph.SubscribedApps(ctx, caller, wabaID); err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
 	if !slices.Contains(subscribed, app) {

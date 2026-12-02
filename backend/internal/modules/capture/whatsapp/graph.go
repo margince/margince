@@ -6,6 +6,9 @@ package whatsapp
 import (
 	"bytes"
 	"context"
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -287,6 +290,25 @@ const (
 	maxNumberPages = 20
 )
 
+// Caller is the token a setup call reads Meta with, and the app secret that
+// signs it. A non-empty AppSecret sends appsecret_proof, so Meta refuses a
+// secret of another app than the token's.
+type Caller struct {
+	Token, AppSecret string
+}
+
+func (k Caller) query(q url.Values) string {
+	if k.AppSecret != "" {
+		mac := hmac.New(sha256.New, []byte(k.AppSecret))
+		mac.Write([]byte(k.Token))
+		q.Set("appsecret_proof", hex.EncodeToString(mac.Sum(nil)))
+	}
+	if len(q) == 0 {
+		return ""
+	}
+	return "?" + q.Encode()
+}
+
 func (c *Client) graphURL(path ...string) string {
 	escaped := make([]string, 0, len(path))
 	for _, p := range path {
@@ -297,11 +319,11 @@ func (c *Client) graphURL(path ...string) string {
 
 // PhoneNumbers lists every number of the account the token can read, page by
 // page through Meta's cursor.
-func (c *Client) PhoneNumbers(ctx context.Context, token, wabaID string) ([]PhoneNumber, error) {
+func (c *Client) PhoneNumbers(ctx context.Context, caller Caller, wabaID string) ([]PhoneNumber, error) {
 	var out []PhoneNumber
 	query := url.Values{"fields": {phoneNumberFields}, "limit": {phoneNumberPage}}
 	for range maxNumberPages {
-		raw, err := c.do(ctx, http.MethodGet, c.graphURL(wabaID, "phone_numbers")+"?"+query.Encode(), token, nil, maxResponseBytes)
+		raw, err := c.do(ctx, http.MethodGet, c.graphURL(wabaID, "phone_numbers")+caller.query(query), caller.Token, nil, maxResponseBytes)
 		if err != nil {
 			return nil, err
 		}
@@ -328,8 +350,8 @@ func (c *Client) PhoneNumbers(ctx context.Context, token, wabaID string) ([]Phon
 
 // TokenApp returns the id of the Meta app the token was issued for. The
 // account's subscription is checked for this app.
-func (c *Client) TokenApp(ctx context.Context, token string) (string, error) {
-	raw, err := c.do(ctx, http.MethodGet, c.graphURL("app")+"?fields=id", token, nil, maxResponseBytes)
+func (c *Client) TokenApp(ctx context.Context, caller Caller) (string, error) {
+	raw, err := c.do(ctx, http.MethodGet, c.graphURL("app")+caller.query(url.Values{"fields": {"id"}}), caller.Token, nil, maxResponseBytes)
 	if err != nil {
 		return "", err
 	}
@@ -343,8 +365,8 @@ func (c *Client) TokenApp(ctx context.Context, token string) (string, error) {
 }
 
 // SubscribedApps returns the ids of the apps subscribed to the account's webhooks.
-func (c *Client) SubscribedApps(ctx context.Context, token, wabaID string) ([]string, error) {
-	raw, err := c.do(ctx, http.MethodGet, c.graphURL(wabaID, "subscribed_apps"), token, nil, maxResponseBytes)
+func (c *Client) SubscribedApps(ctx context.Context, caller Caller, wabaID string) ([]string, error) {
+	raw, err := c.do(ctx, http.MethodGet, c.graphURL(wabaID, "subscribed_apps")+caller.query(url.Values{}), caller.Token, nil, maxResponseBytes)
 	if err != nil {
 		return nil, err
 	}
@@ -367,8 +389,8 @@ func (c *Client) SubscribedApps(ctx context.Context, token, wabaID string) ([]st
 
 // SubscribeApp subscribes the token's app to the account's webhooks. Meta
 // treats a repeated subscription as a success, so a retry is safe.
-func (c *Client) SubscribeApp(ctx context.Context, token, wabaID string) error {
-	raw, err := c.do(ctx, http.MethodPost, c.graphURL(wabaID, "subscribed_apps"), token, nil, maxResponseBytes)
+func (c *Client) SubscribeApp(ctx context.Context, caller Caller, wabaID string) error {
+	raw, err := c.do(ctx, http.MethodPost, c.graphURL(wabaID, "subscribed_apps")+caller.query(url.Values{}), caller.Token, nil, maxResponseBytes)
 	if err != nil {
 		return err
 	}

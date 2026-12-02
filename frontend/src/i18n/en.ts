@@ -13875,7 +13875,7 @@ export const en = {
     "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
   "connectors.business.metaConfirmAccount": "Check the account subscription",
   "connectors.business.metaAccountHelp":
-    "Verify and connect subscribed the app to the WhatsApp Business Account that owns this number. Choose Check setup in the account menu to confirm it again.",
+    "The app must be subscribed to the WhatsApp Business Account that owns this number. Choose Check setup in the account menu: it asks Meta, and subscribes the app when it is missing.",
   "connectors.business.metaAdmin": "Instructions for the Meta app admin",
   "connectors.business.metaAccountCheck":
     "Run GET /<WhatsApp Business Account ID>/subscribed_apps with an authorized access token. If the app is missing, send POST to the same path and check again.",

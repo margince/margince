@@ -6,6 +6,9 @@
 package whatsapptest
 
 import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -29,6 +32,9 @@ type Token struct {
 	Expired bool
 	// NoManagement answers every call with Meta's missing-permission error.
 	NoManagement bool
+	// Secret is the secret of the token's app, which an appsecret_proof must
+	// be made with.
+	Secret string
 }
 
 // Graph is a fake Graph API. Fields may be changed between calls; the fake
@@ -79,6 +85,9 @@ func (g *Graph) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	case token.NoManagement:
 		graphError(w, http.StatusForbidden, 200, "Permissions error")
+		return
+	case !proofMatches(r.URL.Query().Get("appsecret_proof"), token, r):
+		graphError(w, http.StatusBadRequest, 100, "Invalid appsecret_proof provided in the API argument")
 		return
 	}
 	parts := strings.Split(strings.Trim(strings.TrimPrefix(r.URL.Path, "/"+Version), "/"), "/")
@@ -162,6 +171,17 @@ func (g *Graph) numbersPage(w http.ResponseWriter, r *http.Request, account stri
 		page.Paging.Cursors.After = all[end-1].ID
 	}
 	writeJSON(w, page)
+}
+
+// proofMatches accepts a call without a proof, as Meta does for an app that
+// does not require one, and checks a proof that is sent.
+func proofMatches(proof string, token Token, r *http.Request) bool {
+	if proof == "" {
+		return true
+	}
+	mac := hmac.New(sha256.New, []byte(token.Secret))
+	mac.Write([]byte(strings.TrimPrefix(r.Header.Get("Authorization"), "Bearer ")))
+	return hmac.Equal([]byte(proof), []byte(hex.EncodeToString(mac.Sum(nil))))
 }
 
 func graphError(w http.ResponseWriter, status, code int, message string) {
