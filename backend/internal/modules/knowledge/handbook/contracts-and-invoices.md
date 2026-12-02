@@ -147,8 +147,9 @@ asks you first before it cancels or archives one.
 ## Finance and invoices
 
 The **Finance** tab on a company mirrors invoices from your accounting system.
-**The Finance tab is read-only.** Nothing in Margince creates or edits an
-invoice, and no permission can allow it. A customer in your accounting system
+**The Finance tab is read-only for invoices.** Nothing in Margince creates or
+edits an invoice, and no permission can allow it. The one thing the tab writes
+is a link to a customer, through **Match to a customer**. A customer in your accounting system
 never becomes a company record either; Margince only reads from it. The tab is
 missing while the company is a target, prospect or opportunity: an account
 nobody has ever invoiced has no money to report.
