@@ -73,6 +73,10 @@ const (
 // Items and Drafts are never fetched.
 var syncedFolders = [...]string{folderSent, folderInbox}
 
+// errFolderAbsent is a well-known folder the mailbox does not have, such as an
+// Archive that was never created. It is a fact about the mailbox, not an outage.
+var errFolderAbsent = errors.New("graph: the mailbox has no such folder")
+
 // FolderArchive is the well-known Archive folder, the one extra folder a
 // history import may read. Mail moved there carries no sent-folder marker, so
 // it is captured as received mail and never attests the owner sent it.

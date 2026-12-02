@@ -190,8 +190,8 @@ func (c *Connector) historyFolderList() []string {
 }
 
 // historyFolderIDs maps each history folder's opaque id to its well-known name.
-// An extra folder the mailbox lacks is left out; a synced folder that is
-// missing stops the page, because Sent Items is the proof the owner sent mail.
+// An extra folder the mailbox lacks is left out. A missing synced folder stops
+// the page, because Sent Items is the proof the owner sent mail.
 func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
 	list := c.historyFolderList()
 	out := make(map[string]string, len(list))
