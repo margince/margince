@@ -347,6 +347,7 @@ describe("a text field's focus in forced-colors mode", () => {
       findings([
         ".frame:not(:focus-within) .inner { outline: none; }",
         ".frame:not(:is(:focus-within)) > .inner { outline: none; }",
+        ".frame:not(:focus-within) .tile + .box { outline: none; }",
       ]),
     ).toEqual([]);
     expect(

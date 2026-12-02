@@ -160,18 +160,19 @@ const negatedIn = (compound: string) =>
   );
 
 // A rule scoped to the box while unfocused leaves its focus free: a `:not()`
-// that lists its focus, or an ancestor's that lists `:focus-within`.
+// that lists its focus, or an ancestor's that lists `:focus-within`. A compound
+// before a descendant or child step is an ancestor, even past a sibling step.
 function unfocusedOnly(alternative: string): boolean {
   const { compounds, combinators } = chain(alternative);
   const last = compounds.length - 1;
   if (negatedIn(compounds[last] ?? "").some(excludes(FOCUS_ALONE))) return true;
-  for (let at = last - 1; at >= 0; at -= 1) {
-    if (![" ", ">"].includes(combinators[at] ?? "")) return false;
-    if (negatedIn(compounds[at] ?? "").some(excludes(FOCUS_WITHIN_ALONE))) {
-      return true;
-    }
-  }
-  return false;
+  return compounds
+    .slice(0, last)
+    .some(
+      (compound, at) =>
+        [" ", ">"].includes(combinators[at] ?? "") &&
+        negatedIn(compound).some(excludes(FOCUS_WITHIN_ALONE)),
+    );
 }
 
 const simples = (compound: string) =>
