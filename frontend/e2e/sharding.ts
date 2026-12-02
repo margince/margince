@@ -64,6 +64,17 @@ export default class DealtShards implements Reporter {
   }): Promise<void> {
     const shard = config.shard;
     if (shard) {
+      // Playwright runs a setup project whole on every shard, and exclude()
+      // refuses its tests, so this deal cannot split such a run.
+      if (
+        config.projects.some(
+          (project) => project.dependencies.length > 0 || project.teardown,
+        )
+      ) {
+        throw new Error(
+          "e2e/sharding.ts cannot shard a config with setup or teardown projects. Remove it from the reporters, or teach it to leave those projects whole.",
+        );
+      }
       testRun.skipSharding();
       const units = [
         ...new Set(suite.allTests().map((test) => runUnit(test, testRun))),
