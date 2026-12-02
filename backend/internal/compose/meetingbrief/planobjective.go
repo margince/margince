@@ -36,14 +36,10 @@ func (said briefCopy) caveatFor(typ MeetingType) string {
 	}
 }
 
-// objectiveFor is the outcome to earn.
-//
-// It reads the SAME sharpest open claim the goal section names, through the
-// same ranked set, so the two cannot aim the meeting at different things. Where
-// there is no such claim the objective falls to what the meeting's own kind
-// implies, cited to the meeting itself — the record that carries the filing the
-// claim would have come from. A relationship meeting does not turn the buyer's
-// request into scoped work, so it takes the objective its kind implies.
+// objectiveFor is the outcome to earn. It reads the goal section's sharpest
+// open claim from the same ranked set, so the two aim at one thing. Else the
+// buyer's request leads, except in a relationship meeting. Else the meeting's
+// kind decides, cited to the meeting itself.
 func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaims) *Objective {
 	caveat := in.words().caveatFor(typ)
 	if ask, ok := ranked.take(openOfKind(kindCommitmentOurs, kindOpenQuestion, kindDecision)); ok {
@@ -124,13 +120,9 @@ func objectiveByType(typ MeetingType, in Input) string {
 }
 
 // openingFor is the first thing to say. A buyer request leads over a prior
-// meeting, because it is what this meeting was booked for. A relationship
-// meeting is the exception and opens as one.
-//
-// An opener that names something real — the last meeting, the promise
-// outstanding — is the difference between an informed seller and a script. When
-// there is nothing real to name, it opens by asking, which is the honest move
-// and also the right one.
+// meeting, because it is why the meeting was booked, except in a relationship
+// meeting. An opener names something real, such as the last meeting. With
+// nothing real to name, it opens by asking.
 func openingFor(in Input, typ MeetingType, intent *Intent) *Sentence {
 	said := in.words()
 	if intent != nil && !relationshipRoom(typ) {

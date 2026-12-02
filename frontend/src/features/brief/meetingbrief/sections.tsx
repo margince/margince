@@ -1,11 +1,6 @@
-// The eight brief sections, arranged by what a reader does with them.
-//
-// The server sends them in ADR-0097 D5's reading order and this file does not
-// re-sort that order for its own sake — it gives three of them a shape their
-// job earns and leaves the rest as panels. The header is one glance line. The
-// goal leads because burying the ask is the canonical prep failure. The company
-// background collapses because it is the one section that is context rather
-// than preparation.
+// The eight brief sections, arranged by what a reader does with them. Three
+// get their own shape: the header is one glance line, the goal leads, and the
+// company background collapses as context rather than preparation.
 //
 // A section the server did not send renders nothing at all: absent means the
 // section had nothing to say, and a heading over an empty space tells a reader

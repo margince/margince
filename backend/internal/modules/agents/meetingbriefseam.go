@@ -53,8 +53,8 @@ type MeetingBriefResult struct {
 	// Plan is what to DO in the room, as against what is known about it. Nil
 	// for a brief assembled before the plan shipped.
 	Plan *MeetingPlanResult `json:"plan,omitempty"`
-	// Omitted names each source the caller may not see, so an agent does not
-	// read a brief thinned by a withheld deal room as a quiet account.
+	// Omitted names each source the caller may not see. Without it a brief
+	// thinned by a withheld deal room reads as a quiet account.
 	Omitted []MeetingBriefOmission `json:"omitted,omitempty"`
 }
 

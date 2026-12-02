@@ -67,8 +67,8 @@ func TestContactCreationPreviewMatchesWriterAndAcquisition(t *testing.T) {
 	}
 }
 
-// A create an agent proposed runs as the agent, so a human approving it sees
-// the acquisition the agent's write records: only a user can say they met.
+// A create an agent proposed runs as the agent. A human approving it sees the
+// acquisition the agent's write records, because only a user can say they met.
 func TestAnAgentsContactCreatePreviewsTheAcquisitionItsWriteRecords(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()

@@ -239,9 +239,9 @@ func encodePlanPrompt(prompt PlanPrompt) string {
 
 // planNatureAllowed says what KIND of claim each plan field may carry.
 //
-// The plan is advice, so most of it is recommendation; the fields that READ
-// the account rather than propose a move are the intent, the risk and an ask's
-// basis, and those are assessments or facts. An arc summary states what happened, so it is a
+// The plan is advice, so most of it is recommendation. The intent, the risk and
+// an ask's basis read the account rather than propose a move. Those are
+// assessments or facts. An arc summary states what happened, so it is a
 // fact — a judgement there would be a reading dressed as a record.
 var planNatureAllowed = map[string]map[string]bool{
 	"intent":      {natureAssessment: true, natureFact: true},
