@@ -929,13 +929,13 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "band": "supported_degraded",
+          "band": "certified",
           "state": "stale",
           "abandoned": 0,
-          "runs": 132,
-          "passed": 132,
+          "runs": 126,
+          "passed": 126,
           "cases_failing_often": 0,
-          "cases_below_quality_bar": 1,
+          "cases_below_quality_bar": 0,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
         },
@@ -1072,8 +1072,8 @@
         }
       ],
       "bands": {
-        "certified": 30,
-        "supported_degraded": 7,
+        "certified": 31,
+        "supported_degraded": 6,
         "not_supported": 1,
         "too_few_runs": 0
       },
@@ -2298,13 +2298,13 @@
             "env": "eu_hosted",
             "thinking_level": "low"
           },
-          "band": "supported_degraded",
+          "band": "certified",
           "state": "stale",
           "abandoned": 0,
-          "runs": 132,
-          "passed": 132,
+          "runs": 126,
+          "passed": 126,
           "cases_failing_often": 0,
-          "cases_below_quality_bar": 1,
+          "cases_below_quality_bar": 0,
           "measured_on": {
             "provider": "gemini",
             "model": "gemini-3.8-flash",
@@ -2491,8 +2491,8 @@
         }
       ],
       "bands": {
-        "certified": 30,
-        "supported_degraded": 7,
+        "certified": 31,
+        "supported_degraded": 6,
         "not_supported": 1,
         "too_few_runs": 0
       },
@@ -11497,8 +11497,8 @@
       "answer": "mostly",
       "sites_shipped": 64,
       "sites_measured": 64,
-      "ready": 42,
-      "usable_with_care": 6,
+      "ready": 43,
+      "usable_with_care": 5,
       "not_reliable_yet": 0,
       "too_few_runs": 16,
       "recheck_pending": 11,
@@ -11542,17 +11542,17 @@
           "sites_current": 43,
           "sites_partial": 0,
           "sites_stale": 11,
-          "runs": 1032,
-          "passed": 1029,
-          "reliability": 0.997093023255814,
+          "runs": 1026,
+          "passed": 1023,
+          "reliability": 0.9970760233918129,
           "reliability_interval": {
-            "lower": 0.994016,
-            "upper": 0.99859
+            "lower": 0.993981,
+            "upper": 0.998582
           },
           "slowest_p95_ms": 52203,
           "bands": {
-            "certified": 33,
-            "supported_degraded": 5,
+            "certified": 34,
+            "supported_degraded": 4,
             "not_supported": 0,
             "too_few_runs": 16
           }
@@ -12384,10 +12384,10 @@
             "env": "cloud_frontier",
             "thinking_level": "low"
           },
-          "band": "supported_degraded",
+          "band": "certified",
           "state": "current",
-          "runs": 18,
-          "passed": 18,
+          "runs": 12,
+          "passed": 12,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -15494,17 +15494,17 @@
       "sites_current": 43,
       "sites_partial": 0,
       "sites_stale": 11,
-      "runs": 1032,
-      "passed": 1029,
-      "reliability": 0.997093023255814,
+      "runs": 1026,
+      "passed": 1023,
+      "reliability": 0.9970760233918129,
       "reliability_interval": {
-        "lower": 0.994016,
-        "upper": 0.99859
+        "lower": 0.993981,
+        "upper": 0.998582
       },
       "slowest_p95_ms": 52203,
       "bands": {
-        "certified": 33,
-        "supported_degraded": 5,
+        "certified": 34,
+        "supported_degraded": 4,
         "not_supported": 0,
         "too_few_runs": 16
       }
@@ -42965,12 +42965,12 @@
           "env": "cloud_frontier",
           "thinking_level": "low"
         },
-        "band": "supported_degraded",
-        "runs": 18,
-        "passed": 18,
+        "band": "certified",
+        "runs": 12,
+        "passed": 12,
         "reliability": 1,
         "reliability_interval": {
-          "lower": 0.91638,
+          "lower": 0.879604,
           "upper": 1
         },
         "state": "current"
@@ -43240,21 +43240,21 @@
             "thinking_level": "low"
           },
           "state": "current",
-          "band": "supported_degraded",
+          "band": "certified",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 2,
           "scenarios_total": 2,
-          "runs": 18,
-          "passed": 18,
+          "runs": 12,
+          "passed": 12,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.91638,
+            "lower": 0.879604,
             "upper": 1
           },
           "latency_p50_ms": 5289,
           "latency_p95_ms": 12824,
           "reported": {
-            "accepted": 18,
+            "accepted": 12,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
