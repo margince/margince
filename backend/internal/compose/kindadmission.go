@@ -82,10 +82,10 @@ type kindAdmission struct {
 	bulkRunning      int
 }
 
-var kindWaits struct {
+var kindWaits = struct {
 	sync.Mutex
 	snoozes map[string]uint64
-}
+}{snoozes: map[string]uint64{}}
 
 // newKindAdmission takes the reserve out of pool, the worker pool's connection
 // limit. A bulk job can hold a lock connection and a row transaction at once, so
@@ -152,9 +152,6 @@ func isBulkQueue(queue string) bool { return slices.Contains(bulkQueues, queue) 
 func recordKindWait(kind string) {
 	kindWaits.Lock()
 	defer kindWaits.Unlock()
-	if kindWaits.snoozes == nil {
-		kindWaits.snoozes = map[string]uint64{}
-	}
 	kindWaits.snoozes[kind]++
 }
 

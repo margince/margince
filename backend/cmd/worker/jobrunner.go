@@ -218,7 +218,7 @@ func newJobRunner(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, 
 		return nil, fmt.Errorf("jobs.kind_caps: %w", err)
 	}
 	reserved := config.Val(cfg.settings, ps.JobBulkReservedConnections)
-	if reserved > 0 && int32(reserved) >= pool.Config().MaxConns {
+	if reserved > 0 && int64(reserved) >= int64(pool.Config().MaxConns) {
 		return nil, fmt.Errorf("jobs.bulk_reserved_connections is %d, which leaves no connection of the pool's %d for mailbox history and CSV import jobs", reserved, pool.Config().MaxConns)
 	}
 	return compose.NewJobRunner(pool, logger, compose.JobRunnerConfig{
