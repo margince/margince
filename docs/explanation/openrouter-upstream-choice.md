@@ -152,9 +152,9 @@ address, pin `only` to a slug for an EU region on the connection.
 We took the numbers in section 3 with the preferences put in by hand. We then
 took them again through a preset named with `ROUTING=`, where the default
 comes from config, as in a real installation. That preset was the file
-`openrouter_cloud.yaml` in the presets folder, and it has since been removed. No
-preset in the tree carries its routing default. These numbers run again only
-from its copy in the presets folder at commit `b6b9b6af^`:
+`openrouter_cloud.yaml` in the presets folder. No preset in the tree carries its
+routing default. These numbers run again only from its copy in the presets
+folder at commit `b6b9b6af^`:
 
 | | `draft_reply` | | `cold_start` | |
 |---|---|---|---|---|

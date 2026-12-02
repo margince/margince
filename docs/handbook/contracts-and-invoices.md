@@ -154,6 +154,10 @@ never becomes a company record either; Margince only reads from it. The tab is
 missing while the company is a target, prospect or opportunity: an account
 nobody has ever invoiced has no money to report.
 
+To link a customer, you need permission to change integrations, which admin and ops users have.
+Finance read access alone does not let you link. An agent acting for you can link one customer at
+a time. Confirming several suggested matches at once is for you alone.
+
 You need finance read access to see the tab. It shows only on a company that
 you own or that someone shared with you, not on one a teammate owns. An admin
 who reads every record sees it on every company. An invoice can carry
