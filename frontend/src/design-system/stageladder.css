@@ -340,6 +340,8 @@
   gap: var(--space-2);
   inline-size: 100%;
   min-inline-size: 0;
+  /* A bar over its stage's name, as tall as the two under any pointer. */
+  min-block-size: 0;
   padding: var(--space-1) 0;
   border: 0;
   border-radius: var(--r-sm);

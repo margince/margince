@@ -640,17 +640,10 @@
   }
 }
 
-/* The coarse-pointer floor (WCAG 2.2 AA), the way `.stat-card-open` takes it in
-   atoms.css. `max()` for the reason `.btn-federated` gives: a later rise in the
-   shared control height must not be capped by this floor. Declared under
-   `pointer: coarse` and not at a width, because a narrow WINDOW on a desktop is
-   still a mouse — the floor is about what a thumb can hit, not about how much
-   room there is. */
+/* A digest row is a button that is not a Button, so it takes the coarse-pointer
+   floor every Button gets from base.css here. */
 @media (pointer: coarse) {
-  .rail-count-go,
-  .record-details-toggle,
-  .brief-done-band > .btn,
-  .magic-approval-decide > .btn {
+  .rail-count-go {
     min-height: max(var(--controlHeight), 44px);
   }
 }

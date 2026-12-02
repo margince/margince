@@ -271,30 +271,17 @@ describe("the button appearance", () => {
   });
 });
 
-describe("the compact appearance", () => {
-  it("wears the field's box on the button height, and stays a combobox", async () => {
-    const user = userEvent.setup();
-    const { trigger, changes } = renderSelect({
-      appearance: "compact",
-      value: "qualify",
-    });
-    expect(trigger.classList.contains("select-control")).toBe(true);
-    expect(trigger.classList.contains("select-compact")).toBe(true);
-    expect(trigger.classList.contains("btn")).toBe(false);
-    await pickOption(user, trigger, "Won");
-    expect(changes).toEqual(["won"]);
-  });
-
-  // A field is the control height under a mouse; under a thumb it floors at
-  // 44px, and the compact face stays at the height of the controls beside it.
-  it("is the one field the touch floor leaves at --controlHeight", () => {
+describe("the field face's height", () => {
+  // A field is the control height under a mouse and floors at 44px under a
+  // thumb, as the controls beside it do.
+  it("takes the touch floor every control takes", () => {
     const floors = rulesOf([join(__dirname, "atoms.css")]).filter((rule) =>
       declaredValues(rule.body, "min-block-size").includes(
         "max(var(--inputHeight), 44px)",
       ),
     );
     expect(floors.map((rule) => rule.selector)).toEqual([
-      ".input:not(.select-compact)",
+      ".input",
       ".field-shell",
     ]);
   });

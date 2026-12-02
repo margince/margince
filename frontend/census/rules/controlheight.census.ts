@@ -107,8 +107,8 @@ export const ACCEPTED = new Map<string, string>([
   [
     "input",
     "a text field gives its height to the frame around it (a shell, a filter " +
-      "chip, a flush icon), and under a thumb it takes the 44px floor that " +
-      "the compact Select face, beside a card head's controls, does not",
+      "chip, a flush icon), and under a coarse pointer it floors at 44px, as " +
+      "every control does",
   ],
   [
     "topbar-search",
@@ -119,6 +119,11 @@ export const ACCEPTED = new Map<string, string>([
     ".record-split-verbs .btn:not(.btn-primary)",
     "a verb tile in the record's verb bar stacks a glyph over its word, so it " +
       "is a two-line box that takes an equal share of the bar's width",
+  ],
+  [
+    "stage-ladder-bar-step",
+    "a stage ladder step is a bar over its stage's name, as tall as the two " +
+      "under any pointer, and not a verb's box",
   ],
   [
     ".standing-timeline-mark",
@@ -134,9 +139,21 @@ export const ACCEPTED = new Map<string, string>([
   ],
   ["btn-link", "the same affordance, worn by Button's link variant"],
   ["stat-card-open", "the card's own 'open' link, not a control on it"],
-  // Touch floors, not second heights. Each stands at --controlHeight for a
-  // mouse and is lifted under `@media (pointer: coarse)`, where WCAG 2.2 AA asks
-  // 44px of a thumb. `max()` keeps them a floor.
+  // Touch floors, not second heights. Under a coarse pointer every control
+  // floors at 44px (WCAG 2.5.5); `max()` keeps each a floor over --controlHeight.
+  [
+    ".btn, .iconbtn, .btn.btn-bare",
+    "every Button and bare glyph takes the coarse-pointer 44px floor " +
+      "(base.css); a rule drawing one at its own height outranks it",
+  ],
+  [
+    ".btn-icon",
+    "an icon-only Button stays square at the coarse-pointer 44px floor",
+  ],
+  [
+    ".filterpill",
+    "a filter pill takes the coarse-pointer 44px floor every control takes",
+  ],
   [
     ".topbar-trail .iconbtn, .topbar-trail .btn.btn-bare",
     "the top bar's glyphs take a 44px-tall box under a coarse pointer, as wide " +
@@ -150,8 +167,8 @@ export const ACCEPTED = new Map<string, string>([
   ],
   [
     ".segmented button",
-    "a segment takes the coarse-pointer 44px floor; the strip is --controlHeight " +
-      "for a mouse, which is what makes it read as one control",
+    "under a coarse pointer the track floors at 44px, so a segment stands at " +
+      "44px less the track's inset and reaches its edge with a touch layer",
   ],
   [
     "rail-count-go",
@@ -159,25 +176,14 @@ export const ACCEPTED = new Map<string, string>([
       "a mouse and a target for a thumb",
   ],
   [
-    "record-details-toggle",
-    "the queue drawer's handle takes the coarse-pointer 44px floor, for the " +
-      "reason the chips beside it do",
-  ],
-  [
-    ".worklist-more .btn",
-    "the worklist's one load-more verb takes the coarse-pointer 44px floor " +
-      "the row verbs beside it get",
-  ],
-  [
     "button:has(> .visibility-opens)",
     "a visibility mark's button takes the coarse-pointer 44px floor; the pill " +
       "inside it keeps its own height, so a row of marks keeps one line",
   ],
   [
-    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vpanel :is(.lt-mi, .lt-mback), .lt-vfoot .btn",
-    "the list's two searches and View button, the panel's rows, its way back " +
-      "and its footer verbs take the coarse-pointer 44px floor; at a fine " +
-      "pointer they are --controlHeight",
+    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vtab, .lt-frow, .lt-pager button, .lt-vpanel :is(.lt-mi, .lt-mback)",
+    "the list's own controls that are not a Button (searches, view tabs, " +
+      "filter rows, pages, menu rows) take the coarse-pointer 44px floor",
   ],
   [
     "worklist-rank-select",
@@ -226,11 +232,9 @@ export const ACCEPTED = new Map<string, string>([
       "thing in a row rather than a list of today's verb groups",
   ],
   [
-    ".co-lead .today-verb .btn, .co-lead .co-todo .btn, .co-lead .panel-head .btn",
-    "the 44px target floor a coarse pointer owes an aimed-at control " +
-      "(WCAG 2.5.8), scoped to the needs-you panel's verbs and its head link — " +
-      "named one by one rather than as the pane, so the sources under a move's " +
-      "reason stay an inline citation run at their own height",
+    ".co-lead .panel-head .btn",
+    "the needs-you panel's head link takes the coarse-pointer 44px floor " +
+      "every Button gets, which the link variant otherwise drops",
   ],
   [
     "worklist-row-why",

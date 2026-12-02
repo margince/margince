@@ -1381,10 +1381,9 @@
 :root:has(.lt-foot) .toast-region {
   /* The strip, and the range and the page size under it where the row folds. */
   --lt-foot-height: calc(
-    var(--controlHeight) +
-    var(--space-3) +
-    var(--inputHeight) +
     2 *
+    var(--lt-foot-row, var(--controlHeight)) +
+    3 *
     var(--space-3)
   );
   bottom: calc(
@@ -2013,15 +2012,19 @@
   background: none;
 }
 
-/* The coarse-pointer floor (WCAG 2.2 AA), the way `.segmented button` takes it
-   in atoms.css: the View trigger, the searches, and the panel's rows and way
-   back under a thumb. */
+/* The coarse-pointer floor every control takes (base.css), for the list's own
+   controls that are not a Button: searches, view tabs, filter rows, pages, menu rows. */
 @media (pointer: coarse) {
   .lt-search,
   .lt-fsearch-input,
   .lt-vtrigger,
-  .lt-vpanel :is(.lt-mi, .lt-mback),
-  .lt-vfoot .btn {
+  .lt-vtab,
+  .lt-frow,
+  .lt-pager button,
+  .lt-vpanel :is(.lt-mi, .lt-mback) {
     min-block-size: max(var(--controlHeight), 44px);
+  }
+  :root:has(.lt-foot) .toast-region {
+    --lt-foot-row: max(var(--controlHeight), 44px);
   }
 }
