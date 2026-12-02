@@ -142,8 +142,8 @@ record stays readable by id. A few operations remove a part of a record, such as
 | A change, such as `PATCH`, or a write that adds to the record | `409 record_archived`. Restore the record first: use the kind's restore operation where the contract has one, or restore it in the app. |
 | Any request on a record you cannot read | `404`, whether it is archived or not. |
 
-An archived tag is the one exception: it still takes a `PATCH`, so you can rename it to free its name
-before a restore. `backend/internal/compose/integration/archivedrecordanswer_integration_test.go`
+An archived tag is the one exception: it still takes a `PATCH`. A live tag may have taken its name since
+it was archived, so you can rename it before you restore it. `backend/internal/compose/integration/archivedrecordanswer_integration_test.go`
 reads every archive operation in the contract and fails one that answers otherwise.
 
 On a deal, an offer, a project and a signal, `source` is one of the values the contract lists for
