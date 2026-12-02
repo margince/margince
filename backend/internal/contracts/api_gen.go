@@ -35825,10 +35825,11 @@ type AgentGroundedLine struct {
 
 // AgentMeetingBrief The written brief for the booked meeting the record leads to, when there is one.
 type AgentMeetingBrief struct {
-	ActivityId      openapi_types.UUID `json:"activity_id"`
-	DurationSeconds *int               `json:"duration_seconds,omitempty"`
-	GeneratedAt     string             `json:"generated_at"`
-	GeneratedBy     string             `json:"generated_by"`
+	ActivityId      openapi_types.UUID      `json:"activity_id"`
+	DurationSeconds *int                    `json:"duration_seconds,omitempty"`
+	GeneratedAt     string                  `json:"generated_at"`
+	GeneratedBy     string                  `json:"generated_by"`
+	Omitted         *[]MeetingBriefOmission `json:"omitted,omitempty"`
 
 	// Plan What to do in the room, built over the same records as the brief.
 	Plan      *AgentMeetingPlan   `json:"plan,omitempty"`

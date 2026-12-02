@@ -42090,6 +42090,7 @@ export interface components {
             duration_seconds?: number;
             generated_at: string;
             generated_by: string;
+            omitted?: components["schemas"]["MeetingBriefOmission"][];
             plan?: components["schemas"]["AgentMeetingPlan"];
             /** Format: uuid */
             project_id?: string;

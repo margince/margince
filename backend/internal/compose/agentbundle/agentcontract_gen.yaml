@@ -38167,6 +38167,7 @@ components:
         duration_seconds: {type: integer}
         generated_at: {type: string}
         generated_by: {type: string}
+        omitted: {type: array, items: {$ref: '#/components/schemas/MeetingBriefOmission'}}
         plan: {$ref: '#/components/schemas/AgentMeetingPlan'}
         project_id: {type: string, format: uuid}
         starts_at: {type: string}
