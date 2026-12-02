@@ -349,6 +349,9 @@ func (s *ChannelStore) DisconnectBusinessConnection(ctx context.Context, id ids.
 	}
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		current, parent, err := lockBusinessConnection(ctx, tx, id)
+		if errors.Is(err, apperrors.ErrNotFound) {
+			return refuseUnlessDisconnected(ctx, tx, "id = $1 AND "+businessConnectionRow, id)
+		}
 		if err != nil {
 			return err
 		}
@@ -358,7 +361,9 @@ func (s *ChannelStore) DisconnectBusinessConnection(ctx context.Context, id ids.
 }
 
 // lockBusinessConnection locks one live link and answers with its bot connection.
-// Any other row, including a bot connection, reads as ErrNotFound.
+// Any other row, including a bot connection, reads as ErrNotFound. So does a
+// disconnected link: no endpoint reads one, so an edit of it is not told it is
+// archived.
 func lockBusinessConnection(ctx context.Context, tx pgx.Tx, id ids.UUID) (BusinessConnection, ids.UUID, error) {
 	var current BusinessConnection
 	var parent ids.UUID

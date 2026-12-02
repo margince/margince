@@ -22,9 +22,11 @@ import (
 //
 // The source must be live and writable. A source already merged away answers
 // 409 with the pointer, which discloses nothing new because the caller just
-// proved they can address the row.
+// proved they can address the row. A source only archived answers 409
+// record_archived.
 //
-// The target must be live and writable too (ensureTarget).
+// The target must be live and writable too (ensureTarget). A target merged
+// away answers 422 merged_target, and one only archived 409 record_archived.
 func Pair[T any, K ids.EntityKind](ctx context.Context, tx pgx.Tx, kind string, sourceID, targetID ids.ID[K],
 	ifVersion *int64,
 	read func(context.Context, pgx.Tx, ids.ID[K]) (T, *ids.UUID, error),
@@ -38,7 +40,7 @@ func Pair[T any, K ids.EntityKind](ctx context.Context, tx pgx.Tx, kind string, 
 		if mergedInto != nil && !mergedInto.IsZero() {
 			return zero, zero, &AlreadyMergedError{Kind: kind, IntoID: *mergedInto}
 		}
-		return zero, zero, err
+		return zero, zero, archivedOr(ctx, tx, kind, sourceID.UUID, err)
 	}
 
 	if err := requireSourceVersion(ctx, tx, kind, sourceID.UUID, ifVersion); err != nil {
@@ -48,12 +50,12 @@ func Pair[T any, K ids.EntityKind](ctx context.Context, tx pgx.Tx, kind string, 
 	if err := ensureTarget(ctx, tx, kind, targetID.UUID); err != nil {
 		return zero, zero, err
 	}
-	target, _, err = read(ctx, tx, targetID)
+	target, targetMergedInto, err := read(ctx, tx, targetID)
 	if err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) {
+		if targetMergedInto != nil && !targetMergedInto.IsZero() {
 			return zero, zero, &MergedTargetError{Kind: kind}
 		}
-		return zero, zero, err
+		return zero, zero, archivedOr(ctx, tx, kind, targetID.UUID, err)
 	}
 	for _, id := range []ids.UUID{sourceID.UUID, targetID.UUID} {
 		if err := storekit.EnsureReleasedVersion(ctx, tx, kind, id); err != nil {
@@ -61,6 +63,24 @@ func Pair[T any, K ids.EntityKind](ctx context.Context, tx pgx.Tx, kind string, 
 		}
 	}
 	return source, target, nil
+}
+
+// archivedOr answers ErrArchived when read refused a row the caller was already
+// admitted to write because the row is archived, and read's own error otherwise.
+func archivedOr(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, readErr error) error {
+	if !errors.Is(readErr, apperrors.ErrNotFound) {
+		return readErr
+	}
+	archived, err := auth.RowArchived(ctx, tx, kind, id)
+	switch {
+	case errors.Is(err, apperrors.ErrNotFound):
+		return readErr
+	case err != nil:
+		return err
+	case archived:
+		return apperrors.ErrArchived
+	}
+	return readErr
 }
 
 // ensureTarget refuses a target the caller cannot change. One they cannot see,

@@ -3424,7 +3424,7 @@ export interface paths {
         post?: never;
         /**
          * End the partner program while keeping the company and commission history.
-         * @description Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay.
+         * @description Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay. An archived company answers `409 record_archived`. Ending a program that has already ended answers `204` again, writes nothing and skips `If-Match`; a company that never had a program answers `404`.
          */
         delete: operations["endPartnerProgram"];
         options?: never;
@@ -4878,8 +4878,9 @@ export interface paths {
          *     refused with `409` when the
          *     deals name different companies (merge the companies first), when both hold a live
          *     commission, an open legal review, a live chat link or an open Deal Room, or when A is
-         *     already merged away (the answer names where it went). It answers `422` for a merge into
-         *     itself or into a deal that is archived.
+         *     already merged away (the answer names where it went). A or B archived answers
+         *     `409 record_archived`. It answers `422` for a merge into itself (`merge_self`) or into a
+         *     deal that was merged away (`merged_target`).
          *
          *     **Not reversible.** A merged-away deal cannot be restored: its offers and contracts now
          *     belong to the survivor.
@@ -6714,7 +6715,7 @@ export interface paths {
         put?: never;
         /**
          * Take an open task nobody holds.
-         * @description Makes the caller the assignee of an open task that has no assignee. Anyone who can see the task and may change tasks can take it, whether or not they could change this task before: a task nobody holds has no owner to protect. The owner of each record the task is filed under is told, and can give the task to someone else with `PATCH /activities/{id}`. The write is pinned with `If-Match`. A task someone took first, a task that is done, a task that is not a task and a website-inquiry task (which has its own take through `POST /activities/{id}/inquiry-assignment`) answer `409`. A caller who may not change tasks answers `403`, and a task the caller cannot see `404`.
+         * @description Makes the caller the assignee of an open task that has no assignee. Anyone who can see the task and may change tasks can take it, whether or not they could change this task before: a task nobody holds has no owner to protect. The owner of each record the task is filed under is told, and can give the task to someone else with `PATCH /activities/{id}`. The write is pinned with `If-Match`. A task someone took first, a task that is done, a task that is not a task and a website-inquiry task (which has its own take through `POST /activities/{id}/inquiry-assignment`) answer `409`. A caller who may not change tasks answers `403`, a task the caller cannot see `404`, and an archived task the caller can see `409 record_archived`.
          */
         post: operations["takeTask"];
         delete?: never;
@@ -11747,6 +11748,7 @@ export interface paths {
          * @description Archives the connection as `disconnected` — which is what stops ingress, since only a
          *     live `connected` binding is polled — and destroys the sealed bot token and events secret. Already-captured
          *     activities are retained: disconnecting stops capture, it does not erase history.
+         *     A second disconnect answers `204` again and writes nothing.
          */
         delete: operations["disconnectChannel"];
         options?: never;
@@ -11802,7 +11804,7 @@ export interface paths {
          * Disconnect a Telegram Business account from your company.
          * @description Archives the link. It holds no credential, so nothing is destroyed, and what the
          *     account's chats already filed stays. If the owner links the bot again, the new link
-         *     waits for approval.
+         *     waits for approval. A second disconnect answers `204` again and writes nothing.
          */
         delete: operations["disconnectTelegramBusinessConnection"];
         options?: never;
@@ -11988,7 +11990,8 @@ export interface paths {
         /**
          * Disconnect a WhatsApp Business number from your company.
          * @description Archives the connection and destroys the sealed secrets. From then on the webhook route
-         *     stores nothing for the number. What its chats already filed stays.
+         *     stores nothing for the number. What its chats already filed stays. A second disconnect
+         *     answers `204` again and writes nothing.
          */
         delete: operations["disconnectWhatsAppConnection"];
         options?: never;
@@ -12092,7 +12095,8 @@ export interface paths {
         /**
          * Disconnect a Zalo Official Account from your company.
          * @description Archives the connection and destroys the sealed secrets. From then on the webhook route
-         *     stores nothing for the Official Account. What its chats already filed stays.
+         *     stores nothing for the Official Account. What its chats already filed stays. A second
+         *     disconnect answers `204` again and writes nothing.
          */
         delete: operations["disconnectZaloOAConnection"];
         options?: never;
@@ -12534,7 +12538,10 @@ export interface paths {
         /** Read the participant’s conversation without filing it in History. */
         get: operations["getMessengerMessages"];
         put?: never;
-        /** Send once under the participant’s reviewed audience. */
+        /**
+         * Send once under the participant’s reviewed audience.
+         * @description An archived record the caller can see answers `409 record_archived`, and nothing is sent.
+         */
         post: operations["sendMessengerMessage"];
         delete?: never;
         options?: never;
@@ -79284,7 +79291,7 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["VersionConflict"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             423: components["responses"]["RetentionHeld"];
         };

@@ -5298,7 +5298,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: end_partner_program, router: change_settings, action: end_partner_program, tier: auto_execute, scope: write, served_by: route, ask_user_first: true }
       summary: End the partner program while keeping the company and commission history.
-      description: Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay.
+      description: Retires the partner extension. Company update authority is required. Existing terms and commission entries stay on record. The partner relationship type is removed in the same transaction; other relationship types stay. An archived company answers `409 record_archived`. Ending a program that has already ended answers `204` again, writes nothing and skips `If-Match`; a company that never had a program answers `404`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -7417,8 +7417,9 @@ paths:
         refused with `409` when the
         deals name different companies (merge the companies first), when both hold a live
         commission, an open legal review, a live chat link or an open Deal Room, or when A is
-        already merged away (the answer names where it went). It answers `422` for a merge into
-        itself or into a deal that is archived.
+        already merged away (the answer names where it went). A or B archived answers
+        `409 record_archived`. It answers `422` for a merge into itself (`merge_self`) or into a
+        deal that was merged away (`merged_target`).
 
         **Not reversible.** A merged-away deal cannot be restored: its offers and contracts now
         belong to the survivor.
@@ -10165,7 +10166,8 @@ paths:
         The write is pinned with `If-Match`. A task someone took first, a task that is done, a
         task that is not a task and a website-inquiry task (which has its own take through
         `POST /activities/{id}/inquiry-assignment`) answer `409`. A caller who may not change
-        tasks answers `403`, and a task the caller cannot see `404`.
+        tasks answers `403`, a task the caller cannot see `404`, and an archived task the caller
+        can see `409 record_archived`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -10176,7 +10178,7 @@ paths:
               schema: { $ref: '#/components/schemas/Activity' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/VersionConflict' }
+        '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '423': { $ref: '#/components/responses/RetentionHeld' }
 
@@ -18177,6 +18179,7 @@ paths:
         Archives the connection as `disconnected` — which is what stops ingress, since only a
         live `connected` binding is polled — and destroys the sealed bot token and events secret. Already-captured
         activities are retained: disconnecting stops capture, it does not erase history.
+        A second disconnect answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -18231,7 +18234,7 @@ paths:
       description: |
         Archives the link. It holds no credential, so nothing is destroyed, and what the
         account's chats already filed stays. If the owner links the bot again, the new link
-        waits for approval.
+        waits for approval. A second disconnect answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -18498,7 +18501,8 @@ paths:
       summary: Disconnect a WhatsApp Business number from your company.
       description: |
         Archives the connection and destroys the sealed secrets. From then on the webhook route
-        stores nothing for the number. What its chats already filed stays.
+        stores nothing for the number. What its chats already filed stays. A second disconnect
+        answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -18657,7 +18661,8 @@ paths:
       summary: Disconnect a Zalo Official Account from your company.
       description: |
         Archives the connection and destroys the sealed secrets. From then on the webhook route
-        stores nothing for the Official Account. What its chats already filed stays.
+        stores nothing for the Official Account. What its chats already filed stays. A second
+        disconnect answers `204` again and writes nothing.
       responses:
         '204': { description: Disconnected. }
         '401': { $ref: '#/components/responses/Unauthorized' }
@@ -19522,6 +19527,7 @@ paths:
         -
           cookieAuth: []
       summary: "Send once under the participant’s reviewed audience."
+      description: "An archived record the caller can see answers `409 record_archived`, and nothing is sent."
       requestBody:
         required: true
         content:
