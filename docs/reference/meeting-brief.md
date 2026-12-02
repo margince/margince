@@ -12,9 +12,11 @@ These hold when all else changes. Each is stated in
 `backend/internal/compose/meetingbrief/doc.go` and checked by the tests next to
 it.
 
-1. **No cache, ever.** `generated_at` is always the time of the read. A reader
-   opens this in the minutes before a meeting. A stored brief could miss a promise
-   logged an hour before, which already changed the deal. There is no cache table, no stored hash and no route to build it again.
+1. **Never stored.** `generated_at` is always the time of the read, and the
+   records are read on every open. For 15 minutes the same prompt gets the
+   model's same answer back, with no wait. The prompt carries the day, not the
+   second, so two opens on one day can share one answer. Any change to the
+   records changes the prompt.
 2. **Every sentence is cited or dropped.** A sentence whose sources do not point
    to records the caller can open is dropped *whole*. It is never shown without
    a source. The rule lives in `internal/compose/claims` and is shared with the
@@ -50,6 +52,13 @@ not stay quiet. It names two sources today:
 | `likely_asks` | What they are likely to ask us, each bound to something they said. Copies of one promise filed for several contacts become one promise that names them all, when they have the same kind, state and words and no two of them name different due days. An ask the brief writes from it names them all. An ask the model writes is shown every name, but nothing checks that it keeps them. The plan shows at most five asks, so a promise can still be left out. |
 | `questions` | What to ask them, best first, at most three. With a stated request, the first two ask what the first part of the work is and who owns it. A gap in the record (no stated reason for the meeting, no decision route, no deal in a meeting about terms) becomes a question here. |
 | `account_arc` | The few parts of the relationship that still count today. |
+
+### Opening fast
+
+`without_model=true` answers with the brief the records alone write, at the
+speed of the reads, and `generated_by` says `deterministic`. The screen asks
+for both at once, shows this one first, and puts the default answer in its
+place once it comes.
 
 ### `readiness`
 

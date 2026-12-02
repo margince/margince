@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../../i18n/en";
 import { jsonResponse, StoryProviders } from "../../../testing/story-utils";
 import { ContactMeetingBrief } from "./drawer";
-import { briefReady } from "./fixtures";
+import { briefModel, briefReady } from "./fixtures";
 
 // What the DRAWER owns, as against the view: which URL goes out, and what the
 // reader's project choice does to it.
@@ -25,13 +25,26 @@ afterEach(cleanup);
 // The shared installFetchStub hands a handler the request BODY, so it cannot
 // answer "which URL went out" — which is the whole question here. The local
 // recorder is the pattern the other screen tests use for the same reason.
-function seen(routes: Record<string, () => Response>): string[] {
+// The records-only read (`without_model=true`) goes out beside every full read.
+// It is recorded apart and answered by its own route, or by a refusal the
+// drawer ignores, so these tests stay about the full read.
+function seen(
+  routes: Record<string, () => Response | Promise<Response>>,
+  drafts: string[] = [],
+): string[] {
   const urls: string[] = [];
   vi.stubGlobal(
     "fetch",
     vi.fn(async (request: Request) => {
       const url = new URL(request.url);
       const path = url.pathname.replace(/^\/v1/, "");
+      if (url.searchParams.get("without_model") === "true") {
+        drafts.push(path + url.search);
+        const draft = routes[`${request.method} ${path} without model`];
+        return draft
+          ? draft()
+          : jsonResponse({ status: 503, code: "assistant_unavailable" }, 503);
+      }
       urls.push(path + url.search);
       const handler = routes[`${request.method} ${path}`];
       return handler ? handler() : jsonResponse({ data: [], page: {} });
@@ -225,4 +238,39 @@ describe("the meeting brief drawer", () => {
       expect(attempts).toBe(1);
     },
   );
+
+  it("shows the records-only brief at once, then the full one when it lands", async () => {
+    let finish: (response: Response) => void = () => {};
+    const drafts: string[] = [];
+    seen(
+      {
+        "GET /activities/a-1/meeting-brief": () =>
+          new Promise<Response>((resolve) => {
+            finish = resolve;
+          }),
+        "GET /activities/a-1/meeting-brief without model": () =>
+          jsonResponse(briefReady),
+      },
+      drafts,
+    );
+    render(
+      <StoryProviders>
+        <ContactMeetingBrief activityId="a-1" open onClose={() => {}} />
+      </StoryProviders>,
+    );
+    expect(
+      await screen.findByText(englishCopy["contact.meeting.writing"]),
+    ).toBeTruthy();
+    expect(screen.getByText(englishCopy["contact.meeting.goal"])).toBeTruthy();
+    expect(drafts).toEqual([
+      "/activities/a-1/meeting-brief?without_model=true",
+    ]);
+    finish(jsonResponse(briefModel));
+    await waitFor(() =>
+      expect(
+        screen.queryByText(englishCopy["contact.meeting.writing"]),
+      ).toBeNull(),
+    );
+    expect(screen.getByText("AI-assisted")).toBeTruthy();
+  });
 });

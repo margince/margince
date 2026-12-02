@@ -434,8 +434,12 @@ describe("which meeting the brief drawer asks about", () => {
   // was the brief fetched, and for which meeting — and a second copy of them
   // would let one drift into stubbing a meeting the others do not have.
   function briefRoutes(asked: string[]): RouteMap {
+    // The drawer reads each meeting twice at once (records only, then with the
+    // model); the question here is which meeting, so each is noted once.
     const brief = (id: string) => () => {
-      asked.push(id);
+      if (!asked.includes(id)) {
+        asked.push(id);
+      }
       return jsonResponse({
         activity_id: id,
         generated_at: "2026-08-13T09:00:00Z",

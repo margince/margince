@@ -79621,6 +79621,9 @@ type AssignWebsiteInquiryParams struct {
 
 // GetMeetingBriefParams defines parameters for GetMeetingBrief.
 type GetMeetingBriefParams struct {
+	// WithoutModel `true` answers with the brief the records alone write, without waiting for a model, and `generated_by` says `deterministic`. A surface shows it at once and replaces it with the default answer when that arrives.
+	WithoutModel *bool `form:"without_model,omitempty" json:"without_model,omitempty"`
+
 	// ProjectId The body of work to prepare for, for a meeting filed under NO project. A meeting filed under a project scopes itself by that filing: naming the same project here is accepted, naming a different one is `404` — the brief for a meeting about one engagement is not available as a brief about another. Must be a live project the caller can read.
 	ProjectId *openapi_types.UUID `form:"project_id,omitempty" json:"project_id,omitempty"`
 }
@@ -116954,6 +116957,19 @@ func (siw *ServerInterfaceWrapper) GetMeetingBrief(w http.ResponseWriter, r *htt
 
 	// Parameter object where we will unmarshal all parameters from the context
 	var params GetMeetingBriefParams
+
+	// ------------- Optional query parameter "without_model" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "without_model", r.URL.Query(), &params.WithoutModel, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "without_model"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "without_model", Err: err})
+		}
+		return
+	}
 
 	// ------------- Optional query parameter "project_id" -------------
 

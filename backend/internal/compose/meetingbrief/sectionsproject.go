@@ -38,14 +38,12 @@ func meetingLine(in Input) string {
 	if subject == "" {
 		subject = said.Say(headerWords.Meeting)
 	}
-	when := said.dates.Day(in.StartsAt) + " " + said.dates.Clock(in.StartsAt)
-	if in.StartsDateOnly {
-		when = said.dates.CalendarDay(in.StartsAt.UTC())
-	}
+	// No day or clock: both depend on the reader's zone. The screen knows it and
+	// states them above the brief.
 	if in.Company == "" {
-		return fmt.Sprintf("%s, %s.", subject, when)
+		return subject + "."
 	}
-	return fmt.Sprintf(said.Say(headerWords.With), subject, in.Company, when)
+	return fmt.Sprintf(said.Say(headerWords.With), subject, in.Company)
 }
 
 // projectGoalLine states where the engagement stands and what it is running

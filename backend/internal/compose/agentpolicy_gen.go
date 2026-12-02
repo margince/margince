@@ -1342,7 +1342,7 @@ var readViewQueries = map[string][]viewQuery{
 	"GET /v1/activities/follow-up-settings":                 {},
 	"GET /v1/activities/latest-inbound":                     {{Name: "entity_id", Type: "string", Required: true, Format: "uuid"}, {Name: "entity_type", Type: "string", Required: true, Enum: []string{"contact", "company", "deal", "lead", "project"}}},
 	"GET /v1/activities/{id}/email-presentation":            {{Name: "thread_cursor", Type: "string"}},
-	"GET /v1/activities/{id}/meeting-brief":                 {{Name: "project_id", Type: "string", Format: "uuid"}},
+	"GET /v1/activities/{id}/meeting-brief":                 {{Name: "project_id", Type: "string", Format: "uuid"}, {Name: "without_model", Type: "boolean"}},
 	"GET /v1/activities/{id}/reply-recipient":               {},
 	"GET /v1/activities/{id}/transcript-proposals/latest":   {},
 	"GET /v1/activities/{id}/transcript-proposals/{readId}": {},

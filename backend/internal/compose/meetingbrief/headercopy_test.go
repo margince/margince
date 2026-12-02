@@ -39,10 +39,14 @@ func TestMeetingHeadersAndCommitmentsKeepRecordedFacts(t *testing.T) {
 		in.Dates = datenotation.Notation{Lang: said.Lang(), Zone: ict}
 		in.StartsAt = time.Date(2026, 8, 12, 2, 30, 0, 0, time.UTC)
 		line := meetingLine(in)
-		for _, fact := range []string{in.Subject, in.Company, augustDay(language, 12) + " 09:30"} {
+		for _, fact := range []string{in.Subject, in.Company} {
 			if !strings.Contains(line, fact) {
 				t.Fatalf("meeting lost %s: %s", fact, line)
 			}
+		}
+		// The day and clock depend on the reader's zone; the screen states them.
+		if strings.Contains(line, "09:30") || strings.Contains(line, augustDay(language, 12)) {
+			t.Fatalf("the meeting line states a day or clock in the installation's zone: %s", line)
 		}
 		if !strings.Contains(said.dealHeaderLine(*in.Deal), augustDay(language, 30)) {
 			t.Fatal("deal close date lost")

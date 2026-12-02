@@ -6770,11 +6770,11 @@ export interface paths {
          * The pre-meeting brief for one booked meeting — goal, commitments, where the deal stands.
          * @description The prep dossier for a meeting, in the fixed eight-section order of ADR-0097 D5.
          *
-         *     **Assembled fresh on every open.** There is no cache and no regenerate route, which is
-         *     the deliberate difference from the contact brief (`GET /contacts/{id}/brief`): a reader
-         *     opens this in the minutes before walking into a room, and a brief served from a cached
-         *     artifact would describe a state of play a commitment logged an hour ago has already
-         *     moved past. Nothing here is stored, so nothing here can be stale.
+         *     **Assembled fresh on every open.** The brief is never stored and there is no regenerate
+         *     route, the deliberate difference from the contact brief (`GET /contacts/{id}/brief`).
+         *     The records are read on every open. The model's answer to an identical prompt is reused
+         *     for up to 15 minutes, so a repeat open does not wait for the model again; any change
+         *     to what the brief is written from changes the prompt and is written afresh.
          *
          *     **Every sentence is cited or dropped.** A sentence whose citations do not resolve to
          *     records the caller can open is dropped whole rather than shown uncited — the same
@@ -79192,6 +79192,8 @@ export interface operations {
     getMeetingBrief: {
         parameters: {
             query?: {
+                /** @description `true` answers with the brief the records alone write, without waiting for a model, and `generated_by` says `deterministic`. A surface shows it at once and replaces it with the default answer when that arrives. */
+                without_model?: boolean;
                 /** @description The body of work to prepare for, for a meeting filed under NO project. A meeting filed under a project scopes itself by that filing: naming the same project here is accepted, naming a different one is `404` — the brief for a meeting about one engagement is not available as a brief about another. Must be a live project the caller can read. */
                 project_id?: string;
             };

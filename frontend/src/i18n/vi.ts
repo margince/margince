@@ -20857,6 +20857,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
   "contact.meeting.about": "Cuộc họp này về điều gì",
   "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
+  "contact.meeting.writing":
+    "Margince vẫn đang soạn bản chuẩn bị đầy đủ. Bản này sẽ được thay thế khi hoàn tất.",
   "contact.meeting.questions": "Câu hỏi nên đặt",
   "contact.meeting.question.listenFor": "Lắng nghe",
 

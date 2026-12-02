@@ -3,7 +3,11 @@
 
 package meetingbrief
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	"time"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+)
 
 // bookedSeconds is the meeting's length as the wire carries it.
 func (in Input) bookedSeconds() *int {
@@ -21,4 +25,14 @@ func (in Input) startsPrecision() *crmcontracts.OccurredPrecision {
 		precision = crmcontracts.OccurredPrecisionOccurredPrecisionDay
 	}
 	return &precision
+}
+
+// today is the brief's own date in the installation zone, as the prompt states
+// it.
+func (in Input) today() string {
+	zone := in.Zone
+	if zone == nil {
+		zone = time.UTC
+	}
+	return in.Now.In(zone).Format(time.DateOnly)
 }

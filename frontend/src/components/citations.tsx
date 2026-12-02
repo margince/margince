@@ -16,7 +16,12 @@ export {
   citationChips,
   type OpenReceipt,
 } from "./citations.chips";
-export { Citations, SentenceList, WrittenBy } from "./citations.list";
+export {
+  Citations,
+  firstCitations,
+  SentenceList,
+  WrittenBy,
+} from "./citations.list";
 
 /**
  * One sentence of grounded prose, with what it rests on.

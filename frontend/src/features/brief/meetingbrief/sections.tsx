@@ -68,6 +68,7 @@ export function GlanceLine({
     <section>
       <SentenceList
         natures={false}
+        sourcesOnce
         sentences={header.sentences}
         onOpenRecord={onOpenRecord}
         onOpenEmail={onOpenEmail}
@@ -110,6 +111,7 @@ export function GoalPanel({
       <PanelBody>
         <SentenceList
           natures={false}
+          sourcesOnce
           sentences={goal.sentences}
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
@@ -153,6 +155,7 @@ export function BodyPanels({
             <PanelBody>
               <SentenceList
                 natures={false}
+                sourcesOnce
                 sentences={section.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenEmail={onOpenEmail}
@@ -193,6 +196,7 @@ export function Background({
         {context && (
           <SentenceList
             natures={false}
+            sourcesOnce
             sentences={context.sentences}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}

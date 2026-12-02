@@ -31,7 +31,7 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54193,
+    "tokens": 54211,
     "median_tool_tokens": 807,
     "mean_tool_tokens": 1128
   },
@@ -116,7 +116,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1925
+      "tokens": 1943
     },
     {
       "name": "change_attention",
