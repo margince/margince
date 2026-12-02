@@ -207,30 +207,7 @@ func contactsStillFileable(
 		}
 		return nil, err
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	idsPos := arg(contactIDs)
-	scope, err := auth.AttachClauseFor(ctx, "contact", "c", arg)
-	if err != nil {
-		return nil, err
-	}
-	where := fmt.Sprintf("c.id = ANY($%d) AND c.archived_at IS NULL", idsPos)
-	if scope != "" {
-		where += " AND " + scope
-	}
-	rows, err := tx.Query(ctx, `SELECT c.id FROM contact c WHERE `+where, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id ids.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		fileable[id] = true
-	}
-	return fileable, rows.Err()
+	return auth.AttachableSubset(ctx, tx, "contact", contactIDs)
 }
 
 // contactsAcrossMoves collects every contact named across a page of moves, so

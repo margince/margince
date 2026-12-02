@@ -151,18 +151,24 @@ func openAssignedTaskSQL(alias, assignees string) string {
 		alias, assignees)
 }
 
-// giverAuthority is what a giver may change under their own authority. Their
-// seat must write, their role must update the record type, and the row must be
-// theirs by owner, team or share. A right held through a task is left out, so a
-// task never passes on what another task gave.
+// giverAuthority is what a giver may add to under their own authority, as
+// EnsureAttachTarget asks it. Their seat must write, their role must update the
+// record type, and the row must be theirs by owner, team or share. They must
+// also see it without a read-only share, so a contact kept private to its owner
+// is passed on only by a write share. A right held through a task is left out,
+// so a task never passes on what another task gave.
 func giverAuthority(g principal.Principal, table, alias string, arg func(any) int) string {
 	if g.Type != principal.PrincipalHuman || !g.SeatType.CanMutate() || !g.Permissions.Allows(table, principal.ActionUpdate) {
 		return sqlNoRow
 	}
-	if Unbounded(g) {
-		return truePredicate
+	own := truePredicate
+	if !Unbounded(g) {
+		own = writeAuthorityPredicateAs(g, table, alias, arg)
 	}
-	return writeAuthorityPredicateAs(g, table, alias, arg)
+	if UnboundedFor(g, table) {
+		return own
+	}
+	return "(" + own + " AND " + predicateFor(g, table, arg, withCapturePrivacy, asClassified, writeShare)(alias) + ")"
 }
 
 // stampedTaskSQL holds for the row aliased alias when an open task assigned to

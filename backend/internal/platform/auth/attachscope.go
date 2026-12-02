@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/jackc/pgx/v5"
 
@@ -55,11 +56,11 @@ func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 	// An extension kind has no share to narrow; its update right is the whole
 	// of its write authority, which ensureWriteAuthority asks.
 	if !recordkinds.IsExtensionName(table) {
-		shared, err := throughWriteShare(ctx, tx, table, id)
+		seen, err := seenForAttach(ctx, tx, table, id)
 		if err != nil {
 			return err
 		}
-		if !shared {
+		if !seen {
 			return attachRefusal(ctx, table)
 		}
 	}
@@ -70,15 +71,23 @@ func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 	return err
 }
 
-// throughWriteShare answers whether the row stays visible once a read-only
-// share no longer counts.
-func throughWriteShare(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (bool, error) {
+// seenForAttach answers whether the row stays visible once a read-only share no
+// longer counts, or an open task's giver could add to it. giverAuthority holds
+// the giver to this same narrowing, so the task passes on no more than that.
+func seenForAttach(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idPos := arg(id)
 	clause, err := writeShareClauseFor(ctx, table, "", arg)
 	if err != nil || clause == "" {
 		return true, err
+	}
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return false, err
+	}
+	if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg); err != nil {
+		return false, err
 	}
 	var visible bool
 	err = tx.QueryRow(ctx,
@@ -120,18 +129,55 @@ func AttachClauseFor(ctx context.Context, table, alias string, arg func(any) int
 	return "(" + visible + " AND " + writable + ")", nil
 }
 
-// AttachableSubset is EnsureAttachTarget over many live rows, in one
-// statement. Absent means refused, for whatever reason.
+// AttachableSubset is EnsureAttachTarget over many live rows. Absent means
+// refused, for whatever reason. A second statement asks the open tasks, and
+// only for the rows the caller's own right refused.
 func AttachableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	terms := []string{fmt.Sprintf("id = ANY($%d)", arg(rowIDs)), "archived_at IS NULL"}
-	clause, err := AttachClauseFor(ctx, table, "", arg)
+	standing, err := liveRowsWhere(ctx, tx, table, rowIDs, func(arg func(any) int) (string, error) {
+		return AttachClauseFor(ctx, table, "", arg)
+	})
 	if err != nil {
 		return nil, err
 	}
-	if clause != "" {
-		terms = append(terms, clause)
+	var refused []ids.UUID
+	for _, id := range rowIDs {
+		if !standing[id] {
+			refused = append(refused, id)
+		}
+	}
+	p, err := rbacActor(ctx)
+	if err != nil || len(refused) == 0 {
+		return standing, err
+	}
+	givers, err := loadWorkGivers(ctx, tx, p, table, refused)
+	if err != nil || !givers.reaches(table) {
+		return standing, err
+	}
+	// The task arm stands in for both halves the standing clause asks, because
+	// giverAuthority applies both to the giver. Visibility is still the caller's.
+	tasked, err := liveRowsWhere(ctx, tx, table, refused, func(arg func(any) int) (string, error) {
+		visible, err := ScopeClauseFor(ctx, table, "", arg)
+		if err != nil || visible == "" {
+			return givers.arm(table, table, arg), err
+		}
+		return visible + " AND " + givers.arm(table, table, arg), nil
+	})
+	maps.Copy(standing, tasked)
+	return standing, err
+}
+
+// liveRowsWhere is the named live rows of table that pass the clause the
+// builder renders. An empty clause narrows nothing.
+func liveRowsWhere(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID, clause func(arg func(any) int) (string, error)) (map[ids.UUID]bool, error) {
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	terms := []string{fmt.Sprintf("id = ANY($%d)", arg(rowIDs)), "archived_at IS NULL"}
+	narrowing, err := clause(arg)
+	if err != nil {
+		return nil, err
+	}
+	if narrowing != "" {
+		terms = append(terms, narrowing)
 	}
 	return idsWhere(ctx, tx, table, "id", terms, args)
 }
