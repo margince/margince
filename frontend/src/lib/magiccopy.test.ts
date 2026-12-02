@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { translate } from "../i18n";
+import { line } from "../testing/magic.fixtures";
 import type { MagicLine } from "./magic.queries";
 import { lineSentence } from "./magiccopy";
 
 function lineWith(key: string, fields: string): MagicLine {
-  // Only `summary` and `lane` are read by lineSentence.
-  return { lane: "done", summary: { key, values: { fields } } } as MagicLine;
+  return line({ summary: { key, values: { fields } } });
 }
 
 describe("lineSentence for a task completion written with other fields", () => {
