@@ -45,9 +45,8 @@ const ATTRIBUTE =
   /\[\s*([\w-]+)\s*(?:([~|^$*]?=)\s*("[^"]*"|'[^']*'|[^\s\]]+)\s*(?:[is]\s*)?)?\]/gi;
 
 // A box that takes typing by its attribute: `contenteditable` but for "false",
-// or the `textbox` role. The name and value are read whole, and only on the box
-// itself: `:is()` and `:where()` are spread into alternatives before this reads,
-// and one inside `:has()` names some other box.
+// or the `textbox` role. The name and value are read whole, on the box itself.
+// `:is()` and `:where()` are spread out before this reads; `:has()` is another box.
 function editableAttribute(compound: string): boolean {
   const own = tokensOf(compound)
     .filter(({ text, pseudo }) => pseudo === undefined && text.startsWith("["))
