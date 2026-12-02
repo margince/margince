@@ -54,6 +54,9 @@ type Instrument struct {
 	// CheckedByHandAt is the day someone read a source no plain HTTP client
 	// can read. Zero means nobody did, and a refresh fetches the source.
 	CheckedByHandAt time.Time
+
+	// CheckedBy names who read it on CheckedByHandAt.
+	CheckedBy string
 }
 
 // Validate refuses an instrument that names nothing, links to an unsafe
@@ -77,7 +80,8 @@ func (i Instrument) Validate() error {
 }
 
 // validateRefresh refuses a refresh record that does not say how the source
-// was read. It is a digest with its day and an address, or a check by hand.
+// was read. It is a digest with its day and an address, or a check by hand
+// with its reader. A reader may hold a text that has no official address.
 func (i Instrument) validateRefresh() error {
 	if i.TextURL != "" {
 		if err := validateSourceURL(i.TextURL); err != nil {
@@ -86,14 +90,16 @@ func (i Instrument) validateRefresh() error {
 	}
 	byHand := !i.CheckedByHandAt.IsZero()
 	switch {
+	case byHand == (strings.TrimSpace(i.CheckedBy) == ""):
+		return errors.New("a check by hand states its day and who read the source, together or not at all")
 	case !validSHA256(i.TextDigest):
 		return fmt.Errorf("text digest %q is not a SHA-256 in lower-case hex", i.TextDigest)
 	case (i.TextDigest == "") != i.TextFetchedAt.IsZero():
 		return errors.New("a text digest and the day it was fetched are stated together or not at all")
 	case byHand && (i.TextDigest != "" || i.TextURL != ""):
 		return errors.New("a source checked by hand states no text address and no text digest")
-	case (byHand || i.TextDigest != "") && i.SourceURL == "" && i.TextURL == "":
-		return errors.New("a refresh is recorded and no source was stated to read")
+	case i.TextDigest != "" && i.SourceURL == "" && i.TextURL == "":
+		return errors.New("a digest is recorded and no source was stated to read")
 	}
 	return nil
 }

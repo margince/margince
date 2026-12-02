@@ -23,11 +23,13 @@ func messagingRules() []messaging.Rules {
 			TextDigest:    "013e7d926da51b0284bd80138e13247344f07c7a32057b79b39acdd3b1bf019b",
 			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
 		}, {
-			Name: "Spam Regulations 2021 (Cth)",
+			Name:      "Spam Regulations 2021 (Cth)",
+			SourceURL: "https://www.legislation.gov.au/F2021L00285/latest/text",
 		}, {
 			Name:          "Privacy Act 1988 (Cth), Schedule 1",
 			EffectiveFrom: time.Date(2014, time.March, 12, 0, 0, 0, 0, time.UTC),
 			Provision:     "APP 7",
+			SourceURL:     "https://www.legislation.gov.au/C2004A03712/latest/text",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -90,7 +92,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Spam Act 2003 (Cth)",
 			Provision:  "Schedule 2, cl. 6",
 		}},
-		Digest: "7c08789f7e2130b85c6df140191f1a4c0059c0386fc320c40adb07e2940cf530",
+		Digest: "67bf85fcc8aa8d63c98ff786863cdd9371b4e228221ba1df1a35767e4e4285f9",
 	}, {
 		Jurisdiction: "cn",
 		Version:      1,
@@ -276,6 +278,7 @@ func messagingRules() []messaging.Rules {
 			Name:          "Law No. 27 of 2022 on Personal Data Protection",
 			EffectiveFrom: time.Date(2022, time.October, 17, 0, 0, 0, 0, time.UTC),
 			Provision:     "arts. 9 and 20",
+			SourceURL:     "https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -286,16 +289,18 @@ func messagingRules() []messaging.Rules {
 		Provenance: messaging.Provenance{
 			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "facc89e6676c7c0e593234c8f8ad793ed5ed4a59149fb6e834c0a0a749dd5930",
+		Digest: "fa2cf00f6d9e3e639fc4667a94d849264a71717f0e2568b90c8f2b77b42395f6",
 	}, {
 		Jurisdiction: "in",
 		Version:      1,
 		Instruments: []messaging.Instrument{{
 			Name:          "Information Technology Act, 2000",
 			EffectiveFrom: time.Date(2000, time.October, 17, 0, 0, 0, 0, time.UTC),
+			SourceURL:     "https://www.indiacode.nic.in/handle/123456789/1999",
 		}, {
 			Name:      "Digital Personal Data Protection Act, 2023",
 			Provision: "ss. 5, 6 and 7",
+			SourceURL: "https://www.indiacode.nic.in/handle/123456789/22037",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -311,7 +316,7 @@ func messagingRules() []messaging.Rules {
 		Provenance: messaging.Provenance{
 			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "29478d6cb6855a3fef998db62859cb530db0d160ef5ef598ae1959c6d9c41199",
+		Digest: "c1b3bc909c787faa7fb8f5d412f9b7ea3cbb27aa8fd4334b41c8a6c13ce0c044",
 	}, {
 		Jurisdiction: "jp",
 		Version:      1,
@@ -477,10 +482,12 @@ func messagingRules() []messaging.Rules {
 			Name:          "Personal Data Protection Act 2010 (Act 709)",
 			EffectiveFrom: time.Date(2013, time.November, 15, 0, 0, 0, 0, time.UTC),
 			Provision:     "ss. 6 and 43",
+			SourceURL:     "https://lom.agc.gov.my/act-detail.php?lang=BI&act=709",
 		}, {
 			Name:          "Communications and Multimedia Act 1998 (Act 588)",
 			EffectiveFrom: time.Date(1999, time.April, 1, 0, 0, 0, 0, time.UTC),
 			Provision:     "s. 233",
+			SourceURL:     "https://lom.agc.gov.my/act-detail.php?lang=BI&act=588",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -491,7 +498,7 @@ func messagingRules() []messaging.Rules {
 		Provenance: messaging.Provenance{
 			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "3b0ebce5755dadfee002ceb2f163416f7176820993128613925e8691536d955d",
+		Digest: "a4314fb7256e616536c86cbbd966926f602c85e91f4beb814f6a737b7b52f0b2",
 	}, {
 		Jurisdiction: "nz",
 		Version:      1,
@@ -557,10 +564,12 @@ func messagingRules() []messaging.Rules {
 			Name:          "Data Privacy Act of 2012 (Republic Act No. 10173)",
 			EffectiveFrom: time.Date(2012, time.September, 8, 0, 0, 0, 0, time.UTC),
 			Provision:     "ss. 12 and 16",
+			SourceURL:     "https://privacy.gov.ph/data-privacy-act/",
 		}, {
 			Name:          "Implementing Rules and Regulations of the Data Privacy Act of 2012",
 			EffectiveFrom: time.Date(2016, time.September, 9, 0, 0, 0, 0, time.UTC),
 			Provision:     "s. 34",
+			SourceURL:     "https://privacy.gov.ph/implementing-rules-regulations-data-privacy-act-2012/",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -575,7 +584,7 @@ func messagingRules() []messaging.Rules {
 		Provenance: messaging.Provenance{
 			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "01c5821edbd2e17a1df37a30d94d866c315605b180251326bf25cefd9c2a323f",
+		Digest: "a26614425c9a0756dba742cbb5f2bf816aa446cd62d86a0c96ce9a04079330e7",
 	}, {
 		Jurisdiction: "sg",
 		Version:      1,

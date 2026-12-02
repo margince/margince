@@ -40,6 +40,7 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:      "E-Commerce-Gesetz (ECG)",
 			Provision: "§ 7",
+			SourceURL: "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20001703",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -121,7 +122,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "00f035fc0f2c0ada5b38e92123129ca56031e53029fc11df1f508134c5ce8f77",
+		Digest: "c4aa9e5d63ebc8db5013590af96a6848941242e9fab1ca56d428c423a9280f11",
 	}, {
 		Jurisdiction: "be",
 		Version:      1,
@@ -146,7 +147,8 @@ func messagingRules() []messaging.Rules {
 			Provision: "art. XII.13",
 			SourceURL: "https://www.ejustice.just.fgov.be/eli/loi/2013/02/28/2013A11134/justel",
 		}, {
-			Name: "Arrêté royal du 4 avril 2003 visant à réglementer l'envoi de publicités par courrier électronique",
+			Name:      "Arrêté royal du 4 avril 2003 visant à réglementer l'envoi de publicités par courrier électronique",
+			SourceURL: "https://www.ejustice.just.fgov.be/eli/arrete/2003/04/04/2003011238/justel",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -234,7 +236,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Code de droit économique / Wetboek van economisch recht",
 			Provision:  "art. XII.13, § 2",
 		}},
-		Digest: "c3080a4fc28f900c368dce9276a55a24a5d4bd2c14af0ab07b88dc4de3f062da",
+		Digest: "f34676f10427c0437f33dc46728ce3701dca96399cb1cf1f2e8f982a7d897c9d",
 	}, {
 		Jurisdiction: "bg",
 		Version:      1,
@@ -816,6 +818,7 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:      "Infoühiskonna teenuse seadus (Information Society Services Act)",
 			Provision: "§ 6",
+			SourceURL: "https://www.riigiteataja.ee/akt/InfoTS",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -903,7 +906,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Elektroonilise side seadus (Electronic Communications Act)",
 			Provision:  "§ 103¹ lg 4",
 		}},
-		Digest: "ee52a2cc0dbb3a334b9fa4c8b5bf77a1481756c5547d105631aaf51739209d92",
+		Digest: "0bacbd694349bab77cbfa024a6b1097b82b9c46bd9eee6bcfdb3a4090bd3f6d0",
 	}, {
 		Jurisdiction: "es",
 		Version:      1,
@@ -1168,6 +1171,7 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:      "Loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique",
 			Provision: "art. 20",
+			SourceURL: "https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000801164",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1255,7 +1259,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "3749d8664b79e00628507ad75f25e64211a462628558bc4feda88f9cb1d98de6",
+		Digest: "4ec912e39682cf8d81415b5e12502fbc5a3a52d3c8b4c64d3c1aa44eee880778",
 	}, {
 		Jurisdiction: "gr",
 		Version:      1,
@@ -1509,6 +1513,7 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:      "2001. évi CVIII. törvény az elektronikus kereskedelmi szolgáltatások, valamint az információs társadalommal összefüggő szolgáltatások egyes kérdéseiről",
 			Provision: "14. §",
+			SourceURL: "https://njt.hu/jogszabaly/2001-108-00-00",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1589,7 +1594,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "bab6bc88c70faf752de7db0eaee976c700ac11fed67db2ee821d1b379798169c",
+		Digest: "121f5b038cd6c93e61e20b7725f4739640676da13ec0c1f81a461734f5b04ff6",
 	}, {
 		Jurisdiction: "ie",
 		Version:      1,
@@ -1832,7 +1837,8 @@ func messagingRules() []messaging.Rules {
 			TextDigest:    "c2a3cba38046acebdb9e791da174295fd0cd2ed11b5473682084f47848bd3993",
 			TextFetchedAt: time.Date(2026, time.November, 25, 0, 0, 0, 0, time.UTC),
 		}, {
-			Name: "Elektroninių ryšių įstatymas (Law on Electronic Communications)",
+			Name:      "Elektroninių ryšių įstatymas (Law on Electronic Communications)",
+			SourceURL: "https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.232036",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -1920,7 +1926,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Directive 2002/58/EC",
 			Provision:  "Art. 13(4)",
 		}},
-		Digest: "1097ca24d26bb05e7bd33f1298822f0c77a6f1e6750ca04f0410ed52e37996bf",
+		Digest: "a4301789c5e71199fd7289424630323202b2bc000839991b9c721f2bc5649b10",
 	}, {
 		Jurisdiction: "lu",
 		Version:      1,
@@ -2513,6 +2519,7 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:      "Decreto-Lei n.º 7/2004, de 7 de janeiro",
 			Provision: "art. 22.º",
+			SourceURL: "https://diariodarepublica.pt/dr/detalhe/decreto-lei/7-2004-240775",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -2600,7 +2607,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Lei n.º 41/2004, de 18 de agosto",
 			Provision:  "art. 13.º-A, n.º 4",
 		}},
-		Digest: "30cc1fd0d44fc19195beb01d43b9492b1c31e381debfac07baf2037878aaeb49",
+		Digest: "d10b9f3f26098144ef5836b3b3bd6330d945d5268879091de50c2f936a297b99",
 	}, {
 		Jurisdiction: "ro",
 		Version:      1,

@@ -8,6 +8,7 @@ instruments:
     source-url: https://www.riigiteataja.ee/akt/ESS
   - name: "Infoühiskonna teenuse seadus (Information Society Services Act)"
     provision: "§ 6"
+    source-url: https://www.riigiteataja.ee/akt/InfoTS
 fixtures:
   - finding: objection_route
     triggers: ee/fixtures/advertising-without-objection-route.md

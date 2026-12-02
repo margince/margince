@@ -1,0 +1,13 @@
+# Instruments that state no source-url and no checked-by-hand yet.
+#
+# Each line is `<layer> | <instrument> | <reason>`. gen-messaging-rules -check
+# fails an instrument with neither key that no line names, and a line that names
+# no such instrument, so this list only shrinks. backend/gates/messagingunsourced_test.go
+# pins its length. To clear a line, give the instrument the official address of
+# its text as source-url, or have someone read it and set checked-by-hand and
+# checked-by.
+id/id.md | Law No. 11 of 2008 on Electronic Information and Transactions, as amended by Law No. 19 of 2016 and Law No. 1 of 2024 | no official consolidated text of the law as amended was found; the address of the 2008 law alone names another version
+jp/jp.md | Act No. 54 of 2008, amending Act No. 26 of 2002 | e-Gov publishes the amended Act No. 26 of 2002, which the layer already cites; no official address of the amending act itself was found
+th/th.md | Personal Data Protection Act B.E. 2562 (2019) | the Royal Gazette moved its files to numbered addresses, and the number of this act was not found
+th/th.md | Computer-Related Crime Act B.E. 2550 (2007), as amended by Act (No. 2) B.E. 2560 (2017) | no official consolidated text of the act as amended was found
+vn/vn.md | Decree 356/2025/ND-CP | no address on vanban.chinhphu.vn or the Official Gazette was found for this decree

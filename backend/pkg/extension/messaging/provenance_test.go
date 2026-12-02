@@ -140,10 +140,11 @@ func TestAnInstrumentRecordsItsRefreshOneWay(t *testing.T) {
 		return in
 	}
 	for name, in := range map[string]Instrument{
-		"no refresh yet":      source,
-		"a digest of its day": with(func(in *Instrument) { in.TextDigest, in.TextFetchedAt = digest, fetched }),
-		"a readable address":  with(func(in *Instrument) { in.TextURL = "https://example.org/a.pdf" }),
-		"a check by hand":     with(func(in *Instrument) { in.CheckedByHandAt = fetched }),
+		"no refresh yet":                source,
+		"a digest of its day":           with(func(in *Instrument) { in.TextDigest, in.TextFetchedAt = digest, fetched }),
+		"a readable address":            with(func(in *Instrument) { in.TextURL = "https://example.org/a.pdf" }),
+		"a check by hand":               with(func(in *Instrument) { in.CheckedByHandAt, in.CheckedBy = fetched, "A. Reader" }),
+		"a check by hand of no address": {Name: "Act A", CheckedByHandAt: fetched, CheckedBy: "A. Reader"},
 		"a digest of a text address alone": {
 			Name: "Act A", TextURL: "https://example.org/a.pdf", TextDigest: digest, TextFetchedAt: fetched,
 		},
@@ -153,13 +154,18 @@ func TestAnInstrumentRecordsItsRefreshOneWay(t *testing.T) {
 		}
 	}
 	for name, in := range map[string]Instrument{
-		"a text address over http":         with(func(in *Instrument) { in.TextURL = "http://example.org/a.pdf" }),
-		"a digest that is no SHA-256":      with(func(in *Instrument) { in.TextDigest, in.TextFetchedAt = "abc", fetched }),
-		"a digest with no day":             with(func(in *Instrument) { in.TextDigest = digest }),
-		"a day with no digest":             with(func(in *Instrument) { in.TextFetchedAt = fetched }),
-		"a digest and a check by hand":     with(func(in *Instrument) { in.TextDigest, in.TextFetchedAt, in.CheckedByHandAt = digest, fetched, fetched }),
-		"a text address checked by hand":   with(func(in *Instrument) { in.TextURL, in.CheckedByHandAt = "https://example.org/a.pdf", fetched }),
-		"a check by hand of no source":     {Name: "Act A", CheckedByHandAt: fetched},
+		"a text address over http":    with(func(in *Instrument) { in.TextURL = "http://example.org/a.pdf" }),
+		"a digest that is no SHA-256": with(func(in *Instrument) { in.TextDigest, in.TextFetchedAt = "abc", fetched }),
+		"a digest with no day":        with(func(in *Instrument) { in.TextDigest = digest }),
+		"a day with no digest":        with(func(in *Instrument) { in.TextFetchedAt = fetched }),
+		"a digest and a check by hand": with(func(in *Instrument) {
+			in.TextDigest, in.TextFetchedAt, in.CheckedByHandAt, in.CheckedBy = digest, fetched, fetched, "A. Reader"
+		}),
+		"a text address checked by hand": with(func(in *Instrument) {
+			in.TextURL, in.CheckedByHandAt, in.CheckedBy = "https://example.org/a.pdf", fetched, "A. Reader"
+		}),
+		"a check by hand with no reader":   with(func(in *Instrument) { in.CheckedByHandAt = fetched }),
+		"a reader with no day":             with(func(in *Instrument) { in.CheckedBy = "A. Reader" }),
 		"a digest of no source or address": {Name: "Act A", TextDigest: digest, TextFetchedAt: fetched},
 	} {
 		if err := in.Validate(); err == nil {

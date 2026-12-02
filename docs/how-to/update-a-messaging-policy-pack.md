@@ -139,7 +139,7 @@ These checks catch a mistake:
 
 | Check | Fails when |
 |---|---|
-| `make -C backend messaging-rules-drift` (`gen-messaging-rules -check`) | a policy does not compile, or `messagingrules_gen.go` differs from it |
+| `make -C backend messaging-rules-drift` (`gen-messaging-rules -check`) | a policy does not compile, an instrument names no source, or `messagingrules_gen.go` differs from it |
 | `make -C backend drift` | any generated file differs; it runs the check above first |
 | `GOWORK=off go test ./...` in `extensions/<unit>` | the unit's pinned rules, its country list, or a rule set the boot would refuse |
 | `go test ./internal/modules/consent -run PolicyFixture` in `backend/` | a fixture pair does not split on its finding |
@@ -233,6 +233,7 @@ report. The command reads and writes these keys of an instrument:
 - `text-fetched`: the day of that read.
 - `checked-by-hand`: the day someone read a source that no plain HTTP request can read. The refresh
   does not fetch such an instrument, and it states no `text-url` and no `text-digest`.
+- `checked-by`: who read it. It is stated together with `checked-by-hand`, never alone.
 
 ```yaml
 instruments:
@@ -243,7 +244,7 @@ instruments:
     text-fetched: 2026-11-21
 ```
 
-You write `text-url` and `checked-by-hand`. The refresh writes `text-digest`, `text-fetched` and the
+You write `text-url`, `checked-by-hand` and `checked-by`. The refresh writes `text-digest`, `text-fetched` and the
 `source-checked` of the layer, so do not type those. The digest above is an example and not the
 digest of that page.
 
@@ -271,10 +272,27 @@ of the pack does change, which is why the command builds `messagingrules_gen.go`
 a reviewed pack moves `source-checked` past `reviewed`. The compiler refuses that until a reviewer
 sets `reviewed` again.
 
-The compiler accepts an instrument with none of these keys, and the shipped packs had none when the
-keys were added. `Validate` in `backend/pkg/extension/messaging/provenance.go` checks the keys an
-instrument does state: a digest has its day, and one instrument states a digest or a check by hand,
-never both.
+`Validate` in `backend/pkg/extension/messaging/provenance.go` checks the keys an instrument states:
+a digest has its day and an address, a check by hand has its reader, and one instrument states a
+digest or a check by hand, never both.
+
+## Every instrument names its source
+
+Each instrument states a `source-url`, or someone reads it and sets `checked-by-hand` and
+`checked-by`. A check by hand needs no address, for a law with no official text online.
+`CheckSourced` in `backend/internal/platform/messagingpolicy/sourced.go` holds this, and
+`gen-messaging-rules` runs it when it writes and with `-check`. Its failure names the unit, the
+layer and the instrument.
+
+The instruments that had neither when the rule came in are listed in the unit's
+`policy/unsourced.txt`, one `<layer> | <instrument> | <reason>` per line. The list only shrinks:
+
+- `-check` fails a line that names no instrument without a source, so a line goes when its
+  instrument gets one.
+- `backend/gates/messagingunsourced_test.go` pins how many lines all units hold together. Lower
+  its ceiling in the change that removes a line.
+
+A new instrument gets its `source-url` or a check by hand, not a line in the list.
 
 ## Roll a change back
 
