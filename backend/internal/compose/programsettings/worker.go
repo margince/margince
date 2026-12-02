@@ -68,7 +68,7 @@ var (
 			}
 			return nil
 		},
-		Doc: "Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero reserves none.",
+		Doc: "Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero keeps none back.",
 	})
 	DataTasksPace = config.Define(config.Spec[time.Duration]{
 		Key: "data_tasks.pace", Env: "MARGINCE_DATA_TASKS_PACE", Flag: "data-tasks-pace", Type: config.Duration, Default: config.Some(time.Second), Validate: positiveWindow, Roles: workerOnly,

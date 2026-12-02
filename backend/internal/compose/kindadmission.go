@@ -129,7 +129,7 @@ func (w kindAdmissionWorker[T]) Work(ctx context.Context, job *river.Job[T]) err
 		return river.JobSnooze(kindAdmissionSnooze)
 	}
 	defer release()
-	return w.work.Work(ctx, job)
+	return jobs.FaultForKind(ctx, kind, w.work.Work(ctx, job))
 }
 
 func isBulkQueue(queue string) bool { return slices.Contains(bulkQueues, queue) }
@@ -150,6 +150,6 @@ func writeKindAdmissionMetrics(w io.Writer) {
 	kindWaits.Lock()
 	defer kindWaits.Unlock()
 	for _, kind := range slices.Sorted(maps.Keys(kindWaits.snoozes)) {
-		httpserver.WriteLine(w, "margince_worker_kind_admission_wait_seconds_total{kind=%q} %g\n", kind, float64(kindWaits.snoozes[kind])*kindAdmissionSnooze.Seconds())
+		httpserver.WriteLine(w, "margince_worker_kind_admission_wait_seconds_total{kind=%s} %g\n", httpserver.Label(kind), float64(kindWaits.snoozes[kind])*kindAdmissionSnooze.Seconds())
 	}
 }

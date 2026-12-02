@@ -1913,7 +1913,7 @@
       "additionalProperties": false,
       "properties": {
         "bulk_reserved_connections": {
-          "description": "Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero reserves none.",
+          "description": "Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero keeps none back.",
           "type": [
             "integer",
             "null"
