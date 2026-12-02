@@ -307,6 +307,7 @@ var actDefinitions = map[string]Definition{
 	"act.verbs.restore_contact_profile_field":      {Words: langcopy.Phrase{En: "Restore contact profile field", De: "Früheren Wert eines Kontaktfelds zurückholen", Vi: "Khôi phục giá trị cũ của trường liên hệ"}},
 	"act.verbs.restore_corpus":                     {Words: langcopy.Phrase{En: "Restore corpus", De: "Wissenssammlung wiederherstellen", Vi: "Khôi phục kho tri thức"}},
 	"act.verbs.restore_deal_move":                  {Words: langcopy.Phrase{En: "Restore deal move", De: "Zurückgestellten Schritt eines Deals zurückholen", Vi: "Đưa lại bước đã tạm gác của deal"}},
+	"act.verbs.restore_legal_entity":               {Words: langcopy.Phrase{En: "Restore legal entity", De: "Rechtsträger wiederherstellen", Vi: "Khôi phục pháp nhân"}},
 	"act.verbs.restore_owner_identity":             {Words: langcopy.Phrase{En: "Restore owner identity", De: "Eigene Adresse wiederherstellen", Vi: "Khôi phục địa chỉ của chính mình"}},
 	"act.verbs.restore_pipeline":                   {Words: langcopy.Phrase{En: "Restore pipeline", De: "Pipeline wieder aktivieren", Vi: "Dùng lại pipeline"}},
 	"act.verbs.restore_relationship_nudge":         {Words: langcopy.Phrase{En: "Restore relationship nudge", De: "Zurückgestellten Kontakt zurückholen", Vi: "Đưa lại liên hệ đã tạm gác"}},
