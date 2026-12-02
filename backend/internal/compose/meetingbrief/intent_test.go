@@ -239,8 +239,8 @@ func TestTheQuoteUnderAReplyIsCutByCharacters(t *testing.T) {
 	}
 }
 
-// The prompt marks exactly the messages an intent may rest on, by the rule the
-// parser keeps an intent by, so the model is never asked for one it would lose.
+// The prompt marks the messages an intent may rest on, by the parser's own
+// rule. The model is never asked for an intent the parser would drop.
 func TestThePromptMarksTheMessagesAnIntentMayRestOn(t *testing.T) {
 	in := bookingInput(buyerMessage(capacity))
 	outsider := buyerMessage(capacity)

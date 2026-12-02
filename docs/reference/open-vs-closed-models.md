@@ -9,7 +9,7 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 
 | Setup | Weights | Ready | Usable with care | Not reliable yet | Not measured | Cost of one run of each feature | Against Gemini |
 |---|---|---:|---:|---:|---:|---:|---:|
-| Google Gemini | closed | 30 | 7 | 1 | 0 | $0.0650 | 1.0× |
+| Google Gemini | closed | 31 | 6 | 1 | 0 | $0.0650 | 1.0× |
 | Anthropic Claude | closed | 31 | 4 | 3 | 0 | $0.2567 | 4.0× |
 | OpenAI GPT-6, through OpenRouter | closed | 19 | 3 | 3 | 13 | $0.0246 (28 of 38 features priced) | 0.5× |
 | Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 28 | 7 | 3 | 0 | $0.0319 | 0.5× |
@@ -55,7 +55,7 @@ The standard is Google Gemini.
 | Website fact extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0005 | $0.0006 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0002 | $0.0003 |
 | Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-31b-it`) | $0.0003 | $0.0004 |
-| Record summary | Usable with care · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0022 | $0.0014 |
+| Record summary | Ready · re-check pending (`gemini-3.8-flash`) | Ready · re-check pending (`google/gemma-4-31b-it`) | $0.0022 | $0.0014 |
 | Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Ready (`google/gemma-4-26b-a4b-it`) | $0.0003 | $0.0002 |
 | Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Ready (`google/gemma-4-31b-it`) | $0.0024 | $0.0008 |
 | Voice DNA build | Ready (`gemini-3.8-flash`) | Not reliable yet (`google/gemma-4-31b-it`) | $0.0025 | $0.0010 |
@@ -113,7 +113,7 @@ The standard is Google Gemini.
 | Website fact extraction | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready · re-check pending (`openai/gpt-oss-120b`) | $0.0005 | $0.0002 |
 | Website triage | Ready (`gemini-3.1-flash-lite`) | Ready (`openai/gpt-oss-120b`) | $0.0002 | $0.0001 |
 | Stage evidence extraction | Ready (`gemini-3.1-flash-lite`) | Not reliable yet (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
-| Record summary | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0022 | $0.0003 |
+| Record summary | Ready · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0022 | $0.0003 |
 | Tag suggestions | Ready (`gemini-3.1-flash-lite`) | Not reliable yet · re-check pending (`openai/gpt-oss-120b`) | $0.0003 | $0.0001 |
 | Meeting follow-up extraction | Ready (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`mistralai/mistral-medium-3-5`) | $0.0024 | $0.0020 |
 | Voice DNA build | Ready (`gemini-3.8-flash`) | Usable with care (`openai/gpt-oss-120b`) | $0.0025 | $0.0002 |
@@ -141,6 +141,7 @@ Gemini is Ready and this setup is not, on these features that wait for a re-chec
 - Assessing a sales report
 - Rewriting
 - Website research
+- Record summary
 - Tag suggestions
 - Meeting follow-up extraction
 
