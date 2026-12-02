@@ -23,10 +23,11 @@ import { fieldCorpus, fieldPainter, fieldsOf } from "./fieldedge.census";
 const FOCUS = /:focus(?:-visible|-within)?(?![\w-])/;
 const NEGATED = /:not\((?:[^()]|\([^()]*\))*\)/g;
 const HAS = /:has\(((?:[^()]|\([^()]*\))*)\)/g;
-// A rule scoped to the box while unfocused leaves its focus free.
-const UNFOCUSED = /:not\(\s*:focus(?:-visible|-within)?\s*\)/;
-// What a focus rule adds to the box it lights, taken off to name that box.
-const STATE = /:not\(:focus[\w-]*\)|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
+const FOCUS_ALONE = /^\s*:focus(?:-visible|-within)?\s*$/;
+// What a focus rule adds to the box it lights, taken off to name that box. A
+// disabled box takes no focus, so a ring that leaves it out still lights the box.
+const STATE =
+  /:not\(:focus[\w-]*\)|:not\(\s*(?::disabled|\[disabled\])\s*\)|:enabled\b|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
 // Only the bare query: `not`, `or`, a list or a second feature narrows or flips it.
 const FORCED_ONLY = /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/i;
 // Outline's initial style is none. A revert rolls back to the platform or an
@@ -39,7 +40,8 @@ const DRAWN = /^(?:auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
 const ZERO = /^[+-]?(?:0+(?:\.0*)?|\.0+)[a-z]*$/;
 const RING_TOKEN = /^var\(\s*--focus-ring(?:-forced)?\s*(?:,.*)?\)$/;
 const IMPORTANT = /!\s*important\s*$/i;
-const NAMES_A_BOX = /^[.#[a-zA-Z]/;
+// `:root` is the document's own box, which is never a text field.
+const NAMES_A_BOX = /^(?:[.#[a-zA-Z]|:root$)/;
 
 /** One outline longhand a rule leaves, and whether it was set `!important`. */
 type Longhand = { value: string; important: boolean };
@@ -132,12 +134,15 @@ const draws = (outline: Outline) =>
   outline.style !== undefined &&
   DRAWN.test(outline.style.value) &&
   !zeroWide(outline);
-// Whether the longhands that turn the outline off, or that draw it, are important.
-const important = (outline: Outline) =>
-  turnsOff(outline)
-    ? (styledOff(outline) && outline.style?.important === true) ||
-      (zeroWide(outline) && outline.width?.important === true)
-    : outline.style?.important === true && (outline.width?.important ?? true);
+
+// A rule scoped to the box while unfocused leaves its focus free: a `:not()`
+// that lists a focus anywhere in it.
+const unfocusedOnly = (subject: string) =>
+  tokensOf(subject).some(
+    ({ pseudo }) =>
+      pseudo?.name === "not" &&
+      pseudo.args.some((arg) => FOCUS_ALONE.test(arg)),
+  );
 
 const simples = (compound: string) =>
   tokensOf(compound)
@@ -211,16 +216,23 @@ function holders(off: Chain): number[] {
 }
 
 // A ring on the field's own box has to win the cascade over the rule that turns
-// it off. Across two sheets a tie falls to bundle order, which is no promise.
+// it off, in each longhand that rule turns off. The cascade weighs a longhand's
+// importance first; across two sheets a tie falls to bundle order, no promise.
 function outranks(ring: Placed, off: Placed): boolean {
-  if (important(ring.outline) !== important(off.outline)) {
-    return important(ring.outline);
-  }
   const ringWeight = specificity(ring.alternative);
   const offWeight = specificity(off.alternative);
-  return (
+  const later =
     ringWeight > offWeight ||
-    (ringWeight === offWeight && ring.rel === off.rel && ring.line > off.line)
+    (ringWeight === offWeight && ring.rel === off.rel && ring.line > off.line);
+  const wins = (mine: Longhand | undefined, theirs: Longhand) =>
+    mine !== undefined &&
+    (mine.important === theirs.important ? later : mine.important);
+  const { style, width } = off.outline;
+  return (
+    (!styledOff(off.outline) ||
+      (style !== undefined && wins(ring.outline.style, style))) &&
+    (!zeroWide(off.outline) ||
+      (width !== undefined && wins(ring.outline.width, width)))
   );
 }
 
@@ -278,7 +290,7 @@ function placedRules(sheets: readonly CensusFile[]) {
           outline,
           within: /:focus-within/.test(subject),
         };
-        const whileFocused = !UNFOCUSED.test(subjectOf(alternative));
+        const whileFocused = !unfocusedOnly(subjectOf(alternative));
         if (turnsOff(outline) && whileFocused) offs.push(at);
         if (draws(outline) && (FOCUS.test(subject) || at.target))
           rings.push(at);

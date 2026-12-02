@@ -52,16 +52,39 @@ existing() { # path
   [[ -f "$1" ]] && tidy_path "$1"
 }
 
+# first_word TEXT — TEXT's first shell word with its quotes and escapes
+# removed. A space inside quotes, after a backslash or inside $( ) is part of
+# the word, so a quoted path with a space stays one path.
+first_word() { # text
+  local text="$1" word="" nest="" c i
+  for ((i = 0; i < ${#text}; i++)); do
+    c="${text:i:1}"
+    if [[ "${nest: -1}" == s ]]; then
+      if [[ "$c" == "'" ]]; then nest="${nest%?}"; else word+="$c"; fi
+      continue
+    fi
+    case "$c" in
+      \\) i=$((i + 1)); word+="${text:i:1}" ;;
+      '"') if [[ "${nest: -1}" == d ]]; then nest="${nest%?}"; else nest+=d; fi ;;
+      "'") nest+=s ;;
+      '$') if [[ "${text:i+1:1}" == "(" ]]; then nest+=c; word+='$('; i=$((i + 1)); else word+="$c"; fi ;;
+      ')') if [[ "${nest: -1}" == c ]]; then nest="${nest%?}"; fi; word+="$c" ;;
+      [[:space:]]) if [[ -z "$nest" ]]; then break; fi; word+="$c" ;;
+      *) word+="$c" ;;
+    esac
+  done
+  printf '%s' "$word"
+}
+
 # locate DIR WRITTEN — the file a source argument names, for a script in DIR.
 # A path the scan can build is taken as written; one led by a variable it
 # cannot expand is tried from the root and from DIR before any name lookup.
 locate() { # dir written
   local dir="$1" word rest
-  word="$(printf '%s' "$2" | tr -d "\"'" | sed -E \
+  word="$(first_word "$2" | sed -E \
     -e 's#^\$\(cd \$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\) && pwd\)#@caller#' \
     -e 's#^\$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\)#@caller#' \
     -e 's#^\$\(git rev-parse --show-toplevel\)#@root#')"
-  word="${word%%[[:space:]]*}"
   [[ "$word" == *.sh ]] || return 0
   case "$word" in
     @caller/*) existing "$dir/${word#@caller/}" ;;
@@ -94,8 +117,7 @@ sourced_libraries() { # file
       continue
     fi
     found="$(locate "$dir" "$written")"
-    name="$(tr -d "\"'" <<<"$written")"
-    name="${name%%[[:space:]]*}"
+    name="$(first_word "$written")"
     name="${name##*/}"
     if [[ -z "$found" && "$written" == *'$'* && "$name" == *.sh && "$name" != *'$'* ]]; then
       found="$(git ls-files -- "$name" "*/$name")"
