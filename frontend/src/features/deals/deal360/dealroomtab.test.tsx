@@ -21,6 +21,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../../api/schema";
 import { LocaleProvider, translate } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
+import { WriteToProvider } from "../../../lib/writeto";
 import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
 import { DealRoomTab } from "./dealroomtab";
 
@@ -505,6 +506,43 @@ describe("inviting from the setup list", () => {
   });
 });
 
+const LENA = {
+  id: "p-1",
+  room_id: "room-1",
+  full_name: "Lena Vogt",
+  email: "lena.vogt@example.com",
+  capability: "comment",
+  delivery_state: "delivered",
+  has_signed_in: false,
+  source: "manual",
+  created_at: "2026-08-22T09:10:00Z",
+  updated_at: "2026-08-24T14:02:00Z",
+};
+
+type BriefSentence = components["schemas"]["DealRoomBriefSentence"];
+
+const REMIND: BriefSentence = {
+  text: "Send Lena Vogt a short reminder to sign in.",
+  nature: "recommendation",
+  action: "email",
+  evidence: [{ entity_type: "participant", entity_id: "p-1" }],
+};
+
+function briefRoutes(sentences: readonly BriefSentence[]) {
+  return {
+    ...roomRoutes(),
+    "GET /deal-rooms/room-1/participants": () =>
+      jsonResponse({ data: [LENA], page: {} }),
+    "GET /deal-rooms/room-1/brief": () =>
+      jsonResponse({
+        room_id: "room-1",
+        generated_at: "2026-10-22T09:00:00Z",
+        generated_by: "deterministic",
+        sentences,
+      }),
+  };
+}
+
 describe("the room brief", () => {
   it("draws each sentence with what it was written from", async () => {
     stubWithSession(
@@ -556,6 +594,73 @@ describe("the room brief", () => {
         translate("en", "roomtab.brief.from", { sources: "Lena Vogt" }),
       ),
     ).toBeInTheDocument();
+  });
+
+  it("offers Draft email only under a recommendation to write", async () => {
+    const writeTo = vi.fn();
+    stubWithSession(
+      briefRoutes([
+        { ...REMIND, text: "Lena Vogt has not signed in.", nature: "fact" },
+        { ...REMIND, text: "Call Lena Vogt.", action: undefined },
+        REMIND,
+      ]),
+      { deal_room: ["read", "update"] },
+    );
+    withProviders(
+      <WriteToProvider writeTo={writeTo}>
+        <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />
+      </WriteToProvider>,
+    );
+
+    await screen.findByText("Call Lena Vogt.");
+    const buttons = await screen.findAllByRole("button", {
+      name: "Draft email",
+    });
+    expect(buttons).toHaveLength(1);
+    await userEvent.setup().click(buttons[0]);
+    expect(writeTo).toHaveBeenCalledWith({
+      entityType: "deal",
+      entityId: "deal-1",
+      address: "lena.vogt@example.com",
+      draftIntent: REMIND.text,
+    });
+  });
+
+  it("writes to the deal's usual recipient when the cited buyer is not listed", async () => {
+    const writeTo = vi.fn();
+    stubWithSession(
+      {
+        ...briefRoutes([
+          {
+            ...REMIND,
+            evidence: [{ entity_type: "participant", entity_id: "p-gone" }],
+          },
+        ]),
+        "GET /deals/deal-1/coverage": () =>
+          jsonResponse({
+            sections_omitted: [],
+            stakeholders: [
+              { contact_id: "c-9", contact_name: "Ana Ruiz", role: "champion" },
+            ],
+          }),
+        "GET /contacts/c-9": () =>
+          jsonResponse({ id: "c-9", primary_email: "ana.ruiz@example.com" }),
+      },
+      { deal_room: ["read", "update"] },
+    );
+    withProviders(
+      <WriteToProvider writeTo={writeTo}>
+        <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />
+      </WriteToProvider>,
+    );
+
+    const user = userEvent.setup();
+    await waitFor(async () => {
+      await user.click(screen.getByRole("button", { name: "Draft email" }));
+      expect(writeTo).toHaveBeenCalledWith(
+        expect.objectContaining({ address: "ana.ruiz@example.com" }),
+      );
+    });
   });
 
   it("draws nothing for a room with nothing to say", async () => {

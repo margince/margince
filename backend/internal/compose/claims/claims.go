@@ -64,6 +64,9 @@ type Sentence struct {
 	// ones that must be said out loud.
 	Nature   string     `json:"nature,omitempty"`
 	Evidence []Evidence `json:"evidence"`
+	// Action is the verb a recommendation offers the reader, such as "email".
+	// Empty on every other nature; KeepBrief clears it there.
+	Action string `json:"action,omitempty"`
 }
 
 // NeverNameTheGap follows every rule that leaves sections_omitted out. A
@@ -307,6 +310,9 @@ func KeepBrief(sentences []Sentence, known map[Evidence]string, bounds BriefBoun
 		}
 		if !bounds.Natures[sentence.Nature] {
 			sentence.Nature = bounds.Fact
+		}
+		if sentence.Nature != bounds.Recommendation {
+			sentence.Action = ""
 		}
 		if !Grounded(sentence, known) {
 			continue

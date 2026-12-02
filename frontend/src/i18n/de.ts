@@ -8983,6 +8983,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Hier stehen nicht alle Deals. Fehlt deiner, schreibe von der Seite des Deals.",
   "compose.draftNeedsRecipient":
     "Für einen KI-Entwurf füge unter „An“ einen Kontakt dieses Unternehmens hinzu.",
+  "compose.dealDraftNeedsRecipient":
+    "Für einen KI-Entwurf füge unter „An“ einen Kontakt dieses Deals oder seines Unternehmens hinzu.",
+  "compose.noDealRecipient":
+    "Noch keine Kontakte an diesem Deal. Schreibe die Nachricht selbst oder füge dem Deal zuerst einen Kontakt hinzu.",
   "compose.project": "Projekt",
   "compose.projectNone": "Kein Projekt",
   "compose.scopedToCounted":

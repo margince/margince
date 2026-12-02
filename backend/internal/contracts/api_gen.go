@@ -12391,6 +12391,21 @@ func (e DealRoomBriefEvidenceEntityType) Valid() bool {
 	}
 }
 
+// Defines values for DealRoomBriefSentenceAction.
+const (
+	DealRoomBriefSentenceActionEmail DealRoomBriefSentenceAction = "email"
+)
+
+// Valid indicates whether the value is a known member of the DealRoomBriefSentenceAction enum.
+func (e DealRoomBriefSentenceAction) Valid() bool {
+	switch e {
+	case DealRoomBriefSentenceActionEmail:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DealRoomBriefSentenceNature.
 const (
 	DealRoomBriefSentenceNatureAssessment     DealRoomBriefSentenceNature = "assessment"
@@ -51776,13 +51791,24 @@ type DealRoomBriefEvidenceEntityType string
 
 // DealRoomBriefSentence defines model for DealRoomBriefSentence.
 type DealRoomBriefSentence struct {
-	Evidence []DealRoomBriefEvidence `json:"evidence"`
+	// Action The verb a `recommendation` offers. `email` means the move is writing to the buyer
+	// the sentence cites as its first `participant` evidence: the tab offers a Draft email
+	// button addressed to that buyer, with the sentence as the instruction. Absent on every
+	// other sentence, and on a recommendation that cites no live participant.
+	Action   *DealRoomBriefSentenceAction `json:"action,omitempty"`
+	Evidence []DealRoomBriefEvidence      `json:"evidence"`
 
 	// Nature What kind of claim the sentence is. `fact` restates a record, `assessment` is a
 	// reading of several, `recommendation` is the one move that follows.
 	Nature DealRoomBriefSentenceNature `json:"nature"`
 	Text   string                      `json:"text"`
 }
+
+// DealRoomBriefSentenceAction The verb a `recommendation` offers. `email` means the move is writing to the buyer
+// the sentence cites as its first `participant` evidence: the tab offers a Draft email
+// button addressed to that buyer, with the sentence as the instruction. Absent on every
+// other sentence, and on a recommendation that cites no live participant.
+type DealRoomBriefSentenceAction string
 
 // DealRoomBriefSentenceNature What kind of claim the sentence is. `fact` restates a record, `assessment` is a
 // reading of several, `recommendation` is the one move that follows.
@@ -83191,6 +83217,9 @@ type DraftContactEmailJSONBody struct {
 
 	// AlsoTo Further contacts the same message goes to, such as everyone at a meeting the draft follows up. The draft's `to` then lists each one's address after this contact's, and the writer is told the message has several readers. Each must be a live contact the caller may read; one that is not refuses the whole request with `422` `recipient_not_on_file`, the code `POST /emails` answers for an address the sender cannot write to.
 	AlsoTo *[]openapi_types.UUID `json:"also_to,omitempty"`
+
+	// DealId The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `422` on `deal_id`, the answer `project_id` gives for a project this contact is not part of.
+	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted — the caller typed it — and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`

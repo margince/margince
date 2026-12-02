@@ -110,11 +110,16 @@ func wireSentences(in []Sentence) []crmcontracts.DealRoomBriefSentence {
 		if len(evidence) == 0 {
 			continue
 		}
-		out = append(out, crmcontracts.DealRoomBriefSentence{
+		wired := crmcontracts.DealRoomBriefSentence{
 			Text:     sentence.Text,
 			Nature:   crmcontracts.DealRoomBriefSentenceNature(sentence.Nature),
 			Evidence: evidence,
-		})
+		}
+		if sentence.Action != "" {
+			action := crmcontracts.DealRoomBriefSentenceAction(sentence.Action)
+			wired.Action = &action
+		}
+		out = append(out, wired)
 	}
 	return out
 }

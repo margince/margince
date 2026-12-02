@@ -19,8 +19,9 @@ import {
 } from "./composeattachments";
 import { useKeptDraft } from "./composeautosave";
 import { useDealChoice } from "./composedeal";
+import { useDraftRecipient } from "./composedealrecipient";
 import { type ComposeFields, useComposeFields } from "./composefields";
-import { useAccountRecipient, useComposeRecords } from "./composefiling";
+import { useComposeRecords } from "./composefiling";
 import { useInlineReview, useOverrideExplanation } from "./composeinlinereview";
 import { groundingOf } from "./composelinks";
 import { useMeeting } from "./composemeeting";
@@ -121,12 +122,11 @@ export function ComposeWindow({
   // The account-started path is keyed on the resolved anchor: a record with
   // earlier mail answers it rather than asking for a recipient.
   const newMessage = !answering && !isChannelReply;
-  const groundable = newMessage && entityType === "company";
-  const accountCompanyId = groundable ? entityId : undefined;
-  const account = useAccountRecipient(accountCompanyId, fields, {
-    contactId,
-    recordAddress,
-  });
+  const { groundable, accountCompanyId, account } = useDraftRecipient(
+    { newMessage, entityType, entityId },
+    fields,
+    { contactId, recordAddress },
+  );
   const offer = useRecipientOffer({
     open,
     isChannelReply,

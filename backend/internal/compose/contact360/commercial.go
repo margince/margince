@@ -48,7 +48,7 @@ const scopeAll = "true"
 // present with a null deal. "No open deal" and "you may not see deals" would
 // otherwise render identically, which is the disclosure the omit-and-name
 // discipline exists to prevent.
-func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *crmcontracts.Contact360) error {
+func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID, out *crmcontracts.Contact360) error {
 	if err := requireRead(ctx, "relationship"); err != nil {
 		return err
 	}
@@ -56,7 +56,7 @@ func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID id
 		return err
 	}
 	commercial := crmcontracts.Contact360Commercial{Committee: []crmcontracts.Contact360CommitteeMember{}}
-	seat, found, err := s.leadingDealSeat(ctx, tx, contactID)
+	seat, found, err := s.leadingDealSeat(ctx, tx, contactID, pinned)
 	if err != nil {
 		return err
 	}
@@ -92,10 +92,14 @@ type dealSeat struct {
 // "Open" is spelled the way every other surface spells it — status open, not
 // archived — so a deal this card names can never be one the deals page would
 // refuse to show.
-func (s *Service) leadingDealSeat(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) (dealSeat, bool, error) {
+func (s *Service) leadingDealSeat(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID) (dealSeat, bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contactPos := arg(contactID)
+	onDeal := "true"
+	if pinned != nil {
+		onDeal = fmt.Sprintf("d.id = $%d", arg(pinned.UUID))
+	}
 	// The seat edge's own bound. commercialSection already asked the object
 	// grant, so this cannot refuse here — what it adds is the endpoint
 	// conjunction, which the deal scope alone does not give: a seat is bounded
@@ -134,9 +138,9 @@ func (s *Service) leadingDealSeat(ctx context.Context, tx pgx.Tx, contactID ids.
 		JOIN deal d ON d.id = r.deal_id AND d.status = 'open' AND d.archived_at IS NULL
 		LEFT JOIN stage s ON s.id = d.stage_id
 		WHERE %[6]s AND r.contact_id = $%[1]d
-		  AND (%[2]s) AND (%[3]s)
+		  AND (%[2]s) AND (%[3]s) AND %[7]s
 		ORDER BY d.expected_close_date NULLS LAST, d.id
-		LIMIT 1`, contactPos, edgeBound, dealScope, amountSQL, stageName, dealseat.CurrentSQL("r")), args...).
+		LIMIT 1`, contactPos, edgeBound, dealScope, amountSQL, stageName, dealseat.CurrentSQL("r"), onDeal), args...).
 		Scan(&seat.dealID, &seat.role, &seat.deal.Title, &stage, &amount, &currency, &closeDate)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return dealSeat{}, false, nil

@@ -66,6 +66,9 @@ func Deterministic(in Input, lang string) []Sentence {
 	}
 	if len(notSignedIn) > 0 {
 		out = append(out, notSignedInLine(notSignedIn, say))
+		if len(out) < maxSentences {
+			out = append(out, remindLine(notSignedIn[0], say))
+		}
 	}
 	if len(out) == 0 && len(in.Threads) > 0 {
 		out = append(out, nothingOwedLine(in.Threads, say))
@@ -111,6 +114,16 @@ func notSignedInLine(buyers []BuyerIn, say langcopy.Spoken) Sentence {
 		Text:     fmt.Sprintf(say.Say(floor.NotSignedIn), strings.Join(names, ", ")),
 		Nature:   natureFact,
 		Evidence: evidence,
+	}
+}
+
+// remindLine is the floor's one move: a message to a buyer who has not come.
+func remindLine(buyer BuyerIn, say langcopy.Spoken) Sentence {
+	return Sentence{
+		Text:     fmt.Sprintf(say.Say(floor.RemindToSignIn), buyer.Name),
+		Nature:   natureRecommendation,
+		Evidence: []Evidence{{EntityType: citeParticipant, EntityID: buyer.ID}},
+		Action:   actionEmail,
 	}
 }
 

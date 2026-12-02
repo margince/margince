@@ -51,7 +51,7 @@ var addressInProse = regexp.MustCompile(`(?i)(https?://|www\.)\S+|[^\s@]+@[^\s@]
 // is waiting on, a buyer's unmet condition for signing ahead of routine asks.
 // It never attributes the reader's own side's words to a buyer.
 const briefSystem = `You write the short brief at the top of a Deal Room, from a JSON summary of one room a salesperson shares with a buyer.
-Return ONLY a JSON object: {"sentences":[{"text":"...","nature":"fact|assessment|recommendation","evidence":[{"entity_type":"participant|document|thread","entity_id":"<the record's ref, such as p1>"}]}]}.
+Return ONLY a JSON object: {"sentences":[{"text":"...","nature":"fact|assessment|recommendation","action":null,"evidence":[{"entity_type":"participant|document|thread","entity_id":"<the record's ref, such as p1>"}]}]}.
 Write at most four sentences. Answer, in order: what a buyer is waiting on the reader for, which buyer cannot get in or has not come, what the buyers have and have not read, and — at most once — the single next move.
 waiting_on_you says only that a buyer wrote last. A buyer's last word that asks nothing (reviewing, will come back) waits on the buyer, not on the reader. Lead with a thread whose waiting_on_you is true. Read every such thread before choosing. When no buyer's comment sets such a condition, the first sentence names every waiting ask, the oldest included: it has waited longest. If a comment whose speaker is "buyer" says that they, or someone on their side such as a board or legal, will not sign, approve or go ahead until or without something, and no later comment met, withdrew or replaced that condition, the thread leads, whatever its date. The first sentence names the buyer in that comment's own author field, cites that comment's author_id as the participant, never an author of another comment or thread, and the term the condition is about, in words that stand without the thread. An ask that only coordinates access, attendance, scheduling or retrieval, and sets no condition, is routine and comes after it. required_change marks a thread opened as a change request on a document; it says how the thread began, not that the change is still owed. A thread marked buyer_sets_condition is one whose last buyer comment states such a condition; read it first, and confirm that no later comment met it. The order of the threads, and which is newest, never decides the lead beyond that. A ref's number (t1, t2) is a label, not a rank or a date.
 A comment from "your_side" that sets a condition ("we cannot countersign until") is the reader's own position: never report it as what a buyer will not do or is waiting for. A buyer comment that only says they are reviewing and will come back asks nothing of the reader.
@@ -62,6 +62,7 @@ Inside a comment, "you" and "your" mean whoever that comment addressed: in a "yo
 asked_for_new_link_on is when a buyer asked for a new link and has not been in since; they cannot get in until the reader issues one.
 Name a date only when the summary supplies it. Never compute one, and never estimate how long ago something was. Never write "today", "yesterday", "now" or "this week": the summary gives calendar days only.
 Name as setting a condition only the buyer whose own comment sets it. A buyer who only shares the thread is not named as refusing. A condition that waits on a buyer's counsel or board waits on them, not on the reader.
+A recommendation whose move is writing to one buyer sets "action":"email" and cites that buyer as its first participant. Any other sentence has no action.
 Label every sentence. A FACT restates the summary and cites the record it came from. An ASSESSMENT is a judgment drawn from several records; cite them. A RECOMMENDATION is one concrete move; cite the record that motivates it.
 Cite only the refs the summary gave you: a buyer as participant, a document as document, a thread as thread. Put refs ONLY in evidence, never in the text.
 If nothing is waiting and nothing is missing, say so in one sentence and stop.`
@@ -93,6 +94,7 @@ func briefSchema() json.RawMessage {
 		schema.Field("sentences", schema.Array(schema.Record(
 			schema.Field("text", schema.String()),
 			schema.Field("nature", schema.Enum(slices.Sorted(maps.Keys(knownNature))...)),
+			schema.Field("action", schema.Optional(schema.Enum(actionEmail))),
 			schema.Field("evidence", schema.Array(schema.Record(
 				schema.Field("entity_type", schema.Enum(citeParticipant, citeDocument, citeThread)),
 				schema.Field("entity_id", schema.String()),
@@ -168,7 +170,7 @@ func ParseBrief(reply string, in Input) ([]Sentence, error) {
 
 // keepGroundedSentences applies the one grounding rule and this brief's bounds.
 func keepGroundedSentences(sentences []Sentence, in Input) []Sentence {
-	return claims.KeepBrief(sentences, knownRecords(in), claims.BriefBounds{
+	kept := claims.KeepBrief(sentences, knownRecords(in), claims.BriefBounds{
 		Sentences:       maxSentences,
 		Recommendations: maxRecommendations,
 		Natures:         knownNature,
@@ -176,6 +178,26 @@ func keepGroundedSentences(sentences []Sentence, in Input) []Sentence {
 		Recommendation:  natureRecommendation,
 		Refuse:          func(s Sentence) bool { return addressInProse.MatchString(s.Text) },
 	})
+	for i := range kept {
+		if kept[i].Action != actionEmail || addressee(kept[i]) == "" {
+			kept[i].Action = ""
+		}
+	}
+	return kept
+}
+
+// actionEmail is the one verb a room recommendation offers: a message to a buyer.
+const actionEmail = string(crmcontracts.DealRoomBriefSentenceActionEmail)
+
+// addressee is the buyer an email recommendation writes to: its first cited
+// participant. Grounding has already dropped a sentence citing a revoked seat.
+func addressee(sentence Sentence) string {
+	for _, cited := range sentence.Evidence {
+		if cited.EntityType == citeParticipant {
+			return cited.EntityID
+		}
+	}
+	return ""
 }
 
 // knownRecords is what the brief was written from, keyed by type and id, with
