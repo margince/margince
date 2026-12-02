@@ -12,9 +12,11 @@ instruments:
     text-digest: 013e7d926da51b0284bd80138e13247344f07c7a32057b79b39acdd3b1bf019b
     text-fetched: 2026-11-25
   - name: Spam Regulations 2021 (Cth)
+    source-url: https://www.legislation.gov.au/F2021L00285/latest/text
   - name: "Privacy Act 1988 (Cth), Schedule 1"
     effective: 2014-03-12
     provision: "APP 7"
+    source-url: https://www.legislation.gov.au/C2004A03712/latest/text
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions:

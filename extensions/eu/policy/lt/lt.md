@@ -4,6 +4,7 @@ version: 1
 created: 2026-11-19
 instruments:
   - name: "Elektroninių ryšių įstatymas (Law on Electronic Communications)"
+    source-url: https://e-seimas.lrs.lt/portal/legalAct/lt/TAD/TAIS.232036
 fixtures:
   - finding: objection_route
     triggers: lt/fixtures/advertising-without-objection-route.md

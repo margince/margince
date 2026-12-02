@@ -8,6 +8,7 @@ instruments:
     source-url: https://njt.hu/jogszabaly/2008-48-00-00
   - name: "2001. évi CVIII. törvény az elektronikus kereskedelmi szolgáltatások, valamint az információs társadalommal összefüggő szolgáltatások egyes kérdéseiről"
     provision: "14. §"
+    source-url: https://njt.hu/jogszabaly/2001-108-00-00
 marketing-exceptions: []
 fixtures:
   - finding: objection_route

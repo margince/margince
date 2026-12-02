@@ -12,6 +12,7 @@ instruments:
     text-fetched: 2026-11-25
   - name: "E-Commerce-Gesetz (ECG)"
     provision: "§ 7"
+    source-url: "https://www.ris.bka.gv.at/GeltendeFassung.wxe?Abfrage=Bundesnormen&Gesetzesnummer=20001703"
 marketing-exceptions: []
 fixtures:
   - finding: objection_route

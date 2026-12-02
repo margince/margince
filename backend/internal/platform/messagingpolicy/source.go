@@ -105,7 +105,8 @@ type fixturePair struct {
 }
 
 // instrumentEntry is one law. A refresh writes text-digest and text-fetched;
-// text-url and checked-by-hand are written by whoever maintains the pack.
+// text-url, checked-by-hand and checked-by are written by whoever maintains
+// the pack.
 //
 //nolint:tagliatelle // policy files spell their keys in kebab case
 type instrumentEntry struct {
@@ -118,6 +119,7 @@ type instrumentEntry struct {
 	TextDigest    string    `yaml:"text-digest"`
 	TextFetched   time.Time `yaml:"text-fetched"`
 	CheckedByHand time.Time `yaml:"checked-by-hand"`
+	CheckedBy     string    `yaml:"checked-by"`
 }
 
 // readFrom is the address a refresh fetches: the readable form when the layer

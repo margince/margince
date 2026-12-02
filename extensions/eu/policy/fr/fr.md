@@ -8,6 +8,7 @@ instruments:
     source-url: https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000042155961
   - name: "Loi n° 2004-575 du 21 juin 2004 pour la confiance dans l'économie numérique"
     provision: "art. 20"
+    source-url: https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000801164
 fixtures:
   - finding: objection_route
     triggers: fr/fixtures/advertising-without-objection-route.md
