@@ -6986,7 +6986,13 @@ export const en = {
   "legalEntities.countryPlaceholder": "Choose a country",
   "legalEntities.archiveTitle": "Archive {name}?",
   "legalEntities.archiveBody":
-    "It leaves this list, and nobody can be assigned to it any more.",
+    "It moves to Archived, and nobody can be assigned to it until you restore it.",
+  "legalEntities.restore": "Restore",
+  "legalEntities.viewLabel": "Which legal entities to show",
+  "legalEntities.viewLive": "In use",
+  "legalEntities.viewArchived": "Archived",
+  "legalEntities.restoreNameTaken":
+    "Another legal entity in use, or the company profile, has this name. Rename that one first, then restore this one.",
   "legalEntities.hasMembers":
     "Colleagues still work for this entity. Assign them to another entity on the Members page first.",
   "legalEntities.assessedAgainst":

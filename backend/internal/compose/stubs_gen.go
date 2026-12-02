@@ -3059,6 +3059,10 @@ func (stubs) AssignLegalEntityMember(w nethttp.ResponseWriter, r *nethttp.Reques
 	httperr.NotImplemented(w, r, "AssignLegalEntityMember")
 }
 
+func (stubs) RestoreLegalEntity(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id, params crmcontracts.RestoreLegalEntityParams) {
+	httperr.NotImplemented(w, r, "RestoreLegalEntity")
+}
+
 func (stubs) ListLegalReviews(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.ListLegalReviewsParams) {
 	httperr.NotImplemented(w, r, "ListLegalReviews")
 }

@@ -128,7 +128,7 @@ const publishedToolCeiling = 48
 //
 // It is the measured size plus room for a copy fix, and no room for a new
 // action's text. Raising it is a decision made in the pull request that needs it.
-const publishedCatalogByteCeiling = 251_700
+const publishedCatalogByteCeiling = 251_850
 
 type mcpInfoFile struct {
 	Totals struct {
