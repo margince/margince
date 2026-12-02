@@ -76,17 +76,21 @@ The code works out `readiness` after it checks the sources. A plan whose
 
 ### The buyer's request
 
-`intent` is read only from what a contact in the meeting wrote, in
-`backend/internal/compose/meetingbrief/intent.go`. It is an open priority or
-success criterion one of them named. Failing that, it is the newest message one
-of them wrote, cut to their own first two sentences. The author is matched by
-contact id against all contacts in the meeting, never by name. Only the 90 days
-before the meeting count. Our own messages, a colleague's note, a sender outside
-the meeting, a calendar invite and a reply to one never count.
+`intent` is read only from what the buyer's side wrote, in
+`backend/internal/compose/meetingbrief/intent.go`. The buyer's side is a
+contact in the meeting, or a colleague who works now at a company where
+someone in the meeting works (`backend/internal/compose/meetingbrief/buyerside.go`).
+A contact at another company, someone who has left and a sending system are not.
+
+The request is an open priority or success criterion one of them named. Failing
+that, it is the newest message one of them wrote, cut to their own first two
+sentences. The author is matched by contact id, never by name. Only the 90 days
+before the meeting count. Our own messages, a colleague's note, a calendar
+invite and a reply to one never count.
 
 A model may write the request in its own words. Every record it cites must be
-a message a contact in the meeting wrote, or the record the code read the
-request from. Otherwise the code's own `intent` stays. The model is shown each
+a message the buyer's side wrote, or the record the code read the request
+from. Otherwise the code's own `intent` stays. The model is shown each
 message without its quoted thread. With a stated request, the plan drops the
 question about what the meeting is for.
 

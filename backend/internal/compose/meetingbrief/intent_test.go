@@ -40,7 +40,7 @@ func bookingInput(message ExcerptIn) Input {
 func buyerMessage(body string) ExcerptIn {
 	return ExcerptIn{
 		ActivityID: messageID, Kind: "message", Direction: "inbound", At: at(9),
-		Text: body, RoomAuthor: "Daniel Terwersche",
+		Text: body, BuyerAuthor: "Daniel Terwersche",
 	}
 }
 
@@ -90,8 +90,8 @@ func TestABuyerRequestLeadsAMeetingWithAGenericTitle(t *testing.T) {
 // acknowledgement never becomes it.
 func TestOnlyTheBuyersOwnWordsStateTheRequest(t *testing.T) {
 	cases := map[string]func(*ExcerptIn){
-		"our own message":           func(m *ExcerptIn) { m.Direction = "outbound"; m.RoomAuthor = "" },
-		"a sender outside the room": func(m *ExcerptIn) { m.RoomAuthor = "" },
+		"our own message":           func(m *ExcerptIn) { m.Direction = "outbound"; m.BuyerAuthor = "" },
+		"a sender outside the room": func(m *ExcerptIn) { m.BuyerAuthor = "" },
 		"an invitation reply":       func(m *ExcerptIn) { m.CalendarMethod = "REPLY" },
 		"an invitation":             func(m *ExcerptIn) { m.CalendarMethod = "REQUEST" },
 		"an acknowledgement":        func(m *ExcerptIn) { m.Text = "Thanks, see you then." },
@@ -125,28 +125,24 @@ func TestAnOldPriorityIsNotTheRequest(t *testing.T) {
 	}
 }
 
-// The author is the room contact whose id wrote the message. A contact
-// outside the room, or one who shares a room contact's name, is nobody.
-func TestTheAuthorIsMatchedByContactIDAcrossTheWholeRoom(t *testing.T) {
-	inRoom, outside := ids.NewV7(), ids.NewV7()
-	voice := func(id ids.UUID, kind crmcontracts.ActivityAuthorKind) *crmcontracts.ActivityVoice {
-		contact := openapi_types.UUID(id)
+// The author is the contact record whose id wrote the message. A sending
+// system or a message with no author names nobody, however it is labelled.
+func TestTheAuthorIsTheContactRecordThatWroteIt(t *testing.T) {
+	daniel := ids.NewV7()
+	voice := func(kind crmcontracts.ActivityAuthorKind) *crmcontracts.ActivityVoice {
+		contact := openapi_types.UUID(daniel)
 		return &crmcontracts.ActivityVoice{Author: &crmcontracts.ActivityAuthor{
 			Kind: kind, ContactId: &contact, DisplayName: new("Daniel Terwersche"),
 		}}
 	}
-	room := []ids.UUID{ids.NewV7(), inRoom}
-	if got := roomAuthor(voice(inRoom, crmcontracts.ActivityAuthorKindContactRecord), room); got != "Daniel Terwersche" {
-		t.Errorf("a room contact's message is authored by %q, want Daniel Terwersche", got)
+	if id, name, ok := authorContact(voice(crmcontracts.ActivityAuthorKindContactRecord)); !ok || id != daniel || name != "Daniel Terwersche" {
+		t.Errorf("a contact's message is authored by %v %q %v, want Daniel", id, name, ok)
 	}
-	if got := roomAuthor(voice(outside, crmcontracts.ActivityAuthorKindContactRecord), room); got != "" {
-		t.Errorf("a namesake outside the room was taken as author %q", got)
+	if _, _, ok := authorContact(voice(crmcontracts.ActivityAuthorKindMachine)); ok {
+		t.Error("a sending system was taken as an author")
 	}
-	if got := roomAuthor(voice(inRoom, crmcontracts.ActivityAuthorKindMachine), room); got != "" {
-		t.Errorf("a sending system was taken as author %q", got)
-	}
-	if got := roomAuthor(nil, room); got != "" {
-		t.Errorf("a message with no author was taken as authored by %q", got)
+	if _, _, ok := authorContact(nil); ok {
+		t.Error("a message with no author was taken as authored")
 	}
 }
 
@@ -244,13 +240,13 @@ func TestTheQuoteUnderAReplyIsCutByCharacters(t *testing.T) {
 func TestThePromptMarksTheMessagesAnIntentMayRestOn(t *testing.T) {
 	in := bookingInput(buyerMessage(capacity))
 	outsider := buyerMessage(capacity)
-	outsider.ActivityID, outsider.RoomAuthor = activityID, ""
+	outsider.ActivityID, outsider.BuyerAuthor = activityID, ""
 	in.Excerpts = append(in.Excerpts, outsider)
 	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "message", Direction: "inbound", At: at(9)})
 	marked := map[string]bool{}
 	for _, moment := range planPromptOf(in, floorFor(in)).Moments {
 		for _, message := range moment.Messages {
-			marked[message.ActivityID] = message.FromTheRoom
+			marked[message.ActivityID] = message.FromTheirSide
 		}
 	}
 	if !marked[messageID] || marked[activityID] {

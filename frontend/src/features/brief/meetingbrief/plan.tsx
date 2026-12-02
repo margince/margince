@@ -101,15 +101,7 @@ export function ObjectivePanel({
 // What this meeting is about: what they want, in their own words, over the
 // meeting itself. The lead panel, and the only one that says who wrote the
 // plan; every panel under it is the same writer's work.
-export function AboutPanel({
-  brief,
-  onOpenRecord,
-  onOpenEmail,
-}: Readonly<{
-  brief: MeetingBrief;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
+export function AboutPanel({ brief }: Readonly<{ brief: MeetingBrief }>) {
   const t = useT();
   const plan = brief.plan;
   const byModel = (plan?.generated_by ?? brief.generated_by) === "model";
@@ -126,11 +118,13 @@ export function AboutPanel({
       }
     >
       <PanelBody>
+        {/* No sources here: the lead says what they want in one read, and the
+            panels under it carry the citations. */}
         {plan?.intent && (
-          <Claim
-            sentence={plan.intent.sentence}
-            onOpenRecord={onOpenRecord}
-            onOpenEmail={onOpenEmail}
+          <SentenceList
+            sentences={[plan.intent.sentence]}
+            natures={false}
+            citations="none"
           />
         )}
         {/* Only a plan can say nobody stated a request. A brief without one
@@ -138,11 +132,7 @@ export function AboutPanel({
         {plan && !plan.intent && (
           <p className="mb-caveat">{t("contact.meeting.aboutUnstated")}</p>
         )}
-        <GlanceLine
-          brief={brief}
-          onOpenRecord={onOpenRecord}
-          onOpenEmail={onOpenEmail}
-        />
+        <GlanceLine brief={brief} />
       </PanelBody>
     </Panel>
   );

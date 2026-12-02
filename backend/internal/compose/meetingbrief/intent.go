@@ -5,8 +5,8 @@ package meetingbrief
 
 // What the buyer said they want, read from their own words.
 //
-// Only a contact in this meeting's room can state it, matched by contact id.
-// A seller's message, a colleague's note, a referrer, a shared mailbox, an
+// Only the buyer's side can state it (buyerSide), matched by contact id. A
+// seller's message, a colleague's note, a referrer from another company, an
 // invitation or an invitation reply never does, whatever its text says.
 
 import (
@@ -65,20 +65,20 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 		}
 		return &Intent{
 			Sentence: Sentence{
-				Text:     fmt.Sprintf(said.Say(intentWords.Message), excerpt.RoomAuthor, said.dates.Day(excerpt.At), quote),
+				Text:     fmt.Sprintf(said.Say(intentWords.Message), excerpt.BuyerAuthor, said.dates.Day(excerpt.At), quote),
 				Nature:   natureFact,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: excerpt.ActivityID}},
 			},
-			Author: excerpt.RoomAuthor,
+			Author: excerpt.BuyerAuthor,
 		}
 	}
 	return nil
 }
 
-// buyerWrote reports a recent message a room contact wrote that is not
+// buyerWrote reports a recent message the buyer's side wrote that is not
 // calendar traffic.
 func buyerWrote(in Input, excerpt ExcerptIn) bool {
-	return excerpt.RoomAuthor != "" && excerpt.CalendarMethod == "" && recentForIntent(in, excerpt.At)
+	return excerpt.BuyerAuthor != "" && excerpt.CalendarMethod == "" && recentForIntent(in, excerpt.At)
 }
 
 func recentForIntent(in Input, at time.Time) bool {
@@ -86,7 +86,7 @@ func recentForIntent(in Input, at time.Time) bool {
 }
 
 // buyerStated reports whether every record a sentence cites is a request the
-// buyer made: the floor's intent source, or a message a room contact wrote.
+// buyer made: the floor's intent source, or a message the buyer's side wrote.
 func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 	if len(cited) == 0 {
 		return false
@@ -95,14 +95,14 @@ func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 		if floor != nil && one == floor.Sentence.Evidence[0] {
 			continue
 		}
-		if !roomContactWrote(in, one) {
+		if !buyerSideWrote(in, one) {
 			return false
 		}
 	}
 	return true
 }
 
-func roomContactWrote(in Input, cited Evidence) bool {
+func buyerSideWrote(in Input, cited Evidence) bool {
 	if cited.EntityType != citeActivity {
 		return false
 	}

@@ -932,8 +932,8 @@
           "band": "certified",
           "state": "stale",
           "abandoned": 0,
-          "runs": 126,
-          "passed": 126,
+          "runs": 129,
+          "passed": 129,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
           "scope": "full_invocation",
@@ -2301,8 +2301,8 @@
           "band": "certified",
           "state": "stale",
           "abandoned": 0,
-          "runs": 126,
-          "passed": 126,
+          "runs": 129,
+          "passed": 129,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 0,
           "measured_on": {
@@ -11542,12 +11542,12 @@
           "sites_current": 43,
           "sites_partial": 0,
           "sites_stale": 11,
-          "runs": 1026,
-          "passed": 1023,
-          "reliability": 0.9970760233918129,
+          "runs": 1029,
+          "passed": 1026,
+          "reliability": 0.9970845481049563,
           "reliability_interval": {
-            "lower": 0.993981,
-            "upper": 0.998582
+            "lower": 0.993999,
+            "upper": 0.998586
           },
           "slowest_p95_ms": 52203,
           "bands": {
@@ -12386,8 +12386,8 @@
           },
           "band": "certified",
           "state": "current",
-          "runs": 12,
-          "passed": 12,
+          "runs": 15,
+          "passed": 15,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -15494,12 +15494,12 @@
       "sites_current": 43,
       "sites_partial": 0,
       "sites_stale": 11,
-      "runs": 1026,
-      "passed": 1023,
-      "reliability": 0.9970760233918129,
+      "runs": 1029,
+      "passed": 1026,
+      "reliability": 0.9970845481049563,
       "reliability_interval": {
-        "lower": 0.993981,
-        "upper": 0.998582
+        "lower": 0.993999,
+        "upper": 0.998586
       },
       "slowest_p95_ms": 52203,
       "bands": {
@@ -42966,11 +42966,11 @@
           "thinking_level": "low"
         },
         "band": "certified",
-        "runs": 12,
-        "passed": 12,
+        "runs": 15,
+        "passed": 15,
         "reliability": 1,
         "reliability_interval": {
-          "lower": 0.879604,
+          "lower": 0.901307,
           "upper": 1
         },
         "state": "current"
@@ -43244,17 +43244,17 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 2,
           "scenarios_total": 2,
-          "runs": 12,
-          "passed": 12,
+          "runs": 15,
+          "passed": 15,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.879604,
+            "lower": 0.901307,
             "upper": 1
           },
           "latency_p50_ms": 5289,
           "latency_p95_ms": 12824,
           "reported": {
-            "accepted": 12,
+            "accepted": 15,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0

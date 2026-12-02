@@ -123,11 +123,7 @@ export function MeetingBriefView({
           >
             {brief && (
               <div className="mb-stack">
-                <AboutPanel
-                  brief={brief}
-                  onOpenRecord={onOpenRecord}
-                  onOpenEmail={onOpenEmail}
-                />
+                <AboutPanel brief={brief} />
                 {brief.plan && (
                   <>
                     <ObjectivePanel

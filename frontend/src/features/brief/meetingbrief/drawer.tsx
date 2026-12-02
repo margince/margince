@@ -7,7 +7,6 @@
 
 import { type UseQueryResult, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { Modal } from "../../../design-system/atoms";
 import {
@@ -19,7 +18,8 @@ import { formatActivityWhen } from "../../../format/activitywhen";
 import { formatDate } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { ENTITY, isEntityKind } from "../../../lib/entity";
-import { problemMessageOf, problemStatus, unwrap } from "../../../lib/problem";
+import { meetingBriefQuery } from "../../../lib/meetingbriefquery";
+import { problemMessageOf, problemStatus } from "../../../lib/problem";
 import { navigate } from "../../../lib/router";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { MeetingFacts, PreparedFor } from "./header";
@@ -86,31 +86,17 @@ export function ContactMeetingBrief({
     setChosenFor(activityId);
     setProjectId("");
   }
-  const read = (withoutModel: boolean) => async () =>
-    unwrap(
-      await api.GET("/activities/{id}/meeting-brief", {
-        params: {
-          path: { id: activityId ?? "" },
-          query: {
-            ...(projectId ? { project_id: projectId } : {}),
-            ...(withoutModel ? { without_model: true } : {}),
-          },
-        },
-      }),
-    );
   const enabled = open && activityId != null;
   const brief = useQuery({
     enabled,
-    queryKey: ["meetingBrief", activityId, projectId],
-    queryFn: read(false),
+    ...meetingBriefQuery(activityId ?? "", projectId),
   });
   // The records-only brief answers in about a second; the model's version can
   // take half a minute. The reader gets the first at once and the second when
   // it lands.
   const draft = useQuery({
     enabled: enabled && !brief.isSuccess,
-    queryKey: ["meetingBrief", activityId, projectId, "without-model"],
-    queryFn: read(true),
+    ...meetingBriefQuery(activityId ?? "", projectId, true),
   });
   const shown = brief.data ?? draft.data;
   // A scope the server reports while the reader chose none is the meeting's
