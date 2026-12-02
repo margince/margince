@@ -7,6 +7,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 )
@@ -37,12 +39,12 @@ func reportingDealFields(metric crmcontracts.ReportingMetricID) []string {
 	return fields
 }
 
-func reportingFieldScope(ctx context.Context, object, alias string, fields []string, b *reportingBindings) (string, bool, error) {
+func reportingFieldScope(ctx context.Context, tx pgx.Tx, object, alias string, fields []string, b *reportingBindings) (string, bool, error) {
 	clause := sqlUnnarrowed
 	withheld := false
 	var clauseSb33 strings.Builder
 	for _, field := range fields {
-		predicate, masked, err := auth.MaskExcludedClause(ctx, object, field, alias, b.arg)
+		predicate, masked, err := auth.MaskExcludedClause(ctx, tx, object, field, alias, b.arg)
 		if err != nil {
 			return "", false, err
 		}
@@ -53,6 +55,18 @@ func reportingFieldScope(ctx context.Context, object, alias string, fields []str
 	}
 	clause += clauseSb33.String()
 	return clause, withheld, nil
+}
+
+// reportingFieldsMasked reports whether a mask withholds any of the fields on
+// some row, which is when reportingFieldScope reports a withheld reading.
+func reportingFieldsMasked(ctx context.Context, object string, fields []string) (bool, error) {
+	for _, field := range fields {
+		masked, err := auth.MasksAnyRowOf(ctx, object, field)
+		if masked || err != nil {
+			return masked, err
+		}
+	}
+	return false, nil
 }
 
 func reportingMeetingFields() []string {

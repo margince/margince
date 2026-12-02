@@ -206,7 +206,7 @@ func dealAllocationBound(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (*st
 		return nil, nil, err
 	}
 	args := []any{dealID}
-	amount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "deal", "deal.amount_minor", func(value any) int {
+	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "deal", "deal.amount_minor", func(value any) int {
 		args = append(args, value)
 		return len(args)
 	})

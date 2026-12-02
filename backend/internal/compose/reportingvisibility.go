@@ -119,7 +119,7 @@ func reportingVisibleSources(ctx context.Context, tx pgx.Tx, key reportingVisibi
 		return out, nil
 	}
 	var b reportingBindings
-	clause, err := reportingSourceScope(ctx, key, &b)
+	clause, err := reportingSourceScope(ctx, tx, key, &b)
 	if err != nil {
 		return nil, err
 	}
@@ -158,7 +158,7 @@ func (a reportingAuthority) visibleForecastProjections(ctx context.Context, tx p
 	return out, withheld, nil
 }
 
-func reportingSourceScope(ctx context.Context, key reportingVisibilityKey, b *reportingBindings) (string, error) {
+func reportingSourceScope(ctx context.Context, tx pgx.Tx, key reportingVisibilityKey, b *reportingBindings) (string, error) {
 	clause := sqlUnnarrowed
 	var err error
 	switch key.table {
@@ -176,7 +176,7 @@ func reportingSourceScope(ctx context.Context, key reportingVisibilityKey, b *re
 		clause = sqlUnnarrowed
 	}
 	if key.table == string(recordTypeDeal) {
-		fields, _, err := reportingFieldScope(ctx, string(recordTypeDeal), "source", reportingDealFields(key.metric), b)
+		fields, _, err := reportingFieldScope(ctx, tx, string(recordTypeDeal), "source", reportingDealFields(key.metric), b)
 		if err != nil {
 			return "", err
 		}
@@ -187,21 +187,21 @@ func reportingSourceScope(ctx context.Context, key reportingVisibilityKey, b *re
 		if key.table == string(recordTypeCompany) {
 			fields = []string{companyDisplayName}
 		}
-		scoped, _, err := reportingFieldScope(ctx, key.table, "source", fields, b)
+		scoped, _, err := reportingFieldScope(ctx, tx, key.table, "source", fields, b)
 		if err != nil {
 			return "", err
 		}
 		clause += " AND " + scoped
 	}
 	if key.table == string(recordTypeActivity) {
-		fields, _, err := reportingFieldScope(ctx, string(recordTypeActivity), "source", reportingMeetingFields(), b)
+		fields, _, err := reportingFieldScope(ctx, tx, string(recordTypeActivity), "source", reportingMeetingFields(), b)
 		if err != nil {
 			return "", err
 		}
 		clause += " AND " + fields
 	}
 	if key.money {
-		mask, masked, err := auth.MaskExcludedClause(ctx, string(recordTypeDeal), "amount_minor", "source", b.arg)
+		mask, masked, err := auth.MaskExcludedClause(ctx, tx, string(recordTypeDeal), "amount_minor", "source", b.arg)
 		if err != nil {
 			return "", err
 		}

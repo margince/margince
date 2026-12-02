@@ -276,12 +276,12 @@ const sqlNoRow = "FALSE"
 // withheld figure. `%s AS amount_minor` costs nothing where the name is not
 // read, and `sum(...)` cannot take an alias at all, so this is the caller's
 // call rather than something to bake in here.
-func MaskedColumnSQL(ctx context.Context, object, field, alias, column string, arg func(any) int) (string, error) {
+func MaskedColumnSQL(ctx context.Context, tx pgx.Tx, object, field, alias, column string, arg func(any) int) (string, error) {
 	qualified := column
 	if alias != "" {
 		qualified = alias + "." + column
 	}
-	return MaskedExpressionSQL(ctx, object, field, alias, qualified, arg)
+	return MaskedExpressionSQL(ctx, tx, object, field, alias, qualified, arg)
 }
 
 // MaskedExpressionSQL is MaskedColumnSQL over a value the caller has already
@@ -300,8 +300,8 @@ func MaskedColumnSQL(ctx context.Context, object, field, alias, column string, a
 // to qualify. Splitting here rather than inlining the CASE at that call site
 // keeps ONE spelling of the masked rendering — the sibling that copied it would
 // have been the second writer of the untyped-NULL reasoning below.
-func MaskedExpressionSQL(ctx context.Context, object, field, alias, expr string, arg func(any) int) (string, error) {
-	clause, masked, err := MaskExcludedClause(ctx, object, field, alias, arg)
+func MaskedExpressionSQL(ctx context.Context, tx pgx.Tx, object, field, alias, expr string, arg func(any) int) (string, error) {
+	clause, masked, err := MaskExcludedClause(ctx, tx, object, field, alias, arg)
 	if err != nil {
 		return "", err
 	}
@@ -323,12 +323,12 @@ func MaskedExpressionSQL(ctx context.Context, object, field, alias, expr string,
 // Returns ("", false) when no mask reaches the (object, field) pair for this
 // caller; "FALSE" when a mask withholds the column on every row. The alias
 // names the row like the caller's FROM clause does.
-func MaskExcludedClause(ctx context.Context, object, field, alias string, arg func(any) int) (string, bool, error) {
+func MaskExcludedClause(ctx context.Context, tx pgx.Tx, object, field, alias string, arg func(any) int) (string, bool, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return "", false, err
 	}
-	clause, masked := "", false
+	masked := false
 	// A mask reaches this column when it WITHHOLDS it, not only when it names
 	// it: an aggregate over the amount is taken over figures the reader may not
 	// read if a mask on the ARR beside it is matched by spelling.
@@ -337,11 +337,28 @@ func MaskExcludedClause(ctx context.Context, object, field, alias string, arg fu
 		if narrowsToNoRow(p, m, object) {
 			return sqlNoRow, true, nil
 		}
-		if clause == "" {
-			clause = writeAuthorityPredicateAs(p, object, alias, arg)
-		}
 	}
-	return clause, masked, nil
+	if !masked {
+		return "", false, nil
+	}
+	clause, err := maskLiftSQL(ctx, tx, p, object, alias, arg)
+	return clause, true, err
+}
+
+// maskLiftSQL renders the rows on which a mask conditioned on write authority
+// lifts: those the caller may change by standing authority or through an open
+// task. It is MaskLiftSubset as a clause, so a sum and the record it sums agree.
+// Past maxWorkGivers givers the task arm is left out and the mask holds.
+func maskLiftSQL(ctx context.Context, tx pgx.Tx, p principal.Principal, object, alias string, arg func(any) int) (string, error) {
+	givers, err := loadEveryWorkGiver(ctx, tx, p, object)
+	if err != nil {
+		return "", err
+	}
+	standing := writeAuthorityPredicateAs(p, object, alias, arg)
+	if arm := givers.arm(object, alias, arg); arm != "" {
+		return "(" + standing + " OR " + arm + ")", nil
+	}
+	return standing, nil
 }
 
 // narrowsToNoRow reports whether this mask leaves the caller no row of the
@@ -369,7 +386,7 @@ func narrowsToNoRow(p principal.Principal, m principal.FieldMask, object string)
 // ways, and the stricter of them decides. Nothing is bound until the answer is
 // known, so a caller's argument slice never carries a placeholder the rendered
 // statement does not name.
-func MaskExclusionClauses(ctx context.Context, object, alias string, arg func(any) int) ([]string, error) {
+func MaskExclusionClauses(ctx context.Context, tx pgx.Tx, object, alias string, arg func(any) int) ([]string, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return nil, err
@@ -390,7 +407,11 @@ func MaskExclusionClauses(ctx context.Context, object, alias string, arg func(an
 	if !reaching {
 		return nil, nil
 	}
-	return []string{writeAuthorityPredicateAs(p, object, alias, arg)}, nil
+	clause, err := maskLiftSQL(ctx, tx, p, object, alias, arg)
+	if err != nil {
+		return nil, err
+	}
+	return []string{clause}, nil
 }
 
 // maskReaches reports whether the mask withholds any field of the object — its

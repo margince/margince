@@ -218,6 +218,11 @@ They apply where a store maps the row on the wire (`platform/auth/fieldmask.go`,
 names it in `masked_fields`, so a reader can tell held-back from empty. Ordering or filtering a list
 by a masked column is refused (422), because ordering by a value is reading it.
 
+An `outside_write_authority` mask lifts on a row the caller may change, and that includes a record an
+open task handed to them lets them edit. A record read asks `MaskLiftSubset`; a total, a card or a
+list rendered in SQL asks `MaskExcludedClause` and its siblings. Both read the same task givers, so
+the deal and the sums over it show the same figure.
+
 A seat with no limit (`row_scope: all`) carries no mask.
 
 No seeded role carries a mask: deal values are open to every seat that may read the deal. A rep who

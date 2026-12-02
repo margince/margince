@@ -92,16 +92,36 @@ type workGivers struct {
 // for this transaction or is already seen. A giver who is not a live human with
 // a full seat is left out, and so is every giver past the cap.
 func loadWorkGivers(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, rowIDs []ids.UUID) (workGivers, error) {
+	if len(rowIDs) == 0 {
+		return workGivers{caller: p}, nil
+	}
+	return readWorkGivers(ctx, tx, p, table, func(column string, arg func(any) int) string {
+		return fmt.Sprintf("tgl.%s = ANY($%d)", column, arg(rowIDs))
+	})
+}
+
+// loadEveryWorkGiver is loadWorkGivers over every row of table, for a clause
+// rendered before its statement knows which rows it reads.
+func loadEveryWorkGiver(ctx context.Context, tx pgx.Tx, p principal.Principal, table string) (workGivers, error) {
+	return readWorkGivers(ctx, tx, p, table, func(column string, _ func(any) int) string {
+		return "tgl." + column + " IS NOT NULL"
+	})
+}
+
+func readWorkGivers(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, linkedRows func(column string, arg func(any) int) string) (workGivers, error) {
 	none := workGivers{caller: p}
 	load := memberPrincipals.Load()
 	column, linked := taskLinkColumns[table]
-	if load == nil || !linked || p.SeatType == principal.SeatRead || p.UserID.IsZero() || len(rowIDs) == 0 {
+	if load == nil || !linked || p.SeatType == principal.SeatRead || p.UserID.IsZero() {
 		return none, nil
 	}
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	assignee := memberIdentitySQL(arg(p.UserID))
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		SELECT DISTINCT tgl.work_given_by FROM activity_link tgl JOIN activity tga ON tga.id = tgl.activity_id
-		 WHERE tgl.work_given_by IS NOT NULL AND tgl.%s = ANY($2) AND %s
-		 LIMIT $3`, column, openAssignedTaskSQL("tga", memberIdentitySQL(1))), p.UserID, rowIDs, maxWorkGivers+1)
+		 WHERE tgl.work_given_by IS NOT NULL AND %s AND %s
+		 LIMIT $%d`, linkedRows(column, arg), openAssignedTaskSQL("tga", assignee), arg(maxWorkGivers+1)), args...)
 	if err != nil {
 		return none, fmt.Errorf("auth: reading who gave the caller their tasks: %w", err)
 	}

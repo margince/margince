@@ -43,11 +43,11 @@ func readSdrTeamLeads(ctx context.Context, tx pgx.Tx, seats []ids.UUID, window s
 	if err != nil {
 		return nil, err
 	}
-	qualifiedScope, _, err := reportingFieldScope(ctx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsPromoted), &b)
+	qualifiedScope, _, err := reportingFieldScope(ctx, tx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsPromoted), &b)
 	if err != nil {
 		return nil, err
 	}
-	awaitingScope, _, err := reportingFieldScope(ctx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsAwaitingResponse), &b)
+	awaitingScope, _, err := reportingFieldScope(ctx, tx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsAwaitingResponse), &b)
 	if err != nil {
 		return nil, err
 	}
@@ -129,11 +129,10 @@ func readerWithheldFigures(ctx context.Context, workflow crmcontracts.SdrTeamRev
 // qualified and the unanswered readings read. It covers a mask on some leads
 // or on all, as each reading's coverage would say.
 func leadReadingsMasked(ctx context.Context) (qualified, unanswered bool, err error) {
-	var b reportingBindings
-	if _, qualified, err = reportingFieldScope(ctx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsPromoted), &b); err != nil {
+	if qualified, err = reportingFieldsMasked(ctx, string(recordTypeLead), reportingLeadFields(reportingLeadsPromoted)); err != nil {
 		return false, false, err
 	}
-	_, unanswered, err = reportingFieldScope(ctx, string(recordTypeLead), "l", reportingLeadFields(reportingLeadsAwaitingResponse), &b)
+	unanswered, err = reportingFieldsMasked(ctx, string(recordTypeLead), reportingLeadFields(reportingLeadsAwaitingResponse))
 	return qualified, unanswered, err
 }
 

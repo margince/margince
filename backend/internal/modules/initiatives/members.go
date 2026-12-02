@@ -231,7 +231,7 @@ func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 	if err != nil {
 		return nil, err
 	}
-	amount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d", "d.amount_minor_base", func(value any) int {
+	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", "d.amount_minor_base", func(value any) int {
 		args = append(args, value)
 		return len(args)
 	})
