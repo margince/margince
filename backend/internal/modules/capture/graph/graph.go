@@ -49,7 +49,10 @@ const (
 type Connector struct {
 	oauth Authorizer
 	api   API
-	owner string // used ONLY by Normalize (the test-guarded pure mapping); never set by Sync
+	// historyFolders is what a history import counts and walks; nil is the
+	// synced folders alone.
+	historyFolders []string
+	owner          string // used only by Normalize (the test-guarded pure mapping); never set by Sync
 	// now anchors the initial-sync window; a field so tests pin the clock.
 	now func() time.Time
 	// bounces records the delivery reports this mailbox receives against the
@@ -107,6 +110,14 @@ func (c *Connector) WithCredentialSink(sink connector.CredentialSink) connector.
 func (c *Connector) WithBackfillTuning(t connector.BackfillTuning) *Connector {
 	copied := *c
 	copied.tuning = t
+	return &copied
+}
+
+// WithHistoryFolders returns a copy whose history import also reads the named
+// extra folders; see HistoryFolders. The standing sync is not affected.
+func (c *Connector) WithHistoryFolders(extra []string) *Connector {
+	copied := *c
+	copied.historyFolders = HistoryFolders(extra)
 	return &copied
 }
 
