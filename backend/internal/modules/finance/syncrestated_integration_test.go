@@ -86,7 +86,7 @@ func TestAClearedDomainIsWrittenIntoTheAfterImage(t *testing.T) {
 		t.Fatalf("second sync: %v", err)
 	}
 
-	before, after := updateImages(e.ctx, t, e, entityExternalCustomer, mark)
+	before, after := ownCustomerUpdateImages(e.ctx, t, e, mark)
 	if before["domain"] != "ledger.example" {
 		t.Errorf("before image domain = %v, want ledger.example", before["domain"])
 	}
@@ -116,6 +116,35 @@ func updateImages(
 		return json.Unmarshal(afterRaw, &after)
 	}); err != nil {
 		t.Fatalf("reading the %s update's images: %v", entityType, err)
+	}
+	return before, after
+}
+
+// ownCustomerUpdateImages reads the update row of this run's mirrored customer.
+// Other packages write finance customers into the same database at the same
+// time, so the watermark alone can pick up their update. The customer's own row
+// id, found by its connection and source id, cannot.
+func ownCustomerUpdateImages(
+	ctx context.Context, t *testing.T, e *financeEnv, since ids.UUID,
+) (before, after map[string]any) {
+	t.Helper()
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		var beforeRaw, afterRaw []byte
+		if err := tx.QueryRow(ctx, `
+			SELECT al.before, al.after
+			  FROM audit_log al
+			  JOIN finance_external_customer ec ON ec.id = al.entity_id
+			 WHERE al.entity_type = $1 AND al.action = 'update' AND al.id > $2
+			   AND ec.connection_id = $3 AND ec.external_customer_id = $4`,
+			entityExternalCustomer, since, e.connection, e.external).Scan(&beforeRaw, &afterRaw); err != nil {
+			return err
+		}
+		if err := json.Unmarshal(beforeRaw, &before); err != nil {
+			return err
+		}
+		return json.Unmarshal(afterRaw, &after)
+	}); err != nil {
+		t.Fatalf("reading the customer's update images: %v", err)
 	}
 	return before, after
 }
