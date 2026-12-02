@@ -5,10 +5,8 @@
 
 package integration
 
-// One task list, two pages. A rep opens the same two promises from the
-// contact and from the account, and they must be in the same order: a list
-// that reorders itself depending on which record you came in through teaches
-// the reader that neither order means anything.
+// The contact and its account list the same two promises in the same order.
+// A list that reorders by the page you came from teaches that order is noise.
 
 import (
 	"testing"
@@ -33,7 +31,7 @@ func TestBothPagesRankTwoPromisesTheSameWay(t *testing.T) {
 	due := time.Now().Add(24 * time.Hour).Truncate(time.Microsecond)
 
 	// Both due the same day, so only the tie-break separates them. The one
-	// filed FIRST has waited longest and leads on both pages.
+	// filed first has waited longest and leads on both pages.
 	older := taskDueAt(t, e, contact, "Send the signed contract", due, time.Now().Add(-48*time.Hour))
 	taskDueAt(t, e, contact, "Book the workshop room", due, time.Now().Add(-2*time.Hour))
 
@@ -75,8 +73,8 @@ func TestBothPagesRankTwoPromisesTheSameWay(t *testing.T) {
 	}
 }
 
-// employContactAtNewAccount gives a contact an employer, so the account's any-link task read
-// reaches the tasks filed against them.
+// employContactAtNewAccount gives a contact an employer, so the account's
+// any-link task read reaches the tasks filed against them.
 func employContactAtNewAccount(t *testing.T, e *Env, contact ids.UUID) ids.UUID {
 	t.Helper()
 	company := e.SeedCompany(t, "Kunde GmbH", nil)
