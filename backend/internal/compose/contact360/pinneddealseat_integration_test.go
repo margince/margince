@@ -5,9 +5,9 @@
 
 package contact360_test
 
-// A draft started from a deal names that deal, and the contact's commercial
-// band is read pinned to it: the named deal where the contact holds a seat,
-// and no deal where they hold none.
+// A draft started from a deal reads the contact's commercial band pinned to
+// that deal. The band names the deal where the contact holds a seat, and no
+// deal where they hold none.
 
 import (
 	"testing"

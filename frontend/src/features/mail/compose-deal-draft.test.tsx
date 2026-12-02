@@ -21,9 +21,9 @@ import {
 import { ComposeWindow } from "./composewindow";
 
 // A first message started from a deal is drafted for the contact in To, about
-// that deal. A contact at the deal's company drafts on the company route, a
-// contact seated on the deal drafts on their own, and an address that is
-// neither is named before any press.
+// that deal. A contact at the deal's company drafts on the company route. A
+// contact seated on the deal drafts on their own. An address that is neither
+// is named before any press.
 
 type Sent = { key: string; body: unknown };
 

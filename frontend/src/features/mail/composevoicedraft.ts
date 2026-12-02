@@ -69,9 +69,8 @@ function draftBlocked(
   );
 }
 
-// An account draft is written for one of the account's contacts, and a deal
-// draft for one of its company's or its seats, so it waits for one in To. A
-// record with none has nobody to write it for.
+// An account or deal draft is written for a known contact, so it waits for
+// one in To. A record with none has nobody to write it for.
 function draftNeed(groundable: boolean, recipient: DraftRecipient): DraftNeed {
   if (!groundable || recipient.recipientId) {
     return null;

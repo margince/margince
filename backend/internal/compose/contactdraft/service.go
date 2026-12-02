@@ -53,8 +53,8 @@ type Request struct {
 	// draft is grounded in the 360 scoped to that project and the project's
 	// own facts are folded in; nil is the contact in general.
 	ProjectID *ids.ProjectID
-	// DealID names the deal the message is about, in place of the open deal
-	// this contact's record leads with; nil leaves that choice to the record.
+	// DealID names the deal the message is about. Nil leaves the choice to the
+	// record, which leads with the open deal closing soonest.
 	DealID *ids.DealID
 	// AlsoTo are further contacts the same message goes to, after this one.
 	AlsoTo []ids.ContactID
@@ -204,7 +204,7 @@ func (s *Service) Draft(
 			"that project is not one this contact is part of, or you cannot see it")
 	}
 	// The pinned read finds the deal only where this contact holds a seat and
-	// the caller may read it, so a missing deal is either of the two.
+	// the caller may read it. A missing deal fails one of the two.
 	if req.DealID != nil && (in.Deal == nil || in.Deal.ID != req.DealID.String()) {
 		return crmcontracts.CompanyEmailDraft{}, nil, httperr.Validation("deal_id", "not_found",
 			"that deal is not an open deal this contact sits on, or you cannot see it")
