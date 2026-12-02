@@ -70,6 +70,31 @@ func TestARestatedSourceAuditsTheUpdateWithBothImages(t *testing.T) {
 	}
 }
 
+// A source that stops stating a customer's website clears the mirrored domain.
+// The after image names the cleared domain, so the trail shows what changed.
+func TestAClearedDomainIsWrittenIntoTheAfterImage(t *testing.T) {
+	e := setupFinance(t)
+	source := restatingSource(e.external)
+	source.customer.Website = "https://ledger.example"
+	mark := auditWatermark(e.ctx, t, e)
+	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
+		t.Fatalf("first sync: %v", err)
+	}
+
+	source.customer.Website = ""
+	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
+		t.Fatalf("second sync: %v", err)
+	}
+
+	before, after := updateImages(e.ctx, t, e, entityExternalCustomer, mark)
+	if before["domain"] != "ledger.example" {
+		t.Errorf("before image domain = %v, want ledger.example", before["domain"])
+	}
+	if domain, ok := after["domain"]; !ok || domain != "" {
+		t.Errorf("after image domain = %v (present %t), want an empty string", domain, ok)
+	}
+}
+
 // updateImages reads the one update row this run wrote for entityType, fenced on
 // the watermark auditRowsByEntity uses. The package's tests share a database.
 // An unfenced read could return another test's update, and assert its images.
