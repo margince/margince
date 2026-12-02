@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -64,8 +65,10 @@ export const PackageRefused: Story = {
     // state: the refusal exists only after the download is pressed
     const canvas = within(canvasElement);
     await userEvent.click(
-      await canvas.findByRole("button", { name: "Download data package" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["privacy.downloadPackage"],
+      }),
     );
-    await canvas.findByText("Package not downloaded");
+    await canvas.findByText(englishCopy["privacy.packageFailed"]);
   },
 };

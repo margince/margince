@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { bookingProfile } from "../../testing/book.testkit";
 import {
   installFetchStub,
@@ -57,8 +58,10 @@ export const SaveRefused: Story = {
     const user = userEvent.setup();
     await user.type(await canvas.findByRole("textbox"), "ada");
     await user.click(
-      await canvas.findByRole("button", { name: "Save address" }),
+      await canvas.findByRole("button", {
+        name: englishCopy["scheduling.alias.save"],
+      }),
     );
-    await canvas.findByText("Alias not saved");
+    await canvas.findByText(englishCopy["scheduling.aliasNotSaved"]);
   },
 };

@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { userEvent, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import {
   installFetchStub,
   jsonResponse,
@@ -58,7 +59,11 @@ function Editor({ refuse = false }: Readonly<{ refuse?: boolean }>) {
 
 async function openPreview(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await userEvent.click(await canvas.findByRole("button", { name: "Preview" }));
+  await userEvent.click(
+    await canvas.findByRole("button", {
+      name: englishCopy["webhooks.body.tab.preview"],
+    }),
+  );
   return canvas;
 }
 
@@ -85,6 +90,6 @@ export const PreviewRefused: Story = {
   play: async ({ canvasElement }) => {
     // state: the refusal exists only once the preview tab asks the server
     const canvas = await openPreview(canvasElement);
-    await canvas.findByText("Preview did not load");
+    await canvas.findByText(englishCopy["webhooks.previewFailed"]);
   },
 };
