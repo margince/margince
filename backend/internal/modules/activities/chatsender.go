@@ -31,7 +31,8 @@ func chatSenderUnstated(a crmcontracts.Activity, author *crmcontracts.ActivityAu
 
 // resolveChatSenders names each such sender by the one contact its message is
 // filed under, when the reader may see that contact. A group chat, a second
-// filed contact or any party that is not our seat leaves the sender unnamed.
+// filed contact, a party that is not our seat, or a sender id bound to another
+// contact leaves the sender unnamed.
 func resolveChatSenders(ctx context.Context, tx pgx.Tx, authors []unresolvedAuthor) error {
 	if len(authors) == 0 || !auth.ReadGranted(ctx, "contact") {
 		return nil
@@ -52,23 +53,30 @@ func resolveChatSenders(ctx context.Context, tx pgx.Tx, authors []unresolvedAuth
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		WITH one_to_one AS (
-		  SELECT w.activity_id FROM unnest($%[1]d::uuid[]) AS w(activity_id)
-		   WHERE (SELECT count(*) FROM activity_participant ap
-		           WHERE ap.activity_id = w.activity_id AND ap.role = 'from') = 1
+		  SELECT act.id AS activity_id, act.channel_provider, sender.channel_user_id
+		    FROM activity act
+		    JOIN activity_participant sender ON sender.activity_id = act.id AND sender.role = 'from'
+		   WHERE act.id = ANY($%[1]d::uuid[])
+		     AND sender.contact_id IS NULL AND sender.user_id IS NULL AND coalesce(sender.address, '') = ''
+		     AND (SELECT count(*) FROM activity_participant ap
+		           WHERE ap.activity_id = act.id AND ap.role = 'from') = 1
+		     AND EXISTS (SELECT 1 FROM activity_participant ap
+		                  WHERE ap.activity_id = act.id AND ap.role <> 'from' AND ap.user_id IS NOT NULL
+		                    AND %[3]s)
 		     AND NOT EXISTS (SELECT 1 FROM activity_participant ap
-		                      WHERE ap.activity_id = w.activity_id AND ap.role = 'from'
-		                        AND (ap.contact_id IS NOT NULL OR ap.user_id IS NOT NULL
-		                             OR coalesce(ap.address, '') <> ''))
-		     AND NOT EXISTS (SELECT 1 FROM activity_participant ap
-		                      WHERE ap.activity_id = w.activity_id AND ap.role <> 'from'
-		                        AND ap.user_id IS NULL))
+		                      WHERE ap.activity_id = act.id AND ap.role <> 'from'
+		                        AND (ap.user_id IS NULL OR NOT %[3]s)))
 		SELECT o.activity_id, p.id, p.full_name, coalesce(%[2]s, false) AS visible
 		  FROM one_to_one o
 		  CROSS JOIN LATERAL (
 		    SELECT DISTINCT l.contact_id FROM activity_link l
 		     WHERE l.activity_id = o.activity_id AND l.contact_id IS NOT NULL
 		     LIMIT 2) filed
-		  JOIN contact p ON p.id = filed.contact_id AND p.archived_at IS NULL`, wanted, scope), args...)
+		  JOIN contact p ON p.id = filed.contact_id AND p.archived_at IS NULL
+		 WHERE NOT EXISTS (SELECT 1 FROM contact_channel_identity bound
+		                    WHERE bound.provider = o.channel_provider AND bound.channel_user_id = o.channel_user_id
+		                      AND bound.archived_at IS NULL AND bound.contact_id <> p.id)`,
+		wanted, scope, auth.ParticipantStandsSQL("ap", "act")), args...)
 	if err != nil {
 		return fmt.Errorf("activities: naming the senders of chat messages: %w", err)
 	}

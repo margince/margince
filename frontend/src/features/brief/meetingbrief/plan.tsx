@@ -121,13 +121,16 @@ export function AboutPanel({
       }
     >
       <PanelBody>
-        {plan?.intent ? (
+        {plan?.intent && (
           <Claim
             sentence={plan.intent.sentence}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}
           />
-        ) : (
+        )}
+        {/* Only a plan can say nobody stated a request. A brief without one
+            came from a server that does not look. */}
+        {plan && !plan.intent && (
           <p className="mb-caveat">{t("contact.meeting.aboutUnstated")}</p>
         )}
         <GlanceLine

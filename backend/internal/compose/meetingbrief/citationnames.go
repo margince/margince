@@ -32,10 +32,14 @@ func (said briefCopy) activityName(row citedActivity) string {
 		return row.subject
 	}
 	kind := said.Say(citationKind(row.kind))
-	if row.at == nil {
+	switch {
+	case row.at != nil:
+		return fmt.Sprintf(said.Say(citationWords.Dated), kind, said.dates.Day(*row.at))
+	case row.day != nil:
+		return fmt.Sprintf(said.Say(citationWords.Dated), kind, said.dates.CalendarDay(*row.day))
+	default:
 		return kind
 	}
-	return fmt.Sprintf(said.Say(citationWords.Dated), kind, said.dates.Day(*row.at))
 }
 
 func citationKind(kind string) langcopy.Phrase {

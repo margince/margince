@@ -45,4 +45,13 @@ func TestEveryCitationIsNamedForTheReader(t *testing.T) {
 	if unnamed.Name == nil || *unnamed.Name == "Message, 09/08/2026" {
 		t.Errorf("a German brief names a message %v, want it in German", unnamed.Name)
 	}
+
+	// A row logged by day keeps its day in the name.
+	dayOnly := in
+	dayOnly.History = []HistoryIn{{ID: messageID, Kind: "message", At: at(9), DateOnly: true}}
+	logged := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
+	nameCitations([]*crmcontracts.CompanyBriefEvidence{logged}, dayOnly)
+	if logged.Name == nil || *logged.Name != "Message, 09/08/2026" {
+		t.Errorf("a day-only message is named %v, want its kind and day", logged.Name)
+	}
 }

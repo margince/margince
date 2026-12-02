@@ -70,6 +70,8 @@ type citedActivity struct {
 	subject string
 	kind    string
 	at      *time.Time
+	// day is the stored day of a row that has a day and no time.
+	day *time.Time
 }
 
 // citedActivities reads names and dates off the rows the brief was written
@@ -88,6 +90,10 @@ func citedActivities(in Input) map[string]citedActivity {
 		if row.at == nil && !when.DateOnly && !when.At.IsZero() {
 			at := when.At.UTC()
 			row.at = &at
+		}
+		if row.day == nil && when.DateOnly && !when.At.IsZero() {
+			day := when.At
+			row.day = &day
 		}
 		out[id] = row
 	}

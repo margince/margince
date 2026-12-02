@@ -210,6 +210,11 @@ describe("the preparation plan", () => {
 
   it("renders nothing of the plan when the brief carries none", () => {
     mount({ kind: "ready", brief: briefReady });
+    // A brief with no plan did not look for a request, so it cannot say
+    // nobody stated one.
+    expect(
+      screen.queryByText(englishCopy["contact.meeting.aboutUnstated"]),
+    ).toBeNull();
     expect(
       screen.queryByText(englishCopy["contact.meeting.objective"]),
     ).toBeNull();
