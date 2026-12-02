@@ -313,13 +313,19 @@ describe("a text field's focus in forced-colors mode", () => {
     ]);
   });
 
-  it("reads an editable attribute only on the subject itself, not inside a pseudo-class", () => {
+  it("reads an editable attribute on the subject and in its :is() or :where(), not inside :has()", () => {
     expect(
       findings([
         ".tile:has([contenteditable]) { outline: none; }",
         '.tile:has(:is([role="textbox"])) { outline: none; }',
       ]),
     ).toEqual([]);
+    expect(
+      findings([".tile:is([contenteditable]) { outline: none; }"]),
+    ).toEqual([unanswered(1, ".tile[contenteditable]")]);
+    expect(
+      findings(['.tile:where([role="textbox"]) { outline: none; }']),
+    ).toEqual([unanswered(1, '.tile[role="textbox"]')]);
   });
 
   it("reads a focus anywhere in a :not() list as an unfocused-only rule", () => {

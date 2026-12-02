@@ -249,6 +249,8 @@ func (f *jsFile) indexDeclarations() {
 		}
 		scope := tsSpan{-1, len(tr.tokens)}
 		switch block := tr.parent[i]; {
+		case tr.word(i) == "var":
+			scope = f.functionScope(block)
 		case block >= 0 && tr.is(block, "(") && tr.word(block-1) == "for":
 			scope = tsSpan{block, f.bodyEnd(tr.match[block] + 1)}
 		case block >= 0:
@@ -256,6 +258,19 @@ func (f *jsFile) indexDeclarations() {
 		}
 		f.declarations[name] = append(f.declarations[name], jsDeclaration{at: i, init: f.assignedAfter(i + 2), scope: scope})
 	}
+}
+
+// functionScope is the function body around block, or the whole file. A var
+// holds its name there, past the if, loop or try block it sits in.
+func (f *jsFile) functionScope(block int) tsSpan {
+	tr := f.tree
+	for ; block >= 0; block = tr.parent[block] {
+		if tr.is(block, "{") && (tr.is(block-1, "=>") ||
+			tr.is(block-1, ")") && !slices.Contains([]string{"if", "for", "while", "switch", "catch", "with"}, tr.word(tr.match[block-1]-1))) {
+			return tsSpan{block, tr.match[block]}
+		}
+	}
+	return tsSpan{-1, len(tr.tokens)}
 }
 
 // noDeclaration stands for a name no declaration in scope binds.

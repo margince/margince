@@ -46,7 +46,8 @@ const ATTRIBUTE =
 
 // A box that takes typing by its attribute: `contenteditable` but for "false",
 // or the `textbox` role. The name and value are read whole, and only on the box
-// itself: one inside `:has()` or `:is()` names some other box.
+// itself: `:is()` and `:where()` are spread into alternatives before this reads,
+// and one inside `:has()` names some other box.
 function editableAttribute(compound: string): boolean {
   const own = tokensOf(compound)
     .filter(({ text, pseudo }) => pseudo === undefined && text.startsWith("["))

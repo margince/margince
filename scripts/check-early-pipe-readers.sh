@@ -66,7 +66,7 @@ first_word() { # text
     case "$c" in
       \\) i=$((i + 1)); word+="${text:i:1}" ;;
       '"') if [[ "${nest: -1}" == d ]]; then nest="${nest%?}"; else nest+=d; fi ;;
-      "'") nest+=s ;;
+      "'") if [[ "${nest: -1}" == d ]]; then word+="$c"; else nest+=s; fi ;;
       '$') if [[ "${text:i+1:1}" == "(" ]]; then nest+=c; word+='$('; i=$((i + 1)); else word+="$c"; fi ;;
       ')') if [[ "${nest: -1}" == c ]]; then nest="${nest%?}"; fi; word+="$c" ;;
       [[:space:]]) if [[ -z "$nest" ]]; then break; fi; word+="$c" ;;

@@ -401,6 +401,8 @@ func scopeForms() []formCase {
 			source: "let page = \"\";\nif ((page = " + inner + ")) readFileSync(page);"},
 		{name: "an assignment in a for statement's head", reader: test, exact: []string{copyMD},
 			source: "let page = \"\";\nfor (page = " + inner + "; ready; ) readFileSync(page);"},
+		{name: "a var a block declares, used after it", reader: test, exact: []string{copyMD},
+			source: "if (ready) {\n  var page = " + inner + ";\n}\nreadFileSync(page);"},
 	}
 }
 
@@ -420,6 +422,13 @@ func fourthReviewForms() []formCase {
 		{name: "a script a launcher runs past its options", reader: shards, read: copyMD,
 			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n",
 			disk:   map[string]string{".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: node --no-warnings frontend/scripts/shards.mjs docs/reference/copy.md\n"}},
+		{name: "a script a launcher may run past an option's value", reader: shards, refused: "launcher option",
+			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.argv[2]);\n",
+			disk: map[string]string{".github/workflows/w.yml": "jobs:\n  a:\n    steps:\n      - run: node frontend/scripts/shards.mjs VERSION\n" +
+				"      - run: node --env-file .env frontend/scripts/shards.mjs docs/reference/copy.md\n"}},
+		{name: "a path handed to a write-named call no fs import names", reader: test, read: copyMD,
+			others: map[string]string{"frontend/src/a/cache.ts": "export const cache = new Map<string, string>();"},
+			source: "import { cache } from \"./cache\";\ncache.write(join(import.meta.dirname, \"../../../docs/reference/copy.md\"));"},
 		{name: "a Python script", reader: "frontend/scripts/r.py", refused: "cannot parse",
 			source: "import os\nopen(os.path.join('..', 'docs', 'reference', 'copy.md'))\n"},
 		{name: "an awk program that opens no file", reader: "frontend/scripts/lib/r.awk", net: true, exact: []string{},

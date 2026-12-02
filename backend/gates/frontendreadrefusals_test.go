@@ -356,7 +356,8 @@ func (f *jsFile) literalHolder(r *tsReader, file, receiver string, at int) bool 
 func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
 	var spans []tsSpan
 	for _, call := range f.calls {
-		if parts := f.tree.split(call.at); r.writesPath(file, call.callee) && len(parts) > 0 {
+		writes, _ := r.writesPath(file, call.callee)
+		if parts := f.tree.split(call.at); writes && len(parts) > 0 {
 			spans = append(spans, tsSpan{parts[0].from, parts[0].to})
 		}
 	}
@@ -364,12 +365,13 @@ func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
 }
 
 // writesPath reports a call that writes or removes the path it is handed first.
-func (r *tsReader) writesPath(file, callee string) bool {
+// fromFS is false for a callee no fs import names, which only shares a name.
+func (r *tsReader) writesPath(file, callee string) (writes, fromFS bool) {
 	function, fromFS := r.moduleFunction(file, callee, fsModules)
 	if !fromFS {
 		function = sinkName(callee)
 	}
-	return slices.Contains(fsWrites, function)
+	return slices.Contains(fsWrites, function), fromFS
 }
 
 // onlyWritten reports an expression at token at that only a write receives:

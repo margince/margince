@@ -84,6 +84,9 @@ var makeVariable = regexp.MustCompile(`^\$[({]([A-Z][A-Z0-9_]*)[)}]$`)
 // unresolved and stops the run there, which is the loud outcome.
 func readLiteralVars(body string) map[string]string {
 	vars := map[string]string{}
+	// unknown holds each name set to a value this cannot compute. A later ?= or
+	// += leaves it unknown, since make has it set.
+	unknown := map[string]bool{}
 	lines := strings.Split(body, "\n")
 	for i := 0; i < len(lines); i++ {
 		match := makeAssignment.FindStringSubmatch(lines[i])
@@ -101,26 +104,28 @@ func readLiteralVars(body string) map[string]string {
 			value = value[:hash]
 		}
 		value = strings.TrimSpace(value)
+		_, literal := vars[name]
+		if operator == "?=" && (literal || unknown[name]) {
+			// Assigns only if the name has no value yet, so the first one wins
+			// where the others' last one does.
+			continue
+		}
 		if strings.Contains(value, "$(") || strings.Contains(value, "${") {
 			// Not literal. Drop any earlier literal value with it: a name whose
 			// current value this cannot compute must reach parseRecipe
 			// unresolved, and a stale earlier reading would resolve it wrongly.
 			delete(vars, name)
+			unknown[name] = true
 			continue
 		}
-		switch operator {
-		case "+=":
+		if operator == "+=" && unknown[name] {
+			continue
+		}
+		unknown[name] = false
+		if previous, ok := vars[name]; ok && operator == "+=" {
 			// Appends to whatever is there. A name appended to before it was
 			// ever set is empty plus the value, which is the value.
-			if previous, ok := vars[name]; ok {
-				value = previous + " " + value
-			}
-		case "?=":
-			// Assigns only if the name has no value yet, so the FIRST one wins
-			// where the others' last one does.
-			if _, ok := vars[name]; ok {
-				continue
-			}
+			value = previous + " " + value
 		}
 		vars[name] = value
 	}
@@ -484,6 +489,9 @@ func TestTheThreeAssignmentsAreReadAsMakeReadsThem(t *testing.T) {
 		{"plain reassignment keeps the last", "LEGS := fe-lint\nLEGS := fe-test\n", "fe-test"},
 		{"a later derived value withdraws the name", "LEGS := fe-lint\nLEGS := $(OTHER)\n", ""},
 		{"appending a derived value withdraws it too", "LEGS := fe-lint\nLEGS += $(OTHER)\n", ""},
+		{"a conditional after a derived value leaves it withdrawn", "LEGS := $(OTHER)\nLEGS ?= fe-test\n", ""},
+		{"an append after a derived value leaves it withdrawn", "LEGS := $(OTHER)\nLEGS += fe-test\n", ""},
+		{"a derived conditional after a plain one keeps it", "LEGS := fe-lint\nLEGS ?= $(OTHER)\n", "fe-lint"},
 		{"a comment tail is not a leg", "LEGS := fe-lint fe-test # and why\n", "fe-lint fe-test"},
 		{"a comment tail on an appended line either", "LEGS := fe-lint\nLEGS += fe-test # and why\n", "fe-lint fe-test"},
 	} {

@@ -83,7 +83,11 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 					}
 					continue
 				}
-				at := scriptRunAt(caller.file, words, file)
+				at, unsure := scriptRunAt(caller.file, words, file)
+				if unsure {
+					sites++
+					r.mark("a launcher option the census cannot tell from the script it runs")
+				}
 				if at < 0 {
 					continue
 				}
@@ -116,9 +120,10 @@ var assignmentWord = regexp.MustCompile(`^[A-Za-z_]\w*=`)
 
 // scriptRunAt is the word of a command that runs file: the command itself, or
 // the script a launcher before it runs. A path in any other word only names it.
-// A workflow's "- run:" and a recipe's @ come before the command.
-func scriptRunAt(caller string, words []string, file string) int {
-	command := 0
+// A workflow's "- run:" and a recipe's @ come before the command. The second
+// result reports a path a launcher may run past an option's value.
+func scriptRunAt(caller string, words []string, file string) (int, bool) {
+	command, launched, unsure := 0, false, false
 	for command < len(words) && (assignmentWord.MatchString(words[command]) || slices.Contains(shellKeywords, words[command]) ||
 		words[command] == "-" || strings.HasSuffix(words[command], ":")) {
 		command++
@@ -128,12 +133,19 @@ func scriptRunAt(caller string, words []string, file string) int {
 		for launcher > command && strings.HasPrefix(words[launcher], "-") {
 			launcher--
 		}
-		runs := at == command || launcher >= command && slices.Contains(scriptLaunchers, path.Base(strings.TrimLeft(words[launcher], "@+-")))
-		if runs && callsScript(caller, strings.TrimLeft(words[at], "@+"), file) {
-			return at
+		runs := at == command || launcher >= command && isLauncher(words[launcher])
+		names := callsScript(caller, strings.TrimLeft(words[at], "@+"), file)
+		if runs && names {
+			return at, false
 		}
+		unsure = unsure || names && launched
+		launched = launched || isLauncher(words[at])
 	}
-	return -1
+	return -1, unsure
+}
+
+func isLauncher(word string) bool {
+	return slices.Contains(scriptLaunchers, path.Base(strings.TrimLeft(word, "@+-")))
 }
 
 // callsScript reports a word that names file, from its caller's directory or

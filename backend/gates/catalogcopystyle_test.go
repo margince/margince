@@ -509,7 +509,7 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 			checkCatalogCopy(findings, catalog)
 			got := strings.Join(findings.messages, "\n")
 			if tc.want == "" && got != "" {
-				t.Errorf("a contract action's text was read:\n%s", got)
+				t.Errorf("planting at %s reported findings, want none:\n%s", tc.name, got)
 			}
 			if tc.want != "" && !strings.Contains(got, tc.want) {
 				t.Errorf("planting at %s reported %q, want %q", tc.name, got, tc.want)
