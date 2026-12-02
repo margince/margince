@@ -231,7 +231,8 @@ type scriptCallSite struct {
 }
 
 // scriptCallSites are the spawned commands that run file as a script, as
-// launchedAt reads a command line. A word of many values or none runs nothing.
+// launchedAt reads a command line. A word of many values or none runs nothing,
+// and a script word that may name another path is refused.
 func (r *tsReader) scriptCallSites(file string) []scriptCallSite {
 	const script = "\x00script"
 	var sites []scriptCallSite
@@ -247,6 +248,10 @@ func (r *tsReader) scriptCallSites(file string) []scriptCallSite {
 			if len(word) == 1 {
 				spelled[i] = word[0].path
 			}
+		}
+		if len(words[at]) != 1 {
+			r.mark("a spawned script word that may name another path")
+			continue
 		}
 		spelled[at] = script
 		run, unsure := launchedAt(spelled, 0, func(word string) bool { return word == script })

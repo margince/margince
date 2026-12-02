@@ -190,6 +190,10 @@ func callerForms() []formCase {
 		{name: "a script path a spawned echo prints", reader: script, source: reads, refused: "no caller runs",
 			others: map[string]string{"frontend/scripts/shards.test.mjs": "import { spawnSync } from \"node:child_process\";\n" +
 				"spawnSync(\"echo\", [join(import.meta.dirname, \"shards.mjs\"), \"VERSION\"]);"}},
+		{name: "a spawned script word that may name another path", reader: script, source: reads, refused: "may name another path",
+			others: map[string]string{"frontend/scripts/shards.test.mjs": "import { spawnSync } from \"node:child_process\";\n" +
+				"let target = join(import.meta.dirname, \"shards.mjs\");\nif (process.env.X) target = join(import.meta.dirname, \"other.mjs\");\n" +
+				"spawnSync(\"node\", [target, join(import.meta.dirname, \"../../VERSION\")]);"}},
 		{name: "a script a spawned node runs", reader: script, source: reads, exact: []string{"VERSION"},
 			others: map[string]string{"frontend/scripts/shards.test.mjs": "import { spawnSync } from \"node:child_process\";\n" +
 				"spawnSync(\"node\", [\"--no-warnings\", join(import.meta.dirname, \"shards.mjs\"), join(import.meta.dirname, \"../../VERSION\")]);"}},
