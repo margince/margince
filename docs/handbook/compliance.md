@@ -135,7 +135,7 @@ When you create a contact by hand, say where it came from under **Where this con
 Your answer also decides whether the contact is owed a privacy notice:
 
 - **Met face to face** and **Business card** mean the details came from the contact. No notice is owed.
-- **Referral** and **Website** mean the details came from someone or somewhere else. A notice is due within a month of when you got them. A date based on when Margince recorded the contact is marked as the last date.
+- **Referral** and **Website** mean the details came from someone or somewhere else. A notice is due within a month of when you received them. A date based on when Margince recorded the contact is marked as the last date.
 - **Other**, or no answer, leaves the source open, and the contact shows **Review source**.
 - A contact your agent or an import creates keeps the answer, but its source stays open for review. The answer must come from a user. An import from another CRM opens no review.
 
