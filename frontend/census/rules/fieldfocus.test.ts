@@ -313,6 +313,100 @@ describe("a text field's focus in forced-colors mode", () => {
     ]);
   });
 
+  it("reads an editable attribute on the subject and in its :is() or :where(), not inside :has()", () => {
+    expect(
+      findings([
+        ".tile:has([contenteditable]) { outline: none; }",
+        '.tile:has(:is([role="textbox"])) { outline: none; }',
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([".tile:is([contenteditable]) { outline: none; }"]),
+    ).toEqual([unanswered(1, ".tile[contenteditable]")]);
+    expect(
+      findings(['.tile:where([role="textbox"]) { outline: none; }']),
+    ).toEqual([unanswered(1, '.tile[role="textbox"]')]);
+  });
+
+  it("reads a focus anywhere in a :not() list as an unfocused-only rule", () => {
+    expect(
+      findings([
+        ".box:not(:focus, :hover) { outline: none; }",
+        ".area:not(.tile, :focus-visible) { outline: none; }",
+        ".box:not(:is(:hover, :focus)) { outline: none; }",
+        ".area:not(:where(:focus-visible)) { outline: none; }",
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([".box:not(:is(:focus:hover)) { outline: none; }"]),
+    ).toEqual([unanswered(1, ".box:not(:is(:focus:hover))")]);
+  });
+
+  it("reads an ancestor's :not(:focus-within) as an unfocused-only rule", () => {
+    expect(
+      findings([
+        ".frame:not(:focus-within) .inner { outline: none; }",
+        ".frame:not(:is(:focus-within)) > .inner { outline: none; }",
+        ".frame:not(:focus-within) .tile + .box { outline: none; }",
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([
+        ".frame:not(:focus) .inner { outline: none; }",
+        ".frame:not(:focus-within) + .box { outline: none; }",
+      ]),
+    ).toEqual([
+      unanswered(1, ".frame:not(:focus) .inner"),
+      unanswered(2, ".frame:not(:focus-within) + .box"),
+    ]);
+  });
+
+  it("takes :root as a box no text field is", () => {
+    expect(findings([":root { outline: none; }"])).toEqual([]);
+    expect(findings([":hover { outline: none; }"])).toEqual([
+      unanswered(1, ":hover"),
+    ]);
+  });
+
+  it("relates a ring scoped to an enabled field to the field's off rule", () => {
+    const off = ".box { outline: none; }";
+    expect(findings([off, `.box:focus:not(:disabled) { ${RING} }`])).toEqual(
+      [],
+    );
+    expect(findings([off, `.box:focus:enabled { ${RING} }`])).toEqual([]);
+    expect(findings([off, `input:focus:enabled { ${RING} }`])).toEqual([]);
+    expect(
+      findings([
+        ".editor { outline: none; }",
+        `.editor:focus:enabled { ${RING} }`,
+      ]),
+    ).toEqual([unanswered(1, ".editor")]);
+    expect(findings([off, `.box:focus:not(.tile) { ${RING} }`])).toEqual([
+      unanswered(1, ".box"),
+    ]);
+  });
+
+  it("weighs each outline longhand's importance on its own", () => {
+    expect(
+      findings([
+        ".box { outline-style: none !important; }",
+        ".box:focus { outline-style: solid !important; outline-width: 2px; }",
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([
+        ".box { outline-width: 0 !important; }",
+        ".box:focus { outline-style: solid; outline-width: 2px !important; }",
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([
+        ".box { outline-width: 0 !important; }",
+        ".box:focus { outline-style: solid !important; outline-width: 2px; }",
+      ]),
+    ).toEqual([unanswered(1, ".box")]);
+  });
+
   it("fails its floor on a tree with too few fields to read", () => {
     const tree = treeOf(planted([".box { outline: none; }"]));
     expect(rule.floors?.(rule.corpus(tree), tree)).toEqual([

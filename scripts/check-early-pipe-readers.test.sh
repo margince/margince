@@ -64,6 +64,34 @@ printf 'v="$(producer | sed -n 1p)"\n' >"$work/lib-clean.sh"
 verdict pass sourced-clean-library 'source "$(dirname "$0")/lib-clean.sh"'
 verdict pass sourced-clean-after-test '[[ -f x ]] && . lib-clean.sh'
 verdict fail sourced-second-by-variable '. "$root/lib-clean.sh"; . "$lib"'
+cp "$work/lib-clean.sh" "$work/lib clean.sh"
+cp "$work/lib-early.sh" "$work/lib early.sh"
+verdict pass sourced-quoted-path-with-space 'source "$(dirname "$0")/lib clean.sh"'
+verdict pass sourced-escaped-space '. lib\ clean.sh'
+verdict pass sourced-single-quoted-space ". 'lib clean.sh'"
+cp "$work/lib-clean.sh" "$work/lib's.sh"
+verdict pass sourced-apostrophe-in-double-quotes '. "lib'"'"'s.sh"'
+cp "$work/lib-clean.sh" "$work/lib\\q.sh"
+verdict pass sourced-kept-backslash-in-double-quotes '. "lib\q.sh"'
+verdict pass sourced-escaped-backslash-in-double-quotes '. "lib\\q.sh"'
+mkdir "$work/\$(dirname \$0)"
+cp "$work/lib-early.sh" "$work/\$(dirname \$0)/lib clean.sh"
+verdict fail sourced-escaped-dollar-is-a-directory '. "\$(dirname \$0)/lib clean.sh"'
+verdict fail sourced-single-quoted-dollar-is-a-directory ". '\$(dirname \$0)/lib clean.sh'"
+cp "$work/lib-early.sh" "$work/lib"$'\x01'"clean.sh"
+cp "$work/lib-clean.sh" "$work/lib\$clean.sh"
+verdict fail sourced-path-holding-the-marker-byte ". \"lib"$'\x01'"clean.sh\""
+verdict pass sourced-argument-holding-the-marker-byte ". lib-clean.sh 'x"$'\x01'"y'"
+mkdir "$work/a"$'\x01'"b" "$work/a\$b"
+cp "$work/lib-early.sh" "$work/a"$'\x01'"b/lib.sh"
+cp "$work/lib-clean.sh" "$work/a\$b/lib.sh"
+verdict fail "a"$'\x01'"b/sourced-from-a-directory-holding-the-marker-byte" '. "$(dirname "$0")/lib.sh"'
+cp "$work/lib-early.sh" "$work/lib [1].sh"
+cp "$work/lib-clean.sh" "$work/lib 1.sh"
+pushd "$work" >/dev/null
+verdict fail sourced-path-holding-a-glob '. "./lib [1].sh"'
+popd >/dev/null
+verdict fail sourced-quoted-path-with-space-followed '. "$(dirname "$0")/lib early.sh"'
 verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
 verdict fail sourced-in-if-test 'if source lib-early.sh; then :; fi'
 verdict fail sourced-in-elif-test 'if false; then :; elif . lib-early.sh; then :; fi'
