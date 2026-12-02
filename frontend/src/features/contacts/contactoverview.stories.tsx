@@ -289,7 +289,7 @@ function ColumnWhileGuard(
   return (
     <ContactRail
       view={sparse}
-      consent={{ guard: undefined, onRetry: () => undefined, ...state }}
+      consent={{ guard: undefined, ...state }}
       writeRefusalId="write-refused"
     />
   );

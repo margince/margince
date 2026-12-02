@@ -173,14 +173,14 @@ export const Lists: Story = {
   },
 };
 
-/** Ownership's one change is the owner, so its Edit opens the owner list at once: the pick is the save. */
+/** People's one change is the owner, so its Edit opens the owner list at once: the pick is the save. */
 export const OwnerList: Story = {
   render: page({ ...base, owner_id: "u-2" }),
   play: async () => {
     // state: the owner list opens on a press once the roster arrives
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: "Edit People" }),
     );
     const list = within(await screen.findByRole("dialog"));
     await list.findByRole("option", { name: "Dana Fischer" });
@@ -270,12 +270,14 @@ export const TagsWithheld: Story = {
   ),
   play: async () => {
     // state: the page fades in as it arrives, so the note is visible once that ends
-    const registration = within(
-      await screen.findByRole("region", {
-        name: englishCopy["record.registration"],
-      }),
-    );
-    const note = await registration.findByText(englishCopy["state.withheld"]);
+    const more = (
+      await screen.findByText(englishCopy["record.details.more"])
+    ).closest("summary");
+    if (!more) throw new Error("More details lost its summary");
+    if (more.getAttribute("aria-expanded") !== "true") {
+      await userEvent.click(more);
+    }
+    const note = await screen.findByText(englishCopy["state.withheld"]);
     await waitFor(() => expect(note).toBeVisible());
   },
 };

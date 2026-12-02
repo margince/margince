@@ -1,7 +1,6 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { RecordDetails } from "../../design-system/recorddetails";
@@ -35,11 +34,6 @@ function reach(shown: Lead) {
   );
 }
 
-const showEmpty = async () =>
-  userEvent.click(
-    await screen.findByRole("button", { name: /^Show \d+ empty fields?$/ }),
-  );
-
 it("shows the address as a link with its copy glyph, and the number, with nothing unset", async () => {
   reach(lead);
   expect(
@@ -59,17 +53,15 @@ it("keeps a long address whole in its link", async () => {
   expect(screen.getByText("+49 30 1234567")).toBeVisible();
 });
 
-it("folds an unset address under the empty-fields toggle and reads it Not set there", async () => {
+it("leaves an unset address out and keeps the number", async () => {
   reach({ ...lead, email: undefined });
   expect(await screen.findByText("+49 30 1234567")).toBeVisible();
-  await showEmpty();
-  expect(await screen.findByText("Not set")).toBeVisible();
+  expect(screen.queryByText("Not set")).toBeNull();
+  expect(screen.queryByRole("link", { name: /@/ })).toBeNull();
 });
 
-it("folds both rows under the empty-fields toggle when neither is set", async () => {
+it("draws no reach at all when neither is set", () => {
   reach({ ...lead, email: undefined, phone: undefined });
-  await showEmpty();
-  expect(await screen.findAllByText("Not set")).toHaveLength(2);
-  expect(screen.getByText("Email")).toBeVisible();
-  expect(screen.getByText("Phone")).toBeVisible();
+  expect(screen.queryByText("Reach")).toBeNull();
+  expect(screen.queryByText("Not set")).toBeNull();
 });

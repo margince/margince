@@ -302,8 +302,8 @@ describe("the Overview's Other open tasks card", () => {
   });
 });
 
-describe("the details' Way in row", () => {
-  it("draws the strongest route as the contact's card", () => {
+describe("the details and the way in", () => {
+  it("leave the strongest route to the head's line, drawing no contact card", () => {
     stub();
     renderRail({
       view: view({
@@ -316,15 +316,12 @@ describe("the details' Way in row", () => {
         contacts: { data: [contact("p-2", "Dana Buyer", 80)], page: emptyPage },
       }),
     });
-    expect(screen.getByText("Way in")).toBeInTheDocument();
-    expect(
-      screen.getByRole("link", { name: /^DB\s*Dana Buyer$/ }),
-    ).toHaveAttribute("href", "/#/contacts/p-2");
+    expect(screen.queryByRole("link", { name: /Dana Buyer/ })).toBeNull();
   });
 });
 
-describe("the company's tags in the left column", () => {
-  it("gives an archived company no Tags row, folded or shown", async () => {
+describe("the company's tags under More details", () => {
+  it("gives an archived company no Tags row", () => {
     stub();
     const archived = view();
     renderRail({
@@ -333,28 +330,17 @@ describe("the company's tags in the left column", () => {
         tags: [{ id: "t-1", name: "Champion", color: "teal" }],
       }),
     });
-    const unfold = screen.queryByRole("button", { name: /empty field/i });
-    if (unfold) await userEvent.setup().click(unfold);
-    const about = screen.getByRole("region", {
-      name: en["record.details.about"],
-    });
-    expect(within(about).queryByText(en["tags.panelTitle"])).toBeNull();
+    expect(screen.queryByText(en["tags.panelTitle"])).toBeNull();
   });
 
-  it("folds an untagged company's Tags row and asks for no tags", () => {
+  it("draws no Tags row for an untagged company", async () => {
     stub();
     renderRail();
-    const about = screen.getByRole("region", {
-      name: en["record.details.about"],
-    });
-    expect(within(about).queryByText(en["tags.panelTitle"])).toBeNull();
-    const asked = vi
-      .mocked(fetch)
-      .mock.calls.map(([input]) => (input instanceof Request ? input.url : ""));
-    expect(asked.filter((url) => url.endsWith("/tags"))).toEqual([]);
+    await screen.findByText(en["record.details.more"]);
+    expect(screen.queryByText(en["tags.panelTitle"])).toBeNull();
   });
 
-  it("shows the tags it carries and the verb to add one", async () => {
+  it("shows the tags it carries and changes them through the section's Edit", async () => {
     stub({
       "/tags": () =>
         jsonResponse({
@@ -373,13 +359,14 @@ describe("the company's tags in the left column", () => {
     renderRail({
       view: view({ tags: [{ id: "t-1", name: "Champion", color: "teal" }] }),
     });
-    const about = screen.getByRole("region", {
-      name: en["record.details.about"],
-    });
-    await within(about).findByText("Champion");
-    expect(within(about).getByText(en["tags.panelTitle"])).toBeInTheDocument();
+    await userEvent.setup().click(screen.getByText(en["record.details.more"]));
+    expect(await screen.findByText("Champion")).toBeInTheDocument();
+    expect(screen.getByText(en["tags.panelTitle"])).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: en["tags.add"] })).toBeNull();
     expect(
-      within(about).getByRole("button", { name: en["tags.add"] }),
+      await screen.findByRole("button", {
+        name: `Edit ${en["record.details.more"]}`,
+      }),
     ).toBeInTheDocument();
   });
 });

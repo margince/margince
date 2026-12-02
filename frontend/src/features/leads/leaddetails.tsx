@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { ConversationSuggestionsCard } from "../../components/conversationsuggestions";
-import { EntityRef } from "../../components/entityref";
+import { EntityRef, OwnerName } from "../../components/entityref";
 import { useEntityName } from "../../components/entityref.queries";
 import { LinkedInChip } from "../../components/linkedinchip";
 import type { RailEdit } from "../../components/railfield";
@@ -11,16 +11,15 @@ import { RecordCustomFields } from "../../components/recordcustomfields";
 import { type SectionLock, useSectionEdit } from "../../components/sectionedit";
 import { LeadStops } from "../../components/stops";
 import { useTagsRow } from "../../components/tagsflow";
-import { Badge, PendingBody } from "../../design-system/atoms";
+import { Badge } from "../../design-system/atoms";
 import { ContactLink } from "../../design-system/contactlink";
 import { InfoTip } from "../../design-system/infotip";
-import { ReadOnlyValue } from "../../design-system/readonlyvalue";
 import {
   type DetailRow,
   type DetailSection,
   RecordDetails,
 } from "../../design-system/recorddetails";
-import { formatDateAbbrev } from "../../format/format";
+import { formatDayMonthNearYear } from "../../format/format";
 import { industryWords } from "../../format/industry";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -32,10 +31,10 @@ import {
 } from "../../lib/leadorigins";
 import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
 import { useViewerZone } from "../../lib/viewerzone";
-import { LeadCompany, useLeadCompanyFactsSection } from "./leadcompany";
+import { useLeadCompanyFactsSection } from "./leadcompany";
 import { useLeadPickerFlows } from "./leaddetailsflows";
 import { useLeadEdit } from "./leadedit";
-import { LeadOwnerReading, statusSetBy, useLeadOwnerFlow } from "./leadheader";
+import { statusSetBy, useLeadOwnerFlow } from "./leadheader";
 import { leadIndustry } from "./leadindustry";
 import {
   LeadPartnerName,
@@ -46,37 +45,14 @@ import { LeadProductName } from "./leadproduct";
 import { EmailValue, isBlank, reachRows } from "./leadreach";
 import type { Lead, LeadWriter } from "./leads";
 
-type TextKey =
-  | "full_name"
-  | "title"
-  | "company_name"
-  | "candidate_company_key"
-  | "origin_detail";
+type TextKey = "origin_detail" | "candidate_company_key";
 
-// The row and the About dialog read a linked company's name from this one read.
+// The About dialog reads a linked company's name from this one read.
 function useLinkedCompanyName(lead: Lead) {
   const linked = useEntityName("company", lead.company_id);
   const settling =
     linked.name === null && (linked.reading === "pending" || linked.fetching);
   return { name: linked.name, settling };
-}
-
-// A linked lead's name is the company's own, so it is changed there, not here.
-function useLinkedCompanyRow(lead: Lead): DetailRow | null {
-  const t = useT();
-  const linked = useLinkedCompanyName(lead);
-  if (!lead.company_id) return null;
-  const { settling } = linked;
-  return {
-    key: "company_name",
-    term: t("create.companyName"),
-    empty: !settling && !linked.name,
-    value: settling ? (
-      <PendingBody label={t("common.loading")} lines={1} />
-    ) : (
-      (linked.name ?? t("field.unset"))
-    ),
-  };
 }
 
 type RowText = (key: TextKey, label: MessageKey) => DetailRow;
@@ -87,65 +63,59 @@ function useRowText(lead: Lead): RowText {
     key,
     term: t(label),
     empty: isBlank(lead[key]),
-    value: isBlank(lead[key]) ? t("field.unset") : lead[key],
+    value: lead[key],
   });
 }
 
-/** Who the lead is and what it asks about, blanks folded. */
-function useAboutRows(lead: Lead, mayChange: boolean): DetailRow[] {
+// The linked company's industry speaks for the lead, and shows under More
+// details with the company's other facts.
+function ownIndustry(lead: Lead): boolean {
+  return leadIndustry(lead)?.from !== "company";
+}
+
+/** Where the lead stands, how it arrived, and what it asks about. */
+function useKeyFactRows(lead: Lead): DetailRow[] {
   const t = useT();
-  const text = useRowText(lead);
-  const companyName =
-    useLinkedCompanyRow(lead) ?? text("company_name", "create.companyName");
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const received = formatDayMonthNearYear(
+    lead.created_at,
+    locale,
+    zone,
+    new Date(),
+  );
   return [
-    // The name heads the card; the row is only here to fill a blank one.
-    ...(isBlank(lead.full_name) ? [text("full_name", "create.fullName")] : []),
     {
-      key: "salutation",
-      term: t("create.salutation"),
-      empty: !lead.salutation,
-      value: salutationLabel(lead.salutation, t) ?? t("field.unset"),
+      key: "status",
+      term: t("lead.status"),
+      // The head's pill names the rung; the row is drawn only to say who set it.
+      empty: !lead.status_set_by,
+      value: statusSetBy(lead, t),
     },
     {
-      ...companyName,
-      // A domain can match a company the lead never named, and the offer must show.
-      empty: companyName.empty && !(lead.company_match && mayChange),
-      value: (
-        <>
-          {companyName.value}
-          <LeadCompany lead={lead} nameShown />
-        </>
-      ),
-    },
-    text("title", "create.contactTitle"),
-    // The linked company's industry speaks for the lead, and shows under it.
-    ...(leadIndustry(lead)?.from === "company"
-      ? []
-      : [
-          {
-            key: "industry",
-            term: t("create.industry"),
-            empty: !lead.industry,
-            value: lead.industry
-              ? industryWords(t, lead.industry)
-              : t("field.unset"),
-          },
-        ]),
-    {
-      key: "project_id",
-      term: t("lead.project"),
-      empty: !lead.project_id,
-      value: lead.project_id ? (
-        <EntityRef kind="project" id={lead.project_id} />
-      ) : (
-        t("field.unset")
-      ),
+      key: "source",
+      term: t("history.field.source"),
+      value: `${addedViaFor(lead, t)} · ${received}`,
     },
     {
       key: "product_id",
       term: t("lead.product"),
       empty: !lead.product_id,
       value: <LeadProductName lead={lead} />,
+    },
+    {
+      key: "project_id",
+      term: t("lead.project"),
+      empty: !lead.project_id,
+      value: lead.project_id && (
+        <EntityRef kind="project" id={lead.project_id} />
+      ),
+    },
+    {
+      key: "industry",
+      term: t("create.industry"),
+      empty: !lead.industry || !ownIndustry(lead),
+      value: lead.industry && industryWords(t, lead.industry),
     },
   ];
 }
@@ -169,47 +139,35 @@ function useReachRows(lead: Lead): DetailRow[] {
       key: "linkedin_url",
       term: t("create.linkedinUrl"),
       empty: isBlank(lead.linkedin_url),
-      value: lead.linkedin_url ? (
+      value: lead.linkedin_url && (
         <LinkedInChip href={lead.linkedin_url} name={lead.full_name} />
-      ) : (
-        <ReadOnlyValue reason={t("record.leadProfileReadOnly")}>
-          {t("field.unset")}
-        </ReadOnlyValue>
       ),
     },
   ];
 }
 
-/** Where the lead came from and how it is filed. */
-function useRegistrationRows(lead: Lead): DetailRow[] {
-  const readerZone = useViewerZone();
+/** How the lead is filed: reference data, folded under More details. */
+function useMoreRows(lead: Lead): DetailRow[] {
   const t = useT();
-  const { locale } = useLocale();
   const origins = useLeadOrigins();
   const tags = useTagsRow("lead", lead);
-  const partnerRow = useLeadPartnerRow(lead);
   const text = useRowText(lead);
+  const partner = useLeadPartnerRow(lead);
   return [
+    {
+      key: "salutation",
+      term: t("create.salutation"),
+      empty: !lead.salutation,
+      value: salutationLabel(lead.salutation, t),
+    },
     {
       key: "origin",
       term: t("lead.origin"),
       empty: !lead.origin,
-      value: lead.origin
-        ? (originLabelFor(lead, origins.data) ?? lead.origin)
-        : t("field.unset"),
+      value: lead.origin && (originLabelFor(lead, origins.data) ?? lead.origin),
     },
     text("origin_detail", "lead.originDetail"),
-    ...(partnerRow ? [partnerRow] : []),
-    {
-      key: "added_via",
-      term: t("lead.addedVia"),
-      value: addedViaFor(lead, t),
-    },
-    {
-      key: "received",
-      term: t("lead.aside.received"),
-      value: formatDateAbbrev(lead.created_at, locale, readerZone),
-    },
+    ...(partner ? [partner] : []),
     {
       ...text("candidate_company_key", "record.companyRoutingKey"),
       term: (
@@ -225,14 +183,6 @@ function useRegistrationRows(lead: Lead): DetailRow[] {
     },
     ...tags,
   ];
-}
-
-// The reach card holds the address and the number, so it offers both.
-function sectionKeys(rows: readonly DetailRow[]): string[] {
-  const keys = rows.flatMap((row) =>
-    row.key === "reach" ? ["email", "phone"] : [row.key],
-  );
-  return [...new Set(keys)];
 }
 
 /** How a section's dialog reads a locked field. The reason is the edit's own. */
@@ -275,7 +225,6 @@ function useDetailLocks(
 type DetailsProps = Readonly<{
   lead: Lead;
   writer: LeadWriter;
-  terminalReasonId: string;
 }>;
 
 /** The lead's details under its head. The deal and project cards live on the Deals tab. */
@@ -312,45 +261,22 @@ function ListedLeadDetails(props: DetailsProps) {
 function LeadDetailsBody({
   lead,
   writer,
-  terminalReasonId,
   lists,
 }: DetailsProps & Readonly<{ lists?: ReactNode }>) {
   const t = useT();
-  const about = useAboutRows(lead, !writer.readOnly);
+  const keyFacts = useKeyFactRows(lead);
   const reach = useReachRows(lead);
-  const registration = useRegistrationRows(lead);
-  const edit = useLeadEdit(lead, writer);
-  const pickers = useLeadPickerFlows(lead, writer);
-  const locks = useDetailLocks(lead, edit);
-  const section = (key: string, label: string, rows: DetailRow[]) => ({
-    part: { key, label },
-    options: {
-      label,
-      keys: sectionKeys(rows),
-      flows: pickers.flows,
-      readOnly: locks,
-    },
-  });
-  const aboutPart = section("about", t("record.details.about"), about);
-  const reachPart = section("reach", t("record.reach.label"), reach);
-  const registrationPart = section(
-    "registration",
-    t("record.registration"),
-    registration,
-  );
-  const aboutEdit = useSectionEdit(edit, aboutPart.options);
-  const reachEdit = useSectionEdit(edit, reachPart.options);
-  const registrationEdit = useSectionEdit(edit, registrationPart.options);
-  const owner = useLeadOwnerFlow(lead, writer);
-  const ownershipLabel = t("record.details.ownership");
-  const ownershipEdit = useSectionEdit(edit, {
-    label: ownershipLabel,
-    keys: ["owner"],
-    flows: owner.flow && { owner: owner.flow },
-  });
-  const setBy = statusSetBy(lead, t);
+  const more = useMoreRows(lead);
   const companyFacts = useLeadCompanyFactsSection(lead);
-  const addReach = reachEdit.edit?.onEdit;
+  // Alone in More details, the section takes the disclosure's own name.
+  const moreLabel = t(
+    companyFacts ? "record.registration" : "record.details.more",
+  );
+  const edits = useSectionEdits(lead, writer, {
+    shown: more.some((row) => !row.empty),
+    label: moreLabel,
+  });
+  const addReach = edits.reach?.onEdit;
   const quickAdd = addReach
     ? (["email", "phone"] as const)
         .filter((key) => isBlank(lead[key]))
@@ -361,58 +287,53 @@ function LeadDetailsBody({
         }))
     : [];
   const sections: DetailSection[] = [
-    { ...aboutPart.part, rows: about, edit: aboutEdit.edit },
     {
-      ...reachPart.part,
+      key: "about",
+      label: t("record.details.about"),
+      edit: edits.about,
+      rows: keyFacts,
+    },
+    {
+      key: "reach",
       tier: "reach",
+      label: t("record.reach.label"),
+      edit: edits.reach,
       rows: reach,
-      edit: reachEdit.edit,
       quickAdd,
     },
     {
-      key: "ownership",
+      key: "people",
       tier: "people",
-      label: ownershipLabel,
-      edit: ownershipEdit.edit,
+      label: t("record.details.people"),
+      edit: edits.people,
       rows: [
         {
           key: "owner",
           term: t("lead.ownerLabel"),
           value: (
-            <LeadOwnerReading
-              lead={lead}
-              writer={writer}
-              terminalReasonId={terminalReasonId}
+            <OwnerName
+              ownerId={lead.owner_id}
+              unowned={t("lead.unassigned")}
+              face
             />
           ),
-        },
-        {
-          key: "status",
-          term: t("lead.status"),
-          // The row never wraps, so a narrow column cuts it; the title keeps
-          // who or what set the status readable.
-          value: <span title={setBy}>{setBy}</span>,
         },
       ],
     },
     ...(companyFacts ? [{ ...companyFacts, tier: "more" as const }] : []),
     {
-      ...registrationPart.part,
+      key: "registration",
       tier: "more",
-      rows: registration,
-      edit: registrationEdit.edit,
+      label: moreLabel,
+      edit: edits.more,
+      rows: more,
     },
   ];
   return (
     <>
       <RecordDetails sections={sections} lists={lists || undefined} />
       <RecordCustomFields kind="lead" record={lead} />
-      {aboutEdit.element}
-      {reachEdit.element}
-      {registrationEdit.element}
-      {pickers.element}
-      {ownershipEdit.element}
-      {owner.element}
+      {edits.element}
       <LeadStops leadId={lead.id} />
       {!lead.archived_at && (
         <ConversationSuggestionsCard
@@ -422,4 +343,73 @@ function LeadDetailsBody({
       )}
     </>
   );
+}
+
+const MORE_KEYS = [
+  "salutation",
+  "origin",
+  "origin_detail",
+  "partner_company_id",
+  "candidate_company_key",
+  "tags",
+];
+
+// Each tier's Edit. The head's title and company have no row of their own, so
+// About offers them, and the filing fields too while More details draws none.
+function useSectionEdits(
+  lead: Lead,
+  writer: LeadWriter,
+  more: Readonly<{ shown: boolean; label: string }>,
+) {
+  const t = useT();
+  const edit = useLeadEdit(lead, writer);
+  const pickers = useLeadPickerFlows(lead, writer);
+  const locks = useDetailLocks(lead, edit);
+  const owner = useLeadOwnerFlow(lead, writer);
+  const shared = { flows: pickers.flows, readOnly: locks };
+  const about = useSectionEdit(edit, {
+    ...shared,
+    label: t("record.details.about"),
+    keys: [
+      ...(isBlank(lead.full_name) ? ["full_name"] : []),
+      "company_name",
+      "title",
+      ...(ownIndustry(lead) ? ["industry"] : []),
+      "project_id",
+      "product_id",
+      ...(more.shown ? [] : MORE_KEYS),
+    ],
+  });
+  const reach = useSectionEdit(edit, {
+    ...shared,
+    label: t("record.reach.label"),
+    keys: ["email", "phone", "linkedin_url"],
+  });
+  const people = useSectionEdit(edit, {
+    label: t("record.details.people"),
+    keys: ["owner"],
+    flows: owner.flow && { owner: owner.flow },
+    readOnly: locks,
+  });
+  const moreEdit = useSectionEdit(edit, {
+    ...shared,
+    label: more.label,
+    keys: MORE_KEYS,
+  });
+  return {
+    about: about.edit,
+    reach: reach.edit,
+    people: people.edit,
+    more: moreEdit.edit,
+    element: (
+      <>
+        {about.element}
+        {reach.element}
+        {people.element}
+        {moreEdit.element}
+        {pickers.element}
+        {owner.element}
+      </>
+    ),
+  };
 }

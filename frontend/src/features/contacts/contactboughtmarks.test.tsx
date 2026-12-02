@@ -168,7 +168,6 @@ function mount(shown: Contact360 = view) {
           guard: undefined,
           loading: false,
           failed: false,
-          onRetry: () => undefined,
         }}
         writeRefusalId="write-refused"
       />

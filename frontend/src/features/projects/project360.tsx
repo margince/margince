@@ -29,13 +29,12 @@ import { QueryGate } from "../../design-system/querystates";
 import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
-import { useCan } from "../../lib/capability";
+import { useCan, useGrantRefused } from "../../lib/capability";
 import { archivedContactRow } from "../../lib/contact.queries";
 import { catalogOfRecord } from "../../lib/customfields.logic";
 import { labelFor } from "../../lib/labelfor";
 import { unwrap } from "../../lib/problem";
 import { useShortcut } from "../../lib/shortcuts";
-import { useArchiveRefusal } from "../../lib/writerefusal";
 import { ShareAction } from "../records/share";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
 import { useProjectScreenReads } from "./project360.reads";
@@ -119,15 +118,14 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
   const readOnlyReasonId = useId();
   const [moveTo, setMoveTo] = useState<ProjectPhase | null>(null);
   const [drawer, setDrawer] = useState<ProjectDrawerKind | null>(null);
-  // Every write affordance on this page answers one question, asked once. An
-  // archived project takes no changes, and one this caller cannot write takes
-  // none from them. One answer and one rendered sentence, so every disabled
-  // control describes itself by pointing at the same explanation.
+  // Every write affordance on this page answers one question, asked once. A
+  // reader who may not change the project is not offered the verbs; an
+  // archived project keeps them, refused, pointing at the band's sentence.
   const readOnlyReason = useProjectVerbRefusal(project);
   const readOnly = Boolean(readOnlyReason);
-  // Logging files an activity under the project rather than changing it, so
-  // only the archive refuses it here; the activity grant decides the rest.
-  const logRefusedId = project.archived_at ? readOnlyReasonId : undefined;
+  const archived = Boolean(project.archived_at);
+  const archivedReasonId = archived ? readOnlyReasonId : undefined;
+  const mayChange = !readOnly || archived;
   // The task detail and the health dialog are owned here rather than by the
   // cards. One modal per page, so two cards cannot both put one on screen.
   const [openTask, setOpenTask] = useState<string | null>(null);
@@ -143,6 +141,9 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
   // Log in the strip and Add task in the menu open one drawer. The page holds
   // that drawer and the gate both verbs read.
   const activity = useActivityGate("project", writableTarget(project));
+  // Logging files an activity under the project rather than changing it, so
+  // the activity grant decides it and the archive only refuses it.
+  const mayLog = !activity.refusalKey || archived;
   const [logDrawer, setLogDrawer] = useState<LogDrawer>(null);
   const edit = useProjectEdit(project);
   const rename = useRailRename(edit, "name", t("project.name"));
@@ -182,20 +183,22 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
             recordType="project"
             recordId={project.id}
             name={project.name}
-            disabled={Boolean(project.archived_at)}
-            reasonId={logRefusedId}
+            disabled={archived}
+            reasonId={archivedReasonId}
           />
           <ProjectLogVerbs
             projectId={project.id}
-            refusedReasonId={logRefusedId}
+            offered={mayLog}
+            refusedReasonId={archivedReasonId}
             activity={activity}
             drawer={logDrawer}
             onDrawer={setLogDrawer}
           />
           <ProjectActions
             project={project}
-            refusedReasonId={readOnly ? readOnlyReasonId : undefined}
-            logRefusedId={logRefusedId}
+            refusedReasonId={archivedReasonId}
+            mayChange={mayChange}
+            mayLog={mayLog}
             activity={activity}
             onAddTask={() => setLogDrawer("task")}
             onEdit={editAll.start}
@@ -210,7 +213,7 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
       band={
         // Why an archived project takes no changes, so every control it
         // refuses points at it. A live one says so in the View only pill.
-        readOnlyReason && project.archived_at ? (
+        readOnlyReason && archived ? (
           <p id={readOnlyReasonId}>{readOnlyReason}</p>
         ) : undefined
       }
@@ -220,7 +223,8 @@ function ProjectPage({ view }: Readonly<{ view: Project360 }>) {
       </ProjectLatestInbound>
       <ProjectStanding
         view={view}
-        refusedReasonId={readOnly ? readOnlyReasonId : undefined}
+        readOnly={!mayChange}
+        refusedReasonId={archivedReasonId}
         onMove={setMoveTo}
         onOpenDocuments={() => setDrawer("documents")}
         onOpenHistory={() => setDrawer("history")}
@@ -349,15 +353,16 @@ function CommitmentTick({
   );
 }
 
-// The record's rare verbs, behind the overflow. Archived leads the refusal,
-// since restoring is the step a reader can take. An unowned project is
-// refused: `ClaimRecord` refuses the type and `writeAuthorityPredicate` reads
-// an ownerless row as nobody's. refusedReasonId comes from the band, because a
-// sentence minted in the menu panel would not exist until the menu opened.
+// The record's rare verbs, behind the overflow. A verb this reader may not use
+// is left out. On an archived project the verbs stay, pointing at the band's
+// sentence, which lives outside the menu because the menu mounts its rows only
+// once opened. An unowned project takes no change: `ClaimRecord` refuses the
+// type and `writeAuthorityPredicate` reads an ownerless row as nobody's.
 function ProjectActions({
   project,
   refusedReasonId,
-  logRefusedId,
+  mayChange,
+  mayLog,
   activity,
   onAddTask,
   onEdit,
@@ -368,8 +373,8 @@ function ProjectActions({
 }: Readonly<{
   project: Project;
   refusedReasonId?: string;
-  // Add task's own refusal, which only the archive sets; see the page.
-  logRefusedId?: string;
+  mayChange: boolean;
+  mayLog: boolean;
   activity: ActivityGate;
   onAddTask: () => void;
   onEdit: () => void;
@@ -381,45 +386,59 @@ function ProjectActions({
   onHealth: (edit: ProjectHealthAssessment | "new") => void;
 }>) {
   const t = useT();
-  const archiveRefusal = useArchiveRefusal("project");
-  const taskRefusedId = logRefusedId ?? activity.refusedId;
+  const archiveRefused = useGrantRefused({
+    object: "project",
+    action: "delete",
+  });
   const taskKeys = useShortcut(
     "record.addTask",
     onAddTask,
-    !activity.pending && !taskRefusedId,
+    mayLog && !activity.pending && !refusedReasonId,
   );
   return (
     <OverflowMenu label={t("record.moreActions")} word={t("record.verb.more")}>
       {/* First: the most frequent verb in the menu. */}
-      <Button
-        disabled={activity.pending}
-        reasonId={taskRefusedId}
-        onClick={onAddTask}
-        aria-keyshortcuts={taskKeys}
-      >
-        {t("log.addTask")}
-      </Button>
-      {/* Worded: a bare pencil among sentences names nothing to a reader. */}
-      <Button reasonId={refusedReasonId} onClick={onEdit} pending={editWaiting}>
-        {t("project.edit")}
-      </Button>
-      <ShareAction
-        recordType="project"
-        recordId={project.id}
-        disabledReasonId={refusedReasonId}
-      />
-      <AssignProjectOwnerAction
-        project={project}
-        disabledReasonId={refusedReasonId}
-      />
+      {mayLog && (
+        <Button
+          disabled={activity.pending}
+          reasonId={refusedReasonId}
+          onClick={onAddTask}
+          aria-keyshortcuts={taskKeys}
+        >
+          {t("log.addTask")}
+        </Button>
+      )}
+      {mayChange && (
+        <>
+          {/* Worded: a bare pencil among sentences names nothing to a reader. */}
+          <Button
+            reasonId={refusedReasonId}
+            onClick={onEdit}
+            pending={editWaiting}
+          >
+            {t("project.edit")}
+          </Button>
+          <ShareAction
+            recordType="project"
+            recordId={project.id}
+            disabledReasonId={refusedReasonId}
+          />
+          <AssignProjectOwnerAction
+            project={project}
+            disabledReasonId={refusedReasonId}
+          />
+        </>
+      )}
       <Button onClick={() => onOpen("contacts")}>
         {t("project.more.contacts")}
       </Button>
       {/* How it stands draws the reading; these are the ways to change it. */}
-      <Button reasonId={refusedReasonId} onClick={() => onHealth("new")}>
-        {t("projectHealth.record")}
-      </Button>
-      {health && (
+      {mayChange && (
+        <Button reasonId={refusedReasonId} onClick={() => onHealth("new")}>
+          {t("projectHealth.record")}
+        </Button>
+      )}
+      {mayChange && health && (
         <Button reasonId={refusedReasonId} onClick={() => onHealth(health)}>
           {t("projectHealth.correct")}
         </Button>
@@ -429,30 +448,31 @@ function ProjectActions({
       </Button>
       {/* Last, and set apart by the panel's own seam (atoms.css): the one
           verb a reader cannot walk back does not sit in the routine run. */}
-      <ArchiveAction
-        requires={{ object: "project", action: "delete" }}
-        refusedReason={archiveRefusal}
-        disabledReasonId={refusedReasonId}
-        label={t("project.archive")}
-        confirmText={t("project.archiveConfirm")}
-        archivedMessage={t("record.archiveDone", { name: project.name })}
-        archive={async () => {
-          // Archive answers 204: the archived record is the one the page
-          // already holds, so its id is what the shared choreography gets.
-          unwrap(
-            await api.DELETE("/projects/{id}", {
-              params: {
-                path: { id: project.id },
-                ...ifMatch(requireVersion(project.version)),
-              },
-            }),
-          );
-          return { id: project.id };
-        }}
-        invalidate="projects"
-        recordKey="project"
-        onArchived={(from) => from.closeOnto({ screen: "projects" })}
-      />
+      {mayChange && !archiveRefused && (
+        <ArchiveAction
+          requires={{ object: "project", action: "delete" }}
+          disabledReasonId={refusedReasonId}
+          label={t("project.archive")}
+          confirmText={t("project.archiveConfirm")}
+          archivedMessage={t("record.archiveDone", { name: project.name })}
+          archive={async () => {
+            // Archive answers 204: the archived record is the one the page
+            // already holds, so its id is what the shared choreography gets.
+            unwrap(
+              await api.DELETE("/projects/{id}", {
+                params: {
+                  path: { id: project.id },
+                  ...ifMatch(requireVersion(project.version)),
+                },
+              }),
+            );
+            return { id: project.id };
+          }}
+          invalidate="projects"
+          recordKey="project"
+          onArchived={(from) => from.closeOnto({ screen: "projects" })}
+        />
+      )}
     </OverflowMenu>
   );
 }

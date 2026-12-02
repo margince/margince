@@ -50,7 +50,7 @@ describe("the project's record keys", () => {
     renderHook(() => useShortcutDispatcher());
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
-    return screen.getByRole("button", { name: en["log.title"] });
+    return screen.queryByRole("button", { name: en["log.title"] });
   }
 
   it.each([
@@ -59,8 +59,8 @@ describe("the project's record keys", () => {
   ])("open on %s the drawer its verb opens: %s", async (key, verb) => {
     const user = userEvent.setup();
     const log = await mountProject();
-    await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
-    expect(log.getAttribute("aria-keyshortcuts")).toBe("n");
+    await waitFor(() => expect(log?.hasAttribute("disabled")).toBe(false));
+    expect(log?.getAttribute("aria-keyshortcuts")).toBe("n");
 
     await user.keyboard(key);
     const drawer = await screen.findByRole("dialog");
@@ -70,7 +70,7 @@ describe("the project's record keys", () => {
   it("bind no M: a project has no Email verb", async () => {
     const user = userEvent.setup();
     const log = await mountProject();
-    await waitFor(() => expect(log.hasAttribute("disabled")).toBe(false));
+    await waitFor(() => expect(log?.hasAttribute("disabled")).toBe(false));
 
     await user.keyboard("m");
     expect(screen.queryByRole("dialog")).toBeNull();
@@ -78,13 +78,15 @@ describe("the project's record keys", () => {
 
   it("open no log on a project this caller may not change", async () => {
     const user = userEvent.setup();
-    const log = await mountProject(
+    await mountProject(
       project360({
         project: project({ owner_id: "u-someone-else", writable: false }),
       }),
     );
     await screen.findByText(/You cannot edit this project/);
-    await waitFor(() => expect(log.hasAttribute("disabled")).toBe(true));
+    await waitFor(() =>
+      expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull(),
+    );
 
     await user.keyboard("n");
     expect(screen.queryByRole("dialog")).toBeNull();

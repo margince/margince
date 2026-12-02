@@ -28,7 +28,6 @@ describe("the Lists group", () => {
             guard: undefined,
             loading: false,
             failed: false,
-            onRetry: () => undefined,
           }}
           writeRefusalId="write-refused"
         />

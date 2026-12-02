@@ -484,7 +484,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
 
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: "Edit People" }),
     );
     await user.click(
       await screen.findByRole("option", { name: "Dana Fischer" }),

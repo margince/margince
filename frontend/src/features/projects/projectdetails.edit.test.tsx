@@ -66,7 +66,7 @@ function mount(
 
 it("offers one Edit per section, and rests every value as a reading", async () => {
   mount(["read", "update"]);
-  for (const name of ["Edit About", "Edit Ownership"]) {
+  for (const name of ["Edit About", "Edit People"]) {
     expect(await screen.findByRole("button", { name })).toHaveTextContent(
       en["record.edit"],
     );
@@ -101,14 +101,14 @@ it("holds only About's fields and saves the changed description alone, under the
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 });
 
-it("holds only the owner in the Ownership dialog", async () => {
+it("holds only the owner in the People dialog", async () => {
   const user = userEvent.setup();
   mount(["read", "update"]);
   await user.click(
-    await screen.findByRole("button", { name: "Edit Ownership" }),
+    await screen.findByRole("button", { name: "Edit People" }),
   );
   const dialog = within(
-    await screen.findByRole("dialog", { name: "Ownership" }),
+    await screen.findByRole("dialog", { name: "People" }),
   );
   expect(dialog.getByLabelText(/^Owner/)).toBeTruthy();
   expect(dialog.queryByRole("textbox", { name: "Description" })).toBeNull();

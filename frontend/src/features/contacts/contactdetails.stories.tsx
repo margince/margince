@@ -475,7 +475,7 @@ function LeftColumn({
   );
 }
 
-// The left column's address is a section of its own, changed in its own dialog.
+// The left column's address sits under More details and changes in its dialog.
 export const AddressSection: Story = {
   args: {
     contact: {
@@ -485,15 +485,18 @@ export const AddressSection: Story = {
   },
   render: (args) => <LeftColumn contact={args.contact} />,
   play: async ({ canvasElement }) => {
-    // state: the dialog opens from the Address Edit button, which no prop presses
+    // state: the dialog opens from the More details Edit button, which no prop presses
     const user = userEvent.setup();
     await user.click(
       await within(canvasElement).findByRole("button", {
-        name: "Edit Address",
+        name: "Edit More details",
       }),
     );
-    const dialog = await screen.findByRole("dialog", { name: "Address" });
+    const dialog = await screen.findByRole("dialog", { name: "More details" });
     await waitFor(() => expect(dialog).toBeVisible());
+    await expect(
+      within(dialog).getByRole("textbox", { name: "City" }),
+    ).toHaveValue("Berlin");
   },
 };
 export const AddressSectionDark: Story = {

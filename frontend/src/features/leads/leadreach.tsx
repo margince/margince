@@ -35,8 +35,7 @@ export function EmailValue({ lead }: Readonly<{ lead: Lead }>) {
   );
 }
 
-// The address and number share one card, as on a contact. One that is not
-// set folds as its own empty row, so "Show empty fields" still offers it.
+// The address and number share one card, as on a contact.
 export function reachRows(
   lead: Lead,
   t: ReturnType<typeof useT>,
@@ -44,12 +43,6 @@ export function reachRows(
 ): DetailRow[] {
   const hasEmail = !isBlank(lead.email);
   const hasPhone = !isBlank(lead.phone);
-  const empty = (key: "email" | "phone"): DetailRow => ({
-    key,
-    term: t(key === "email" ? "create.email" : "create.phone"),
-    empty: true,
-    value: t("field.unset"),
-  });
   return [
     ...(hasEmail || hasPhone
       ? [
@@ -70,7 +63,5 @@ export function reachRows(
           ),
         ]
       : []),
-    ...(hasEmail ? [] : [empty("email")]),
-    ...(hasPhone ? [] : [empty("phone")]),
   ];
 }

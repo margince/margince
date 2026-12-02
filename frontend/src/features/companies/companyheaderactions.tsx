@@ -24,7 +24,10 @@ import { EmailVerb } from "../records/recordemail";
 // The account header's verbs, in the design's order. First the two that reach
 // the account (write, meet) and a hairline. Then Log and a hairline. Then the
 // overflow menu (CompanyActionBadges), which holds Add task.
-// No Call: neither the account nor its contacts carry a phone on this page.
+// No Call verb: the account's own number dials from its details.
+//
+// An archived account's verbs stay, refused, and point at the page's sentence
+// about the archive. A verb this reader may not use is left out.
 //
 // Named apart from companyactions.tsx, which is the account's own verbs (a
 // new deal, a new project born on it) rather than the header's.
@@ -39,28 +42,6 @@ type Company360 = components["schemas"]["Company360"];
 // because the daily brief's leading card opens the same drawer. So a rep who
 // logs from the card and one who logs from the header meet one drawer.
 export type ActivityDrawer = "log" | "task" | null;
-
-// The sentences the strip states itself. An archive the page states is the
-// page's sentence, so only its id reaches here.
-function stripRefusals(
-  t: ReturnType<typeof useT>,
-  state: Readonly<{
-    archived: boolean;
-    pageStatesArchive: boolean;
-    activityRefusalKey: ActivityGate["refusalKey"];
-  }>,
-): Readonly<{
-  ownArchived?: string;
-  activityRefusal?: string;
-}> {
-  if (state.archived) {
-    return state.pageStatesArchive
-      ? {}
-      : { ownArchived: t("record.archivedReadOnly") };
-  }
-  const key = state.activityRefusalKey;
-  return key ? { activityRefusal: t(key) } : {};
-}
 
 export function CompanyHeaderActions({
   company,
@@ -97,15 +78,12 @@ export function CompanyHeaderActions({
   const ownReasonId = useId();
   const reasonId = archivedReasonId ?? ownReasonId;
   const archived = company.archived_at ? reasonId : undefined;
-  const logRefused = archived ?? activity.refusedId;
-  const { ownArchived, activityRefusal } = stripRefusals(t, {
-    archived: archived !== undefined,
-    pageStatesArchive: archivedReasonId !== undefined,
-    activityRefusalKey: activity.refusalKey,
-  });
-  const logRefusal = ownArchived ?? activityRefusal;
+  // The page states the archive itself; a strip drawn without it says it here.
+  const ownArchived =
+    archived && !archivedReasonId ? t("record.archivedReadOnly") : undefined;
+  const logOffered = archived !== undefined || !activity.refusalKey;
   const logPending = !archived && activity.pending;
-  const logOpen = !logPending && !logRefused;
+  const logOpen = logOffered && !logPending && !archived;
   const logKeys = useShortcut(
     "record.logActivity",
     () => onDrawer("log"),
@@ -123,20 +101,17 @@ export function CompanyHeaderActions({
           {ownArchived}
         </p>
       )}
-      {activityRefusal && (
-        <p className="t-caption" id={activity.sentenceId}>
-          {activityRefusal}
-        </p>
+      {logOffered && (
+        <CompanyWriteEmail
+          company={company}
+          open={composerOpen}
+          onOpen={onComposerOpen}
+          disabledReasonId={archived}
+          reasonTip={ownArchived}
+          disabled={logPending}
+          keyShortcuts={writeKeys}
+        />
       )}
-      <CompanyWriteEmail
-        company={company}
-        open={composerOpen}
-        onOpen={onComposerOpen}
-        disabledReasonId={logRefused}
-        reasonTip={logRefusal}
-        disabled={logPending}
-        keyShortcuts={writeKeys}
-      />
       <RecordMessenger
         recordType="company"
         recordId={company.id}
@@ -144,24 +119,28 @@ export function CompanyHeaderActions({
         disabled={Boolean(company.archived_at)}
         reasonId={archived}
       />
-      <CompanyBookMeeting
-        companyId={company.id}
-        view={view}
-        allowed={!logPending && !logRefused}
-        pending={logPending}
-        reasonId={logRefused}
-        reasonTip={logRefusal}
-      />
-      <Button
-        disabled={logPending}
-        reasonId={logRefused}
-        title={tipText(t("log.title"), logRefusal)}
-        onClick={() => onDrawer("log")}
-        aria-keyshortcuts={logKeys}
-      >
-        <FileText aria-hidden="true" />
-        <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-      </Button>
+      {logOffered && (
+        <>
+          <CompanyBookMeeting
+            companyId={company.id}
+            view={view}
+            allowed={!logPending && !archived}
+            pending={logPending}
+            reasonId={archived}
+            reasonTip={ownArchived}
+          />
+          <Button
+            disabled={logPending}
+            reasonId={archived}
+            title={tipText(t("log.title"), ownArchived)}
+            onClick={() => onDrawer("log")}
+            aria-keyshortcuts={logKeys}
+          >
+            <FileText aria-hidden="true" />
+            <VerbWord word={t("record.verb.log")} label={t("log.title")} />
+          </Button>
+        </>
+      )}
       <ExtensionEntries
         slot="record_header.company"
         record={{ type: "company", id: company.id }}

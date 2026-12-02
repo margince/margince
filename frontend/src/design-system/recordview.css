@@ -123,6 +123,26 @@
   line-clamp: 3;
   overflow: hidden;
 }
+/* Where a pointer can hover, the pencil overlays the name's corner instead of
+   holding a column beside it, so an editor's name wraps as wide as a reader's. */
+@media (hover: hover) {
+  .record-split-rename .editable-value {
+    max-inline-size: calc(100% + 2 * var(--space-2));
+    margin-inline-end: calc(-1 * var(--space-2));
+  }
+  .record-split-rename .editable-value-press {
+    position: relative;
+  }
+  .record-split-rename .editable-value-bubble {
+    position: absolute;
+    inset-block-start: var(--space-1);
+    inset-inline-end: var(--space-1);
+    inline-size: 1lh;
+    block-size: 1lh;
+    border-radius: var(--r-sm);
+    background: var(--editableFill);
+  }
+}
 .record-split-lines:empty {
   display: none;
 }

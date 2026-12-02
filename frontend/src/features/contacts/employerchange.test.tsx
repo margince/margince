@@ -121,7 +121,6 @@ function mount(view: Contact360, beyondPage: Employment[] = []) {
             guard: undefined,
             loading: false,
             failed: false,
-            onRetry: () => undefined,
           }}
           writeRefusalId="write-refused"
         />

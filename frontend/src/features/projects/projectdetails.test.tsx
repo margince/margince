@@ -1,7 +1,6 @@
 /** @vitest-environment happy-dom */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { UTC_ZONE } from "../../format/timezone";
@@ -16,12 +15,11 @@ import type { Project } from "./projects.form";
 // The screen reads the browser's zone here, so the suite names it.
 beforeEach(() => pretendReaderZone(UTC_ZONE));
 
-// The project's details column and the head's lines: About, Ownership, the
-// empty fields folded behind one link, and the closing rule.
+// The project's details column and the head's lines: the key facts, the
+// people, More details, and the account and day line under the name.
 
-// The owner, the company and the grants each resolve through their own read.
-// Every route answers the same empty page, so the project reads as shared
-// with nobody.
+// The owner and the company each resolve through their own read. Every route
+// answers the same empty page.
 beforeEach(() => {
   vi.stubGlobal("fetch", () =>
     Promise.resolve(
@@ -51,143 +49,79 @@ function show(node: ReactNode, zone = UTC_ZONE) {
   );
 }
 
-function details(
-  targetEnd: string | null,
-  asOf = "2026-09-17T09:00:00Z",
-  zone?: string,
-) {
+function details(overrides: Partial<Project>) {
   return show(
     <ProjectDetails
       view={project360({
-        as_of: asOf,
-        project: project({ target_end_date: targetEnd }),
+        as_of: "2026-09-17T09:00:00Z",
+        project: project(overrides),
       })}
     />,
-    zone,
   );
 }
 
 describe("the dates", () => {
-  it("names the target end as a day, with no count beside it", () => {
-    details("2026-09-20");
+  it("reads the target end as how far off, then the day", () => {
+    details({ target_end_date: "2026-09-20" });
     expect(screen.getByText(en["project.targetEnd"])).toBeTruthy();
-    expect(screen.getByText("20 Sept 2026")).toBeTruthy();
-    expect(screen.queryByText(/in \d+ days?/)).toBeNull();
+    expect(screen.getByText(/^in 3 days · 20 Sept/)).toBeTruthy();
   });
 
-  it("folds a date nobody set behind the empty fields link", async () => {
-    details(null);
+  it("counts a start further back in months", () => {
+    details({ started_at: "2026-03-01" });
+    expect(screen.getByText(en["project.started"])).toBeTruthy();
+    expect(screen.getByText(/^7 months ago · 1 Mar/)).toBeTruthy();
+  });
+
+  it("draws no row for a date nobody set", () => {
+    details({ target_end_date: null });
     expect(screen.queryByText(en["project.targetEnd"])).toBeNull();
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: /Show \d+ empty fields?/ }));
-    expect(screen.getByText(en["project.targetEnd"])).toBeTruthy();
   });
 });
 
-describe("the details groups", () => {
-  it("names the account, the phase, the dates and the owner", async () => {
-    show(
-      <ProjectDetails
-        view={project360({
-          project: project({
-            target_end_date: "2026-09-20",
-            started_at: "2026-03-01T00:00:00Z",
-          }),
-        })}
-      />,
-    );
-    // Shared with nobody, read from the grants rather than assumed.
-    expect(
-      await screen.findByText(en["record.details.notShared"]),
-    ).toBeTruthy();
+describe("the details tiers", () => {
+  it("lists the dates and the owner, and leaves the phase to the head", () => {
+    details({ started_at: "2026-03-01" });
     for (const key of [
       "record.details.about",
-      "record.details.ownership",
-      "project.company",
-      "project.phaseLabel",
+      "record.details.people",
       "project.started",
       "project.owner",
-      "record.details.visibleTo",
-      "project.aside.closeNote",
     ] as const) {
       expect(screen.getByText(en[key]), key).toBeTruthy();
     }
+    expect(screen.queryByText(en["project.phaseLabel"])).toBeNull();
   });
 
-  it("says a project is unassigned rather than leaving the owner blank", () => {
-    show(
-      <ProjectDetails
-        view={project360({ project: project({ owner_id: null }) })}
-      />,
-    );
-    expect(screen.getByText(en["list.unowned"])).toBeTruthy();
+  it("draws no owner row for an unowned project", () => {
+    details({ owner_id: null });
+    expect(screen.queryByText(en["project.owner"])).toBeNull();
+    expect(screen.queryByText(en["list.unowned"])).toBeNull();
   });
 
-  it("names the account the grant withholds rather than dropping it", () => {
-    show(
-      <ProjectDetails
-        view={project360({
-          sections_omitted: ["company"],
-          company: undefined,
-          project: project({ company_id: "o-1" }),
-        })}
-      />,
-    );
-    expect(screen.getByTestId("project-company-withheld")).toBeTruthy();
-  });
-
-  it("says a project with no customer company has none, not that it is hidden", async () => {
-    show(
-      <ProjectDetails
-        view={project360({
-          company: undefined,
-          sections_omitted: [],
-          project: project({ company_id: undefined }),
-        })}
-      />,
-    );
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: /Show \d+ empty fields?/ }));
-    expect(screen.getByTestId("project-company-none").textContent).toBe(
-      en["project.noCustomerSet"],
-    );
-    expect(screen.queryByTestId("project-company-withheld")).toBeNull();
-  });
-
-  it("shows a written description and folds only an unwritten one", async () => {
+  it("shows a written description across the column, and none unwritten", () => {
     const written = "Roll out the CRM.\nThen train the team.";
-    const { unmount } = show(
-      <ProjectDetails
-        view={project360({ project: project({ description: written }) })}
-      />,
-    );
-    // Drawn under its term across the column, with its line break as written.
+    const { unmount } = details({ description: written });
     const row = screen.getByText(en["project.description"]).closest("div");
     expect(row?.classList.contains("factlist-row-block")).toBe(true);
     expect(row?.querySelector("dd")?.textContent).toBe(written);
     unmount();
 
-    show(
-      <ProjectDetails
-        view={project360({ project: project({ description: null }) })}
-      />,
-    );
+    details({ description: null });
     expect(screen.queryByText(en["project.description"])).toBeNull();
-    await userEvent
-      .setup()
-      .click(screen.getByRole("button", { name: /Show \d+ empty fields?/ }));
-    expect(screen.getByText(en["project.description"])).toBeTruthy();
   });
 
-  it("drops the closing rule once the project is closed", () => {
-    show(
-      <ProjectDetails
-        view={project360({ project: project({ phase: "closed" }) })}
-      />,
-    );
-    expect(screen.queryByText(en["project.aside.closeNote"])).toBeNull();
+  it("names why a closed project closed", () => {
+    details({ phase: "closed", closed_reason: "Handed over" });
+    expect(screen.getByText(en["project.aside.closedReason"])).toBeTruthy();
+    expect(screen.getByText("Handed over")).toBeTruthy();
+  });
+
+  it("keeps who entered the project and when under More details", () => {
+    details({});
+    expect(screen.getByText(en["record.details.more"])).toBeTruthy();
+    expect(screen.getByText(en["trust.enteredBy"])).toBeTruthy();
+    expect(screen.getByText(en["list.created"])).toBeTruthy();
   });
 });
 
@@ -212,20 +146,33 @@ describe("the head's lines", () => {
     show(<ProjectSubtitle view={project360()} />);
     expect(screen.queryByText(/^Day /)).toBeNull();
   });
-});
 
-// A phase a newer server added still reads as something, not as a blank.
-describe("a phase this build does not know", () => {
-  it("names it with the neutral label", () => {
+  it("names the account the grant withholds rather than dropping it", () => {
     show(
-      <ProjectDetails
+      <ProjectSubtitle
         view={project360({
-          project: project({
-            phase: "a_phase_from_a_later_release" as Project["phase"],
-          }),
+          sections_omitted: ["company"],
+          company: undefined,
+          project: project({ company_id: "o-1" }),
         })}
       />,
     );
-    expect(screen.getByText(en["common.unknownValue"])).toBeTruthy();
+    expect(screen.getByTestId("project-company-withheld")).toBeTruthy();
+  });
+
+  it("says a project with no customer company has none, not that it is hidden", () => {
+    show(
+      <ProjectSubtitle
+        view={project360({
+          company: undefined,
+          sections_omitted: [],
+          project: project({ company_id: undefined }),
+        })}
+      />,
+    );
+    expect(screen.getByTestId("project-company-none").textContent).toBe(
+      en["project.noCustomer"],
+    );
+    expect(screen.queryByTestId("project-company-withheld")).toBeNull();
   });
 });

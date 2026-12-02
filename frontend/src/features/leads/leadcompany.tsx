@@ -193,7 +193,7 @@ function NoCompanyRecordYet(): ReactNode {
 }
 
 // The facts are the company record's and never written through the lead, so
-// the group is named for the company and says where they change.
+// the group is named for the company.
 export function useLeadCompanyFactsSection(
   lead: Lead,
 ): DetailSection | undefined {
@@ -233,6 +233,5 @@ export function useLeadCompanyFactsSection(
       ? t("lead.details.fromCompany", { name })
       : t("lead.details.fromCompanyRecord"),
     rows,
-    children: <p className="t-caption">{t("lead.details.companyDecides")}</p>,
   };
 }

@@ -13,46 +13,44 @@ export type LogDrawer = "log" | "task" | null;
 
 /**
  * Log, and the one drawer it shares with the menu's Add task, opened on the
- * kind the verb asked for. A verb a reader may not use still shows, pointing
- * at the sentence that says why, stated here because the menu mounts late.
+ * kind the verb asked for. The drawer stays mounted when Log is not
+ * `offered`, because Add task opens it too.
  */
 export function ProjectLogVerbs({
   projectId,
+  offered,
   refusedReasonId,
   activity,
   drawer,
   onDrawer,
 }: Readonly<{
   projectId: string;
+  offered: boolean;
   refusedReasonId?: string;
   activity: ActivityGate;
   drawer: LogDrawer;
   onDrawer: (next: LogDrawer) => void;
 }>) {
   const t = useT();
-  const refusedId = refusedReasonId ?? activity.refusedId;
   const logKeys = useShortcut(
     "record.logActivity",
     () => onDrawer("log"),
-    !activity.pending && !refusedId,
+    offered && !activity.pending && !refusedReasonId,
   );
   return (
     <>
-      {!refusedReasonId && activity.refusalKey && (
-        <p className="t-caption" id={activity.sentenceId}>
-          {t(activity.refusalKey)}
-        </p>
+      {offered && (
+        <Button
+          disabled={activity.pending}
+          reasonId={refusedReasonId}
+          title={t("log.title")}
+          onClick={() => onDrawer("log")}
+          aria-keyshortcuts={logKeys}
+        >
+          <FileText aria-hidden="true" />
+          <VerbWord word={t("record.verb.log")} label={t("log.title")} />
+        </Button>
       )}
-      <Button
-        disabled={activity.pending}
-        reasonId={refusedId}
-        title={t("log.title")}
-        onClick={() => onDrawer("log")}
-        aria-keyshortcuts={logKeys}
-      >
-        <FileText aria-hidden="true" />
-        <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-      </Button>
       {drawer && (
         <LogActivityAction
           entityType="project"

@@ -18,7 +18,7 @@ export type Company360 = components["schemas"]["Company360"];
 
 // The details' and the Overview cards' display rules. A section the caller's
 // role withheld says so, instead of an empty state that reads as "there is
-// none". A field the record does not carry folds behind "Show N empty fields".
+// none". A field the record does not carry is not drawn.
 
 export const company = {
   // Absent reads as not writable, which is the fail-closed default a real

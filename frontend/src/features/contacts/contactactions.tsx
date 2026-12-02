@@ -10,8 +10,9 @@ import {
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { ExtensionEntries } from "../../components/extensionentries";
 import { Button, OverflowMenu } from "../../design-system/atoms";
-import { IconAction, tipText, VerbWord } from "../../design-system/iconaction";
+import { IconAction, VerbWord } from "../../design-system/iconaction";
 import { useT } from "../../i18n";
+import { useCanWriteRecord } from "../../lib/capability";
 import type { Transport, TransportSource } from "../../lib/contacttransports";
 import {
   primaryTransportAction,
@@ -68,8 +69,8 @@ export function ContactActions({
   onResearch: () => void;
   onLogActivity: () => void;
   onAddTask: () => void;
-  // The page's gate, whose refusal the page states. A host that passes none
-  // (the archived page, whose own sentence refuses every verb) gets its own.
+  // The page's gate. A host that passes none (the archived page, whose own
+  // sentence refuses every verb) gets its own.
   activity?: ActivityGate;
   // Where the page states why Email is refused, when it does. Absent, the
   // verb states it under itself.
@@ -83,13 +84,12 @@ export function ContactActions({
   const t = useT();
   const ownGate = useActivityGate("contact", view.contact);
   const gate = activity ?? ownGate;
-  // An archived contact takes no activity either, and the page's one sentence
-  // says so for every verb here.
+  // An archived contact keeps its verbs, refused by the page's one sentence
+  // about the archive. A verb this reader may not use is left out.
   const archived = view.contact.archived_at ? refusedReasonId : undefined;
-  const logRefused = archived ?? gate.refusedId;
-  // The archived page's sentence is the host's, so only its id reaches here.
-  const logRefusal =
-    archived || !gate.refusalKey ? undefined : t(gate.refusalKey);
+  const logOffered = Boolean(archived) || !gate.refusalKey;
+  const recordOffered =
+    useCanWriteRecord("contact", view.contact) || Boolean(archived);
   const logPending = !archived && gate.pending;
   // Read here so the button NAMES what pressing it does, from the same
   // reachability the composer resolves.
@@ -97,7 +97,7 @@ export function ContactActions({
   const write = primaryTransportAction(transports, t);
   const WriteIcon = write.icon;
   const refusal = writeRefusal({ transports }, t);
-  const logOpen = !logPending && !logRefused;
+  const logOpen = logOffered && !logPending && !archived;
   const logKeys = useShortcut("record.logActivity", onLogActivity, logOpen);
   const taskKeys = useShortcut("record.addTask", onAddTask, logOpen);
   const writeKeys = useShortcut(
@@ -105,19 +105,60 @@ export function ContactActions({
     onWrite,
     logOpen && !refusal,
   );
+  const others = (
+    <>
+      {/* Companies, deals, leads and projects all carry this. A contact
+          did not, so the one record type most likely to be private to
+          one seat was the one with no way to hand it to a colleague. */}
+      {logOffered && (
+        <Button
+          onClick={() =>
+            navigate({ screen: "book", id: `contact-${contactId}` })
+          }
+          disabled={logPending}
+          reasonId={archived}
+        >
+          {t("scheduling.new")}
+        </Button>
+      )}
+      {recordOffered && (
+        <ShareAction
+          recordType="contact"
+          recordId={contactId}
+          disabledReasonId={refusedReasonId}
+        />
+      )}
+      <AddToShortlistAction
+        entityType="contact"
+        entityId={contactId}
+        reasonId={archived}
+      />
+      <Button onClick={() => openContactTab(contactId, "timeline")}>
+        {t("record.fullHistory")}
+      </Button>
+      {logOffered && (
+        <ImportActivitiesAction contactId={contactId} reasonId={archived} />
+      )}
+      <Button reasonId={archived} onClick={onResearch}>
+        {t("contact.action.research")}
+      </Button>
+    </>
+  );
   return (
     <>
-      <EmailVerb
-        label={write.label}
-        icon={<WriteIcon size={15} aria-hidden="true" />}
-        disabled={logPending}
-        reason={logRefused || writeRefusalId ? undefined : refusal}
-        reasonId={logRefused ?? (refusal ? writeRefusalId : undefined)}
-        reasonTip={logRefused ? logRefusal : refusal}
-        onClick={onWrite}
-        word={write.word}
-        keyShortcuts={writeKeys}
-      />
+      {logOffered && (
+        <EmailVerb
+          label={write.label}
+          icon={<WriteIcon size={15} aria-hidden="true" />}
+          disabled={logPending}
+          reason={archived || writeRefusalId ? undefined : refusal}
+          reasonId={archived ?? (refusal ? writeRefusalId : undefined)}
+          reasonTip={archived ? undefined : refusal}
+          onClick={onWrite}
+          word={write.word}
+          keyShortcuts={writeKeys}
+        />
+      )}
       <IconAction
         label={t("contact.action.meetings")}
         word={t("record.verb.meet")}
@@ -128,16 +169,18 @@ export function ContactActions({
       {/* A CRM a rep cannot write a meeting into is a CRM that only reads.
           This is the standing way in; the moment card offers the same form
           when its rung decides logging is the thing to do next. */}
-      <Button
-        disabled={logPending}
-        reasonId={logRefused}
-        onClick={onLogActivity}
-        title={tipText(t("log.title"), logRefusal)}
-        aria-keyshortcuts={logKeys}
-      >
-        <FileText aria-hidden="true" />
-        <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-      </Button>
+      {logOffered && (
+        <Button
+          disabled={logPending}
+          reasonId={archived}
+          onClick={onLogActivity}
+          title={t("log.title")}
+          aria-keyshortcuts={logKeys}
+        >
+          <FileText aria-hidden="true" />
+          <VerbWord word={t("record.verb.log")} label={t("log.title")} />
+        </Button>
+      )}
       <ExtensionEntries
         slot="record_header.contact"
         record={{ type: "contact", id: contactId }}
@@ -159,60 +202,26 @@ export function ContactActions({
       >
         {/* First in the menu: the most frequent verb here. Files the task
             against THIS record, in the same form Log activity opens. */}
-        <Button
-          disabled={logPending}
-          reasonId={logRefused}
-          onClick={onAddTask}
-          aria-keyshortcuts={taskKeys}
-        >
-          {t("contact.action.addTask")}
-        </Button>
-        <ContactRecordActions
-          contact={view.contact}
-          disabledReasonId={refusedReasonId}
-          beforeArchive={
-            <>
-              {/* Companies, deals, leads and projects all carry this. A contact
-                  did not, so the one record type most likely to be private to
-                  one seat was the one with no way to hand it to a colleague. */}
-              <Button
-                onClick={() =>
-                  navigate({ screen: "book", id: `contact-${contactId}` })
-                }
-                disabled={logPending}
-                reasonId={logRefused}
-              >
-                {t("scheduling.new")}
-              </Button>
-              <ShareAction
-                recordType="contact"
-                recordId={contactId}
-                disabledReasonId={refusedReasonId}
-              />
-              <AddToShortlistAction
-                entityType="contact"
-                entityId={contactId}
-                reasonId={archived}
-              />
-              <Button onClick={() => openContactTab(contactId, "timeline")}>
-                {t("record.fullHistory")}
-              </Button>
-              <ImportActivitiesAction
-                contactId={contactId}
-                reasonId={archived}
-              />
-              <Button reasonId={archived} onClick={onResearch}>
-                {t("contact.action.research")}
-              </Button>
-            </>
-          }
-        />
+        {logOffered && (
+          <Button
+            disabled={logPending}
+            reasonId={archived}
+            onClick={onAddTask}
+            aria-keyshortcuts={taskKeys}
+          >
+            {t("contact.action.addTask")}
+          </Button>
+        )}
+        {recordOffered ? (
+          <ContactRecordActions
+            contact={view.contact}
+            disabledReasonId={refusedReasonId}
+            beforeArchive={others}
+          />
+        ) : (
+          others
+        )}
       </OverflowMenu>
-      {!activity && !archived && gate.refusalKey && (
-        <p id={gate.sentenceId} className="t-caption">
-          {t(gate.refusalKey)}
-        </p>
-      )}
     </>
   );
 }

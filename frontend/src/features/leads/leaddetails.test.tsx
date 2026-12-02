@@ -82,12 +82,6 @@ async function chooseIndustry(user: UserEvent, industry: string) {
   await user.click(within(about).getByRole("button", { name: "Save" }));
 }
 
-async function showEmptyFields(user: UserEvent) {
-  await user.click(
-    await screen.findByRole("button", { name: /^Show \d+ empty fields?$/ }),
-  );
-}
-
 describe("a lead's edit dialogs", () => {
   it("opens the owner list with the lead's own owner marked", async () => {
     stubFetch(async (url) =>
@@ -101,7 +95,7 @@ describe("a lead's edit dialogs", () => {
     render(<LeadScreen id="l-1" />);
     await userEvent
       .setup()
-      .click(await screen.findByRole("button", { name: "Edit Ownership" }));
+      .click(await screen.findByRole("button", { name: "Edit People" }));
 
     expect(
       await screen.findByRole("option", { name: "Dana Fischer" }),
@@ -139,9 +133,6 @@ describe("a lead's company facts", () => {
     ).toBeTruthy();
     expect(within(group).getByText("Germany")).toBeTruthy();
     expect(within(group).getByText("51–200 employees")).toBeTruthy();
-    expect(
-      within(group).getByText(en["lead.details.companyDecides"]),
-    ).toBeTruthy();
     const about = await editSection(userEvent.setup(), "About");
     expect(
       within(about).queryByRole("combobox", { name: "Industry" }),
@@ -220,50 +211,37 @@ describe("the Tags row", () => {
   it("says the words are withheld, to a reader who may only look too", async () => {
     serveTags(jsonResponse({ data: [], withheld: true }), reader);
     render(<LeadScreen id="l-1" />);
-    const registration = await screen.findByRole("region", {
-      name: en["record.registration"],
-    });
-    expect(
-      await within(registration).findByText(en["tags.withheld"]),
-    ).toBeVisible();
+    expect(await screen.findByText(en["tags.withheld"])).toBeInTheDocument();
   });
 
-  it("folds a lead that carries no tags as an empty field", async () => {
+  it("draws no Tags row for a lead that carries no tags", async () => {
     serveTags(jsonResponse({ data: [] }));
-    const user = userEvent.setup();
     render(<LeadScreen id="l-1" />);
-    const registration = await screen.findByRole("region", {
-      name: en["record.registration"],
-    });
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
     await waitFor(() =>
       expect(
-        within(registration).queryByText(en["tags.panelTitle"]),
+        screen.queryByText(en["tags.panelTitle"], { selector: "dt" }),
       ).toBeNull(),
     );
-    await showEmptyFields(user);
-    expect(await detailValue(en["tags.panelTitle"])).toHaveTextContent(
-      en["field.unset"],
-    );
+    expect(screen.queryByText(en["field.unset"])).toBeNull();
   });
 
   it("claims nothing about the tags when their read fails", async () => {
     serveTags(jsonResponse({ detail: "down" }, 500));
-    const user = userEvent.setup();
     render(<LeadScreen id="l-1" />);
-    await showEmptyFields(user);
-    await screen.findByText(en["lead.originDetail"], { selector: "dt" });
-    expect(
-      screen.queryByText(en["tags.panelTitle"], { selector: "dt" }),
-    ).toBeNull();
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
+    await waitFor(() =>
+      expect(
+        screen.queryByText(en["tags.panelTitle"], { selector: "dt" }),
+      ).toBeNull(),
+    );
   });
 });
 
 describe("the Company routing key row", () => {
   it("says what the key is for", async () => {
-    serve(lead);
-    const user = userEvent.setup();
+    serve({ ...lead, candidate_company_key: "nordwind" });
     render(<LeadScreen id="l-1" />);
-    await showEmptyFields(user);
     expect(
       await screen.findByRole("button", {
         name: en["record.companyRoutingKeyWhy"],
@@ -280,16 +258,12 @@ describe("the About company row", () => {
     });
     const user = userEvent.setup();
     render(<LeadScreen id="l-1" />);
-    const row = await screen.findByRole("region", { name: "About" });
+    const about = await editSection(user, "About");
     await waitFor(() =>
       expect(
-        within(row).getByText("Company").nextElementSibling,
+        within(about).getByRole("group", { name: "Company" }),
       ).toHaveTextContent("Nordwind Holding SE"),
     );
-    const about = await editSection(user, "About");
-    expect(
-      within(about).getByRole("group", { name: "Company" }),
-    ).toHaveTextContent("Nordwind Holding SE");
   });
 
   // The name shown is the company's own, so an editor here would change a name
@@ -312,25 +286,21 @@ describe("the About company row", () => {
       return jsonResponse({ ...linked, company_name: "Nordwind Logistik" });
     });
     render(<LeadScreen id="l-1" />);
-    const about = await screen.findByRole("region", { name: "About" });
-    await waitFor(() =>
-      expect(
-        within(about).getByText("Company").nextElementSibling,
-      ).toHaveTextContent("Nordwind Holding SE"),
-    );
-    expect(within(about).queryByText("Nordwind Logistik")).toBeNull();
     const dialog = await editSection(userEvent.setup(), "About");
     expect(
       within(dialog).queryByRole("textbox", { name: "Company" }),
     ).toBeNull();
     const company = within(dialog).getByRole("group", { name: "Company" });
-    expect(company).toHaveTextContent("Nordwind Holding SE");
+    await waitFor(() =>
+      expect(company).toHaveTextContent("Nordwind Holding SE"),
+    );
+    expect(screen.queryByText("Nordwind Logistik")).toBeNull();
     expect(company).toHaveAccessibleDescription(
       "The name comes from the linked company. Rename it on the company’s page.",
     );
   });
 
-  it("shows the unset text, not the typed name, when the linked company has no name", async () => {
+  it("shows no typed name when the linked company has no name", async () => {
     stubFetch(async (url) => {
       const named = companyNamesAnswer(url, {});
       return (
@@ -338,13 +308,9 @@ describe("the About company row", () => {
       );
     });
     render(<LeadScreen id="l-1" />);
-    await showEmptyFields(userEvent.setup());
-    expect(await detailValue("Company")).toHaveTextContent("Not set");
-    expect(
-      within(screen.getByRole("region", { name: "About" })).queryByText(
-        "Nordwind Logistik",
-      ),
-    ).toBeNull();
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
+    expect(screen.queryByText("Nordwind Logistik")).toBeNull();
+    expect(screen.queryByText(en["field.unset"])).toBeNull();
   });
 
   it("edits the typed name while the lead is not linked", async () => {
@@ -373,7 +339,7 @@ describe("the details' Edit", () => {
         : jsonResponse(lead),
     );
     render(<LeadScreen id="l-1" />);
-    expect(await detailValue("Company")).toHaveTextContent("Nordwind Logistik");
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
@@ -429,7 +395,7 @@ describe("the details' Edit", () => {
   });
 
   it("opens each section with only its own fields, none past a small form", async () => {
-    serve({ ...lead, full_name: null, partner_company_id: "c-9" });
+    serve({ ...linked, full_name: null, origin: "web_form" });
     const user = userEvent.setup();
     render(<LeadScreen id="l-1" />);
     const expected: Record<string, string[]> = {
@@ -437,17 +403,16 @@ describe("the details' Edit", () => {
         en["create.fullName"],
         en["create.companyName"],
         en["create.contactTitle"],
-        en["create.industry"],
         en["lead.project"],
         en["lead.product"],
       ],
       [en["record.reach.label"]]: [
-        en["create.salutation"],
         en["create.email"],
         en["create.phone"],
         en["create.linkedinUrl"],
       ],
       [en["record.registration"]]: [
+        en["create.salutation"],
         en["lead.origin"],
         en["lead.originDetail"],
         en["lead.partner"],
@@ -494,7 +459,7 @@ describe("a lead's Lists group", () => {
   function Details() {
     const writer = useLeadPatch(lead, lead.id, () => undefined);
     return (
-      <LeadDetails lead={lead} writer={writer} terminalReasonId="refused" />
+      <LeadDetails lead={lead} writer={writer} />
     );
   }
 

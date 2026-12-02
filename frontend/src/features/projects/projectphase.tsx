@@ -46,7 +46,8 @@ export function PhaseStepper({
   // archived project. Every step points at that one element.
   refusedReasonId?: string;
   pending: boolean;
-  onMove: (to: ProjectPhase) => void;
+  // Absent for a reader who may not move the project: each phase is its name.
+  onMove?: (to: ProjectPhase) => void;
   variant?: "chevrons" | "bars";
   subs?: Readonly<Partial<Record<ProjectPhase, ReactNode>>>;
 }>) {
@@ -66,7 +67,7 @@ export function PhaseStepper({
         reasonId: refusedReasonId,
         testId: `project-step-${step}`,
         sub: subs?.[step],
-        onPick: () => onMove(step),
+        onPick: onMove && (() => onMove(step)),
       }))}
     />
   );

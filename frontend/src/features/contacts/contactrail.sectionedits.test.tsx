@@ -5,6 +5,7 @@
 import "@testing-library/jest-dom/vitest";
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
+import { en } from "../../i18n/en";
 import { view } from "../../testing/contactpage.testkit";
 import { listsMe } from "../../testing/lists.fixtures";
 import {
@@ -37,7 +38,6 @@ function show(seat: NonNullable<Parameters<typeof listsMe>[2]>) {
           guard: undefined,
           loading: false,
           failed: false,
-          onRetry: () => undefined,
         }}
         writeRefusalId="write-refused"
       />
@@ -45,19 +45,19 @@ function show(seat: NonNullable<Parameters<typeof listsMe>[2]>) {
   );
 }
 
-it("ends the consent section in Edit for a reader who may change the contact", async () => {
+it("ends the reach section in Edit for a reader who may change the contact", async () => {
   show({ allow: { contact: ["read", "update"], list: ["read"] } });
 
   expect(
-    await screen.findByRole("button", { name: "Edit Consent and channels" }),
+    await screen.findByRole("button", { name: `Edit ${en["record.reach.label"]}` }),
   ).toBeVisible();
 });
 
-it("offers a reader who may only read the contact no Edit on consent", async () => {
+it("offers a reader who may only read the contact no Edit on reach", async () => {
   show({ allow: { contact: ["read"], list: ["read"] } });
 
   await screen.findByRole("region", { name: "Lists" });
   expect(
-    screen.queryByRole("button", { name: "Edit Consent and channels" }),
+    screen.queryByRole("button", { name: `Edit ${en["record.reach.label"]}` }),
   ).toBeNull();
 });

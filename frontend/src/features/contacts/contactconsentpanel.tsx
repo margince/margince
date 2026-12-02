@@ -8,10 +8,8 @@ import { Badge, Button, Modal, Skeleton } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
-import type { DetailRow } from "../../design-system/recorddetails";
-import { type Translator, useLocale, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
-import { useProviderLabel } from "../../lib/channelproviders";
 import { downloadBytes } from "../../lib/download";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -27,7 +25,6 @@ import { StandingExceptions } from "./standingexceptions";
 type Contact360 = components["schemas"]["Contact360"];
 type ContactConsentGuard = components["schemas"]["ContactConsentGuard"];
 type GuardEntry = components["schemas"]["ContactConsentGuardEntry"];
-type Channel = GuardEntry["channel"];
 
 /** The guard's verdict per purpose, read once per contact: the left column
  *  and the Research tab's consent panel share the cached answer. The server
@@ -50,7 +47,6 @@ export type ConsentRead = Readonly<{
   guard: ContactConsentGuard | undefined;
   loading: boolean;
   failed: boolean;
-  onRetry: () => void;
 }>;
 
 // Correspondence is the one purpose the mail row speaks for. A reply rides
@@ -62,104 +58,24 @@ function correspondenceOf(entries: readonly GuardEntry[]) {
 }
 
 /**
- * The left column's "Consent & channels" rows: one per transport the guard
- * answers on, then each chat identity the contact holds. Reachability is a
- * fact about the record and the verdict a fact about consent. A row says the
- * first before the second. Permission to send with nowhere to send is not one
- * a rep can act on.
+ * The mark the left column puts on the primary address when the correspondence
+ * verdict is a problem: nothing recorded, or a stop. A permission draws none,
+ * and so does a guard still loading or one that failed.
  */
-export function useConsentRows(
-  view: Contact360,
-  consent: ConsentRead,
-): DetailRow[] {
+export function ConsentMark({ consent }: Readonly<{ consent: ConsentRead }>) {
   const t = useT();
-  const providerLabel = useProviderLabel();
-  const entries = consent.guard?.entries ?? [];
-  const correspondence = correspondenceOf(entries);
-  if (consent.loading) {
-    return [
-      { key: "consent-loading", term: <Skeleton width="4rem" />, value: null },
-    ];
+  if (consent.loading || consent.failed || !consent.guard) {
+    return null;
   }
-  if (consent.failed) {
-    return [
-      {
-        key: "consent-failed",
-        term: t("contact.rail.consentTitle"),
-        value: (
-          <span role="alert">
-            {t("consent.guardFailed")}{" "}
-            <Button variant="link" onClick={consent.onRetry}>
-              {t("common.retry")}
-            </Button>
-          </span>
-        ),
-        block: true,
-      },
-    ];
+  const entry = correspondenceOf(consent.guard.entries ?? []);
+  if (entry?.verdict === "allowed") {
+    return null;
   }
-  const transports = Object.entries(TRANSPORT_ROWS).map(([channel, row]) => ({
-    key: channel,
-    transport: true,
-    ...row({ contact: view.contact, entries, correspondence, t }),
-  }));
-  // A blocked identity keeps its row with `reachable: false`: the conversation
-  // happened, and hiding its transport would pretend they were never here.
-  const chats = (view.contact.reachability ?? []).map((channel) => ({
-    key: `chat-${channel.provider}`,
-    transport: false,
-    label: providerLabel(channel.provider),
-    reachable: channel.reachable,
-    entry: correspondence,
-    unreachableWord: t("contact.rail.channelNotDeliverable"),
-  }));
-  // A transport with no address to send to has no verdict a rep can act on.
-  return [...transports, ...chats].map((row) => ({
-    key: row.key,
-    term: row.label,
-    empty: row.transport && !row.reachable,
-    value: row.reachable ? (
-      <VerdictWord entry={row.entry} />
-    ) : (
-      <span className="pe-detail-unknown">{row.unreachableWord}</span>
-    ),
-  }));
+  if (entry?.verdict === "blocked") {
+    return <VerdictWord entry={entry} />;
+  }
+  return <Badge tone="warning">{t("consent.reason.no_consent")}</Badge>;
 }
-
-type TransportReading = Readonly<{
-  contact: Contact360["contact"];
-  entries: readonly GuardEntry[];
-  correspondence: GuardEntry | undefined;
-  t: Translator;
-}>;
-
-type TransportRow = Readonly<{
-  label: string;
-  reachable: boolean;
-  entry: GuardEntry | undefined;
-  unreachableWord: string;
-}>;
-
-// One row per channel the guard answers on, keyed by the contract's union.
-// A channel it gains or drops fails the build here, so no entry reaches the
-// column with nowhere to be drawn.
-const TRANSPORT_ROWS: Record<
-  Channel,
-  (reading: TransportReading) => TransportRow
-> = {
-  email: ({ contact, correspondence, t }) => ({
-    label: t("contact.consent.businessMail"),
-    reachable: (contact.emails?.length ?? 0) > 0,
-    entry: correspondence,
-    unreachableWord: t("contact.rail.noEmailAddress"),
-  }),
-  phone: ({ contact, entries, t }) => ({
-    label: t("contact.rail.phone"),
-    reachable: (contact.phones?.length ?? 0) > 0,
-    entry: entries.find((entry) => entry.channel === "phone"),
-    unreachableWord: t("contact.rail.noPhoneNumber"),
-  }),
-};
 
 // The verdict colours the badge and scopedConsentWord words it. A verdict off
 // a newer server is a gap and stays grey text.

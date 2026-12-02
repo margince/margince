@@ -430,7 +430,11 @@ describe("the left column's sections", () => {
 
   it("offers one Edit per section, and rests every value as a reading", async () => {
     showColumn({ contact: ["read", "update"] });
-    for (const name of ["Edit About", "Edit Address", "Edit Ownership"]) {
+    for (const name of [
+      "Edit Email and phone",
+      "Edit People",
+      "Edit More details",
+    ]) {
       expect(await screen.findByRole("button", { name })).toHaveTextContent(
         en["record.edit"],
       );
@@ -443,22 +447,25 @@ describe("the left column's sections", () => {
 
   it("offers no Edit to a reader who may not change the contact", async () => {
     const client = showColumn({ contact: ["read"] });
-    await screen.findByText("Director");
-    // Director draws before the session answers; only the session read sets this.
+    await screen.findByRole("link", { name: "dana@brandt.example" });
+    // The address draws before the session answers; only the session read sets this.
     await waitFor(() => expect(client.getQueryData(["me"])).toBeDefined());
     expect(screen.queryByRole("button", { name: /^Edit / })).toBeNull();
   });
 
-  it("changes About's fields in one dialog and sends the changed title alone", async () => {
+  it("changes More details' fields in one dialog and sends the changed title alone", async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
     showColumn({ contact: ["read", "update"] }, (body) => {
       sent.push(body);
       return jsonResponse({ ...placed, title: "CEO", version: 4 });
     });
-    await user.click(await screen.findByRole("button", { name: "Edit About" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "About" }));
-    expect(dialog.queryByRole("textbox", { name: "City" })).toBeNull();
+    await user.click(
+      await screen.findByRole("button", { name: "Edit More details" }),
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "More details" }),
+    );
     expect(
       dialog.getByRole("button", { name: "Change Employer" }),
     ).toBeTruthy();
@@ -469,7 +476,7 @@ describe("the left column's sections", () => {
     await waitFor(() => expect(sent).toEqual([{ title: "CEO" }]));
   });
 
-  it("changes the address in a dialog of its own", async () => {
+  it("changes the address from More details and sends it alone", async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
     showColumn({ contact: ["read", "update"] }, (body) => {
@@ -477,12 +484,11 @@ describe("the left column's sections", () => {
       return jsonResponse(placed);
     });
     await user.click(
-      await screen.findByRole("button", { name: "Edit Address" }),
+      await screen.findByRole("button", { name: "Edit More details" }),
     );
     const dialog = within(
-      await screen.findByRole("dialog", { name: "Address" }),
+      await screen.findByRole("dialog", { name: "More details" }),
     );
-    expect(dialog.queryByRole("textbox", { name: "Job title" })).toBeNull();
     const city = dialog.getByRole("textbox", { name: "City" });
     expect(city).toHaveValue("Berlin");
     await user.clear(city);
@@ -496,7 +502,7 @@ describe("the left column's sections", () => {
   });
 });
 
-describe("the name parts in About", () => {
+describe("the name parts in More details", () => {
   function Column({ page }: Readonly<{ page: typeof view }>) {
     const about = useContactAboutSections(page);
     return (
@@ -507,7 +513,7 @@ describe("the name parts in About", () => {
     );
   }
 
-  it("corrects the first name a greeting reads in About's dialog, and sends only it", async () => {
+  it("corrects the first name a greeting reads in More details' dialog", async () => {
     const user = userEvent.setup();
     const sent: unknown[] = [];
     const named = { ...contact, first_name: "Dana", last_name: "Buyer" };
@@ -523,13 +529,12 @@ describe("the name parts in About", () => {
         <Column page={{ ...view, contact: named }} />
       </StoryProviders>,
     );
-    const about = await screen.findByRole("region", {
-      name: en["record.details.about"],
-    });
-    expect(within(about).getByText("Dana")).toBeTruthy();
-    expect(within(about).getByText("Buyer")).toBeTruthy();
-    await user.click(await screen.findByRole("button", { name: "Edit About" }));
-    const dialog = within(await screen.findByRole("dialog", { name: "About" }));
+    await user.click(
+      await screen.findByRole("button", { name: "Edit More details" }),
+    );
+    const dialog = within(
+      await screen.findByRole("dialog", { name: "More details" }),
+    );
     const input = dialog.getByRole("textbox", { name: en["create.firstName"] });
     await user.clear(input);
     await user.type(input, "Daniela");
@@ -542,7 +547,16 @@ describe("the name parts in About", () => {
   });
 });
 
-describe("the tags in the About group", () => {
+// The column's More details, which holds one section and so names no group.
+function moreDetails(): Promise<HTMLElement> {
+  return waitFor(() => {
+    const more = document.querySelector<HTMLElement>(".recorddetails-more");
+    if (!more) throw new Error("the column drew no More details");
+    return more;
+  });
+}
+
+describe("the tags in More details", () => {
   function About({ page }: Readonly<{ page: typeof view }>) {
     const about = useContactAboutSections(page);
     return (
@@ -567,10 +581,8 @@ describe("the tags in the About group", () => {
         <About page={{ ...view, contact: { ...contact, tags: [] } }} />
       </StoryProviders>,
     );
-    const about = await screen.findByRole("region", {
-      name: en["record.details.about"],
-    });
-    expect(within(about).queryByText(en["tags.panelTitle"])).toBeNull();
+    const more = await moreDetails();
+    expect(within(more).queryByText(en["tags.panelTitle"])).toBeNull();
     expect(asked).toBe(0);
   });
 
@@ -604,13 +616,11 @@ describe("the tags in the About group", () => {
         />
       </StoryProviders>,
     );
-    const about = await screen.findByRole("region", {
-      name: en["record.details.about"],
-    });
-    await within(about).findByText("Champion");
-    expect(within(about).getByText(en["tags.panelTitle"])).toBeTruthy();
+    const more = await moreDetails();
+    await within(more).findByText("Champion");
+    expect(within(more).getByText(en["tags.panelTitle"])).toBeTruthy();
     expect(
-      within(about).getByRole("button", { name: en["tags.add"] }),
+      within(more).getByRole("button", { name: en["tags.add"] }),
     ).toBeTruthy();
   });
 
@@ -641,10 +651,8 @@ describe("the tags in the About group", () => {
         <About page={{ ...view, contact: { ...contact, tags: [] } }} />
       </StoryProviders>,
     );
-    const about = screen.getByRole("region", {
-      name: en["record.details.about"],
-    });
-    expect(within(about).getByText(en["tags.panelTitle"])).toBeTruthy();
-    expect(about.contains(document.activeElement)).toBe(true);
+    const more = await moreDetails();
+    expect(within(more).getByText(en["tags.panelTitle"])).toBeTruthy();
+    expect(more.contains(document.activeElement)).toBe(true);
   });
 });

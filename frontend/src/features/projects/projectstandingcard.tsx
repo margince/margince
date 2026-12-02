@@ -70,11 +70,13 @@ function AIHealthSentence({
   projectId,
   assessmentId,
   sentence,
+  undoable,
   refusedReasonId,
 }: Readonly<{
   projectId: string;
   assessmentId: string;
   sentence: ReactNode;
+  undoable: boolean;
   refusedReasonId?: string;
 }>) {
   const t = useT();
@@ -82,28 +84,37 @@ function AIHealthSentence({
   return (
     <span>
       <ProvenanceTag provenance={{ kind: "agent", job: "project_health" }} />{" "}
-      {sentence}{" "}
-      <Button
-        variant="link"
-        reasonId={refusedReasonId}
-        pending={undo.isPending}
-        onClick={() => undo.mutate(assessmentId)}
-      >
-        {t("projectHealth.undoAI")}
-      </Button>
-      <ErrorLine inline error={undo.error} />
+      {sentence}
+      {undoable && (
+        <>
+          {" "}
+          <Button
+            variant="link"
+            reasonId={refusedReasonId}
+            pending={undo.isPending}
+            onClick={() => undo.mutate(assessmentId)}
+          >
+            {t("projectHealth.undoAI")}
+          </Button>
+          <ErrorLine inline error={undo.error} />
+        </>
+      )}
     </span>
   );
 }
 
 export function ProjectStanding({
   view,
+  readOnly = false,
   refusedReasonId,
   onMove,
   onOpenDocuments,
   onOpenHistory,
 }: Readonly<{
   view: Project360;
+  // A reader who may not change the project: the phases read as names and the
+  // AI reading keeps no undo.
+  readOnly?: boolean;
   refusedReasonId?: string;
   onMove: (to: ProjectPhase) => void;
   onOpenDocuments: () => void;
@@ -152,6 +163,7 @@ export function ProjectStanding({
                   projectId={view.project.id}
                   assessmentId={reading.id}
                   sentence={verdict.sentence}
+                  undoable={!readOnly}
                   refusedReasonId={refusedReasonId}
                 />
               ),
@@ -173,7 +185,7 @@ export function ProjectStanding({
           subs={phaseSubs(view, plural, locale)}
           refusedReasonId={refusedReasonId}
           pending={false}
-          onMove={onMove}
+          onMove={readOnly ? undefined : onMove}
         />
       }
       dims={

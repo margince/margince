@@ -242,10 +242,9 @@ function useOwnerSave(
 // archive, share — are refused, or undefined when they are pressable.
 //
 // It is the shared record answer: the record is archived, or this caller may
-// not write it — no grant, a read seat, or a row that is somebody else's. Each
-// is a fact about the RECORD as this reader holds it, so each takes STATE-4a's
-// answer: the verb stays visible and says why, because a missing button reads
-// as a build without the feature.
+// not write it — no grant, a read seat, or a row that is somebody else's. An
+// archived record keeps its verbs, refused (STATE-4a); a verb this reader may
+// not use is left out, and the head's View only chip says why once.
 //
 // An unowned record is refused too: its way in is the claim door, which
 // useCompanyOwnerFlow keeps on its own predicate.
@@ -265,8 +264,7 @@ export function CompanyActionBadges({
   company: Company;
   // The account's 360 read, which the archive question counts from.
   view?: Company360View;
-  // The page's activity gate, which the strip's Log verb reads too; its
-  // refusal sentence is stated there, outside this menu.
+  // The page's activity gate, which the strip's Log verb reads too.
   activity: ActivityGate;
   onAddTask: () => void;
   onOpenHistory: () => void;
@@ -286,13 +284,14 @@ export function CompanyActionBadges({
   // Undefined on a live account, which is what leaves those verbs pressable.
   // See companyheaderactions.tsx's CompanyHeaderActions: the id is an
   // override, never what decides whether these verbs are refused.
-  const queryClient = useQueryClient();
   const ownReasonId = useId();
   const menuReasonId = archivedReasonId ?? ownReasonId;
   const refusedReason = useCompanyVerbRefusal(company);
-  const refusedByState = refusedReason ? menuReasonId : undefined;
+  const archived = Boolean(company.archived_at);
+  const offered = archived || !refusedReason;
+  const refusedByState = archived ? menuReasonId : undefined;
+  const taskOffered = archived || !activity.refusalKey;
   // The program opens on the Partner tab, which reads the partner register.
-  const partnerUnreadableId = useId();
   const readsPartners = useCan("partner", "read");
   const partnerUnreadable =
     useMe().data?.authorization !== undefined && !readsPartners;
@@ -307,78 +306,47 @@ export function CompanyActionBadges({
       {/* What the company IS to us, and whether it is archived, are drawn
           beside its NAME (companymarks.tsx): a tag on the record belongs with
           the record, and among the verbs it reads as one more control. */}
-      {/* The trigger is unconditional because the menu always holds something
-          to say: an archived account's verbs are refused rather than dropped,
-          and the sentence refusing them travels with them. Only a panel with
-          no items at all would be worth hiding. */}
+      {/* The trigger is unconditional: Full history is there for every reader. */}
       <OverflowMenu
         label={t("record.moreActions")}
         word={t("record.verb.more")}
       >
-        {refusedReason && !archivedReasonId && (
+        {archived && refusedReason && !archivedReasonId && (
           <p id={ownReasonId}>{refusedReason}</p>
         )}
         {/* First: the most frequent verb in the menu. It files the task
             against this account, in the same drawer Log opens. */}
-        <Button
-          disabled={!company.archived_at && activity.pending}
-          reasonId={company.archived_at ? menuReasonId : activity.refusedId}
-          onClick={onAddTask}
-          aria-keyshortcuts={taskKeys}
-        >
-          {t("log.addTask")}
-        </Button>
-
-        <MergeAction
-          requires={{ object: "company", action: "update" }}
-          disabledReasonId={refusedByState}
-          label={t("merge.company")}
-          sourceId={company.id}
-          sourceName={company.display_name}
-          sourceDetail={companyMergeDetail(company)}
-          searchTargets={searchCompanyTargets}
-          merge={async (targetId) => {
-            const merged = unwrap(
-              await api.POST("/companies/{id}/merge", {
-                params: {
-                  path: { id: company.id },
-                  ...ifMatch(requireVersion(company.version)),
-                },
-                body: { target_id: targetId },
-              }),
-              t,
-            );
-            // The source's documents are refiled under the survivor.
-            await Promise.all(
-              [company.id, targetId]
-                .flatMap((id) =>
-                  fileListKeys(
-                    { entityType: "company", entityId: id },
-                    "moved",
-                  ),
-                )
-                .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-            );
-            return merged;
-          }}
-          invalidate="companies"
-          recordKey="company"
-          survivorRoute={(targetId) => ({
-            screen: "companies",
-            id: targetId,
-          })}
-        />
-        <ShareAction
-          recordType="company"
-          recordId={company.id}
-          disabledReasonId={refusedByState}
-        />
-        <ShareAction
-          contactsOnly
-          recordType="company"
-          recordId={company.id}
-          disabledReasonId={refusedByState}
-        />
+        {taskOffered && (
+          <Button
+            disabled={!archived && activity.pending}
+            reasonId={archived ? menuReasonId : undefined}
+            onClick={onAddTask}
+            aria-keyshortcuts={taskKeys}
+          >
+            {t("log.addTask")}
+          </Button>
+        )}
+        {offered && (
+          <CompanyMergeAction
+            company={company}
+            disabledReasonId={refusedByState}
+          />
+        )}
+        {offered && (
+          <>
+            <ShareAction
+              recordType="company"
+              recordId={company.id}
+              disabledReasonId={refusedByState}
+            />
+            <ShareAction
+              contactsOnly
+              recordType="company"
+              recordId={company.id}
+              disabledReasonId={refusedByState}
+            />
+          </>
+        )}
         {/* The audit spine: who changed this record and when. It reads as an
             inspection of the record rather than part of its story, so it sits
             with the other rare verbs instead of beside the account's own
@@ -392,17 +360,8 @@ export function CompanyActionBadges({
             for rather than offered. Below Full history rather than beside
             Merge: every row above is a verb EVERY record carries, in the order
             they all carry them, and every row below is this account's own. */}
-        {!isPartner && partnerUnreadable && !refusedByState && (
-          <p id={partnerUnreadableId}>{t("company.partnerSetUpUnreadable")}</p>
-        )}
-        {!isPartner && (
-          <Button
-            reasonId={
-              refusedByState ??
-              (partnerUnreadable ? partnerUnreadableId : undefined)
-            }
-            onClick={onSetUpPartner}
-          >
+        {!isPartner && offered && !partnerUnreadable && (
+          <Button reasonId={refusedByState} onClick={onSetUpPartner}>
             {t("company.partnerSetUp")}
           </Button>
         )}
@@ -412,14 +371,16 @@ export function CompanyActionBadges({
             only where there is a domain to refuse and only for a seat holding
             both halves — CompanyRejectAction decides both, and returns nothing
             when either says no. */}
-        <CompanyRejectAction
-          company={company}
-          disabledReasonId={refusedByState}
-        />
+        {offered && (
+          <CompanyRejectAction
+            company={company}
+            disabledReasonId={refusedByState}
+          />
+        )}
         <AddToShortlistAction entityType="company" entityId={company.id} />
         {/* Last, set apart by the panel's seam (atoms.css): the one verb here
             a reader cannot walk back from the header. */}
-        {company.archivable && (
+        {offered && company.archivable && (
           <ArchiveAction
             requires={{ object: "company", action: "delete" }}
             archivable={company.archivable}
@@ -452,6 +413,55 @@ export function CompanyActionBadges({
         )}
       </OverflowMenu>
     </>
+  );
+}
+
+function CompanyMergeAction({
+  company,
+  disabledReasonId,
+}: Readonly<{ company: Company; disabledReasonId?: string }>) {
+  const t = useT();
+  const queryClient = useQueryClient();
+  return (
+    <MergeAction
+      requires={{ object: "company", action: "update" }}
+      disabledReasonId={disabledReasonId}
+      label={t("merge.company")}
+      sourceId={company.id}
+      sourceName={company.display_name}
+      sourceDetail={companyMergeDetail(company)}
+      searchTargets={searchCompanyTargets}
+      merge={async (targetId) => {
+        const merged = unwrap(
+          await api.POST("/companies/{id}/merge", {
+            params: {
+              path: { id: company.id },
+              ...ifMatch(requireVersion(company.version)),
+            },
+            body: { target_id: targetId },
+          }),
+          t,
+        );
+        // The source's documents are refiled under the survivor.
+        await Promise.all(
+          [company.id, targetId]
+            .flatMap((id) =>
+              fileListKeys(
+                { entityType: "company", entityId: id },
+                "moved",
+              ),
+            )
+            .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+        );
+        return merged;
+      }}
+      invalidate="companies"
+      recordKey="company"
+      survivorRoute={(targetId) => ({
+        screen: "companies",
+        id: targetId,
+      })}
+    />
   );
 }
 

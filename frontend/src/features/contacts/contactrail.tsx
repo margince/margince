@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { ConversationSuggestionsCard } from "../../components/conversationsuggestions";
 import { CounterpartyHoldRow } from "../../components/counterparty-hold";
@@ -12,16 +11,11 @@ import {
 import { omitted, type SectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { useCanWriteRecord } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
 import { navigate } from "../../lib/router";
 import { useWriteRefusal } from "./contactactions";
-import {
-  type ConsentRead,
-  useConsentRows,
-  useManageConsent,
-} from "./contactconsentpanel";
+import { type ConsentRead, ConsentMark } from "./contactconsentpanel";
 import { useContactAboutSections } from "./contactdetails";
 import { ContactSourceReview } from "./contactsourcereview";
 
@@ -80,58 +74,30 @@ export function bodyState(withheld: boolean, count: number): SectionState {
 export function ContactRail({
   view,
   consent,
-  refusals,
   writeRefusalId,
 }: Readonly<{
   view: Contact360;
   consent: ConsentRead;
-  // What the page refuses this reader, each sentence under the id its verbs
-  // point at. Spoken only: the View only chip is what a sighted reader sees.
-  refusals?: ReactNode;
   writeRefusalId: string;
 }>) {
-  const t = useT();
+  // Spoken only, under the id the Email verb points at.
   const writeRefusal = useWriteRefusal(view);
-  const spokenRefusals = (refusals || writeRefusal) && (
-    <div className="sr-only">
-      {writeRefusal && <span id={writeRefusalId}>{writeRefusal}</span>}
-      {writeRefusal && refusals && " "}
-      {refusals}
-    </div>
+  const about = useContactAboutSections(
+    view,
+    <ConsentMark consent={consent} />,
   );
-  const about = useContactAboutSections(view);
-  const consentRows = useConsentRows(view, consent);
-  const manageConsent = useManageConsent(view);
-  const mayManageConsent =
-    useCanWriteRecord("contact", view.contact) && !view.contact.archived_at;
   const listsOn = useListsAvailable();
   const reviews = view.privacy_source_reviews ?? [];
   const confirmedSource = view.privacy_confirmed_source;
-  const sections: DetailSection[] = [
-    ...about.sections,
-    {
-      key: "consent",
-      tier: "more",
-      label: t("contact.aside.consent"),
-      edit: mayManageConsent ? { onEdit: manageConsent.open } : undefined,
-      rows: consentRows,
-    },
-    ...(reviews.length > 0 || confirmedSource
-      ? [
-          {
-            key: "source",
-            tier: "more" as const,
-            label: t("history.field.source"),
-            children: (
-              <ContactSourceReview
-                reviews={reviews}
-                confirmed={confirmedSource}
-              />
-            ),
-          },
-        ]
-      : []),
-  ];
+  // Whether the source is settled is reference data, so it closes More details.
+  const sourceReview = (reviews.length > 0 || confirmedSource) && (
+    <ContactSourceReview reviews={reviews} confirmed={confirmedSource} />
+  );
+  const sections = about.sections.map((section) =>
+    section.key === "more" && sourceReview
+      ? { ...section, children: sourceReview }
+      : section,
+  );
   // The lists read answers 404 while lists are switched off, so it is asked
   // only where they are on.
   return (
@@ -141,10 +107,13 @@ export function ContactRail({
       ) : (
         <RecordDetails sections={sections} />
       )}
-      {spokenRefusals}
+      {writeRefusal && (
+        <span id={writeRefusalId} className="sr-only">
+          {writeRefusal}
+        </span>
+      )}
       <RecordCustomFields kind="contact" record={view.contact} />
       {about.element}
-      {manageConsent.element}
       {!view.contact.archived_at && (
         <ConversationSuggestionsCard
           key={view.contact.id}

@@ -1,16 +1,16 @@
 import type { ReactNode } from "react";
+import { CompanyPeekLink } from "../../components/companypeek";
 import { useT } from "../../i18n";
 import {
   currentEmployer,
   useEmploymentZone,
 } from "../../lib/employmentcurrency";
-import { navigate } from "../../lib/router";
 import { BoughtMark, BoughtText, boughtFields } from "./boughtmarks";
 import type { Contact360 } from "./contact360";
 
 // The lines under the name, one fact each: "{title} at" over the employer,
-// which is a link because it is a record of its own. A title a purchase filled
-// is underlined as bought; the employer is a button, so its mark sits beside it.
+// a link to a record of its own that previews the company on hover or focus.
+// A title a purchase filled is underlined as bought; its mark sits beside it.
 export function ContactSubtitle({
   view,
 }: Readonly<{ view: Contact360 }>): ReactNode {
@@ -32,18 +32,7 @@ export function ContactSubtitle({
       )}
       {employment && company && (
         <span>
-          <button
-            type="button"
-            className="entity-link"
-            onClick={() =>
-              navigate({
-                screen: "companies",
-                id: employment.company_id,
-              })
-            }
-          >
-            {company}
-          </button>
+          <CompanyPeekLink companyId={employment.company_id} />
           <BoughtMark
             bought={bought.get(`employment:${employment.relationship_id}`)}
             subject={company}

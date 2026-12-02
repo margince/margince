@@ -111,7 +111,7 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     const origin = await screen.findByText("Origin");
     expect(origin.closest("div")).toHaveTextContent("Referral");
     expect(screen.getByText("Berlin summit")).toBeTruthy();
-    const added = screen.getByText("Added via");
+    const added = screen.getByText(englishCopy["history.field.source"]);
     expect(added.closest("div")).toHaveTextContent(
       "Imported from pipedrive-export",
     );
@@ -132,16 +132,15 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
       return jsonResponse(lead);
     });
     render(<LeadScreen id="l-1" />);
-    const registration = await editSection(user, "Registration");
+    // With nothing filed yet, the filing fields are About's to offer.
+    const about = await editSection(user, "About");
     await pickOption(
       user,
-      within(registration).getByRole("combobox", { name: "Origin" }),
+      within(about).getByRole("combobox", { name: "Origin" }),
       "Partner",
     );
     expect(patchBody).toBeNull();
-    await user.click(
-      within(registration).getByRole("button", { name: "Save" }),
-    );
+    await user.click(within(about).getByRole("button", { name: "Save" }));
 
     await waitFor(() => expect(patchBody).toBeTruthy());
     expect(patchBody).toMatchObject({ origin: "partner" });
@@ -553,7 +552,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     // one of its options (ADR-0108).
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: "Edit People" }),
     );
     await user.click(await screen.findByRole("option", { name: "Me" }));
 
@@ -586,7 +585,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />, client);
     const user = userEvent.setup();
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: "Edit People" }),
     );
     const option = await screen.findByRole("option", { name: "Dana Fischer" });
 
@@ -630,7 +629,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
       }),
     );
 
-    await user.click(screen.getByRole("button", { name: "Edit Ownership" }));
+    await user.click(screen.getByRole("button", { name: "Edit People" }));
     const option = await screen.findByRole("option", { name: "Dana Fischer" });
     expect(option).toHaveAttribute("aria-disabled", "true");
     await user.click(option);
@@ -658,7 +657,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
 
     expect(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: "Edit People" }),
     ).toBeEnabled();
     expect(screen.getByText("Unassigned")).toBeInTheDocument();
   });
@@ -694,7 +693,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
     render(<LeadScreen id="l-1" />);
 
     const owner = await screen.findByText("Unassigned");
-    expect(screen.queryByRole("button", { name: "Edit Ownership" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
     // The plain value says why, in the seat's words: a role change would not lift it.
     const reason = translate("en", "settings.seatRefused");
     await waitFor(() => expect(owner).toHaveAccessibleDescription(reason));
@@ -753,7 +752,7 @@ describe("LeadScreen — owner display + assign to me (P-11)", () => {
 
     await waitFor(() => expect(screen.getByText("You")).toBeTruthy());
     await user.click(
-      await screen.findByRole("button", { name: "Edit Ownership" }),
+      await screen.findByRole("button", { name: "Edit People" }),
     );
     const own = await screen.findByRole("option", { name: "Me" });
     expect(own).toHaveAttribute("aria-selected", "true");

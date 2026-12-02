@@ -40,14 +40,18 @@ function liveHandles<T extends Email | Phone>(
   return [...live.filter(isLead), ...live.filter((row) => !isLead(row))];
 }
 
-/** Every live address and number of the contact, as one card. */
+/**
+ * Every live address and number of the contact, as one card. `emailMark`
+ * follows the address the server writes to.
+ */
 export function ContactReach({
   contact,
   bought,
-}: Readonly<{ contact: Contact; bought: Bought }>) {
+  emailMark,
+}: Readonly<{ contact: Contact; bought: Bought; emailMark?: ReactNode }>) {
   return (
     <ReachCard>
-      <EmailHandles contact={contact} bought={bought} />
+      <EmailHandles contact={contact} bought={bought} leadMark={emailMark} />
       <PhoneHandles contact={contact} bought={bought} />
     </ReachCard>
   );
@@ -56,7 +60,8 @@ export function ContactReach({
 function EmailHandles({
   contact,
   bought,
-}: Readonly<{ contact: Contact; bought: Bought }>) {
+  leadMark,
+}: Readonly<{ contact: Contact; bought: Bought; leadMark?: ReactNode }>) {
   const t = useT();
   const rows = liveHandles(
     contact.emails,
@@ -72,10 +77,13 @@ function EmailHandles({
           text={row.email}
           caption={t(labelFor(EMAIL_TYPE_LABEL, row.email_type ?? "work"))}
           mark={
-            <BoughtMark
-              bought={bought.get(`email:${row.id}`)}
-              subject={row.email}
-            />
+            <>
+              <BoughtMark
+                bought={bought.get(`email:${row.id}`)}
+                subject={row.email}
+              />
+              {row.email === contact.primary_email && leadMark}
+            </>
           }
         >
           <span className="contactlink-copyable">

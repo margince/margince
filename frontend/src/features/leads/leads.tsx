@@ -2,6 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useId, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { useEmployerSummary } from "../../components/contactemployersummary";
 import {
   LatestInboundLine,
   useLatestInbound,
@@ -163,17 +164,13 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
   const [composing, setComposing] = useState(false);
   const latest = useLatestInbound("lead", lead.id);
   const rename = useLeadRenameSave(lead);
+  const company = useEmployerSummary(lead.company_id).data;
 
   return (
     <RecordView
-      aside={
-        <LeadDetails
-          lead={lead}
-          writer={writer}
-          terminalReasonId={terminalReasonId}
-        />
-      }
+      aside={<LeadDetails lead={lead} writer={writer} />}
       name={leadIdentityName(lead) || t("lead.unnamed")}
+      avatarBadge={company?.archived_at ? null : company?.logo_url}
       rename={{
         label: t("create.fullName"),
         value: lead.full_name ?? "",

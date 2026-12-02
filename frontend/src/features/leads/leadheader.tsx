@@ -3,24 +3,23 @@
 
 // The lead page's head, in the registers the contact page reads in: one fact
 // per line under the name, then a pills row. Who holds the lead, and how it
-// reached its status, are the details' Ownership rows.
+// reached its status, are rows of its details.
 
 import { useQuery } from "@tanstack/react-query";
 import { ChevronDown } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import type { components } from "../../api/schema";
+import { CompanyPeekLink } from "../../components/companypeek";
 import { EntityRef } from "../../components/entityref";
 import { OwnerPick } from "../../components/ownerpick";
 import type { SectionFlow } from "../../components/sectionedit";
 import { fetchGrants } from "../../components/share.parts";
 import { Badge } from "../../design-system/atoms";
-import { ReadOnlyValue } from "../../design-system/readonlyvalue";
 import { useT } from "../../i18n";
-import { useCanWrite, useWriteBlock } from "../../lib/capability";
+import { useCan, useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { navigate } from "../../lib/router";
 import { useMe } from "../../lib/session";
-import { WRITE_BLOCK_REFUSAL } from "../../lib/writerefusal";
 import { LeadCompany } from "./leadcompany";
 import { leadStatusLabel } from "./leadpresentation";
 import type { LeadWriter } from "./leads";
@@ -28,14 +27,21 @@ import type { LeadWriter } from "./leads";
 type Lead = components["schemas"]["Lead"];
 
 // Under the name, one fact per line: what this lead does, and where. The
-// company is a link once a human linked it, and the typed name before.
+// company is a link once a human linked it, and the typed name before. A
+// company the server matched is offered to an editor even with no typed name.
 export function LeadSubtitle({ lead }: Readonly<{ lead: Lead }>): ReactNode {
+  const offered = lead.company_match && lead.writable && !lead.archived_at;
+  const mayReadCompany = useCan("company", "read");
   return (
     <>
       {lead.title && <span>{lead.title}</span>}
-      {(lead.company_id || lead.company_name?.trim()) && (
+      {(lead.company_id || lead.company_name?.trim() || offered) && (
         <span>
-          <LeadCompany lead={lead} />
+          {lead.company_id && mayReadCompany ? (
+            <CompanyPeekLink companyId={lead.company_id} />
+          ) : (
+            <LeadCompany lead={lead} />
+          )}
         </span>
       )}
     </>
@@ -133,39 +139,15 @@ export function LeadOwnerName({ lead }: Readonly<{ lead: Lead }>) {
   );
 }
 
-// Not the row's `writable`: an unowned lead is not writable, and its claim is the
-// way out of the unassigned queue. Grant and seat still bind; a closed lead does not move.
-function useOwnerRefusal(lead: Lead, writer: LeadWriter) {
-  const t = useT();
+// An unowned lead is not writable; its claim is the way out of the queue. An
+// owned one moves only for a reader who may change it, and a closed one never.
+function useOwnerRefused(lead: Lead): boolean {
   const mayAssign = useCanWrite("lead", "update");
-  const block = useWriteBlock("lead");
-  if (lead.archived_at) {
-    return { refused: true, reason: writer.readOnlyReason };
-  }
-  return {
-    refused: !mayAssign,
-    reason: block ? t(WRITE_BLOCK_REFUSAL[block]) : undefined,
-  };
+  const held = Boolean(lead.owner_id) && lead.writable === false;
+  return Boolean(lead.archived_at) || !mayAssign || held;
 }
 
-/** The Ownership row's reading, saying why it is fixed for a reader who may not hand it on. */
-export function LeadOwnerReading({
-  lead,
-  writer,
-  terminalReasonId,
-}: Readonly<{ lead: Lead; writer: LeadWriter; terminalReasonId: string }>) {
-  const { reason } = useOwnerRefusal(lead, writer);
-  return (
-    <ReadOnlyValue
-      reason={reason || undefined}
-      describedBy={lead.archived_at ? terminalReasonId : undefined}
-    >
-      <LeadOwnerName lead={lead} />
-    </ReadOnlyValue>
-  );
-}
-
-/** The owner handover as a flow of the Ownership section, with the claim of an unowned lead. */
+/** The owner handover as a flow of the People section, with the claim of an unowned lead. */
 export function useLeadOwnerFlow(
   lead: Lead,
   writer: LeadWriter,
@@ -173,8 +155,7 @@ export function useLeadOwnerFlow(
   const t = useT();
   const meId = useMe().data?.user?.id;
   const [open, setOpen] = useState(false);
-  const { refused } = useOwnerRefusal(lead, writer);
-  if (refused) {
+  if (useOwnerRefused(lead)) {
     return { element: null };
   }
   return {

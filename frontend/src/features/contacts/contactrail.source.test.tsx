@@ -37,7 +37,6 @@ function serve(contact: Contact360) {
           guard: undefined,
           loading: false,
           failed: false,
-          onRetry: () => undefined,
         }}
         writeRefusalId="write-refused"
       />
@@ -72,7 +71,7 @@ describe("the Source section", () => {
       privacy_confirmed_source: undefined,
     });
 
-    await screen.findByRole("region", { name: en["contact.aside.consent"] });
+    await screen.findByRole("region", { name: en["record.reach.label"] });
     expect(sourceSection()).toBeNull();
   });
 });

@@ -21,7 +21,7 @@ import {
 } from "../../testing/story-utils";
 import { CompanyRail } from "./companyrail";
 
-// The Source row under Registration says who wrote the record, in the kind of
+// The Entered by row under More details says who wrote the record, in the kind of
 // words the design uses. The roster walk is bounded and leaves out archived
 // members. A name that cannot be resolved falls back to "Typed by a user",
 // because "Typed by 3f2b8c…" is the same non-answer with a reader-hostile
@@ -196,122 +196,23 @@ describe("the Lists group", () => {
     );
   }
 
-  const group = async () =>
-    (
-      await screen.findByRole("heading", { name: en["lists.record.title"] })
-    ).closest("section") as HTMLElement;
-
-  it("offers Add to Shortlist and every list while the company is on none", async () => {
+  it("draws no group while the company is on no list", async () => {
     serve(listsMe(true));
-    const lists = within(await group());
+    await screen.findByText(en["record.details.about"]);
     expect(
-      await lists.findByRole("button", { name: en["lists.addToShortlist"] }),
-    ).toBeInTheDocument();
-    expect(
-      lists.getByRole("link", { name: en["lists.record.allLists"] }),
-    ).toHaveAttribute("href", "/#/filters/lists");
-    expect(lists.queryByRole("combobox")).toBeNull();
+      screen.queryByRole("heading", { name: en["lists.record.title"] }),
+    ).toBeNull();
   });
 
-  it("keeps the lists it is on beside the verbs", async () => {
+  it("shows the lists it is on as chips, and leaves Add to Shortlist to the menu", async () => {
     serve(listsMe(true), [shortlist]);
-    const lists = within(await group());
+    const heading = await screen.findByRole("heading", {
+      name: en["lists.record.title"],
+    });
+    const lists = within(heading.closest("section") as HTMLElement);
     expect(await lists.findByText(shortlist.name)).toBeInTheDocument();
     expect(
-      lists.getByRole("button", { name: en["lists.addToShortlist"] }),
-    ).toBeInTheDocument();
-  });
-});
-
-// A share widens a closed record's audience, so the Visible to row counts it.
-// Without that the row says "Only Mira Voss" to a colleague who just opened it.
-describe("who may read a closed company", () => {
-  function stubShares(grants: number, grantsStatus = 200, hasMore = false) {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (request: Request) => {
-        const { pathname } = new URL(request.url);
-        let status = 200;
-        let body: unknown = {
-          data: [{ id: "u-owner", display_name: "Mira Voss" }],
-          page: { has_more: false, next_cursor: null },
-        };
-        if (pathname.endsWith("/me")) {
-          body = { user: { id: "u-reader", display_name: "The Reader" } };
-        } else if (pathname.endsWith("/record-grants")) {
-          status = grantsStatus;
-          body = {
-            data: Array.from({ length: grants }, (_, i) => ({ id: `g-${i}` })),
-            page: { has_more: hasMore, next_cursor: hasMore ? "c-2" : null },
-          };
-        } else if (
-          pathname.endsWith("/profile-fields") ||
-          pathname.endsWith("/tags")
-        ) {
-          body = { data: [] };
-        }
-        return new Response(JSON.stringify(body), {
-          status,
-          headers: { "content-type": "application/json" },
-        });
-      }),
-    );
-  }
-
-  function visibleText(): string {
-    const term = screen.getByText("Visible to");
-    return (
-      term.nextElementSibling?.textContent?.replace(/\s+/g, " ").trim() ?? ""
-    );
-  }
-
-  it("counts the colleagues it is shared with beside the owner", async () => {
-    stubShares(2);
-    renderRail({ ...COMPANY, visibility: "owner" });
-
-    await waitFor(() => expect(visibleText()).toBe("Mira Voss · 2 shares"));
-  });
-
-  it("leaves the share dialog's grants list alone and refreshes on its invalidation", async () => {
-    stubShares(1);
-    const client = renderRail({ ...COMPANY, visibility: "owner" });
-    await waitFor(() => expect(visibleText()).toBe("Mira Voss · 1 share"));
-    expect(client.getQueryData(["record-grants", "company", "o-1"])).toBe(
-      undefined,
-    );
-
-    stubShares(3);
-    await client.invalidateQueries({
-      queryKey: ["record-grants", "company", "o-1"],
-    });
-    await waitFor(() => expect(visibleText()).toBe("Mira Voss · 3 shares"));
-  });
-
-  it("marks a count the server cut as a floor", async () => {
-    stubShares(100, 200, true);
-    renderRail({ ...COMPANY, visibility: "owner" });
-
-    await waitFor(() => expect(visibleText()).toBe("Mira Voss · 100+ shares"));
-  });
-
-  it("says You when the reader owns the closed company", async () => {
-    stubShares(2);
-    renderRail({ ...COMPANY, owner_id: "u-reader", visibility: "owner" });
-
-    await waitFor(() => expect(visibleText()).toBe("You · 2 shares"));
-  });
-
-  it("names the owner alone while nobody holds a share", async () => {
-    stubShares(0);
-    renderRail({ ...COMPANY, visibility: "owner" });
-
-    await waitFor(() => expect(visibleText()).toBe("Only Mira Voss"));
-  });
-
-  it("names the owner alone when the shares cannot be read", async () => {
-    stubShares(0, 403);
-    renderRail({ ...COMPANY, visibility: "owner" });
-
-    await waitFor(() => expect(visibleText()).toBe("Only Mira Voss"));
+      lists.queryByRole("button", { name: en["lists.addToShortlist"] }),
+    ).toBeNull();
   });
 });

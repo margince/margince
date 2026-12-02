@@ -11,10 +11,11 @@ import {
 } from "../../testing/story-utils";
 import { CompanyRail } from "./companyrail";
 
-// Ownership's "Visible to" row on a closed account: who may read it, counting the shares.
+// The details' People and More details: who holds the account, and its
+// reference data folded under More details.
 
 const meta: Meta = {
-  title: "Records/Company 360/Ownership",
+  title: "Records/Company 360/People and more",
   parameters: { layout: "padded" },
 };
 export default meta;
@@ -32,7 +33,7 @@ const company: Company = {
   display_name: "Brandt Automotive GmbH",
   status: "customer",
   owner_id: "u-2",
-  visibility: "owner",
+  address: { line1: "Leopoldstr. 1", city: "München", country: "DE" },
   captured_by: "human:u-2",
   source: "manual",
   version: 1,
@@ -40,11 +41,7 @@ const company: Company = {
   updated_at: "2026-06-01T08:00:00Z",
 };
 
-function Ownership({
-  owner,
-  shares,
-  more = false,
-}: Readonly<{ owner: string; shares: number; more?: boolean }>) {
+function People({ record }: Readonly<{ record: Company }>) {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
     "GET /users": () =>
@@ -54,35 +51,25 @@ function Ownership({
       }),
     "GET /users/names": () =>
       jsonResponse({ data: [{ id: "u-2", display_name: "Dana Fischer" }] }),
-    "GET /record-grants": () =>
-      jsonResponse({
-        data: Array.from({ length: shares }, (_, index) => ({
-          id: `g-${index}`,
-        })),
-        page: { has_more: more, next_cursor: more ? "next" : null },
-      }),
   });
   return (
     <StoryProviders>
       <div style={{ maxWidth: 340 }}>
-        <CompanyRail
-          company={{ ...company, owner_id: owner }}
-          loading={false}
-        />
+        <CompanyRail company={record} loading={false} />
       </div>
     </StoryProviders>
   );
 }
 
-export const YoursAndShared: Story = {
-  render: () => <Ownership owner={YOU} shares={2} />,
+export const Yours: Story = {
+  render: () => <People record={{ ...company, owner_id: YOU }} />,
 };
 
-export const SomeoneElsesAlone: Story = {
-  render: () => <Ownership owner="u-2" shares={0} />,
+export const Colleagues: Story = {
+  render: () => <People record={{ ...company, writable: false }} />,
 };
 
-// A page the server cut reads as "100+", not as the whole audience.
-export const SharesPastOnePage: Story = {
-  render: () => <Ownership owner="u-2" shares={100} more />,
+// An unowned account keeps its owner row only for a reader who may claim it.
+export const Unowned: Story = {
+  render: () => <People record={{ ...company, owner_id: undefined }} />,
 };

@@ -107,9 +107,8 @@ export function CompanyPage({
   // upload and the relationship edges all point at this sentence. A rep on a
   // colleague's account is told once, not offered controls the server refuses.
   const verbRefusal = useCompanyVerbRefusal(company);
-  // Set only when the footnote or the View only pill renders. The raw `useId()` value is
-  // always truthy, so passing it always would point `aria-describedby` at an
-  // id nothing on the page carries.
+  // Set only when a refusal renders, so `aria-describedby` never points at
+  // an id nothing on the page carries.
   const archivedReasonId = verbRefusal ? archivedParagraphId : undefined;
   // One composer, opened two ways. Anchored on a timeline message, it answers
   // that message. Anchored on a contact, it starts a new one grounded on the
@@ -186,9 +185,9 @@ export function CompanyPage({
       rename={rename}
       identity={company.id}
       avatarSrc={company.logo_url}
-      // What the account is, its site and the best way in, one line each.
+      // The best way in.
       nameBadge={
-        <CompanyHeadLines company={company} view={view} loading={loading} />
+        <CompanyHeadLines view={view} loading={loading} />
       }
       // Where it stands, what it is to us and who may read it.
       pulse={

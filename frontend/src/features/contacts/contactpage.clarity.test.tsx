@@ -234,7 +234,7 @@ it("names restricted overview sections even when an open commitment leads", asyn
 it("draws the details column beside the feed, with no switch to hide it", async () => {
   mount("overview", sparse);
   expect(
-    await screen.findByRole("heading", { name: en["contact.aside.consent"] }),
+    await screen.findByRole("heading", { name: en["record.reach.label"] }),
   ).toBeTruthy();
   expect(
     screen.queryByRole("button", { name: /details and permissions/ }),

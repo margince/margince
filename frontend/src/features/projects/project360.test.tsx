@@ -404,88 +404,53 @@ describe("ProjectScreen", () => {
   });
 
   // `writable` is what the server's write gate would answer on a mutation. A
-  // reader who may open a project but not change it was offered Edit, Archive,
-  // Assign and the phase stepper, and learned otherwise from a 403 after
-  // filling the form in.
+  // reader who may open a project but not change it is offered none of the
+  // write controls, so no form ends in a 403 after it was filled in.
   it("withholds the write controls on a project this caller may not change", async () => {
     const user = userEvent.setup();
-    let posted = false;
     projectsBackend({
       view: project360({
         project: project({ owner_id: "u-someone-else", writable: false }),
       }),
-      respond: async (url, method) => {
-        if (method === "POST" && url.endsWith("/advance")) {
-          posted = true;
-          return jsonResponse(project({ phase: "pursuing" }));
-        }
-        return null;
-      },
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
 
-    // The page says why once, rather than each control failing on its own.
+    // The View only chip says why, once.
     expect(await screen.findByText(NOT_YOURS)).toBeTruthy();
 
     // Every verb, not a sample of them: asserting one control would leave the
     // others free to regress one at a time. New Deal is here because binding a
     // deal to a project needs write authority OVER the project.
-    for (const label of ["New deal"]) {
-      expect(screen.queryByRole("button", { name: label })).toBeNull();
-    }
+    expect(screen.queryByRole("button", { name: "New deal" })).toBeNull();
     // Logging attaches an activity to the project, and attaching needs the
     // right to change it, so a colleague's project offers no log.
     await waitFor(() =>
-      expect(
-        screen
-          .getByRole("button", { name: en["log.title"] })
-          .hasAttribute("disabled"),
-      ).toBe(true),
+      expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull(),
     );
-    // Inside the overflow menu the verbs are refused rather than dropped, so a
-    // reader learns the verb exists and why it is shut. What must NOT happen is
-    // a pressable one: clicking it opens the flow and the save 403s. Edit is
-    // in here with them, and the id each describes itself by must resolve to
-    // the band's sentence — which is why that sentence is minted OUTSIDE the
-    // panel: one minted inside would name no element until the menu opened.
     await user.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
     );
-    // Barred is the NATIVE disabled attribute — the design system reserves
-    // aria-disabled for "busy" — and each carries aria-describedby pointing at
-    // the one sentence in the band, so a reader is told why rather than left
-    // with a dead control.
-    expect(
-      screen
-        .getByRole("button", { name: /^Add task/ })
-        .hasAttribute("disabled"),
-    ).toBe(true);
     for (const label of [
+      /^Add task/,
       /^Edit project/,
       /^Archive/,
       /^Assign/,
       /^Share/,
       /^Record reading/,
     ]) {
-      const verbs = screen.queryAllByRole("button", { name: label });
-      expect(verbs.length).toBeGreaterThan(0);
-      for (const verb of verbs) {
-        expect(
-          `${verb.textContent} disabled=${verb.hasAttribute("disabled")}`,
-        ).toBe(`${verb.textContent} disabled=true`);
-        expect(
-          document.getElementById(verb.getAttribute("aria-describedby") ?? "")
-            ?.textContent,
-        ).toMatch(/You cannot edit this project/);
-      }
+      expect(
+        screen.queryAllByRole("button", { name: label }),
+        String(label),
+      ).toHaveLength(0);
     }
+    expect(
+      screen.getByRole("button", { name: en["record.fullHistory"] }),
+    ).toBeTruthy();
 
-    // The stepper is the one write control on the page that takes a single
-    // click, so it is the one that would have posted before any dialog.
-    await user.click(screen.getByTestId("project-step-pursuing"));
-    expect(screen.queryByRole("dialog")).toBeNull();
-    expect(posted).toBe(false);
+    // The stepper moves the project in a single click, so it offers no step.
+    expect(screen.queryByTestId("project-step-pursuing")).toBeNull();
+    expect(screen.queryByTestId("project-step-closed")).toBeNull();
   });
 
   // A company keeps its controls on an ownerless record because the claim door
@@ -504,7 +469,7 @@ describe("ProjectScreen", () => {
 
     expect(await screen.findByText(NOT_YOURS)).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: /^Edit (About|Ownership)$/ }),
+      screen.queryByRole("button", { name: /^Edit (About|People)$/ }),
     ).toBeNull();
   });
 
@@ -894,7 +859,7 @@ describe("the Next bar's task write", () => {
 
 // A phase a newer server added still reads in the head's badge, not as a blank.
 describe("a phase this build does not know", () => {
-  it("names it with the neutral label in the head and the details", async () => {
+  it("names it with the neutral label in the head", async () => {
     projectsBackend({
       view: project360({
         project: project({
@@ -904,6 +869,8 @@ describe("a phase this build does not know", () => {
     });
     render(<ProjectScreen id="pr-1" />);
     await screen.findByRole("heading", { name: "CRM rollout" });
-    expect(screen.getAllByText(en["common.unknownValue"]).length).toBe(2);
+    expect(
+      document.querySelector(".record-split-pills")?.textContent,
+    ).toContain(en["common.unknownValue"]);
   });
 });

@@ -41,8 +41,8 @@ export function CompanyMarks({ company }: Readonly<{ company: Company }>) {
 }
 
 /**
- * The partner mark's words: its kinds and stage when the reader may read the
- * programme, and the bare word when the company list sent none.
+ * The company list's partner mark: its kinds and stage when the reader may
+ * read the programme, and the bare word when the list sent none.
  */
 export function partnerMarkText(company: Company, t: Translator): string {
   const partner = company.partner;
@@ -63,7 +63,8 @@ export function partnerMarkText(company: Company, t: Translator): string {
  * record. Customer reads the relationship type, not the lifecycle. A partner
  * that also buys from us stays a customer whatever stage it is in. A former
  * customer gets no Customer mark, so the head does not say the opposite of the
- * lifecycle the side rail shows.
+ * lifecycle the side rail shows. The partner's kinds and stage are the
+ * details' key facts, so the mark is the bare word.
  */
 export function CompanyRoleMarks({ company }: Readonly<{ company: Company }>) {
   const t = useT();
@@ -76,9 +77,7 @@ export function CompanyRoleMarks({ company }: Readonly<{ company: Company }>) {
         <Badge tone="success">{t("company.relType.customer")}</Badge>
       )}
       {isPartner && (
-        <Badge tone="accent" wrap>
-          {partnerMarkText(company, t)}
-        </Badge>
+        <Badge tone="accent">{t("company.relType.partner")}</Badge>
       )}
     </>
   );

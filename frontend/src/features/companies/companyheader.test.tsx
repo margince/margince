@@ -21,7 +21,6 @@ import { companyDocumentsKey } from "../../lib/attachmentkeys";
 import { openChoiceDialog } from "../../testing/choicedialog.testkit";
 import { meFixture } from "../../testing/mefixture";
 import { CompanyActionBadges } from "./companyheader";
-import { CompanyHeadLines } from "./companyheaderfacts";
 import { CompanyMarks } from "./companymarks";
 import { CompanyRail } from "./companyrail";
 
@@ -154,12 +153,12 @@ function renderInApp(
   );
 }
 
-// The owner's dialog, opened from the details' Ownership Edit.
+// The owner's dialog, opened from the details' People Edit.
 async function openOwner(user: UserEvent) {
   return openChoiceDialog(
     user,
     "Owner",
-    await screen.findByRole("button", { name: "Edit Ownership" }),
+    await screen.findByRole("button", { name: "Edit People" }),
   );
 }
 
@@ -169,12 +168,12 @@ async function openOwnerChoices(user: UserEvent) {
   await user.click(chooser);
 }
 
-// The details column, where the Ownership section names and changes the owner.
+// The details column, where the People section names and changes the owner.
 function renderOwnership(company: Company = COMPANY) {
   renderInApp(<CompanyRail company={company} loading={false} />);
 }
 
-const ownership = () => screen.getByRole("region", { name: "Ownership" });
+const ownership = () => screen.getByRole("region", { name: "People" });
 
 // Who owns the record, off the roster read. The owner has three states.
 // Reading the owner through the generic record reference would paint the id
@@ -196,7 +195,7 @@ describe("who owns this record", () => {
     // "no longer in the user list" is a claim about a read that came back. Said
     // over one still running, it reports an owner as departed on the evidence
     // of nothing having arrived yet.
-    await screen.findByRole("button", { name: "Edit Ownership" });
+    await screen.findByRole("button", { name: "Edit People" });
     expect(ownership()).toHaveTextContent("Loading…");
     expect(
       screen.queryByText("Current owner (no longer in the user list)"),
@@ -342,16 +341,15 @@ describe("claiming an unowned account", () => {
     ).toBeTruthy();
   });
 
-  it("offers no claim to a reader without the grant to take accounts", async () => {
+  it("offers no claim, and no owner row, to a reader without the grant to take accounts", async () => {
     stubClaim({
       authorization: meFixture({ allow: { company: ["read"] } }).authorization,
     });
     renderOwnership(UNOWNED);
 
-    await waitFor(() =>
-      expect(ownership()).toHaveTextContent(en["field.unset"]),
-    );
-    expect(screen.queryByRole("button", { name: "Edit Ownership" })).toBeNull();
+    await screen.findByRole("region", { name: en["record.details.about"] });
+    expect(screen.queryByRole("region", { name: "People" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
   });
 });
 
@@ -538,7 +536,7 @@ describe("the marks under an account's name", () => {
     expect(screen.queryByText(en["company.relType.supplier"])).toBeNull();
   });
 
-  it("names the partner's kinds and stage when the programme is readable", async () => {
+  it("leaves the partner's kinds and stage to the details, naming only Partner", async () => {
     stub([{ id: "u-owner", display_name: "Mira Voss" }]);
     renderInApp(
       <CompanyMarks
@@ -558,9 +556,8 @@ describe("the marks under an account's name", () => {
       />,
     );
 
-    expect(
-      await screen.findByText("Partner · Hosting, Referral · Contract signed"),
-    ).toBeTruthy();
+    expect(await screen.findByText(en["company.relType.partner"])).toBeTruthy();
+    expect(screen.queryByText(/Contract signed/)).toBeNull();
   });
 
   it("names a customer by relationship now that no lifecycle chip says so", async () => {
@@ -603,7 +600,7 @@ describe("the marks under an account's name", () => {
 // grows a glyph puts its words on a second left edge; a header button that
 // loses its glyph becomes a link among three buttons. Both had happened here.
 // The program opens on the Partner tab, which reads the partner register. A
-// seat that may edit the company but not read partners is told so up front.
+// seat that may edit the company but not read partners is not offered it.
 describe("setting up a partner program", () => {
   async function setUpItem(partner: Array<"read" | "update">) {
     stub([{ id: "u-owner", display_name: "Mira Voss" }], {
@@ -616,21 +613,17 @@ describe("setting up a partner program", () => {
     await user.click(
       await screen.findByRole("button", { name: en["record.moreActions"] }),
     );
-    return screen.findByRole("button", { name: en["company.partnerSetUp"] });
+    await screen.findByRole("button", { name: en["record.fullHistory"] });
+    return screen.queryByRole("button", { name: en["company.partnerSetUp"] });
   }
 
   it("is open to a company editor who reads partners, without the partner grant", async () => {
     const item = await setUpItem(["read"]);
-    await waitFor(() => expect(item.hasAttribute("disabled")).toBe(false));
+    expect(item?.hasAttribute("disabled")).toBe(false);
   });
 
-  it("is refused, with the reason, to a seat that cannot read partners", async () => {
-    const item = await setUpItem([]);
-    await waitFor(() => expect(item.hasAttribute("disabled")).toBe(true));
-    const describedBy = item.getAttribute("aria-describedby");
-    expect(document.getElementById(describedBy ?? "")?.textContent).toBe(
-      en["company.partnerSetUpUnreadable"],
-    );
+  it("is left out for a seat that cannot read partners", async () => {
+    expect(await setUpItem([])).toBeNull();
   });
 });
 
@@ -689,7 +682,7 @@ it("names an owner for readers who cannot edit the company", async () => {
   stub([{ id: "u-owner", display_name: "Mira Voss" }]);
   renderOwnership({ ...COMPANY, writable: false });
   expect(await screen.findByText("Mira Voss")).toBeTruthy();
-  expect(screen.queryByRole("button", { name: "Edit Ownership" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Edit People" })).toBeNull();
 });
 // The stage is edited in the side rail and shown there; the head has no
 // second control for it.
@@ -704,22 +697,5 @@ describe("the head carries no lifecycle select", () => {
     await screen.findByText(en["company.relType.customer"]);
     expect(screen.queryByRole("combobox", { name: "Lifecycle" })).toBeNull();
     expect(screen.queryByTestId("company-lifecycle")).toBeNull();
-  });
-});
-
-// Under the name: one line per fact, then the pills, led by where the
-// account stands.
-describe("the head's lines and pills", () => {
-  const withSite: Company = {
-    ...COMPANY,
-    industry: "automotive",
-    website_url: "https://brandt.example",
-  };
-
-  it("puts what the account is and its site on lines of their own", () => {
-    stub([]);
-    renderInApp(<CompanyHeadLines company={withSite} />);
-    expect(screen.getByText("Automotive").tagName).toBe("SPAN");
-    expect(screen.getByText("brandt.example").closest("a")).toBeTruthy();
   });
 });

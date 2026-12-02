@@ -272,7 +272,6 @@ function mount(
             guard,
             loading: false,
             failed: false,
-            onRetry: () => undefined,
           }}
           writeRefusalId="write-refused"
         />
@@ -917,7 +916,7 @@ describe("bought work history that waits for a company match", () => {
   });
 });
 
-describe("the consent rail's transport row", () => {
+describe("the consent mark on the email address", () => {
   const reachable: Contact360 = {
     ...granted,
     contact: {
@@ -955,41 +954,13 @@ describe("the consent rail's transport row", () => {
     ],
   };
 
-  it("stays unanswered when no correspondence purpose is defined", async () => {
+  it("marks the address when no correspondence purpose is defined", async () => {
     mount(reachable, marketingOnly);
 
-    const mail = (
-      await screen.findByText(en["contact.consent.businessMail"])
-    ).closest(".factlist-row");
-    if (!(mail instanceof HTMLElement)) {
-      throw new Error("the column drew no Business mail row");
-    }
+    expect(await screen.findByText(en["consent.reason.no_consent"])).toBeTruthy();
     expect(
-      within(mail).getByText(en["contact.consent.fact.nothingRecorded"]),
-    ).toBeTruthy();
-    expect(
-      within(mail).queryByText(en["contact.consent.fact.businessContact"]),
+      screen.queryByText(en["contact.consent.fact.businessContact"]),
     ).toBeNull();
     expect(screen.queryByText("Newsletter")).toBeNull();
-  });
-
-  const editConsent = `Edit ${en["contact.aside.consent"]}`;
-
-  it("opens Manage consent from the section's Edit", async () => {
-    mount(reachable, marketingOnly);
-    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    await user.click(await screen.findByRole("button", { name: editConsent }));
-    expect(
-      await screen.findByRole("dialog", { name: en["consent.manage"] }),
-    ).toBeTruthy();
-  });
-
-  it("offers no consent Edit to a reader who may not change the contact", async () => {
-    mount(
-      { ...reachable, contact: { ...reachable.contact, writable: false } },
-      marketingOnly,
-    );
-    await screen.findByText(en["contact.consent.businessMail"]);
-    expect(screen.queryByRole("button", { name: editConsent })).toBeNull();
   });
 });

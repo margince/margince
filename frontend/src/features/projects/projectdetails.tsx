@@ -2,11 +2,11 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
+import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { CompanyPeekLink } from "../../components/companypeek";
 import {
-  type ObjectCustomFields,
   useCustomFieldDisplay,
   useCustomFieldLabel,
   useObjectCustomFields,
@@ -14,24 +14,32 @@ import {
 import { OwnerName } from "../../components/entityref";
 import { useSectionEdit } from "../../components/sectionedit";
 import { Badge } from "../../design-system/atoms";
+import { useLineClamped } from "../../design-system/lineclamp";
+import { provenanceLabel } from "../../design-system/provenance";
+import { provenanceOf } from "../../design-system/provenanceof";
 import {
   type DetailRow,
   RecordDetails,
 } from "../../design-system/recorddetails";
 import { sectionState } from "../../design-system/surfacestate";
+import { calendarDaysUntil } from "../../format/daysuntil";
 import { formatNumber } from "../../format/format";
-import { formatDateAbbrev } from "../../format/format.dates";
-import { useLocale, usePlural, useT } from "../../i18n";
-import { labelFor } from "../../lib/labelfor";
+import {
+  formatDateAbbrev,
+  formatDayMonthNearYear,
+} from "../../format/format.dates";
+import { relativeTimeFormat } from "../../format/formatters";
+import { type Locale, useLocale, useT } from "../../i18n";
+import { useMemberName } from "../../lib/membernames";
 import { unwrap } from "../../lib/problem";
+import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useProjectEdit } from "./projectedit";
-import { PHASE_LABEL, type Project } from "./projects.form";
+import type { Project } from "./projects.form";
 import { timeUsed } from "./projectstanding";
 
-// What a project is, in the details column of its page. About holds the phase
-// and the dates. Ownership holds the owner and who it is shared with. The
-// head's lines name the account and how far the work has run.
+// What a project is, under its name: the head's lines name the account and how
+// far the work has run, and the details column holds the dates and the owner.
 
 type Project360 = components["schemas"]["Project360"];
 
@@ -119,28 +127,20 @@ export function ProjectSharedPill({
   return grants ? <Badge>{t("project.shared")}</Badge> : null;
 }
 
-/** The details column: About, Ownership and the custom fields. */
+/** The details column: the key facts, the owner, and how it was recorded. */
 export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
   const t = useT();
-  const cf = useObjectCustomFields("project");
-  const plural = usePlural();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const display = useCustomFieldDisplay();
-  const fieldLabel = useCustomFieldLabel();
-  const grants = useProjectGrants(view.project.id);
   const project = view.project;
-  const unset = t("field.unset");
-  const day = (date: string | null | undefined) =>
-    date ? formatDateAbbrev(date, locale, zone) : unset;
-  const closed = project.phase === "closed";
   const edits = useSectionEdits(project);
-  const about: DetailRow[] = [
-    {
-      key: "phase",
-      term: t("project.phaseLabel"),
-      value: t(labelFor(PHASE_LABEL, project.phase)),
-    },
+  const moreRows = useMoreRows(project);
+  // Counted from the instant the page was read, as the head's day line is.
+  const asOf = new Date(view.as_of);
+  const day = (value: string | null | undefined) =>
+    value ? dayReading(value, locale, zone, asOf) : null;
+  const closed = project.phase === "closed";
+  const facts: DetailRow[] = [
     {
       key: "started",
       term: t("project.started"),
@@ -164,68 +164,57 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
           {
             key: "reason",
             term: t("project.aside.closedReason"),
-            value: project.closed_reason || unset,
+            value: project.closed_reason,
             empty: !project.closed_reason,
           },
         ]
       : []),
-    // Prose, not a line: the full width, with the writer's line breaks.
     {
       key: "description",
       term: t("project.description"),
-      value: project.description || unset,
-      block: Boolean(project.description),
+      value: project.description && (
+        <ProjectDescription text={project.description} />
+      ),
+      block: true,
       empty: !project.description,
     },
   ];
-  const ownership: DetailRow[] = [
+  const people: DetailRow[] = [
     {
       key: "owner",
       term: t("project.owner"),
-      value: (
+      value: project.owner_id && (
         <OwnerName
           ownerId={project.owner_id}
           unowned={t("list.unowned")}
           face
         />
       ),
+      empty: !project.owner_id,
     },
   ];
-  if (grants.data !== undefined) {
-    ownership.push({
-      key: "visible",
-      term: t("record.details.visibleTo"),
-      empty: grants.data === 0,
-      value:
-        grants.data === 0
-          ? t("record.details.notShared")
-          : plural("project.visibility.sharedWith", grants.data, {
-              count: formatNumber(grants.data, locale),
-            }),
-    });
-  }
   return (
     <>
       <RecordDetails
         sections={[
           {
-            key: "about",
+            key: "facts",
             label: t("record.details.about"),
-            edit: edits.about,
-            rows: about,
+            edit: edits.facts,
+            rows: facts,
           },
           {
-            key: "ownership",
+            key: "people",
             tier: "people",
-            label: t("record.details.ownership"),
-            edit: edits.ownership,
-            rows: ownership,
+            label: t("record.details.people"),
+            edit: edits.people,
+            rows: people,
           },
           {
-            key: "fields",
+            key: "more",
             tier: "more",
             label: t("record.details.more"),
-            rows: customFieldRows(cf, project, display, unset, fieldLabel),
+            rows: moreRows,
           },
         ]}
       />
@@ -234,11 +223,63 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
   );
 }
 
-// The other rows stay readings; Edit project holds the custom fields.
+// "in 14 days · 16 Dec", "3 months ago · 4 Sep": how far off first, then the
+// day. Past six weeks a count of days stops reading as a distance.
+function dayReading(
+  value: string,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  const days = calendarDaysUntil(value, zone, now);
+  const far = Math.abs(days);
+  const when =
+    far < 45
+      ? relativeTimeFormat(locale, { numeric: "auto" }).format(days, "day")
+      : relativeTimeFormat(locale, { numeric: "always" }).format(
+          far < 365 ? Math.round(days / 30.44) : Math.round(days / 365.25),
+          far < 365 ? "month" : "year",
+        );
+  return `${when} · ${formatDayMonthNearYear(value, locale, zone, now)}`;
+}
+
+// The clamp only shortens the text; the toggle shows only when it hides some.
+function ProjectDescription({ text }: Readonly<{ text: string }>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [setBox, clipped] = useLineClamped(open, text);
+  const textId = useId();
+  return (
+    <>
+      <span
+        ref={setBox}
+        id={textId}
+        className="project-description"
+        data-clamped={open ? undefined : ""}
+      >
+        {text}
+      </span>
+      {(clipped || open) && (
+        <button
+          type="button"
+          className="link-button project-description-toggle"
+          aria-expanded={open}
+          aria-controls={textId}
+          onClick={() => setOpen(!open)}
+        >
+          {t(open ? "standing.noteLess" : "standing.noteMore")}
+        </button>
+      )}
+    </>
+  );
+}
+
+// Each tier's Edit over the project's one edit; Edit project holds the custom
+// fields.
 function useSectionEdits(project: Project) {
   const t = useT();
   const edit = useProjectEdit(project);
-  const about = useSectionEdit(edit, {
+  const facts = useSectionEdit(edit, {
     label: t("record.details.about"),
     // A project gets its end day once it is closed, as its row does.
     keys: [
@@ -248,38 +289,66 @@ function useSectionEdits(project: Project) {
       "description",
     ],
   });
-  const ownership = useSectionEdit(edit, {
-    label: t("record.details.ownership"),
+  const people = useSectionEdit(edit, {
+    label: t("record.details.people"),
     keys: ["owner_id"],
   });
   return {
-    about: about.edit,
-    ownership: ownership.edit,
+    facts: facts.edit,
+    people: people.edit,
     element: (
       <>
-        {about.element}
-        {ownership.element}
+        {facts.element}
+        {people.element}
       </>
     ),
   };
 }
 
-// A custom field with a value is a More details row; an empty one is not drawn.
-function customFieldRows(
-  cf: ObjectCustomFields,
-  project: Project,
-  display: ReturnType<typeof useCustomFieldDisplay>,
-  unset: string,
-  fieldLabel: ReturnType<typeof useCustomFieldLabel>,
-): DetailRow[] {
+// Reference data: who entered the project, when, and its custom fields that
+// hold a value.
+function useMoreRows(project: Project): DetailRow[] {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const cf = useObjectCustomFields("project");
+  const display = useCustomFieldDisplay();
+  const fieldLabel = useCustomFieldLabel();
   const record: Record<string, unknown> = project;
-  return cf.fields.map((field) => {
-    const value = display(field, record[field.column_name]);
-    return {
-      key: field.column_name,
-      term: fieldLabel(field),
-      value: value || unset,
-      empty: !value,
-    };
-  });
+  return [
+    {
+      key: "entered_by",
+      term: t("trust.enteredBy"),
+      value: <ProjectSource project={project} />,
+    },
+    {
+      key: "created",
+      term: t("list.created"),
+      value: formatDateAbbrev(project.created_at, locale, zone),
+    },
+    ...cf.fields.map((field) => {
+      const value = display(field, record[field.column_name]);
+      return {
+        key: field.column_name,
+        term: fieldLabel(field),
+        value,
+        empty: !value,
+      };
+    }),
+  ];
+}
+
+function ProjectSource({ project }: Readonly<{ project: Project }>) {
+  const t = useT();
+  const viewerId = useViewerId();
+  const provenance = provenanceOf(
+    project.captured_by,
+    viewerId,
+    project.author,
+    project.source,
+  );
+  const authorName = useMemberName(
+    provenance.kind === "human" ? provenance.userId : undefined,
+  );
+  return provenanceLabel(provenance, t, () => authorName.data ?? undefined);
 }

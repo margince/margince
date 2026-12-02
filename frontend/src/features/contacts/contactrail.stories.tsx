@@ -277,7 +277,6 @@ function rail(
             guard: { ...guard, entries },
             loading: false,
             failed: false,
-            onRetry: () => undefined,
           }}
           writeRefusalId="write-refused"
         />

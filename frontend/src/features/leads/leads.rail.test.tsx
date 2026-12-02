@@ -123,7 +123,7 @@ async function pickOwner(
   name: string,
 ) {
   await user.click(
-    await screen.findByRole("button", { name: "Edit Ownership" }),
+    await screen.findByRole("button", { name: "Edit People" }),
   );
   await user.click(await screen.findByRole("option", { name }));
 }

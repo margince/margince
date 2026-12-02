@@ -41,24 +41,3 @@ export const More: Story = {
     },
   },
 };
-export const Empty: Story = {
-  args: {
-    view: {
-      ...COMPANY_LEADS_VIEW,
-      leads: { data: [], page: { has_more: false, next_cursor: null } },
-    },
-  },
-};
-export const Withheld: Story = {
-  args: {
-    view: {
-      ...COMPANY_LEADS_VIEW,
-      leads: undefined,
-      sections_omitted: ["leads"],
-    },
-  },
-};
-export const Loading: Story = { args: { view: undefined, loading: true } };
-export const Unavailable: Story = {
-  args: { view: { ...COMPANY_LEADS_VIEW, leads: undefined } },
-};

@@ -802,7 +802,7 @@ export const DetailsOnPhone: Story = {
   render: () => <Page />,
   play: async () => {
     // browser: layout, the details column does not scroll the page sideways
-    await screen.findByText(en["contact.aside.consent"]);
+    await screen.findByRole("heading", { name: en["record.reach.label"] });
     await expect(document.documentElement.scrollWidth).toBeLessThanOrEqual(
       window.innerWidth,
     );

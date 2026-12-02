@@ -83,55 +83,39 @@ describe("logging an activity", () => {
     ).toBeTruthy();
   });
 
-  it("keeps the verb on the page but refuses it without the create grant", async () => {
-    // The store refuses a save without `activity.create`, so the button must
-    // not open a form it cannot complete. It stays visible: a reader who cannot
-    // tell "not mine to do" from "no such button" learns nothing from an absence.
+  // The store refuses a save without `activity.create`, so no verb offers a
+  // form it cannot complete, and no sentence explains a verb that is not there.
+  it("leaves Log and Email out without the create grant", async () => {
     mount("overview", view, [], {}, { contact: ["read", "update"] });
 
     const header = await recordHeader();
-    const button = within(header).getByRole("button", {
-      name: /Log activity/,
-    });
-    expect(button).toHaveProperty("disabled", true);
-    // The sentence is the left card's footnote, and the verb points at it.
-    const reason = document.getElementById(
-      button.getAttribute("aria-describedby") ?? "",
+    await waitFor(() =>
+      expect(
+        within(header).queryByRole("button", { name: /Log activity/ }),
+      ).toBeNull(),
     );
-    expect(reason?.textContent).toBe(en["record.actionRefused"]);
-    expect(reason?.closest(".record-aside")).not.toBeNull();
-  });
-
-  it("refuses Email without the create grant, over the same sentence as Log", async () => {
-    mount("overview", view, [], {}, { contact: ["read", "update"] });
-
-    const header = await recordHeader();
-    const log = within(header).getByRole("button", { name: /Log activity/ });
-    const email = within(header).getByRole("button", { name: /Email|Write/ });
-    expect(email).toHaveProperty("disabled", true);
-    expect(email.getAttribute("aria-describedby")).toBe(
-      log.getAttribute("aria-describedby"),
-    );
+    expect(
+      within(header).queryByRole("button", { name: /Email|Write/ }),
+    ).toBeNull();
+    expect(screen.queryByText(en["record.actionRefused"])).toBeNull();
   });
 
   // "Add task" issues the same POST /activities as "Log activity", so the
-  // same grant refuses it. The two share the one sentence instead of
-  // printing it twice.
-  it("also refuses Add task without the create grant, over the same sentence", async () => {
+  // same grant leaves it out of the menu.
+  it("also leaves Add task out without the create grant", async () => {
+    const user = userEvent.setup();
     mount("overview", view, [], {}, { contact: ["read", "update"] });
 
     const header = await recordHeader();
-    // Stated once on the page; the open menu then repeats it beside its
-    // refused rows, which is the menu's own rule.
-    expect(screen.getAllByText(en["record.actionRefused"])).toHaveLength(1);
-    const addTask = await addTaskRow(header);
-    const logActivity = within(header).getByRole("button", {
-      name: /Log activity/,
-    });
-    expect(addTask).toHaveProperty("disabled", true);
-    expect(addTask.getAttribute("aria-describedby")).toBe(
-      logActivity.getAttribute("aria-describedby"),
+    await waitFor(() =>
+      expect(
+        within(header).queryByRole("button", { name: /Log activity/ }),
+      ).toBeNull(),
     );
+    await user.click(
+      within(header).getByRole("button", { name: en["record.moreActions"] }),
+    );
+    expect(screen.queryByRole("button", { name: "Add task" })).toBeNull();
   });
 
   // A guard that has not answered yet refuses nothing. While /me is in
@@ -384,7 +368,12 @@ describe("logging a call started on the page", () => {
       { contact: ["read", "update"] },
       inShell,
     );
-    await screen.findByText(en["record.actionRefused"]);
+    const header = await recordHeader();
+    await waitFor(() =>
+      expect(
+        within(header).queryByRole("button", { name: /Log activity/ }),
+      ).toBeNull(),
+    );
 
     const [number] = await screen.findAllByRole("link", { name: NUMBER });
     expect(fireEvent.click(number)).toBe(true);

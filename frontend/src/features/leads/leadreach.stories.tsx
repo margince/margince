@@ -2,14 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
 import { RecordDetails } from "../../design-system/recorddetails";
 import { useT } from "../../i18n";
 import { installFetchStub, StoryProviders } from "../../testing/story-utils";
 import { EmailValue, reachRows } from "./leadreach";
 
-// The address and number of a lead share one reach card; an unset one reads "Not set".
+// The address and number of a lead share one reach card; an unset one is left out.
 
 const meta: Meta = {
   title: "Records/Leads/Reach",
@@ -60,21 +60,16 @@ export const EmailAndPhone: Story = {
   render: () => reach(lead),
 };
 
-// A number alone leaves the address as its own empty row.
+// A number alone draws only the number.
 export const EmailUnset: Story = {
   render: () => reach({ ...lead, email: undefined }),
 };
 
-// A lead with neither folds both rows under the empty-fields toggle.
+// A lead with neither draws no reach section.
 export const NothingSet: Story = {
   render: () => reach({ ...lead, email: undefined, phone: undefined }),
   play: async ({ canvasElement }) => {
-    // state: the empty rows open on a press of the toggle
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: /^Show \d+ empty fields?$/ }),
-    );
-    await canvas.findAllByText("Not set");
+    await expect(within(canvasElement).queryByText("Reach")).toBeNull();
   },
 };
 

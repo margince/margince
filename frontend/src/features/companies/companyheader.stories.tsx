@@ -170,7 +170,7 @@ function Header({
             gap: "var(--space-3)",
           }}
         >
-          <CompanyHeadLines company={record} view={view} loading={loading} />
+          <CompanyHeadLines view={view} loading={loading} />
         </div>
         <div style={{ marginTop: "var(--space-2)" }}>
           <CompanyMarks company={record} />
