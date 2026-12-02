@@ -21180,6 +21180,8 @@ export const en = {
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",
+  "contact.meeting.writing":
+    "Margince is still writing the full brief. It replaces this one when it is ready.",
   "contact.meeting.questions": "Questions to ask",
   "contact.meeting.question.listenFor": "Listen for",
 

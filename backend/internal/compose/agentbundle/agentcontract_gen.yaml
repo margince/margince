@@ -7283,6 +7283,11 @@ paths:
       operationId: getMeetingBrief
       summary: The pre-meeting brief for one booked meeting — goal, commitments, where the deal stands.
       parameters:
+        - name: without_model
+          in: query
+          schema: {type: boolean, default: false}
+          description: >-
+            `true` answers with the brief the records alone write, without waiting for a model, and `generated_by` says `deterministic`. A surface shows it at once and replaces it with the default answer when that arrives.
         - name: project_id
           in: query
           schema: {type: string, format: uuid}

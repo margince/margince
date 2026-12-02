@@ -83,28 +83,43 @@ export function ContactMeetingBrief({
     setChosenFor(activityId);
     setProjectId("");
   }
-  const brief = useQuery({
-    enabled: open && activityId != null,
-    queryKey: ["meetingBrief", activityId, projectId],
-    queryFn: async () => {
-      return unwrap(
-        await api.GET("/activities/{id}/meeting-brief", {
-          params: {
-            path: { id: activityId ?? "" },
-            query: projectId ? { project_id: projectId } : undefined,
+  const read = (withoutModel: boolean) => async () =>
+    unwrap(
+      await api.GET("/activities/{id}/meeting-brief", {
+        params: {
+          path: { id: activityId ?? "" },
+          query: {
+            ...(projectId ? { project_id: projectId } : {}),
+            ...(withoutModel ? { without_model: true } : {}),
           },
-        }),
-      );
-    },
+        },
+      }),
+    );
+  const enabled = open && activityId != null;
+  const brief = useQuery({
+    enabled,
+    queryKey: ["meetingBrief", activityId, projectId],
+    queryFn: read(false),
   });
+  // The records-only brief answers in about a second; the model's version can
+  // take half a minute. The reader gets the first at once and the second when
+  // it lands.
+  const draft = useQuery({
+    enabled: enabled && !brief.isSuccess,
+    queryKey: ["meetingBrief", activityId, projectId, "without-model"],
+    queryFn: read(true),
+  });
+  const shown = brief.data ?? draft.data;
   // A scope the server reports while the reader chose none is the meeting's
   // own filing: the brief is about that project whatever the reader picks,
   // so the picker stands down and the line alone says so.
-  const filedByMeeting = brief.data?.scope != null && projectId === "";
+  const filedByMeeting = shown?.scope != null && projectId === "";
 
   let state: BriefViewState;
   if (brief.isSuccess && brief.data) {
     state = { kind: "ready", brief: brief.data };
+  } else if (brief.isPending && draft.isSuccess && draft.data) {
+    state = { kind: "ready", brief: draft.data, writing: true };
   } else if (
     brief.isError &&
     isWithheld(problemStatus(brief.error), projectId)
@@ -146,15 +161,15 @@ export function ContactMeetingBrief({
         }
         scopeSlot={
           <>
-            {filedByMeeting && brief.data?.scope && (
-              <ScopeLine scope={brief.data.scope} />
+            {filedByMeeting && shown?.scope && (
+              <ScopeLine scope={shown.scope} />
             )}
-            {!filedByMeeting && (brief.isSuccess || projectId !== "") && (
+            {!filedByMeeting && (shown != null || projectId !== "") && (
               <ProjectPicker
                 projects={projects}
                 projectId={projectId}
                 onChange={setProjectId}
-                scope={brief.data?.scope}
+                scope={shown?.scope}
               />
             )}
           </>

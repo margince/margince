@@ -21460,6 +21460,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.about": "Worum es in diesem Termin geht",
   "contact.meeting.aboutUnstated":
     "Bisher hat niemand in diesem Termin ein Anliegen genannt.",
+  "contact.meeting.writing":
+    "Margince schreibt die ausführliche Vorbereitung noch. Sie ersetzt diese, sobald sie fertig ist.",
   "contact.meeting.questions": "Fragen für das Gespräch",
   "contact.meeting.question.listenFor": "Achte auf",
 

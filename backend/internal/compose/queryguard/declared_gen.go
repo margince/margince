@@ -113,7 +113,7 @@ var Declared = map[string][]string{
 	"GET /v1/activities/{id}":                                                  {},
 	"GET /v1/activities/{id}/chat-source":                                      {},
 	"GET /v1/activities/{id}/email-presentation":                               {"thread_cursor"},
-	"GET /v1/activities/{id}/meeting-brief":                                    {"project_id"},
+	"GET /v1/activities/{id}/meeting-brief":                                    {"project_id", "without_model"},
 	"GET /v1/activities/{id}/pipeline":                                         {},
 	"GET /v1/activities/{id}/project-filing":                                   {},
 	"GET /v1/activities/{id}/reply-recipient":                                  {},

@@ -79192,6 +79192,8 @@ export interface operations {
     getMeetingBrief: {
         parameters: {
             query?: {
+                /** @description `true` answers with the brief the records alone write, without waiting for a model, and `generated_by` says `deterministic`. A surface shows it at once and replaces it with the default answer when that arrives. */
+                without_model?: boolean;
                 /** @description The body of work to prepare for, for a meeting filed under NO project. A meeting filed under a project scopes itself by that filing: naming the same project here is accepted, naming a different one is `404` — the brief for a meeting about one engagement is not available as a brief about another. Must be a live project the caller can read. */
                 project_id?: string;
             };
