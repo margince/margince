@@ -12,6 +12,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
 import { draftButton, pressDraft } from "../../testing/composedraft.testkit";
 import {
   allowedPreview,
@@ -178,9 +179,7 @@ describe("drafting a first message from a deal", () => {
     renderDealComposer("stranger@elsewhere.example");
 
     expect(
-      await screen.findByText(
-        "To draft with AI, add a contact on this deal or at its company to To.",
-      ),
+      await screen.findByText(en["compose.dealDraftNeedsRecipient"]),
     ).toBeTruthy();
     await waitFor(() =>
       expect(sent.some((call) => call.key === "GET /contacts/c-2")).toBe(true),
