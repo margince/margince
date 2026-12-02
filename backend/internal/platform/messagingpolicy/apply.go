@@ -92,7 +92,7 @@ func (l layerFile) addInstruments(name string, r *messaging.Rules) error {
 			Name: in.Name, EffectiveFrom: in.Effective, ExpiresFrom: in.Expires,
 			Provision: in.Provision, SourceURL: in.SourceURL,
 			TextURL: in.TextURL, TextDigest: in.TextDigest, TextFetchedAt: in.TextFetched,
-			CheckedByHandAt: in.CheckedByHand,
+			CheckedByHandAt: in.CheckedByHand, CheckedBy: in.CheckedBy,
 		})
 	}
 	return nil
