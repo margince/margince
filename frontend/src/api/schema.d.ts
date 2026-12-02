@@ -62043,6 +62043,14 @@ export interface components {
              * @enum {string}
              */
             nature: "fact" | "assessment" | "recommendation";
+            /**
+             * @description The verb a `recommendation` offers. `email` means the move is writing to the buyer
+             *     the sentence cites as its first `participant` evidence: the tab offers a Draft email
+             *     button addressed to that buyer, with the sentence as the instruction. Absent on every
+             *     other sentence, and on a recommendation that cites no live participant.
+             * @enum {string}
+             */
+            action?: "email";
             evidence: components["schemas"]["DealRoomBriefEvidence"][];
         };
         DealRoomBriefEvidence: {
@@ -70681,6 +70689,11 @@ export interface operations {
                      * @description Which body of work the message is about. When set, the draft is grounded in the 360 scoped to that project — correspondence filed under another project drops out — and the project's name, key, phase and target end date are facts the draft may use. Must be a live project the caller can read; an invisible or archived one is `404`, the same answer a direct read gives.
                      */
                     project_id?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `422` on `deal_id`, the answer `project_id` gives for a project this contact is not part of.
+                     */
+                    deal_id?: string | null;
                     /**
                      * Format: uuid
                      * @description The activity the message follows up, such as the meeting a follow-up is sent after. The writer reads it first, above the recent conversation, with the deal it is filed under. It must be an activity whose content the caller may read; any other id is `422` on `about_activity_id`, the same answer whether it does not exist or is out of reach.

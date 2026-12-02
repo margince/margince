@@ -133,6 +133,9 @@ type AssembleOptions struct {
 	// The rule is activities.ActivityWithinProject; the identity, employment
 	// and network sections describe the contact, not a project, and stay whole.
 	ProjectID *ids.ProjectID
+	// DealID pins the commercial section to this deal instead of the open deal
+	// closing soonest. A deal the contact holds no seat on leaves it empty.
+	DealID *ids.DealID
 	// WrittenByHumanOnly narrows the recent timeline to rows a human wrote
 	// (relstrength.WrittenByHumanSQL) before its cap, for the briefs and
 	// drafts. The page itself keeps every record.
@@ -308,7 +311,7 @@ func (s *Service) sections(contactID ids.ContactID, now time.Time, opts Assemble
 			return s.claimsSection(ctx, tx, contactID, opts, out)
 		}},
 		{name: crmcontracts.Contact360SectionsOmittedContact360SectionsOmittedCommercial, read: func(ctx context.Context, tx pgx.Tx, out *crmcontracts.Contact360) error {
-			return s.commercialSection(ctx, tx, contactID, out)
+			return s.commercialSection(ctx, tx, contactID, opts.DealID, out)
 		}},
 		// What a licensed provider was PAID to tell us about this contact
 		// (ADR-0101). Beside the canonical record, never folded into it.

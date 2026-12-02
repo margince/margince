@@ -14,13 +14,14 @@ type phrase = langcopy.Phrase
 // and Go fills it with "", so TestEveryShippedLanguageWritesTheRoomFloor holds
 // every field answered in every language.
 type briefPhrases struct {
-	WaitingAbout phrase // author, document, quote
-	WaitingRoom  phrase // author, quote
-	MoreWaiting  phrase // count
-	OneMore      phrase
-	AskedForLink phrase // name
-	NotSignedIn  phrase // names
-	NothingOwed  phrase
+	WaitingAbout   phrase // author, document, quote
+	WaitingRoom    phrase // author, quote
+	MoreWaiting    phrase // count
+	OneMore        phrase
+	AskedForLink   phrase // name
+	NotSignedIn    phrase // names
+	RemindToSignIn phrase // name
+	NothingOwed    phrase
 }
 
 var floor = briefPhrases{
@@ -53,6 +54,11 @@ var floor = briefPhrases{
 		En: "Not signed in yet: %s.",
 		De: "Noch nicht angemeldet: %s.",
 		Vi: "Chưa đăng nhập: %s.",
+	},
+	RemindToSignIn: phrase{
+		En: "Send %s a short reminder to sign in.",
+		De: "Erinnere %s kurz daran, sich anzumelden.",
+		Vi: "Gửi %s một lời nhắc ngắn để đăng nhập.",
 	},
 	NothingOwed: phrase{
 		En: "Nothing in the room is waiting on you.",
