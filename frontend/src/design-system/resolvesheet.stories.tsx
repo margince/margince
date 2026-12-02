@@ -57,6 +57,7 @@ const labels: ResolveSheetLabels = {
   expiresHelp: "At most 90 days: a value correct in May describes May.",
   cancel: "Cancel",
   submit: "Save answer",
+  notSaved: "review.notSaved",
 };
 
 const noop = () => {};
@@ -139,7 +140,7 @@ export const Saving: Story = {
 };
 
 // A save the server refused: the sheet stays open with the server's reason
-// above the actions, so the answer typed is not lost to a silent failure.
+// last in the body, so the answer typed is not lost to a silent failure.
 export const Refused: Story = {
   render: () => (
     <ResolveSheetDemo

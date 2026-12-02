@@ -4,6 +4,8 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { translate } from "../i18n";
+import { ProblemError } from "../lib/problem";
 import { Field, TextInput } from "./atoms";
 import { type ResolveAnswer, ResolveSheet } from "./resolvesheet";
 
@@ -28,6 +30,7 @@ const labels = {
   expiresHelp: "At most 90 days.",
   cancel: "Cancel",
   submit: "Save",
+  notSaved: "review.notSaved",
 } as const;
 
 function open(onSubmit: (answer: ResolveAnswer) => void = vi.fn()) {
@@ -181,5 +184,30 @@ describe("ResolveSheet, when the caller holds Save back", () => {
     );
 
     expect(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+  });
+});
+
+describe("ResolveSheet, when the server refuses the answer", () => {
+  it("says so under the caller's heading, with the server's cause", () => {
+    render(
+      <ResolveSheet
+        open
+        labels={labels}
+        error={
+          new ProblemError({
+            status: 409,
+            title: "Conflict",
+            detail: "This check was already answered by someone else.",
+          })
+        }
+        onSubmit={() => undefined}
+        onClose={() => undefined}
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert).toHaveTextContent(translate("en", "review.notSaved"));
+    expect(alert).toHaveTextContent(
+      "This check was already answered by someone else.",
+    );
   });
 });

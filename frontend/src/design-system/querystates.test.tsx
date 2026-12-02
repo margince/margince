@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider, translate } from "../i18n";
 import { ProblemError } from "../lib/problem";
+import { Button } from "./atoms";
 import { QueryStates, WriteRefused } from "./querystates";
 
 const t = (key: Parameters<typeof translate>[1]) => translate("en", key);
@@ -203,5 +204,39 @@ describe("WriteRefused", () => {
     expect(
       await screen.findByText("HTML-Signatur: höchstens 10.000 Zeichen."),
     ).toBeTruthy();
+  });
+
+  it("draws nothing while there is no cause to say", () => {
+    const { container } = render(
+      <WriteRefused titleKey="common.error" error={null} />,
+    );
+    expect(container.textContent).toBe("");
+  });
+
+  it("is an alert the refused control can name by its id", () => {
+    render(
+      <WriteRefused
+        titleKey="common.error"
+        message="The connection dropped."
+        id="refusal"
+      />,
+    );
+    const alert = screen.getByRole("alert");
+    expect(alert.id).toBe("refusal");
+    expect(within(alert).getByText(t("common.error"))).toBeTruthy();
+    expect(within(alert).getByText("The connection dropped.")).toBeTruthy();
+  });
+
+  it("offers a failed read its retry", () => {
+    const retry = vi.fn();
+    render(
+      <WriteRefused
+        titleKey="common.error"
+        error={new Error("network down")}
+        actions={<Button onClick={retry}>{t("common.retry")}</Button>}
+      />,
+    );
+    screen.getByRole("button", { name: t("common.retry") }).click();
+    expect(retry).toHaveBeenCalledOnce();
   });
 });

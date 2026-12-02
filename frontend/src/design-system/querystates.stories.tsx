@@ -12,6 +12,7 @@ import {
   StoryProviders,
 } from "../testing/story-utils";
 import { Button, Field, Modal, TextInput } from "./atoms";
+import { DrawerBody, DrawerFoot, DrawerHead } from "./drawerbands";
 import { Heading } from "./heading";
 import { QueryGate, WriteRefused } from "./querystates";
 
@@ -206,4 +207,48 @@ export const RefusedInADialog: Story = {
       { timeout: 3000 },
     );
   },
+};
+
+function SignatureDrawer() {
+  const titleId = useId();
+  return (
+    <StoryProviders>
+      <Modal
+        open
+        onClose={() => undefined}
+        labelledBy={titleId}
+        intent="drawer"
+      >
+        <DrawerHead>
+          <Heading size="large" id={titleId} className="t-h2 modal-title">
+            Edit signature
+          </Heading>
+        </DrawerHead>
+        <DrawerBody>
+          <div className="form-stack">
+            {signatureFields.map((label) => (
+              <Field key={label} label={label}>
+                {(control) => <TextInput {...control} />}
+              </Field>
+            ))}
+            <WriteRefused
+              titleKey="settings.saveFailed"
+              message="That signature is longer than the 2000 characters allowed."
+            />
+          </div>
+        </DrawerBody>
+        <DrawerFoot className="actions">
+          <Button>Cancel</Button>
+          <Button variant="primary">Save</Button>
+        </DrawerFoot>
+      </Modal>
+    </StoryProviders>
+  );
+}
+
+/** In a drawer the refused save is the last thing in the body, right above the
+ *  foot that holds Save. */
+export const RefusedInADrawer: Story = {
+  name: "Refused inside a drawer",
+  render: () => <SignatureDrawer />,
 };
