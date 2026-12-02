@@ -12,11 +12,12 @@ import (
 
 const kindMeeting = string(crmcontracts.ActivityKindMeeting)
 
+// kindAndDay is the same in every language: the kind, then the day.
+const kindAndDay = "%s, %s"
+
 var citationWords = struct {
-	Dated                                    langcopy.Phrase
 	Message, Email, Meeting, Call, Note, Any langcopy.Phrase
 }{
-	Dated:   langcopy.Phrase{En: "%s, %s", De: "%s, %s", Vi: "%s, %s"},
 	Message: langcopy.Phrase{En: "Message", De: "Nachricht", Vi: "Tin nhắn"},
 	Email:   langcopy.Phrase{En: "Email", De: "E-Mail", Vi: "Email"},
 	Meeting: langcopy.Phrase{En: "Meeting", De: "Termin", Vi: "Cuộc họp"},
@@ -34,9 +35,9 @@ func (said briefCopy) activityName(row citedActivity) string {
 	kind := said.Say(citationKind(row.kind))
 	switch {
 	case row.at != nil:
-		return fmt.Sprintf(said.Say(citationWords.Dated), kind, said.dates.Day(*row.at))
+		return fmt.Sprintf(kindAndDay, kind, said.dates.Day(*row.at))
 	case row.day != nil:
-		return fmt.Sprintf(said.Say(citationWords.Dated), kind, said.dates.CalendarDay(*row.day))
+		return fmt.Sprintf(kindAndDay, kind, said.dates.CalendarDay(*row.day))
 	default:
 		return kind
 	}
