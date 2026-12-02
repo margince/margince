@@ -136,7 +136,8 @@ func (r *tsReader) add(file, source string) error {
 			}
 			continue
 		}
-		if local, ok := parsed.declaredBefore(call.at); ok && call.callee == "require" {
+		// An import binds the module only once awaited; until then it is a promise.
+		if local, ok := parsed.declaredBefore(call.at); ok && (call.callee == "require" || parsed.tree.word(call.at-2) == "await") {
 			r.addImport(jsImport{file, local, "*", specifier, module, false})
 		}
 		r.bindPatternImports(file, call.at, specifier, module)

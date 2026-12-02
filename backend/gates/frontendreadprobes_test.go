@@ -522,6 +522,15 @@ func fourthReviewForms() []formCase {
 		{name: "a write a block destructures from a require of fs", reader: "frontend/scripts/r.ts", net: true, exact: []string{},
 			source: rootFromScripts + "function save(text) {\n  const { writeFileSync } = require(\"node:fs\");\n" +
 				"  writeFileSync(join(repoRoot, \"docs\", \"reference\", \"copy.md\"), text);\n}\nsave(\"x\");"},
+		{name: "a read through fs an await import binds", reader: "frontend/scripts/r.ts", exact: []string{copyMD},
+			source: "const fs = await import(\"node:fs\");\n" + rootFromScripts +
+				"fs.readFileSync(join(repoRoot, \"docs\", \"reference\", \"copy.md\"));"},
+		{name: "a write through fs an await import binds", reader: "frontend/scripts/r.ts", net: true, exact: []string{},
+			source: "const fs = await import(\"node:fs\");\n" + rootFromScripts +
+				"fs.writeFileSync(join(repoRoot, \"docs\", \"reference\", \"copy.md\"), \"x\");"},
+		{name: "a write through fs a block awaits an import of", reader: "frontend/scripts/r.ts", net: true, exact: []string{},
+			source: rootFromScripts + "async function save(text) {\n  const fs = await import(\"node:fs\");\n" +
+				"  fs.writeFileSync(join(repoRoot, \"docs\", \"reference\", \"copy.md\"), text);\n}\nawait save(\"x\");"},
 		{name: "a member of a module a require names at run time", reader: test, refused: "require names at run time",
 			others: map[string]string{"frontend/src/a/paths.ts": "export const page = join(import.meta.dirname, \"../../../docs/reference/copy.md\");"},
 			source: "const name = \"./paths\";\nconst paths = require(name);\nreadFileSync(paths.page);"},

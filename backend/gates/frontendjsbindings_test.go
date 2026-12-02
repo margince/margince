@@ -368,10 +368,13 @@ func (f *jsFile) writesTo(name string, target int, owns func(int) bool) (values 
 }
 
 // declaredBefore is the name a "const x = " right before the callee of the call at
-// open binds.
+// open binds, past one await.
 func (f *jsFile) declaredBefore(open int) (string, bool) {
 	tr := f.tree
 	first := open - 1
+	if tr.word(first-1) == "await" {
+		first--
+	}
 	if tr.is(first-1, "=") && tr.word(first-2) != "" && slices.Contains(jsDeclarers, tr.word(first-3)) {
 		return tr.word(first - 2), true
 	}
