@@ -4,6 +4,7 @@
 package meetingbrief
 
 import (
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -36,44 +37,42 @@ func TestThePlanAndTheSectionsAgreeOnWhatMatters(t *testing.T) {
 	}
 }
 
-// An unknown is a fact about the RECORD. It must never be produced because a
-// writer left a field out, and it must disappear when the record answers.
-func TestUnknownsComeOnlyFromAbsence(t *testing.T) {
-	full := planOf(fullInput())
-	for _, unknown := range full.Unknowns {
-		if unknown.Kind == crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal {
-			t.Error("a meeting WITH a deal reported no_open_deal")
+// A gap question comes from what the record does not hold, and goes once the
+// record answers it.
+func TestGapQuestionsComeOnlyFromAbsence(t *testing.T) {
+	said := fullInput().words()
+	asked := func(in Input) map[string]bool {
+		out := map[string]bool{}
+		for _, question := range planOf(in).Questions {
+			out[question.Ask] = true
 		}
-		if unknown.Kind == crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoCommitmentsCaptured {
-			t.Error("a meeting WITH commitments reported none captured")
-		}
+		return out
 	}
-
-	bare := Input{ActivityID: meetingID, Subject: "Sync", Now: at(10), Zone: time.UTC, StartsAt: at(12)}
-	got := map[crmcontracts.MeetingPlanUnknownKind]bool{}
-	for _, unknown := range planOf(bare).Unknowns {
-		got[unknown.Kind] = true
-	}
-	for _, want := range []crmcontracts.MeetingPlanUnknownKind{
-		crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownIntentNotCaptured,
-		crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal,
-		crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoPriorMeeting,
-		crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoCommitmentsCaptured,
-		crmcontracts.MeetingPlanUnknownKindMeetingPlanUnknownNoHistory,
-	} {
+	bare := Input{ActivityID: meetingID, Subject: "Sync", Company: "Northwind", Now: at(10), Zone: time.UTC, StartsAt: at(12)}
+	got := asked(bare)
+	for _, want := range []string{said.Say(questionWords.Intent), said.Say(questionWords.Approvers)} {
 		if !got[want] {
-			t.Errorf("a record answering nothing did not report %q", want)
+			t.Errorf("a record answering nothing did not ask %q", want)
 		}
+	}
+	decided := bare
+	decided.Commitments = []ClaimIn{{ContactName: "Ana Roth", Kind: kindDecisionProcess, Status: statusOpen, Body: "the board signs off", SourceID: activityID}}
+	if asked(decided)[said.Say(questionWords.Approvers)] {
+		t.Error("a record naming the decision route still asked who decides")
 	}
 }
 
-// Every unknown carries the question that closes it, or it is a complaint
-// rather than preparation.
-func TestEveryUnknownCarriesItsQuestion(t *testing.T) {
-	bare := Input{ActivityID: meetingID, Now: at(10), Zone: time.UTC, StartsAt: at(12)}
-	for _, unknown := range planOf(bare).Unknowns {
-		if strings.TrimSpace(unknown.Question) == "" {
-			t.Errorf("the %q gap carries no question to close it", unknown.Kind)
+// A missing deal is a gap only in a meeting about terms. A first call has no
+// deal yet, and asking about funding there reads as a script.
+func TestAMissingDealIsAGapOnlyInACommercialMeeting(t *testing.T) {
+	funding := fullInput().words().Say(questionWords.Funding)
+	for subject, want := range map[string]bool{"Sync": false, "Pricing review": true, "Board decision": true} {
+		bare := Input{ActivityID: meetingID, Subject: subject, Company: "Northwind", Now: at(10), Zone: time.UTC, StartsAt: at(12)}
+		got := slices.ContainsFunc(gapQuestions(bare, classifyMeeting(bare, nil)), func(question Question) bool {
+			return question.Ask == funding
+		})
+		if got != want {
+			t.Errorf("subject %q: funding asked = %v, want %v", subject, got, want)
 		}
 	}
 }
@@ -110,28 +109,21 @@ func TestNoAnchorMeansNoTemplatedQuestion(t *testing.T) {
 // Readiness decides whether a client leads with the plan. It must be read off
 // what SURVIVED grounding, not off what was built.
 func TestReadinessReportsWhatSurvived(t *testing.T) {
-	if got := planOf(fullInput()).Readiness; got != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessOutline {
-		// fullInput has one claim: a risk, two asks and three questions cannot
-		// all come from it, so this is an outline and says so.
-		t.Errorf("readiness = %q, want outline for a one-claim meeting", got)
+	if got := planOf(fullInput()).Readiness; got != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessPrepared {
+		t.Errorf("readiness = %q, want prepared for a meeting with an objective and a question", got)
 	}
 	bare := Input{ActivityID: meetingID, Now: at(10), Zone: time.UTC, StartsAt: at(12)}
 	if got := planOf(bare).Readiness; got != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessOutline {
-		t.Errorf("readiness = %q, want outline for an empty record", got)
+		t.Errorf("readiness = %q, want outline for a record with nothing to ask about", got)
 	}
-}
-
-// The contract requires all three advances, so a leg that fails grounding
-// falls back rather than leaving a reader two ways to close and no third.
-func TestEveryAdvanceLegSurvives(t *testing.T) {
-	in := fullInput()
-	plan := planOf(in)
-	for name, leg := range map[string]crmcontracts.CompanyBriefSentence{
-		"minimum": plan.Advance.Minimum, "best": plan.Advance.Best, "fallback": plan.Advance.Fallback,
-	} {
-		if strings.TrimSpace(leg.Text) == "" {
-			t.Errorf("the %s advance is empty", name)
-		}
+	// Grounding drops the objective; a likely ask survives, but nothing says
+	// what the meeting is for, so the plan cannot lead.
+	floor := DeterministicPlan(fullInput(), rankClaims(fullInput()))
+	ungrounded := fullInput()
+	ungrounded.ActivityID = projectID
+	ungrounded.Commitments = nil
+	if got := wirePlan(floor, ungrounded).Readiness; got != crmcontracts.MeetingPlanReadinessMeetingPlanReadinessOutline {
+		t.Errorf("readiness = %q, want outline once grounding dropped the plan's lead", got)
 	}
 }
 

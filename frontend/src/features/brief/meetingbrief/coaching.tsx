@@ -11,7 +11,7 @@
 import type { components } from "../../../api/schema";
 import { Badge } from "../../../design-system/atoms";
 import { FactList } from "../../../design-system/factlist";
-import { Panel, PanelBody, PanelRow } from "../../../design-system/panel";
+import { Panel, PanelBody } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -53,37 +53,6 @@ export function CoachPanel({
           ]}
         />
       </PanelBody>
-    </Panel>
-  );
-}
-
-// The rep's branches as the lead reads them. The labels are the rep's; the
-// text is what the lead watches for and asks.
-export function MeetingPaths({
-  coaching,
-  writtenByModel,
-}: Readonly<{ coaching: Coaching; writtenByModel: boolean }>) {
-  const t = useT();
-  if (coaching.paths.length === 0) {
-    return null;
-  }
-  return (
-    <Panel
-      title={t("contact.meeting.coach.paths")}
-      titleLevel={3}
-      // The same layer the panel above draws, so the same writer wrote it. A
-      // lead reading one tinted card beside an untinted one would take the two
-      // for two different readings.
-      tone={writtenByModel ? "ai" : undefined}
-    >
-      {coaching.paths.map((path) => (
-        <PanelRow key={path.label}>
-          <div className="mb-path-row">
-            <Badge>{path.label}</Badge>
-            <span>{path.play}</span>
-          </div>
-        </PanelRow>
-      ))}
     </Panel>
   );
 }

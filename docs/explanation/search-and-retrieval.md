@@ -222,8 +222,12 @@ scope. A deal's money value goes through the caller's field mask, and `masked_fi
 held back.
 
 An activity hit also carries `activity`: its kind, its `occurred_at`, its `occurred_precision` and
-one record it is linked to. `occurred_at` is the time its History row is placed at, and
-`occurred_precision` is `day` when only the date is known. A task also carries `due_at`, `due_has_time`,
+at most one record it is linked to. `occurred_at` is the time its History row shows. A booked meeting
+shows the start resolved from its wall time and zone, as `occurredday.BookedStartSQL` reads it.
+Every other activity shows its stored time. `occurred_precision` is `day` when only the
+date is known.
+
+A task also carries `due_at`, `due_has_time`,
 `due_intent` and `is_done`, read as History reads them. The client dates an open task by its due
 day and marks a late one as a task row does.
 

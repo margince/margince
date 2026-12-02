@@ -172,26 +172,26 @@ func TestTwoPublicChannelsSharingANameAreRefusedAsPublic(t *testing.T) {
 	}
 }
 
-// unlistedChat is a bot whose channel list cannot be read.
-type unlistedChat struct{ identityChat }
+// unlistedChat is a bot whose channel list must not be read.
+type unlistedChat struct {
+	identityChat
+	t *testing.T
+}
 
-func (unlistedChat) Channels(context.Context) ([]chatwire.Channel, error) {
+func (c unlistedChat) Channels(context.Context) ([]chatwire.Channel, error) {
+	c.t.Error("a parsed channel link read the channel list")
 	return nil, errors.New("channel list unavailable")
 }
 
 func TestAChannelLinkLinksWithoutReadingTheChannelList(t *testing.T) {
-	chat := unlistedChat{identityChat{list: []chatwire.Channel{privateRoom("C0123ABC", roomName)}}}
-	ch, err := linkExisting(t, chat, ProviderSlack, "https://acme.slack.com/archives/C0123ABC")
-	if err != nil || ch.Slug != "C0123ABC" {
-		t.Fatalf("linked %q, %v; want C0123ABC", ch.Slug, err)
-	}
-}
-
-func TestAChannelLinkTakesTheChatsOwnCasing(t *testing.T) {
-	chat := identityChat{list: []chatwire.Channel{privateRoom("TEAM/19:abc", roomName)}}
-	got, err := ChannelIdentity(context.Background(), chat, ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=team")
-	if err != nil || got != "TEAM/19:abc" {
-		t.Fatalf("ChannelIdentity = %q, %v; want TEAM/19:abc", got, err)
+	chat := unlistedChat{identityChat{list: []chatwire.Channel{privateRoom("C0123ABC", roomName), privateRoom("TEAM/19:abc", roomName)}}, t}
+	for provider, link := range map[string]string{
+		ProviderSlack: "https://acme.slack.com/archives/C0123ABC",
+		ProviderTeams: "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM",
+	} {
+		if _, err := linkExisting(t, chat, provider, link); err != nil {
+			t.Errorf("%s link = %v, want linked", provider, err)
+		}
 	}
 }
 

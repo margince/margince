@@ -156,6 +156,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /legal-entities/{id}` | getLegalEntity | One legal entity, archived or live. | Read records | at once |
 | `PATCH /legal-entities/{id}` | updateLegalEntity | Change a legal entity's description. | Change records | at once |
 | `POST /legal-entities/{id}/archive` | archiveLegalEntity | Archive a legal entity nobody works for any more. | Change records | at once |
+| `POST /legal-entities/{id}/restore` | restoreLegalEntity | Bring an archived legal entity back. | Change records | at once |
 | `POST /legal-entities/{id}/logo` | uploadLegalEntityLogo | Replace a legal entity's logo with an uploaded image. | Change records | at once |
 | `DELETE /legal-entities/{id}/logo` | deleteLegalEntityLogo | Take a legal entity's logo off. | Change records | at once |
 | `GET /legal-entities/{id}/logo/image` | getLegalEntityLogo | Stream a legal entity's logo image. | Read records | at once |

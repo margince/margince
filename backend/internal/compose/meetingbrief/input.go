@@ -35,6 +35,8 @@ type Input struct {
 	// StartsDateOnly says StartsAt is a day meeting's anchor, so only its date
 	// is known (MarshalJSON).
 	StartsDateOnly bool `json:"-"`
+	// DurationSeconds is the booked length, for the header; nil when unset.
+	DurationSeconds *int32 `json:"-"`
 	// Now is the instant the brief was assembled, carried so "days since last
 	// touch" is arithmetic on one clock rather than on time.Now() called from
 	// several places that could straddle a midnight.
@@ -246,7 +248,8 @@ func FromMeeting(room meeting, perAttendee map[ids.UUID][]crmcontracts.Conversat
 		StartsAt:   room.StartsAt.UTC(),
 		Now:        now,
 		// The meeting read states the precision with the start it describes.
-		StartsDateOnly: room.DateOnly,
+		StartsDateOnly:  room.DateOnly,
+		DurationSeconds: room.DurationSeconds,
 	}
 	if room.Deal != nil {
 		in.Deal = &DealIn{

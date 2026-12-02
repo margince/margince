@@ -43,7 +43,7 @@ func (said briefCopy) caveatFor(typ MeetingType) string {
 // there is no such claim the objective falls to what the meeting's own kind
 // implies, cited to the meeting itself — the record that carries the filing the
 // claim would have come from.
-func objectiveFor(in Input, typ MeetingType, ranked *rankedClaims) *Objective {
+func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaims) *Objective {
 	caveat := in.words().caveatFor(typ)
 	if ask, ok := ranked.take(openOfKind(kindCommitmentOurs, kindOpenQuestion, kindDecision)); ok {
 		return &Objective{
@@ -51,6 +51,16 @@ func objectiveFor(in Input, typ MeetingType, ranked *rankedClaims) *Objective {
 				Text:     in.words().objectiveLine(ask, typ, in.Now),
 				Nature:   natureRecommendation,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: ask.SourceID}},
+			},
+			Caveat: caveat,
+		}
+	}
+	if intent != nil {
+		return &Objective{
+			Sentence: Sentence{
+				Text:     fmt.Sprintf(in.words().Say(intentWords.Objective), in.words().asker(intent)),
+				Nature:   natureRecommendation,
+				Evidence: intent.Sentence.Evidence,
 			},
 			Caveat: caveat,
 		}
@@ -112,14 +122,22 @@ func objectiveByType(typ MeetingType, in Input) string {
 	}
 }
 
-// openingFor is the first thing to say.
+// openingFor is the first thing to say. A buyer request leads over a prior
+// meeting: it is what this meeting was booked for.
 //
 // An opener that names something real — the last meeting, the promise
 // outstanding — is the difference between an informed seller and a script. When
 // there is nothing real to name, it opens by asking, which is the honest move
 // and also the right one.
-func openingFor(in Input, typ MeetingType) *Sentence {
+func openingFor(in Input, typ MeetingType, intent *Intent) *Sentence {
 	said := in.words()
+	if intent != nil {
+		return &Sentence{
+			Text:     fmt.Sprintf(said.Say(intentWords.Opening), said.asker(intent)),
+			Nature:   natureRecommendation,
+			Evidence: intent.Sentence.Evidence,
+		}
+	}
 	if len(in.PriorMeetings) > 0 {
 		prior := in.PriorMeetings[0]
 		return &Sentence{
@@ -184,4 +202,12 @@ func responseFor(claim ClaimIn, in Input) Response {
 		Show:  said.Say(objectiveWords.ShowReady),
 		Avoid: said.Say(objectiveWords.AvoidDate),
 	}
+}
+
+// asker names who made the request, or "them" when the sender matched nobody.
+func (said briefCopy) asker(intent *Intent) string {
+	if intent.Author == "" {
+		return said.Say(intentWords.Them)
+	}
+	return intent.Author
 }

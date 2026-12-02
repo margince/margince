@@ -67,6 +67,7 @@ export function GlanceLine({
   return (
     <section>
       <SentenceList
+        natures={false}
         sentences={header.sentences}
         onOpenRecord={onOpenRecord}
         onOpenEmail={onOpenEmail}
@@ -108,56 +109,11 @@ export function GoalPanel({
     >
       <PanelBody>
         <SentenceList
+          natures={false}
           sentences={goal.sentences}
           onOpenRecord={onOpenRecord}
           onOpenEmail={onOpenEmail}
           leadWithJudgement
-        />
-      </PanelBody>
-    </Panel>
-  );
-}
-
-// The watch-outs: a body panel like the rest, tinted because this is the one
-// section whose FINDING is the bad news and whose cost of being missed is a
-// sentence said in the room that cannot be taken back.
-//
-// The tint follows the WRITER first, exactly as the lead's does. Indigo means
-// "Margince wrote this" everywhere in the product, and it is claimed for every
-// panel of a model-written brief rather than for one of them, so a warning tint
-// here would be the one section of that brief not saying who wrote it. A
-// composition has no such claim to make, and there the tint is free to carry
-// the finding.
-//
-// It was a `Callout`, which is what a surface says ABOUT itself and never where
-// its content lives — the brief's risks are a named part of the document a
-// reader navigates to, so the heading had to be bolted on outside the notice
-// and the outline was two things pretending to be one.
-export function RisksPanel({
-  brief,
-  onOpenRecord,
-  onOpenEmail,
-}: Readonly<{
-  brief: MeetingBrief;
-  onOpenRecord: OpenRecord;
-  onOpenEmail?: OpenEmail;
-}>) {
-  const t = useT();
-  const risks = find(brief.sections, "risks");
-  if (!risks) {
-    return null;
-  }
-  return (
-    <Panel
-      title={t("contact.meeting.risks")}
-      titleLevel={3}
-      tone={brief.generated_by === "model" ? "ai" : "warning"}
-    >
-      <PanelBody>
-        <SentenceList
-          sentences={risks.sentences}
-          onOpenRecord={onOpenRecord}
-          onOpenEmail={onOpenEmail}
         />
       </PanelBody>
     </Panel>
@@ -196,6 +152,7 @@ export function BodyPanels({
           >
             <PanelBody>
               <SentenceList
+                natures={false}
                 sentences={section.sentences}
                 onOpenRecord={onOpenRecord}
                 onOpenEmail={onOpenEmail}
@@ -235,6 +192,7 @@ export function Background({
       <div className="form-stack mb-background">
         {context && (
           <SentenceList
+            natures={false}
             sentences={context.sentences}
             onOpenRecord={onOpenRecord}
             onOpenEmail={onOpenEmail}

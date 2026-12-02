@@ -74,7 +74,7 @@ func (b *Bot) EnsureWatch(ctx context.Context, in WatchRequest) (Subscription, e
 func (b *Bot) watchResource(channel string) (string, bool) {
 	path, ok := channelPath(channel)
 	team, _, _ := strings.Cut(channel, "/")
-	return path + "/messages", ok && team == b.team
+	return path + "/messages", ok && strings.EqualFold(team, b.team)
 }
 
 // ValidWatchURL restricts subscriptions to supported callback origins.

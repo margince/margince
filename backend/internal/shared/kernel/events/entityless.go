@@ -56,6 +56,7 @@ var pipelineEventTypes = map[string]struct{}{
 	"legal_entity.created":      {},
 	"legal_entity.updated":      {},
 	"legal_entity.archived":     {},
+	"legal_entity.restored":     {},
 	"legal_entity.member_added": {},
 	// Consent purpose configuration is read through consent_config.
 	"consent_purpose.changed": {},
