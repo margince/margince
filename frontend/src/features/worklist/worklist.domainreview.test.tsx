@@ -383,13 +383,20 @@ it("holds every other answer while one write is in flight", async () => {
     }),
   );
   const button = (name: string) => screen.getByRole("button", { name });
+  const answers = [
+    englishCopy["worklist.domainReview.create"],
+    englishCopy["worklist.domainReview.retry"],
+    englishCopy["worklist.verb.discard"],
+  ];
   await user.click(
     await screen.findByRole("button", {
       name: englishCopy["worklist.verb.discard"],
     }),
   );
   await waitFor(() => expect(held).toHaveLength(1));
-  expect(button("Not now").hasAttribute("disabled")).toBe(true);
+  for (const name of [...answers, "Not now"]) {
+    expect(button(name).hasAttribute("disabled")).toBe(true);
+  }
   act(() => held[0]());
   await waitFor(() =>
     expect(button("Not now").hasAttribute("disabled")).toBe(false),
@@ -397,11 +404,7 @@ it("holds every other answer while one write is in flight", async () => {
 
   await user.click(button("Not now"));
   await waitFor(() => expect(held).toHaveLength(2));
-  for (const name of [
-    englishCopy["worklist.domainReview.create"],
-    englishCopy["worklist.domainReview.retry"],
-    englishCopy["worklist.verb.discard"],
-  ]) {
+  for (const name of answers) {
     expect(button(name).hasAttribute("disabled")).toBe(true);
   }
   act(() => held[1]());
