@@ -313,6 +313,26 @@ func TestAZaloCustomerWhoseProfileCannotBeReadFilesUnderTheFallbackName(t *testi
 	}
 }
 
+func TestAZaloMessageStoredBeforeAPauseNeverReadsTheCustomersProfile(t *testing.T) {
+	c := setupZalo(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	oa := c.connectOA(t, "9009")
+	if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-p1", "stored first")); status != http.StatusOK {
+		t.Fatalf("delivery → %d", status)
+	}
+	if status := c.Call(t, http.MethodPatch, "/v1/channel-connections/"+oa.id+"/capture", integration.AnyMap{"enabled": false}, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("pausing capture → %d, want 204", status)
+	}
+	startTelegramWorker(t, runner)
+	awaitZalo(t, sub)
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 0 {
+		t.Errorf("a paused OA read %d profiles from Zalo, want none", len(tokens))
+	}
+	if a, r := c.zaloActivities(t), c.zaloRaw(t); a != 0 || r != 0 {
+		t.Errorf("a paused OA left %d activities and %d raw rows, want none", a, r)
+	}
+}
+
 func TestAZaloSeenEventNeverCreatesAnEntry(t *testing.T) {
 	c := setupZalo(t)
 	oa := c.connectOA(t, "9002")

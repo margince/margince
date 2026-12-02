@@ -120,7 +120,8 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) 
 // when the connection is not live or the customer has been erased.
 func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decoded Decoded, lastAttempt bool) error {
 	decoded.Message.StoredOriginal = rawID
-	if len(decoded.Media) != 0 {
+	// A paused or stale link must not reach the provider for files or a name.
+	if len(decoded.Media) != 0 || decoded.needsName() {
 		var live bool
 		err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
 			var err error
@@ -164,8 +165,7 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 // name fills in the counterparty's name the stored item lacks. The name only
 // labels a new contact, so a provider that cannot answer leaves the fallback.
 func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded) {
-	party := &decoded.Message.Counterparty
-	if decoded.CounterpartyName == nil || strings.TrimSpace(party.DisplayName) != "" {
+	if !decoded.needsName() {
 		return
 	}
 	name, err := decoded.CounterpartyName(ctx, connection)
@@ -173,7 +173,11 @@ func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Deco
 		w.Log.InfoContext(ctx, w.Name+": the customer's name could not be read; the message files without it", "error", err)
 		return
 	}
-	party.DisplayName = name
+	decoded.Message.Counterparty.DisplayName = name
+}
+
+func (d *Decoded) needsName() bool {
+	return d.CounterpartyName != nil && strings.TrimSpace(d.Message.Counterparty.DisplayName) == ""
 }
 
 // change applies an edit or a revoke to the message it names, through
