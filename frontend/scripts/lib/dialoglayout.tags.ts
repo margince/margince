@@ -267,7 +267,9 @@ function loadedBy(
   const load = own ?? held?.load;
   const [spec] = load?.arguments ?? [];
   if (!load || !spec || !ts.isStringLiteralLike(spec)) return undefined;
-  const outer = pickIn(inside) ?? "default";
+  const then = own ? thenOf(own, hops) : [];
+  if (!then) return undefined;
+  const outer = pickIn(then) ?? pickIn(inside) ?? "default";
   const remapped = held?.pick;
   if (remapped && outer !== "default") return undefined;
   const name = remapped ?? outer;
