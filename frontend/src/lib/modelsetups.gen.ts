@@ -42,84 +42,6 @@ export const MODEL_SETUPS = {
       },
     },
   },
-  consumer_class_brokered: {
-    routing: {
-      embeddings: {
-        base_url: "https://openrouter.ai/api",
-        dimensions: 1024,
-        model: "mistralai/mistral-embed-2312",
-        provider: "openai_compatible",
-      },
-      profile: "cloud_frontier",
-      providers: {
-        openai_compatible: {
-          base_url: "https://openrouter.ai/api",
-        },
-      },
-      tiers: {
-        cheap_cloud: {
-          base_url: "https://openrouter.ai/api",
-          input: ["text", "image"],
-          model: "google/gemma-4-31b-it",
-          provider: "openai_compatible",
-          routing: {
-            provider: {
-              require_parameters: true,
-              sort: "throughput",
-            },
-            reasoning: {
-              effort: "medium",
-            },
-          },
-        },
-        frontier: {
-          base_url: "https://openrouter.ai/api",
-          input: ["text", "image"],
-          model: "google/gemma-4-31b-it",
-          provider: "openai_compatible",
-          routing: {
-            provider: {
-              require_parameters: true,
-              sort: "throughput",
-            },
-            reasoning: {
-              effort: "medium",
-            },
-          },
-        },
-        local_small: {
-          base_url: "https://openrouter.ai/api",
-          input: ["text", "image"],
-          model: "google/gemma-4-26b-a4b-it",
-          provider: "openai_compatible",
-          routing: {
-            provider: {
-              require_parameters: true,
-              sort: "throughput",
-            },
-            reasoning: {
-              effort: "medium",
-            },
-          },
-        },
-        premium: {
-          base_url: "https://openrouter.ai/api",
-          input: ["text", "image"],
-          model: "google/gemma-4-31b-it",
-          provider: "openai_compatible",
-          routing: {
-            provider: {
-              require_parameters: true,
-              sort: "throughput",
-            },
-            reasoning: {
-              effort: "medium",
-            },
-          },
-        },
-      },
-    },
-  },
   gemini_cloud: {
     routing: {
       embeddings: {
@@ -236,7 +158,7 @@ export const MODEL_SETUPS = {
       },
     },
   },
-  openrouter_cloud: {
+  openrouter_gemma4: {
     routing: {
       embeddings: {
         base_url: "https://openrouter.ai/api",
@@ -253,49 +175,68 @@ export const MODEL_SETUPS = {
       tiers: {
         cheap_cloud: {
           base_url: "https://openrouter.ai/api",
-          model: "openai/gpt-oss-120b",
+          input: ["text", "image"],
+          model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {
             provider: {
-              quantizations: ["fp16", "bf16"],
               require_parameters: true,
               sort: "throughput",
+            },
+            reasoning: {
+              effort: "medium",
             },
           },
         },
         frontier: {
           base_url: "https://openrouter.ai/api",
-          model: "anthropic/claude-sonnet-4.6",
+          input: ["text", "image"],
+          model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
           routing: {
             provider: {
-              quantizations: ["fp16", "bf16", "fp32"],
               require_parameters: true,
+              sort: "throughput",
+            },
+            reasoning: {
+              effort: "medium",
             },
           },
         },
         local_small: {
           base_url: "https://openrouter.ai/api",
-          model: "openai/gpt-oss-120b",
+          input: ["text", "image"],
+          model: "google/gemma-4-26b-a4b-it",
           provider: "openai_compatible",
           routing: {
             provider: {
-              quantizations: ["fp16", "bf16"],
               require_parameters: true,
               sort: "throughput",
+            },
+            reasoning: {
+              effort: "medium",
             },
           },
         },
         premium: {
           base_url: "https://openrouter.ai/api",
-          model: "mistralai/mistral-medium-3-5",
+          input: ["text", "image"],
+          model: "google/gemma-4-31b-it",
           provider: "openai_compatible",
-          routing: {},
+          routing: {
+            provider: {
+              require_parameters: true,
+              sort: "throughput",
+            },
+            reasoning: {
+              effort: "medium",
+            },
+          },
         },
       },
     },
   },
-  openrouter_cloud_eu: {
+  openrouter_mistral_eu: {
     routing: {
       embeddings: {
         base_url: "https://openrouter.ai/api",
@@ -320,7 +261,8 @@ export const MODEL_SETUPS = {
       tiers: {
         cheap_cloud: {
           base_url: "https://openrouter.ai/api",
-          model: "mistralai/ministral-14b-2512",
+          input: ["text", "image"],
+          model: "mistralai/mistral-small-2603",
           provider: "openai_compatible",
           routing: {
             provider: {
@@ -331,6 +273,7 @@ export const MODEL_SETUPS = {
         },
         frontier: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "mistralai/mistral-small-2603",
           provider: "openai_compatible",
           routing: {
@@ -342,7 +285,8 @@ export const MODEL_SETUPS = {
         },
         local_small: {
           base_url: "https://openrouter.ai/api",
-          model: "mistralai/ministral-8b-2512",
+          input: ["text", "image"],
+          model: "mistralai/mistral-small-2603",
           provider: "openai_compatible",
           routing: {
             provider: {
@@ -353,7 +297,8 @@ export const MODEL_SETUPS = {
         },
         premium: {
           base_url: "https://openrouter.ai/api",
-          model: "mistralai/mistral-medium-3-5",
+          input: ["text", "image"],
+          model: "mistralai/mistral-large-4-0",
           provider: "openai_compatible",
           routing: {
             provider: {
@@ -382,56 +327,39 @@ export const MODEL_SETUPS = {
       tiers: {
         cheap_cloud: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "openai/gpt-6-luna",
           provider: "openai_compatible",
           routing: {},
         },
         frontier: {
           base_url: "https://openrouter.ai/api",
-          model: "openai/gpt-6.1-sol",
+          input: ["text", "image"],
+          model: "openai/gpt-5.4-mini",
           provider: "openai_compatible",
-          routing: {},
+          routing: {
+            reasoning: {
+              effort: "medium",
+            },
+          },
         },
         local_small: {
           base_url: "https://openrouter.ai/api",
+          input: ["text", "image"],
           model: "openai/gpt-6-luna",
           provider: "openai_compatible",
           routing: {},
         },
         premium: {
           base_url: "https://openrouter.ai/api",
-          model: "openai/gpt-6-sol",
+          input: ["text", "image"],
+          model: "openai/gpt-5.4-mini",
           provider: "openai_compatible",
-          routing: {},
-        },
-      },
-    },
-  },
-  qwen3_local_vllm: {
-    routing: {
-      embeddings: {
-        base_url: "http://localhost:8001",
-        dimensions: 1024,
-        model: "BAAI/bge-m3",
-        provider: "vllm",
-      },
-      profile: "sovereign",
-      tiers: {
-        cheap_cloud: {
-          model: "mlx-community/Qwen3-14B-4bit",
-          provider: "vllm",
-        },
-        frontier: {
-          model: "mlx-community/Qwen3-14B-4bit",
-          provider: "vllm",
-        },
-        local_small: {
-          model: "mlx-community/Qwen3-14B-4bit",
-          provider: "vllm",
-        },
-        premium: {
-          model: "mlx-community/Qwen3-14B-4bit",
-          provider: "vllm",
+          routing: {
+            reasoning: {
+              effort: "medium",
+            },
+          },
         },
       },
     },

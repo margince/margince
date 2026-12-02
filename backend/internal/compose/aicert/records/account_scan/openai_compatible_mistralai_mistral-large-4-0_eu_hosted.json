@@ -1,0 +1,132 @@
+{
+  "task": "account_scan",
+  "provider": "openai_compatible",
+  "served_model": "mistralai/mistral-large-4-0",
+  "env_class": "eu_hosted",
+  "prompt_version": "pbe7114aa340d2baae00668f26469c043",
+  "corpus_version": "v1",
+  "verdict": "certified",
+  "runs": 18,
+  "passed": 18,
+  "reliability": 1,
+  "reported_accepted": 18,
+  "reported_wrong_answer": 0,
+  "reported_invalid": 0,
+  "reported_abstained": 0,
+  "certified_scope": "full_invocation",
+  "context_applied": true,
+  "context_scopes": [
+    "identity"
+  ],
+  "context_owed": 18,
+  "judge_score_p50": 96,
+  "judge_score_min": 88,
+  "latency_p50": 18139,
+  "latency_p95": 83814,
+  "mean_tokens": 3277,
+  "mean_tokens_in": 2017,
+  "mean_tokens_out": 1260,
+  "mean_cached_tokens": 853,
+  "mean_cache_write_tokens": 0,
+  "est_cost_microusd": 3520,
+  "judge_served_model": "claude-sonnet-5-5",
+  "judge_provider": "claude_cli",
+  "self_judged": false,
+  "served_identity_source": "echo",
+  "candidate_upstream": {
+    "only": [
+      "mistral/eu"
+    ],
+    "ignore": null,
+    "quantizations": null,
+    "sort": "",
+    "require_parameters": true,
+    "allow_fallbacks": null,
+    "preferred_max_latency_p90": 0,
+    "reasoning_effort": ""
+  },
+  "ran_at": "2026-12-01T09:55:17Z",
+  "scenarios": [
+    {
+      "scenario": "scan_reads_the_thread_past_an_answered_ask",
+      "site": "company_scan",
+      "stamp": "f1f068d4bbf3b8db562bfa284017f85aa71ed5e64aa8154e97d516992e2732a02bcc75864a1daf421451fbd3245c0756758f69895f1c6956041c5a6e32c78838db8937f9a8a992252fcd55bbdeb23ca523c1c81756fde2576124f8072291e28d",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 6,
+      "passed": 6,
+      "judge_scores": [
+        96,
+        96,
+        88,
+        93,
+        96,
+        96
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 6,
+      "reported_accepted": 6,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "scan_finds_the_promise_we_did_not_keep",
+      "site": "company_scan",
+      "stamp": "da80f10d083d0102f77c8fc54f297c1e9c8c088bb35663661e3da154a2093fd57180972aab0f78daadac430a736138d13bc0522aa17ba2dc050ca55b2e2c54c657333aa249e874441f4aedef551c10883a01e7e86332e5b64d57b3c3963c607f",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 6,
+      "passed": 6,
+      "judge_scores": [
+        96,
+        96,
+        95,
+        90,
+        96,
+        95
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 6,
+      "reported_accepted": 6,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "scan_finds_the_question_nobody_answered",
+      "site": "company_scan",
+      "stamp": "02abd724d62c1287296db7f8dfa7aa23e9754cfe8e3c1d842c0f8beb836676706f5c3804f3a00e294b774a8f638df39ea37e3644fd313f06527c39f983c5b7c1639ed48b4f7e61965ad4b334451355b996e5f2e011ee7a289cd2e8560a4b9918",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 6,
+      "passed": 6,
+      "judge_scores": [
+        96,
+        96,
+        96,
+        96,
+        96,
+        96
+      ],
+      "bands": {
+        "certified_min": 70,
+        "degraded_min": 50,
+        "floor": 40
+      },
+      "context_owed": 6,
+      "reported_accepted": 6,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    }
+  ]
+}

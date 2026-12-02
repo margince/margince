@@ -329,6 +329,9 @@ func brokerSheetRates(day time.Time) []ModelRate {
 		// at the input rate: no discount, rather than an unpriced one.
 		rateOn(day, providerOpenAICompatible, "mistralai/mistral-small-2603", 150_000, 600_000, 15_000, 0),
 		rateOn(day, providerOpenAICompatible, "mistralai/mistral-medium-3-5", 1_500_000, 7_500_000, 0, 0),
+		// Read 2026-12-01 from the broker's catalog: the default endpoint's price,
+		// which the EU endpoint bills about 10% above.
+		rateOn(day, providerOpenAICompatible, "mistralai/mistral-large-4-0", 700_000, 2_100_000, 70_000, 0),
 		rateOn(day, providerOpenAICompatible, "deepseek/deepseek-v4-flash", 140_000, 280_000, 28_000, 0),
 		rateOn(day, providerOpenAICompatible, "z-ai/glm-5.2", 966_000, 3_036_000, 179_400, 0),
 		rateOn(day, providerOpenAICompatible, "nvidia/nemotron-3-ultra-550b-a55b", 600_000, 3_600_000, 200_000, 0),
@@ -349,8 +352,7 @@ func brokerSheetRates(day time.Time) []ModelRate {
 		// adapter reports the broker's id, and an id with no row prices as a
 		// visible unpriced count instead of a dollar figure.
 		//
-		// Sonnet is 4.6, the version config/presets/openrouter_cloud.yaml binds
-		// as its frontier tier; read from the catalog 2026-09-24. It replaced a
+		// Sonnet is 4.6, read from the catalog 2026-09-24. It replaced a
 		// 4.5 row nothing bound. The catalog prices 4.5 at double above 200k
 		// prompt tokens, where 4.6 is flat across its window.
 		// Read 2026-10-12 from the broker's catalog, for the GPT-6 family that
@@ -359,6 +361,8 @@ func brokerSheetRates(day time.Time) []ModelRate {
 		rateOn(day, providerOpenAICompatible, "openai/gpt-6-luna", 100_000, 500_000, 10_000, 125_000),
 		rateOn(day, providerOpenAICompatible, "openai/gpt-6-sol", 2_000_000, 10_000_000, 200_000, 2_500_000),
 		rateOn(day, providerOpenAICompatible, "openai/gpt-6.1-sol", 2_000_000, 10_000_000, 100_000, 2_500_000),
+		// Read 2026-12-01 from the broker's catalog; it lists no cache-write price.
+		rateOn(day, providerOpenAICompatible, "openai/gpt-5.4-mini", 750_000, 4_500_000, 75_000, 0),
 		rateOn(day, providerOpenAICompatible, "anthropic/claude-haiku-4.5", 1_000_000, 5_000_000, 100_000, 1_250_000),
 		rateOn(day, providerOpenAICompatible, "anthropic/claude-sonnet-4.6", 3_000_000, 15_000_000, 300_000, 3_750_000),
 		// Embedding lanes have no output and no cache — only input is nonzero.

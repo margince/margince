@@ -13,12 +13,10 @@ this installation goes, so an operator must choose it; it is never inherited.
 | [`gemini_cloud.yaml`](gemini_cloud.yaml) | every tier to Gemini, embeddings to `gemini-embedding-001` | `GEMINI_API_KEY` |
 | [`gemini_vertex_eu.yaml`](gemini_vertex_eu.yaml) | every tier to Gemini on Vertex AI at `location: eu` and embeddings at `europe-west4`, under `eu_hosted` | `GEMINI_VERTEX_SA_JSON` (a service-account key) |
 | [`anthropic_cloud.yaml`](anthropic_cloud.yaml) | `local_small` and `cheap_cloud` to `claude-haiku-5-5`, `premium` and `frontier` to `claude-sonnet-5-5`, embeddings to `gemini-embedding-001` | `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` |
-| [`openrouter_cloud.yaml`](openrouter_cloud.yaml) | every tier to an OpenRouter-brokered model | `OPENAI_COMPATIBLE_API_KEY` |
-| [`openrouter_openai.yaml`](openrouter_openai.yaml) | every tier to a GPT-6 model (`gpt-6-luna`, `gpt-6-sol`, `gpt-6.1-sol`) through OpenRouter, embeddings to `text-embedding-3-large` at 1024 | `OPENAI_COMPATIBLE_API_KEY` |
-| [`consumer_class_brokered.yaml`](consumer_class_brokered.yaml) | every tier to a Gemma 4 an operator could self-host, brokered, host left to the broker | `OPENAI_COMPATIBLE_API_KEY` |
-| [`openrouter_cloud_eu.yaml`](openrouter_cloud_eu.yaml) | every lane, embeddings included, to Mistral's EU-region endpoint (`only: [mistral/eu]`) | `OPENAI_COMPATIBLE_API_KEY` |
+| [`openrouter_openai.yaml`](openrouter_openai.yaml) | `local_small` and `cheap_cloud` to `gpt-6-luna`, `premium` and `frontier` to `gpt-5.4-mini` with thinking on, through OpenRouter, embeddings to `text-embedding-3-large` at 1024 | `OPENAI_COMPATIBLE_API_KEY` |
+| [`openrouter_gemma4.yaml`](openrouter_gemma4.yaml) | every tier to a Gemma 4 an operator could self-host, brokered, host left to the broker. First run offers this one for OpenRouter | `OPENAI_COMPATIBLE_API_KEY` |
+| [`openrouter_mistral_eu.yaml`](openrouter_mistral_eu.yaml) | every lane, embeddings included, to Mistral's EU-region endpoint (`only: [mistral/eu]`) | `OPENAI_COMPATIBLE_API_KEY` |
 | [`gemma4_local_ollama.yaml`](gemma4_local_ollama.yaml) | every tier to `gemma4:12b` on loopback Ollama, embeddings to `bge-m3`; zero egress. Not yet measured | Ollama with both models pulled, nothing else |
-| [`qwen3_local_vllm.yaml`](qwen3_local_vllm.yaml) | every tier to Qwen3-14B (MLX 4-bit) on loopback vLLM, embeddings to `bge-m3` on a second vLLM; zero egress. Not yet measured | two vLLM servers started with the flags in the file's header |
 
 `gemini_cloud.yaml` uses the provider a dev stack starts with, the Gemini Developer API, with
 `gemini-3.8-flash` in `premium` and `frontier`. `margince.dev.yaml` holds a copy of the same
@@ -61,12 +59,11 @@ make e2e-ai ROUTING=.tmp/aicert/gemini_cloud_thinking_low.yaml
 Commit the records only together with the same `thinking_level:` in `gemini_cloud.yaml`. If not,
 throw them away with `git restore backend/internal/compose/aicert/records`.
 
-`openrouter_cloud_eu.yaml` fixes the host first, and takes whatever Mistral weights that host
-serves. `openrouter_cloud.yaml` instead picks the best model per tier. In
-`openrouter_cloud_eu.yaml`, `premium` is the flagship of Mistral, `mistral-medium-3-5`. `frontier`
-is `mistral-small-2603`, so the fallback of `premium` reaches some other upstream endpoint. Every
-lane, embeddings included, names an EU-region endpoint in `only:`. An unpinned lane, or a `routing:
-{}`, lets the broker serve the model from any region.
+`openrouter_mistral_eu.yaml` fixes the host first, and takes whatever Mistral weights that host
+serves. `premium` is `mistral-large-4-0`. The other tiers are `mistral-small-2603`, so the fallback
+of `premium` reaches some other upstream endpoint. Every lane, embeddings included, names an
+EU-region endpoint in `only:`. An unpinned lane, or a `routing: {}`, lets the broker serve the model
+from any region.
 
 No wire that is compatible with OpenAI, and not the Ollama wire, carries a PDF file. A model on one of
 them gets the text Margince reads out of the PDF instead. That holds in `document_extract`, in an
@@ -74,7 +71,7 @@ extension's request and in a certification run alike. A PDF with no text layer, 
 as an image, is refused with that reason. To read scans like these, bind the tier to a provider whose
 wire carries PDFs.
 
-`consumer_class_brokered.yaml` is a **stand-in for a posture**. The weights are ones a customer could
+`openrouter_gemma4.yaml` is a **stand-in for a posture**. The weights are ones a customer could
 run on a single 24GB card, and the host that runs the model belongs to a third party. It files under
 `cloud_frontier`, where the calls go. It exists to find out which open weights carry
 the product before anyone buys a GPU.
@@ -84,15 +81,14 @@ The sovereign Ollama binding of the same weights is
 profile, and the two must not share a record file name. Its PDFs reach the model as their text, for
 the reason given above.
 
-`gemma4_local_ollama.yaml` and `qwen3_local_vllm.yaml` are `sovereign`. A certification run holds
-the candidate to that profile. The judge is exempt: it is the lane's own grader, and it gets only the
-corpus and the candidate's answer. So either preset may be certified with the default cloud judge.
+`gemma4_local_ollama.yaml` is `sovereign`. A certification run holds the candidate to that
+profile. The judge is exempt: it is the lane's own grader, and it gets only the corpus and the
+candidate's answer. So the preset may be certified with the default cloud judge.
 
 `gemma4_local_ollama.yaml` is **not yet measured**: no record exists for it. Certify it with
-`make e2e-ai ROUTING=config/presets/gemma4_local_ollama.yaml` on a machine that serves it. The Gemma weights are 12b on every tier,
-because that is what a 24GB machine serves wholly on the GPU. The header of the file has the numbers.
-`qwen3_local_vllm.yaml` is **not yet measured** either. Certify it with
-`make e2e-ai ROUTING=config/presets/qwen3_local_vllm.yaml` with both vLLM servers up.
+`make e2e-ai ROUTING=config/presets/gemma4_local_ollama.yaml` on a machine that serves it. The Gemma
+weights are 12b on every tier, because that is what a 24GB machine serves wholly on the GPU. The
+header of the file has the numbers.
 
-On the `routing:` block of the OpenRouter preset, and the measurements behind its defaults:
+On the `routing:` block of the OpenRouter presets, and the measurements behind its defaults:
 [docs/explanation/openrouter-upstream-choice.md](../../docs/explanation/openrouter-upstream-choice.md).
