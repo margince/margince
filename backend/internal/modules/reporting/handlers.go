@@ -48,6 +48,12 @@ func (h Handlers) ArchiveReportingReport(w http.ResponseWriter, r *http.Request,
 	respond(w, r, out, err)
 }
 
+// RestoreReportingReport brings an archived report back to the library.
+func (h Handlers) RestoreReportingReport(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	out, err := h.service.RestoreReport(r.Context(), ids.UUID(id))
+	respond(w, r, out, err)
+}
+
 // GetReportingTarget checks target scope through the shared service.
 func (h Handlers) GetReportingTarget(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	out, err := h.service.GetTarget(r.Context(), ids.UUID(id))
@@ -97,7 +103,7 @@ func (h Handlers) ListReportingReports(w http.ResponseWriter, r *http.Request, p
 		httperr.Write(w, r, err)
 		return
 	}
-	out, err := h.service.ListReports(r.Context(), after, pageLimit(params.Limit), params.Scheduled != nil && *params.Scheduled)
+	out, err := h.service.ListReports(r.Context(), after, pageLimit(params.Limit), ReportFilter{Scheduled: params.Scheduled != nil && *params.Scheduled, Archived: params.Archived != nil && *params.Archived})
 	respond(w, r, out, err)
 }
 

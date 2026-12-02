@@ -15,8 +15,8 @@ it.
 1. **Never stored.** `generated_at` is always the time of the read, and the
    records are read on every open. For 15 minutes the same prompt gets the
    model's same answer back, with no wait. The prompt carries the day, not the
-   second, so two opens on one day can share one answer. Any change to the
-   records changes the prompt.
+   second, so two opens on one day can share one answer. A change to a record
+   field the prompt carries changes the prompt.
 2. **Every sentence is cited or dropped.** A sentence whose sources do not point
    to records the caller can open is dropped *whole*. It is never shown without
    a source. The rule lives in `internal/compose/claims` and is shared with the
@@ -79,14 +79,16 @@ The code works out `readiness` after it checks the sources. A plan whose
 
 `intent` is read only from what the buyer's side wrote, in
 `backend/internal/compose/meetingbrief/intent.go`. The buyer's side is a
-contact in the meeting, or a colleague who works now at a company where
-someone in the meeting works (`backend/internal/compose/meetingbrief/buyerside.go`).
-A contact at another company, someone who has left and a sending system are not.
+contact in the meeting. It also takes in each colleague who works now at the
+company of the contact in the meeting who comes first by name
+(`backend/internal/compose/meetingbrief/buyerside.go`). A
+colleague of a contact from another company, someone who has left and a sending
+system are not.
 
 The request is an open priority or success criterion one of them named. Failing
 that, it is the newest message one of them wrote, cut to their own first two
 sentences. The author is matched by contact id, never by name. Only the 90 days
-before the meeting count. Our own messages, a colleague's note, a calendar
+before the meeting count. Our own messages, a note from one of our colleagues, a calendar
 invite and a reply to one never count.
 
 A model may write the request in its own words. Every record it cites must be

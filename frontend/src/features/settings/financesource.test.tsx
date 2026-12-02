@@ -431,7 +431,12 @@ describe("FinanceSourceCard", () => {
     render(<FinanceSourceCard />);
 
     expect(
-      await screen.findByText("Same domain: northwind.example"),
+      await screen.findByText(
+        englishCopy["financeSource.matchReason.domain"].replace(
+          "{domain}",
+          "northwind.example",
+        ),
+      ),
     ).toBeTruthy();
     expect(
       screen.getByText(englishCopy["financeSource.matchReason.name"]),

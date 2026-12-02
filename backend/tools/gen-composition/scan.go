@@ -263,6 +263,11 @@ func refuseNonRootGoPackages(name, dir string) error {
 			if err != nil || !d.IsDir() {
 				return err
 			}
+			// pnpm's install output, not unit source; rejectOwnModuleImports refuses a
+			// root import of any package in it instead.
+			if d.Name() == nodeModulesDir {
+				return fs.SkipDir
+			}
 			hasGo, err := hasRootGoFiles(path)
 			if err != nil {
 				return err

@@ -200,6 +200,7 @@ export function CompanyFinanceCard({
               onLinked={() =>
                 setSyncWait({
                   syncedAt: summary.last_synced_at ?? null,
+                  since: Date.now(),
                   until: Date.now() + SYNC_WAIT_MS,
                 })
               }

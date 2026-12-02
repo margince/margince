@@ -142,6 +142,9 @@ func (s *Service) readExcerpts(
 
 // readRoomExcerpts reads the excerpts with the buyer's side of this room named.
 func (s *Service) readRoomExcerpts(ctx context.Context, tx pgx.Tx, room meeting, wanted []string) ([]ExcerptIn, error) {
+	if len(wanted) == 0 {
+		return nil, nil
+	}
 	speaks, err := s.buyerSide(ctx, tx, room)
 	if err != nil {
 		return nil, err

@@ -67,7 +67,10 @@ func TestAChannelTypedInAnotherLetterCaseTakesTheBotTeamsSpelling(t *testing.T) 
 }
 
 func TestAChannelTypedInAnotherLetterCaseLinksUnderGraphsSpelling(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/teams/TEAM/channels/channel" {
+			t.Errorf("Graph read %s, want the bot team's spelling", r.URL.Path)
+		}
 		if _, err := w.Write([]byte(`{"id":"CHANNEL","displayName":"Pilot","membershipType":"standard"}`)); err != nil {
 			t.Error(err)
 		}

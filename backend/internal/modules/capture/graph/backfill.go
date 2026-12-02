@@ -113,7 +113,7 @@ func (c *Connector) BackfillPage(ctx context.Context, auth connector.Auth, after
 func (c *Connector) backfillPageWith(
 	ctx context.Context, access, owner string, after time.Time, pageToken string, sink connector.Sink,
 ) (connector.BackfillPageResult, error) {
-	// The listing spans the whole mailbox, so the page resolves the synced
+	// The listing spans the whole mailbox, so the page resolves the history
 	// folders' opaque ids first and steps over mail filed anywhere else. Sent
 	// Items is also the proof the owner sent a message. Without it the page
 	// would store its mail as unattested for good, so a failure stops the page.
@@ -131,7 +131,7 @@ func (c *Connector) backfillPageWith(
 	res := connector.BackfillPageResult{NextToken: next}
 	// The engine hears the tally per message. Scanned counts messages walked so
 	// far, because a page that dies mid-walk is retried from its committed
-	// token. Mail outside the synced folders is not counted, as in the estimate.
+	// token. Mail outside the history folders is not counted, as in the estimate.
 	progress := connector.BackfillProgressFrom(ctx)
 	var walked []MessageRef
 	failedInRow := 0

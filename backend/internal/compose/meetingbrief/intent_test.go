@@ -293,6 +293,30 @@ func TestARelationshipMeetingDoesNotScopeTheRequest(t *testing.T) {
 	if plan.Opening == nil || strings.Contains(plan.Opening.Text, "first piece of work") {
 		t.Errorf("opening = %+v, want one that does not scope the request", plan.Opening)
 	}
+	for _, question := range plan.Questions {
+		if question.Ask == said.Say(intentWords.AskFirst) || question.Ask == said.Say(intentWords.AskOwner) {
+			t.Errorf("question %q scopes the request in a relationship meeting", question.Ask)
+		}
+	}
+}
+
+// A relationship meeting asks no scoping question about the request, so the
+// priority it was read from is asked about as an ordinary claim.
+func TestARelationshipMeetingAsksAboutThePriorityTheRequestQuotes(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Subject = "Coffee with Daniel"
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts",
+	}}
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
+	plan := DeterministicPlan(in, rankClaims(in))
+	if plan.Type.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
+		t.Fatalf("type = %q, intent = %+v; want a relationship meeting with the priority as its request", plan.Type.Value, plan.Intent)
+	}
+	if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {
+		t.Errorf("questions = %+v, want the priority asked about", plan.Questions)
+	}
 }
 
 // A request filed under another deal was made for that deal, not for this
@@ -307,6 +331,27 @@ func TestARequestOnAnotherDealIsNotThisMeetingsRequest(t *testing.T) {
 	in.History[0].OtherDeal = nil
 	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent == nil {
 		t.Error("a request on no other deal was dropped")
+	}
+}
+
+// A priority read from a message filed under another deal was named for that
+// deal, so it is not this meeting's request either.
+func TestAPriorityOnAnotherDealIsNotThisMeetingsRequest(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Deal = &DealIn{ID: dealID, Name: "newgen staffing"}
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts",
+	}}
+	filed := HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)}
+	filed.OtherDeal = &FiledDeal{ID: activityID, Name: "newgen pilot", State: "lost"}
+	in.History = append(in.History, filed)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a priority on another deal became this meeting's request: %q", plan.Intent.Sentence.Text)
+	}
+	in.History[1].OtherDeal = nil
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent == nil {
+		t.Error("a priority on no other deal was dropped")
 	}
 }
 
@@ -359,6 +404,16 @@ func TestAWrappedRequestLineIsNotAGreeting(t *testing.T) {
 	}
 	if quote := intentQuote("Hi Lars,\n" + capacity); strings.Contains(quote, "Hi Lars") {
 		t.Errorf("quote = %q kept the greeting", quote)
+	}
+}
+
+// A first line that carries a request after its greeting is kept whole.
+func TestAGreetingLineThatGoesOnIntoTheRequestIsKept(t *testing.T) {
+	for first, words := range map[string]string{"Hi Bob, about the Q3 renewal,": "Q3 renewal", "Hi Bob, about pricing,": "about pricing"} {
+		quote := intentQuote(first + "\nwe need pricing for three more seats from March.")
+		if !strings.Contains(quote, words) {
+			t.Errorf("quote = %q, want the first line's request words %q kept", quote, words)
+		}
 	}
 }
 

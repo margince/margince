@@ -11269,6 +11269,7 @@ paths:
         - Reports
       operationId: evaluateReporting
       summary: Evaluate reporting
+      description: 'A custom interval the reporting calendar refuses answers the code `reporting_interval_invalid`, and `details.reason` says why: `interval_missing`, `end_before_start`, `longer_than_a_year` or `starts_after_cutoff`.'
       responses:
         '200':
           description: Reporting result.
@@ -11406,7 +11407,6 @@ paths:
           schema:
             type: string
             format: uuid
-      description: Evaluate reporting
   /analytics/evidence:
     get:
       tags:
@@ -11634,6 +11634,11 @@ paths:
           name: scheduled
           schema: {type: boolean}
           description: Return only reports with an enabled schedule.
+        - in: query
+          name: archived
+          schema: {type: boolean}
+          description: >-
+            Return only archived reports instead of the live ones. An archived report takes no new snapshots or schedules; its saved snapshots stay readable.
       description: List reporting reports
     post:
       tags:
@@ -11761,6 +11766,36 @@ paths:
         Needs the passport permission Change records.
 
         Runs at once.
+  /analytics/reports/{id}/restore:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    post:
+      tags:
+        - Reports
+      operationId: restoreReportingReport
+      summary: Restore an archived reporting report
+      description: |-
+        Brings an archived report back to the library. Its schedules stay paused until someone starts them again. A report that is not archived is returned as it is.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
+      responses:
+        '200':
+          description: Reporting result.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReportingReport'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/ValidationError'
+      security: [{bearerAuth: []}]
   /analytics/reports/{id}/draft:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -12424,6 +12459,12 @@ paths:
         - Reports
       operationId: createReportingSchedule
       summary: Create reporting schedule
+      description: |-
+        An archived report refuses with 409 and the code `report_archived`.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       responses:
         '201':
           description: Reporting result.
@@ -12437,6 +12478,8 @@ paths:
           $ref: '#/components/responses/Forbidden'
         '404':
           $ref: '#/components/responses/NotFound'
+        '409':
+          $ref: '#/components/responses/Conflict'
         '422':
           $ref: '#/components/responses/ValidationError'
       security: [{bearerAuth: []}]
@@ -12446,12 +12489,6 @@ paths:
           application/json:
             schema:
               $ref: '#/components/schemas/ReportingScheduleInput'
-      description: |-
-        Create reporting schedule
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /analytics/schedules/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -12537,6 +12574,12 @@ paths:
         - Reports
       operationId: freezeReportingEdition
       summary: Freeze reporting edition
+      description: |-
+        An archived report refuses with 409 and the code `report_archived`.
+
+        Needs the passport permission Change records.
+
+        Runs at once.
       responses:
         '202':
           description: Reporting result.
@@ -12563,12 +12606,6 @@ paths:
             minLength: 1
             maxLength: 128
       security: [{bearerAuth: []}]
-      description: |-
-        Freeze reporting edition
-
-        Needs the passport permission Change records.
-
-        Runs at once.
   /analytics/editions/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -46829,6 +46866,7 @@ components:
         - ok
         - no_data
         - not_configured
+        - choose_pipeline
         - insufficient_sample
         - partial
         - unsupported
@@ -47371,6 +47409,11 @@ components:
         pipeline_id:
           type: string
           format: uuid
+        only_live_pipeline:
+          type: string
+          format: uuid
+          description: >-
+            The installation's only live pipeline, absent when it has several, when an archived pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
         population_fingerprint:
           type: string
         interval:
@@ -50567,6 +50610,11 @@ components:
           type: boolean
           description: >-
             Whether a total over these rows may be shown. False once anything is withheld, because the total minus the shown groups is the withheld remainder.
+        floor:
+          type: integer
+          minimum: 1
+          description: >-
+            The fewest records a group needs to be shown, as the floor in force judged this answer. Absent from an answer the floor did not judge.
         schema_version:
           type: string
           description: The vocabulary this was asked in.
@@ -50665,6 +50713,16 @@ components:
             `invalid`: the question means nothing as asked, such as a sum over a stage name. `unsupported`: it names a population, field, aggregate or comparison this caller's vocabulary does not have. `privacy`: the answer would describe too few records.
         message: {type: string, description: "What is wrong, in the asker's terms."}
         suggest: {type: string, description: "The smallest change that would have worked."}
+        reason:
+          type: string
+          enum: [mixed_currency]
+          description: >-
+            Names a refusal a client words in its reader's language, from `params`; absent when only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts in different currencies into one number.
+        params:
+          type: object
+          additionalProperties: {type: string}
+          description: >-
+            The names the reason speaks of. For `mixed_currency`: `fn` and `field` are the measure, `by` the field naming each row's currency, and `base` the converted measure to ask instead, absent when the population offers none.
       additionalProperties: false
     ReportRun:
       type: object

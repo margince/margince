@@ -30,7 +30,8 @@ func authorContact(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
 // buyerSide is who speaks for the buyer: the room, and the colleagues of the
 // lead attendee at the company the brief is about. Only the lead's company
 // counts, so a referrer's coworker in a shared room is not the buyer's side.
-// The colleagues come from readColleagues, under the reader's row scope.
+// The colleagues come from readColleagues, under the reader's row scope and
+// with no cap, since a colleague left out would lose their messages' authorship.
 func (s *Service) buyerSide(ctx context.Context, tx pgx.Tx, room meeting) (map[ids.UUID]bool, error) {
 	out := map[ids.UUID]bool{}
 	for _, contact := range room.Room {
@@ -39,7 +40,7 @@ func (s *Service) buyerSide(ctx context.Context, tx pgx.Tx, room meeting) (map[i
 	if len(room.Attendees) == 0 {
 		return out, nil
 	}
-	colleagues, err := s.readColleagues(ctx, tx, []ids.UUID{room.Attendees[0].ContactID}, room)
+	colleagues, err := s.readColleagues(ctx, tx, []ids.UUID{room.Attendees[0].ContactID}, room, 0)
 	if err != nil {
 		return nil, err
 	}
