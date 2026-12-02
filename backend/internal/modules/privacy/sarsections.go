@@ -185,7 +185,8 @@ func sarRecordSections(pkg *SARPackage, contactID ids.ContactID, leads, messages
 		// A filename is content: `Aufhebungsvertrag_Mueller.pdf` states what the
 		// message is about. An attachment of a limited message is therefore
 		// listed by id and size with its name withheld, under the same rule as
-		// the body above.
+		// the body above. Lead files follow the Leads section's list, which is
+		// also the set whose files erasure deletes.
 		{&pkg.Attachments, `SELECT at.id, at.entity_type, at.entity_id,
 		      at.content_type, at.byte_size, at.created_at,
 		      CASE WHEN at.entity_type <> 'activity' THEN at.filename
@@ -195,8 +196,8 @@ func sarRecordSections(pkg *SARPackage, contactID ids.ContactID, leads, messages
 		      END AS filename
 		   FROM attachment at
 		   WHERE (at.entity_type = 'contact' AND at.entity_id = $1)
-		      OR (at.entity_type = 'lead' AND at.entity_id IN (SELECT id FROM lead WHERE promoted_contact_id = $1))
-		      OR (at.entity_type = 'activity' AND at.entity_id = ANY($2))`, []any{contactID.UUID, messages}},
+		      OR (at.entity_type = 'lead' AND at.entity_id = ANY($3::uuid[]))
+		      OR (at.entity_type = 'activity' AND at.entity_id = ANY($2))`, []any{contactID.UUID, messages, leads}},
 	}
 }
 
