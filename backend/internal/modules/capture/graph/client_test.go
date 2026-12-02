@@ -873,3 +873,12 @@ func TestHistoryFoldersKeepsJunkAndUnknownNamesOut(t *testing.T) {
 		t.Errorf("HistoryFolders = %v, want %v", got, want)
 	}
 }
+
+func TestFolderIDReportsAMissingFolderAsAbsentNotUnreachable(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	defer srv.Close()
+	_, err := NewAPI(srv.Client(), srv.URL).FolderID(context.Background(), "access", FolderArchive)
+	if !errors.Is(err, errFolderAbsent) || errors.Is(err, ErrUnreachable) {
+		t.Fatalf("FolderID on a 404 = %v, want errFolderAbsent and not an outage", err)
+	}
+}

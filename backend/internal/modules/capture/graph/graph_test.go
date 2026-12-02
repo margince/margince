@@ -102,6 +102,7 @@ type fakeAPI struct {
 	sentIDs       map[string]bool // listed ids Graph filed under Sent Items
 	junkIDs       map[string]bool // listed ids Graph filed under Junk Email
 	archiveIDs    map[string]bool // listed ids Graph filed under Archive
+	noArchive     bool            // the mailbox never created an Archive folder
 	skipIDs       map[string]bool // ids GetMIME refuses as a per-message drop
 	sentFolderErr error
 
@@ -357,6 +358,9 @@ func (f *fakeAPI) FolderID(_ context.Context, _, wellKnown string) (string, erro
 	case folderDeletions:
 		return deletionsFolderID, nil
 	case FolderArchive:
+		if f.noArchive {
+			return "", errFolderAbsent
+		}
 		return archiveFolderID, nil
 	}
 	if f.sentFolderErr != nil {

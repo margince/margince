@@ -372,3 +372,21 @@ func TestBackfillReadsArchiveOnlyWhenTheInstallationAddsIt(t *testing.T) {
 		}
 	}
 }
+
+func TestBackfillWithArchiveEnabledStillRunsOnAMailboxWithoutOne(t *testing.T) {
+	api := &fakeAPI{
+		listIDs:   []string{"m-in"},
+		noArchive: true,
+		estimate:  3,
+		raws:      map[string][]byte{"m-in": rawMsg("in@mail.example", "alice@acme.com")},
+	}
+	conn := pinnedConn(api).WithHistoryFolders([]string{FolderArchive})
+	if _, err := conn.EstimateBackfill(context.Background(), authBytes(t), time.Time{}); err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	sink := &recordingSink{}
+	res, err := conn.BackfillPage(context.Background(), authBytes(t), time.Time{}, "", sink)
+	if err != nil || res.Scanned != 1 {
+		t.Fatalf("BackfillPage = %+v, %v; want the inbox message walked without Archive", res, err)
+	}
+}

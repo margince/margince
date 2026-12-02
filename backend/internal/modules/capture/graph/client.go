@@ -71,6 +71,10 @@ var ErrAuthRejected = fmt.Errorf("graph: the authorization was rejected: %w", co
 
 // ErrUnreachable marks a transport-level failure reaching Microsoft (DNS, TCP,
 // TLS, timeout, 5xx). The transport maps it to a 502.
+// errFolderAbsent is a well-known folder the mailbox does not have, such as an
+// Archive that was never created. It is a fact about the mailbox, not an outage.
+var errFolderAbsent = errors.New("graph: the mailbox has no such folder")
+
 var ErrUnreachable = fmt.Errorf("graph: could not reach Microsoft: %w", connector.ErrUnreachable)
 
 // ErrDeltaGone marks a deltaLink Graph no longer honors (HTTP 410 Gone with a
@@ -475,7 +479,11 @@ func (a *httpAPI) FolderID(ctx context.Context, accessToken, wellKnown string) (
 		ID string `json:"id"`
 	}
 	q := url.Values{paramSelect: {"id"}}
-	if _, err := a.get(ctx, accessToken, a.root()+"/mailFolders/"+url.PathEscape(wellKnown)+"?"+q.Encode(), nil, &out); err != nil {
+	status, err := a.get(ctx, accessToken, a.root()+"/mailFolders/"+url.PathEscape(wellKnown)+"?"+q.Encode(), nil, &out)
+	if status == http.StatusNotFound {
+		return "", fmt.Errorf("graph: %s: %w", wellKnown, errFolderAbsent)
+	}
+	if err != nil {
 		return "", err
 	}
 	if out.ID == "" {
