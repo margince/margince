@@ -10,13 +10,13 @@ import {
   VertexLocationField,
 } from "../../components/vertex-location";
 import { Button, Field } from "../../design-system/atoms";
-import { Callout } from "../../design-system/callout";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { lockReasonOr, useRefusalId } from "../../format/settinglocks";
 import { useT } from "../../i18n";
 import { invalidateProviderHealth } from "../../lib/ai-provider-health";
 import { ROUTING_KEY } from "../../lib/ai-routing-query";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { unwrap } from "../../lib/problem";
 import { AZURE_PROVIDER, AzureRegionField } from "./ai-azure-region";
 import {
   draftOf,
@@ -318,15 +318,7 @@ export function ProviderSettingsForm({
           {t("aiProviderSettings.save")}
         </Button>
       </div>
-      {save.error ? (
-        <Callout
-          tone="danger"
-          kind="outcome"
-          title={t("aiProviderKeys.saveFailed")}
-        >
-          {problemMessageOf(save.error, t)}
-        </Callout>
-      ) : null}
+      <WriteRefused titleKey="aiProviderKeys.saveFailed" error={save.error} />
     </div>
   );
 }
