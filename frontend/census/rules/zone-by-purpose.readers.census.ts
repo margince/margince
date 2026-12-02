@@ -74,7 +74,7 @@ export const companyZoneSites: { file: string; why: string }[] = [
     "app/palettesearch.ts",
     "features/voice-knowledge/search.tsx",
     "components/taskwrite.ts",
-    "features/companies/companytaskstable.tsx",
+    "features/companies/companytaskrows.tsx",
     "features/contacts/contacthowitstands.tsx",
     "features/contacts/contactopentasks.tsx",
     "features/leads/leadnext.tsx",
