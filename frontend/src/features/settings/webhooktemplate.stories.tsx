@@ -58,7 +58,7 @@ function Editor({ refuse = false }: Readonly<{ refuse?: boolean }>) {
 
 async function openPreview(canvasElement: HTMLElement) {
   const canvas = within(canvasElement);
-  await userEvent.click(await canvas.findByRole("radio", { name: "Preview" }));
+  await userEvent.click(await canvas.findByRole("button", { name: "Preview" }));
   return canvas;
 }
 
