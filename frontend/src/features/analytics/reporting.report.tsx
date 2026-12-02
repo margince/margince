@@ -1,6 +1,5 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { api } from "../../api/client";
 import { Button, Disclosure, OverflowMenu } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable } from "../../design-system/datatable";
@@ -12,8 +11,7 @@ import { useToast } from "../../design-system/toast";
 import { formatAnalyticsNumber, formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
-import { type Departure, fromHere } from "../../lib/navigatefrom";
-import { unwrap } from "../../lib/problem";
+import { fromHere } from "../../lib/navigatefrom";
 import { navigate } from "../../lib/router";
 import { ReportingEvidenceDrawer } from "./analytics.drawers";
 import { ReportingComparison } from "./reporting.comparison";
@@ -30,6 +28,7 @@ import {
 } from "./reporting.model";
 import { useReportDetailQueries } from "./reporting.queries";
 import { PreviewAsSelect } from "./reporting.readerpreview";
+import { leaveAfter, sendReportAction } from "./reporting.reportaction";
 import { ReportGate } from "./reporting.reportgate";
 import {
   ArchivedReportNotice,
@@ -44,65 +43,6 @@ import {
   ReportVersions,
   useDraftEditing,
 } from "./reporting.versions";
-
-// Back must not reopen an archived report, and a snapshot leaves the reader on
-// the edition they are reading.
-function leaveAfter(
-  action: ReportAction,
-  created: string | undefined,
-  from: Departure,
-): void {
-  if (action.kind === "duplicate") {
-    from.navigate({ screen: "analytics", id: "reports", id2: created });
-  } else if (action.kind === "archive") {
-    from.navigateReplacing({ screen: "analytics", id: "reports" });
-  }
-}
-
-// Sends one report action and answers the report it leaves the reader on.
-async function sendReportAction(
-  action: ReportAction,
-  createReport: ReturnType<typeof useCreateReport>,
-): Promise<{ reportId?: string }> {
-  switch (action.kind) {
-    case "duplicate": {
-      const data = await createReport({
-        name: (action.name ?? action.report.name).slice(0, 160),
-        description: action.report.description,
-        audience: "private",
-        selection: action.report.selection,
-      });
-      return { reportId: data.id };
-    }
-    case "archive": {
-      unwrap(
-        await api.DELETE("/analytics/reports/{id}", {
-          params: { path: { id: action.report.id } },
-        }),
-      );
-      return {};
-    }
-    case "restore": {
-      unwrap(
-        await api.POST("/analytics/reports/{id}/restore", {
-          params: { path: { id: action.report.id } },
-        }),
-      );
-      return { reportId: action.report.id };
-    }
-    case "freeze": {
-      unwrap(
-        await api.POST("/analytics/reports/{id}/editions", {
-          params: {
-            path: { id: action.report.id },
-            header: { "Idempotency-Key": action.key },
-          },
-        }),
-      );
-      return { reportId: action.report.id };
-    }
-  }
-}
 
 export function ReportingReportDetail({
   reportId,

@@ -180,7 +180,7 @@ const (
 	// Raised by 9 production lines for the task tail, which pairs each task
 	// with its own row's position after a reply task is dropped.
 	// Raised by 2 production lines for the directed-instruction check on a moved
-	// message, and by 45 for the report restore stub, the stage charts'
+	// message. Raised by 45 for the report restore stub, the stage charts'
 	// live-pipeline check and the own-records group floor.
 	composeRootProductionLines = 233_883
 	// Raised by 18 test lines for the link suggestion tool cases.
