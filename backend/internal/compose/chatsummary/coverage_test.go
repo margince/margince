@@ -6,6 +6,7 @@ package chatsummary
 import (
 	"encoding/json"
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -55,6 +56,25 @@ func TestBriefDetailLimitsTheWordingWithoutShorteningTheModelInput(t *testing.T)
 	}
 	if err := CheckForInput(reply, Input{}); err == nil {
 		t.Fatal("automatic recap ignored its display bound")
+	}
+}
+
+func TestAMaterialEmailOutcomeKeepsToItsOwnLimit(t *testing.T) {
+	in := Input{FromCRM: true, Material: true, Brief: true}
+	over := Reply{Relevant: true, Title: "Deadline moved", Summary: strings.Repeat("x", MaterialSummaryRunes+1)}
+	if err := CheckForInput(over, in); err == nil {
+		t.Error("a material outcome over its limit was accepted")
+	}
+	at := Reply{Relevant: true, Title: "Deadline moved", Summary: strings.Repeat("x", MaterialSummaryRunes)}
+	if err := CheckForInput(at, in); err != nil {
+		t.Errorf("a material outcome at its limit was refused: %v", err)
+	}
+	request, err := Request(Input{FromCRM: true, Material: true, Brief: true, Messages: []Message{{Text: "The deadline moves."}}}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !strings.Contains(request.System, fmt.Sprintf("Summary: at most %d characters.", MaterialSummaryRunes)) || strings.Contains(request.System, fmt.Sprint(BriefSummaryRunes)) {
+		t.Errorf("a material request must state its own limit alone: %q", request.System)
 	}
 }
 

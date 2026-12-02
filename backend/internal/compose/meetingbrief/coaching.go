@@ -129,7 +129,6 @@ func (said briefCopy) coachingFor(plan Plan) *Coaching {
 		ListenFor:   said.Say(coachingWords.Listen),
 		WatchFor:    said.coachingWatchFor(plan),
 		InterveneIf: said.Say(coachingWords.Intervene),
-		Paths:       coachingPaths(plan),
 	}
 	return coaching
 }
@@ -141,13 +140,6 @@ type Coaching struct {
 	ListenFor   string
 	WatchFor    string
 	InterveneIf string
-	Paths       []CoachingPath
-}
-
-// CoachingPath is one way the meeting can go.
-type CoachingPath struct {
-	Label string
-	Play  string
 }
 
 func (said briefCopy) coachingFocus(plan Plan) string {
@@ -181,19 +173,6 @@ func (said briefCopy) coachingWatchFor(plan Plan) string {
 	return said.Say(coachingWords.NoQuestions)
 }
 
-// coachingPaths are the plan's own branches as a lead reads them. The labels
-// stay, so lead and rep prepare for one meeting; the coach's words replace the
-// rep's play. A branch with no coach line gives no path.
-func coachingPaths(plan Plan) []CoachingPath {
-	paths := make([]CoachingPath, 0, len(plan.Scenarios))
-	for _, scenario := range plan.Scenarios {
-		if scenario.Coach != "" {
-			paths = append(paths, CoachingPath{Label: scenario.Label, Play: scenario.Coach})
-		}
-	}
-	return paths
-}
-
 // wireCoaching renders the layer. It carries no citations of its own: every
 // fact it rests on is in the plan beside it, and inventing a citation here
 // would claim a record supports a reading of the REP rather than of the account.
@@ -201,18 +180,11 @@ func wireCoaching(coaching *Coaching) *crmcontracts.MeetingPlanCoaching {
 	if coaching == nil {
 		return nil
 	}
-	paths := make([]crmcontracts.MeetingPlanCoachingPath, 0, len(coaching.Paths))
-	for _, path := range coaching.Paths {
-		paths = append(paths, crmcontracts.MeetingPlanCoachingPath{
-			Label: path.Label, Play: path.Play,
-		})
-	}
 	return &crmcontracts.MeetingPlanCoaching{
 		Focus:       coaching.Focus,
 		FailureMode: coaching.FailureMode,
 		ListenFor:   coaching.ListenFor,
 		WatchFor:    coaching.WatchFor,
 		InterveneIf: coaching.InterveneIf,
-		Paths:       paths,
 	}
 }

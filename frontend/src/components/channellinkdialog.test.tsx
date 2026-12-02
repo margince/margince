@@ -88,4 +88,8 @@ describe("LinkExistingDialog", () => {
   it("sends an offered channel's value as typed when another channel is named like it", async () => {
     expect((await typeAndLink("C0123ABC")).channel).toBe("C0123ABC");
   });
+
+  it("sends an offered channel's value typed in other letter case when another channel is named like it", async () => {
+    expect((await typeAndLink("c0123abc")).channel).toBe("C0123ABC");
+  });
 });

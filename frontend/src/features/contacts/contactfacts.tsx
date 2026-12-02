@@ -94,7 +94,7 @@ export function ContactFacts({
       <Fact label={t("list.created")}>
         {formatDateAbbrev(contact.created_at, locale, zone)}
       </Fact>
-      <Fact label={t("history.field.source")}>
+      <Fact label={t("trust.enteredBy")}>
         <ContactSource contact={contact} />
       </Fact>
     </RecordFacts>

@@ -16,10 +16,10 @@ import (
 func (b *Bot) LocateMessage(_ context.Context, channel, reference string) (chatwire.MessageLocation, error) {
 	selected := strings.TrimSpace(reference)
 	team, room, ok := strings.Cut(channel, "/")
-	if !ok || team != b.team {
+	if !ok || !strings.EqualFold(team, b.team) {
 		return chatwire.MessageLocation{}, messaging.ErrInvalid
 	}
-	selected, root, err := teamsMessageReference(selected, room, team, b.graph.tenant)
+	selected, root, err := teamsMessageReference(selected, room, b.team, b.graph.tenant)
 	if err != nil {
 		return chatwire.MessageLocation{}, err
 	}
@@ -34,6 +34,8 @@ func (b *Bot) LocateMessage(_ context.Context, channel, reference string) (chatw
 	return chatwire.MessageLocation{Message: selected, Root: root}, nil
 }
 
+// teamsMessageReference reads a pasted message link. Team and tenant ids are
+// GUIDs, which Microsoft spells in either letter case.
 func teamsMessageReference(selected, room, team, expectedTenant string) (string, string, error) {
 	root := ""
 	if strings.Contains(selected, "://") {
@@ -46,10 +48,10 @@ func teamsMessageReference(selected, room, team, expectedTenant string) (string,
 			return "", "", messaging.ErrInvalid
 		}
 		query := link.Query()
-		if group := query.Get("groupId"); group != "" && group != team {
+		if group := query.Get("groupId"); group != "" && !strings.EqualFold(group, team) {
 			return "", "", messaging.ErrInvalid
 		}
-		if tenant := query.Get("tenantId"); tenant != "" && tenant != expectedTenant {
+		if tenant := query.Get("tenantId"); tenant != "" && !strings.EqualFold(tenant, expectedTenant) {
 			return "", "", messaging.ErrInvalid
 		}
 		selected, root = parts[3], query.Get("parentMessageId")

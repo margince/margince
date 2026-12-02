@@ -21,13 +21,22 @@ type teamChats struct {
 	bots map[string]*teams.Bot
 }
 
+// addTeam routes one team's channels to its bot. A team id is a GUID, which
+// Microsoft spells in either letter case, so the key is lowercased.
+func (t *teamChats) addTeam(team string, bot *teams.Bot) {
+	if t.Bot == nil {
+		t.Bot = bot
+	}
+	t.bots[strings.ToLower(team)] = bot
+}
+
 func teamBot(chat chatlinks.Chat, channel string) (*teams.Bot, bool) {
 	if bot, ok := chat.(*teams.Bot); ok {
 		return bot, true
 	}
 	if chat, ok := chat.(*teamChats); ok {
 		team, _, valid := strings.Cut(channel, "/")
-		bot, found := chat.bots[team]
+		bot, found := chat.bots[strings.ToLower(team)]
 		return bot, valid && found
 	}
 	return nil, false

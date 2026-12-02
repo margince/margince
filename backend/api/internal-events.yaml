@@ -212,6 +212,12 @@ components:
       x-entity-type: legal_entity
       description: An administrator archived a legal entity nobody worked for any more.
       properties: {}
+    InternalEventLegalEntityRestored:
+      type: object
+      x-event-type: legal_entity.restored
+      x-entity-type: legal_entity
+      description: An administrator brought an archived legal entity back.
+      properties: {}
     InternalEventLegalEntityMemberAdded:
       type: object
       x-event-type: legal_entity.member_added

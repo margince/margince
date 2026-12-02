@@ -43,7 +43,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | [Compliance and privacy](#compliance-and-privacy) | 47 | 47✓ 0✗ | 27✓ 20✗ | 27✓ 20✗ | 32✓ 15✗ | 11✓ 36✗ | 26✓ 21✗ |
 | [Capture and connectors](#capture-and-connectors) | 44 | 44✓ 0✗ | 38✓ 6✗ | 38✓ 6✗ | 44✓ 0✗ | 28✓ 16✗ | 37✓ 7✗ |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | 40 | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 35✓ 5✗ | 40✓ 0✗ |
-| [Admin settings](#admin-settings) | 114 | 114✓ 0✗ | 10✓ 104✗ | 0✓ 114✗ | 81✓ 33✗ | 0✓ 114✗ | 0✓ 114✗ |
+| [Admin settings](#admin-settings) | 115 | 115✓ 0✗ | 10✓ 105✗ | 0✓ 115✗ | 81✓ 34✗ | 0✓ 115✗ | 0✓ 115✗ |
 | [The user's own account and security](#the-users-own-account-and-security) | 18 | 18✓ 0✗ | 18✓ 0✗ | 18✓ 0✗ | 18✓ 0✗ | 17✓ 1✗ | 18✓ 0✗ |
 | [Agent governance](#agent-governance) | 4 | 4✓ 0✗ | 4✓ 0✗ | 4✓ 0✗ | 4✓ 0✗ | 3✓ 1✗ | 4✓ 0✗ |
 | [Operator and system](#operator-and-system) | 16 | 16✓ 0✗ | 0✓ 16✗ | 0✓ 16✗ | 16✓ 0✗ | 0✓ 16✗ | 0✓ 16✗ |
@@ -869,6 +869,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | `change_settings.remove_legal_entity_logo` | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `change_settings.remove_own_logo` | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `change_settings.remove_own_logo_icon` | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `change_settings.restore_legal_entity` | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `change_settings.save_own_company` | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `change_settings.update_legal_entity` | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
 | `change_settings.upload_company_logo` | ✓ | ✗ | ✗ | ✗ | ✗ | ✗ |
@@ -1686,6 +1687,7 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Your company and legal entities | `change_settings.remove_legal_entity_logo` | `delete_legal_entity_logo` | `legal_entity.read` `legal_entity.update` |
 | Your company and legal entities | `change_settings.remove_own_logo` | `delete_anchor_company_logo` | `admin` `company.update` |
 | Your company and legal entities | `change_settings.remove_own_logo_icon` | `delete_anchor_company_logo_icon` | `admin` `company.update` |
+| Your company and legal entities | `change_settings.restore_legal_entity` | `restore_legal_entity` | `legal_entity.delete` |
 | Your company and legal entities | `change_settings.save_own_company` | `put_anchor_company` | `admin` |
 | Your company and legal entities | `change_settings.update_legal_entity` | `update_legal_entity` | `legal_entity.update` |
 | Your company and legal entities | `change_settings.upload_company_logo` | `upload_company_logo` | `admin` `company.update` |

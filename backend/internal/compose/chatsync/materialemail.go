@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"regexp"
 	"strings"
+	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/chatsummary"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
@@ -43,7 +44,7 @@ func postsMaterialEmailsOnly(link chatlinks.Link, source sharedText) bool {
 // materialLine is the line of one email in Important changes. It is a short
 // outcome with no subject, or a skipped item that is consumed without a post.
 func (w *Flusher) materialLine(ctx context.Context, link chatlinks.Link, record chatRecord, item chatlinks.Item, source sharedText, audience outboundAudience, budget int) (outboundLine, error) {
-	skipped := outboundLine{state: lineSkipped}
+	skipped := outboundLine{state: lineSkipped, source: source}
 	if !source.filed {
 		return skipped, nil
 	}
@@ -123,7 +124,11 @@ func leaksEmailText(outcome, written string) bool {
 	if specifics.EmailPattern.MatchString(outcome) || specifics.LinkPattern.MatchString(outcome) {
 		return true
 	}
-	for _, candidate := range phoneShape.FindAllString(outcome, -1) {
+	for _, span := range phoneShape.FindAllStringIndex(outcome, -1) {
+		candidate := outcome[span[0]:span[1]]
+		if isDateOrTime(withClockMinutes(outcome, span)) {
+			continue
+		}
 		if digits := digitCount(candidate); digits >= 9 || digits >= 7 && strings.HasPrefix(candidate, "+") {
 			return true
 		}
@@ -146,7 +151,7 @@ func digitCount(text string) int {
 func copiesRun(outcome, source string, n int) bool {
 	words := func(text string) []string {
 		return strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
-			return (r < '0' || r > '9') && (r < 'a' || r > 'z') && r <= 127
+			return !unicode.IsLetter(r) && !unicode.IsDigit(r)
 		})
 	}
 	out, from := words(outcome), " "+strings.Join(words(source), " ")+" "

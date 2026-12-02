@@ -15,24 +15,17 @@ import {
 import { Heading } from "../../../design-system/heading";
 import { SurfaceState } from "../../../design-system/surfacestate";
 import { useT } from "../../../i18n";
-import { CoachPanel, MeetingPaths } from "./coaching";
+import { CoachPanel } from "./coaching";
 import { BriefHeader, type MeetingFacts, type PreparedFor } from "./header";
 import {
-  AdvancePanel,
+  AboutPanel,
   CompanyArc,
   LikelyAsks,
   ObjectivePanel,
-  Scenarios,
+  Questions,
   TopRisk,
-  Unknowns,
 } from "./plan";
-import {
-  Background,
-  BodyPanels,
-  GlanceLine,
-  GoalPanel,
-  RisksPanel,
-} from "./sections";
+import { Background, BodyPanels, GoalPanel } from "./sections";
 import "./meetingbrief.css";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -77,6 +70,7 @@ export function MeetingBriefView({
   onClose,
   scopeSlot,
   formatDay,
+  formatStart,
 }: Readonly<{
   state: BriefViewState;
   meeting?: MeetingFacts;
@@ -90,6 +84,11 @@ export function MeetingBriefView({
   // knows what the reader chose.
   scopeSlot?: ReactNode;
   formatDay?: (utcIso: string) => string;
+  // Writes the meeting's start in the reader's locale and zone.
+  formatStart?: (
+    utcIso: string,
+    precision: components["schemas"]["OccurredPrecision"],
+  ) => string;
 }>) {
   const t = useT();
   const brief = state.kind === "ready" ? state.brief : undefined;
@@ -105,6 +104,7 @@ export function MeetingBriefView({
           brief={brief}
           meeting={meeting}
           preparedFor={preparedFor}
+          formatStart={formatStart}
         />
       </DrawerHead>
       <DrawerBody>
@@ -121,28 +121,11 @@ export function MeetingBriefView({
           >
             {brief && (
               <div className="mb-stack">
-                <GlanceLine
+                <AboutPanel
                   brief={brief}
                   onOpenRecord={onOpenRecord}
                   onOpenEmail={onOpenEmail}
                 />
-                {/* The plan leads when the server says it is a preparation.
-                    An `outline` is added ABOVE the sections rather than in
-                    place of them: a half-built plan that hid the risks and
-                    talking points a reader already had would be a regression
-                    wearing new panels. */}
-                {brief.plan?.manager_coaching && (
-                  <>
-                    <CoachPanel
-                      coaching={brief.plan.manager_coaching}
-                      writtenByModel={brief.plan.generated_by === "model"}
-                    />
-                    <MeetingPaths
-                      coaching={brief.plan.manager_coaching}
-                      writtenByModel={brief.plan.generated_by === "model"}
-                    />
-                  </>
-                )}
                 {brief.plan && (
                   <>
                     <ObjectivePanel
@@ -155,31 +138,28 @@ export function MeetingBriefView({
                       onOpenRecord={onOpenRecord}
                       onOpenEmail={onOpenEmail}
                     />
+                    <Questions
+                      plan={brief.plan}
+                      onOpenRecord={onOpenRecord}
+                      onOpenEmail={onOpenEmail}
+                    />
                     <LikelyAsks
                       plan={brief.plan}
                       onOpenRecord={onOpenRecord}
                       onOpenEmail={onOpenEmail}
                     />
-                    <Scenarios plan={brief.plan} />
-                    <CompanyArc
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                      formatDay={formatDay ?? ((iso) => iso.slice(0, 10))}
-                    />
                   </>
                 )}
-                <GoalPanel
-                  brief={brief}
-                  onOpenRecord={onOpenRecord}
-                  onOpenEmail={onOpenEmail}
-                />
-                {/* The sections' risk list, unless the plan carried the one
-                    risk that matters with what to do about it — two warning
-                    panels on one surface is no warning at all, and the plan's
-                    is the one a reader can act on. */}
-                {!brief.plan?.top_risk && (
-                  <RisksPanel
+                {brief.plan?.manager_coaching && (
+                  <CoachPanel
+                    coaching={brief.plan.manager_coaching}
+                    writtenByModel={brief.plan.generated_by === "model"}
+                  />
+                )}
+                {/* The plan's objective says what the goal panel would, with a
+                    move attached. */}
+                {!brief.plan?.objective && (
+                  <GoalPanel
                     brief={brief}
                     onOpenRecord={onOpenRecord}
                     onOpenEmail={onOpenEmail}
@@ -191,14 +171,12 @@ export function MeetingBriefView({
                   onOpenEmail={onOpenEmail}
                 />
                 {brief.plan && (
-                  <>
-                    <AdvancePanel
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
-                    <Unknowns plan={brief.plan} />
-                  </>
+                  <CompanyArc
+                    plan={brief.plan}
+                    onOpenRecord={onOpenRecord}
+                    onOpenEmail={onOpenEmail}
+                    formatDay={formatDay ?? ((iso) => iso.slice(0, 10))}
+                  />
                 )}
                 <Background
                   brief={brief}
@@ -217,9 +195,6 @@ export function MeetingBriefView({
         </div>
       </DrawerBody>
       <DrawerFoot>
-        <span className="pe-disclosure t-caption">
-          {t("contact.meeting.assembledNow")}
-        </span>
         <Button onClick={onClose}>{t("contact.drawer.close")}</Button>
       </DrawerFoot>
     </>
