@@ -43,6 +43,7 @@ import {
   businessAccountState,
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
+import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 
 export function BusinessAccountsPanel({
   provider,
@@ -77,6 +78,7 @@ export function BusinessAccountsPanel({
     },
   });
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
+  const [checking, setChecking] = useState<BusinessAccount | null>(null);
   const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
   const [changing, setChanging] = useState<BusinessAccount | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessAccount | null>(
@@ -133,6 +135,11 @@ export function BusinessAccountsPanel({
                   account={account}
                   captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
+                  onCheck={
+                    canManage && provider === "whatsapp"
+                      ? () => setChecking(account)
+                      : undefined
+                  }
                   onRetry={
                     canManage && account.captureEnabled !== false
                       ? () => retry.mutate(account.id)
@@ -179,6 +186,12 @@ export function BusinessAccountsPanel({
           provider={provider}
           account={settingUp}
           onClose={() => setSettingUp(null)}
+        />
+      )}
+      {checking && (
+        <WhatsAppCheckDialog
+          account={checking}
+          onClose={() => setChecking(null)}
         />
       )}
       {replacing && (
@@ -247,6 +260,7 @@ function BusinessAccountRow({
   onReaders,
   onDisconnect,
   onSetup,
+  onCheck,
   onRetry,
   retrying,
   onCredentials,
@@ -257,6 +271,7 @@ function BusinessAccountRow({
   onReaders?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
+  onCheck?: () => void;
   onRetry?: () => void;
   retrying: boolean;
   onCredentials?: () => void;
@@ -291,6 +306,11 @@ function BusinessAccountRow({
           <Button aria-haspopup="dialog" onClick={onSetup}>
             {t("connectors.business.setup")}
           </Button>
+          {onCheck && (
+            <Button aria-haspopup="dialog" onClick={onCheck}>
+              {t("connectors.whatsapp.checkSetup")}
+            </Button>
+          )}
           {onRetry && (
             <Button pending={retrying} onClick={onRetry}>
               {t("connectors.business.retryEvents")}

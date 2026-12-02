@@ -23,6 +23,7 @@ import {
 } from "./connectors.businessapi";
 import { BusinessSetupGuide } from "./connectors.businesssetup";
 import { BusinessVisibilityDialog } from "./connectors.telegrambusiness.dialogs";
+import { WhatsAppNumberStep } from "./connectors.whatsappsetup";
 
 export function ConnectBusinessDialog({
   provider,
@@ -41,6 +42,7 @@ export function ConnectBusinessDialog({
   const [setup, setSetup] = useState<{
     verifyToken?: string;
     webhookUrl?: string;
+    setup?: WhatsAppSetup;
   } | null>(null);
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
@@ -63,7 +65,11 @@ export function ConnectBusinessDialog({
       intent="form"
       onClose={onClose}
       title={t(businessTitles[provider])}
-      confirmLabel={t("connectors.business.connect")}
+      confirmLabel={t(
+        provider === "whatsapp"
+          ? "connectors.whatsapp.verifyAndConnect"
+          : "connectors.business.connect",
+      )}
       unsaved={Object.values(draft).some((value) => value !== "")}
       bodyRef={faultsRoot}
       pending={connect.isPending}
@@ -74,6 +80,11 @@ export function ConnectBusinessDialog({
         };
         for (const field of businessFields[provider])
           required[field.key] = [t(field.label), draft[field.key]];
+        if (provider === "whatsapp")
+          required.phoneNumberId = [
+            t("connectors.whatsapp.pickNumber"),
+            draft.phoneNumberId,
+          ];
         const blank = blankRequired(locale, required);
         if (!faults.show(blank)) connect.mutate(draft);
       }}
@@ -101,6 +112,22 @@ export function ConnectBusinessDialog({
             )}
           </Field>
         ))}
+        {provider === "whatsapp" && (
+          <WhatsAppNumberStep
+            wabaId={draft.wabaId}
+            accessToken={draft.accessToken}
+            value={draft.phoneNumberId}
+            error={faults.of("phoneNumberId")}
+            onPick={(number) => {
+              setDraft({
+                ...draft,
+                phoneNumberId: number.id,
+                displayPhoneNumber: number.displayPhoneNumber,
+              });
+              faults.edited("phoneNumberId");
+            }}
+          />
+        )}
         <TeamPicker
           teams={teams}
           value={draft.readerTeamId}

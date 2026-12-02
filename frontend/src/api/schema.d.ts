@@ -11917,7 +11917,9 @@ export interface paths {
         /**
          * Connect a WhatsApp Business number to your company.
          * @description Seals the access token and the app secret in the credential store and makes a live
-         *     connection for the phone number. No call to Meta is made. The response carries the
+         *     connection for the phone number. With `verify: true` the number and the app subscription
+         *     are checked with Meta first, as `POST /channel-connections/whatsapp/{id}/setup` checks
+         *     them, and the response carries `setup`. Without it no call to Meta is made. The response carries the
          *     webhook verification token; paste it into Meta's webhook settings with the URL shown in
          *     Setup guide. A human admin can retrieve the token through the verification endpoint.
          *     The access token and app secret are never returned.
@@ -11926,6 +11928,59 @@ export interface paths {
          *     connected is a `409`.
          */
         post: operations["createWhatsAppConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/phone-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the numbers of a WhatsApp Business Account, as Meta answers for a token.
+         * @description Reads `GET /{waba-id}/phone_numbers` from Meta, page by page, with the token in the body,
+         *     so an admin picks a number instead of typing its id. Nothing is stored. Admin only, in a
+         *     signed-in session. A refusal by Meta answers `422` or `502` with a `code` that names it:
+         *     `whatsapp_token_rejected`, `whatsapp_permission_missing`, `whatsapp_account_not_readable`,
+         *     `whatsapp_setup_refused` or `whatsapp_unreachable`.
+         */
+        post: operations["lookupWhatsAppPhoneNumbers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/{id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connected number with Meta, and subscribe the app when it is missing.
+         * @description Reads the number from `GET /{waba-id}/phone_numbers` and the subscription from
+         *     `GET /{waba-id}/subscribed_apps` with the connection's sealed token. When the token's app is
+         *     not subscribed it subscribes it with `POST` and reads the subscription again. The
+         *     connection is not changed, whatever Meta answers, so a failed check never takes a working
+         *     number offline; run it again after fixing the cause. Admin only, in a signed-in session.
+         *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
+         *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`.
+         */
+        post: operations["checkWhatsAppConnectionSetup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -35215,11 +35270,42 @@ export interface components {
             accessToken: string;
             /** @description The Meta app's secret, which signs each webhook delivery. Sealed into the credential store on arrival and never echoed back. */
             appSecret: string;
+            /** @description Check with Meta first. The number must be in the account the token reads, and the token's app is subscribed to the account's webhooks when it is not yet. The display number is then Meta's. A refusal answers `422` or `502` with a `code` naming the step, and nothing is written. Without it the server makes no call to Meta. */
+            verify?: boolean;
         };
         WhatsAppConnectionCreated: {
             connection: components["schemas"]["WhatsAppConnection"];
             /** @description The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint. */
             verifyToken: string;
+            setup?: components["schemas"]["WhatsAppSetupResult"];
+        };
+        /** @description One number of a WhatsApp Business Account, as Meta lists it. */
+        WhatsAppPhoneNumber: {
+            /** @description The phone number id. */
+            id: string;
+            displayPhoneNumber: string;
+            /** @description The business name Meta approved for the number. */
+            verifiedName?: string;
+            /** @description Meta's `code_verification_status`, such as `VERIFIED`. */
+            codeVerificationStatus?: string;
+            /** @description Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API. */
+            platformType?: string;
+            /** @description Meta's status of the number, such as `CONNECTED`. */
+            status?: string;
+        };
+        WhatsAppPhoneNumberList: {
+            data: components["schemas"]["WhatsAppPhoneNumber"][];
+        };
+        LookupWhatsAppPhoneNumbersRequest: {
+            wabaId: string;
+            /** @description The access token to read the account with. Used for this call only; nothing is stored. */
+            accessToken: string;
+        };
+        /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
+        WhatsAppSetupResult: {
+            /** @description This check made the subscription. False when it was already in place, as for a second number of the same account. */
+            subscribedNow: boolean;
+            number: components["schemas"]["WhatsAppPhoneNumber"];
         };
         /** @description One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here. */
         WhatsAppWebhookDelivery: {
@@ -88650,7 +88736,106 @@ export interface operations {
             403: components["responses"]["PermissionDenied"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description With `verify`, Meta could not be reached (`code: whatsapp_unreachable`) or did not list a subscription it accepted (`code: whatsapp_subscription_unconfirmed`). Nothing was written; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal the secrets in (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    lookupWhatsAppPhoneNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupWhatsAppPhoneNumbersRequest"];
+            };
+        };
+        responses: {
+            /** @description The account's numbers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppPhoneNumberList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached (`code: whatsapp_unreachable`). Nothing was changed; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkWhatsAppConnectionSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Meta confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppSetupResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing was changed; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;

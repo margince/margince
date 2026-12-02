@@ -13979,9 +13979,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaSubscribe":
     "Abonniere messages für eingehende Kundennachrichten. Möchtest du Antworten aus der WhatsApp Business App auf dem Handy erfassen, richte für diese Nummer Meta Coexistence ein und abonniere zusätzlich smb_message_echoes. Mit Metas Testnummer kannst du zuerst den Empfang testen.",
   "connectors.business.metaConfirmAccount":
-    "Abo für das Konto durch den Meta-App-Admin prüfen lassen",
+    "Konto-Abo prüfen",
   "connectors.business.metaAccountHelp":
-    "Die App muss das WhatsApp Business-Konto abonnieren, zu dem die Nummer gehört.",
+    "Prüfen und verbinden hat die App für das WhatsApp Business-Konto dieser Nummer abonniert. Wähle Einrichtung prüfen im Kontomenü, um es erneut zu bestätigen.",
   "connectors.business.metaAdmin": "Anleitung für den Meta-App-Admin",
   "connectors.business.metaAccountCheck":
     "Rufe GET /<ID des WhatsApp-Geschäftskontos>/subscribed_apps mit einem berechtigten Zugriffstoken auf. Fehlt die App, sende POST an denselben Pfad und prüfe erneut.",
@@ -14013,6 +14013,32 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
+  "connectors.whatsapp.findHelp":
+    "Gib die Konto-ID und das Zugriffstoken ein, suche dann die Nummern des Kontos bei Meta und wähle eine aus.",
+  "connectors.whatsapp.findNumbers":
+    "Nummern suchen",
+  "connectors.whatsapp.noNumbers":
+    "Meta zeigt für dieses Token keine Nummern in diesem Konto.",
+  "connectors.whatsapp.pickNumber":
+    "Telefonnummer",
+  "connectors.whatsapp.verifyAndConnect":
+    "Prüfen und verbinden",
+  "connectors.whatsapp.numberVerified":
+    "Nummer geprüft: {number} gehört zu diesem WhatsApp Business-Konto.",
+  "connectors.whatsapp.subscribedNow":
+    "App abonniert: Margince hat die App für die Webhooks dieses Kontos abonniert.",
+  "connectors.whatsapp.subscribedAlready":
+    "App abonniert: Die App hatte die Webhooks dieses Kontos bereits abonniert.",
+  "connectors.whatsapp.checkSetup":
+    "Einrichtung prüfen",
+  "connectors.whatsapp.checkTitle":
+    "Einrichtung von {name} prüfen",
+  "connectors.whatsapp.checking":
+    "Prüfung bei Meta…",
+  "connectors.whatsapp.checkWebhook":
+    "Die Kontozeile zeigt, ob ein Ereignis angekommen ist und ob es verarbeitet wurde. Eine fehlgeschlagene Prüfung ändert nichts an der Verbindung.",
+  "connectors.whatsapp.checkAgain":
+    "Erneut prüfen",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",

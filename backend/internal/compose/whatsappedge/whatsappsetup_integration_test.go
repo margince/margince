@@ -1,0 +1,210 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package whatsappedge_test
+
+// The admin's Verify and connect over a real Postgres, with Meta's Graph API
+// faked by whatsapptest. A refused step writes nothing, the subscription is
+// made once per account, and a check of a live number never changes it.
+
+import (
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+)
+
+// withGraph gives the env's store a fake Meta holding account w1 with three
+// numbers over two pages, and a token "tok" of app "app1" that reads w1.
+func withGraph(t *testing.T, e *env) *whatsapptest.Graph {
+	t.Helper()
+	graph, client := whatsapptest.New(t)
+	graph.Tokens["tok"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}}
+	graph.Numbers["w1"] = []whatsapp.PhoneNumber{
+		{ID: "p1", DisplayPhoneNumber: "+49 30 1"}, {ID: "p2", DisplayPhoneNumber: "+49 30 2"}, {ID: "p3", DisplayPhoneNumber: "+49 30 3"},
+	}
+	e.store = e.store.WithWhatsAppGraph(client)
+	return graph
+}
+
+func verifiedRequest(e *env, phone, token string) capture.ConnectWhatsAppRequest {
+	return capture.ConnectWhatsAppRequest{
+		WABAID: "w1", PhoneNumberID: phone, DisplayPhone: "typed by hand", AccessToken: token, AppSecret: "app-secret", ReaderTeam: e.team,
+	}
+}
+
+func setupCode(err error) string {
+	var refused *capture.WhatsAppSetupError
+	if errors.As(err, &refused) {
+		return refused.Code
+	}
+	return ""
+}
+
+func (e *env) whatsappRows(t *testing.T) int {
+	return e.count(t, `SELECT count(*) FROM channel_connection WHERE provider = 'whatsapp'`)
+}
+
+func TestVerifyAndConnectSubscribesOnceForTwoNumbersOfOneAccount(t *testing.T) {
+	e := setup(t)
+	graph := withGraph(t, e)
+
+	numbers, err := e.store.LookupWhatsAppNumbers(e.admin, "w1", "tok")
+	if err != nil || len(numbers) != 3 {
+		t.Fatalf("lookup = %v, %v; want the three numbers of both pages", numbers, err)
+	}
+	conn, verify, first, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p3", "tok"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !first.SubscribedNow || conn.DisplayPhone != "+49 30 3" || verify == "" {
+		t.Errorf("first number: subscribed now %v, display %q, verify token %q; want a new subscription and Meta's display number",
+			first.SubscribedNow, conn.DisplayPhone, verify)
+	}
+	_, _, second, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p1", "tok"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if second.SubscribedNow || graph.Subscriptions("w1") != 1 {
+		t.Errorf("second number: subscribed now %v after %d subscription calls, want the first subscription reused",
+			second.SubscribedNow, graph.Subscriptions("w1"))
+	}
+	if e.whatsappRows(t) != 2 {
+		t.Errorf("%d connections, want 2", e.whatsappRows(t))
+	}
+	if _, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p1", "tok")); !errors.Is(err, apperrors.ErrConflict) {
+		t.Errorf("connecting p1 again got %v, want a conflict and no second connection", err)
+	}
+}
+
+func TestARepCannotUseTheSetupActions(t *testing.T) {
+	e := setup(t)
+	graph := withGraph(t, e)
+	live := e.connectUnder(t, "p2", "app-secret", "w1")
+
+	if _, err := e.store.LookupWhatsAppNumbers(e.rep, "w1", "tok"); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("a rep's lookup got %v, want a permission denial", err)
+	}
+	if _, _, _, err := e.store.VerifyAndConnectWhatsApp(e.rep, verifiedRequest(e, "p1", "tok")); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("a rep's verify and connect got %v, want a permission denial", err)
+	}
+	if _, _, err := e.store.CheckWhatsAppSetup(e.rep, live.conn.ID); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("a rep's setup check got %v, want a permission denial", err)
+	}
+	if graph.Subscriptions("w1") != 0 || e.whatsappRows(t) != 1 {
+		t.Errorf("refused calls reached Meta %d times and left %d connections", graph.Subscriptions("w1"), e.whatsappRows(t))
+	}
+}
+
+func TestARefusedSetupStepWritesNothing(t *testing.T) {
+	cases := []struct {
+		name, phone string
+		token       whatsapptest.Token
+		want        string
+	}{
+		{"a number of another account", "p9", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}}, "whatsapp_number_not_in_account"},
+		{"an expired token", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true}, "whatsapp_token_rejected"},
+		{"a token without the management permission", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, NoManagement: true}, "whatsapp_permission_missing"},
+		{"a token of another business", "p1", whatsapptest.Token{App: "app1", Accounts: []string{"w2"}}, "whatsapp_account_not_readable"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := setup(t)
+			graph := withGraph(t, e)
+			graph.Tokens["case"] = tc.token
+
+			_, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, tc.phone, "case"))
+			if got := setupCode(err); got != tc.want {
+				t.Errorf("got %v (code %q), want code %q", err, got, tc.want)
+			}
+			if e.whatsappRows(t) != 0 || e.vault.(interface{ Count() int }).Count() != 0 {
+				t.Errorf("a refused setup left %d connections and %d sealed secrets", e.whatsappRows(t), e.vault.(interface{ Count() int }).Count())
+			}
+		})
+	}
+}
+
+func TestAFailedSubscriptionIsRetriedWithoutDuplicates(t *testing.T) {
+	e := setup(t)
+	graph := withGraph(t, e)
+	graph.FailSubscribe = 1
+
+	_, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p1", "tok"))
+	var refused *capture.WhatsAppSetupError
+	if !errors.As(err, &refused) || refused.Code != "whatsapp_unreachable" || refused.Status != http.StatusBadGateway {
+		t.Fatalf("an unreachable subscription got %v, want whatsapp_unreachable as a 502", err)
+	}
+	if e.whatsappRows(t) != 0 {
+		t.Fatalf("a failed subscription left %d connections", e.whatsappRows(t))
+	}
+	if _, _, setup, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p1", "tok")); err != nil || !setup.SubscribedNow {
+		t.Fatalf("the retry got %+v, %v; want a connected number with a new subscription", setup, err)
+	}
+	if got := len(graph.Subscribed["w1"]); got != 1 || e.whatsappRows(t) != 1 {
+		t.Errorf("after the retry: %d subscriptions and %d connections, want one of each", got, e.whatsappRows(t))
+	}
+
+	graph.IgnoreSubscribe = true
+	graph.Numbers["w1"] = append(graph.Numbers["w1"], whatsapp.PhoneNumber{ID: "p4"})
+	graph.Subscribed["w1"] = nil
+	if _, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p4", "tok")); setupCode(err) != "whatsapp_subscription_unconfirmed" {
+		t.Errorf("a subscription Meta does not list got %v, want whatsapp_subscription_unconfirmed", err)
+	}
+}
+
+func TestCheckingALiveConnectionNeverTakesItOffline(t *testing.T) {
+	e := setup(t)
+	graph := withGraph(t, e)
+	live := e.connectUnder(t, "p2", "app-secret-live", "w1")
+	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}}
+
+	_, setup, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID)
+	if err != nil || !setup.SubscribedNow || setup.Number.ID != "p2" {
+		t.Fatalf("checking a hand-connected number got %+v, %v; want it verified and the missing subscription made", setup, err)
+	}
+
+	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true}
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID); setupCode(err) != "whatsapp_token_rejected" {
+		t.Errorf("a check with an expired token got %v, want whatsapp_token_rejected", err)
+	}
+	if status := e.count(t, `SELECT count(*) FROM channel_connection WHERE id = $1 AND status = 'connected' AND archived_at IS NULL`, live.conn.ID); status != 1 {
+		t.Error("a failed check changed the live connection")
+	}
+	body := []byte(strings.Replace(string(batch(change("p2", msg("wamid.LIVE", "still here")))), `"id":"waba"`, `"id":"w1"`, 1))
+	if rec := e.post(body, sign(live.secret, body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
+		t.Errorf("after a failed check the number answered %d and stored %d items, want it still receiving", rec.Code, e.rawRows(t))
+	}
+}
+
+// One Meta app serves every company that onboards through it, so two numbers
+// of two businesses verify with the same app secret. Each item still files only
+// under the number and account it was connected with.
+func TestASharedAppSecretFilesEachItemUnderItsOwnBusinessOnly(t *testing.T) {
+	e := setup(t)
+	first := e.connectUnder(t, "pa", "shared-app-secret", "wa")
+	second := e.connectUnder(t, "pb", "shared-app-secret", "wb")
+	crossed := `{"object":"whatsapp_business_account","entry":[` +
+		`{"id":"wa","changes":[` + change(second.phoneID, msg("wamid.X1", "b's number under a's account")) + `]},` +
+		`{"id":"wb","changes":[` + change(second.phoneID, msg("wamid.B1", "b's own")) + `]}]}`
+	body := []byte(crossed)
+
+	if rec := e.post(body, sign(first.secret, body)); rec.Code != http.StatusOK {
+		t.Fatalf("status %d", rec.Code)
+	}
+	if got := e.count(t, `SELECT count(*) FROM river_job WHERE kind = 'whatsapp_ingest' AND args->>'connection_id' = $1`, second.conn.ID.String()); got != 1 {
+		t.Errorf("%d jobs for the second business's number, want only its own item", got)
+	}
+	if got := e.count(t, `SELECT count(*) FROM river_job WHERE kind = 'whatsapp_ingest' AND args->>'connection_id' = $1`, first.conn.ID.String()); got != 0 {
+		t.Errorf("%d jobs filed under the first business, want none", got)
+	}
+	if e.rawRows(t) != 1 {
+		t.Errorf("stored %d items, want 1: the item naming another business's account is dropped", e.rawRows(t))
+	}
+}

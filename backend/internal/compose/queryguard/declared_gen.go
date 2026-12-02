@@ -766,6 +766,8 @@ var Declared = map[string][]string{
 	"POST /v1/channel-connections":                                             {},
 	"POST /v1/channel-connections/telegram-business/{id}/approve":              {},
 	"POST /v1/channel-connections/whatsapp":                                    {},
+	"POST /v1/channel-connections/whatsapp/phone-numbers":                      {},
+	"POST /v1/channel-connections/whatsapp/{id}/setup":                         {},
 	"POST /v1/channel-connections/zalo-oa":                                     {},
 	"POST /v1/channel-connections/{id}/retry":                                  {},
 	"POST /v1/channel-links/{record_type}/{id}":                                {},

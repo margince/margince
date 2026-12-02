@@ -129,7 +129,7 @@ type mediaInfo struct {
 // maxBytes bounds the body. wantSHA256, when non-empty (the checksum the
 // webhook carried), and the checksum in Meta's metadata are both verified.
 func (c *Client) DownloadMedia(ctx context.Context, token, mediaID string, maxBytes int64, wantSHA256 string) (Download, error) {
-	raw, err := c.do(ctx, http.MethodGet, c.base+"/"+c.version+"/"+url.PathEscape(mediaID), token, nil, maxResponseBytes)
+	raw, err := c.do(ctx, http.MethodGet, c.graphURL(mediaID), token, nil, maxResponseBytes)
 	if err != nil {
 		return Download{}, err
 	}
@@ -195,7 +195,7 @@ func (c *Client) SendText(ctx context.Context, token, phoneNumberID, to, text st
 	if err != nil {
 		return "", fmt.Errorf("whatsapp: encoding the send request: %w", err)
 	}
-	raw, err := c.do(ctx, http.MethodPost, c.base+"/"+c.version+"/"+url.PathEscape(phoneNumberID)+"/messages", token, body, maxResponseBytes)
+	raw, err := c.do(ctx, http.MethodPost, c.graphURL(phoneNumberID, "messages"), token, body, maxResponseBytes)
 	if err != nil {
 		return "", err
 	}

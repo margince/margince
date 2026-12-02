@@ -21,8 +21,34 @@ and `/channel-events/whatsapp`).
 
 ## Connect the number
 
-An admin sends `POST /v1/channel-connections/whatsapp` with the values above and `readerTeamId`. The server makes no
-call to Meta. It does four things in one transaction:
+In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect**, enters the
+WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
+`GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
+Nothing is stored by the lookup. The admin picks a number and a reader team, then chooses **Verify and connect**.
+
+**Verify and connect** sends `POST /v1/channel-connections/whatsapp` with `verify: true`. The server checks with Meta
+first, and writes nothing when a step fails:
+
+1. The number must be in the account's list for that token. The display number is then the one Meta lists.
+2. It reads the app the token was issued for (`GET /app`) and the account's `GET /{waba-id}/subscribed_apps`.
+3. When that app is missing, it subscribes it with `POST /{waba-id}/subscribed_apps` and reads the list again.
+   The subscription is per account, so the second number of an account finds it in place and makes no second one.
+
+A refusal answers `422`, or `502` when Meta could not be reached, with a `code` that names the step:
+
+| Code | What to do |
+|---|---|
+| `whatsapp_token_rejected` | The token expired or was revoked. Create a new system-user token. |
+| `whatsapp_permission_missing` | Grant `whatsapp_business_management` and `whatsapp_business_messaging` for the account. |
+| `whatsapp_account_not_readable` | The token cannot read that account id. It may belong to another business. |
+| `whatsapp_number_not_in_account` | The number is not in that account. Find the numbers again and pick one. |
+| `whatsapp_subscription_unconfirmed` | Meta accepted the subscription but does not list it yet. Try again. |
+| `whatsapp_unreachable` | Meta could not be reached. Try again. |
+
+A retry is safe. Meta treats a repeated subscription as a success, and a second connection of a live number answers
+`409`.
+
+When the checks pass, or when `verify` is left out, the server does four things in one transaction:
 
 1. It makes a random verify token.
 2. It seals the access token, and the app secret together with the verify token, in the credential store.
@@ -30,15 +56,21 @@ call to Meta. It does four things in one transaction:
 4. It writes one `channel_connection` row with `provider = whatsapp`, the phone number id in `account_id`, and the
    status `connected`, together with its audit row. The admin is the approver, so there is no waiting state.
 
-The answer carries the verification token. A human admin can retrieve it again through
+Without `verify` the server makes no call to Meta, as connections made before **Verify and connect** existed were
+made. The answer carries the verification token. A human admin can retrieve it again through
 `GET /v1/channel-connections/whatsapp/{id}/verification`. The response is not cached. The access token and app
 secret are never returned or written to the audit row. Connecting a number that already has a live connection answers `409`. Only a human admin can connect,
-list, change the visibility of or disconnect a number.
+list, check, change the visibility of or disconnect a number.
+
+**Check setup** in the account menu (`POST /v1/channel-connections/whatsapp/{id}/setup`) runs the same checks for a
+connected number with its sealed token, and subscribes the app when the subscription is missing. It works for a number
+connected by hand before this check existed. It never changes the connection: a failed check leaves a working number
+receiving, and the admin runs it again after fixing the cause. The result is not stored; each check reads Meta again.
 
 A number that the Business app also uses (Coexistence) is onboarded through Meta's Embedded Signup, in version 4 or
-5. Margince does not run Embedded Signup. Whichever way the number was onboarded, the admin pastes the same values:
-the account id, the phone number id and a system-user token. Qualify the actual onboarding flow before relying
-on capture (see the end of this page).
+5. Margince does not run Embedded Signup. Whichever way the number was onboarded, the admin enters the same values:
+the account id, a system-user token and the app secret, and picks the number. Qualify the actual onboarding flow
+before relying on capture (see the end of this page).
 
 ## Complete Meta onboarding
 
@@ -52,10 +84,9 @@ than a live customer-owned business number. Do not ask a business to paste anoth
 An external onboarding provider must arrange delivery compatible with Margince's signature verification under
 an app the operator controls, or this credential flow cannot connect that setup.
 
-After onboarding, subscribe the app to the WhatsApp Business Account through
+**Verify and connect** and **Check setup** subscribe the token's app to the account through
 [the account's subscribed-apps edge](https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps).
-Use the current supported Graph version, the account ID and an authorized access token. Check the subscription
-with GET after creating it with POST. Configuring webhook fields in the app dashboard is a separate step.
+Configuring the callback URL and webhook fields in the app dashboard is a separate step.
 
 Meta's [pricing page](https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing)
 sets provider charges. Check current account restrictions and native-client coverage with the owner.
@@ -84,8 +115,8 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 3. Subscribe to `messages` for incoming customer messages. It also carries edits, revokes, reactions and delivery
    statuses. Only messages, edits and revokes are stored. For replies typed in the WhatsApp Business phone app,
    complete Coexistence onboarding and subscribe to `smb_message_echoes` as well.
-4. Ask the Meta app admin to confirm the app is subscribed to the account that owns the number. Check
-   `GET /<WhatsApp Business Account ID>/subscribed_apps`. If missing, use `POST` on the same path and check again.
+4. Choose **Check setup** in the account menu. It confirms the number and the app's subscription to the account,
+   and makes the subscription when it is missing.
 5. Send a new message from a separate customer phone and look in **History** on the sender's contact. You can first
    try incoming capture using Meta's test number. For a Coexistence number, also reply from the WhatsApp Business
    phone app and check that both messages appear once on that contact.
@@ -161,6 +192,10 @@ The tests use the real routes, the real signature check, the real job worker and
 simulated, with the delivery shapes the Graph API documents. They cover these cases:
 
 - connect, list, visibility change and disconnect, with the secrets staying sealed;
+- the number lookup over several pages, one subscription for two numbers of one account, a failed subscription and
+  its retry, a token that expired, lacks a permission or belongs to another business, a check of a number connected
+  by hand, and a failed check that leaves the number receiving;
+- two businesses whose numbers share one app secret, each item filing only under its own number and account;
 - the verify challenge, a bad signature, a secret that covers only its own numbers, and an unknown number;
 - one thread on one contact for a customer message and an echo, in either order;
 - a held seat, and sharing opening the next message;

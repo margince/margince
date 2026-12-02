@@ -20,6 +20,11 @@ import type { BusinessProvider } from "./connectors.businessapi";
 import { BusinessSetupInstructions } from "./connectors.businesssetup";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
+const metaNumber = {
+  id: "p1",
+  displayPhoneNumber: "+49 30 1",
+  verifiedName: "Demo GmbH",
+};
 function mount(
   provider: BusinessProvider,
   options: {
@@ -30,6 +35,7 @@ function mount(
     notConfigured?: boolean;
     accounts?: unknown[];
     teams?: (typeof team)[];
+    setupRefused?: boolean;
   } = {},
 ) {
   const writes: unknown[] = [];
@@ -62,6 +68,20 @@ function mount(
         return json({ data: options.teams ?? [team], page: {} });
       if (path.endsWith("/verification"))
         return json({ connection: {}, verifyToken: "demo-verification-once" });
+      if (path.endsWith("/phone-numbers"))
+        return json({ data: [metaNumber, { id: "p2", displayPhoneNumber: "+49 30 2" }] });
+      if (path.endsWith("/setup"))
+        return options.setupRefused
+          ? json(
+              {
+                status: 422,
+                code: "whatsapp_token_rejected",
+                title: "Unprocessable",
+                detail: "Meta rejected the access token.",
+              },
+              422,
+            )
+          : json({ subscribedNow: false, number: metaNumber });
       if (request.method === "GET") {
         reads.push(path);
         if (options.notConfigured)
@@ -95,6 +115,7 @@ function mount(
                 webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
               },
               verifyToken: "demo-verification-once",
+              setup: { subscribedNow: true, number: metaNumber },
             }
           : { id: "demo-oa" },
         201,
@@ -128,8 +149,6 @@ async function fillAccount(
     provider === "whatsapp"
       ? [
           en["connectors.business.wabaId"],
-          en["connectors.business.phoneNumberId"],
-          en["connectors.business.phone"],
           en["connectors.business.accessToken"],
           en["connectors.business.appSecret"],
         ]
@@ -147,6 +166,12 @@ async function fillAccount(
       screen.getByLabelText(label, { exact: false }),
       `demo-${index}`,
     );
+  if (provider === "whatsapp") {
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.whatsapp.findNumbers"] }),
+    );
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+  }
   await pickOption(
     user,
     screen.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
@@ -220,6 +245,12 @@ function expectMetaSetupFields(webhook: string) {
   ).toHaveLength(1);
 }
 
+function connectLabel(provider: BusinessProvider) {
+  return provider === "whatsapp"
+    ? en["connectors.whatsapp.verifyAndConnect"]
+    : en["connectors.business.connect"];
+}
+
 describe("business account setup", () => {
   it.each<BusinessProvider>(["whatsapp", "zalo-oa"])(
     "connects %s through its API and preserves the one-time WhatsApp token",
@@ -229,7 +260,7 @@ describe("business account setup", () => {
       await fillAccount(user, provider);
       await user.click(
         within(screen.getByRole("dialog")).getByRole("button", {
-          name: en["connectors.business.connect"],
+          name: connectLabel(provider),
         }),
       );
       await waitFor(() => expect(writes).toHaveLength(1));
@@ -238,10 +269,11 @@ describe("business account setup", () => {
           ? {
               readerTeamId: team.id,
               wabaId: "demo-0",
-              phoneNumberId: "demo-1",
-              displayPhoneNumber: "demo-2",
-              accessToken: "demo-3",
-              appSecret: "demo-4",
+              phoneNumberId: "p1",
+              displayPhoneNumber: "+49 30 1",
+              accessToken: "demo-1",
+              appSecret: "demo-2",
+              verify: true,
             }
           : {
               readerTeamId: team.id,
@@ -260,6 +292,17 @@ describe("business account setup", () => {
             name: en["connectors.business.verifyToken"],
           }),
         ).toHaveTextContent("demo-verification-once");
+        expect(
+          screen.getByText(
+            en["connectors.whatsapp.numberVerified"].replace(
+              "{number}",
+              "+49 30 1",
+            ),
+          ),
+        ).toBeVisible();
+        expect(
+          screen.getByText(en["connectors.whatsapp.subscribedNow"]),
+        ).toBeVisible();
         expectMetaSetupFields("https://crm.example/v1/channel-events/whatsapp");
         expect(
           screen.queryByLabelText(en["connectors.business.accessToken"], {
@@ -293,7 +336,7 @@ describe("business account setup", () => {
     await fillAccount(user, "whatsapp");
     await user.click(
       within(screen.getByRole("dialog")).getByRole("button", {
-        name: en["connectors.business.connect"],
+        name: connectLabel("whatsapp"),
       }),
     );
     await waitFor(() => expect(writes).toHaveLength(1));
@@ -301,7 +344,7 @@ describe("business account setup", () => {
       screen.getByLabelText(en["connectors.business.accessToken"], {
         exact: false,
       }),
-    ).toHaveValue("demo-3");
+    ).toHaveValue("demo-1");
     expect(await screen.findByRole("alert")).toBeInTheDocument();
   });
   it.each(["none", "create only"])(
@@ -564,3 +607,45 @@ it.each([
     expect(await screen.findByText(message)).toBeVisible();
   },
 );
+
+describe("checking a connected WhatsApp number", () => {
+  const live = {
+    id: "wa-live",
+    wabaId: "w1",
+    phoneNumberId: "p1",
+    displayPhoneNumber: "+49 30 1",
+    status: "connected",
+    readerTeamId: team.id,
+    mailVisibility: "held",
+  };
+  async function openCheck(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(
+      await screen.findByRole("button", { name: "Actions for +49 30 1" }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.whatsapp.checkSetup"] }),
+    );
+  }
+
+  it("shows what Meta confirmed, without writing to the connection", async () => {
+    const writes = mount("whatsapp", { accounts: [live] });
+    const user = userEvent.setup({ delay: null });
+    await openCheck(user);
+    expect(
+      await screen.findByText(en["connectors.whatsapp.subscribedAlready"]),
+    ).toBeVisible();
+    expect(writes).toHaveLength(0);
+  });
+
+  it("shows Meta's refusal and offers the check again", async () => {
+    mount("whatsapp", { accounts: [live], setupRefused: true });
+    const user = userEvent.setup({ delay: null });
+    await openCheck(user);
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      "Meta rejected the access token.",
+    );
+    expect(
+      screen.getByRole("button", { name: en["connectors.whatsapp.checkAgain"] }),
+    ).toBeEnabled();
+  });
+});

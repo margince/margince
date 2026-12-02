@@ -13874,9 +13874,9 @@ export const en = {
   "connectors.business.metaSubscribe":
     "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
   "connectors.business.metaConfirmAccount":
-    "Ask the Meta app admin to confirm the account subscription",
+    "Check the account subscription",
   "connectors.business.metaAccountHelp":
-    "The app must subscribe to the WhatsApp Business Account that owns this number.",
+    "Verify and connect subscribed the app to the WhatsApp Business Account that owns this number. Choose Check setup in the account menu to confirm it again.",
   "connectors.business.metaAdmin": "Instructions for the Meta app admin",
   "connectors.business.metaAccountCheck":
     "Run GET /<WhatsApp Business Account ID>/subscribed_apps with an authorized access token. If the app is missing, send POST to the same path and check again.",
@@ -13908,6 +13908,32 @@ export const en = {
     "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
+  "connectors.whatsapp.findHelp":
+    "Enter the account ID and the access token, then find the account’s numbers in Meta and pick one.",
+  "connectors.whatsapp.findNumbers":
+    "Find numbers",
+  "connectors.whatsapp.noNumbers":
+    "Meta lists no numbers in this account for this token.",
+  "connectors.whatsapp.pickNumber":
+    "Phone number",
+  "connectors.whatsapp.verifyAndConnect":
+    "Verify and connect",
+  "connectors.whatsapp.numberVerified":
+    "Number verified: {number} is in this WhatsApp Business Account.",
+  "connectors.whatsapp.subscribedNow":
+    "App subscribed: Margince subscribed the app to this account’s webhooks.",
+  "connectors.whatsapp.subscribedAlready":
+    "App subscribed: the app was already subscribed to this account’s webhooks.",
+  "connectors.whatsapp.checkSetup":
+    "Check setup",
+  "connectors.whatsapp.checkTitle":
+    "Check setup of {name}",
+  "connectors.whatsapp.checking":
+    "Checking with Meta…",
+  "connectors.whatsapp.checkWebhook":
+    "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
+  "connectors.whatsapp.checkAgain":
+    "Check again",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",

@@ -25,35 +25,53 @@ func (s *ChannelStore) WhatsAppVerification(ctx context.Context, id ids.UUID) (W
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, "", err
 	}
+	connection, sealed, err := s.unsealWhatsApp(ctx, id, whatsappEventsRef)
+	if err != nil {
+		return WhatsAppConnection{}, "", err
+	}
+	var secrets whatsappSecrets
+	if err := json.Unmarshal(sealed, &secrets); err != nil {
+		return WhatsAppConnection{}, "", err
+	}
+	return connection, secrets.VerifyToken, nil
+}
+
+// whatsappSealedRef names the column of one of a number's two sealed values.
+type whatsappSealedRef string
+
+const (
+	whatsappAccessTokenRef whatsappSealedRef = "credential_ref"
+	whatsappEventsRef      whatsappSealedRef = "events_credential_ref"
+)
+
+// unsealWhatsApp reads a live number and one of its sealed values. The caller
+// holds the admin gate.
+func (s *ChannelStore) unsealWhatsApp(ctx context.Context, id ids.UUID, ref whatsappSealedRef) (WhatsAppConnection, []byte, error) {
 	if s.vault == nil {
-		return WhatsAppConnection{}, "", ErrChannelWiringIncomplete
+		return WhatsAppConnection{}, nil, ErrChannelWiringIncomplete
 	}
 	var connection WhatsAppConnection
-	var secrets whatsappSecrets
+	var sealed []byte
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var ref string
-		if err := tx.QueryRow(ctx, `SELECT events_credential_ref FROM channel_connection
- WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR SHARE`, pgx.NamedArgs{"id": id}).Scan(&ref); err != nil {
+		var handle string
+		if err := tx.QueryRow(ctx, `SELECT `+string(ref)+` FROM channel_connection
+ WHERE id=@id AND archived_at IS NULL AND `+whatsappRow+` FOR SHARE`, pgx.NamedArgs{"id": id}).Scan(&handle); err != nil {
 			return err
 		}
 		company, err := database.WorkspaceTx(ctx, tx)
 		if err != nil {
 			return err
 		}
-		sealed, err := s.vault.GetOn(ctx, tx, company, keyvault.Ref(ref))
-		if err != nil {
-			return err
-		}
-		if err := json.Unmarshal(sealed, &secrets); err != nil {
+		if sealed, err = s.vault.GetOn(ctx, tx, company, keyvault.Ref(handle)); err != nil {
 			return err
 		}
 		connection, err = readWhatsApp(ctx, tx, id)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
-		err = apperrors.ErrNotFound
+		return WhatsAppConnection{}, nil, apperrors.ErrNotFound
 	}
-	return connection, secrets.VerifyToken, err
+	return connection, sealed, err
 }
 
 // GetWhatsAppConnectionVerification keeps the returned challenge token out of caches.
