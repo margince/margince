@@ -131,6 +131,7 @@ func (a *kindAdmission) enter(kind string, bulk bool) (release func(), ok bool) 
 // every connection share it may use.
 type kindAdmissionWorker[T river.JobArgs] struct {
 	work      jobs.WorkOnly[T]
+	jobTable  jobs.Composed
 	admission *kindAdmission
 	bulk      bool
 }
@@ -144,7 +145,7 @@ func (w kindAdmissionWorker[T]) Work(ctx context.Context, job *river.Job[T]) err
 		return river.JobSnooze(kindAdmissionSnooze)
 	}
 	defer release()
-	return jobs.FaultForKind(ctx, kind, w.work.Work(ctx, job))
+	return jobs.FaultForKind(ctx, w.jobTable, kind, w.work.Work(ctx, job))
 }
 
 func isBulkQueue(queue string) bool { return slices.Contains(bulkQueues, queue) }

@@ -26,7 +26,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/comms"
 	"github.com/margince/margince/backend/internal/modules/consent"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -80,7 +79,7 @@ func NewDeliveryStager(pool *pgxpool.Pool, runner *jobs.Runner) DeliveryMachiner
 		store:     comms.NewStore(InstallationDB(pool), time.Now, activities.NewStore(InstallationDB(pool))),
 		runner:    runner,
 		authority: consentGateFor(pool),
-		actors:    storedActor{authority: identity.NewService(pool)},
+		actors:    storedActor{authority: IdentityService(pool)},
 	}
 }
 

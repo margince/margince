@@ -22,6 +22,7 @@ import (
 // TestSourceJournalWriteCosts measures the real transaction, audit and outbox path.
 // It asserts rows and reports timing without a wall-clock ceiling on a shared laptop.
 func TestSourceJournalWriteCosts(t *testing.T) {
+	t.Parallel()
 	o := seedOlder(t)
 	id := o.e.SeedDeal(t, "Ordinary journal cost", o.pipeline, o.stage, nil)
 	ctx := o.e.Admin()

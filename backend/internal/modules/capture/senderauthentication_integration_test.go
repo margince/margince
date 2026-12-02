@@ -15,6 +15,7 @@ import (
 )
 
 func TestCapturedInboundKeepsReceivingServerAuthentication(t *testing.T) {
+	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
 	company, err := db.Workspace(ctx)
 	if err != nil {

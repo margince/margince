@@ -15,6 +15,7 @@ import (
 // A new purpose's key holds no space. Its label cannot read as a listed
 // purpose's label or key, since a contact's consent names a purpose by label.
 func TestANewPurposeCannotBeMistakenForAListedOne(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	configurer := principal.WithActor(e.ctx, principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.user.String(), UserID: e.user,

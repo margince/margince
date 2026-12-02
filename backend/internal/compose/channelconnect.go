@@ -20,7 +20,7 @@ import (
 func WithChannelSurface() Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		s.channelHandlers = capture.NewChannelHandlers(
-			capture.NewChannelStore(InstallationDB(pool), nil, telegram.NewAPI(nil, ""), s.log).WithAuthority(messengeraccounts.MemberAuthority)).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL))
+			capture.NewChannelStore(InstallationDB(pool), nil, telegram.NewAPI(nil, ""), s.log).WithAuthority(messengeraccounts.MemberAuthority(installedRbacObjects()))).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL))
 	}
 }
 

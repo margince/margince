@@ -99,6 +99,7 @@ func sameClock(a, b *time.Time) bool {
 }
 
 func TestLinkStatementsMoveEveryClockTheirRowsReach(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -162,6 +163,7 @@ func TestLinkStatementsMoveEveryClockTheirRowsReach(t *testing.T) {
 
 // A clock move is not an edit of the record, whichever statement made it.
 func TestALinkStatementMovesAClockWithoutEditingTheRecord(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -184,6 +186,7 @@ func TestALinkStatementMovesAClockWithoutEditingTheRecord(t *testing.T) {
 }
 
 func TestALinkStatementWritesItsContactBeforeItsProject(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -198,6 +201,7 @@ func TestALinkStatementWritesItsContactBeforeItsProject(t *testing.T) {
 }
 
 func TestActivityAndLinkChangesRefreshTheirWholeReachInTheSameOrder(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -256,6 +260,7 @@ func TestActivityAndLinkChangesRefreshTheirWholeReachInTheSameOrder(t *testing.T
 }
 
 func TestAnActivityStatementWritesItsProjectsInIDOrder(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -289,6 +294,7 @@ func TestAnActivityStatementWritesItsProjectsInIDOrder(t *testing.T) {
 }
 
 func TestAnActivityStatementRefreshesItsWholeReachInOneOrder(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -326,6 +332,7 @@ func TestAnActivityStatementRefreshesItsWholeReachInOneOrder(t *testing.T) {
 }
 
 func TestActivityClockRefreshDoesNotRewriteUnchangedValues(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)

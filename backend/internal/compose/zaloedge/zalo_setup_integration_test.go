@@ -13,7 +13,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"os"
 	"strings"
 	"testing"
 
@@ -65,12 +64,10 @@ func human(ctx context.Context, ws, user ids.UUID, grant principal.ObjectGrant) 
 
 func setup(t *testing.T) *env {
 	t.Helper()
-	ownerDSN, appDSN := os.Getenv("MARGINCE_TEST_DSN"), os.Getenv("MARGINCE_TEST_APP_DSN")
-	if ownerDSN == "" || appDSN == "" {
-		t.Fatal("MARGINCE_TEST_DSN / MARGINCE_TEST_APP_DSN not set — run `make db-up` (integration tests fail loudly, they never skip)")
-	}
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,12 +76,6 @@ func setup(t *testing.T) *env {
 			t.Errorf("closing owner connection: %v", err)
 		}
 	})
-	if err := testdb.EnsureSchema(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
-	if err := testdb.Reset(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
 	e := &env{owner: owner, ws: ids.NewV7(), vault: keyvault.NewMemory(), team: ids.NewV7()}
 	adminID, repID := ids.NewV7(), ids.NewV7()
 	for _, q := range []struct {

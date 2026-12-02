@@ -52,6 +52,7 @@ func (c *authorityMessenger) Send(context.Context, messaging.Send) (messaging.Re
 }
 
 func TestMessengerRechecksLiveAuthorityBeforeSendingWithAnOldSession(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.AdminUser, "admin")
 	e.GrantRole(t, e.Rep1, "rep")
@@ -66,7 +67,7 @@ func TestMessengerRechecksLiveAuthorityBeforeSendingWithAnOldSession(t *testing.
 		VALUES ($1,'slack','ROOM','Account',$2,'important',$3)`, connection, company, e.Rep1)
 	client := &authorityMessenger{}
 	vault := keyvault.NewMemory()
-	store := chatlinks.NewStore(e.DB(), nil, nil, nil).WithMessenger(func() keyvault.Vault { return vault }, func(context.Context, chatlinks.MemberGrant, []byte) (messaging.Client, error) { return client, nil }).WithMemberAuthority(messengeraccounts.MemberAuthority)
+	store := chatlinks.NewStore(e.DB(), nil, nil, nil).WithMessenger(func() keyvault.Vault { return vault }, func(context.Context, chatlinks.MemberGrant, []byte) (messaging.Client, error) { return client, nil }).WithMemberAuthority(messengeraccounts.MemberAuthority(identity.RbacObjects{}))
 	grant, err := store.ConnectMember(ctx, chatlinks.MemberGrant{Provider: "slack", Workspace: "TEAM", Member: "REP"}, []byte("synthetic-token"))
 	if err != nil {
 		t.Fatal(err)
@@ -137,6 +138,7 @@ func assertReactivatedMemberNeedsNewGrant(ctx context.Context, t *testing.T, e *
 }
 
 func TestAMembersAgentGetsTheMembersLiveGrantsAndKeepsItsPassportScopes(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "rep")
 	stale := principal.Principal{
@@ -169,7 +171,7 @@ func memberAuthorityOf(e *integration.Env, caller principal.Principal) (context.
 	ctx := principal.WithActor(context.Background(), caller)
 	err := e.DB().Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		live, err = messengeraccounts.MemberAuthority(ctx, tx)
+		live, err = messengeraccounts.MemberAuthority(identity.RbacObjects{})(ctx, tx)
 		return err
 	})
 	return live, err

@@ -153,7 +153,7 @@ func (p *Puller) refreshNativeRoot(ctx context.Context, session chatlinks.Sessio
 	if err != nil {
 		return err
 	}
-	reply, err := (summariser{lane: p.Lane, pool: p.Pool, restricted: p.restricted}).summarise(ctx, link, record, messages, link.RootID != "")
+	reply, err := (summariser{lane: p.Lane, pool: p.Pool, rbac: p.Rbac, restricted: p.restricted}).summarise(ctx, link, record, messages, link.RootID != "")
 	if errors.Is(err, errNoModel) {
 		return errModelDeferred
 	}

@@ -22,6 +22,7 @@ import (
 )
 
 func TestDropBeforeStoreAgreesWithUpsert(t *testing.T) {
+	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
 	sink := capture.NewSink(db)
 
@@ -53,6 +54,7 @@ func TestDropBeforeStoreAgreesWithUpsert(t *testing.T) {
 // which only its body shows. Its headers alone never drop current mail; the
 // full download decides. Unsent mail, and history, are dropped as before.
 func TestDropBeforeStoreLeavesTheSeatsOwnSentMailToItsBody(t *testing.T) {
+	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
 	company, err := db.Workspace(ctx)
 	if err != nil {

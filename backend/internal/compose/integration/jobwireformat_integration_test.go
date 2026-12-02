@@ -25,6 +25,7 @@ import (
 )
 
 func TestNoJobArgsShipAWorkspaceKey(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ApplyRiverSchema(t)
 	inserter, err := jobs.NewInserter(e.Pool, slog.New(slog.NewTextHandler(io.Discard, nil)))

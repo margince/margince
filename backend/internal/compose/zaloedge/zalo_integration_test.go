@@ -23,6 +23,7 @@ import (
 )
 
 func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	req := capture.ConnectZaloOARequest{OAID: "9990001", AppID: appID, DisplayName: "Shop", AppSecret: "s1", OASecretKey: "k1", AccessToken: "a1", RefreshToken: "r1", ReaderTeam: e.team}
 
@@ -55,6 +56,7 @@ func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
 }
 
 func TestSecretsAreSealedAndNeverReturnedOrAudited(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990002", "oa-secret-key-2")
 	list, err := e.store.ListZaloOAConnections(e.admin)
@@ -80,6 +82,7 @@ func TestSecretsAreSealedAndNeverReturnedOrAudited(t *testing.T) {
 }
 
 func TestABadSignatureStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990003", "k3")
 	body := inbound(a.oaID, "5550001", "msg-1", "hello")
@@ -97,6 +100,7 @@ func TestABadSignatureStoresNothing(t *testing.T) {
 }
 
 func TestASignedMessageStoresOneRowAndOneJobAndARetryAddsNone(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990004", "k4")
 	body := inbound(a.oaID, "5550001", "msg-1", "one")
@@ -121,6 +125,7 @@ func TestASignedMessageStoresOneRowAndOneJobAndARetryAddsNone(t *testing.T) {
 }
 
 func TestNonMessageEventsAreAcknowledgedAndStoreNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990005", "k5")
 	for name, event := range map[string]string{
@@ -141,6 +146,7 @@ func TestNonMessageEventsAreAcknowledgedAndStoreNothing(t *testing.T) {
 }
 
 func TestAnUnknownOAStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990006", "k6")
 	body := inbound("someone-elses-oa", "5550001", "msg-x", "stray")
@@ -154,6 +160,7 @@ func TestAnUnknownOAStoresNothing(t *testing.T) {
 }
 
 func TestASecretCoversOnlyItsOwnOA(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990007", "k7")
 	b := e.connect(t, "9990008", "k8")
@@ -170,6 +177,7 @@ func TestASecretCoversOnlyItsOwnOA(t *testing.T) {
 }
 
 func TestAnEventNamingAnotherAppIsNotStored(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990009", "k9")
 	body := []byte(strings.Replace(string(inbound(a.oaID, "5550001", "msg-app", "hi")), appID, "9999999999", 1))
@@ -180,12 +188,13 @@ func TestAnEventNamingAnotherAppIsNotStored(t *testing.T) {
 }
 
 func TestASuppressedCustomerIsNotStoredButTheSameIDUnderAnotherOAIs(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990010", "k10")
 	b := e.connect(t, "9990011", "k11")
 	if _, err := e.owner.Exec(context.Background(),
 		`INSERT INTO erasure_suppression (kind, value_hash) VALUES ('channel_identity', $1)`,
-		storekit.ChannelIdentityHash("zalo_oa", storekit.ChannelSuppressionAccount(a.oaID, "5550001"))); err != nil {
+		storekit.ChannelIdentityHash(context.Background(), "zalo_oa", storekit.ChannelSuppressionAccount(a.oaID, "5550001"))); err != nil {
 		t.Fatal(err)
 	}
 	erased := inbound(a.oaID, "5550001", "msg-e", "from an erased customer")
@@ -206,6 +215,7 @@ func TestASuppressedCustomerIsNotStoredButTheSameIDUnderAnotherOAIs(t *testing.T
 }
 
 func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990012", "k12")
 	body := inbound(a.oaID, "5550001", "msg-d1", "before")

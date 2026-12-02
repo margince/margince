@@ -145,6 +145,7 @@ func draftOfferOnAColleaguesCompany(t *testing.T, e *Env) (ids.OfferID, ids.Deal
 
 // A reader who cannot open the company gets the offer without it.
 func TestAnOfferWithholdsABuyerTheReaderCannotOpen(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, deal, _ := seedOfferOnAPrivateCompany(t, e)
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, offerDeskCompanyPerms)
@@ -176,6 +177,7 @@ func TestAnOfferWithholdsABuyerTheReaderCannotOpen(t *testing.T) {
 // And the colleague who CAN open it still sees it, so the rule withholds from a
 // reader rather than emptying the field for everyone.
 func TestAnOfferKeepsABuyerTheReaderCanOpen(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, _ := seedOfferOnAPrivateCompany(t, e)
 
@@ -199,6 +201,7 @@ func TestAnOfferKeepsABuyerTheReaderCanOpen(t *testing.T) {
 // refusal leaves the offer a draft with nothing frozen, and its message names
 // no company.
 func TestASendByASeatThatCannotOpenTheBuyerIsRefused(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	pipeline, open, _ := DealFixture(t, e)
 	admin := e.Admin()
@@ -261,6 +264,7 @@ func requireStillADraftWithNoSnapshot(t *testing.T, e *Env, offer ids.OfferID) {
 // A seat with no company grant at all is refused the send of an offer that
 // names a buyer.
 func TestASendWithoutTheCompanyGrantIsRefused(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, _ := draftOfferOnAColleaguesCompany(t, e)
 	wide := e.As(e.Rep3, []ids.UUID{e.Team1}, offerDeskWideNoCompanyPerms)
@@ -272,6 +276,7 @@ func TestASendWithoutTheCompanyGrantIsRefused(t *testing.T) {
 
 // The same seat sends an offer that names no company.
 func TestASendWithoutTheCompanyGrantSucceedsForAnOfferWithNoBuyer(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	wide := e.As(e.Rep3, []ids.UUID{e.Team1}, offerDeskWideNoCompanyPerms)
 	pipeline, open, _ := DealFixture(t, e)
@@ -297,6 +302,7 @@ func TestASendWithoutTheCompanyGrantSucceedsForAnOfferWithNoBuyer(t *testing.T) 
 // frozen a blank legal block: destroying the evidence rather than protecting
 // it, and silently, since the offer would look sent.
 func TestTheSendFreezesTheRealBuyerWhateverTheResponseWithholds(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, privateCompany := seedOfferOnAPrivateCompany(t, e)
 
@@ -324,6 +330,7 @@ func TestTheSendFreezesTheRealBuyerWhateverTheResponseWithholds(t *testing.T) {
 // refused the same way. The offer here is sent, so the block would come from
 // the frozen snapshot, and the refusal holds for it too.
 func TestARenderIsRefusedForASeatThatCannotOpenTheBuyer(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, _ := seedOfferOnAPrivateCompany(t, e)
 
@@ -341,6 +348,7 @@ func TestARenderIsRefusedForASeatThatCannotOpenTheBuyer(t *testing.T) {
 
 // The refusal reaches the HTTP caller as a 403 and stores nothing.
 func TestTheRenderEndpointAnswers403ForABuyerTheSeatCannotOpen(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, _ := seedOfferOnAPrivateCompany(t, e)
 	desk := e.As(e.Rep1, []ids.UUID{e.Team1}, offerDeskWideNoCompanyPerms)
@@ -369,6 +377,7 @@ func TestTheRenderEndpointAnswers403ForABuyerTheSeatCannotOpen(t *testing.T) {
 // producing an offer PDF with no buyer on it, which is not a quieter answer but
 // a broken one.
 func TestARenderKeepsTheBuyerBlockForASeatThatCanOpenIt(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, _ := seedOfferOnAPrivateCompany(t, e)
 	owner := e.As(e.Rep3, []ids.UUID{e.Team1}, offerDeskCompanyPerms)
@@ -399,6 +408,7 @@ func TestARenderKeepsTheBuyerBlockForASeatThatCanOpenIt(t *testing.T) {
 // drops the reference with the buyer, and the download answers the 404 an offer
 // never rendered gets.
 func TestADownloadSaysNoMoreAboutTheBuyerThanTheReadDoes(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, deal, _ := seedOfferOnAPrivateCompany(t, e)
 	owner := e.As(e.Rep3, []ids.UUID{e.Team1}, offerDeskCompanyPerms)
@@ -439,6 +449,7 @@ func TestADownloadSaysNoMoreAboutTheBuyerThanTheReadDoes(t *testing.T) {
 // judged by the NEW buyer's visibility and handed to a seat the old buyer is
 // hidden from.
 func TestANewBuyerRetiresTheRenderingThatPrintsTheOldOne(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, privateCompany := draftOfferOnAColleaguesCompany(t, e)
 	e.MakeCapturePrivate(t, "company", privateCompany, e.Rep3)
@@ -479,6 +490,7 @@ func (failingDeleteStore) Delete(context.Context, string) error {
 // Reclaiming the retired PDF is housekeeping after the edit commits, so a store
 // that refuses the delete leaves an orphan and the edit still stands.
 func TestABuyerChangeStandsWhenTheRetiredPdfCannotBeDeleted(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, _ := draftOfferOnAColleaguesCompany(t, e)
 	owner := e.As(e.Rep3, []ids.UUID{e.Team1}, offerDeskCompanyPerms)
@@ -555,6 +567,7 @@ func requireNoRendering(t *testing.T, rec *httptest.ResponseRecorder, what strin
 // buyer that user is refused. No agent tool sends or renders an offer, so this
 // holds the store entry points an agent principal could still reach.
 func TestAnAgentWhoseUserCannotOpenTheBuyerIsRefusedASend(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	draft, _, _ := draftOfferOnAColleaguesCompany(t, e)
 
@@ -565,6 +578,7 @@ func TestAnAgentWhoseUserCannotOpenTheBuyerIsRefusedASend(t *testing.T) {
 }
 
 func TestAnAgentWhoseUserCannotOpenTheBuyerIsRefusedARender(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	sent, _, _ := seedOfferOnAPrivateCompany(t, e)
 
@@ -576,6 +590,7 @@ func TestAnAgentWhoseUserCannotOpenTheBuyerIsRefusedARender(t *testing.T) {
 // An archived buyer stays readable: the company read serves it under
 // include_archived to a seat that may open it, so render and send do too.
 func TestAnArchivedBuyerCompanyStillRendersAndSendsForASeatThatCanOpenIt(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	offer, _, company := draftOfferOnAColleaguesCompany(t, e)
 	if _, err := e.Contacts.ArchiveCompany(e.Admin(), companyIDOf(company), nil); err != nil {

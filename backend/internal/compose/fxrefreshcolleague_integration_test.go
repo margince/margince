@@ -31,6 +31,7 @@ func fxRefreshJobFor(e *integration.Env, requester ids.UUID) *river.Job[FxRateRe
 }
 
 func TestAnFxRefreshStagesItsProposalAsTheAdminsAgent(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.Rep1, "admin")
 	worker := &fxRefreshWorker{
@@ -48,6 +49,7 @@ func TestAnFxRefreshStagesItsProposalAsTheAdminsAgent(t *testing.T) {
 }
 
 func TestAnFxRefreshForAnAdminWithoutTheGrantFailsAndStagesNothing(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	worker := &fxRefreshWorker{
 		refresh: fxRefreshWith(e, fxReply(pair("EUR", "USD", "1.08")), []string{"USD"}),
@@ -63,6 +65,7 @@ func TestAnFxRefreshForAnAdminWithoutTheGrantFailsAndStagesNothing(t *testing.T)
 }
 
 func TestAnApprovedFxRateIsWrittenByTheAgentForTheDecider(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, integration.AdminPerms)
 	svc := rateSvc(t, e)

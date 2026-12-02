@@ -66,6 +66,7 @@ func archivedClaimsEngine(t *testing.T, e *dedupeEnv, task datatask.Task, at tim
 }
 
 func TestTheArchivedDuplicateClaimsAreDeletedThroughTheExecutor(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := principal.SystemActing(e.as(), "system:test")
 	keptA, archivedA := seedArchivedClaimPair(ctx, t, e, "First customer")
@@ -131,6 +132,7 @@ func TestTheArchivedDuplicateClaimsAreDeletedThroughTheExecutor(t *testing.T) {
 }
 
 func TestADeletedClaimReplayWritesNothingAgain(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := principal.SystemActing(e.as(), "system:test")
 	_, archived := seedArchivedClaimPair(ctx, t, e, "Replayed customer")

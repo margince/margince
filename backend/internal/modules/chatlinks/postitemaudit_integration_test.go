@@ -48,6 +48,7 @@ func lastItemAudit(t *testing.T, e *linkEnv, item ids.UUID, image, field string)
 }
 
 func TestAReJudgedItemsAuditKeepsTheEarlierFingerprint(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	for _, fingerprint := range []string{"first-fp", "second-fp"} {
@@ -68,6 +69,7 @@ func TestAReJudgedItemsAuditKeepsTheEarlierFingerprint(t *testing.T) {
 }
 
 func TestADeferredItemsAuditCountsItsHold(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	if err := e.store.DeferPostItem(e.system(), link, item, "model_unavailable", 5*time.Minute); err != nil {

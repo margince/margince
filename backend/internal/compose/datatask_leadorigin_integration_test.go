@@ -38,6 +38,7 @@ func leadOriginState(t *testing.T, e *integration.Env) string {
 // origin only where a retained capture names one that resolves. A second run
 // finds nothing left to change, and a human's override and origin stay as set.
 func TestTheOriginTaskRescoresAndFillsOriginsAndReplaysSafely(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	referral, event := "referral", "event"
@@ -124,6 +125,7 @@ func originScoreOf(intent contacts.SourceIntent) int {
 // audited origin change replaced, or the one they have now. A lead that arrived
 // with no origin is recorded as such, so a later origin is never credited.
 func TestTheArrivalOriginTaskReadsTheOriginALeadArrivedWith(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	referral, event := "referral", "event"

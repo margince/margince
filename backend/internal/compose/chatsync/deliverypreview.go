@@ -42,7 +42,7 @@ func (f *Filer) PreviewDelivery(ctx context.Context, kind string, recordID ids.U
 	if f.PreviewOrigin != nil {
 		origin = f.PreviewOrigin()
 	}
-	engine := Flusher{Pool: f.Pool, Store: f.Store, Chats: f.Chats, Lane: f.Lane, Origin: origin, previewOnly: true}
+	engine := Flusher{Pool: f.Pool, Rbac: f.Rbac, Store: f.Store, Chats: f.Chats, Lane: f.Lane, Origin: origin, previewOnly: true}
 	record, err := readRecord(system, f.Pool, link)
 	if err != nil {
 		return crmcontracts.ChannelDeliveryPreview{}, err

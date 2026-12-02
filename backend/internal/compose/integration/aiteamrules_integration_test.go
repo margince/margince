@@ -29,6 +29,7 @@ func teamRulesAuditRows(e *Env, t *testing.T) int {
 }
 
 func TestTeamRulesAreWrittenByAdminOnlyAuditedOnceAndGuardedAgainstAStaleSave(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := teamRulesStore(e)
 	admin := e.Admin()
@@ -84,6 +85,7 @@ func TestTeamRulesAreWrittenByAdminOnlyAuditedOnceAndGuardedAgainstAStaleSave(t 
 }
 
 func TestADraftLoadsTheTeamRulesWithoutHoldingTheirGrant(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	if _, err := teamRulesStore(e).ReplaceTeamRules(e.Admin(), crmcontracts.AiTeamRulesChange{Text: "Never quote a discount."}); err != nil {
 		t.Fatal(err)

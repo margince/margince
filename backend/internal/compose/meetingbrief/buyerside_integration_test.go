@@ -7,7 +7,6 @@ package meetingbrief
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -20,8 +19,9 @@ import (
 // The buyer's side is the room plus the lead attendee's colleagues. Only
 // current colleagues the reader may see count.
 func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, os.Getenv("MARGINCE_TEST_DSN"))
+	owner, err := pgx.Connect(ctx, testdb.New(t).OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,9 +30,6 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 			t.Errorf("closing the owner connection: %v", err)
 		}
 	})
-	if err := testdb.EnsureSchema(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
 	tx, err := owner.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)

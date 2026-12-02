@@ -119,6 +119,7 @@ func searchEnvRoomList(ctx context.Context, t *testing.T, e *SearchEnv) []ids.UU
 // admits every deal, so either team finds both live rooms and nobody finds the
 // archived one. The test compares with the list itself and not a fixed set.
 func TestASeatFindsTheDealRoomsTheRoomListShowsIt(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	f := seedRooms(t, e)
 
@@ -149,6 +150,7 @@ func TestASeatFindsTheDealRoomsTheRoomListShowsIt(t *testing.T) {
 // A seat that may see the deal but holds no deal_room read finds no room, and
 // is not told one exists.
 func TestASeatWithoutRoomReadFindsNoDealRoom(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	seedRooms(t, e)
 	ctx := e.asSeat(e.Rep1, e.Team1, principal.RowScopeAll, roomSeats(false))
@@ -161,6 +163,7 @@ func TestASeatWithoutRoomReadFindsNoDealRoom(t *testing.T) {
 // buyer gets the page a query that matches nothing gets. The answer cannot say
 // that a room exists.
 func TestABuyerSearchingForARoomGetsTheAnswerOfAQueryThatMatchesNothing(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	seedRooms(t, e)
 	ctx := context.Background()
@@ -181,6 +184,7 @@ func TestABuyerSearchingForARoomGetsTheAnswerOfAQueryThatMatchesNothing(t *testi
 
 // A room hit names its deal, the record a client opens to reach the room.
 func TestARoomHitNamesItsDeal(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	f := seedRooms(t, e)
 	ctx := e.asSeat(e.Rep1, e.Team1, principal.RowScopeTeam, roomSeats(true))
@@ -203,6 +207,7 @@ func TestARoomHitNamesItsDeal(t *testing.T) {
 // per_type at its contract maximum, with every type matching, still answers and
 // stays within the largest ranked page.
 func TestAGroupedSearchAtThePerTypeCapAnswersWithinTheRankedPageLimit(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	seedRooms(t, e)
 	perType := 20
@@ -223,6 +228,7 @@ func TestAGroupedSearchAtThePerTypeCapAnswersWithinTheRankedPageLimit(t *testing
 // A seat that reads rooms but not deals sees no room through any door.
 // A room is seen through its deal, so the deal grant comes first.
 func TestASeatWithoutDealReadFindsNoRoomAndListsNone(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	seedRooms(t, e)
 	grants := roomSeats(true)
@@ -250,6 +256,7 @@ func TestASeatWithoutDealReadFindsNoRoomAndListsNone(t *testing.T) {
 // The deal scope asks who may see the deal, not what state it is in.
 // Search shows the same rooms the list does.
 func TestARoomOfAnArchivedOrClosedDealIsFoundWhenTheListShowsIt(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	f := seedRooms(t, e)
 	if _, err := e.Owner.Exec(context.Background(),
@@ -279,6 +286,7 @@ func TestARoomOfAnArchivedOrClosedDealIsFoundWhenTheListShowsIt(t *testing.T) {
 // A seat that reads rooms but not deals gets one answer for a room part that
 // exists and one that does not. So the status cannot say which ids are real.
 func TestARoomPartReadWithoutDealReadAnswersTheSameForAMissingAndAnExistingId(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	f := seedRooms(t, e)
 	thread := e.SeedID(t, `INSERT INTO deal_room_thread (id, room_id, author_user_id, source, captured_by)
@@ -314,6 +322,7 @@ func TestARoomPartReadWithoutDealReadAnswersTheSameForAMissingAndAnExistingId(t 
 
 // A context read anchored on a room is refused cleanly: a room is not an anchor.
 func TestAContextReadAnchoredOnARoomIsRefusedWithoutAServerError(t *testing.T) {
+	t.Parallel()
 	e := SetupSearch(t)
 	f := seedRooms(t, e)
 	h := search.NewHandlers(e.DB(), nil, nil, nil, nil)

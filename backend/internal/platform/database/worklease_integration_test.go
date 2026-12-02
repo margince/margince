@@ -19,6 +19,7 @@ import (
 )
 
 func TestWorkLeaseProofNamesOnlyItsLiveOwner(t *testing.T) {
+	t.Parallel()
 	ctx, pool := laneEnv(t)
 	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))
 	id := ids.NewV7()
@@ -72,6 +73,7 @@ func TestWorkLeaseProofNamesOnlyItsLiveOwner(t *testing.T) {
 }
 
 func TestWorkLeaseLossCannotOvertakeAClaimOrItsAdmittedWrite(t *testing.T) {
+	t.Parallel()
 	ctx, pool := laneEnv(t)
 	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))
 	id := ids.NewV7()

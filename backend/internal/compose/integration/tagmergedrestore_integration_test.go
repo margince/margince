@@ -17,6 +17,7 @@ import (
 )
 
 func TestAMergedTagNamesItsSurvivorAndRefusesARestore(t *testing.T) {
+	t.Parallel()
 	e := setupMergePin(t)
 	if _, err := e.store.MergeTags(e.Admin(), e.source, e.target, e.targetVersion); err != nil {
 		t.Fatalf("merging: %v", err)
@@ -66,6 +67,7 @@ func TestAMergedTagNamesItsSurvivorAndRefusesARestore(t *testing.T) {
 
 // A word retired by hand names no survivor and still comes back.
 func TestARetiredTagNamesNoSurvivorAndRestores(t *testing.T) {
+	t.Parallel()
 	e := setupMergePin(t)
 	retired, err := e.store.ArchiveTag(e.Admin(), e.source)
 	if err != nil {

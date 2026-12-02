@@ -76,6 +76,7 @@ func (r replyWorkEnv) worklist(ctx context.Context, t *testing.T) crmcontracts.W
 }
 
 func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		provider, decision string
 	}{

@@ -49,7 +49,9 @@ const (
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
-	composeRootProductionFiles = 1_402
+	// Raised by 4 when the files that hold each composition's own state met
+	// main's in the merge.
+	composeRootProductionFiles = 1_406
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -76,9 +78,11 @@ const (
 	// brief fixture.
 	// Raised by 1 test file for the re-ingest vector reuse cases, which drive the
 	// unexported knowledge ingest worker.
+	// Raised by 1 test file for the shared snapshot cases, split from the
+	// analytics share cases when t.Parallel took that file over its size.
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
-	composeRootTestFiles = 1_942
+	composeRootTestFiles = 1_943
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -185,7 +189,9 @@ const (
 	// message.
 	// Raised by 8 production lines for the per-kind database connection limit
 	// met with the retention job's two purge functions.
-	composeRootProductionLines = 233_846
+	// Raised by 167 production lines when the state each composition owns met
+	// main's in the merge.
+	composeRootProductionLines = 234_050
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -222,7 +228,9 @@ const (
 	// path census, which reads the unexported route table.
 	// Raised by 11 test lines for the task tail's position case, which drives
 	// the unexported pairing.
-	composeRootTestLines = 364_422
+	// Raised by the per-test state and t.Parallel lines that let every root
+	// compose test run in parallel, met with main's in the merge.
+	composeRootTestLines = 368_634
 )
 
 // A read under these floors stopped early or read the wrong place, and would

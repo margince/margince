@@ -25,6 +25,7 @@ type offsetPage struct {
 }
 
 func TestAnOffsetPastTheCapIsRefusedOnEveryListThatTakesOne(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Offset Probe", "admin@offset.test", "Admin")
 	for _, path := range []string{
@@ -44,6 +45,7 @@ func TestAnOffsetPastTheCapIsRefusedOnEveryListThatTakesOne(t *testing.T) {
 }
 
 func TestAnOffsetPageOverTheWireCarriesTheTotalAndACursor(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Offset Pages", "admin@offsetpages.test", "Admin")
 	var company struct {

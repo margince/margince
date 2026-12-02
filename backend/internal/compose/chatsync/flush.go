@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,8 +37,8 @@ const Window = 2 * time.Minute
 const chatRateLimitWait = 30 * time.Second
 
 // NewFlusher builds the flush of a worker role.
-func NewFlusher(pool *pgxpool.Pool, chats chatlinks.Chats, store *chatlinks.Store, origin string, log *slog.Logger) *Flusher {
-	return &Flusher{Pool: pool, Store: store, Chats: chats, Origin: origin, Log: log}
+func NewFlusher(pool *pgxpool.Pool, rbac identity.RbacObjects, chats chatlinks.Chats, store *chatlinks.Store, origin string, log *slog.Logger) *Flusher {
+	return &Flusher{Pool: pool, Rbac: rbac, Store: store, Chats: chats, Origin: origin, Log: log}
 }
 
 // Flusher sends one link's flush.
@@ -49,6 +50,8 @@ type Flusher struct {
 	Chats       chatlinks.Chats
 	Origin      string
 	Log         *slog.Logger
+	// Rbac is the vocabulary an outbound audience's readers are judged under.
+	Rbac identity.RbacObjects
 }
 
 // Flush sends what the link has pending. ctx carries the job's workspace; the
