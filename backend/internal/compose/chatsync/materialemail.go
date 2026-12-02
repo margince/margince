@@ -35,10 +35,6 @@ const copiedRunWords = 8
 
 var phoneShape = regexp.MustCompile(`\+?\(?\d[\d\s().\-/]{6,}\d`)
 
-// dateShape is an ISO or numeric date or a clock time. Its digits would
-// otherwise join the phone shape, and a moved deadline would read as a number.
-var dateShape = regexp.MustCompile(`\b\d{4}-\d{1,2}-\d{1,2}\b|\b\d{1,2}[./-]\d{1,2}[./-]\d{4}\b|\b\d{1,2}:\d{2}\b`)
-
 // postsMaterialEmailsOnly reports whether the link shares an email only when it
 // adds a material change. The legacy Everything level keeps its whole feed.
 func postsMaterialEmailsOnly(link chatlinks.Link, source sharedText) bool {
@@ -128,7 +124,11 @@ func leaksEmailText(outcome, written string) bool {
 	if specifics.EmailPattern.MatchString(outcome) || specifics.LinkPattern.MatchString(outcome) {
 		return true
 	}
-	for _, candidate := range phoneShape.FindAllString(dateShape.ReplaceAllString(outcome, ";"), -1) {
+	for _, span := range phoneShape.FindAllStringIndex(outcome, -1) {
+		candidate := outcome[span[0]:span[1]]
+		if isDateOrTime(withClockMinutes(outcome, span)) {
+			continue
+		}
 		if digits := digitCount(candidate); digits >= 9 || digits >= 7 && strings.HasPrefix(candidate, "+") {
 			return true
 		}
