@@ -44,7 +44,8 @@ const CONTEXT = {
 function stubDraft(
   context: () => Response | Promise<Response>,
   truncated = false,
-  membersSave: () => Response = () => new Response(null, { status: 204 }),
+  membersSave: () => Response | Promise<Response> = () =>
+    new Response(null, { status: 204 }),
 ) {
   stubWithSession(
     {
@@ -176,6 +177,49 @@ it("forgets a refused member save once the reader steps back to the goal", async
   expect(
     within(dialog).queryByText(en["reporting.initiative.notSaved"]),
   ).toBeNull();
+});
+
+it("keeps the reader on the records while their save is still answering", async () => {
+  let answer: (response: Response) => void = () => undefined;
+  stubDraft(
+    () => jsonResponse(CONTEXT),
+    false,
+    () => new Promise<Response>((resolve) => (answer = resolve)),
+  );
+  const user = userEvent.setup();
+  render(
+    <StoryProviders>
+      <InitiativeDrawer initiative={DRAFT} onClose={() => undefined} />
+    </StoryProviders>,
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: en["reporting.chooseIncludedRecords"],
+    }),
+  );
+  const review = await within(dialog).findByRole("button", {
+    name: en["reporting.reviewIncludedRecords"],
+  });
+  await vi.waitFor(() => expect(review).toBeEnabled());
+  await user.click(review);
+  const back = within(dialog).getByRole("button", {
+    name: en["reporting.backToGoal"],
+  });
+  await vi.waitFor(() => expect(back).toBeDisabled());
+  await user.click(back);
+  expect(
+    within(dialog).queryByRole("button", {
+      name: en["reporting.chooseIncludedRecords"],
+    }),
+  ).toBeNull();
+
+  answer(new Response(null, { status: 204 }));
+  expect(
+    await within(dialog).findByRole("button", {
+      name: en["reporting.launchInitiative"],
+    }),
+  ).toBeVisible();
 });
 
 it("says the known deal value is partial when the member list is cut", async () => {
