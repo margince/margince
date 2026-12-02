@@ -57,8 +57,8 @@ from a push to `main` or `develop` once that branch's newest run is three hours 
 for `main-health.yml` on `main`. Why `ci.yml` saves neither lint cache: [The lint caches are saved on
 `main` and `develop`](../explanation/ci-pipeline.md#the-lint-caches-are-saved-on-main-and-develop).
 
-Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of
-the runner and, if the image can be pulled, of the image. `lint-cache.yml` lints in it, or else on the runner.
+Its `ci-image` job builds the [CI image](../explanation/ci-image.md), and `plain` warms the caches of the runner and,
+if the image can be pulled, of the image. `frontend` runs only in the image, where `fe-quality` reads; with no image to pull, it writes nothing. `lint-cache.yml` lints in the image, or else on the runner.
 `integration-timing` saves the test times the integration shards split by (cache `integration-test-timing-<run>`), each test's mean over the five newest `test-timing-integration` artifacts.
 
 ## `merge-attest.yml`
@@ -192,7 +192,7 @@ workflow when the newest run is at least two hours old
 ([`scripts/pace-workflow.sh`](../../scripts/pace-workflow.sh), `make test-pace-workflow`).
 A cron line every six hours remains for a quiet `main`, when no push comes.
 
-Each run covers these lanes:
+Each run covers these lanes, the SPA lane in the CI image if one can be pulled:
 
 - the backend gate;
 - the real-Postgres lane and the SPA lane, called through `uses:` `_lane-integration.yml` and
