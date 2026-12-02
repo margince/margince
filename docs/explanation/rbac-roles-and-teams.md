@@ -139,9 +139,10 @@ It stays the way to reach across teams, and the way for every seat other than `m
 
 A merge of duplicates is the one exception. The dedupe queue files two records it finds alike as a
 pair. A caller who may change one end may merge that end into the other. The other end keeps its
-owner. So either owner can resolve the pair, and neither can archive the other's record. Either
-owner may also mark the pair as not duplicates, or undo that (`MayDecidePair`). The mark changes
-neither record.
+owner. So either owner can resolve the pair, and neither can archive the other's record.
+
+Either owner may also mark the pair as not duplicates, or undo that (`MayDecidePair`). The mark
+changes neither record.
 
 With the setting `contacts.shared_merge_reviews` on, the owner of one contact in a case may also
 merge the other contacts of that case. This includes those a colleague owns. That owner must be live
