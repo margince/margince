@@ -7,7 +7,7 @@ import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
 import { useTruncationTooltip } from "../../design-system/tooltip";
 import { formatActivityWhen } from "../../format/activitywhen";
@@ -113,12 +113,9 @@ export function SenderDecisions({
         rows={rows}
         verbs={{ setDecision, withdraw, keepOut: setKeepingOut }}
       />
-      <ErrorLine
-        error={
-          setDecision.isError || withdraw.isError
-            ? (setDecision.error ?? withdraw.error)
-            : undefined
-        }
+      <WriteRefused
+        titleKey="senders.notSaved"
+        error={setDecision.error ?? withdraw.error}
       />
       <ConfirmModal
         open={keepingOut !== null}

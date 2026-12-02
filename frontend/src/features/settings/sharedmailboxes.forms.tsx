@@ -19,6 +19,7 @@ import {
 import { Callout } from "../../design-system/callout";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -193,7 +194,6 @@ export function ConnectSharedMailboxDialog({
       confirmLabel={t("sharedMailboxes.connect")}
       pending={connect.isPending}
       bodyRef={faultsRoot}
-      error={imapRefusal(connect.error, t, labels).rest}
       onConfirm={press}
     >
       <ChoiceList
@@ -223,6 +223,10 @@ export function ConnectSharedMailboxDialog({
         values={values}
         errorOf={faults.of}
         set={set}
+      />
+      <WriteRefused
+        titleKey="sharedMailboxes.notConnected"
+        message={imapRefusal(connect.error, t, labels).rest}
       />
     </ConfirmModal>
   );

@@ -6,8 +6,7 @@ import { api } from "../../api/client";
 import { EntityRef } from "../../components/entityref";
 import { Button } from "../../design-system/atoms";
 import { DataTable } from "../../design-system/datatable";
-import { ErrorLine } from "../../design-system/errorline";
-import { QueryGate } from "../../design-system/querystates";
+import { QueryGate, WriteRefused } from "../../design-system/querystates";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { formatAnalyticsNumber } from "../../format/format";
 import { type Translator, useLocale, usePlural, useT } from "../../i18n";
@@ -133,7 +132,9 @@ export function EvidenceRecords({
   );
   if (isVersionSkewOf(query.error))
     return (
-      <ErrorLine
+      <WriteRefused
+        titleKey="reporting.evidenceNotLoaded"
+        message={t("reporting.evidenceStale")}
         actions={
           <Button
             onClick={() => {
@@ -144,9 +145,7 @@ export function EvidenceRecords({
             {t("common.retry")}
           </Button>
         }
-      >
-        {t("reporting.evidenceStale")}
-      </ErrorLine>
+      />
     );
   return (
     <>

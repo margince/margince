@@ -8,7 +8,7 @@ import {
   SearchField,
 } from "../../design-system/atoms";
 import { useSettledValue } from "../../design-system/debouncedsearch";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { unwrap } from "../../lib/problem";
@@ -85,7 +85,18 @@ export function SenderCorrections() {
       ) : (
         <SenderDecisions rows={rows} />
       )}
-      <ErrorLine error={read.error} />
+      <WriteRefused
+        titleKey="senders.notLoaded"
+        error={read.error}
+        actions={
+          <Button
+            pending={read.isRefetching}
+            onClick={() => void read.refetch()}
+          >
+            {t("common.retry")}
+          </Button>
+        }
+      />
       {read.hasNextPage && (
         <Button
           pending={read.isFetchingNextPage}

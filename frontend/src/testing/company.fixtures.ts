@@ -177,7 +177,7 @@ export const neverScanned: {
 // into the scan, so the fixture's default scan reads them from the 360 the
 // same suite handed in rather than answering an empty list the server never
 // would.
-function neverScannedEchoing(view: unknown): typeof neverScanned {
+export function neverScannedEchoing(view: unknown): typeof neverScanned {
   if (typeof view !== "object" || view === null) {
     return neverScanned;
   }
@@ -191,6 +191,15 @@ function neverScannedEchoing(view: unknown): typeof neverScanned {
       ? view.suggestions_dropped
       : 0;
   return { ...neverScanned, findings, findings_dropped: dropped };
+}
+
+/** A fetch stub's two account-scan routes for `view`'s company, echoing its rows. */
+export function scanRoutes(view: Company360): Record<string, () => Response> {
+  const answer = () => jsonResponse(neverScannedEchoing(view));
+  return {
+    [`POST /companies/${view.company.id}/scan`]: answer,
+    [`GET /companies/${view.company.id}/scan`]: answer,
+  };
 }
 
 // The reads every company-page test meets and few of them are about,

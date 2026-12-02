@@ -85,24 +85,16 @@ export function QueryStates({
 }
 
 /**
- * A write the server refused, beside the control that asked for it. The
- * screen's own claim is the heading, and the server's cause sits under it.
- *
- * One spelling for every screen. Each copy of these lines is one more place
- * for a refusal to stop interrupting or to lose the server's words.
- * `outcome` + `danger` derives the interrupting role.
- *
- * The heading arrives as a key, so no caller can hand this a sentence the
- * catalogue never said. The cause is `message` where the caller holds the
- * words, and `error` where it holds only the thrown failure. With neither,
- * nothing is drawn, so a caller states no condition of its own. A separate
- * condition can draw a band around a notice that renders nothing.
+ * A refused write or failed read, beside the control that asked. The heading
+ * is a catalog key. The cause is `message`, else derived from `error`; with
+ * neither, it draws nothing.
  */
 export function WriteRefused({
   titleKey,
   message,
   error,
   fieldLabels,
+  id,
   actions,
 }: Readonly<{
   titleKey: MessageKey;
@@ -110,6 +102,8 @@ export function WriteRefused({
   error?: unknown;
   /** The form's own words for the fields a refusal may name. */
   fieldLabels?: FieldLabels;
+  /** For the `aria-describedby` of the control that was refused. */
+  id?: string;
   /** What the reader can do about it: a retry, a way back out. */
   actions?: ReactNode;
 }>) {
@@ -123,7 +117,35 @@ export function WriteRefused({
     return null;
   }
   return (
-    <Callout kind="outcome" tone="danger" title={t(titleKey)} actions={actions}>
+    <RefusedCallout
+      title={t(titleKey)}
+      cause={cause}
+      id={id}
+      actions={actions}
+    />
+  );
+}
+
+/** The card `WriteRefused` and `PanelNotices` draw, for a title already in words. */
+export function RefusedCallout({
+  title,
+  cause,
+  id,
+  actions,
+}: Readonly<{
+  title: string;
+  cause: string;
+  id?: string;
+  actions?: ReactNode;
+}>) {
+  return (
+    <Callout
+      kind="outcome"
+      tone="danger"
+      title={title}
+      id={id}
+      actions={actions}
+    >
       {cause}
     </Callout>
   );
