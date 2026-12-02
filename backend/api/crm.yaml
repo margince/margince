@@ -28004,9 +28004,11 @@ paths:
         `mergeCompany` server-side — one merge in the system, no second verb.
         `not_a_duplicate` flips the row and suppresses the pair from every future
         sweep. `409 already_disposed`; `422` when `winner_id` is not
-        one of the pair. Deciding a pair CHANGES both records, so the caller needs
-        write authority over each of them and not merely the object grant — a seat
-        that can read the pair but change neither gets `403`.
+        one of the pair. Both need write authority over at least one record of the
+        pair, not merely the object grant; a seat that can read the pair but change
+        neither gets `403`. `not_a_duplicate` changes neither record, so write
+        authority over either end admits it. `merge` with write authority over one
+        end only merges that end away (`can_merge`, `keep_id`).
       requestBody:
         required: true
         content:
@@ -28036,8 +28038,8 @@ paths:
         A dismissed pair re-opens (the suppression lifts). A merged pair needs the
         merge verb's reversibility (PO-AC-M6) — `409 not_undoable` until the
         survivor-side restore exists or when the survivor mutated since. Re-opening
-        changes both records the pair names, so it needs write authority over each,
-        exactly as the disposition does — `403` otherwise.
+        needs write authority over either record of the pair, as `not_a_duplicate`
+        does; `403` otherwise.
       responses:
         '200':
           description: The re-opened candidate.
@@ -49588,18 +49590,15 @@ components:
           type: boolean
           description: |
             Whether THIS caller could dismiss the pair or undo a decision on it.
-            That needs write authority over BOTH ends: dismissing suppresses both
-            records as duplicates for the whole company. Whether the caller may
-            merge the pair is `can_merge`.
+            That needs write authority over either end. The decision closes or
+            reopens the pair for the whole workspace and changes neither record.
+            Whether the caller may merge the pair is `can_merge`.
 
             The pair is LISTED either way, because the contact who can see a
             duplicate is the contact best placed to notice it; this says whether
             the buttons will work, which the client should gate on rather than
-            discovering through a 403 after the POST.
-
-            With `contacts.shared_merge_reviews` on, an owner of one end of a
-            contact pair may dismiss it and undo that. That answer is the pair's
-            `can_dismiss` in its contact case.
+            discovering through a 403 after the POST. The pair's `can_dismiss`
+            in its contact case gives the same answer.
         can_merge:
           type: boolean
           description: |
@@ -49710,8 +49709,8 @@ components:
           type: boolean
           description: |
             Whether this caller may mark an open pair `not_a_duplicate`, or undo that mark,
-            through the pair's own decision route. True with write access to both ends, and,
-            when the case's `policy_enabled` is on, for a full-seat owner of either end.
+            through the pair's own decision route. True with write access to either end, as
+            the pair's `can_decide` says.
         can_merge:
           type: boolean
           description: |

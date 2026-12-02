@@ -76,8 +76,8 @@ func TestAPairTheReaderCannotChangeIsShownWithoutAVerb(t *testing.T) {
 
 // The owner of one side of a filed pair may only give their record away. So
 // the card offers the merge and names the colleague's record as the one kept.
-// The dismissal still writes both records, so it is withheld.
-func TestOwningOneSideOfAPairOffersTheMergeAlone(t *testing.T) {
+// The dismissal changes neither record, so it is offered too.
+func TestOwningOneSideOfAPairOffersTheDismissalAndTheOneWayMerge(t *testing.T) {
 	for _, mineOnTheLeft := range []bool{true, false} {
 		mine, theirs := ids.NewV7(), ids.NewV7()
 		left, right := mine, theirs
@@ -95,8 +95,8 @@ func TestOwningOneSideOfAPairOffersTheMergeAlone(t *testing.T) {
 		if err != nil {
 			t.Fatalf("assembling: %v", err)
 		}
-		if got := out.NeedsYou[0].Actions; len(got) != 1 || got[0] != "merge" {
-			t.Errorf("mine on the left %v: actions %v, want only merge", mineOnTheLeft, got)
+		if got := out.NeedsYou[0].Actions; len(got) != 2 || got[0] != actionDismiss || got[1] != "merge" {
+			t.Errorf("mine on the left %v: actions %v, want dismiss and merge", mineOnTheLeft, got)
 		}
 		if keep := out.NeedsYou[0].Pair.KeepId; keep == nil || ids.UUID(*keep) != theirs {
 			t.Errorf("mine on the left %v: keep_id %v, want the colleague's record, which must survive", mineOnTheLeft, keep)
@@ -139,7 +139,7 @@ func TestAPairTheReaderCanChangeStillOffersTheVerb(t *testing.T) {
 // reached by another path.
 //
 // Withholding the merge is not withholding the decision. The other arm of
-// DisposeDedupeCandidate takes write authority over both sides and applies no
+// DisposeDedupeCandidate takes write authority over either side and applies no
 // project rule, so this steward can settle the pair as a false positive — and
 // when the lane withheld that verb too, the pair sat on the page as a question
 // nobody could answer from here.

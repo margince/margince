@@ -47401,8 +47401,8 @@ type ContactCaseDecisionRequest struct {
 // ContactCaseEdge One duplicate pair between two members, with the evidence it was filed on.
 type ContactCaseEdge struct {
 	// CanDismiss Whether this caller may mark an open pair `not_a_duplicate`, or undo that mark,
-	// through the pair's own decision route. True with write access to both ends, and,
-	// when the case's `policy_enabled` is on, for a full-seat owner of either end.
+	// through the pair's own decision route. True with write access to either end, as
+	// the pair's `can_decide` says.
 	CanDismiss bool `json:"can_dismiss"`
 
 	// CanMerge Whether this caller may merge this one open pair through the pair's own decision
@@ -52521,18 +52521,15 @@ type DeclineActivityDealRequest struct {
 // DedupeCandidate One DH-DDL-1 review-queue row: the canonical unordered pair, its confidence, and the detection-time evidence snapshot (DH-N-8).
 type DedupeCandidate struct {
 	// CanDecide Whether THIS caller could dismiss the pair or undo a decision on it.
-	// That needs write authority over BOTH ends: dismissing suppresses both
-	// records as duplicates for the whole company. Whether the caller may
-	// merge the pair is `can_merge`.
+	// That needs write authority over either end. The decision closes or
+	// reopens the pair for the whole workspace and changes neither record.
+	// Whether the caller may merge the pair is `can_merge`.
 	//
 	// The pair is LISTED either way, because the contact who can see a
 	// duplicate is the contact best placed to notice it; this says whether
 	// the buttons will work, which the client should gate on rather than
-	// discovering through a 403 after the POST.
-	//
-	// With `contacts.shared_merge_reviews` on, an owner of one end of a
-	// contact pair may dismiss it and undo that. That answer is the pair's
-	// `can_dismiss` in its contact case.
+	// discovering through a 403 after the POST. The pair's `can_dismiss`
+	// in its contact case gives the same answer.
 	CanDecide bool `json:"can_decide"`
 
 	// CanMerge Whether THIS caller could merge the pair: an open pair whose two
