@@ -4,6 +4,7 @@
 package meetingbrief
 
 import (
+	"strings"
 	"testing"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -42,8 +43,23 @@ func TestEveryCitationIsNamedForTheReader(t *testing.T) {
 	german.Language = "de"
 	unnamed := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
 	nameCitations([]*crmcontracts.CompanyBriefEvidence{unnamed}, german)
-	if unnamed.Name == nil || *unnamed.Name == "Message, 09/08/2026" {
+	if unnamed.Name == nil || !strings.HasPrefix(*unnamed.Name, "Nachricht, ") {
 		t.Errorf("a German brief names a message %v, want it in German", unnamed.Name)
+	}
+
+	// A cited task and meeting read with the kind words the rest of the brief uses.
+	for _, tc := range []struct{ kind, language, want string }{
+		{"task", "en", "Task, "}, {"task", "de", "Aufgabe, "}, {"meeting", "de", "Besprechung, "},
+	} {
+		kinded := in
+		kinded.Language = tc.language
+		kinded.History = []HistoryIn{{ID: messageID, Kind: tc.kind, At: at(9)}}
+		kinded.Excerpts = nil
+		named := cite(crmcontracts.CompanyBriefEvidenceEntityTypeActivity, messageID)
+		nameCitations([]*crmcontracts.CompanyBriefEvidence{named}, kinded)
+		if named.Name == nil || !strings.HasPrefix(*named.Name, tc.want) {
+			t.Errorf("a cited %s in %s is named %v, want it to start %q", tc.kind, tc.language, named.Name, tc.want)
+		}
 	}
 
 	// A row logged by day keeps its day in the name.

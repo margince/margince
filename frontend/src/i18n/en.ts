@@ -1632,6 +1632,11 @@ export const en = {
   "reporting.setup.suggestInitiative": "Suggest the goal",
   "reporting.setup.busy": "Reading your description",
   "reporting.setup.retry": "Try again",
+  "reporting.target.settingsFailed": "Fiscal settings did not load",
+  "reporting.target.notSaved": "Target not saved",
+  "reporting.initiative.notSaved": "Initiative not saved",
+  "reporting.initiative.notLaunched": "Initiative not launched",
+  "reporting.setup.failed": "Proposal not created",
   "reporting.setup.noModel":
     "A proposal from your words needs an AI model configured. You can still choose the setup by hand.",
   "reporting.setup.proposedTitle": "Proposed from your words",
@@ -1909,6 +1914,7 @@ export const en = {
   "reporting.evidence": "Evidence",
   "reporting.evidenceStale":
     "The figures changed after this page loaded, so the records may differ from the figure you opened. Retry to read the figures again, then open the records.",
+  "reporting.evidenceNotLoaded": "Records did not load",
   "reporting.evidenceReadAt":
     "Figures read {at}, in {currency}. The records are listed as they stood then.",
   "reporting.evidenceFrozenAt":
@@ -2377,7 +2383,6 @@ export const en = {
   "dealSuggestion.hint.proposal_sent": "proposal sent",
   "dealSuggestion.hint.opportunity_signalled": "buying signals",
   "dealSuggestion.hint.meeting_held": "meeting held",
-  "dealSuggestion.companyTitle": "Suggested deal",
   "dealSuggestion.open": "Open this deal",
   "dealSuggestion.dismiss": "Not a deal",
   "dealSuggestion.dismissed":
@@ -2408,6 +2413,7 @@ export const en = {
   "brief.week.lostLabel": "Lost",
   "brief.feed.refreshFailed":
     "The Morning brief did not refresh. Showing the last loaded work.",
+  "brief.team.responseNotSaved": "Response not saved",
   "brief.team.saveResponse": "Save response",
   "brief.team.response": "Response to help request",
   "brief.team.planFor": "Current plan · {name}",
@@ -4150,6 +4156,7 @@ export const en = {
   // the fabricated proof this rule exists to remove.
   "consent.operatorWording":
     "Recorded in the CRM by a member of staff, who attested that this contact gave their consent for {label} outside the product. No wording was shown to them here.",
+  "consent.notChanged": "Consent not changed",
   "consent.withdraw": "Withdraw",
   "consent.doiBySubject":
     "Only this contact can confirm this purpose through a link sent to their recorded address. Use “Ask them to confirm their details” in Communication permissions.",
@@ -4773,6 +4780,7 @@ export const en = {
   "payments.customers_other": "{count} customers",
   "payments.oldest_one": "Oldest invoice 1 day overdue",
   "payments.oldest_other": "Oldest invoice {days} days overdue",
+  "payments.moreFailed": "More invoices did not load",
   "payments.viewInvoices": "View overdue invoices",
   "payments.customer": "Customer",
   "payments.openAmount": "Outstanding",
@@ -4791,6 +4799,14 @@ export const en = {
     "No accounting system connected. Invoices and payment behavior for this customer appear once one is.",
   "finance.unmapped":
     "Connected, but this company is not yet matched to a customer in the accounting system.",
+  "finance.match": "Match to a customer",
+  "finance.matchTitle": "Match to a customer in the accounting system",
+  "finance.matchList": "Suggested customers",
+  "finance.matchLink": "Link",
+  "finance.matchLinked": "Linked. The figures arrive with the next sync.",
+  "finance.matchNone":
+    "No customer in the accounting system shares this company’s web domain or name.",
+  "finance.matchSettings": "Link one in the accounting settings",
   "finance.netInvoiced": "Net invoiced · 12 months",
   "finance.coveragePeriod": "Invoices issued {from} to {to}",
   "finance.overdueRelationshipEnded":
@@ -4883,6 +4899,8 @@ export const en = {
     "Value and annual recurring revenue cannot be negative.",
   "contracts.form.errTermOrder": "A term cannot end before it starts.",
   "contracts.add": "Add contract",
+  "contracts.form.notSaved": "Contract not saved",
+  "contracts.renew.notSaved": "Renewal not saved",
   "contracts.renew.title": "Renew contract",
   "contracts.renew.hint":
     "Creates a new contract with its own terms and marks this one superseded. Only the counterparty is kept.",
@@ -4953,6 +4971,8 @@ export const en = {
   "co.section.restricted": "Hidden for your role",
   // The same word the tab strip uses (`tab.tasks`): a tab called Tasks
   // opening a card called Next steps reads as a wrong turn.
+  "co.tasks.open": "Open",
+  "co.tasks.suggested": "Suggested next steps",
   "co.next.title": "Tasks",
   "co.next.empty": "No open tasks for this company.",
   "co.next.overdue": "Overdue",
@@ -5037,11 +5057,6 @@ export const en = {
   "deal.commitments.differs": "Differs from the deal value ({amount})",
   "co.next.due": "Due {when}",
   "co.next.undated": "No due date",
-  "co.next.col.task": "Task",
-  "co.next.col.due": "Due",
-  "co.next.col.owner": "Owner",
-  "co.next.col.state": "State",
-  "co.next.col.verbs": "Actions",
   "co.next.daysLate_one": "{days} day late",
   "co.next.daysLate_other": "{days} days late",
   "promise.late.today": "Due earlier today and still open.",
@@ -5053,7 +5068,6 @@ export const en = {
   "co.next.dueToday": "Due today",
   "co.next.inDays_one": "In {days} day",
   "co.next.inDays_other": "In {days} days",
-  "co.next.proposed": "Proposed by Margince",
   "commitment.dismiss": "Dismiss",
   // The reader's own promise, said by pressing it: only shown on a promise
   // nobody was asked to keep.
@@ -5355,12 +5369,15 @@ export const en = {
   "co.suggest.dismiss": "Not now",
   "record.setAside.done": "Set aside. It comes back when something changes.",
   "record.setAside.restored": "Back on the card.",
+  "record.setAside.verb": "Not now",
+  "record.setAside.forMe": "Hide for me",
+  "record.setAside.forMeHint":
+    "Hides this card only for you. The owner and your team still see it.",
   "co.suggest.byline": "Margince suggests",
   "co.suggest.dismissFailed": "Suggestion was not dismissed. Retry.",
   // Said plainly, because the reader's next move depends on it: a step they
   // believe was written is a step nobody goes looking for again.
   "co.suggest.addTaskFailed": "Next step was not saved. Retry.",
-  "co.suggest.viewTasks": "View tasks",
   "co.suggest.commitment.overdueCount": "{count} overdue",
   "co.suggest.commitment.openCount": "{count} open",
   "co.suggest.commitment.overdueAtLeast": "{count}+ overdue",
@@ -6909,6 +6926,7 @@ export const en = {
   "deal.details.closingFootnote":
     "A closing stage asks first and opens a short dialog.",
   "deal.timeline.empty": "No activity on this deal yet.",
+  "legalEntities.notSaved": "Legal entity not saved",
   "legalEntities.title": "Legal entities",
   "legalEntities.sub":
     "The companies you trade as. A colleague you have not assigned works for the default, which takes its name, address and logo from the company profile.",
@@ -6982,6 +7000,7 @@ export const en = {
   "legalEntities.logoHint":
     "PNG, JPEG, GIF, WebP, ICO or SVG. It is saved as soon as you choose it.",
   "legalEntities.logoEmpty": "Drop an image here or choose one",
+  "legalEntities.logoNotSaved": "Logo not saved",
   "legalEntities.logoRemove": "Remove logo",
   "legalEntities.countryPlaceholder": "Choose a country",
   "legalEntities.archiveTitle": "Archive {name}?",
@@ -8167,6 +8186,7 @@ export const en = {
   "transcriptread.summaryRefused":
     "No summary was written this time. Read the transcript again to retry.",
 
+  "create.notSaved": "Record not saved",
   "create.cancel": "Cancel",
   "create.save": "Create",
   "create.saving": "Creating…",
@@ -8340,7 +8360,6 @@ export const en = {
   "co.spine.lastSpoke": "Last contact",
   "co.spine.overdue": "Overdue",
   "co.spine.expectedClose": "Expected close",
-  "today.title": "Needs attention",
   "today.failed":
     "This section did not load. The rest of the page is unaffected.",
   "today.quiet": "Nothing needs attention right now.",
@@ -8393,6 +8412,7 @@ export const en = {
   "evidence.humanSet": "Set by a person",
   "evidence.agentSet": "Set by an agent",
   "acctCoverage.open": "Compare coverage",
+  "acctCoverage.loadFailed": "Coverage did not load",
   "acctCoverage.title": "Company coverage",
   "acctCoverage.contact": "Contact",
   "acctCoverage.findContact": "Find a contact",
@@ -9393,6 +9413,7 @@ export const en = {
   "tasks.detail": "Task",
   "tasks.sourceEmail": "Source email",
   "tasks.openSource": "Open original",
+  "tasks.detailLoadFailed": "Task did not load",
   "tasks.detailLoading": "Loading task…",
   "tasks.isDone": "Completed",
   "tasks.isOpen": "Open",
@@ -10128,6 +10149,7 @@ export const en = {
   "review.duplicateSeparate": "These are separate",
   "review.unknownCheck": "Unnamed check",
   "review.sheetTitle": "Answer check",
+  "review.notSaved": "Answer not saved",
   "review.outcomeLegend": "Answer type",
   "review.fixedRecord": "Record corrected",
   "review.addedEvidence": "Evidence added",
@@ -12381,6 +12403,9 @@ export const en = {
   "notice.acq.crmMigration": "CRM migration",
   "notice.acq.mailboxHistory": "Mailbox history",
   "notice.acq.unknownLegacy": "Source unknown",
+  "notice.previewFailed": "Assessment did not load",
+  "notice.notSaved": "Assessment not saved",
+  "notice.evidenceFailed": "Evidence did not load",
   "notice.source.zoneHint":
     "Choose the timezone of the acquisition, which can differ from your location.",
   "notice.rule.none": "No separate notice duty",
@@ -12467,6 +12492,8 @@ export const en = {
   "notice.sendConfirm": "Send notice",
   "controllerMail.confirmTitle": "Send confirmation request?",
   "controllerMail.confirmSend": "Send request",
+  "controllerMail.previewFailed": "Preview did not load",
+  "controllerMail.notSent": "Email not sent",
   "controllerMail.relayTitle": "Sent from the installation",
   "controllerMail.relay":
     "Margince sends this from the installation’s address, not from your mailbox.",
@@ -12777,6 +12804,9 @@ export const en = {
     "A restriction request must name a contact in this company, because fulfilling it restricts the processing of that record. A free-text subject cannot be restricted.",
   "privacy.accessPicksContact":
     "Pick the contact this request is about. You can then download everything held about them from the request.",
+  "privacy.statusNotChanged": "Status not changed",
+  "privacy.requestNotSaved": "Request not saved",
+  "privacy.packageFailed": "Package not downloaded",
   "privacy.downloadPackage": "Download data package",
   "privacy.possibleDuplicates":
     "Other records may be the same person. Check them before you answer.",
@@ -13430,6 +13460,8 @@ export const en = {
   "heldThreads.forContact": "Show held mail with this contact",
   "heldThreads.withContact": "Threads with",
   "heldThreads.allThreads": "Show all threads",
+  "heldThreads.notLoaded": "Threads did not load",
+  "heldThreads.contactNotLoaded": "Contact did not load",
   "heldThreads.contactUnavailable":
     "The contact is archived or not visible to you, so its threads are not listed.",
   "heldThreads.statusFilter": "Status",
@@ -13480,6 +13512,8 @@ export const en = {
     "Margince sorts senders automatically. Find a sender here to correct a decision or remove your override. No action is needed.",
   "senders.emptyBody":
     "After your mailbox brings in mail, each sender appears here with its outcome.",
+  "senders.notLoaded": "Senders did not load",
+  "senders.notSaved": "Sender decision not saved",
   "senders.colSender": "Sender",
   "senders.colDecision": "Decision",
   "senders.colRecord": "Contact",
@@ -14115,6 +14149,8 @@ export const en = {
   "worklist.domainReview.restore": "Return to Review",
   "worklist.domainReview.deferEffect":
     "Not now takes the question off your list until new mail from the domain arrives. It stays here.",
+  "worklist.domainReview.loadFailed": "Questions did not load",
+  "worklist.domainReview.answerFailed": "Answer not saved",
   "worklist.domainReview.title": "Company questions",
   "worklist.source.domain_question": "Company question",
   "worklist.disposition.verb.notNow": "Not now",
@@ -15347,7 +15383,7 @@ export const en = {
   "auto.setup.noAuthorizer": "Choose a person to authorize this automation.",
   "auto.setup.inactive":
     "The authorizer’s account is inactive. Choose another person.",
-  "auto.stages.loadError": "Could not load pipelines.",
+  "auto.stages.notLoaded": "Pipelines did not load",
   "auto.stages.choosePipeline": "Choose a pipeline",
   "auto.stages.chooseStages": "Choose stages",
   "auto.quiet.customerList": "Customer list",
@@ -15615,6 +15651,7 @@ export const en = {
   "auto.needs.watched": "Choose the Live List to watch.",
   "auto.needs.shortlist": "Choose a Shortlist.",
   "auto.needs.customerList": "Choose a customer list.",
+  "auto.notSaved": "Automation not saved",
   "auto.nameRequired": "Give the automation a name.",
   "auto.dateField.place": "Settings → Records and fields",
   "auto.recipient.tasksToOwner": "Tasks go to the record owner",
@@ -16149,6 +16186,7 @@ export const en = {
   "sharedMailboxes.intro":
     "Mailboxes that belong to no one user, such as sales@. One team reads each one.",
   "sharedMailboxes.connect": "Connect a shared mailbox",
+  "sharedMailboxes.notConnected": "Mailbox not connected",
   "sharedMailboxes.connectTitle": "Connect a shared mailbox",
   "sharedMailboxes.adminOnlyTitle": "Only admins manage shared mailboxes",
   "sharedMailboxes.adminOnly":
@@ -18736,6 +18774,7 @@ export const en = {
   "reviewTemplates.activeFor": "Ask {label} when a deal closes",
   "reviewTemplates.newTitle": "New review template",
   "reviewTemplates.name": "Name",
+  "reviewTemplates.notSaved": "Template not saved",
   "reviewTemplates.askedFor": "Asked for",
   "reviewTemplates.askedFor.won": "Won deals",
   "reviewTemplates.askedFor.lost": "Lost deals",
@@ -19550,10 +19589,23 @@ export const en = {
   "financeSource.linkTitle": "Link {customer} to a company",
   "financeSource.findCompany": "Find a company",
   "financeSource.cancel": "Cancel",
+  "financeSource.matches": "Suggested matches",
+  "financeSource.matchesSub":
+    "Unlinked customers that share a web domain or a name with a company. Nothing is linked until you confirm.",
+  "financeSource.matchesUnit": "suggestions",
+  "financeSource.matchWhy": "Why",
+  "financeSource.matchReason.domain": "Same domain: {domain}",
+  "financeSource.matchReason.name": "Same name",
+  "financeSource.noMatches": "No suggestions",
+  "financeSource.noMatchesBody":
+    "No unlinked customer shares a web domain or a name with a company you can see.",
+  "financeSource.matchesConfirm": "Link selected",
+  "financeSource.matchesStale":
+    "Someone linked one of these customers meanwhile, so nothing was linked. Check the updated list and link again.",
+  "financeSource.matchesLinked_one": "{count} customer linked",
+  "financeSource.matchesLinked_other": "{count} customers linked",
 
   "webForms.title": "Website forms",
-  "webForms.sub":
-    "Forms on your website. Each enquiry becomes a lead, or a note on the lead or contact with that email.",
   "webForms.readOnly":
     "Read-only: only a role with the integrations permission can change website forms.",
   "webForms.new": "New website form",
@@ -19570,12 +19622,16 @@ export const en = {
   "webForms.senderLine.typeform": "Signed webhook from Typeform",
   "webForms.senderLine.tally": "Signed webhook from Tally",
   "webForms.row.consent": "Consent required",
-  "webForms.row.lastPost": "Last post {when}",
   "webForms.row.intake.throttled":
     "Throttled since {when}, too many submissions",
   "webForms.row.intake.blocked": "Blocked until {when}",
   "webForms.row.intake.pausedAll": "Paused for all forms: too much traffic",
-  "webForms.row.noPost": "No post recorded yet",
+  "webForms.row.noPost": "None yet",
+  "webForms.col.form": "Form",
+  "webForms.col.sender": "Sends from",
+  "webForms.col.owner": "New leads go to",
+  "webForms.col.lastPost": "Last post",
+  "webForms.col.state": "Status",
   "webForms.setup": "Show setup",
   "webForms.edit": "Edit",
   "webForms.pause": "Pause form",
@@ -19589,6 +19645,7 @@ export const en = {
   "webForms.archiveConfirm":
     "Archiving stops this form from taking submissions. This cannot be undone.",
   "webForms.archiveDone": "Website form archived",
+  "webForms.notSaved": "Form not saved",
   "webForms.drawer.editTitle": "Edit website form",
   "webForms.drawer.sub":
     "Each submission becomes a lead with the enquiry as a note. A lead or contact that already has the email gets the note instead.",
@@ -19743,6 +19800,7 @@ export const en = {
   "inquiry.openSubmission": "Open submission",
   "inquiry.reason.notRecorded": "Reason not recorded",
   "inquiry.received": "Received",
+  "inquiry.notHandled": "Inquiry not handled",
   "inquiry.result": "Result",
   "inquiry.deadline": "Due",
   "inquiry.task": "Task",
@@ -19755,6 +19813,7 @@ export const en = {
   "inquiry.result.unavailable": "Unavailable or no longer readable",
   "inquiry.result.skipped": "No task was created. Review the run.",
   "inquiry.result.failed": "Handling failed. Review the run before retrying.",
+  "inquiry.notSaved": "Inquiry not saved",
   "inquiry.handling": "Inquiry handling",
   "inquiry.review": "Review handling",
   "inquiry.stillNeeded": "Required: {fields}",
@@ -19773,7 +19832,6 @@ export const en = {
   "webForms.field.ownerNone": "Unassigned",
   "webForms.field.ownerGone": "{name} (left, so new leads arrive unassigned)",
   "webForms.field.ownerKept": "Saved owner (not listed)",
-  "webForms.row.owner": "Leads go to",
   "webForms.row.ownerLeft": "{name} left, so new leads arrive unassigned",
   "webForms.field.successMessage": "Success message",
   "webForms.field.successMessageHint": "Shown to the visitor after sending.",
@@ -19885,6 +19943,8 @@ export const en = {
   "webhooks.deliveries.replayConfirm.title": "Replay this delivery?",
   "webhooks.deliveries.replayConfirm.body":
     "Retries delivery now with the current secret and a new timestamp, without waiting for the next scheduled retry.",
+  "webhooks.notSaved": "Webhook not saved",
+  "webhooks.previewFailed": "Preview did not load",
   "webhooks.drawer.editTitle": "Edit subscription",
   "webhooks.drawer.sub":
     "A new event set or body applies to later events. A new header value also reaches retries already waiting.",
@@ -20757,7 +20817,9 @@ export const en = {
   "contact.intro.askedThrough": "Through",
   "contact.intro.decideLegend": "Your answer",
   "contact.intro.decideAction": "Record answer",
-  "contact.intro.decideFailed": "The answer was not recorded. Retry.",
+  "contact.intro.graphFailed": "Connections did not load",
+  "contact.intro.notSaved": "Introduction not saved",
+  "contact.intro.decideNotSaved": "Answer not saved",
   "contact.intro.decideReasonLabel": "Comment",
   "contact.intro.decideReasonHint": "Your colleague sees this as written.",
   "contact.intro.noteByModel": "Drafted by Margince",
@@ -21176,6 +21238,8 @@ export const en = {
   "contact.meeting.about": "What this meeting is about",
   "contact.meeting.aboutUnstated":
     "Nobody in this meeting has said what they want yet.",
+  "contact.meeting.writing":
+    "Margince is still writing the full brief. It replaces this one when it is ready.",
   "contact.meeting.questions": "Questions to ask",
   "contact.meeting.question.listenFor": "Listen for",
 
@@ -23759,6 +23823,10 @@ export const en = {
     "Updated guests from the calendar",
   "magic.action.task_done": "Marked the task done",
   "magic.action.task_reopened": "Reopened the task",
+  "magic.action.task_reopened_fields_changed":
+    "Reopened the task and changed {fields}",
+  "magic.action.task_done_fields_changed":
+    "Marked the task done and changed {fields}",
   "magic.action.retention_lead_anonymize":
     "Anonymized unconverted leads past their retention period",
   "magic.action.retention_lead_archive":
@@ -24000,6 +24068,8 @@ export const en = {
   "scheduling.noLinkYetBody":
     "Create one to share a page where guests pick a time.",
   "scheduling.replaceAddress": "Replace address",
+  "scheduling.linkNotSaved": "Link not saved",
+  "scheduling.aliasNotSaved": "Alias not saved",
   "scheduling.alias.label": "Short address",
   "scheduling.alias.help":
     "Optional. A short address such as /book/alex is easy to share and easy to guess. Anyone who guesses it sees your booking page and your free times. Your long address keeps working.",
@@ -24823,6 +24893,7 @@ export const en = {
     "The duplicates changed while you reviewed them. Check the selection again.",
   "contactCase.refused":
     "You cannot merge these contacts. Ask the owners of the contacts or an administrator.",
+  "contactCase.notMerged": "Contacts not merged",
   "contactCase.merged": "Contacts merged",
   "contactCase.resolved": "Contact already merged",
   "contactCase.resolvedBy": "Merged by {name}",

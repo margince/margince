@@ -22,14 +22,17 @@ import (
 )
 
 // ArchiveAttachment soft-deletes the row (identical to the module's other
-// archive verbs). The object bytes are retained: authoritative
-// byte-erasure is the Art. 17 path, matching how every archived record's data
-// persists until erasure. Authority inherits from the parent (Update + row
+// archive verbs). The object bytes are retained: authoritative byte-erasure is
+// the Art. 17 path, matching how every archived record's data persists until
+// erasure. A held chat screenshot is deleted instead (chatcapturehold.go). Authority inherits from the parent (Update + row
 // scope). Archived/invisible reads as ErrNotFound.
 func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, err := resolveAttachmentParent(ctx, tx, id, principal.ActionUpdate)
+		entityType, err := resolveHeldAttachmentParent(ctx, tx, id, principal.ActionUpdate)
 		if err != nil {
+			return err
+		}
+		if discarded, err := discardHeldScreenshot(ctx, tx, id); err != nil || discarded {
 			return err
 		}
 		// Taken by name, and the liveness re-checked UNDER it, the same prelude

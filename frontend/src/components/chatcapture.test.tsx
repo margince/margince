@@ -79,9 +79,13 @@ function stubServer(
       const { pathname } = url;
       const type = request.headers.get("content-type") ?? "";
       const text = type.includes("json") ? await request.text() : "";
-      const form = type.includes("multipart")
-        ? { entity_type: (await request.formData()).get("entity_type") }
+      const parts = type.includes("multipart")
+        ? await request.formData()
         : null;
+      const form = parts && {
+        entity_type: parts.get("entity_type"),
+        hold_for_chat_capture: parts.get("hold_for_chat_capture"),
+      };
       sent.push({
         method: request.method,
         path: pathname,
@@ -101,7 +105,8 @@ function stubServer(
         });
       }
       if (request.method === "POST" && pathname === "/v1/attachments") {
-        docs?.becomes(2);
+        // The server lists an upload unless it is held for the capture.
+        if (form?.hold_for_chat_capture !== "true") docs?.becomes(2);
         return json(
           {
             id: "att-1",
@@ -130,7 +135,6 @@ function stubServer(
         return json({ activity_id: "act-1" });
       }
       if (request.method === "DELETE" && pathname === "/v1/attachments/att-1") {
-        docs?.becomes(1);
         return new Response(null, { status: 204 });
       }
       return json({ title: "unexpected" }, 500);
@@ -198,7 +202,7 @@ describe("capturing a chat from a screenshot", () => {
     ["lead", "chatCapture.fileOnLead"],
     ["deal", "chatCapture.fileOnDeal"],
   ] as const)(
-    "stores the screenshot on a %s and files it there",
+    "holds the screenshot on a %s and files it there",
     async (type, label) => {
       const sent = stubServer(DONE);
       const onClose = show(vi.fn(), undefined, {
@@ -214,7 +218,7 @@ describe("capturing a chat from a screenshot", () => {
       expect(
         sent.find((s) => s.path === "/v1/attachments" && s.method === "POST")
           ?.body,
-      ).toEqual({ entity_type: type });
+      ).toEqual({ entity_type: type, hold_for_chat_capture: "true" });
       expect(filings(sent)).toHaveLength(1);
     },
   );
@@ -277,7 +281,7 @@ describe("capturing a chat from a screenshot", () => {
     expect(filedBody(sent)).toBe("");
   });
 
-  it("archives the stored screenshot on Discard and files nothing", async () => {
+  it("deletes the held screenshot on Discard and files nothing", async () => {
     const sent = stubServer(DONE);
     const onClose = show();
     const user = await pickScreenshot();
@@ -318,16 +322,18 @@ describe("capturing a chat from a screenshot", () => {
     });
   });
 
-  it("counts the stored screenshot on the contact's Documents tab until it is discarded", async () => {
+  it("holds the screenshot out of the contact's Documents tab while it is read", async () => {
     const docs = contactDocuments(1);
-    stubServer(DONE, docs);
+    const sent = stubServer(DONE, docs);
     show(vi.fn(), docs);
     await docs.shows(1);
-    const user = await pickScreenshot();
-    await docs.shows(2);
-    await user.click(
-      await screen.findByRole("button", { name: en["chatCapture.discard"] }),
-    );
+    await pickScreenshot();
+    await screen.findByLabelText(en["chatCapture.text"]);
+
+    expect(
+      sent.find((s) => s.method === "POST" && s.path === "/v1/attachments")
+        ?.body,
+    ).toEqual({ entity_type: "contact", hold_for_chat_capture: "true" });
     await docs.shows(1);
   });
 });

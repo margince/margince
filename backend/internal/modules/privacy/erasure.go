@@ -112,7 +112,6 @@ func (e *Eraser) runContactErasure(ctx context.Context, contactID ids.UUID, reas
 		if err != nil {
 			return err
 		}
-		floorCurrent, floorCarried := floor.sqlArgs()
 		keys, err := subjectIdentifiers(ctx, tx, subject)
 		emails, identities := keys.emails, keys.identities
 		if err != nil {
@@ -193,7 +192,7 @@ func (e *Eraser) runContactErasure(ctx context.Context, contactID ids.UUID, reas
 		// Delete the subject's attachment rows and queue their objects for the
 		// stored-object reap, both inside the transaction. A failure here,
 		// including no configured store, rolls the whole erasure back.
-		if err := eraseAttachments(ctx, tx, e.blob, reason, causeContactErasure, subjectAttachmentsWhere, subject, floorCurrent, floorCarried); err != nil {
+		if err := eraseSubjectAttachments(ctx, tx, e.blob, reason, subject, leadsWiped, floor); err != nil {
 			return err
 		}
 		// The activities this erasure just destroyed travel with the subject:

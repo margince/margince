@@ -181,5 +181,8 @@ it("tells the reader when no model is bound and leaves the builder usable", asyn
   expect(
     await screen.findByText(/needs an AI model configured/),
   ).toBeInTheDocument();
+  expect(
+    screen.getByText(englishCopy["reporting.setup.failed"]),
+  ).toBeInTheDocument();
   expect(screen.getByRole("textbox", { name: "Report name" })).toBeEnabled();
 });

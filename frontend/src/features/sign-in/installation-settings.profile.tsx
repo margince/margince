@@ -17,6 +17,7 @@ import {
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { LanguageSelect } from "../../design-system/languageselect";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { formatNumber, identifierNumber, monthName } from "../../format/format";
 import { lockFor } from "../../format/settinglocks";
@@ -104,7 +105,6 @@ export function InstallationProfileDialog({
 }>) {
   const t = useT();
   const currencyNote = useCurrencyNote();
-  const refusalTitle = t("installationSettings.saveFailed");
   const lockOf = (fact: EditedFact) =>
     lockFor(settings.locks, `installation.${fact}`, t);
   const baseLanguage = lockOf("base_language");
@@ -311,11 +311,10 @@ export function InstallationProfileDialog({
 
           {/* Only what no field claimed: a refusal on the input and again below
               states one problem twice, and the second is what nobody reads. */}
-          {blanketError !== null ? (
-            <Callout tone="danger" kind="outcome" title={refusalTitle}>
-              {blanketError}
-            </Callout>
-          ) : null}
+          <WriteRefused
+            titleKey="installationSettings.saveFailed"
+            message={blanketError}
+          />
         </form>
       </DrawerBody>
       <DrawerFoot className="actions">

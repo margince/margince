@@ -689,4 +689,25 @@ describe("the proof a closed request keeps", () => {
       ).toEqual({ dispute_open: true }),
     );
   });
+
+  it("titles a refused complaint as an unsaved request: it changes no status", async () => {
+    stubRoutes({
+      "PATCH /data-subject-requests/d2": () =>
+        jsonResponse(
+          { title: "Forbidden", status: 403, detail: "Not allowed." },
+          403,
+        ),
+    });
+    render(<RequestsPanel />);
+    await userEvent.click(
+      await screen.findByRole("button", { name: /anna@acme\.test/i }),
+    );
+    await userEvent.click(
+      screen.getByRole("button", { name: en["privacy.openDispute"] }),
+    );
+    expect(
+      await screen.findByText(en["privacy.requestNotSaved"]),
+    ).toBeVisible();
+    expect(screen.queryByText(en["privacy.statusNotChanged"])).toBeNull();
+  });
 });

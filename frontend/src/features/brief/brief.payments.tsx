@@ -9,10 +9,13 @@ import { Callout } from "../../design-system/callout";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { Disclosure } from "../../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
-import { LoadMoreButton, QueryStates } from "../../design-system/querystates";
+import {
+  LoadMoreButton,
+  QueryStates,
+  WriteRefused,
+} from "../../design-system/querystates";
 import {
   formatDate,
   formatDateTime,
@@ -122,7 +125,10 @@ export function CustomerPaymentsCard({
                 />
               </Disclosure>
             )}
-            <ErrorLine error={query.isFetchNextPageError && query.error} />
+            <WriteRefused
+              titleKey="payments.moreFailed"
+              error={query.isFetchNextPageError ? query.error : null}
+            />
             <LoadMoreButton query={query} />
           </DrawerBody>
         </Modal>

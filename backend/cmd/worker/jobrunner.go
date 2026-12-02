@@ -213,7 +213,19 @@ func newJobRunner(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, 
 	if err != nil {
 		return nil, err
 	}
+	caps, err := compose.ParseDeclaredKindCaps(config.Val(cfg.settings, ps.JobKindCaps))
+	if err != nil {
+		return nil, fmt.Errorf("jobs.kind_caps: %w", err)
+	}
+	reserved := config.Val(cfg.settings, ps.JobBulkReservedConnections)
+	if err := bulkReserveFault(reserved, pool.Config().MaxConns); err != nil {
+		return nil, err
+	}
 	return compose.NewJobRunner(pool, logger, compose.JobRunnerConfig{
+		KindLimits: compose.KindAdmissionLimits{
+			PerKind: config.Val(cfg.settings, ps.JobKindMaxRunning), Caps: caps,
+			Reserved: reserved,
+		},
 		Paused:                workPause(ctx),
 		ModelBound:            modelPath.Bound,
 		ListsEnabled:          cfg.listsEnabled,
@@ -422,4 +434,14 @@ func geocoderFor(setting string) geocode.Client {
 		return nil
 	}
 	return geocode.NewNominatim(baseURL, nil)
+}
+
+// bulkReserveFault refuses a reserve that leaves mailbox history and CSV import
+// jobs fewer than the two pooled connections one job can hold. The boot and the
+// config check both apply it.
+func bulkReserveFault(reserved int, maxConns int32) error {
+	if reserved > 0 && int64(reserved) > int64(maxConns)-2 {
+		return fmt.Errorf("jobs.bulk_reserved_connections is %d, which leaves fewer than two connections of the pool's %d for mailbox history and CSV import jobs", reserved, maxConns)
+	}
+	return nil
 }

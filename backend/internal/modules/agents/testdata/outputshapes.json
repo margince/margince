@@ -9969,6 +9969,24 @@
               "generated_by": {
                 "type": "string"
               },
+              "omitted": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "reason": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "source"
+                  ]
+                }
+              },
               "plan": {
                 "type": "object",
                 "properties": {
@@ -13520,6 +13538,24 @@
               },
               "generated_by": {
                 "type": "string"
+              },
+              "omitted": {
+                "items": {
+                  "properties": {
+                    "reason": {
+                      "type": "string"
+                    },
+                    "source": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "reason",
+                    "source"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
               },
               "plan": {
                 "properties": {

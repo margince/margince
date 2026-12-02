@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useRef } from "react";
+import { Panel as TaskListPanel } from "../design-system/panel";
 import { ConnectTiles } from "../features/capture/connection-empty";
 import { CompanyOverviewCards } from "../features/companies/companyoverviewcards";
 import { SignalsSection } from "../features/companies/companysignals";
@@ -120,7 +121,11 @@ export const CompanyCards: Story = {
   ),
 };
 export const ProjectSignal: Story = {
-  render: () => <SignalsSection companyId={ID} />,
+  render: () => (
+    <TaskListPanel title="Tasks" className="co-tasklist">
+      <SignalsSection companyId={ID} />
+    </TaskListPanel>
+  ),
 };
 export const ProjectEmployer: Story = {
   render: () => (

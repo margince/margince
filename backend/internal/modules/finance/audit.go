@@ -104,8 +104,11 @@ type paymentImage struct {
 
 // externalCustomerImage is one mirrored directory entry. It carries no money;
 // what it records is which name in the accounting source a link points at.
+// `domain` has no `omitempty`, for the reason connectionImage gives: the empty
+// string is how the after image records a cleared domain.
 type externalCustomerImage struct {
 	DisplayName string `json:"display_name"`
+	Domain      string `json:"domain"`
 	SyncHash    string `json:"sync_hash"`
 }
 

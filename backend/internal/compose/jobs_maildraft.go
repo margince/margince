@@ -5,11 +5,11 @@ package compose
 
 import (
 	"context"
+	"errors"
 	"log/slog"
 
 	"github.com/riverqueue/river"
 
-	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -24,8 +24,8 @@ const mailDraftRetentionActor = "system:mail_draft_retention"
 // could cancel it.
 const mailDraftRetentionBatch = 500
 
-// MailDraftRetentionArgs schedules one purge of drafts nobody has saved within
-// activities.MailDraftRetention.
+// MailDraftRetentionArgs schedules one purge of drafts unsaved within activities.MailDraftRetention
+// and of chat screenshots unfiled within activities.HeldChatScreenshotRetention.
 type MailDraftRetentionArgs struct{}
 
 // Kind is the stable job identifier River persists in river_job.
@@ -40,21 +40,24 @@ func (MailDraftRetentionArgs) InsertOpts() river.InsertOpts {
 	}
 }
 
+// retentionPurge deletes at most limit expired rows and answers how many it took.
+type retentionPurge func(ctx context.Context, limit int) (int, error)
+
 type mailDraftRetentionWorker struct {
-	drafts   *activities.Store
-	identity *identity.Service
-	log      *slog.Logger
+	purgeDrafts      retentionPurge
+	purgeScreenshots retentionPurge
+	identity         *identity.Service
+	log              *slog.Logger
 }
 
+// Work runs both purges even when one fails, so a failing draft purge cannot
+// keep held screenshots past the deletion the contract promises.
 func (w *mailDraftRetentionWorker) Work(ctx context.Context, _ *river.Job[MailDraftRetentionArgs]) error {
-	wsCtx := ctx
-	wsCtx = principal.SystemActing(wsCtx, mailDraftRetentionActor)
-	purged, err := w.drafts.PurgeStaleMailDrafts(wsCtx, mailDraftRetentionBatch)
-	if err != nil {
-		return jobs.FaultContext(ctx, err)
+	wsCtx := principal.SystemActing(ctx, mailDraftRetentionActor)
+	purged, draftErr := w.purgeDrafts(wsCtx, mailDraftRetentionBatch)
+	screenshots, shotErr := w.purgeScreenshots(wsCtx, mailDraftRetentionBatch)
+	if purged+screenshots > 0 {
+		w.log.InfoContext(wsCtx, "mail draft retention: unsaved work purged", "drafts", purged, "screenshots", screenshots)
 	}
-	if purged > 0 {
-		w.log.InfoContext(wsCtx, "mail draft retention: untouched drafts purged", "drafts", purged)
-	}
-	return nil
+	return jobs.FaultContext(ctx, errors.Join(draftErr, shotErr))
 }

@@ -166,10 +166,15 @@ func workerFaults(c *config.Config, posture runtimeenv.Environment) []error {
 		}
 	}
 	if dsn := config.Val(c, dbsettings.DSN); dsn != "" {
-		_, err := database.WorkerPoolConfig(dsn, compose.WorkerQueueConcurrency(), config.Val(c, ps.WorkerDatabaseConnections), config.Val(c, ps.WorkerDatabaseCache))
+		pool, err := database.WorkerPoolConfig(dsn, compose.WorkerQueueConcurrency(), config.Val(c, ps.WorkerDatabaseConnections), config.Val(c, ps.WorkerDatabaseCache))
 		if err != nil {
 			faults = append(faults, err)
+		} else if err := bulkReserveFault(config.Val(c, ps.JobBulkReservedConnections), pool.MaxConns); err != nil {
+			faults = append(faults, err)
 		}
+	}
+	if _, err := compose.ParseKindCaps(config.Val(c, ps.JobKindCaps)); err != nil {
+		faults = append(faults, fmt.Errorf("jobs.kind_caps: %w", err))
 	}
 	faults = append(faults, deployconfig.Faults(c.Files())...)
 	return append(faults, compose.MailFaults(c)...)
