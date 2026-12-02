@@ -407,6 +407,16 @@ func TestAWrappedRequestLineIsNotAGreeting(t *testing.T) {
 	}
 }
 
+// A first line that carries a request after its greeting is kept whole.
+func TestAGreetingLineThatGoesOnIntoTheRequestIsKept(t *testing.T) {
+	for first, words := range map[string]string{"Hi Bob, about the Q3 renewal,": "Q3 renewal", "Hi Bob, about pricing,": "about pricing"} {
+		quote := intentQuote(first + "\nwe need pricing for three more seats from March.")
+		if !strings.Contains(quote, words) {
+			t.Errorf("quote = %q, want the first line's request words %q kept", quote, words)
+		}
+	}
+}
+
 // The period after a title abbreviates it and does not end a sentence.
 func TestATitleDoesNotEndTheQuotedSentence(t *testing.T) {
 	quote := intentQuote("Dr. Weber asked me to write to you. We need two engineers from March for the platform. Thanks.")
