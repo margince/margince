@@ -235,7 +235,7 @@ func sharedVisibilityClause(ctx context.Context, tx pgx.Tx, arg func(any) int) (
 	if scopeClause == "" {
 		scopeClause = sqlUnnarrowed
 	}
-	maskClause, masked, err := auth.MaskExcludedClause(ctx, tableDeal, "amount_minor", "d", arg)
+	maskClause, masked, err := auth.MaskExcludedClause(ctx, tx, tableDeal, "amount_minor", "d", arg)
 	if err != nil {
 		return "", err
 	}

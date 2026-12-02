@@ -170,13 +170,13 @@ func openedInWeek(
 	// deal's figure has to withhold it from this sum too. A masked row arrives
 	// null and the NOT NULL filter beside it then drops the row, which is the
 	// honest arithmetic: the figure was never this reader's to add up.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return nil, err
 	}
 	// The currency is masked like the amount: a masked currency is never
 	// listed as one with no rate.
-	currencySQL, err := auth.MaskedColumnSQL(ctx, "deal", "currency", "d", "currency", arg)
+	currencySQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "d", "currency", arg)
 	if err != nil {
 		return nil, err
 	}
@@ -221,16 +221,16 @@ func closedInWeek(
 	// Both halves of the closed figure sum the converted amount, so both take
 	// the mask: a withheld number reappears whole in a total, and won-and-lost
 	// is the total a review is read for.
-	amountSQL, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d",
+	amountSQL, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d",
 		deals.BaseValueSQL(fmt.Sprintf("$%d", arg(weekValuedAt(end))), fmt.Sprintf("$%d", arg(base)), "d"), arg)
 	if err != nil {
 		return nil, nil, gaps, err
 	}
-	nativeAmount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d", "d.amount_minor", arg)
+	nativeAmount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", "d.amount_minor", arg)
 	if err != nil {
 		return nil, nil, gaps, err
 	}
-	currency, err := auth.MaskedExpressionSQL(ctx, "deal", "currency", "d", "d.currency", arg)
+	currency, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "currency", "d", "d.currency", arg)
 	if err != nil {
 		return nil, nil, gaps, err
 	}

@@ -19,6 +19,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
+// ChannelIdentityBoundTx reports whether the channel ladder's first lane
+// already names a contact for ci, so a message from it creates none.
+func ChannelIdentityBoundTx(ctx context.Context, tx pgx.Tx, ci connector.ChannelIdentity) (bool, error) {
+	hits, err := exactContactByChannelIdentity(ctx, tx, ci.All())
+	return len(hits) != 0, err
+}
+
 // exactContactByChannelIdentity is the ladder's first lane: a
 // (provider, account_scope, channel_user_id) key already bound to a live contact.
 //

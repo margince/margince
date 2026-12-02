@@ -296,13 +296,35 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 	if got := c.contactName(t, in.contact); got != zaloCustomerName {
 		t.Errorf("the customer's contact is named %q, want their Zalo name %q", got, zaloCustomerName)
 	}
-	if tokens := c.zaloAPI.usedTokens(); len(tokens) == 0 || tokens[0] != "access-"+oa.oaID {
-		t.Errorf("profile reads used tokens %q, want the OA's own access token", tokens)
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 || tokens[0] != "access-"+oa.oaID {
+		t.Errorf("profile reads used tokens %q, want one read, for the new contact, with the OA's own access token", tokens)
 	}
 
 	c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-in-1", "Is it in stock?"))
 	if a, r, j := c.zaloActivities(t), c.zaloRaw(t), c.count(t, `SELECT count(*) FROM river_job WHERE kind = 'zalo_oa_ingest'`); a != 2 || r != 2 || j != 2 {
 		t.Errorf("after a redelivery %d activities, %d raw rows and %d jobs, want 2 of each", a, r, j)
+	}
+}
+
+func TestAKnownZaloCustomersNextMessageReadsNoProfile(t *testing.T) {
+	c := setupZalo(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	oa := c.connectOA(t, "9010")
+
+	for _, msgID := range []string{"msg-known-1", "msg-known-2"} {
+		if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, msgID, "Hello again")); status != http.StatusOK {
+			t.Fatalf("customer message %s → %d", msgID, status)
+		}
+		awaitZalo(t, sub)
+	}
+	first, ok1 := c.zaloFiled(t, "msg-known-1")
+	second, ok2 := c.zaloFiled(t, "msg-known-2")
+	if !ok1 || !ok2 || first.contact == "" || second.contact != first.contact {
+		t.Fatalf("filed %+v and %+v, want both messages on one contact", first, second)
+	}
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 {
+		t.Errorf("two messages from one customer read %d profiles from Zalo, want one, for the new contact", len(tokens))
 	}
 }
 

@@ -128,7 +128,7 @@ func (s *Store) RecentCorrectionsOwnedBy(
 		if err != nil {
 			return err
 		}
-		selected, err := correctionReceiptSelect(ctx, arg)
+		selected, err := correctionReceiptSelect(ctx, tx, arg)
 		if err != nil {
 			return err
 		}
@@ -178,20 +178,20 @@ func scanCorrectionReceipt(rows pgx.CollectableRow) (CorrectionReceipt, error) {
 // It binds the reader through arg. The reason and evidence reach only the
 // deal's owner whose grants composed them. The amounts follow the reader's
 // field mask. Each reader adds its own `WHERE` and `ORDER BY`.
-func correctionReceiptSelect(ctx context.Context, arg func(any) int) (string, error) {
+func correctionReceiptSelect(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
 	readable := BasisReadableSQL("a.evidence->>'basis_owner'", "d", arg(ReaderOf(ctx)))
-	amountShown, masked, err := auth.MaskExcludedClause(ctx, maskObject, "amount_minor", "d", arg)
+	amountShown, masked, err := auth.MaskExcludedClause(ctx, tx, maskObject, "amount_minor", "d", arg)
 	if err != nil {
 		return "", err
 	}
 	if !masked {
 		amountShown = sqlTrue
 	}
-	before, err := auth.MaskedExpressionSQL(ctx, maskObject, "amount_minor", "d", "(a.before->>'amount_minor')::bigint", arg)
+	before, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d", "(a.before->>'amount_minor')::bigint", arg)
 	if err != nil {
 		return "", err
 	}
-	after, err := auth.MaskedExpressionSQL(ctx, maskObject, "amount_minor", "d", "(a.after->>'amount_minor')::bigint", arg)
+	after, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d", "(a.after->>'amount_minor')::bigint", arg)
 	if err != nil {
 		return "", err
 	}

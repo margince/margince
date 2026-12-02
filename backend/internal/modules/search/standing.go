@@ -79,7 +79,7 @@ func (s *Store) attachStandings(ctx context.Context, tx pgx.Tx, hits []Hit) erro
 		if len(recordIDs) == 0 || !auth.ReadGranted(ctx, read.hitType) {
 			continue
 		}
-		part, err := standingPart(ctx, read, recordIDs, arg)
+		part, err := standingPart(ctx, tx, read, recordIDs, arg)
 		if err != nil {
 			return err
 		}
@@ -105,7 +105,7 @@ func (s *Store) attachStandings(ctx context.Context, tx pgx.Tx, hits []Hit) erro
 
 // standingPart renders one type's leg: the standing of the named records the
 // caller's row scope admits.
-func standingPart(ctx context.Context, read standingColumns, recordIDs []ids.UUID, arg func(any) int) (string, error) {
+func standingPart(ctx context.Context, tx pgx.Tx, read standingColumns, recordIDs []ids.UUID, arg func(any) int) (string, error) {
 	scope, err := auth.ScopeClauseFor(ctx, read.hitType, "t", arg)
 	if err != nil {
 		return "", err
@@ -115,7 +115,7 @@ func standingPart(ctx context.Context, read standingColumns, recordIDs []ids.UUI
 	}
 	stage, amount, currency, masks, join := nullText, "NULL::bigint", nullText, "NULL::text[]", ""
 	if read.hitType == entityDeal {
-		if stage, amount, currency, masks, err = dealStanding(ctx, arg); err != nil {
+		if stage, amount, currency, masks, err = dealStanding(ctx, tx, arg); err != nil {
 			return "", err
 		}
 		join = " LEFT JOIN stage st ON st.id = t.stage_id"
@@ -130,11 +130,11 @@ func standingPart(ctx context.Context, read standingColumns, recordIDs []ids.UUI
 
 // dealStanding renders a deal's stage in the reader's language and its money
 // under the caller's field masks, with the names of the fields withheld.
-func dealStanding(ctx context.Context, arg func(any) int) (stage, amount, currency, masks string, err error) {
+func dealStanding(ctx context.Context, tx pgx.Tx, arg func(any) int) (stage, amount, currency, masks string, err error) {
 	stage = labeltranslation.SQL(ctx, "st.name", "st.name_translations", arg)
 	var withheld []string
 	for _, field := range []string{maskedAmount, maskedCurrency} {
-		clause, masked, maskErr := auth.MaskExcludedClause(ctx, entityDeal, field, "t", arg)
+		clause, masked, maskErr := auth.MaskExcludedClause(ctx, tx, entityDeal, field, "t", arg)
 		if maskErr != nil {
 			return "", "", "", "", maskErr
 		}

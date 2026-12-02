@@ -273,7 +273,7 @@ func readContactProjection(
 	var extra []any
 	var identities []crmcontracts.ContactChannelIdentity
 	if withChannelIdentities {
-		identityColumns, err := contactChannelDetailsSQL(ctx, arg)
+		identityColumns, err := contactChannelDetailsSQL(ctx, tx, arg)
 		if err != nil {
 			return crmcontracts.Contact{}, err
 		}

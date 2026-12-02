@@ -54,7 +54,7 @@ func dealsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now t
 	// and its place in the band and loses the number — withholding the row
 	// would say the account has no business rather than that the size is not
 	// this reader's to see.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
@@ -145,12 +145,12 @@ func closedTotals(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, asOf 
 	// one place a withheld number reappears whole. A masked row contributes
 	// NULL, which SUM skips, and it still counts toward the LOST count beside
 	// it — that one is about the deal's existence rather than its size.
-	amount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d",
+	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d",
 		deals.BaseValueSQL(fmt.Sprintf("$%d", arg(asOf)), fmt.Sprintf("$%d", arg(baseCurrency)), "d"), arg)
 	if err != nil {
 		return crmcontracts.Money{}, 0, err
 	}
-	nativeAmount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d", "d.amount_minor", arg)
+	nativeAmount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", "d.amount_minor", arg)
 	if err != nil {
 		return crmcontracts.Money{}, 0, err
 	}

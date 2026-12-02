@@ -231,7 +231,7 @@ func specNarrowings(
 	}
 	// An aggregate over a masked column would disclose it through the total,
 	// so the row leaves the population entirely.
-	masks, _, err := maskExclusionClauses(ctx, spec, arg)
+	masks, _, err := maskExclusionClauses(ctx, tx, spec, arg)
 	if err != nil {
 		return reportNarrowings{}, err
 	}

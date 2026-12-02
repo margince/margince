@@ -78,7 +78,7 @@ func (e *reportEngine) fetchDerivation(ctx context.Context, report string, spec 
 		// Reported either way, because "which instant" is the question a reader
 		// doubting this detail is actually asking.
 		out.AsOf = frame.AsOf
-		maskClauses, masked, err := maskExclusionClauses(ctx, spec, arg)
+		maskClauses, masked, err := maskExclusionClauses(ctx, tx, spec, arg)
 		if err != nil {
 			return err
 		}
