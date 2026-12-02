@@ -138,11 +138,8 @@ func TestAPairTheReaderCanChangeStillOffersTheVerb(t *testing.T) {
 // time — the same dead end the authority check above was added to remove,
 // reached by another path.
 //
-// Withholding the merge is not withholding the decision. The other arm of
-// DisposeDedupeCandidate takes write authority over either side and applies no
-// project rule, so this steward can settle the pair as a false positive — and
-// when the lane withheld that verb too, the pair sat on the page as a question
-// nobody could answer from here.
+// The dismissal needs write authority over either side and applies no project
+// rule. So this steward can still settle the pair as a false positive.
 func TestAPairTheMergeWouldRefuseStillOffersTheDismissal(t *testing.T) {
 	pairID := ids.NewV7()
 	svc := NewService(

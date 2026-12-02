@@ -34,10 +34,9 @@ func MayMergePair(writers MergeWriters, filed bool) bool {
 type PairWriters struct{ Left, Right bool }
 
 // readSeat says the caller holds a read seat. The HTTP clamp refuses such a
-// seat every write; the pair decision and every flag that mirrors it refuse it
-// too, so a read seat that owns one end is shown no verb. Compared against
-// SeatRead, as auth's write arm is, so a principal with no seat keeps its
-// authority.
+// seat every write. The pair decision and its flags refuse it too, so they agree.
+// It compares against SeatRead, as auth's write arm does. A principal with no
+// seat keeps its authority.
 func readSeat(ctx context.Context) bool {
 	actor, ok := principal.Actor(ctx)
 	return ok && actor.SeatType == principal.SeatRead

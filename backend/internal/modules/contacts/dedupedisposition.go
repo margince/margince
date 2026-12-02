@@ -7,11 +7,10 @@ package contacts
 // spend on a pair, and the authority each of them needs. dedupequeue.go owns
 // the reading half — the list, the single read and their row scope.
 //
-// A verdict is not a read. Dismissing a pair closes it for the whole workspace
-// and an undo puts it back into everyone's queue, so both need write authority
-// over at least one of the two records (MayDecidePair), not only the visibility
-// the read gate applies. Merge takes its own, inside the merge verb, with a
-// refusal shape the other two deliberately do not share.
+// A verdict is not a read. Dismissing closes the pair for the whole workspace.
+// An undo puts it back into everyone's queue. So both need write authority over
+// one of the two records (MayDecidePair). Merge checks its own authority inside
+// the merge verb, with a different refusal.
 
 import (
 	"context"
@@ -29,9 +28,8 @@ import (
 )
 
 // admitPairDecision admits a dismissal or its undo: no read seat, and
-// MayDecidePair asked of auth.EnsureWritable on each end. The verdict closes or reopens the queue
-// entry for the whole workspace and changes neither record, so the caller who
-// may change one of them may decide it.
+// MayDecidePair asked of auth.EnsureWritable on each end. The verdict changes
+// neither record, so the caller who may change one of them may decide it.
 //
 // It refuses with 403, not 404: GetDedupeCandidate has already shown this
 // caller both ends, so existence-hiding has nothing left to hide.

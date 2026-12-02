@@ -209,11 +209,9 @@ func halfVisiblePairStaysHidden(t *testing.T, arm halfVisibleArm, hide string) {
 	}
 }
 
-// A disposition closes the pair for the whole workspace and an undo puts it
-// back, so it needs write authority over at least one end (MayDecidePair). The
-// object grant is not that authority: contact and company are
-// workspace-readable identity, so every seat holding contact:update passes the
-// object gate over every colleague's records.
+// A disposition needs write authority over one end of the pair (MayDecidePair).
+// The object grant is not that authority. Contact and company are
+// workspace-readable, so every seat with contact:update passes the object gate.
 //
 // The reader this exists for is the one who passes the READ gate and must fail
 // the WRITE gate. That is why the pair is left at the default

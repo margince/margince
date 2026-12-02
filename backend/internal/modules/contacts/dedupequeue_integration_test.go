@@ -542,13 +542,10 @@ func dedupeAuditActor(ctx context.Context, t *testing.T, e *dedupeEnv, pairID id
 	return actor
 }
 
-// The admission direction, which nothing else here covers. Every other happy
-// path in this package acts as e.as() — RowScope: RowScopeAll — and
-// auth.Unbounded short-circuits ensureWriteAuthority before a single row is
-// read, so the owner arm of writeAuthorityPredicate never executes on those
-// runs. An admitPairDecision that refused EVERY bounded principal (wrong
-// alias, inverted predicate, a liveness filter the pair cannot satisfy) would
-// ship with the refusal tests and the whole suite green.
+// The admission direction. Every other happy path here acts as e.as(), with
+// RowScopeAll. auth.Unbounded skips the row check for it, so the owner arm of
+// writeAuthorityPredicate never runs there. An admitPairDecision that refused
+// every bounded principal would pass all of those tests.
 //
 // So this seat is bounded — own-only scope, no grant — and owns both records
 // because the manual create path stamped it. It must be admitted.
@@ -647,10 +644,9 @@ func TestARefusedMergeLeavesNoMarkAndNoAuditOfOne(t *testing.T) {
 	}
 }
 
-// The queue says whether the caller could decide each pair. Capture files the
-// near-duplicate under the mailbox owner while the incumbent belongs to whoever
-// worked it, so ends with different owners are the common shape, and either
-// owner may decide such a pair.
+// The queue says whether the caller could decide each pair. Ends with different
+// owners are the common shape, because capture files the new record under the
+// mailbox owner. Either owner may decide such a pair.
 func TestTheQueueSaysWhichPairsThisCallerCouldDecide(t *testing.T) {
 	e := setupDedupe(t)
 	ctx := e.as()
@@ -663,7 +659,7 @@ func TestTheQueueSaysWhichPairsThisCallerCouldDecide(t *testing.T) {
 		t.Fatal("an unbounded reader cannot decide a pair it can see — can_decide is false for everyone")
 	}
 
-	// Hand ONE end to a colleague. Each owner may decide the pair.
+	// Hand one end to a colleague. Each owner may decide the pair.
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
 		_, err := tx.Exec(ctx, `UPDATE contact SET owner_id = $1 WHERE id = $2`, e.otherRep, second)
 		return err
@@ -679,8 +675,7 @@ func TestTheQueueSaysWhichPairsThisCallerCouldDecide(t *testing.T) {
 	if !listed[0].CanDecide || !listed[0].CanMerge {
 		t.Errorf("a caller who owns one end of a filed pair reads %+v, want can_decide and can_merge", listed[0])
 	}
-	// A seat that owns neither end still sees the pair, because the contact who
-	// can see a duplicate is best placed to notice it, but may decide nothing.
+	// A seat that owns neither end still sees the pair. It may decide nothing.
 	stranger := openCandidates(e.asOwnScoped(ids.NewV7()), t, e, "contact")
 	if len(stranger) != 1 || stranger[0].CanDecide || stranger[0].CanMerge {
 		t.Errorf("a caller who owns neither end reads %+v, want the pair without can_decide or can_merge", stranger)
@@ -784,11 +779,10 @@ func TestOpenCandidatesNamingIsSilentForARecordTypeWithNoQueue(t *testing.T) {
 
 // What the CARD offers and what the ENDPOINT accepts have to be one answer.
 //
-// The Worklist decides whether to draw the verbs by asking DecidableForMerge;
-// the disposition endpoint decides whether to accept the press by asking
-// admitPairDecision. They are separate paths, so this pins them against the
-// same fixtures: a seat owning both records is offered the verbs and admitted,
-// and a seat owning neither is offered nothing and refused.
+// The Worklist draws the verbs from DecidableForMerge. The endpoint admits the
+// press through admitPairDecision. This test runs both on the same fixtures. A
+// seat owning both records is offered the verbs and admitted. A seat owning
+// neither is offered nothing and refused.
 //
 // A unit test cannot hold this. Both answers come out of SQL predicates over
 // owner_id and record_grant, which is exactly what a stub replaces.

@@ -100,18 +100,10 @@ func (s *Service) duplicateItem(
 		Right:    right,
 		Evidence: evidenceRows(pair.Evidence),
 	}
-	// Two questions, and each answers a different verb. Authority asks whether
-	// this reader could change these records, which is all a dismissal needs:
-	// contacts.MayDecidePair, write authority over either end, as the
-	// not-a-duplicate arm of DisposeDedupeCandidate asks. Settleable asks
-	// whether the MERGE would be accepted from anyone, which only the merge
-	// needs — two companies each carrying live work do not combine, whoever
-	// presses.
-	//
-	// So the pair the merge refuses still carries dismiss. It is a real false
-	// positive somebody is entitled to clear, and gating both verbs on the
-	// merge's own refusal left it on the page as a question nobody could answer
-	// from here.
+	// Two questions, one per verb. The dismissal asks only authority:
+	// contacts.MayDecidePair, as the endpoint does. The merge also asks
+	// settleable, because two companies that each carry live work do not
+	// combine. So a pair the merge refuses still carries dismiss.
 	if decidable.decide(pair.EntityType, pair.LeftID, pair.RightID) {
 		item.Actions = append(item.Actions, actionDismiss)
 	}
