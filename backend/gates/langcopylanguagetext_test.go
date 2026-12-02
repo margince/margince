@@ -49,7 +49,10 @@ type languageSpelling struct {
 // one. A generic map type given the language as its key counts, and so does a
 // container whose elements are any of these.
 func (s languageSpelling) literal() *regexp.Regexp {
-	spelled := append([]string{s.keyedMap + valueType}, s.instances...)
+	spelled := []string{s.keyedMap + valueType}
+	for _, instance := range s.instances {
+		spelled = append(spelled, instance+`\{`)
+	}
 	for _, name := range s.mapTypes {
 		spelled = append(spelled, name+typeParams+`\{`)
 	}
@@ -146,52 +149,105 @@ func spellingIn(files []languageText) languageSpelling {
 	var declarations []string
 	for _, file := range files {
 		qualifiers = append(qualifiers, file.qualifiers...)
-		declarations = append(declarations, file.typeDeclarations()...)
+		for _, declaration := range file.typeDeclarations() {
+			declarations = append(declarations, numberedParams(declaration))
+		}
 	}
 	for _, declaration := range declarations {
 		if named := namedType.FindStringSubmatch(declaration); named != nil {
 			namedAs[named[1]] = named[2]
 		}
 	}
-	declared := `^type\s+(\w+)` + typeParams + `\s+(?:=\s*)?`
+	declared := `^type\s+(\w+)\s+(?:=\s*)?`
 	lang := `(?:` + strings.Join(qualifiers, "|") + `)\.Lang\b`
 	key := `(?:` + strings.Join(append([]string{lang}, declaredAs(declarations, declared+lang, namedAs)...), "|") + `)`
-	keyedMap := `map\[` + key + `\]`
+	keyedMaps := []string{`map\[` + key + `\]` + typeArgument}
+	for _, name := range declaredAs(declarations, declared+containerPrefix+`map\[`+key+`\]`, namedAs) {
+		keyedMaps = append(keyedMaps, name+`\b`)
+	}
+	instances := languageInstances(declarations, key, containerPrefix+`(?:`+strings.Join(keyedMaps, "|")+`)`)
+	languageTypes := `(?:` + strings.Join(append([]string{`map\[` + key + `\]`}, instances...), "|") + `)`
 	return languageSpelling{
-		keyedMap:  keyedMap,
-		mapTypes:  declaredAs(declarations, declared+containerPrefix+keyedMap, namedAs),
-		instances: languageInstances(declarations, key),
+		keyedMap:  `map\[` + key + `\]`,
+		mapTypes:  declaredAs(declarations, declared+containerPrefix+languageTypes, namedAs),
+		instances: instances,
 	}
 }
 
+// typeArgument spells one type argument, which may hold one level of brackets
+// and no comma outside them.
+const typeArgument = `(?:[^\[\],]|\[[^\[\]]*\])*`
+
 var (
-	genericType = regexp.MustCompile(`^type\s+(\w+)\[([^\]]*)\]\s+(?:=\s*)?(` + containerPrefix + `)`)
-	mapKey      = regexp.MustCompile(`map\[(\w+)\]`)
+	genericHead     = regexp.MustCompile(`^type\s+\w+\[`)
+	numberedType    = regexp.MustCompile(`(?s)^type\s+(\w+)\s+(?:=\s*)?(` + containerPrefix + `)(.*)$`)
+	numberedKey     = regexp.MustCompile(`map\[\x00(\d+)\x00\]`)
+	numberedElement = regexp.MustCompile(`^\x00(\d+)\x00\s*$`)
 )
 
-// languageInstances spells an instance of each generic map type keyed by one
-// of its type parameters, or a container of such maps. The instance gives key
-// as that parameter's argument, and the { of its literal follows.
-func languageInstances(declarations []string, key string) []string {
-	var instances []string
-	for _, declaration := range declarations {
-		generic := genericType.FindStringSubmatch(declaration)
-		if generic == nil {
-			continue
-		}
-		var params []string
-		for param := range strings.SplitSeq(generic[2], ",") {
-			params = append(params, strings.Fields(param + " _")[0])
-		}
-		for _, keyedBy := range mapKey.FindAllStringSubmatch(generic[3], -1) {
-			if at := slices.Index(params, keyedBy[1]); at >= 0 {
-				before := strings.Repeat(`[^\[\],]*,`, at)
-				instances = append(instances, generic[1]+`\[`+before+`\s*`+key+`\s*(?:,[^\[\]]*)?\]\{`)
-				break
+// numberedParams drops a generic declaration's type parameter list and spells
+// each parameter in the type as its position between NUL bytes. So no
+// parameter reads as a package type of its name. A constraint's own brackets
+// and commas neither end nor split the list.
+func numberedParams(declaration string) string {
+	head := genericHead.FindStringIndex(declaration)
+	if head == nil {
+		return declaration
+	}
+	var params []string
+	depth, start := 0, head[1]
+	for i := head[1]; i < len(declaration); i++ {
+		switch c := declaration[i]; {
+		case c == '[' || c == '(' || c == '{':
+			depth++
+		case depth > 0 && (c == ']' || c == ')' || c == '}'):
+			depth--
+		case c == ',' || c == ']':
+			params, start = append(params, strings.Fields(declaration[start:i] + " _")[0]), i+1
+			if c == ']' {
+				return declaration[:head[1]-1] + numbered(declaration[i+1:], params)
 			}
 		}
 	}
+	return declaration
+}
+
+func numbered(body string, params []string) string {
+	for at, param := range params {
+		if param != "_" {
+			named := regexp.MustCompile(`(^|[^.\w])` + regexp.QuoteMeta(param) + `\b`)
+			body = named.ReplaceAllString(body, "${1}\x00"+strconv.Itoa(at)+"\x00")
+		}
+	}
+	return body
+}
+
+// languageInstances spells each instance of a generic type that numberedParams
+// read as a map or container of maps holding the language. One instance gives
+// key to a parameter a map is keyed by. Another gives languageMap to the
+// parameter its elements are.
+func languageInstances(declarations []string, key, languageMap string) []string {
+	var instances []string
+	for _, declaration := range declarations {
+		generic := numberedType.FindStringSubmatch(declaration)
+		if generic == nil {
+			continue
+		}
+		for _, keyedBy := range numberedKey.FindAllStringSubmatch(generic[2], -1) {
+			instances = append(instances, instanceAt(generic[1], keyedBy[1], key))
+		}
+		element := numberedElement.FindStringSubmatch(generic[3])
+		if element != nil && strings.Trim(generic[2], "*") != "" {
+			instances = append(instances, instanceAt(generic[1], element[1], languageMap))
+		}
+	}
 	return instances
+}
+
+// instanceAt spells name given argument at a position of its type arguments.
+func instanceAt(name, position, argument string) string {
+	at, _ := strconv.Atoi(position)
+	return name + `\[` + strings.Repeat(typeArgument+`,`, at) + `\s*` + argument + `\s*(?:,` + typeArgument + `)*\]`
 }
 
 // declaredAs answers the types a declaration matching pattern names, and each

@@ -260,6 +260,19 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 		{"a generic map of maps given a key alias second", "type locale = textlang.Lang\n" +
 			"type Nested[V any, K comparable] map[string]map[K]V\nvar ids = Nested[locale, string]{}\n" +
 			"var x = Nested[string, locale]{\"saved\": {textlang.English: \"a\"}}\n", "x"},
+		{"a type parameter named like a key alias", "type locale = textlang.Lang\n" +
+			"type Table[locale comparable] map[locale]string\nvar ids = Table[string]{\"en\": \"a\"}\n" +
+			"var x = Table[textlang.Lang]{textlang.English: \"a\"}\n", "x"},
+		{"a generic map keyed by its second parameter one level in", "type T[K, J comparable] map[K]map[J]string\n" +
+			"var ids = T[string, int]{}\nvar x = T[string, textlang.Lang]{\"a\": {textlang.English: \"x\"}}\n", "x"},
+		{"a bracketed argument before the language", "type N[V any, K comparable] map[K]V\n" +
+			"var ids = N[[]string, string]{}\nvar x = N[[]string, textlang.Lang]{textlang.English: nil}\n", "x"},
+		{"a language map given as a pointer element", "type Table[V any] map[string]*V\n" +
+			"var ids = Table[string]{}\nvar x = Table[map[textlang.Lang]string]{\"a\": {textlang.English: \"x\"}}\n", "x"},
+		{"an alias of a language instance", "type Table[K comparable] map[K]string\ntype Copy = Table[textlang.Lang]\n" +
+			"var ids = Table[string]{}\nvar x = Copy{textlang.English: \"a\"}\n", "x"},
+		{"a constraint holding brackets and commas", "type Table[V ~[]byte, K interface{ ~string; Key(a, b int) }] map[K]V\n" +
+			"var ids = Table[[]byte, string]{}\nvar x = Table[[]byte, textlang.Lang]{textlang.English: nil}\n", "x"},
 		{"a type switch", "func f(v any) any {\n\tswitch v.(type) {\n\tdefault:\n\t\treturn map[textlang.Lang]string{}\n\t}\n}\n", "f"},
 		{"a local type named like a key alias", "type locale = textlang.Lang\n" +
 			"func f() any { type locale string; return map[locale]string{} }\n", "f"},
@@ -471,7 +484,7 @@ func (p *languagePackage) imply(literal *ast.CompositeLit, literalType qualified
 	keyType, elementType := p.elementTypes(literalType)
 	elide := func(element ast.Expr, elementType qualifiedType) {
 		if pointer, ok := elementType.expr.(*ast.StarExpr); ok {
-			elementType.expr = pointer.X
+			elementType = elementType.bind(pointer.X)
 		}
 		if inner, ok := element.(*ast.CompositeLit); ok && inner.Type == nil && elementType.expr != nil {
 			implied[inner] = elementType
