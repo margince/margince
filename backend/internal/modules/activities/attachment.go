@@ -120,7 +120,8 @@ func ensureAttachmentParentWritableLive(ctx context.Context, tx pgx.Tx, entityTy
 
 // resolveAttachmentParent finds a live attachment's parent and requires the
 // caller hold `action` on the parent's object type and authority over its row.
-// GetAttachmentMeta and ArchiveAttachment both need this. A row-scope miss is
+// GetAttachmentMeta needs this; ArchiveAttachment asks the archived-inclusive
+// resolveArchivableAttachmentParent. A row-scope miss is
 // ErrNotFound, and so is an object denial to a caller who cannot read the
 // parent. One who can is refused a change with ErrPermissionDenied. A missing
 // or archived row is ErrNotFound too, having no live parent to resolve.
@@ -143,9 +144,21 @@ func resolveHeldAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, ac
 	return resolveParentOf(ctx, tx, id, action, true)
 }
 
-func resolveParentOf(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action, held bool) (entityType string, err error) {
-	var entityID ids.UUID
+// resolveArchivableAttachmentParent is resolveAttachmentParent of an archived
+// file too, so an archive finds a repeat. Another member's held screenshot
+// stays hidden.
+func resolveArchivableAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action) (string, error) {
+	return resolveParentWhere(ctx, tx, action, notHeldForOthersSQL, pgx.NamedArgs{"id": id, "holder": holderOf(ctx)})
+}
+
+func resolveParentOf(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action, held bool) (string, error) {
 	reach, args := reachClause(ctx, id, held)
+	return resolveParentWhere(ctx, tx, action, reach, args)
+}
+
+// resolveParentWhere runs the parent gates on the attachment row reach admits.
+func resolveParentWhere(ctx context.Context, tx pgx.Tx, action principal.Action, reach string, args pgx.NamedArgs) (entityType string, err error) {
+	var entityID ids.UUID
 	row := tx.QueryRow(ctx, `SELECT entity_type, entity_id FROM attachment WHERE id = @id AND `+reach, args)
 	switch scanErr := row.Scan(&entityType, &entityID); {
 	case errors.Is(scanErr, pgx.ErrNoRows):

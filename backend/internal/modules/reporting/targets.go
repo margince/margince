@@ -149,7 +149,7 @@ func (s *Service) writeReaches(ctx context.Context, tx pgx.Tx, scope crmcontract
 		return false, nil
 	}
 	_, err := s.authority.Scope(ctx, tx, scope, true)
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return false, nil
 	}
 	return err == nil, err

@@ -61,8 +61,8 @@ func TestAClaimIsRefusedAgainstARetiredContact(t *testing.T) {
 		t.Fatalf("retiring the contact: %v", err)
 	}
 
-	if _, err := e.Contacts.RecordConversationClaim(ctx, in); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("a claim against a retired contact answered %v, want not-found — the row carries a "+
+	if _, err := e.Contacts.RecordConversationClaim(ctx, in); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("a claim against a retired contact answered %v, want archived — the row carries a "+
 			"verbatim sentence, so one written after the record was retired is the subject's own "+
 			"words landing back beside a record that no longer names them", err)
 	}

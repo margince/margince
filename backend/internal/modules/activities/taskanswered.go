@@ -278,7 +278,7 @@ func chatQuote(ctx context.Context, tx pgx.Tx, one TaskCompletion) (string, erro
 		return "", nil
 	}
 	chat, err := readActivityContent(ctx, tx, ids.From[ids.ActivityKind](one.EvidenceID), storekit.LiveOnly)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return "", nil
 	}
 	if err != nil || chat.Body == nil {
@@ -307,7 +307,7 @@ func (s *Store) readableTaskCompletions(ctx context.Context, tx pgx.Tx, candidat
 			due := one.DueAt.In(zone)
 			one.DueAt = &due
 		}
-		if _, err := readActivityContent(ctx, tx, ids.From[ids.ActivityKind](one.ID), storekit.LiveOnly); errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if _, err := readActivityContent(ctx, tx, ids.From[ids.ActivityKind](one.ID), storekit.LiveOnly); errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			continue
 		} else if err != nil {
 			return nil, err

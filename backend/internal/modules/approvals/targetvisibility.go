@@ -269,7 +269,8 @@ func probeAnswer(err error) (bool, error) {
 	switch {
 	case err == nil:
 		return true, nil
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrArchived),
+		errors.Is(err, apperrors.ErrPermissionDenied):
 		return false, nil
 	default:
 		return false, err

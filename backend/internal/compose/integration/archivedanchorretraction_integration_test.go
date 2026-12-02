@@ -81,14 +81,14 @@ func TestArchivingADealFreezesItsRoomsInvitesAndNeverItsRevocations(t *testing.T
 	// Frozen: every way of handing MORE access out.
 	if _, err := rooms.InviteParticipant(ctx, roomID, dealrooms.InviteInput{
 		FullName: "Second Buyer", Email: "second@buyer.example", Capability: "comment", Source: "manual",
-	}); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("inviting onto an archived deal: got %v, want not found", err)
+	}); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("inviting onto an archived deal: got %v, want archived", err)
 	}
-	if _, err := rooms.ResendInvitation(ctx, roomID, seat); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("reissuing a credential on an archived deal: got %v, want not found", err)
+	if _, err := rooms.ResendInvitation(ctx, roomID, seat); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("reissuing a credential on an archived deal: got %v, want archived", err)
 	}
-	if _, err := rooms.PreviewRoom(ctx, roomID); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("minting a preview seat on an archived deal: got %v, want not found", err)
+	if _, err := rooms.PreviewRoom(ctx, roomID); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("minting a preview seat on an archived deal: got %v, want archived", err)
 	}
 
 	// Never frozen: taking access away. Pause first — resume is the grant half
@@ -96,8 +96,8 @@ func TestArchivingADealFreezesItsRoomsInvitesAndNeverItsRevocations(t *testing.T
 	if _, err := rooms.PauseRoom(ctx, roomID); err != nil {
 		t.Fatalf("pausing a room whose deal was archived: %v", err)
 	}
-	if _, err := rooms.ResumeRoom(ctx, roomID); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("resuming a room whose deal was archived: got %v, want not found", err)
+	if _, err := rooms.ResumeRoom(ctx, roomID); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("resuming a room whose deal was archived: got %v, want archived", err)
 	}
 	revoked, err := rooms.RevokeParticipant(ctx, roomID, seat)
 	if err != nil {
@@ -137,8 +137,8 @@ func TestArchivingADealFreezesRelistingItsDocumentAndNeverDelisting(t *testing.T
 	if err := files.HideDealDocument(ctx, deal, attachment); err != nil {
 		t.Fatalf("delisting a document on an archived deal: %v", err)
 	}
-	if err := files.UnhideDealDocument(ctx, deal, attachment); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("re-listing a document on an archived deal: got %v, want not found", err)
+	if err := files.UnhideDealDocument(ctx, deal, attachment); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("re-listing a document on an archived deal: got %v, want archived", err)
 	}
 	var hidden int
 	if err := e.DB().Tx(context.Background(), func(tx pgx.Tx) error {

@@ -146,7 +146,7 @@ func archiveEquivalentAssignment(ctx context.Context, tx pgx.Tx, id, member ids.
 }
 
 func assignmentTransferRefused(err error) bool {
-	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) ||
+	if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
 		errors.Is(err, apperrors.ErrVersionSkew) || errors.Is(err, apperrors.ErrConflict) {
 		return true
 	}
