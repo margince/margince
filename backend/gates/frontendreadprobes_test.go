@@ -537,6 +537,8 @@ func thirdReviewMakeForms() []makeForm {
 			map[string]string{"Makefile": "PAGE := docs/reference/copy.md\ndefine body\ninclude x.mk\nendef\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE := VERSION\n"}, root},
 		{formCase{name: "an include line a continued assignment holds", read: copyMD},
 			map[string]string{"Makefile": "PAGE := docs/reference/copy.md\nWORDS := a \\\ninclude x.mk\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE := VERSION\n"}, root},
+		{formCase{name: "an include whose name is on a continued line", read: copyMD},
+			map[string]string{"Makefile": "PAGE := VERSION\ninclude \\\n  x.mk\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE := docs/reference/copy.md\n"}, root},
 		{formCase{name: "an include after a define ends", read: copyMD},
 			map[string]string{"Makefile": "PAGE := VERSION\ndefine body\nx\nendef\ninclude x.mk\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE := docs/reference/copy.md\n"}, root},
 	}

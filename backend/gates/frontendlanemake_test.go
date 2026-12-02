@@ -103,41 +103,75 @@ var (
 )
 
 // read takes in file and, in place of each include line, the files it names
-// that are not in yet. A define body or a continued line is text, not an include.
+// that are not in yet. A define body is text, not an include, and a continued
+// line joins the next into one logical line, as make reads it.
 func (m *makeReading) read(file string) error {
 	m.files = append(m.files, file)
 	body, err := gatekit.ReadFile(filepath.Join(m.root, file))
 	if err != nil {
 		return err
 	}
-	defines, continued := 0, false
+	defines := 0
+	var held []string
 	for line := range strings.SplitSeq(string(body), "\n") {
-		literal := defines > 0 || continued
-		switch {
-		case defineOpens.MatchString(line) && !continued:
-			defines++
-		case defineEnds.MatchString(line) && defines > 0:
-			defines--
-		}
-		continued = defines == 0 && (len(line)-len(strings.TrimRight(line, `\`)))%2 == 1
-		if literal || !includeLine.MatchString(line) {
-			m.text.WriteString(line + "\n")
+		held = append(held, line)
+		if defines == 0 && (len(line)-len(strings.TrimRight(line, `\`)))%2 == 1 {
 			continue
 		}
-		included, err := makefileIncludes(m.dir, file, line, m.exists)
-		if err != nil {
+		literal := defines > 0
+		switch {
+		case defineOpens.MatchString(held[0]):
+			defines++
+		case defineEnds.MatchString(held[0]) && defines > 0:
+			defines--
+		}
+		physical := held
+		held = nil
+		if err := m.take(file, physical, literal); err != nil {
 			return err
 		}
-		for _, next := range included {
-			if slices.Contains(m.files, next) {
-				continue
-			}
-			if err := m.read(next); err != nil {
-				return err
-			}
+	}
+	return m.take(file, held, defines > 0)
+}
+
+// take reads one logical line: its text, or the files its include names.
+func (m *makeReading) take(file string, physical []string, literal bool) error {
+	logical := logicalLine(physical)
+	if literal || !includeLine.MatchString(logical) {
+		for _, line := range physical {
+			m.text.WriteString(line + "\n")
+		}
+		return nil
+	}
+	included, err := makefileIncludes(m.dir, file, logical, m.exists)
+	if err != nil {
+		return err
+	}
+	for _, next := range included {
+		if slices.Contains(m.files, next) {
+			continue
+		}
+		if err := m.read(next); err != nil {
+			return err
 		}
 	}
 	return nil
+}
+
+// logicalLine joins continued lines the way make does: each backslash-newline
+// and the indent after it become one space.
+func logicalLine(physical []string) string {
+	parts := make([]string, len(physical))
+	for i, line := range physical {
+		if i < len(physical)-1 {
+			line = strings.TrimSuffix(line, `\`)
+		}
+		if i > 0 {
+			line = strings.TrimLeft(line, " \t")
+		}
+		parts[i] = line
+	}
+	return strings.Join(parts, " ")
 }
 
 type makeCall struct {
