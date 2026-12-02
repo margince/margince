@@ -32,30 +32,42 @@ func (w *Flusher) outboundSummary(ctx context.Context, link chatlinks.Link, reco
 	if utf8.RuneCountInString(body) <= limit {
 		return body, nil
 	}
-	if w.Lane == nil {
-		return "", errNoModel
-	}
 	in := chatsummary.Input{Record: record.kind + " " + record.name, Channel: link.ChannelName, FromCRM: true, Brief: link.MessageDetail == chatlinks.MessageDetailBrief, Messages: []chatsummary.Message{{ID: item.ActivityID.String(), Author: "CRM " + source.kind + " record", At: item.CreatedAt, Text: source.subject + "\n\n" + body}}}
+	reply, err := w.askSummary(ctx, in, item, source)
+	if err != nil {
+		return "", err
+	}
+	return replyText(reply), nil
+}
+
+// askSummary sends one CRM update to the chat_summary lane and returns the
+// checked reply. An unconfigured lane reads as errNoModel.
+func (w *Flusher) askSummary(ctx context.Context, in chatsummary.Input, item chatlinks.Item, source sharedText) (chatsummary.Reply, error) {
+	if w.Lane == nil {
+		return chatsummary.Reply{}, errNoModel
+	}
 	request, err := chatsummary.Request(in, model.AboutActivities(*item.ActivityID))
 	if err != nil {
-		return "", chatlinks.ErrThreadTooLong
+		return chatsummary.Reply{}, chatlinks.ErrThreadTooLong
 	}
 	check := func(raw string) error { return checkSummaryReply(raw, in) }
 	ctx = ai.WithSubject(ctx, ids.Ref{Type: activityKind, ID: *item.ActivityID}, source.subject)
 	response, err := ai.Ask(ctx, w.Lane, request, check)
 	if errors.Is(err, ai.ErrUnconfiguredModel) {
-		return "", errNoModel
+		return chatsummary.Reply{}, errNoModel
 	}
 	if err != nil {
-		return "", err
+		return chatsummary.Reply{}, err
 	}
 	if err := check(response.Text); err != nil {
-		return "", err
+		return chatsummary.Reply{}, err
 	}
-	reply, err := chatsummary.Parse(response.Text)
-	if err != nil {
-		return "", err
-	}
+	return chatsummary.Parse(response.Text)
+}
+
+// replyText is the summary and the decision and question lists of a reply, as
+// the lines a post shows.
+func replyText(reply chatsummary.Reply) string {
 	summary, lists := recapContent(reply)
 	decisions, questions := lists[0], lists[1]
 	var parts []string
@@ -68,7 +80,7 @@ func (w *Flusher) outboundSummary(ctx context.Context, link chatlinks.Link, reco
 	if len(questions) > 0 {
 		parts = append(parts, "Open questions: "+strings.Join(questions, "; "))
 	}
-	return strings.Join(parts, "\n"), nil
+	return strings.Join(parts, "\n")
 }
 
 type outboundLines struct {
@@ -84,6 +96,7 @@ const (
 	lineDeferred outboundLineState = iota
 	lineReady
 	lineWithdrawn
+	lineSkipped
 )
 
 type outboundLine struct {
@@ -106,7 +119,7 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 			return outboundLines{}, err
 		}
 		switch line.state {
-		case lineWithdrawn:
+		case lineWithdrawn, lineSkipped:
 			out.carried = append(out.carried, item.ID)
 			continue
 		case lineDeferred:
@@ -139,7 +152,7 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 	var source sharedText
 	if item.ActivityID != nil {
 		var err error
-		source, err = w.outboundSource(ctx, *item.ActivityID, audience)
+		source, err = w.outboundSource(ctx, link, *item.ActivityID, audience)
 		if err != nil {
 			return outboundLine{}, err
 		}
@@ -150,13 +163,16 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 			return outboundLine{state: lineWithdrawn}, nil
 		}
 	}
+	if postsMaterialEmailsOnly(link, source) {
+		return w.materialLine(ctx, link, record, item, source, audience, budget)
+	}
 	line := chatItemLine(item, source)
 	if item.ActivityID == nil {
 		return outboundLine{text: line, state: lineReady}, nil
 	}
 	summary, err := w.outboundSummary(ctx, link, record, item, source)
 	if err != nil {
-		return outboundLine{state: lineDeferred}, w.deferSummaryFailure(ctx, link, item.ID, err, budget)
+		return outboundLine{state: lineDeferred}, w.deferSummaryFailure(ctx, link, item.ID, err, budget, false)
 	}
 	if summary != "" {
 		if link.Provider != chatlinks.ProviderTeams {
@@ -167,10 +183,19 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 	return outboundLine{text: line, source: source, state: lineReady}, nil
 }
 
-func (w *Flusher) deferSummaryFailure(ctx context.Context, link chatlinks.Link, item ids.UUID, failure error, budget int) error {
+// deferSummaryFailure holds one item for a retry. A material email is held even
+// when no model answers, so the other items of the batch still go out.
+// The delivery preview leaves it out instead of failing.
+func (w *Flusher) deferSummaryFailure(ctx context.Context, link chatlinks.Link, item ids.UUID, failure error, budget int, material bool) error {
 	reason, global := nativeRootFailure(failure)
 	if errors.Is(failure, errIncompleteActivityBody) {
 		reason, global = "source_incomplete", false
+	}
+	if material && reason == "model_unavailable" {
+		global = false
+	}
+	if material && !global && (w.previewOnly || budget <= 0) {
+		return nil
 	}
 	if budget <= 0 || global || w.previewOnly {
 		return failure
@@ -194,7 +219,7 @@ func (w *Flusher) recheckNativeSources(ctx context.Context, chat chatlinks.Chat,
 		return apperrors.ErrConflict
 	}
 	for id, prior := range prepared.sources {
-		live, err := w.outboundSource(ctx, id, current)
+		live, err := w.outboundSource(ctx, link, id, current)
 		if err != nil {
 			return err
 		}

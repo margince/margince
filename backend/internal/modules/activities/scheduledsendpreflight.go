@@ -47,11 +47,11 @@ func schedulerOfActor(p principal.Principal) Scheduler {
 	return Scheduler{UserID: p.UserID, Agent: true, AgentActorID: p.ID, Passport: p.PassportID, OnBehalfOf: p.OnBehalfOf}
 }
 
-// LiveInstructionLookup is PreflightSend for a message a recorded exception
+// ResumingPreflight is PreflightSend for a message a recorded exception
 // may stand over. It answers nil when the message may go. It also answers nil
 // when the engine refuses and a live exception still answers that refusal.
 // The fire checks that exception again and spends it; this read spends nothing.
-type LiveInstructionLookup interface {
+type ResumingPreflight interface {
 	PreflightResuming(ctx context.Context, tx pgx.Tx, intent ids.UUID, req commsauthz.Request) error
 }
 
@@ -90,8 +90,8 @@ func (s *Store) preflightPrepared(ctx context.Context, origin SendOrigin, stager
 // preflightEngine puts the prepared message to the engine, through the
 // exception lookup when the message is a held or scheduled one being resumed.
 func preflightEngine(ctx context.Context, tx pgx.Tx, stager DeliveryStager, preflight SchedulePreflight, prepared PreparedSend) error {
-	if lookup, ok := stager.(LiveInstructionLookup); ok && !prepared.in.ResumingIntentID.IsZero() {
-		return lookup.PreflightResuming(ctx, tx, prepared.in.ResumingIntentID, prepared.Authorization())
+	if resuming, ok := stager.(ResumingPreflight); ok && !prepared.in.ResumingIntentID.IsZero() {
+		return resuming.PreflightResuming(ctx, tx, prepared.in.ResumingIntentID, prepared.Authorization())
 	}
 	return preflight.PreflightSend(ctx, tx, prepared.Authorization())
 }

@@ -3,7 +3,7 @@ import { builtDocument, DocumentHost } from "../story-hosts";
 import { approvalQueueFixture } from "./fixture";
 
 // import.meta.glob rather than a static `?raw` import: an absent built file
-// then renders the "run pnpm build" panel instead of failing the build.
+// then renders the missing-document panel instead of failing the build.
 const built = import.meta.glob("/dist/mcp-apps/*.html", {
   query: "?raw",
   import: "default",

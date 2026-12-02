@@ -4059,6 +4059,7 @@
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",
   "channelLink.refused.botNotConnected": "Chưa có bot chat nào được kết nối. Quản trị viên kết nối bot trong Cài đặt.",
   "channelLink.refused.channelNotFound": "Bot không ở trong kênh nào có tên này. Hãy thêm bot vào kênh trong chat, rồi thử lại.",
+  "channelLink.refused.channelAmbiguous": "Có nhiều kênh trùng tên này. Hãy chọn kênh từ danh sách.",
   "channelLink.refused.nameRefused": "Chat từ chối tên kênh này. Hãy đổi tên hồ sơ, hoặc liên kết một kênh có sẵn.",
   "channelLink.refused.channelNotPrivate": "Kênh này là kênh công khai. Hãy liên kết một kênh riêng tư.",
   "channelLink.refused.botNotMember": "Bot chưa là thành viên của kênh này. Hãy thêm bot vào kênh rồi thử lại.",

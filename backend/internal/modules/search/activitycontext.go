@@ -16,6 +16,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 )
 
 // hitLinkOrder is which record an activity hit names when it is filed on
@@ -41,10 +42,12 @@ func attachActivityContext(ctx context.Context, tx pgx.Tx, hits []Hit) error {
 	if err != nil {
 		return err
 	}
-	statement := fmt.Sprintf(`SELECT a.id, a.kind, a.occurred_at, a.occurred_precision,
+	// The day History places the row at, so a booked meeting reads under the
+	// zone rules of today, as History reads it.
+	statement := fmt.Sprintf(`SELECT a.id, a.kind, %s, a.occurred_precision,
 		%s, coalesce(a.due_has_time, false), %s, coalesce(a.is_done, false), n.entity_type, n.id, n.name
 		FROM activity a %s WHERE a.id = ANY($%d)`,
-		storekit.TaskDueSQL("a"), storekit.IntentWireSQL("a", "due"), linked, arg(activityIDs))
+		occurredday.BookedStartSQL("a"), storekit.TaskDueSQL("a"), storekit.IntentWireSQL("a", "due"), linked, arg(activityIDs))
 	contexts, err := readActivityContexts(ctx, tx, statement, args)
 	if err != nil {
 		return err

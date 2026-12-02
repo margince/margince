@@ -16,6 +16,7 @@ import {
   calendarDaysBetween,
   formatDate,
   formatDateTime,
+  formatDayMonthNearYear,
   formatTimeOfDay,
 } from "./format.dates";
 import { numberFormat } from "./formatters";
@@ -80,6 +81,23 @@ export function activityDay<Drawn>(
 ): Drawn | string {
   const read = zoneOf(precision, zone);
   return format ? format(at, locale, read) : formatDate(at, locale, read);
+}
+
+/**
+ * An activity's day and month, with the year only outside the reader's current
+ * year. A day entry reads in UTC, so `now` moves to the reader's own date
+ * first. Just past midnight on 1 January in Berlin, UTC is still in the old year.
+ */
+export function activityDayNearYear(
+  at: string,
+  precision: OccurredPrecision,
+  locale: Locale,
+  zone: string,
+  now: Date,
+): string {
+  const today =
+    precision === "day" ? new Date(dayOccurredAt(calendarDay(now, zone))) : now;
+  return formatDayMonthNearYear(at, locale, zoneOf(precision, zone), today);
 }
 
 /** The `yyyy-mm-dd` an activity falls on; an instant's is read in `zone`. */

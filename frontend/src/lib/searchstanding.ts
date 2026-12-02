@@ -4,7 +4,7 @@
 import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
-import { activityDay, activitySince } from "../format/activitywhen";
+import { activityDayNearYear, activitySince } from "../format/activitywhen";
 import { taskDueOnDay, taskDueZone } from "../format/calendarday";
 import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
@@ -192,12 +192,12 @@ function describeActivity(
           now,
         ),
       })
-    : activityDay(
+    : activityDayNearYear(
         activity.occurred_at,
         activity.occurred_precision,
         locale,
         zone,
-        (at, locale, zone) => formatDayMonthNearYear(at, locale, zone, now),
+        now,
       );
   const dayZone = taskDueZone(activity.due_has_time, zone, companyZone);
   const late =

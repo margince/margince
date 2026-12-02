@@ -1106,8 +1106,9 @@ storybook:
 ## Optional: ARGS="--allow-missing"; ARGS="--all-stories" renders every story
 ## the build registers instead of the diff's; ARGS="--all-stories --shard i/n"
 ## renders only the i-th of n slices (scheduled.yml runs a matrix of them daily).
+## Like fe-plays it builds only what a story reads (the MCP App documents), not the app.
 fe-uat:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && node scripts/build-mcp-apps.mjs && \
 		pnpm exec playwright install chromium >/dev/null 2>&1 && \
 		node scripts/fe-uat.mjs $(ARGS)
 

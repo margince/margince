@@ -88,6 +88,7 @@ func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
 		{"an indefinite pronoun before an irregular past", "Nobody came to the meeting.", "No one came to the meeting.", textlang.English},
 		{"an indefinite pronoun before a helper verb", "Someone will join the call.", "Somebody will join the call.", textlang.English},
 		{"a German adverb before a strong past", "Danach kam Anna.", "Anschließend kam Anna.", textlang.German},
+		{"an English indefinite opener under a German reader", "Someone will join the call.", "Somebody will join the call.", textlang.German},
 		{"a German adverb before bitte", "Jetzt bitte die Rechnung prüfen.", "Nun bitte die Rechnung prüfen.", textlang.German},
 	} {
 		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
