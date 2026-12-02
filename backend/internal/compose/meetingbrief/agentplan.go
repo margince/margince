@@ -1,14 +1,9 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+package meetingbrief
 
 // The plan, mapped from the wire into the agent's vocabulary.
-//
-// Its own file beside meetingbriefseam.go because it is its own concept and
-// because the two together would push that file past the point where a reader
-// can hold it: the brief's mapping answers "what is known", this one answers
-// "what to do", and they change for different reasons.
 
 import (
 	"time"

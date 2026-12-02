@@ -11,6 +11,7 @@ import { useLocale, usePlural, useT } from "../../../i18n";
 import { WrittenBy } from "../../records/record360";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
+type OccurredPrecision = components["schemas"]["OccurredPrecision"];
 
 // What the opening page knows about the room. Every field is optional because
 // the three callers hold different amounts of it.
@@ -35,7 +36,7 @@ export function BriefHeader({
   brief?: MeetingBrief;
   meeting?: MeetingFacts;
   preparedFor?: PreparedFor;
-  formatStart?: (utcIso: string, dateOnly: boolean) => string;
+  formatStart?: (utcIso: string, precision: OccurredPrecision) => string;
 }>) {
   const t = useT();
   const plural = usePlural();
@@ -45,7 +46,7 @@ export function BriefHeader({
       ? Math.round(brief.duration_seconds / 60)
       : undefined;
   const when = brief?.starts_at
-    ? (formatStart?.(brief.starts_at, brief.date_only ?? false) ??
+    ? (formatStart?.(brief.starts_at, brief.starts_precision ?? "instant") ??
       brief.starts_at)
     : undefined;
   return (

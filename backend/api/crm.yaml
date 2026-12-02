@@ -57459,9 +57459,9 @@ components:
           type: string
           format: date-time
           description: When the meeting starts, from the meeting record. A client formats it in the reader's zone.
-        date_only:
-          type: boolean
-          description: True when `starts_at` anchors a day-long meeting, so only its date is known.
+        starts_precision:
+          allOf: [{ $ref: '#/components/schemas/OccurredPrecision' }]
+          description: How to read `starts_at`, present beside it. `day` is an all-day meeting.
         duration_seconds:
           type: integer
           minimum: 0
@@ -59591,13 +59591,13 @@ components:
       required: [activity_id, generated_at, generated_by, sections]
       properties:
         activity_id: { type: string, format: uuid }
-        date_only: { type: boolean }
         duration_seconds: { type: integer }
         generated_at: { type: string }
         generated_by: { type: string }
         plan: { $ref: '#/components/schemas/AgentMeetingPlan' }
         project_id: { type: string, format: uuid }
         starts_at: { type: string }
+        starts_precision: { type: string }
         sections:
           type: array
           items:

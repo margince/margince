@@ -35844,7 +35844,6 @@ type AgentGroundedLine struct {
 // AgentMeetingBrief The written brief for the booked meeting the record leads to, when there is one.
 type AgentMeetingBrief struct {
 	ActivityId      openapi_types.UUID `json:"activity_id"`
-	DateOnly        *bool              `json:"date_only,omitempty"`
 	DurationSeconds *int               `json:"duration_seconds,omitempty"`
 	GeneratedAt     string             `json:"generated_at"`
 	GeneratedBy     string             `json:"generated_by"`
@@ -35856,7 +35855,8 @@ type AgentMeetingBrief struct {
 		Kind      string              `json:"kind"`
 		Sentences []AgentGroundedLine `json:"sentences"`
 	} `json:"sections"`
-	StartsAt *string `json:"starts_at,omitempty"`
+	StartsAt        *string `json:"starts_at,omitempty"`
+	StartsPrecision *string `json:"starts_precision,omitempty"`
 }
 
 // AgentMeetingPlan What to do in the room, built over the same records as the brief.
@@ -60962,9 +60962,6 @@ type MeetingAvailability struct {
 type MeetingBrief struct {
 	ActivityId openapi_types.UUID `json:"activity_id"`
 
-	// DateOnly True when `starts_at` anchors a day-long meeting, so only its date is known.
-	DateOnly *bool `json:"date_only,omitempty"`
-
 	// DurationSeconds How long the meeting is booked for, from the meeting record. Absent when it has no length.
 	DurationSeconds *int `json:"duration_seconds,omitempty" minimum:"0"`
 
@@ -61010,6 +61007,9 @@ type MeetingBrief struct {
 
 	// StartsAt When the meeting starts, from the meeting record. A client formats it in the reader's zone.
 	StartsAt *time.Time `json:"starts_at,omitempty"`
+
+	// StartsPrecision How to read `starts_at`, present beside it. `day` is an all-day meeting.
+	StartsPrecision *OccurredPrecision `json:"starts_precision,omitempty"`
 }
 
 // MeetingBriefOmission One source this reader may not see, and what that costs the brief.

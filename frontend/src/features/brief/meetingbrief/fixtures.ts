@@ -229,7 +229,7 @@ export const briefWithPlan: MeetingBrief = {
 export const briefWithRequest: MeetingBrief = {
   ...briefWithPlan,
   starts_at: "2026-06-26T08:15:00Z",
-  date_only: false,
+  starts_precision: "instant",
   duration_seconds: 1800,
   plan: {
     ...(briefWithPlan.plan as NonNullable<MeetingBrief["plan"]>),

@@ -40459,8 +40459,8 @@ export interface components {
              * @description When the meeting starts, from the meeting record. A client formats it in the reader's zone.
              */
             starts_at?: string;
-            /** @description True when `starts_at` anchors a day-long meeting, so only its date is known. */
-            date_only?: boolean;
+            /** @description How to read `starts_at`, present beside it. `day` is an all-day meeting. */
+            starts_precision?: components["schemas"]["OccurredPrecision"];
             /** @description How long the meeting is booked for, from the meeting record. Absent when it has no length. */
             duration_seconds?: number;
             /**
@@ -42021,7 +42021,6 @@ export interface components {
         AgentMeetingBrief: {
             /** Format: uuid */
             activity_id: string;
-            date_only?: boolean;
             duration_seconds?: number;
             generated_at: string;
             generated_by: string;
@@ -42029,6 +42028,7 @@ export interface components {
             /** Format: uuid */
             project_id?: string;
             starts_at?: string;
+            starts_precision?: string;
             sections: {
                 kind: string;
                 sentences: components["schemas"]["AgentGroundedLine"][];

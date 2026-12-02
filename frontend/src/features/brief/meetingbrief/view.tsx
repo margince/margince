@@ -94,7 +94,10 @@ export function MeetingBriefView({
   scopeSlot?: ReactNode;
   formatDay?: (utcIso: string) => string;
   // Writes the meeting's start in the reader's locale and zone.
-  formatStart?: (utcIso: string, dateOnly: boolean) => string;
+  formatStart?: (
+    utcIso: string,
+    precision: components["schemas"]["OccurredPrecision"],
+  ) => string;
 }>) {
   const t = useT();
   const brief = state.kind === "ready" ? state.brief : undefined;

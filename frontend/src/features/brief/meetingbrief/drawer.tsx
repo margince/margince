@@ -141,8 +141,8 @@ export function ContactMeetingBrief({
         titleId="contact-meeting-title"
         onClose={onClose}
         formatDay={(utcIso) => formatDate(utcIso, locale, zone)}
-        formatStart={(utcIso, dateOnly) =>
-          formatActivityWhen(utcIso, dateOnly ? "day" : "instant", locale, zone)
+        formatStart={(utcIso, precision) =>
+          formatActivityWhen(utcIso, precision, locale, zone)
         }
         scopeSlot={
           <>

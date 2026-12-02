@@ -38,16 +38,3 @@ func projectWithinPredicate(alias, link string, project *ids.ProjectID, arg func
 			    WHERE %[2]sf.activity_id = %[1]s.id AND %[2]sf.project_id IS NOT NULL))`,
 		alias, link, arg(project.UUID))
 }
-
-// filedProject is the project the meeting is filed under, parsed back from the
-// string the header line prints.
-func filedProject(in Input) (*ids.UUID, error) {
-	if in.Project == nil {
-		return nil, nil
-	}
-	id, err := ids.Parse(in.Project.ID)
-	if err != nil {
-		return nil, fmt.Errorf("meeting brief: project id %q read off the meeting is not an id: %w", in.Project.ID, err)
-	}
-	return &id, nil
-}

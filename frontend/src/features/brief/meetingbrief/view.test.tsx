@@ -28,7 +28,7 @@ afterEach(cleanup);
 function mount(
   state: Parameters<typeof MeetingBriefView>[0]["state"],
   onOpenRecord = vi.fn(),
-  formatStart?: (utcIso: string, dateOnly: boolean) => string,
+  formatStart?: (utcIso: string, precision: "instant" | "day") => string,
 ) {
   render(
     <StoryProviders>
@@ -199,7 +199,7 @@ describe("the preparation plan", () => {
   it("states the start and the booked length from the meeting record", () => {
     const formatStart = vi.fn(() => "26/06/2026, 15:15");
     mount({ kind: "ready", brief: briefWithRequest }, vi.fn(), formatStart);
-    expect(formatStart).toHaveBeenCalledWith("2026-06-26T08:15:00Z", false);
+    expect(formatStart).toHaveBeenCalledWith("2026-06-26T08:15:00Z", "instant");
     expect(screen.getByText("26/06/2026, 15:15")).toBeTruthy();
     expect(screen.getByText(/30 min/)).toBeTruthy();
   });

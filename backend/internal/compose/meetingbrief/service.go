@@ -9,6 +9,7 @@ package meetingbrief
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -184,9 +185,14 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 	if coached {
 		plan.ManagerCoaching = wireCoaching(in.words().coachingFor(written.plan))
 	}
-	filed, err := filedProject(in)
-	if err != nil {
-		return crmcontracts.MeetingBrief{}, nil, err
+	var filed *ids.UUID
+	if in.Project != nil {
+		id, err := ids.Parse(in.Project.ID)
+		if err != nil {
+			// The id is the string the header line prints, parsed back here.
+			return crmcontracts.MeetingBrief{}, nil, fmt.Errorf("meeting brief: project id %q read off the meeting is not an id: %w", in.Project.ID, err)
+		}
+		filed = &id
 	}
 	out := crmcontracts.MeetingBrief{
 		ActivityId: openapi_types.UUID(activityID),
@@ -199,7 +205,7 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 		Omitted:         omissions(in),
 		Plan:            &plan,
 		StartsAt:        &in.StartsAt,
-		DateOnly:        &in.StartsDateOnly,
+		StartsPrecision: in.startsPrecision(),
 		DurationSeconds: in.bookedSeconds(),
 	}
 	citations := meetingCitations(&out)

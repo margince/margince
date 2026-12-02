@@ -47,7 +47,7 @@ type MeetingBriefResult struct {
 	// StartsAt and DurationSeconds come from the meeting record, so an agent
 	// states the time and length the calendar holds.
 	StartsAt        string             `json:"starts_at,omitempty"`
-	DateOnly        bool               `json:"date_only,omitempty"`
+	StartsPrecision string             `json:"starts_precision,omitempty"`
 	DurationSeconds *int               `json:"duration_seconds,omitempty"`
 	Sections        []MeetingBriefPart `json:"sections"`
 	// Plan is what to DO in the room, as against what is known about it. Nil

@@ -11,6 +11,7 @@ package meetingbrief
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -54,8 +55,7 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 			Author: claim.ContactName,
 		}
 	}
-	for i := len(in.Excerpts) - 1; i >= 0; i-- {
-		excerpt := in.Excerpts[i]
+	for _, excerpt := range slices.Backward(in.Excerpts) {
 		if !buyerWrote(in, excerpt) {
 			continue
 		}

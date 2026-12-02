@@ -9960,9 +9960,6 @@
                 "type": "string",
                 "format": "uuid"
               },
-              "date_only": {
-                "type": "boolean"
-              },
               "duration_seconds": {
                 "type": "integer"
               },
@@ -10596,6 +10593,9 @@
                 }
               },
               "starts_at": {
+                "type": "string"
+              },
+              "starts_precision": {
                 "type": "string"
               }
             },
@@ -13719,9 +13719,6 @@
                 "format": "uuid",
                 "type": "string"
               },
-              "date_only": {
-                "type": "boolean"
-              },
               "duration_seconds": {
                 "type": "integer"
               },
@@ -14355,6 +14352,9 @@
                 "type": "array"
               },
               "starts_at": {
+                "type": "string"
+              },
+              "starts_precision": {
                 "type": "string"
               }
             },
