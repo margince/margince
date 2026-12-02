@@ -99,10 +99,15 @@ func withoutNonPromises(lang textlang.Lang, text string) string {
 }
 
 // germanParticiple reports a past participle by its form: "bearbeitet",
-// "verschickt", "geschrieben". An infinitive ends in -en without ge-.
+// "verschickt", "geschrieben". An infinitive ends in -en without ge-, except
+// the common verbs whose stem starts with ge-.
 func germanParticiple(word string) bool {
-	return strings.HasSuffix(word, "t") || strings.HasPrefix(word, "ge") && strings.HasSuffix(word, "en") && len(word) > 6
+	return strings.HasSuffix(word, "t") ||
+		strings.HasPrefix(word, "ge") && strings.HasSuffix(word, "en") && len(word) > 6 && !germanGeInfinitives[word]
 }
+
+var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren", "gestalten", "gewinnen", "genießen",
+	"gehören", "gelingen", "gebrauchen")
 
 // promisesUnbacked reports an answer sentence that promises while no source
 // sentence that promises holds more than half of its content stems, as claims

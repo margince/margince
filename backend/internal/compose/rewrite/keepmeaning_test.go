@@ -115,6 +115,7 @@ func TestAKeptSentenceGainsNoNameAndNoPromise(t *testing.T) {
 		{"a Vietnamese promise", "Anh gửi báo giá cho tôi nhé.", "Anh gửi báo giá cho tôi nhé, tôi sẽ gọi lại sau.", VerbWarmer, textlang.Vietnamese},
 		{"a present statement becomes a promise", "We ship the goods on Friday.", "We shall ship the goods on Friday.", VerbFormal, textlang.English},
 		{"a German present becomes a promise", "Wir liefern am Freitag.", "Wir werden am Freitag liefern.", VerbFormal, textlang.German},
+		{"a German present becomes a promise with a ge- infinitive", "Wir genehmigen das.", "Wir werden das genehmigen.", VerbFormal, textlang.German},
 		{"a Vietnamese present becomes a promise", "Tôi gọi lại vào thứ Sáu.", "Tôi sẽ gọi lại vào thứ Sáu.", VerbFormal, textlang.Vietnamese},
 	} {
 		in := emailInput(tc.verb, tc.source)
