@@ -300,6 +300,25 @@ func TestARelationshipMeetingDoesNotScopeTheRequest(t *testing.T) {
 	}
 }
 
+// A relationship meeting asks no scoping question about the request, so the
+// priority it was read from is asked about as an ordinary claim.
+func TestARelationshipMeetingAsksAboutThePriorityTheRequestQuotes(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Subject = "Coffee with Daniel"
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts",
+	}}
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
+	plan := DeterministicPlan(in, rankClaims(in))
+	if plan.Type.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship || plan.Intent == nil {
+		t.Fatalf("type = %q, intent = %+v; want a relationship meeting with the priority as its request", plan.Type.Value, plan.Intent)
+	}
+	if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {
+		t.Errorf("questions = %+v, want the priority asked about", plan.Questions)
+	}
+}
+
 // A request filed under another deal was made for that deal, not for this
 // meeting's.
 func TestARequestOnAnotherDealIsNotThisMeetingsRequest(t *testing.T) {
