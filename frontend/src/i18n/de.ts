@@ -2587,6 +2587,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "trust.dismiss": "Ausblenden",
   "trust.save": "Speichern",
   "trust.typedByYou": "Von dir eingetragen",
+  "trust.enteredBy": "Erfasst von",
   "trust.typedByHuman": "Von einer Person eingetragen",
   "trust.typedByBuyer": "Von der Käuferseite eingetragen",
   "trust.typedByPrefix": "Eingetragen von",

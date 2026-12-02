@@ -43398,7 +43398,7 @@ type Company struct {
 	RelationshipTypes *[]CompanyRelationshipTypes `json:"relationship_types,omitempty"`
 	SizeBand          *CompanySizeBand            `json:"size_band,omitempty"`
 
-	// Source The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older company can show another value until the background correction reaches it.
+	// Source The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it.
 	Source string `json:"source"`
 
 	// SourceSystem The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.
@@ -46788,7 +46788,7 @@ type ConsumerMailDomainListResponse struct {
 
 // Contact A contact. Mirrors the `contact` table.
 type Contact struct {
-	// AcquisitionRequest The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists.
+	// AcquisitionRequest The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists. A source stated at create (`acquisition_source`) is never such a request.
 	AcquisitionRequest *ContactAcquisitionRequest `json:"acquisition_request,omitempty"`
 
 	// Address Structured postal address.
@@ -46895,7 +46895,7 @@ type Contact struct {
 	// Social The contact's links by platform: github, linkedin, twitter. linkedin is a LinkedIn profile link.
 	Social *map[string]interface{} `json:"social,omitempty"`
 
-	// Source The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older contact can show another value until the background correction reaches it.
+	// Source The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact's details came from. An older contact can show another value until the background correction reaches it.
 	Source string `json:"source"`
 
 	// SourceSystem The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.
@@ -49275,7 +49275,7 @@ type CreateContactRequest struct {
 	// AcquisitionNote Their own words about the source, printed on the contact's privacy page beside it.
 	AcquisitionNote *string `json:"acquisition_note,omitempty"`
 
-	// AcquisitionSource Where the contact came from, as the user creating it states. The contact's privacy page prints it. `other` needs `acquisition_note`.
+	// AcquisitionSource Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from us, so it supports no send. `other` needs `acquisition_note`.
 	AcquisitionSource *ContactStatedSource `json:"acquisition_source,omitempty"`
 
 	// Address Structured postal address.

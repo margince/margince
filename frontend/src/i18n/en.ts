@@ -2483,6 +2483,7 @@ export const en = {
   "trust.dismiss": "Dismiss",
   "trust.save": "Save",
   "trust.typedByYou": "Typed by you",
+  "trust.enteredBy": "Entered by",
   "trust.typedByHuman": "Typed by a person",
   "trust.typedByBuyer": "Typed by a buyer",
   "trust.typedByPrefix": "Typed by",
