@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,6 +56,9 @@ type Decoded struct {
 	// Media lists the files a File message carried. The worker downloads them
 	// into the message's Parts.
 	Media []MediaRef
+	// CounterpartyName reads the customer's name from the provider, for a
+	// network whose webhook sends none. A failure files the message unnamed.
+	CounterpartyName func(ctx context.Context, connection ids.UUID) (string, error)
 }
 
 // Worker files one stored item through capture.FileChatMessage while its
@@ -132,6 +136,7 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 	if err := attach(ctx, connection, decoded.Media, lastAttempt, &decoded.Message); err != nil {
 		return fmt.Errorf("%s: downloading a message's file: %w", w.Name, err)
 	}
+	w.name(ctx, connection, &decoded)
 	for _, drop := range decoded.Message.PartDrops {
 		w.Log.InfoContext(ctx, w.Name+": files of a message were not kept", "reason", drop.Reason, "count", drop.Count)
 	}
@@ -154,6 +159,21 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 		w.Log.InfoContext(ctx, w.Name+": discarded a message whose connection is no longer live")
 	}
 	return err
+}
+
+// name fills in the counterparty's name the stored item lacks. The name only
+// labels a new contact, so a provider that cannot answer leaves the fallback.
+func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded) {
+	party := &decoded.Message.Counterparty
+	if decoded.CounterpartyName == nil || strings.TrimSpace(party.DisplayName) != "" {
+		return
+	}
+	name, err := decoded.CounterpartyName(ctx, connection)
+	if err != nil {
+		w.Log.InfoContext(ctx, w.Name+": the customer's name could not be read; the message files without it", "error", err)
+		return
+	}
+	party.DisplayName = name
 }
 
 // change applies an edit or a revoke to the message it names, through

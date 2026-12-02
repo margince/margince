@@ -15,10 +15,14 @@ import (
 	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
+	"net/http/httptest"
+	"slices"
+	"sync"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -28,6 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -37,9 +42,10 @@ import (
 )
 
 const (
-	zaloCustomer  = "5550001"
-	zaloAppID     = "1111222233334444"
-	zaloTimestamp = "1764070000123"
+	zaloCustomer     = "5550001"
+	zaloCustomerName = "Nguyễn Văn A"
+	zaloAppID        = "1111222233334444"
+	zaloTimestamp    = "1764070000123"
 )
 
 func setupZalo(t *testing.T) *telegramEnv {
@@ -64,9 +70,75 @@ func setupZalo(t *testing.T) *telegramEnv {
 		compose.WithZaloOAEdge(inserter),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
-	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet}
+	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, zaloAPI: newZaloProfiles(t)}
 	c.resolveActors(t)
 	return c
+}
+
+// zaloProfiles is Zalo's user detail endpoint. It knows the customers in names
+// and refuses every other one, as Zalo refuses a user who never followed the OA.
+type zaloProfiles struct {
+	srv *httptest.Server
+	mu  sync.Mutex
+	// names maps a customer to their Zalo name; tokens records each token used.
+	names  map[string]string
+	tokens []string
+}
+
+func newZaloProfiles(t *testing.T) *zaloProfiles {
+	t.Helper()
+	p := &zaloProfiles{names: map[string]string{zaloCustomer: zaloCustomerName}}
+	p.srv = httptest.NewServer(http.HandlerFunc(p.serve))
+	t.Cleanup(p.srv.Close)
+	return p
+}
+
+func (p *zaloProfiles) client() *zalo.Client {
+	return zalo.NewClient(p.srv.Client(), "", p.srv.URL)
+}
+
+func (p *zaloProfiles) serve(w http.ResponseWriter, r *http.Request) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	var q struct {
+		UserID string `json:"user_id"`
+	}
+	if r.URL.Path != "/v3.0/oa/user/detail" || json.Unmarshal([]byte(r.URL.Query().Get("data")), &q) != nil {
+		http.NotFound(w, r)
+		return
+	}
+	p.tokens = append(p.tokens, r.Header.Get("access_token"))
+	name, known := p.names[q.UserID]
+	answer := map[string]any{"error": -213, "message": "user has not followed the OA"}
+	if known {
+		answer = map[string]any{"error": 0, "message": "Success", "data": map[string]any{"user_id": q.UserID, "display_name": name}}
+	}
+	if err := json.NewEncoder(w).Encode(answer); err != nil {
+		http.Error(w, "encode", http.StatusInternalServerError)
+	}
+}
+
+func (p *zaloProfiles) forget(userID string) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	delete(p.names, userID)
+}
+
+func (p *zaloProfiles) usedTokens() []string {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	return slices.Clone(p.tokens)
+}
+
+func (c *telegramEnv) contactName(t *testing.T, contactID string) string {
+	t.Helper()
+	var name string
+	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
+		return tx.QueryRow(context.Background(), `SELECT full_name FROM contact WHERE id = $1`, contactID).Scan(&name)
+	}); err != nil {
+		t.Fatalf("reading the customer's contact: %v", err)
+	}
+	return name
 }
 
 type zaloOA struct{ id, oaID, secret, team string }
@@ -208,10 +280,36 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 	if in.contact == "" || out.contact != in.contact {
 		t.Errorf("contacts = %q and %q, want one customer contact", in.contact, out.contact)
 	}
+	if got := c.contactName(t, in.contact); got != zaloCustomerName {
+		t.Errorf("the customer's contact is named %q, want their Zalo name %q", got, zaloCustomerName)
+	}
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) == 0 || tokens[0] != "access-"+oa.oaID {
+		t.Errorf("profile reads used tokens %q, want the OA's own access token", tokens)
+	}
 
 	c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-in-1", "Is it in stock?"))
 	if a, r, j := c.zaloActivities(t), c.zaloRaw(t), c.count(t, `SELECT count(*) FROM river_job WHERE kind = 'zalo_oa_ingest'`); a != 2 || r != 2 || j != 2 {
 		t.Errorf("after a redelivery %d activities, %d raw rows and %d jobs, want 2 of each", a, r, j)
+	}
+}
+
+func TestAZaloCustomerWhoseProfileCannotBeReadFilesUnderTheFallbackName(t *testing.T) {
+	c := setupZalo(t)
+	c.zaloAPI.forget(zaloCustomer)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	oa := c.connectOA(t, "9008")
+
+	if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-anon-1", "Hello")); status != http.StatusOK {
+		t.Fatalf("customer message → %d", status)
+	}
+	awaitZalo(t, sub)
+	in, ok := c.zaloFiled(t, "msg-anon-1")
+	if !ok || in.contact == "" {
+		t.Fatalf("filed %+v (%v), want the message on a contact although Zalo refused the profile", in, ok)
+	}
+	if got, want := c.contactName(t, in.contact), "zalo_oa:"+zaloCustomer; got != want {
+		t.Errorf("the customer's contact is named %q, want the fallback %q", got, want)
 	}
 }
 
