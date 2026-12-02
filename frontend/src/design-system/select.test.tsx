@@ -285,21 +285,18 @@ describe("the compact appearance", () => {
     expect(changes).toEqual(["won"]);
   });
 
-  // `.select-control` sets the field height with one class, so the compact
-  // rule wins only by coming after it in the same sheet.
-  it("takes --controlHeight in the sheet that holds the field height, after it", () => {
-    const rules = rulesOf([join(__dirname, "atoms.css")]);
-    const field = rules.findIndex(
-      (rule) => rule.selector === ".select-control",
+  // A field is the control height under a mouse; under a thumb it floors at
+  // 44px, and the compact face stays at the height of the controls beside it.
+  it("is the one field the touch floor leaves at --controlHeight", () => {
+    const floors = rulesOf([join(__dirname, "atoms.css")]).filter((rule) =>
+      declaredValues(rule.body, "min-block-size").includes(
+        "max(var(--inputHeight), 44px)",
+      ),
     );
-    const compact = rules.findIndex(
-      (rule) => rule.selector === ".select-compact",
-    );
-    expect(field).toBeGreaterThanOrEqual(0);
-    expect(compact).toBeGreaterThan(field);
-    expect(
-      declaredValues(rules[compact]?.body ?? "", "min-block-size"),
-    ).toEqual(["var(--controlHeight)"]);
+    expect(floors.map((rule) => rule.selector)).toEqual([
+      ".input:not(.select-compact)",
+      ".field-shell",
+    ]);
   });
 });
 

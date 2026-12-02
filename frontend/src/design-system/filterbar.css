@@ -75,6 +75,12 @@
     border-color var(--dur-state) var(--ease-out),
     box-shadow var(--dur-state) var(--ease-out);
 }
+/* Under a thumb the chip takes the field's 44px floor, as a bare field does. */
+@media (pointer: coarse) {
+  .filter-bar[data-labels="inside"] .field {
+    min-block-size: max(var(--inputHeight), 44px);
+  }
+}
 .filter-bar[data-labels="inside"] .field:hover {
   box-shadow: none;
 }

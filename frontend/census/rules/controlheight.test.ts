@@ -4,7 +4,7 @@
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { plantedFindings, srcDir } from "../tree";
-import { findingsIn, rule } from "./controlheight.census";
+import { findingsIn, heightsIn, rule } from "./controlheight.census";
 
 // Each case is a shape the tree writes, and the one it must not report.
 describe("what a second height looks like", () => {
@@ -26,6 +26,18 @@ describe("what a second height looks like", () => {
       [],
     );
     expect(found(".thing { height: var(--controlHeight); }")).toEqual([]);
+  });
+
+  it("passes a token declared as the height, and no other token", () => {
+    const heights = heightsIn(
+      ":root { --controlHeight: 32px; --inputHeight: var(--controlHeight); --headH: 56px; }",
+    );
+    const says = (css: string) =>
+      findingsIn("probe.css", css, corpus, heights).map((one) => one.says);
+    expect(says(".thing { min-block-size: var(--inputHeight); }")).toEqual([]);
+    expect(says(".thing { min-block-size: var(--headH); }")).toEqual([
+      "min-block-size:var(--headH)",
+    ]);
   });
 
   it("reads a rule the element itself selects", () => {

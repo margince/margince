@@ -328,7 +328,6 @@ function ChatReview({
             )}
             <Textarea
               {...control}
-              rows={8}
               value={text}
               onChange={(event) => setEdited(event.target.value)}
             />

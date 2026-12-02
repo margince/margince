@@ -1221,6 +1221,7 @@
 /* A form's submit row: the actions sit right, away from the fields. */
 .form-actions {
   display: flex;
+  align-items: baseline;
   justify-content: flex-end;
   gap: var(--gapActions);
 }
@@ -1288,14 +1289,7 @@ span.error-line {
   border-top: 1px solid var(--borderSubtle);
 }
 
-/* A place to TYPE, and the box says so: --inputHeight, with --inputPaddingY
-   and --inputPaddingX for the room around what a reader puts in it. This is the
-   one place a field and the button beside it part company — a verb you hit and
-   a box you fill are not the same object, and the room inside is what says
-   which is which. The Select trigger below takes this same box — it stands in a
-   form column where a text box would; every BUTTON stays on --controlHeight.
-
-   `font: inherit` and NOTHING else about type. What is typed here is the
+/* `font: inherit` and NOTHING else about type. What is typed here is the
    reader's own text, not a component's label, so it wears the root face, size
    and weight exactly as the prose around it does; the medium weight this rule
    used to add made a reader's answer heavier than the question above it.
@@ -1338,11 +1332,10 @@ span.error-line {
 /* The Select trigger is the one `.input` that is NOT a place to type — it holds
    a closed face rather than a caret — but it is still a FIELD: it stands where a
    text box would stand, in the same column of a form and under the same label,
-   so it keeps the field's box at --inputHeight. A trigger 8px shorter than the
-   text box above it is the ragged form column this height was bought to end.
-   What it keeps of the CONTROL is the inset and the medium weight: a trigger's
-   face is a component's text where a typed value is the reader's, so it is set
-   like a label rather than like an answer.
+   so it keeps the field's box at --inputHeight. What it keeps of the CONTROL is
+   the inset and the medium weight: a trigger's face is a component's text where
+   a typed value is the reader's, so it is set like a label rather than like an
+   answer.
 
    In THIS sheet rather than in select.css, which is its own chunk: the order of
    the two sheets is a bundler routing decision, so a rule that has to beat
@@ -1355,12 +1348,6 @@ span.error-line {
   min-block-size: var(--inputHeight);
   padding: 0 var(--controlPaddingX);
   font-weight: var(--fontWeightMedium);
-}
-/* The compact face: the same field on the button height, for a view filter in
-   a card head, where it stands beside 32px controls and not in a form column.
-   After `.select-control`, so it wins on source order as that rule does. */
-.select-compact {
-  min-block-size: var(--controlHeight);
 }
 /* Nor is it a well: a face rather than a hole, at the resting depth a button
    takes. Two classes here, for the opposite reason to the rule above — this one
@@ -1441,9 +1428,8 @@ span.error-line {
   display: flex;
   align-items: center;
   gap: var(--controlGap);
-  /* The shell IS the field, so it takes the field's box rather than a control's:
-     what sits inside it is a place to type, and a shelled field standing shorter
-     than the bare one under it in the same form is the same field twice. */
+  /* The shell IS the field, so it takes the field's box: a shelled field
+     standing shorter than the bare one under it is the same field twice. */
   padding-inline: var(--inputPaddingX);
   min-block-size: var(--inputHeight);
   background: var(--bgField);
@@ -1455,6 +1441,14 @@ span.error-line {
     box-shadow var(--dur-state) var(--ease-out),
     background-color var(--dur-state) var(--ease-out),
     color var(--dur-state) var(--ease-out);
+}
+/* Under a thumb a field takes the 44px floor (WCAG 2.5.5). The compact Select
+   face keeps the height of the 32px controls it stands beside. */
+@media (pointer: coarse) {
+  .input:not(.select-compact),
+  .field-shell {
+    min-block-size: max(var(--inputHeight), 44px);
+  }
 }
 .field-shell:focus-within {
   outline: var(--focus-ring-forced);
@@ -1518,6 +1512,13 @@ span.error-line {
 .field-shell-icon svg {
   inline-size: 15px;
   block-size: 15px;
+}
+/* A glyph button inside a field stands within the field's edge, at the 24px of
+   a token's cross, so it does not grow the field it sits in. */
+.field-shell .btn-icon {
+  inline-size: var(--space-6);
+  block-size: var(--space-6);
+  min-block-size: 0;
 }
 /* The label and whatever sits at the far end of its line — a "Forgot?" link
    beside a password label. */
@@ -1658,31 +1659,19 @@ span.error-line {
   box-shadow: none;
 }
 
-/* A textarea is the same field as .input, only taller: the two sit next to each
-   other in the same form, so type, inset and focus transition are the SAME
-   values, not near ones. One thing differs, and it is `resize` — that is what
-   makes it a textarea. The weight used to differ too, on the argument that
-   prose is regular where a one-line value is a component's text; the field
-   above now takes the root weight as well, so the pair no longer needs a rule
-   to agree.
-
-   `width: 100%` is part of the atom rather than each caller's job. Without it a
-   textarea falls back to its intrinsic `cols`, which is narrower than the column
-   it sits in — so every caller that noticed re-added the width locally, and the
-   three that did not (the ask panel, the onboarding company form, the activity
-   logger) rendered a short box in a wide field. */
+/* The .input field with many lines: three full lines empty, fifteen before it
+   scrolls. `width: 100%`, or the box takes its narrower intrinsic `cols`. */
 .textarea {
   font: inherit;
   color: inherit;
   background: var(--bgField);
   border: 1px solid var(--borderControl);
   border-radius: var(--r-sm);
-  /* The field's own insets, so a textarea and the input above it start their
-     text in the same place. Both figures are stated: a box of several lines has
-     no single line for `align-items` to centre, so the room above the first one
-     is spelled rather than left to a height. */
+  /* Both insets stated: a box of many lines has no one line to centre. */
   padding: var(--inputPaddingY) var(--inputPaddingX);
   width: 100%;
+  min-block-size: 100px;
+  max-block-size: calc(15lh + 2 * var(--inputPaddingY) + 2px);
   outline: none;
   box-shadow: var(--shadow-well);
   transition:
@@ -1692,17 +1681,17 @@ span.error-line {
     color var(--dur-state) var(--ease-out);
   resize: vertical;
 }
+@supports (field-sizing: content) {
+  .textarea {
+    field-sizing: content;
+    min-block-size: calc(3lh + 2 * var(--inputPaddingY) + 2px);
+    resize: none;
+  }
+}
 .textarea:focus {
   outline: var(--focus-ring-forced);
   border-color: var(--focusEdge);
   box-shadow: var(--focus-field);
-}
-/* A note that grows with what is typed, from three lines up to ten, then
-   scrolls. Dragging the corner still resizes it. */
-.textarea-grow {
-  field-sizing: content;
-  min-block-size: calc(3lh + 2 * var(--inputPaddingY) + 2px);
-  max-block-size: calc(10lh + 2 * var(--inputPaddingY) + 2px);
 }
 
 .table-scroll {

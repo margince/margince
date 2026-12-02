@@ -161,7 +161,6 @@ export function CompanyRejectAction({
           {(control) => (
             <Textarea
               {...control}
-              rows={3}
               value={reason}
               onChange={(e) => {
                 setReason(e.target.value);

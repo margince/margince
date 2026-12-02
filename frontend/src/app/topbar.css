@@ -277,7 +277,7 @@
   }
   /* The field takes the floor as its own height. */
   .topbar .topbar-search {
-    min-block-size: max(var(--inputHeight), var(--topbarTarget));
+    min-block-size: var(--topbarTarget);
   }
   .topbar-home {
     min-block-size: var(--topbarTarget);

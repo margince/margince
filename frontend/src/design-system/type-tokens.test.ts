@@ -73,12 +73,11 @@ describe("the type scale and the control geometry", () => {
       "--controlPaddingX": "var(--space-3)",
       "--controlGap": "6px",
       "--controlIcon": "16px",
-      // A text input is the one control that is not --controlHeight tall, and
-      // its height is arithmetic rather than taste: 20px of line, 8px of
-      // padding top and bottom, 1px of edge on each side.
-      "--inputHeight": "40px",
+      // A field is the control height: 20px of line, 5px of padding top and
+      // bottom, 1px of edge on each side.
+      "--inputHeight": "var(--controlHeight)",
       "--inputPaddingX": "6px",
-      "--inputPaddingY": "var(--space-2)",
+      "--inputPaddingY": "5px",
     };
     for (const [name, value] of Object.entries(want)) {
       expect(normalize(light[name] ?? ""), name).toBe(normalize(value));
@@ -105,11 +104,10 @@ describe("the type scale and the control geometry", () => {
   // The input's parts have to FIT the height it declares. Asserted as the
   // inequality rather than as a sum, because the sum is not what breaks: a
   // padding raised past the height is an input that clips the text being typed
-  // into it, and that holds whatever slack the height was given. (It has 2px
-  // today — 20px of line, 2x8 of padding and 2x1 of edge is 38 in a 40px box.)
+  // into it, and that holds whatever slack the height was given.
   it("fits the input's parts inside its height", () => {
-    // One level of var() is resolved, because the padding names a rung of the
-    // spacing scale rather than restating its value — which is the point of it.
+    // var() is resolved, because the height names the control height rather
+    // than restating its value.
     const px = (name: string): number => {
       const value = light[name] ?? "";
       const alias = /^var\((--[\w-]+)\)$/.exec(value.trim());
@@ -117,7 +115,7 @@ describe("the type scale and the control geometry", () => {
     };
     const line = 20;
     const edges = 2;
-    expect(px("--inputPaddingY")).toBe(8);
+    expect(px("--inputPaddingY")).toBe(5);
     expect(line + 2 * px("--inputPaddingY") + edges).toBeLessThanOrEqual(
       px("--inputHeight"),
     );

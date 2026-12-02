@@ -376,7 +376,6 @@ function WonReasonFields({
           {(control) => (
             <Textarea
               {...control}
-              grow
               value={detail}
               onChange={(event) => onDetail(event.target.value)}
             />

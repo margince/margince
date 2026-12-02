@@ -363,10 +363,8 @@
      [Cancel][Save] pair was therefore never the same height, and a button beside
      a field never sat on the field's own line. The height is a floor rather than
      a fixed value, so a control whose label wraps grows instead of clipping —
-     nothing here assumes a one-line label. 32px is the height at every input,
-     a finger's included: it clears WCAG 2.5.8's 24px target with room, and a
-     control that changed size under a touchscreen was one more thing that had
-     to be remembered on every surface and was not.
+     nothing here assumes a one-line label. The token is 32px for every pointer;
+     a field or segment that owes a thumb 44px floors itself in its own sheet.
 
      There is no small rung any more. It existed for dense rows and for icon
      affordances, and a second height is a second answer to "how tall is a
@@ -394,31 +392,11 @@
      so a pressed one sits centred in a control that measures --controlHeight. */
   --segmentPaddingY: 3px;
 
-  /* A TEXT INPUT is taller than a button, and that is the one place the two
-     part company: a button is a verb you hit, an input is a place you put
-     something, and the room inside it is what says so. Stated as three tokens
-     rather than one height so a field that has to grow (a textarea, a token
-     input) keeps the same insets while its line count changes.
-
-     The parts are --fontBody's 20px line, --inputPaddingY above and below, and
-     a 1px edge on each side: 38px. The height is 40, and the 2px is CHOSEN —
-     breathing room above what the parts sum to, so a descender, a taller
-     script, or a browser rounding the line box a hair upward has somewhere to
-     go instead of pressing on the edge. A height equal to the sum is an input
-     that looks correct in the one font it was measured in.
-
-     So the height is a floor rather than a total, and type-tokens.test.ts holds
-     the parts INSIDE it rather than equal to it: what breaks something is
-     padding taller than the height, which clips the text being typed, and that
-     stays true whatever the margin is set to.
-
-     The select's TRIGGER takes this height too: it holds a closed face rather
-     than a caret, but it stands in a form column where a text box would, and a
-     trigger 8px shorter than the field above it is the ragged form column this
-     height was bought to end. Every BUTTON stays on --controlHeight. */
-  --inputHeight: 40px;
+  /* A field stands at the control height: a 20px line, 5px above and below and
+     a 1px edge. Its own tokens, so a field that grows keeps the same insets. */
+  --inputHeight: var(--controlHeight);
   --inputPaddingX: 6px;
-  --inputPaddingY: var(--space-2);
+  --inputPaddingY: 5px;
   /* The gap between a field's label and the control it names. Off the 4px scale
      because a name and the box under it are ONE object: at a rung's distance the
      pair reads as two things stacked, and the label starts belonging to whatever

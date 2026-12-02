@@ -44,6 +44,17 @@ const HEIGHT =
 
 const THE_HEIGHT = "var(--controlHeight)";
 
+/** The height, and every token tokens.css declares as exactly the height. */
+export function heightsIn(tokensCss: string): Set<string> {
+  const aliases = tokensCss.matchAll(
+    /(--[\w-]+)\s*:\s*var\(--controlHeight\)\s*;/g,
+  );
+  return new Set([
+    THE_HEIGHT,
+    ...[...aliases].map(([, name]) => `var(${name})`),
+  ]);
+}
+
 /** One height a pressable thing declares, and where. */
 type Finding = {
   where: string;
@@ -55,13 +66,14 @@ type Finding = {
 
 /**
  * Every height in one sheet that a pressable thing declares and that is not
- * `--controlHeight`. `keys` is what ACCEPTED is looked up by: the classes the
- * rule selects, plus the selector itself.
+ * `--controlHeight` or a token declared as it. `keys` is what ACCEPTED is
+ * looked up by: the classes the rule selects, plus the selector itself.
  */
 export function findingsIn(
   where: string,
   css: string,
   corpus: Set<string>,
+  heights: ReadonlySet<string> = new Set([THE_HEIGHT]),
 ): Finding[] {
   const out: Finding[] = [];
   for (const rule of rulesIn(css)) {
@@ -71,7 +83,7 @@ export function findingsIn(
       subjects.some(selectsButton) || names.some((name) => corpus.has(name));
     if (!pressable) continue;
     const said = [...rule.body.matchAll(HEIGHT)]
-      .filter((found) => found[2].trim() !== THE_HEIGHT)
+      .filter((found) => !heights.has(found[2].trim()))
       .map((found) => `${found[1]}:${found[2].trim()}`);
     if (said.length === 0) continue;
     const selector = rule.selector.replaceAll(/\s+/g, " ");
@@ -91,13 +103,12 @@ function saysWhere(finding: Finding): string {
 }
 
 export const ACCEPTED = new Map<string, string>([
-  // Fields. A text box is taller than a verb: a place to put something is not
-  // a verb you hit (tokens.css, --inputHeight).
-  ["input", "the text field's own box, --inputHeight, and its two flush arms"],
+  // Fields and shapes that are not a verb's box.
   [
-    "select-control",
-    "the Select TRIGGER stands in a form column where a text box would, so it " +
-      "takes the field's box rather than the control's",
+    "input",
+    "a text field gives its height to the frame around it (a shell, a filter " +
+      "chip, a flush icon), and under a thumb it takes the 44px floor that " +
+      "the compact Select face, beside a card head's controls, does not",
   ],
   [
     "topbar-search",
@@ -163,8 +174,8 @@ export const ACCEPTED = new Map<string, string>([
       "inside it keeps its own height, so a row of marks keeps one line",
   ],
   [
-    ".lt-search, .lt-vtrigger, .lt-vpanel :is(.lt-mi, .lt-mback), .lt-vfoot .btn",
-    "the list's search field and View button, the panel's rows, its way back " +
+    ".lt-search, .lt-fsearch-input, .lt-vtrigger, .lt-vpanel :is(.lt-mi, .lt-mback), .lt-vfoot .btn",
+    "the list's two searches and View button, the panel's rows, its way back " +
       "and its footer verbs take the coarse-pointer 44px floor; at a fine " +
       "pointer they are --controlHeight",
   ],
@@ -172,6 +183,11 @@ export const ACCEPTED = new Map<string, string>([
     "worklist-rank-select",
     "the rank NUMBER made pressable, held at the column's floor so a row " +
       "offering no press keeps its title at the same x",
+  ],
+  [
+    ".field-shell .btn-icon",
+    "a glyph button inside a field, a date's calendar: a box at the control " +
+      "height would grow the field by its edge",
   ],
   [
     "token-remove",
@@ -239,7 +255,6 @@ export const ACCEPTED = new Map<string, string>([
   ],
   ["fdz", "a drop ZONE is an area to aim at, not a control"],
   ["fdz-input", "the invisible file input covering that zone"],
-  ["filterpill", "chip-shaped, and the chip is its own rung on the toolbar"],
   [
     "chip-dense",
     "a fact chip at the badge's geometry, sharing a line with badges; as a " +
@@ -298,11 +313,15 @@ function readingOf(modules: readonly CensusFile[], tree: CensusTree): Reading {
   const pressable = pressableClasses(sheets);
   const buttons = buttonClasses(modules);
   const corpus = new Set([...pressable, ...buttons]);
+  const tokens = sheets.find((sheet) =>
+    sheet.rel.endsWith("design-system/tokens.css"),
+  );
+  const heights = heightsIn(tokens?.text ?? "");
   const reading = {
     pressable,
     buttons,
     findings: sheets.flatMap((sheet) =>
-      findingsIn(sheet.rel, sheet.text, corpus),
+      findingsIn(sheet.rel, sheet.text, corpus, heights),
     ),
   };
   readings.set(tree, reading);

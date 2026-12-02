@@ -174,7 +174,6 @@ function TeamRulesEditor({ rules }: Readonly<{ rules: TeamRules }>) {
           {(control) => (
             <Textarea
               {...control}
-              rows={12}
               maxLength={TEAM_RULES_MAX_LENGTH}
               disabled={!canEdit || save.isPending}
               value={text}

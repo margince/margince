@@ -18,36 +18,24 @@ export function ActivityBodyField({
   value,
   onChange,
   transcript = false,
-  rows,
-  grow = false,
   disabled = false,
-  className,
 }: Readonly<{
   label: string;
   hint?: string;
   value: string;
   onChange: (body: string) => void;
   transcript?: boolean;
-  rows: number;
-  // Fills the room its host gives it and grows with the text, `rows` the floor.
-  grow?: boolean;
   // Held while the text is being saved, so a word typed then is not dropped.
   disabled?: boolean;
-  className?: string;
 }>) {
   const labels = useRichTextLabels();
   return (
     // A rich surface carries its hint in its own footer, wired to the surface.
-    <Field
-      label={label}
-      hint={transcript ? hint : undefined}
-      className={className}
-    >
+    <Field label={label} hint={transcript ? hint : undefined}>
       {(control) =>
         transcript ? (
           <Textarea
             {...control}
-            rows={rows}
             disabled={disabled}
             value={value}
             onChange={(event) => onChange(event.target.value)}
@@ -61,8 +49,6 @@ export function ActivityBodyField({
             label={label}
             labels={labels}
             hint={hint}
-            rows={rows}
-            grow={grow}
             disabled={disabled}
           />
         )

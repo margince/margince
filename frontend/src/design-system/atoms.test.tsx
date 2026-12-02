@@ -918,3 +918,17 @@ it("stretches the door over the card and rings the card it opens", () => {
   expect(door).toMatch(/outline:\s*var\(--focus-ring-forced\)/);
   expect(door).not.toMatch(/outline:\s*var\(--focus-ring\)/);
 });
+
+it("sizes a textarea to its text, three lines to fifteen", () => {
+  const css = readFileSync(join(here, "atoms.css"), "utf8");
+  const sized =
+    css.split("@supports (field-sizing: content) {")[1]?.split("}")[0] ?? "";
+
+  expect(declarations(css, ".textarea")).toMatch(
+    /max-block-size:\s*calc\(15lh/,
+  );
+  expect(sized).toContain(".textarea {");
+  expect(sized).toMatch(/field-sizing:\s*content/);
+  expect(sized).toMatch(/min-block-size:\s*calc\(3lh/);
+  expect(sized).toMatch(/resize:\s*none/);
+});

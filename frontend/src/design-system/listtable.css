@@ -215,8 +215,8 @@
  * toolbar it is one item in a row of pills, so it shrinks to its content and
  * takes the pill silhouette instead of claiming its own line. Silhouette only:
  * the HEIGHT and the INSET are not the toolbar's to choose — a control here is
- * the same control as one in a form, and a field that is 40px in a form and
- * something else here is two answers to what a field is. --inputHeight, for the
+ * the same control as one in a form, and a field that is one height in a form
+ * and another here is two answers to what a field is. --inputHeight, for the
  * trigger as much as for the text box, arrives from atoms.css. */
 .lt-tools .select-control.input,
 .lt-tools input.input {
@@ -2014,10 +2014,11 @@
 }
 
 /* The coarse-pointer floor (WCAG 2.2 AA), the way `.segmented button` takes it
-   in atoms.css: the View trigger, the search beside it, and the panel's rows
-   and way back under a thumb. */
+   in atoms.css: the View trigger, the searches, and the panel's rows and way
+   back under a thumb. */
 @media (pointer: coarse) {
   .lt-search,
+  .lt-fsearch-input,
   .lt-vtrigger,
   .lt-vpanel :is(.lt-mi, .lt-mback),
   .lt-vfoot .btn {

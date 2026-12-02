@@ -43,7 +43,8 @@
   left: var(--space-2);
   z-index: 100;
   transform: translateY(-250%);
-  padding: var(--space-2) var(--space-3);
+  min-block-size: var(--controlHeight);
+  padding: 0 var(--space-3);
   background: var(--bgField);
   color: var(--textPrimary);
   border: 1px solid var(--accent);
