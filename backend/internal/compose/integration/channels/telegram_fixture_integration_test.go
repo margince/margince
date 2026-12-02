@@ -214,6 +214,8 @@ type telegramEnv struct {
 	admin string
 	// conn is the live bot binding Connect wrote.
 	conn capture.ChannelConnection
+	// zaloAPI answers a Zalo worker's profile reads, so no test reaches Zalo.
+	zaloAPI *zaloProfiles
 }
 
 // setupTelegram boots the api composition with the channel surface live and then
@@ -563,6 +565,9 @@ func (c *telegramEnv) ingestJobs(t *testing.T) int {
 func newTelegramWorker(t *testing.T, c *telegramEnv, cfg compose.JobRunnerConfig) (*jobs.Runner, <-chan *river.Event) {
 	t.Helper()
 	cfg.ChannelVault, cfg.ChannelAPI = c.vault, c.api
+	if cfg.ChatMedia.Zalo == nil && c.zaloAPI != nil {
+		cfg.ChatMedia.Zalo = c.zaloAPI.client()
+	}
 	return newChannelFixtureRunner(t, c, cfg)
 }
 

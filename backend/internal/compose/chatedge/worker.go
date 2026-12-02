@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -55,6 +56,9 @@ type Decoded struct {
 	// Media lists the files a File message carried. The worker downloads them
 	// into the message's Parts.
 	Media []MediaRef
+	// CounterpartyName reads the customer's name from the provider, for a
+	// network whose webhook sends none. A failure files the message unnamed.
+	CounterpartyName func(ctx context.Context, connection ids.UUID) (string, error)
 }
 
 // Worker files one stored item through capture.FileChatMessage while its
@@ -116,7 +120,8 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) 
 // when the connection is not live or the customer has been erased.
 func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decoded Decoded, lastAttempt bool) error {
 	decoded.Message.StoredOriginal = rawID
-	if len(decoded.Media) != 0 {
+	// A paused or stale link must not reach the provider for files or a name.
+	if len(decoded.Media) != 0 || decoded.needsName() {
 		var live bool
 		err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
 			var err error
@@ -132,6 +137,7 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 	if err := attach(ctx, connection, decoded.Media, lastAttempt, &decoded.Message); err != nil {
 		return fmt.Errorf("%s: downloading a message's file: %w", w.Name, err)
 	}
+	w.name(ctx, connection, &decoded)
 	for _, drop := range decoded.Message.PartDrops {
 		w.Log.InfoContext(ctx, w.Name+": files of a message were not kept", "reason", drop.Reason, "count", drop.Count)
 	}
@@ -154,6 +160,24 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 		w.Log.InfoContext(ctx, w.Name+": discarded a message whose connection is no longer live")
 	}
 	return err
+}
+
+// name fills in the counterparty's name the stored item lacks. The name only
+// labels a new contact, so a provider that cannot answer leaves the fallback.
+func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded) {
+	if !decoded.needsName() {
+		return
+	}
+	name, err := decoded.CounterpartyName(ctx, connection)
+	if err != nil {
+		w.Log.InfoContext(ctx, w.Name+": the customer's name could not be read; the message files without it", "error", err)
+		return
+	}
+	decoded.Message.Counterparty.DisplayName = name
+}
+
+func (d *Decoded) needsName() bool {
+	return d.CounterpartyName != nil && strings.TrimSpace(d.Message.Counterparty.DisplayName) == ""
 }
 
 // change applies an edit or a revoke to the message it names, through
