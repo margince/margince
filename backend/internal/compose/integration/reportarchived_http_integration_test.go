@@ -65,3 +65,25 @@ func TestARestoredReportReturnsToTheLiveLibrary(t *testing.T) {
 		t.Errorf("live = %+v, archived = %+v, want the report back in the live library only", live.Data, archived.Data)
 	}
 }
+
+func TestAFailedSnapshotOfAnArchivedReportCannotBeRetried(t *testing.T) {
+	e := apptest.SetupApp(t)
+	e.BootstrapWorkspace(t)
+	selection := AnyMap{"period": "this_month", "target_basis": "month", "close_window": "all_open", "metrics": []string{"bookings_won"}}
+	id := createdRecord(t, e, "/v1/analytics/reports", AnyMap{"name": "Retry review", "audience": "private", "selection": selection})
+	path := "/v1/analytics/reports/" + id
+
+	var queued crmcontracts.ReportingExecution
+	if status := e.Call(t, "POST", path+"/editions", nil, map[string]string{"Idempotency-Key": "before-archive"}, &queued); status != http.StatusAccepted {
+		t.Fatalf("a snapshot of a live report → %d, want 202", status)
+	}
+	if _, err := e.Owner.Exec(t.Context(), `UPDATE report_execution SET status = 'failed' WHERE id = $1`, queued.Id.String()); err != nil {
+		t.Fatal(err)
+	}
+	mustCall(t, e, "DELETE", path, nil, http.StatusOK, nil)
+
+	var refused crmcontracts.Problem
+	if status := e.Call(t, "POST", "/v1/analytics/executions/"+queued.Id.String()+"/retry", nil, nil, &refused); status != http.StatusConflict || refused.Code != "report_archived" {
+		t.Errorf("a retry for an archived report → %d %q, want 409 report_archived", status, refused.Code)
+	}
+}

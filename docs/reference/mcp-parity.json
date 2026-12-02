@@ -313,22 +313,22 @@
         {
           "key": "reports",
           "title": "Reports and analytics",
-          "operations": 78,
-          "open": 71,
+          "operations": 79,
+          "open": 72,
           "ask_first": 6,
           "pending": 0,
           "security": 5,
           "covered": 2,
           "sign_in": 0,
           "no_signed_in_user": 0,
-          "web_app_calls": 71,
-          "web_app_calls_open": 64,
+          "web_app_calls": 72,
+          "web_app_calls_open": 65,
           "web_app_calls_ask_first": 6,
           "web_app_calls_pending": 0,
           "web_app_calls_security": 5,
           "web_app_calls_covered": 2,
-          "parity_signed_in_percent": 91,
-          "parity_web_app_percent": 90.1
+          "parity_signed_in_percent": 91.1,
+          "parity_web_app_percent": 90.2
         },
         {
           "key": "forecast",
@@ -4314,6 +4314,23 @@
       "group": "business",
       "area": "reports",
       "state": "covered",
+      "web_app": "direct"
+    },
+    {
+      "method": "POST",
+      "path": "/analytics/reports/{id}/restore",
+      "operation_id": "restoreReportingReport",
+      "tags": [
+        "Reports"
+      ],
+      "group": "business",
+      "area": "reports",
+      "state": "open",
+      "tier": "auto_execute",
+      "scope": "write",
+      "verb": "restore_reporting_report",
+      "router": "change_reports",
+      "action": "restore_report",
       "web_app": "direct"
     },
     {

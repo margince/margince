@@ -46,10 +46,12 @@ func refuseArchived(report crmcontracts.ReportingReport) error {
 // in place of the live ones.
 type ReportFilter struct{ Scheduled, Archived bool }
 
-// RestoreReport brings an archived report back. Its schedules stay paused,
-// because archiving paused them and a schedule's owner starts it again.
+// RestoreReport brings an archived report back. It asks the grant archiving
+// asks, so a seat that may not archive cannot undo an archive. Its schedules
+// stay paused, because archiving paused them and a schedule's owner starts
+// it again.
 func (s *Service) RestoreReport(ctx context.Context, id ids.UUID) (crmcontracts.ReportingReport, error) {
-	if err := requireReadWrite(ctx, "report_definition", principal.ActionUpdate); err != nil {
+	if err := requireReadWrite(ctx, "report_definition", principal.ActionDelete); err != nil {
 		return crmcontracts.ReportingReport{}, err
 	}
 	var out crmcontracts.ReportingReport

@@ -1,8 +1,8 @@
 {
   "verb": "restore_reporting_report",
   "checks": [
-    "report_definition.read",
-    "report_definition.update"
+    "report_definition.delete",
+    "report_definition.read"
   ],
   "takes": [
     "report"

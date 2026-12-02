@@ -20,8 +20,9 @@ import (
 // archived pipeline is no choice a reader could make, so it is not counted.
 const liveQuery = "SELECT id FROM pipeline WHERE archived_at IS NULL ORDER BY id LIMIT 2"
 
-// Mark names the installation's only live pipeline on frame, and leaves it
-// unnamed when there are several or the reader may not read pipelines.
+// Mark names the installation's only live pipeline on frame. It leaves it
+// unnamed when there are several, when an archived pipeline still holds deals,
+// or when the reader may not read pipelines or deals.
 func Mark(ctx context.Context, tx pgx.Tx, frame *crmcontracts.ReportingContext) error {
 	if !auth.Allows(ctx, "pipeline", principal.ActionRead) {
 		return nil
@@ -34,10 +35,30 @@ func Mark(ctx context.Context, tx pgx.Tx, frame *crmcontracts.ReportingContext) 
 	if err != nil {
 		return err
 	}
-	if len(live) == 1 {
+	if len(live) != 1 {
+		return nil
+	}
+	stranded, err := holdsStrandedDeals(ctx, tx)
+	if err != nil {
+		return err
+	}
+	if !stranded {
 		frame.OnlyLivePipeline = &live[0]
 	}
 	return nil
+}
+
+// holdsStrandedDeals asks whether an archived pipeline still holds deals.
+// Those deals count in every-pipeline actuals, goals and forecasts, so the live
+// pipeline is then not the same records as all pipelines. A reader who may not
+// read deals cannot be told, and is answered as if some were there.
+func holdsStrandedDeals(ctx context.Context, tx pgx.Tx) (bool, error) {
+	if !auth.ReadGranted(ctx, "deal") {
+		return true, nil
+	}
+	var stranded bool
+	err := tx.QueryRow(ctx, "SELECT EXISTS(SELECT 1 FROM deal d JOIN pipeline p ON p.id=d.pipeline_id WHERE p.archived_at IS NOT NULL AND d.archived_at IS NULL)").Scan(&stranded)
+	return stranded, err
 }
 
 // Stages is the pipeline whose stages a stage chart compares: the chosen one,

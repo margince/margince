@@ -52254,7 +52254,7 @@ export interface components {
             pipeline_id?: string;
             /**
              * Format: uuid
-             * @description The installation's only live pipeline, absent when it has several or the reader may not read pipelines. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+             * @description The installation's only live pipeline, absent when it has several, when an archived pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
              */
             only_live_pipeline?: string;
             population_fingerprint: string;

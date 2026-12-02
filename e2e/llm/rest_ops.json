@@ -2914,6 +2914,7 @@
     "read_record_kinds": [],
     "read_recovery_health": [],
     "read_reporting": [
+      "archived",
       "cursor",
       "evaluated_at",
       "evaluation_key",

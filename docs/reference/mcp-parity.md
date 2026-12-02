@@ -77,7 +77,7 @@ Passport area: Sales work.
 | Offers | 15 | 15 | 2 | 0 | 0 | 0 | 15 | 100.0% | 100.0% |
 | Contracts | 8 | 8 | 2 | 0 | 0 | 0 | 7 | 100.0% | 100.0% |
 | Projects | 19 | 17 | 1 | 0 | 1 | 1 | 17 | 88.2% | 89.4% |
-| Reports and analytics | 78 | 71 | 6 | 0 | 5 | 2 | 71 | 90.1% | 91.0% |
+| Reports and analytics | 79 | 72 | 6 | 0 | 5 | 2 | 72 | 90.2% | 91.1% |
 | Forecast | 20 | 16 | 0 | 0 | 0 | 4 | 14 | 100.0% | 80.0% |
 | Commissions | 4 | 4 | 1 | 0 | 0 | 0 | 2 | 100.0% | 100.0% |
 | Lists and saved views | 22 | 21 | 2 | 0 | 0 | 1 | 22 | 95.4% | 95.4% |
@@ -336,6 +336,7 @@ An operation an agent can call, by the passport area that admits it. A passport 
 | `listReportingExecutions` | `GET /analytics/reports/{id}/executions` | `read_view` |
 | `answerReportingQuestionCard` | `GET /analytics/reports/{id}/questions/{card_id}/answer` | `answer_reporting_question_card` |
 | `explainReportingQuestionCard` | `POST /analytics/reports/{id}/questions/{card_id}/explain` | `explain_reporting_question_card` |
+| `restoreReportingReport` | `POST /analytics/reports/{id}/restore` | `restore_reporting_report` |
 | `listReportingReportRevisions` | `GET /analytics/reports/{id}/revisions` | `list_reporting_report_revisions` |
 | `restoreReportingReportRevision` | `POST /analytics/reports/{id}/revisions/{revision}/restore` | `restore_reporting_report_revision` |
 | `listReportingSchedules` | `GET /analytics/reports/{id}/schedules` | `read_view` |

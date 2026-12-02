@@ -67207,7 +67207,7 @@ type ReportingContext struct {
 	Interval           ReportingWindow        `json:"interval"`
 	MemberIds          []openapi_types.UUID   `json:"member_ids"`
 
-	// OnlyLivePipeline The installation's only live pipeline, absent when it has several or the reader may not read pipelines. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+	// OnlyLivePipeline The installation's only live pipeline, absent when it has several, when an archived pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
 	OnlyLivePipeline      *openapi_types.UUID `json:"only_live_pipeline,omitempty"`
 	PeriodKind            string              `json:"period_kind"`
 	PipelineId            *openapi_types.UUID `json:"pipeline_id,omitempty"`

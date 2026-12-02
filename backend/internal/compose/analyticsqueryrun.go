@@ -90,14 +90,13 @@ func RunAnalyticsQuery(
 		return AnalyticsAnswer{}, err
 	}
 
-	// A reader's own records are open to them one by one, so a floor over them
-	// protects nobody. Colleagues' and team answers keep it.
-	own, err := populationIsReader(ctx, tx, requestedFromQuery(q))
+	groupFloor := floor
+	own, err := ownRecordsOnly(ctx, tx, spec, q)
 	if err != nil {
 		return AnalyticsAnswer{}, err
 	}
 	if own {
-		floor = 0
+		groupFloor = 0
 	}
 
 	// Every owner a filter names is judged before anything compiles, the same
@@ -156,7 +155,7 @@ func RunAnalyticsQuery(
 	if err != nil {
 		return AnalyticsAnswer{}, fmt.Errorf("compose: reading an analytics answer: %w", err)
 	}
-	answer := withheldAnswer(raw, plan, floor, schema.Version)
+	answer := withheldAnswer(raw, plan, groupFloor, schema.Version)
 	answer.PopulationNarrowed = narrowed
 	answer.BaseCurrency, answer.RateDate = frame.BaseCurrency, frame.AsOf
 	answer.ExcludedByPermission, err = analyticsMaskExcluded(ctx, tx, frame, spec, plan, masks)
@@ -165,6 +164,21 @@ func RunAnalyticsQuery(
 	}
 
 	return answer, nil
+}
+
+// ownRecordsOnly answers whether the population the query measures is the
+// reader's own records. A reader can open each of those one by one, so a floor
+// over their groups protects nobody. The spec must narrow its population to the
+// resolved owner. A spec that measures every readable row without a named scope
+// is the installation's, whoever asks. Only the group floor lifts, and the
+// filter check still counts against the full floor.
+func ownRecordsOnly(ctx context.Context, tx pgx.Tx, spec reportSpec, q analyticsquery.Query) (bool, error) {
+	requested := requestedFromQuery(q)
+	namedScope := requested.Kind != "" && measuresOwners(spec)
+	if spec.population != measureCallersOwn && !namedScope {
+		return false, nil
+	}
+	return populationIsReader(ctx, tx, requested)
 }
 
 // refuseIfTheFilterHidesTooLittle refuses an answer whose filter narrowed the

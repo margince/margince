@@ -203,6 +203,9 @@ func (s *Service) RetryExecution(ctx context.Context, id ids.UUID) (crmcontracts
 		if err := s.canEditReport(ctx, tx, report); err != nil {
 			return err
 		}
+		if err := refuseArchived(report); err != nil {
+			return err
+		}
 		if before.Status != "failed" && before.Status != reportingSuspended {
 			return apperrors.ErrConflict
 		}
