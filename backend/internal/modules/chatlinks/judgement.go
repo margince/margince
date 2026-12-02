@@ -6,6 +6,7 @@ package chatlinks
 import (
 	"context"
 	"encoding/json"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 
@@ -17,6 +18,9 @@ import (
 const (
 	judgementKey = "judgement"
 	holdsKey     = "holds"
+
+	judgementPostKey        = "judgement_post"
+	judgementFingerprintKey = "judgement_fingerprint"
 	// objectDetail reads an item's detail as an object: an event with no
 	// facts stores JSON null.
 	objectDetail = `(CASE WHEN jsonb_typeof(detail)='object' THEN detail ELSE '{}'::jsonb END)`
@@ -57,12 +61,26 @@ func (s *Store) SetItemJudgement(ctx context.Context, link, item ids.UUID, judge
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET detail = `+objectDetail+` || jsonb_build_object(@key::text, @judgement::jsonb)
-			WHERE id=@id AND link_id=@link AND posted_at IS NULL AND withdrawn_at IS NULL`, pgx.StrictNamedArgs{keyKey: judgementKey, "judgement": judgement, "id": item, linkKey: link})
-		if err != nil || tag.RowsAffected() == 0 {
+		// The image holds the decision and fingerprint only: the outcome text
+		// is a draft of the post and stays off the trail.
+		var beforePost *bool
+		var beforeFingerprint *string
+		err := tx.QueryRow(ctx, `SELECT (detail->@key::text->>'post')::boolean, detail->@key::text->>'fp' FROM chat_post_item
+			WHERE id=@id AND link_id=@link AND posted_at IS NULL AND withdrawn_at IS NULL FOR UPDATE`,
+			pgx.StrictNamedArgs{keyKey: judgementKey, "id": item, linkKey: link}).Scan(&beforePost, &beforeFingerprint)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
 			return err
 		}
-		_, err = storekit.AuditEvent(ctx, tx, "update", "chat_post_item", item, map[string]any{"judgement_post": judgement.Post, "judgement_fingerprint": judgement.Fingerprint})
+		if _, err := tx.Exec(ctx, `UPDATE chat_post_item SET detail = `+objectDetail+` || jsonb_build_object(@key::text, @judgement::jsonb) WHERE id=@id`,
+			pgx.StrictNamedArgs{keyKey: judgementKey, "judgement": judgement, "id": item}); err != nil {
+			return err
+		}
+		_, err = storekit.Audit(ctx, tx, "update", "chat_post_item", item,
+			map[string]any{judgementPostKey: beforePost, judgementFingerprintKey: beforeFingerprint},
+			map[string]any{judgementPostKey: judgement.Post, judgementFingerprintKey: judgement.Fingerprint})
 		return err
 	})
 }

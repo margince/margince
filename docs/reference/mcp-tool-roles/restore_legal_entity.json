@@ -1,0 +1,15 @@
+{
+  "tool": "change_settings",
+  "action": "restore_legal_entity",
+  "verb": "restore_legal_entity",
+  "allowed_for": [
+    "admin"
+  ],
+  "refused_for": [
+    "management",
+    "manager",
+    "ops",
+    "read_only",
+    "rep"
+  ]
+}

@@ -119,7 +119,15 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 			return outboundLines{}, err
 		}
 		switch line.state {
-		case lineWithdrawn, lineSkipped:
+		case lineSkipped:
+			// A skip was decided on this text, so a change before the post
+			// must reach the recheck like a posted line does.
+			if item.ActivityID != nil && line.source.ok {
+				out.sources[*item.ActivityID] = line.source
+			}
+			out.carried = append(out.carried, item.ID)
+			continue
+		case lineWithdrawn:
 			out.carried = append(out.carried, item.ID)
 			continue
 		case lineDeferred:

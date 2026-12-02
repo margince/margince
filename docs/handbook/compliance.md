@@ -130,7 +130,16 @@ Some laws change what the mails to a contact about their own data may ask:
 - Under Korean law, the same holds for a mail that asks for consent to sales mail or sales calls.
 - Under Italian law, the same holds for every mail that asks for consent.
 
-When you create a contact by hand, say where it came from. The contact's privacy page shows your answer. It says the source is unknown only when you leave the answer empty.
+When you create a contact by hand, say where it came from under **Where this contact came from**. The contact's privacy page shows your answer. It says the source is unknown only when you leave the answer empty.
+
+Your answer also decides whether the contact is owed a privacy notice:
+
+- **Met face to face** and **Business card** mean the details came from the contact. No notice is owed.
+- **Referral** and **Website** mean the details came from someone or somewhere else. A notice is due within a month.
+- **Other**, or no answer, leaves the source open, and the contact shows **Review source**.
+- A contact your agent or an import creates keeps the answer, but its source stays open for review. The answer must come from a user.
+
+The answer allows no mail on its own. To send follow-up mail after a meeting, record the meeting.
 
 Under Vietnamese law, a contact who refuses marketing email gets a receipt at once. It states when the refusal reached you and when sending stopped, in the contact's local time, and carries no "Powered by Margince" line. A refusal can come by phone or mail. Then tell your agent when it reached you. The receipt prints that time, not the time it was recorded. A receipt not sent within an hour shows in **Settings → System health** under **Opt-out receipts**.
 

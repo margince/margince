@@ -1,0 +1,142 @@
+{
+  "task": "propose_roles",
+  "provider": "openai_compatible",
+  "served_model": "mistralai/mistral-small-2603",
+  "env_class": "eu_hosted",
+  "prompt_version": "p91ef0042138878c2b9ef6ab938a4b9b2",
+  "corpus_version": "v1",
+  "verdict": "supported_degraded",
+  "runs": 30,
+  "passed": 25,
+  "reliability": 0.8333333333333334,
+  "reported_accepted": 25,
+  "reported_wrong_answer": 5,
+  "reported_invalid": 0,
+  "reported_abstained": 0,
+  "certified_scope": "full_invocation",
+  "context_applied": false,
+  "context_scopes": null,
+  "context_owed": 0,
+  "judge_score_p50": 92,
+  "judge_score_min": 4,
+  "latency_p50": 1457,
+  "latency_p95": 2763,
+  "mean_tokens": 1010,
+  "mean_tokens_in": 851,
+  "mean_tokens_out": 159,
+  "mean_cached_tokens": 109,
+  "mean_cache_write_tokens": 0,
+  "est_cost_microusd": 208,
+  "judge_served_model": "claude-sonnet-5-5",
+  "judge_provider": "claude_cli",
+  "self_judged": false,
+  "served_identity_source": "echo",
+  "candidate_upstream": {
+    "only": [
+      "mistral/eu"
+    ],
+    "ignore": null,
+    "quantizations": null,
+    "sort": "",
+    "require_parameters": true,
+    "allow_fallbacks": null,
+    "preferred_max_latency_p90": 0,
+    "reasoning_effort": ""
+  },
+  "ran_at": "2026-12-01T09:43:12Z",
+  "scenarios": [
+    {
+      "scenario": "propose_roles_reads_a_buyer_out_of_their_own_words",
+      "site": "committee",
+      "stamp": "af8ccc8eb601e7d59008cbb730affdb5f4ad4dcb09bec299c5c2f5929f378aac7791656dfb63f0699a1eaaf1c1d3a2670efad1a93f6e7303f7f4772bdeb40e454aa76bf8e5cf76ddc2e5a1e32258ee51203029a2a10f6f17f8fe13a5f39d5b5c",
+      "verdict": "supported_degraded",
+      "judge_band": "supported_degraded",
+      "runs": 12,
+      "passed": 7,
+      "judge_scores": [
+        89,
+        90,
+        90,
+        6,
+        90,
+        88,
+        5,
+        5,
+        88,
+        5,
+        4,
+        88
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 7,
+      "reported_wrong_answer": 5,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "a_committee_where_four_contacts_state_their_own_roles",
+      "site": "committee",
+      "stamp": "679fc6c7ed49f4f84c998e1be89df713592dc9aa6585cd2d0c9064468058256421426e93cc51c268c4ec22d08c89f36526a256d80ddc9b2adf210f2c520db0096aea2f60270896eef780d3e8b2d9daf3d0c6183801a133dbf439b25e3afa516d",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 9,
+      "passed": 9,
+      "judge_scores": [
+        100,
+        98,
+        96,
+        90,
+        96,
+        96,
+        93,
+        92,
+        90
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 9,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    },
+    {
+      "scenario": "propose_roles_reads_no_role_out_of_a_title",
+      "site": "committee",
+      "stamp": "41d37db22c7d629a3fb4caebf21b4ae62fa37786665d31100af89d86b927c70573950bba48b187a34a7c562b769eaa3ff6ddb9f1c5ea725d9b2238bec73680c6e2f774d16cf004e2e4054e5e700cace6d4909e0c441baf3db50c92b924824164",
+      "verdict": "certified",
+      "judge_band": "certified",
+      "runs": 9,
+      "passed": 9,
+      "judge_scores": [
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100,
+        100
+      ],
+      "bands": {
+        "certified_min": 80,
+        "degraded_min": 60,
+        "floor": 50
+      },
+      "context_owed": 0,
+      "reported_accepted": 9,
+      "reported_wrong_answer": 0,
+      "reported_invalid": 0,
+      "reported_abstained": 0
+    }
+  ]
+}

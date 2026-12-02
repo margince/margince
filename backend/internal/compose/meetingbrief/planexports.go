@@ -44,13 +44,6 @@ func PlanCites(plan Plan, activityID string) bool {
 			}
 		}
 	}
-	for _, scenario := range plan.Scenarios {
-		for _, cited := range scenario.Evidence {
-			if cited.EntityID == activityID {
-				return true
-			}
-		}
-	}
 	return false
 }
 
@@ -79,12 +72,6 @@ func PlanProse(plan Plan) string {
 	for _, question := range plan.Questions {
 		write(question.Ask, question.Why, question.ListenFor)
 	}
-	for _, scenario := range plan.Scenarios {
-		write(scenario.Label, scenario.Play)
-	}
-	for _, unknown := range plan.Unknowns {
-		write(unknown.Question)
-	}
 	return prose.String()
 }
 
@@ -94,6 +81,9 @@ func PlanProse(plan Plan) string {
 // (backend/internal/compose/meetingbrief/planexports_test.go)
 func planSentences(plan Plan) []Sentence {
 	out := objectiveSentences(plan)
+	if plan.Intent != nil {
+		out = append(out, plan.Intent.Sentence)
+	}
 	if plan.TopRisk != nil {
 		out = append(out, plan.TopRisk.Text)
 	}
@@ -103,7 +93,6 @@ func planSentences(plan Plan) []Sentence {
 	for _, moment := range plan.Arc {
 		out = append(out, moment.Summary)
 	}
-	out = append(out, plan.Advance.Minimum, plan.Advance.Best, plan.Advance.Fallback)
 	return out
 }
 
@@ -139,10 +128,4 @@ func objectiveSentences(plan Plan) []Sentence {
 		out = append(out, *plan.Opening)
 	}
 	return out
-}
-
-// CoachedBranches counts the plan's branches that carry a kept coach line, the
-// ones a lead's coaching layer shows.
-func CoachedBranches(plan Plan) int {
-	return len(coachingPaths(plan))
 }

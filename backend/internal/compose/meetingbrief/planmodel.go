@@ -36,18 +36,19 @@ import (
 
 // planSystem is this site's prompt.
 const planSystem = `You prepare a salesperson for one meeting, from a JSON briefing about it.
-Return ONLY a JSON object: {"objective":{"text":"...","evidence":[{"entity_type":"activity|deal|contact","entity_id":"<the record's ref, such as a1>"}]},"opening":{...},"top_risk":{"text":"...","evidence":[...],"say":"...","show":"...","avoid":"..."},"likely_asks":[{"question":"...","basis":"...","evidence":[...],"relevance":"high|medium|low","prepare":"..."}],"questions":[{"ask":"...","why":"...","listen_for":"...","evidence":[...]}],"scenarios":[{"label":"...","play":"...","coach":"...","evidence":[...]}]}.
+Return ONLY a JSON object: {"intent":{"text":"...","evidence":[...]},"objective":{"text":"...","evidence":[{"entity_type":"activity|deal|contact","entity_id":"<the record's ref, such as a1>"}]},"opening":{...},"top_risk":{"text":"...","evidence":[...],"say":"...","show":"...","avoid":"..."},"likely_asks":[{"question":"...","basis":"...","evidence":[...],"relevance":"high|medium|low","prepare":"..."}],"questions":[{"ask":"...","why":"...","listen_for":"...","evidence":[...]}]}.
 Write every word from the briefing and from nothing else. Never invent a fact, a name, a date or a number. If the briefing does not say it, do not write it.
 Each message says whether it is on this meeting's deal ("on_this_deal"), or names the other deal it is filed under and that deal's state. The objective and the opening serve this meeting's deal. A conversation about another deal is background only. Name a deal whose state is "lost" as lost and a "won" one as won, never as a live opportunity.
 ` + speakerRule + `
 "looks_kept" lists promises that an accepted invitation shows are probably kept. They are not open: never make one the objective, a risk or a question, and say once that it looks kept where it matters.
 "earlier_at_company" is what the company's other contacts already received from us. Never contradict it, and say plainly when the meeting would.
+"stated_intent" names the message ("activity_id") where their side stated what they want. It quotes the request in "text" only when that message is not in "account_moments"; otherwise read the request in that message.
+"intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages their side wrote, and cites those messages. Our own messages, a colleague's note, a booking confirmation and an invitation or its reply never say what they want. Omit "intent" when nothing their side wrote says what they want.
+"objective" and "questions" serve that intent: the first piece of work, who owns it, when it starts, and a concrete next step. Do not call the meeting's purpose unknown when "stated_intent" is present.
 Quote what contacts actually asked for. A question that would read the same about any other company is worthless — name the thing this account said, in their words where the briefing has them.
 Cite the refs the briefing gave you, in evidence only. A ref must never appear in the text a reader sees.
 "opening" has the same shape as "objective", and every "evidence" list in every field holds objects shaped exactly as in "objective" — {"entity_type":...,"entity_id":...} — never a bare ref string.
-The briefing's what_the_record_does_not_say list is already shown to the reader beside your plan: never copy its questions into yours, and add nothing to it.
-Each scenario's "coach" is for the rep's sales lead, not the rep: what the lead should watch for on that branch, and one question to ask the rep before the meeting, both from this account's own record: its messages, open claims and deal. A meeting with no deal still has that record. It must say something the play does not. Omit it when the record gives the lead nothing to watch.
-At most five likely asks, five questions and three scenarios. Three good questions beat five ordinary ones.
+At most five likely asks and three questions. A short plan with real questions beats a long one with generic questions.
 Never open with "Absolutely", "Great question", "I'd be happy to", "Based on the provided context", or any greeting. No exclamation marks. No praise.
 Say plainly when something is uncertain rather than filling the gap. Omit a field you have nothing real for.
 `
@@ -74,8 +75,9 @@ type PlanPrompt struct {
 	// EarlierAtCompany is what the company's other contacts already received.
 	EarlierAtCompany []PromptCompanyTopic `json:"earlier_at_company,omitempty"`
 	// LooksKept are promises an accepted invitation shows are probably kept.
-	LooksKept []LooksKeptIn   `json:"looks_kept,omitempty"`
-	Unknowns  []PromptUnknown `json:"what_the_record_does_not_say,omitempty"`
+	LooksKept []LooksKeptIn `json:"looks_kept,omitempty"`
+	// StatedIntent is the buyer's request the deterministic pass found.
+	StatedIntent *PromptIntent `json:"stated_intent,omitempty"`
 	// MeetingID is the activity every recommendation may cite when it rests on
 	// the meeting itself rather than on a conversation.
 	MeetingID string `json:"meeting_id"`
@@ -121,11 +123,12 @@ type PromptDeal struct {
 	State string `json:"state"`
 }
 
-// PromptUnknown is a gap, shown so the model can aim a question at it without
-// being able to invent one.
-type PromptUnknown struct {
-	Kind     string `json:"kind"`
-	Question string `json:"question"`
+// PromptIntent is the buyer's request with the message it was read from. Text
+// is empty when that message is in the moments: mail is metered input, and the
+// moments already carry the request in full.
+type PromptIntent struct {
+	ActivityID string `json:"activity_id"`
+	Text       string `json:"text,omitempty"`
 }
 
 // planPromptOf projects the input and the deterministic floor into what the
@@ -148,6 +151,7 @@ func planPromptOf(in Input, floor Plan) PlanPrompt {
 	for _, excerpt := range in.Excerpts {
 		byActivity[excerpt.ActivityID] = excerpt
 	}
+	shownIDs := map[string]bool{}
 	filed := map[string]HistoryIn{}
 	for _, row := range in.History {
 		filed[row.ID] = row
@@ -165,6 +169,7 @@ func planPromptOf(in Input, floor Plan) PlanPrompt {
 					continue
 				}
 				shown.Messages = append(shown.Messages, promptMessageOf(excerpt, filed[id]))
+				shownIDs[id] = true
 			}
 		}
 		prompt.Moments = append(prompt.Moments, shown)
@@ -175,10 +180,12 @@ func planPromptOf(in Input, floor Plan) PlanPrompt {
 			At: occurredday.When(occurredday.Moment{At: topic.At.At, DateOnly: topic.At.DateOnly}),
 		})
 	}
-	for _, unknown := range floor.Unknowns {
-		prompt.Unknowns = append(prompt.Unknowns, PromptUnknown{
-			Kind: string(unknown.Kind), Question: unknown.Question,
-		})
+	if floor.Intent != nil {
+		source := floor.Intent.Sentence.Evidence[0].EntityID
+		prompt.StatedIntent = &PromptIntent{ActivityID: source}
+		if !shownIDs[source] {
+			prompt.StatedIntent.Text = floor.Intent.Sentence.Text
+		}
 	}
 	return prompt
 }
@@ -192,7 +199,7 @@ func promptMessageOf(excerpt ExcerptIn, row HistoryIn) PromptMessage {
 		Direction:  excerpt.Direction,
 		Speaker:    excerpt.Speaker,
 		Subject:    excerpt.Subject,
-		Text:       excerpt.Text,
+		Text:       ownText(excerpt),
 		OnThisDeal: row.OnDeal,
 	}
 	if row.OtherDeal != nil {
@@ -233,11 +240,11 @@ func encodePlanPrompt(prompt PlanPrompt) string {
 // and those are assessments. An arc summary states what happened, so it is a
 // fact — a judgement there would be a reading dressed as a record.
 var planNatureAllowed = map[string]map[string]bool{
+	"intent":      {natureAssessment: true, natureFact: true},
 	"objective":   {natureRecommendation: true},
 	"opening":     {natureRecommendation: true},
 	"top_risk":    {natureAssessment: true, natureFact: true},
 	"likely_asks": {natureAssessment: true, natureFact: true},
-	"advance":     {natureRecommendation: true},
 	"company_arc": {natureFact: true},
 }
 
@@ -245,10 +252,10 @@ var planNatureAllowed = map[string]map[string]bool{
 // not say. Spelled rather than taken from the allowed set, which is a map and
 // would hand back a different answer per run for the fields that allow two.
 var planNatureDefault = map[string]string{
+	"intent":      natureAssessment,
 	"objective":   natureRecommendation,
 	"opening":     natureRecommendation,
 	"top_risk":    natureAssessment,
 	"likely_asks": natureAssessment,
-	"advance":     natureRecommendation,
 	"company_arc": natureFact,
 }

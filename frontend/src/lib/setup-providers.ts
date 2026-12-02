@@ -99,7 +99,7 @@ const PRESETS: Readonly<Record<SetupProviderId, SetupProvider>> = {
     provider: "openai_compatible",
     baseUrl: "https://openrouter.ai/api",
     keyEnv: "OPENAI_COMPATIBLE_API_KEY",
-    setup: "openrouter_cloud",
+    setup: "openrouter_gemma4",
     chatModel: "mistralai/mistral-small-3.2-24b-instruct",
     embedModel: "openai/text-embedding-3-small",
     credential: "api_key",

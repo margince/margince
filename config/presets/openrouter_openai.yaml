@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../margince.schema.json
-# Model setup: OpenAI GPT-6, through OpenRouter
-# config/presets/openrouter_openai.yaml — every lane on OpenAI's GPT-6 family,
+# Model setup: OpenAI models, through OpenRouter
+# config/presets/openrouter_openai.yaml — every lane on an OpenAI model,
 # reached through the OpenRouter broker.
 #
 # WHAT THIS PRESET IS NOT CERTIFIED FOR: it binds a model to every task, and the
@@ -44,19 +44,32 @@ seeds:
       local_small:
         provider: openai_compatible
         model: openai/gpt-6-luna
+        input: [text, image]
         routing: {}
       cheap_cloud:
         provider: openai_compatible
         model: openai/gpt-6-luna
+        input: [text, image]
         routing: {}
+      # gpt-5.4-mini, with thinking on: the broker lists it with reasoning off by
+      # default, so without this block no task's thinking floor reaches it. It
+      # was compared with gpt-6.1-terra, each with thinking on and off, on five
+      # premium tasks. With it on, this model was usable on the most of them.
+      # With it off, it was usable on only one.
       premium:
         provider: openai_compatible
-        model: openai/gpt-6-sol
-        routing: {}
+        model: openai/gpt-5.4-mini
+        input: [text, image]
+        routing:
+          reasoning:
+            effort: medium
       frontier:
         provider: openai_compatible
-        model: openai/gpt-6.1-sol
-        routing: {}
+        model: openai/gpt-5.4-mini
+        input: [text, image]
+        routing:
+          reasoning:
+            effort: medium
     # The models take file input, but the OpenAI-compatible wire here declares
     # only text and image, so a PDF reaches them as the text this product reads
     # out of it, and a PDF with no text layer is refused. Bind that tier to

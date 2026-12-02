@@ -12756,8 +12756,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Take a signed Zalo Official Account webhook event (anonymous).
-         * @description Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
+         * Acknowledge Zalo webhook setup or take a signed Official Account event.
+         * @description An unsigned setup POST with an empty body or empty JSON object returns `200`
+         *     with a zero-event receipt after the readiness, rate and body-size checks.
+         *     Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
          *     raw body, timestamp and the OA secret key>`). The signature is checked against every
          *     connected Official Account's secret key before any field but the two it covers is read.
          *     A message event for an Official Account whose own secret verified, and that is still live, is
@@ -14197,6 +14199,36 @@ export interface paths {
          *     A stale `If-Match` version is refused as 409 `version_skew`.
          */
         post: operations["archiveLegalEntity"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/legal-entities/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Bring an archived legal entity back.
+         * @description The undo of `archiveLegalEntity`, and it needs the same `legal_entity:delete`. The
+         *     entity returns to `listLegalEntities` without `include_archived`. Restoring an entity
+         *     that is not archived succeeds and changes nothing, so a retried call answers as the
+         *     first did.
+         *
+         *     A live entity, or the company itself, may have taken the name while this one was
+         *     archived. That is refused as 409 `legal_entity_restore_name_taken`: rename the other
+         *     one first. A stale `If-Match` version is refused as 409 `version_skew`.
+         */
+        post: operations["restoreLegalEntity"];
         delete?: never;
         options?: never;
         head?: never;
@@ -37200,7 +37232,7 @@ export interface components {
         /** @description A contact. Mirrors the `contact` table. */
         Contact: {
             salutation?: components["schemas"]["Salutation"];
-            /** @description The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists. */
+            /** @description The live request the contact's acquisition records: they asked for a quote or a meeting, or gave permission in person. A send may rest on it with no age limit until somebody takes it back (`retractAcquisitionRequest`). Served on a read of one contact; absent when there is none or it was taken back, and on lists. A source stated at create (`acquisition_source`) is never such a request. */
             readonly acquisition_request?: components["schemas"]["ContactAcquisitionRequest"];
             /**
              * Format: uuid
@@ -37296,7 +37328,7 @@ export interface components {
             converted_from_lead_id?: string | null;
             /** @description Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number — the factors + contributing activities are the explanation. */
             readonly strength?: components["schemas"]["RelationshipStrength"];
-            /** @description The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older contact can show another value until the background correction reaches it. */
+            /** @description The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact's details came from. An older contact can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
             readonly source_system?: string | null;
@@ -37418,7 +37450,7 @@ export interface components {
             company_id?: string | null;
             /** @description The employer name to resolve or create. Not with `company_id`; blank leaves resolution to the work email domain. */
             company_name?: string | null;
-            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. `other` needs `acquisition_note`. */
+            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from us, so it supports no send. `other` needs `acquisition_note`. */
             acquisition_source?: components["schemas"]["ContactStatedSource"];
             /** @description Their own words about the source, printed on the contact's privacy page beside it. */
             acquisition_note?: string | null;
@@ -37918,7 +37950,7 @@ export interface components {
             readonly hidden_contact_holders?: components["schemas"]["HiddenRecordHolder"][];
             /** @description How many open, live deals belong to this account (PO-EXT-10; AC-companies-2/3's Open deals column), counted across the WHOLE company — the same population the account's `computed_fields` open-pipeline row sums (founder decision 2026-08-18: a pipeline figure on an account is a fact about the account, not about who may open each deal). The key is ABSENT entirely, not 0, for a role without `deal:read` or without `computed_field:read` (STATE-4, the `computed_fields` gate). Present on `listCompanies` and `getCompany`; write responses omit it. */
             readonly open_deal_count?: number;
-            /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. An older company can show another value until the background correction reaches it. */
+            /** @description The channel this company arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". An older company can show another value until the background correction reaches it. */
             source: string;
             /** @description The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none. */
             readonly source_system?: string | null;
@@ -40458,13 +40490,22 @@ export interface components {
             activity_id: string;
             /**
              * Format: date-time
+             * @description When the meeting starts, from the meeting record. A client formats it in the reader's zone.
+             */
+            starts_at?: string;
+            /** @description How to read `starts_at`, present beside it. `day` is an all-day meeting. */
+            starts_precision?: components["schemas"]["OccurredPrecision"];
+            /** @description How long the meeting is booked for, from the meeting record. Absent when it has no length. */
+            duration_seconds?: number;
+            /**
+             * Format: date-time
              * @description The instant this read assembled the brief. Always now — nothing here is stored.
              */
             generated_at: string;
             generated_by: components["schemas"]["WrittenBy"];
             /** @description The project this was narrowed to, when the request named one. */
             scope?: components["schemas"]["ProjectScope"];
-            /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty: `risks` in particular is specified as omitted when empty, and the same rule reads honestly for every other. */
+            /** @description The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty. */
             sections: components["schemas"]["MeetingBriefSection"][];
             /** @description What this reader's own grants kept OUT of the brief, named so a silence is never mistaken for an absence. A brief that cannot see the Deal Room reads exactly like a brief about a deal with no room, and a rep would walk in believing the buyer had done nothing. Empty when the reader could see everything the brief looks at. */
             omitted?: components["schemas"]["MeetingBriefOmission"][];
@@ -40482,12 +40523,8 @@ export interface components {
          * @description The preparation plan: what to DO in the room, as against `sections`, which is what is
          *     KNOWN about it.
          *
-         *     Every item is one of four kinds of claim. A FACT restates a record. An ASSESSMENT is a
-         *     reading drawn from records, labelled as one. A RECOMMENDATION is a move to make. An
-         *     UNKNOWN is a gap in the record, and is the only kind carrying no evidence — it is
-         *     generated from the ABSENCE of a record, never from a writer leaving a field out, which
-         *     is the difference between "nobody captured the decision route" and "the model forgot to
-         *     mention it".
+         *     Every item is one of three kinds of claim. A FACT restates a record. An ASSESSMENT is a
+         *     reading drawn from records, labelled as one. A RECOMMENDATION is a move to make.
          *
          *     Assessments and recommendations cite records the caller can open, or they are dropped
          *     whole — the same grounding rule every sentence in `sections` runs.
@@ -40497,20 +40534,17 @@ export interface components {
             generated_by: components["schemas"]["WrittenBy"];
             readiness: components["schemas"]["MeetingPlanReadiness"];
             meeting_type: components["schemas"]["MeetingPlanType"];
+            intent?: components["schemas"]["MeetingPlanIntent"];
             objective?: components["schemas"]["MeetingPlanObjective"];
             /** @description The suggested opener. Always a `recommendation`. */
             opening?: components["schemas"]["CompanyBriefSentence"];
             top_risk?: components["schemas"]["MeetingPlanRisk"];
             /** @description What the other side is likely to ask, each an assessment with the record behind it. */
             likely_asks: components["schemas"]["MeetingPlanAsk"][];
-            /** @description What to ask them, ranked. Three is a plan a rep can hold; the cap is five. */
+            /** @description What to ask them, ranked. Three is a plan a rep can hold. */
             questions: components["schemas"]["MeetingPlanQuestion"][];
-            scenarios: components["schemas"]["MeetingPlanScenario"][];
             /** @description The moments that change TODAY's conversation, oldest first, built from the whole history this caller may read rather than from the newest page of it. */
             company_arc: components["schemas"]["MeetingPlanArcMoment"][];
-            advance: components["schemas"]["MeetingPlanAdvance"];
-            /** @description What the record does not say, each with the question that would close it. Derived from absence, so an empty list means the record answered everything this plan asks of it — not that nobody looked. */
-            unknowns: components["schemas"]["MeetingPlanUnknown"][];
             /** @description Present only for a lead reading a teammate's meeting. Absent for everybody else, including the rep whose meeting it is — a rep reading their own brief is preparing, not being coached. */
             manager_coaching?: components["schemas"]["MeetingPlanCoaching"];
         };
@@ -40537,12 +40571,6 @@ export interface components {
             watch_for: string;
             /** @description The narrow condition under which a lead should step in. Narrow on purpose: a lead who takes over a rep's meeting has coached nobody. */
             intervene_if: string;
-            /** @description The plan's own branches as a lead reads them: each carries the label of a plan scenario and, in `play`, what the lead watches for and asks the rep, never the rep's play again. A branch the model wrote no coach line for is left out, so this can be empty. */
-            paths: components["schemas"]["MeetingPlanCoachingPath"][];
-        };
-        MeetingPlanCoachingPath: {
-            label: string;
-            play: string;
         };
         /**
          * @description How much of a preparation this plan actually is, so a surface can decide whether to lead
@@ -40550,9 +40578,9 @@ export interface components {
          *
          *     `outline` — the deterministic skeleton: what the meeting is, what happened, what to aim
          *     for. Useful, but not yet the thing a rep walks in holding.
-         *     `prepared` — it also carries the risk with its response, at least two likely asks and at
-         *     least three questions. A client leads with the plan at `prepared` and keeps the cited
-         *     summary in front at `outline`, so a half-built plan never displaces what already worked.
+         *     `prepared` — it also says what the buyer wants or what to aim for, and carries at least
+         *     one question or likely ask. A client leads with the plan at `prepared` and keeps the
+         *     cited summary in front at `outline`.
          * @enum {string}
          */
         MeetingPlanReadiness: "outline" | "prepared";
@@ -40569,6 +40597,16 @@ export interface components {
         MeetingPlanType: {
             value: components["schemas"]["MeetingPlanTypeValue"];
             confidence: components["schemas"]["MeetingPlanTier"];
+        };
+        /**
+         * @description What the other side wants and what the meeting is about, read only from what a contact
+         *     in the meeting wrote in the 90 days before it. A seller's message, a colleague's note,
+         *     a sender outside the meeting, a booking confirmation or an invitation reply never
+         *     states it. Absent when nothing they wrote says what they want.
+         */
+        MeetingPlanIntent: {
+            /** @description One cited `fact` or `assessment`, citing their own message or claim. */
+            sentence: components["schemas"]["CompanyBriefSentence"];
         };
         /** @description The outcome to earn, and the reminder not to force it. */
         MeetingPlanObjective: {
@@ -40605,12 +40643,6 @@ export interface components {
             listen_for: string;
             evidence: components["schemas"]["CompanyBriefEvidence"][];
         };
-        /** @description What the meeting may turn into, and what to do if it does. */
-        MeetingPlanScenario: {
-            label: string;
-            play: string;
-            evidence: components["schemas"]["CompanyBriefEvidence"][];
-        };
         /** @description One stretch of the relationship that still bears on today. A moment, not a message: it spans the conversations it was built from, and cites them. */
         MeetingPlanArcMoment: {
             /** Format: date-time */
@@ -40621,28 +40653,12 @@ export interface components {
             /** @description A `fact` citing the conversations the moment is made of. */
             summary: components["schemas"]["CompanyBriefSentence"];
         };
-        /** @description How to close: the least that still counts, the most worth aiming at, and what to fall back to. A meeting that ends with none of the three ended with nothing. */
-        MeetingPlanAdvance: {
-            minimum: components["schemas"]["CompanyBriefSentence"];
-            best: components["schemas"]["CompanyBriefSentence"];
-            fallback: components["schemas"]["CompanyBriefSentence"];
-        };
-        /**
-         * @description Which gap this is. A closed vocabulary so a surface can order and label them, and so a writer cannot invent an eighth.
-         * @enum {string}
-         */
-        MeetingPlanUnknownKind: "intent_not_captured" | "no_open_deal" | "decision_route_not_captured" | "no_prior_meeting" | "no_commitments_captured" | "no_history" | "attendees_not_visible";
-        MeetingPlanUnknown: {
-            kind: components["schemas"]["MeetingPlanUnknownKind"];
-            /** @description The question to ask in the room that would close this gap. */
-            question: string;
-        };
-        /** @description One of the nine fixed sections, with its cited sentences. */
+        /** @description One of the eight fixed sections, with its cited sentences. */
         MeetingBriefSection: {
             /**
-             * @description The eight of ADR-0097 D5 plus `what_changed`, in the order a reader reads them. A
-             *     closed enum rather than a free-text heading, so a surface can label, order and
-             *     collapse them and no writer can invent a tenth.
+             * @description The sections in the order a reader reads them. A closed enum rather than a free-text
+             *     heading, so a surface can label, order and collapse them and no writer can invent a
+             *     ninth.
              *
              *     `header` — meeting, time, company, deal and how long since the last touch (deterministic).
              *     `goal` — the single next-step target; it leads because burying the ask is the
@@ -40654,12 +40670,11 @@ export interface components {
              *     `attendees` — who is in the room, with the first-timers flagged.
              *     `commitments` — what was agreed, ours and theirs, each with its source and status.
              *     `deal_state` — where the deal stands: last conversation, objections, open questions.
-             *     `risks` — watch-outs; absent rather than empty when there are none.
              *     `talking_points` — each tied to a specific captured statement.
              *     `company_context` — background, collapsed and last.
              * @enum {string}
              */
-            kind: "header" | "goal" | "what_changed" | "attendees" | "commitments" | "deal_state" | "risks" | "talking_points" | "company_context";
+            kind: "header" | "goal" | "what_changed" | "attendees" | "commitments" | "deal_state" | "talking_points" | "company_context";
             /** @description The section's lines, each citing the records it was written from. A sentence whose citations do not resolve is dropped whole rather than shown uncited. */
             sentences: components["schemas"]["CompanyBriefSentence"][];
         };
@@ -41895,12 +41910,6 @@ export interface components {
             nature?: string;
             text: string;
         };
-        /** @description A named way the conversation can go and what to do then. */
-        AgentPlay: {
-            evidence: components["schemas"]["AgentRecordRef"][];
-            label: string;
-            play: string;
-        };
         /** @description A record a commitment is about. */
         AgentCommitmentSubject: {
             /** Format: uuid */
@@ -41949,17 +41958,13 @@ export interface components {
         };
         /** @description What to do in the room, built over the same records as the brief. */
         AgentMeetingPlan: {
-            advance: {
-                best: components["schemas"]["AgentGroundedLine"];
-                fallback: components["schemas"]["AgentGroundedLine"];
-                minimum: components["schemas"]["AgentGroundedLine"];
-            };
             company_arc?: {
                 from: string;
                 summary: components["schemas"]["AgentGroundedLine"];
                 title?: string;
                 to: string;
             }[];
+            intent?: components["schemas"]["AgentGroundedLine"];
             likely_asks?: {
                 basis: components["schemas"]["AgentGroundedLine"];
                 prepare: string;
@@ -41971,7 +41976,6 @@ export interface components {
                 focus: string;
                 intervene_if: string;
                 listen_for: string;
-                paths?: components["schemas"]["AgentPlay"][];
                 watch_for: string;
             };
             meeting_type: string;
@@ -41986,27 +41990,25 @@ export interface components {
                 why: string;
             }[];
             readiness: string;
-            scenarios?: components["schemas"]["AgentPlay"][];
             top_risk?: {
                 avoid: string;
                 say: string;
                 show: string;
                 text: components["schemas"]["AgentGroundedLine"];
             };
-            unknowns?: {
-                kind: string;
-                question: string;
-            }[];
         };
         /** @description The written brief for the booked meeting the record leads to, when there is one. */
         AgentMeetingBrief: {
             /** Format: uuid */
             activity_id: string;
+            duration_seconds?: number;
             generated_at: string;
             generated_by: string;
             plan?: components["schemas"]["AgentMeetingPlan"];
             /** Format: uuid */
             project_id?: string;
+            starts_at?: string;
+            starts_precision?: string;
             sections: {
                 kind: string;
                 sentences: components["schemas"]["AgentGroundedLine"][];
@@ -90369,13 +90371,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        /** @description A signed event body, or an empty body or empty JSON object for setup. */
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["ZaloWebhookEvent"];
             };
         };
         responses: {
-            /** @description The event was taken. */
+            /** @description A setup check was acknowledged or an event was taken. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -92635,6 +92638,43 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The archived entity. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LegalEntity"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreLegalEntity: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Optional optimistic-concurrency precondition for a mutating request (PATCH/advance/merge):
+                 *     the last-seen entity `version`. If the row's current `version` differs, the write is
+                 *     rejected with `409 code: version_skew` (ErrVersionSkew) and no change is made — re-read,
+                 *     re-apply, retry. Omitting it is last-write-wins (discouraged for agent/automated writers).
+                 *     Accepted on every native (SoR-mode) mutating endpoint that returns a versioned entity.
+                 */
+                "If-Match"?: components["parameters"]["IfMatch"];
+            };
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The restored entity. */
             200: {
                 headers: {
                     [name: string]: unknown;

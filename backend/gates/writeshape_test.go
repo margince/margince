@@ -26,8 +26,11 @@ import (
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
+// chatJudgementAuditOnly is why a pending item's judgement audits without an event.
+const chatJudgementAuditOnly = "keeps whether a pending chat item reaches its channel. The closed catalog's one chat_link type, chat_link.status_changed, announces a link status, and the judgement changes none. Nothing downstream goes stale, because the flush reads the item again. The audit row records judgement_post and judgement_fingerprint before and after, never the outcome text"
+
 // chatLinksAuditOnly is why every chat-link writer audits without an event.
-const chatLinksAuditOnly = "chat links are audit-only: the closed catalog (events.md \u00a75) defines no chat_link.* type and the closed-verb law forbids inventing one build-side. Nothing downstream goes stale, because the flush and the panel read chat_link again. The audit row records the channel, the records and the level, never a token or chat text"
+const chatLinksAuditOnly = "chat links are audit-only: the closed catalog (events.md \u00a75) has one chat_link type, chat_link.status_changed, and these writes change no link status. The closed-verb law forbids inventing another build-side. Nothing downstream goes stale, because the flush and the panel read chat_link again. The audit row records the channel, the records and the level, never a token or chat text"
 
 // auditOnlyWrites are the ratified audit-without-event functions, keyed
 // by "package-dir:FuncName". Every entry carries the rationale for the
@@ -76,7 +79,7 @@ var auditOnlyWrites = gatekit.Waive(map[string]string{
 	"internal/modules/chatlinks:BeginChannelWatchAttempt":       chatLinksAuditOnly,
 	"internal/modules/chatlinks:resetNativeLinkCoverage":        chatLinksAuditOnly,
 	"internal/modules/chatlinks:DeferPostItem":                  chatLinksAuditOnly,
-	"internal/modules/chatlinks:SetItemJudgement":               chatLinksAuditOnly,
+	"internal/modules/chatlinks:SetItemJudgement":               chatJudgementAuditOnly,
 	"internal/modules/chatlinks:RecordRootFailure":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:recordLinkFailure":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:RecordTeamInstallation":         chatLinksAuditOnly,

@@ -2520,6 +2520,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "trust.dismiss": "Bỏ qua",
   "trust.save": "Lưu",
   "trust.typedByYou": "Do bạn nhập",
+  "trust.enteredBy": "Nhập bởi",
   "trust.typedByHuman": "Nhập thủ công",
   "trust.typedByBuyer": "Do người mua nhập",
   "trust.typedByPrefix": "Người nhập",
@@ -6853,7 +6854,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "legalEntities.countryPlaceholder": "Chọn quốc gia",
   "legalEntities.archiveTitle": "Chuyển {name} vào kho lưu trữ?",
   "legalEntities.archiveBody":
-    "Pháp nhân này rời khỏi danh sách và không ai được gán vào nữa.",
+    "Pháp nhân này chuyển vào kho lưu trữ và không ai được gán vào cho đến khi bạn khôi phục.",
+  "legalEntities.restore": "Khôi phục",
+  "legalEntities.viewLabel": "Pháp nhân cần hiển thị",
+  "legalEntities.viewLive": "Đang dùng",
+  "legalEntities.viewArchived": "Trong kho lưu trữ",
+  "legalEntities.restoreNameTaken":
+    "Một pháp nhân đang dùng hoặc hồ sơ công ty đã có tên này. Hãy đổi tên bên đó trước, rồi khôi phục pháp nhân này.",
   "legalEntities.hasMembers":
     "Vẫn còn đồng nghiệp làm việc cho pháp nhân này. Hãy gán họ sang pháp nhân khác ở trang Thành viên trước.",
   "legalEntities.assessedAgainst":
@@ -18455,20 +18462,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.modelHint":
     "Mô hình nào nhà cung cấp phục vụ cũng dùng được. Các bài kiểm tra đã chấm bộ mô hình ở trên, không phải một mô hình cho mọi tầng.",
   "firstRun.ai.setupTitle.anthropic_cloud": "Anthropic Claude",
-  "firstRun.ai.setupTitle.consumer_class_brokered":
+  "firstRun.ai.setupTitle.openrouter_gemma4":
     "Gemma 4 bạn có thể tự chạy, qua OpenRouter",
   "firstRun.ai.setupTitle.gemini_cloud": "Google Gemini",
   "firstRun.ai.setupTitle.gemini_vertex_eu":
     "Google Gemini tại EU, qua Vertex AI",
   "firstRun.ai.setupTitle.gemma4_local_ollama":
     "Gemma 4 trên máy chủ của bạn, qua Ollama",
-  "firstRun.ai.setupTitle.openrouter_cloud":
-    "Mô hình mở của OpenAI và Mistral, qua OpenRouter",
-  "firstRun.ai.setupTitle.openrouter_cloud_eu":
+  "firstRun.ai.setupTitle.openrouter_mistral_eu":
     "Mô hình Mistral tại EU, qua OpenRouter",
-  "firstRun.ai.setupTitle.openrouter_openai": "OpenAI GPT-6, qua OpenRouter",
-  "firstRun.ai.setupTitle.qwen3_local_vllm":
-    "Qwen3 trên máy chủ của bạn, qua vLLM",
+  "firstRun.ai.setupTitle.openrouter_openai": "Mô hình OpenAI, qua OpenRouter",
   "firstRun.ai.setup": "Mô hình: {setup}",
   "firstRun.ai.setupHint":
     "Bộ mô hình mà các bài kiểm tra đã chấm cho nhà cung cấp này, mỗi tầng một mô hình. Bạn có thể đổi bất kỳ mô hình nào sau này trong Cài đặt, mục AI.",
@@ -20857,30 +20860,22 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.brief": "Chuẩn bị cho cuộc họp",
   "contact.meeting.empty": "Chưa ghi nhận gì cho cuộc họp này.",
   "contact.meeting.loading": "Đang chuẩn bị tóm tắt…",
-  "contact.meeting.assembledNow": "Đã chuẩn bị từ dữ liệu mới nhất",
   "contact.meeting.header": "Tổng quan",
   "contact.meeting.what_changed": "Từ lần trao đổi gần nhất",
   "contact.meeting.goal": "Mục tiêu cuộc họp",
   "contact.meeting.attendees": "Người tham dự",
   "contact.meeting.commitments": "Cam kết đang mở",
   "contact.meeting.deal_state": "Tình trạng deal",
-  "contact.meeting.risks": "Rủi ro và điểm cần lưu ý",
   "contact.meeting.talking_points": "Gợi ý nội dung trao đổi",
   "contact.meeting.company_context": "Lần gặp gần nhất",
   "contact.meeting.objective": "Kết quả cần đạt",
   "contact.meeting.openWith": "Mở đầu bằng",
   "contact.meeting.arc": "Lịch sử quan hệ",
-  "contact.meeting.close": "Cách kết thúc cuộc họp",
-  "contact.meeting.advance.minimum": "Bước tiến tối thiểu",
-  "contact.meeting.advance.best": "Bước tiến tốt nhất",
-  "contact.meeting.advance.fallback": "Phương án dự phòng",
-  "contact.meeting.unknowns": "Thông tin còn thiếu trong hồ sơ",
   "contact.meeting.likelyAsks": "Câu hỏi có thể gặp",
   "contact.meeting.beReady": "Cần sẵn sàng cho",
   "contact.meeting.say": "Nói",
   "contact.meeting.show": "Hiển thị",
   "contact.meeting.avoid": "Tránh",
-  "contact.meeting.scenarios": "Kịch bản khác",
   "contact.meeting.relevance.high": "Nhiều khả năng",
   "contact.meeting.relevance.medium": "Có thể",
   "contact.meeting.relevance.low": "Ít khả năng",
@@ -20889,11 +20884,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.coach.listenFor": "Lắng nghe",
   "contact.meeting.coach.watchFor": "Để ý",
   "contact.meeting.coach.interveneIf": "Chỉ can thiệp khi",
-  "contact.meeting.coach.paths": "Kết quả có thể xảy ra",
   "contact.meeting.background": "Bối cảnh và nguồn",
   "contact.meeting.omittedSource": "Không có trong bản tóm tắt này",
   "contact.meeting.preparedFor": "Chuẩn bị cho {name}",
   "contact.meeting.preparedForAt": "Chuẩn bị cho {name} · {company}",
+  "contact.meeting.about": "Cuộc họp này về điều gì",
+  "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
+  "contact.meeting.questions": "Câu hỏi nên đặt",
+  "contact.meeting.question.listenFor": "Lắng nghe",
 
   "today.source.suggestions": "đề xuất",
 
