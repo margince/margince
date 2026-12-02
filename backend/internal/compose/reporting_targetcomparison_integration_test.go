@@ -171,8 +171,13 @@ func TestAComparisonTheQuarterCannotSupportSaysWhyAndOffersOneItCan(t *testing.T
 		t.Fatal(err)
 	}
 	_, got = q.comparison(t, pipeline)
-	if got.Status != "incompatible" || *got.Incompatibility != "pipeline" {
-		t.Fatalf("pipeline comparison %+v, want the whole-company target refused for one pipeline", got)
+	if got.Status != "compared" || got.Gap == nil || *got.Target != 80_000_000 {
+		t.Fatalf("only live pipeline comparison %+v, want the whole-company target held for it", got)
+	}
+	q.env.seedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Partners', false, 1)`)
+	_, got = q.comparison(t, pipeline)
+	if got.Status != "incompatible" || *got.Incompatibility != "pipeline" || got.SupportedSelection.PipelineId != nil {
+		t.Fatalf("pipeline comparison %+v, want the whole-company target refused for one of two pipelines", got)
 	}
 }
 

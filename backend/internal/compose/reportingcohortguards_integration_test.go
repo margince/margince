@@ -60,8 +60,8 @@ func TestStageCohortWithoutAPipelineReadsTheOnlyLivePipeline(t *testing.T) {
 	result := f.evaluateAs(reportingActor(f.env), t, service, selection)
 
 	first := cohortRows(t, result)[f.stage(0).String()]
-	if status := result.Metrics[0].Coverage.Status; status == crmcontracts.ReportingStatusChoosePipeline || first.observations != 5 || first.outcomes[cohortAdvanced] != 5 {
-		t.Fatalf("stage conversion over the only live pipeline: status %s, first stage %+v, want all 5 deals read as advanced", status, first)
+	if status := result.Metrics[0].Coverage.Status; status != crmcontracts.ReportingStatusOk || first.observations != 5 || first.outcomes[cohortAdvanced] != 5 {
+		t.Fatalf("stage conversion over the only live pipeline: status %s, first stage %+v, want ok with all 5 deals read as advanced", status, first)
 	}
 }
 
