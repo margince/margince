@@ -126,6 +126,10 @@ sourced_libraries() { # file
       printf 'miss\t%s:%s: sources a file the gate cannot follow; move the source out of the substitution or mark # source-ok: <reason>\n' "$1" "${n#sub:}"
       continue
     fi
+    if [[ "$written" == *"$literal_dollar"* ]]; then
+      printf 'miss\t%s:%s: sources a path holding the control byte the scan marks a literal $ with; rename the file\n' "$1" "$n"
+      continue
+    fi
     found="$(locate "$dir" "$written")"
     name="$(first_word "$written")"
     name="${name##*/}"

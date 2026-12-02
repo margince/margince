@@ -78,6 +78,9 @@ mkdir "$work/\$(dirname \$0)"
 cp "$work/lib-early.sh" "$work/\$(dirname \$0)/lib clean.sh"
 verdict fail sourced-escaped-dollar-is-a-directory '. "\$(dirname \$0)/lib clean.sh"'
 verdict fail sourced-single-quoted-dollar-is-a-directory ". '\$(dirname \$0)/lib clean.sh'"
+cp "$work/lib-early.sh" "$work/lib"$'\x01'"clean.sh"
+cp "$work/lib-clean.sh" "$work/lib\$clean.sh"
+verdict fail sourced-path-holding-the-marker-byte ". \"lib"$'\x01'"clean.sh\""
 verdict fail sourced-quoted-path-with-space-followed '. "$(dirname "$0")/lib early.sh"'
 verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
 verdict fail sourced-in-if-test 'if source lib-early.sh; then :; fi'
