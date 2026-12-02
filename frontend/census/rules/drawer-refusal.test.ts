@@ -517,6 +517,25 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
     expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
   });
 
+  it("reads the pick of a then on a parenthesised import", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => (import("./b")).then((m) => ({ default: m.Child }));',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    expect(plantedAcross(GUARDED_CHILD, load)).toEqual(["failure read"]);
+  });
+
+  it("reads no pick from a then's rejection handler", () => {
+    const load = [
+      'import { lazy } from "react";',
+      'const loadB = () => import("./b").then((m) => m, () => ({ default: e.Other }));',
+      "const Child = lazy(loadB);",
+    ].join("\n");
+    const child = `${GUARDED_CHILD}\nexport default Child;`;
+    expect(plantedAcross(child, load)).toEqual(["failure read"]);
+  });
+
   it("fails a census that walks past a drawer intent the text spells", () => {
     const text = `${PRELUDE}\n${drawer("<p />")}\nconst note = <Hint intent="drawer" />;\n`;
     const tree = treeOf([{ path: AT, area: "src", text }]);

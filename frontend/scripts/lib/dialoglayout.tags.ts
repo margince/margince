@@ -175,15 +175,18 @@ function handedThrough(x: ts.Expression): ts.Identifier | undefined {
 const isImport = (n: ts.Node): n is ts.CallExpression =>
   ts.isCallExpression(n) && n.expression.kind === ts.SyntaxKind.ImportKeyword;
 
-// What the `.then` chained on an `import()` holds, where it picks the export.
+// The fulfilment callback of the `.then` chained on an `import()`, where it
+// picks the export. A rejection handler's object is no export.
 function thenOf(load: ts.CallExpression): ts.Node[] {
-  const access = load.parent;
+  let access = load.parent;
+  while (ts.isParenthesizedExpression(access)) access = access.parent;
   if (!ts.isPropertyAccessExpression(access) || access.name.text !== "then") {
     return [];
   }
   const call = access.parent;
   if (!ts.isCallExpression(call) || call.expression !== access) return [];
-  return call.arguments.flatMap((a) => [a, ...descendants(a)]);
+  const [fulfilled] = call.arguments;
+  return fulfilled ? [fulfilled, ...descendants(fulfilled)] : [];
 }
 
 // The one `import()` the helpers a loader calls or is hold, as in
