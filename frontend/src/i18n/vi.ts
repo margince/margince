@@ -17501,6 +17501,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.locked.title": "Giấy phép Margince của bạn không còn hiệu lực",
   "license.locked.body":
     "Giấy phép đã hết hạn hoặc bị từ chối, nên Margince đang bị khóa và tác vụ nền đang tạm dừng cho đến khi có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên, không có gì bị xóa.",
+  "license.locked.graceUntil":
+    "Giấy phép đã hết hạn vào {expiry}. Thời gian ân hạn kết thúc vào {graceUntil}, sau ngày đó bước kiểm tra giấy phép sẽ từ chối giấy phép này.",
   "common.licenseLapsed":
     "Giấy phép của bản cài đặt này đã hết hạn hoặc bị từ chối, nên thay đổi này chưa được lưu. Hãy thực hiện lại khi đã có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên.",
   "licensebanner.link": "Mở {tab}",

@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId, useState } from "react";
+import type { components } from "../api/schema";
 import { AuthCardTitle, AuthExperience } from "../components/auth-core";
 import { usePageTitle, Wordmark } from "../components/auth-identity";
 import {
@@ -15,13 +16,15 @@ import {
   LicenseCheckResult,
   useLicenseCheck,
 } from "../features/settings/license";
-import { useT } from "../i18n";
+import { formatDate } from "../format/format";
+import { useLocale, useT } from "../i18n";
 import { useCan, useCanWrite } from "../lib/capability";
 import {
   useLicenseEntitlement,
   useTrialStanding,
 } from "../lib/license-posture";
 import { useLogout } from "../lib/session";
+import { useViewerZone } from "../lib/viewerzone";
 import "../components/auth-core.css";
 import "./trialended.css";
 
@@ -47,6 +50,9 @@ export function TrialEndedScreen({ reason }: Readonly<{ reason: LockReason }>) {
       <section className="auth-card">
         <AuthCardTitle as="h1">{t(copy.title)}</AuthCardTitle>
         <p>{t(copy.body)}</p>
+        {reason === "license" && (
+          <GraceEnd license={entitlement.data?.license} />
+        )}
         {!admin && <p>{t("trial.locked.member")}</p>}
         <div className="auth-actions">
           <Button variant="primary" onClick={() => setWriting(true)}>
@@ -86,6 +92,31 @@ const LICENSE_COPY = {
   title: "license.locked.title",
   body: "license.locked.body",
 } as const;
+
+type LicenseHolder = components["schemas"]["LicenseHolder"];
+
+/**
+ * The day an expired license stops being accepted at all. The lock is the one
+ * screen a seat reaches in the grace period, so the date is stated here.
+ */
+function GraceEnd({
+  license,
+}: Readonly<{ license: LicenseHolder | undefined }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  if (!license?.in_grace || !license.grace_until) {
+    return null;
+  }
+  return (
+    <p>
+      {t("license.locked.graceUntil", {
+        expiry: formatDate(license.expiry, locale, zone),
+        graceUntil: formatDate(license.grace_until, locale, zone),
+      })}
+    </p>
+  );
+}
 
 /** Where an admin's license key goes, set apart from the way out above it. */
 function LicenseKeyHelp() {

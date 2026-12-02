@@ -39,8 +39,8 @@ export function LicenseHolderCard({
       {(holder.in_grace || holder.renewal_due) && (
         <PanelBody>
           {holder.in_grace ? (
-            // The license stopped being current and still works. This is the one
-            // state upstream calls out: it passes today and will stop passing.
+            // The license stopped being current and the module still accepts it
+            // until the grace end. The installation is locked all the same.
             <Callout
               kind="standing"
               tone="danger"

@@ -17828,6 +17828,8 @@ export const en = {
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
     "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+  "license.locked.graceUntil":
+    "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":
     "This installation’s license has expired or was refused, so this change was not saved. Make it again once there is a valid license. Your data stays as it is.",
   "licensebanner.link": "Open {tab}",

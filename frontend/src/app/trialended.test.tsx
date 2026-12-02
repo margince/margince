@@ -3,6 +3,8 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
+import { formatDate } from "../format/format";
+import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
 import { meFixture } from "../testing/mefixture";
@@ -79,6 +81,50 @@ it("holds a seat of an installation whose license lapsed to the lock, which says
   const dialog = await screen.findByRole("dialog");
   expect(within(dialog).getByText(en["license.locked.title"])).toBeTruthy();
   expect(within(dialog).queryByText(en["trial.notice.endedTitle"])).toBeNull();
+});
+
+it("tells an admin of a license in its grace period the day the grace period ends", async () => {
+  const license = {
+    id: "lic-1",
+    subject: "acme-prod",
+    expiry: "2026-07-01T12:00:00Z",
+    grace_until: "2026-09-29T12:00:00Z",
+    in_grace: true,
+    renewal_due: true,
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL) => {
+      const url = input instanceof Request ? input.url : String(input);
+      const body = url.includes("/installation/license")
+        ? { state: "valid", seats_used: 3, over_limit: false, license }
+        : {
+            ...meFixture({ allow: { license: ["read"] } }),
+            license_lapsed: true,
+          };
+      return new Response(JSON.stringify(body), {
+        headers: { "Content-Type": "application/json" },
+      });
+    }),
+  );
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        {lockScreen(null, null, { license_lapsed: true })}
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+
+  const line = en["license.locked.graceUntil"]
+    .replace("{expiry}", formatDate(license.expiry, "en", browserZone()))
+    .replace(
+      "{graceUntil}",
+      formatDate(license.grace_until, "en", browserZone()),
+    );
+  expect(await screen.findByText(line)).toBeTruthy();
 });
 
 it("leaves an installation still on its trial, and a refused session, to the rest of the app", () => {
