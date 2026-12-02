@@ -120,6 +120,12 @@ pulled, again in it. `lint-cache.yml` lints in the image when it can, so its gol
 
 `.github/actions/go-module-cache` adds `in-image-` to its key the same way.
 
+`.github/actions/frontend-cache-key` adds no `in-image-`. The type check's cache names each file by its
+path from that cache, so one entry serves both places. The compiler lint's cache names each file by its
+full path. So the `frontend` job of `cache-warm.yml` writes it in the image, where `fe-quality` reads it.
+`backend/gates/frontendcacheplace_test.go` fails when a job that writes or reads this cache runs in a
+container and another does not.
+
 ## Which jobs stay on the runner
 
 - The integration shards and `live-boot` start Docker Compose, which needs the Docker of the runner.
