@@ -91,10 +91,25 @@ func TestATeamsLinkReachesItsBotWhateverTheCaseOfItsTeamID(t *testing.T) {
 	router := teamChats{bots: map[string]*teams.Bot{}}
 	router.addTeam("AAAA-1111", first)
 	router.addTeam("bbbb-2222", second)
-	for _, slug := range []string{"aaaa-1111/CHANNEL", "BBBB-2222/CHANNEL"} {
-		if channel, err := router.Channel(context.Background(), slug); err != nil || channel.Slug != slug {
-			t.Errorf("%s did not reach its team's bot: %+v %v", slug, channel, err)
+	for slug, want := range map[string]string{"aaaa-1111/CHANNEL": "AAAA-1111/CHANNEL", "BBBB-2222/CHANNEL": "bbbb-2222/CHANNEL"} {
+		if channel, err := router.Channel(context.Background(), slug); err != nil || channel.Slug != want {
+			t.Errorf("%s = %+v %v; want its bot's slug %s", slug, channel, err, want)
 		}
+	}
+}
+
+func TestAPastedTeamsLinkLinksUnderTheBotsSpellingOfItsTeam(t *testing.T) {
+	credential := chatwire.BotCredential{Workspace: "TENANT", Member: "AAAA-1111", NativeTeam: "native-a", BotMember: "BOT", ServiceURL: "https://smba.trafficmanager.net/amer/", Credential: messaging.Credential{AppID: "APP"}}
+	router := &teamChats{bots: map[string]*teams.Bot{}}
+	router.addTeam("AAAA-1111", teams.NewBot(teamRoutingHTTP{t}, "graph", "connector", credential))
+	ctx := context.Background()
+	typed, err := chatlinks.ChannelIdentity(ctx, router, chatlinks.ProviderTeams, "https://teams.microsoft.com/l/channel/CHANNEL/Room?groupId=aaaa-1111")
+	if err != nil {
+		t.Fatal(err)
+	}
+	channel, err := chatlinks.LiveChannel(ctx, router, typed)
+	if err != nil || channel.Slug != "AAAA-1111/CHANNEL" {
+		t.Fatalf("linked %+v, %v; want slug AAAA-1111/CHANNEL", channel, err)
 	}
 }
 
