@@ -168,6 +168,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `mailcopy_test.go` | H2 | The weekly message's labels are the weekly panel's labels. |
 | `mcpparityareas_test.go` | H2 | The work-area table offers the contract's WorkArea enum, and a limited passport reaches every verb. |
 | `mergedecidableauthority_test.go` | H2 | Who may settle a duplicate pair has one answer, and the card must ask the same thing the write asks. |
+| `migrationdatatask_test.go` | H3 | A migration that waits for a data task names a task the worker runs. |
 | `minorunitscale_test.go` | H3 | A currency's minor-unit scale (100 for EUR, 1000 for KWD, 1 for VND) is one fact, and the table that holds it lives in shared/kernel/values. |
 | `mockproblemcodes_test.go` | H2 | Every Problem a frontend test, story or fixture answers carries a code the server can send. |
 | `modelreplyfence_test.go` | H3 | A markdown fence around a model's JSON is presentation, and no site may read it as a malformed answer. |

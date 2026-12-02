@@ -87,7 +87,13 @@ func Pending(ctx context.Context, q Querier, namespaces ...Namespace) ([]Shortfa
 		}
 		var missing []string
 		for _, m := range ns.Migrations {
-			if !applied[m.Version] {
+			// A migration waiting for a data task holds only statements no code
+			// depends on, and the worker runs that task only once this is empty.
+			task, err := m.AfterDataTask()
+			if err != nil {
+				return nil, err
+			}
+			if !applied[m.Version] && task == "" {
 				missing = append(missing, m.Version)
 			}
 		}

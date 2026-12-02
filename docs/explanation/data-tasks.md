@@ -1,4 +1,4 @@
-<!-- describes: backend/internal/platform/datatask backend/internal/compose/datataskengine.go backend/internal/compose/datataskoperator.go backend/internal/compose/jobs_datatask.go backend/api/jobs.yaml -->
+<!-- describes: backend/internal/platform/datatask backend/internal/platform/dbmigrate/afterdatatask.go backend/internal/compose/datataskengine.go backend/internal/compose/datataskoperator.go backend/internal/compose/jobs_datatask.go backend/api/jobs.yaml -->
 # Background data corrections
 
 A release carries large corrections as data tasks. The worker applies them in bounded transactions
@@ -54,9 +54,13 @@ Task IDs are append-only throughout the supported upgrade range. A step logic ch
 task version and restarts its cursor; the writer must therefore be safe to replay. A task is never
 removed merely because one installation finished it.
 
-Application reads must handle partially corrected data. A schema migration must not require a
-background task to have finished, for example by adding a validated constraint or `NOT NULL` after
-a backfill. Such constraints need a future minimum upgrade-from release that guarantees completion.
+Application reads must handle partially corrected data. A schema step that needs a task to have
+finished, such as validating a constraint after the task corrected the old rows, goes in a migration
+that names the task. The migrator defers that migration until the task is done on the installation,
+and applies it on a later `migrate up`. A deferred migration does not hold readiness, so the worker
+starts and runs the task. Such a migration may only validate or drop, because it can apply after
+migrations with higher versions. The steps are in
+[Add a background data task](../how-to/add-a-data-task.md#finish-the-schema-after-the-task).
 Core tasks are supported; custom and extension task registration needs a separate public contract.
 
 There is no foreground executor or undo command. Reversing a correction requires another reviewed

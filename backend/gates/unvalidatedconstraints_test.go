@@ -82,20 +82,14 @@ var permanentlyUnvalidated = gatekit.Waive(map[unvalidatedSubject]string{
 	"project.project_source_check":                                unlistedRecordSource,
 	"signal.signal_source_check":                                  unlistedRecordSource,
 	"finance_payment.finance_payment_names_its_customer_link":     unnamedCustomerLink,
-	"ai_call.ai_call_tokens_in_not_negative":                      negativeHistory,
-	"ai_call.ai_call_tokens_out_not_negative":                     negativeHistory,
-	"ai_call.ai_call_reasoning_tokens_not_negative":               negativeHistory,
-	"ai_call.ai_call_cached_tokens_not_negative":                  negativeHistory,
-	"ai_call.ai_call_cache_write_tokens_not_negative":             negativeHistory,
 	"activity.activity_source_check":                              unlistedRecordSource,
 	"lead.lead_source_check":                                      unlistedRecordSource,
 	"activity.activity_duration_not_negative": "" +
 		"rows written before the API refused a negative duration may hold one, and the negative counts " +
-		"data task clears them after the migrations ran. A VALIDATE would fail the upgrade of an " +
-		"installation whose task has not finished. A restricted row is immutable, so the task leaves " +
-		"it, and the update that lifts its restriction clears the duration. Until then an update that " +
-		"carries an old negative duration clears it, so the row stays editable; validating needs a " +
-		"minimum upgrade-from release, and no restricted row left holding a negative duration",
+		"data task clears them. A restricted row is immutable, so the task leaves it, and the update " +
+		"that lifts its restriction clears the duration. So the task's finish proves nothing about " +
+		"restricted rows, and a VALIDATE waiting for it could still fail the upgrade. Until then an " +
+		"update that carries an old negative duration clears it, so the row stays editable",
 	"activity_participant.activity_participant_address_one_spelling": "" +
 		"rows captured before correspondence.Fold dropped characters that draw nothing may hold one. " +
 		"The update trigger cleans such a row on its next write, folding it into a twin it now names. " +
@@ -103,9 +97,8 @@ var permanentlyUnvalidated = gatekit.Waive(map[unvalidatedSubject]string{
 	"activity_participant.activity_participant_address_is_canonical": "" +
 		"rows written before the check hold the address as typed, and the participant address data " +
 		"task lowercases them after the migrations ran. A VALIDATE would fail the upgrade of an " +
-		"installation whose task has not finished, and no migration may wait for a data task. The " +
-		"check binds every row written since; validating it needs a minimum upgrade-from release " +
-		"that guarantees the task ran",
+		"installation whose task has not finished. The check binds every row written since; a " +
+		"migration that waits for the task (pgmigrate:after-data-task) can validate it",
 })
 
 // unlistedLanguage is the cost shared by the keys to the language table over
@@ -134,16 +127,9 @@ const unlistedLocale = "" +
 // a data task corrects.
 const unlistedRecordSource = "" +
 	"rows written before the list hold other words, and the source data task moves them after the " +
-	"migrations ran. A VALIDATE would fail the upgrade of an installation whose task has not finished, " +
-	"and no migration may wait for a data task. The check binds every row written since; validating " +
-	"it needs a minimum upgrade-from release that guarantees the task ran"
-
-// negativeHistory is why a floor on a table with unbounded history stays `NOT VALID`.
-const negativeHistory = "" +
-	"rows written before the floor may hold a provider's misreported negative token count. The " +
-	"table's history is unbounded, so correcting it is a data task, and a VALIDATE before that task " +
-	"ran would fail the upgrade of such an installation. No writer updates an ai_call row, so an old " +
-	"row refuses nothing, and the floor binds every row written since"
+	"migrations ran. A VALIDATE would fail the upgrade of an installation whose task has not finished. " +
+	"The check binds every row written since; a migration that waits for the task " +
+	"(pgmigrate:after-data-task) can validate it"
 
 // unnamedCustomerLink is the cost shared by the two mirrored tables' link checks.
 const unnamedCustomerLink = "" +

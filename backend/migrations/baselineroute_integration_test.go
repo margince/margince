@@ -126,11 +126,11 @@ func TestADatabaseAtTheReleaseRecordsTheBaselineWithoutRunningIt(t *testing.T) {
 		t.Fatalf("building the release's database: %v", err)
 	}
 
-	applied, err := dbmigrate.Up(context.Background(), conn, core)
+	report, err := upgradeAcrossBoots(t, conn, core)
 	if err != nil {
 		t.Fatalf("upgrading the release's database: %v", err)
 	}
-	if want := laterThanBaseline(core); applied != want {
+	if want, applied := laterThanBaseline(core), report.Applied; applied != want {
 		t.Fatalf("applied %d, want only the %d migrations after the baseline", applied, want)
 	}
 	row, ok := coreLedger(t, conn)[core.Baseline.Migration.Version]
@@ -212,8 +212,8 @@ func TestDownPastTheBaselineRevertsTheReplacedFilesAndUpReappliesThem(t *testing
 		t.Fatal("down removed the baseline's row")
 	}
 
-	applied, err := dbmigrate.Up(context.Background(), conn, core)
-	if err != nil || applied != steps {
+	report, err := upgradeAcrossBoots(t, conn, core)
+	if applied := report.Applied; err != nil || applied != steps {
 		t.Fatalf("up applied %d (err %v), want the %d reverted migrations", applied, err, steps)
 	}
 }
