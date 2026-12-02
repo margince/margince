@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { StandingVerdict } from "../../../design-system/howitstands";
-import { activityDay } from "../../../format/activitywhen";
+import { activityDayNearYear } from "../../../format/activitywhen";
 import { formatNumber } from "../../../format/format";
 import { formatDayMonthNearYear } from "../../../format/format.dates";
 import { type Locale, type Translator, translatePlural } from "../../../i18n";
@@ -55,13 +55,12 @@ function recordedVerdict(
       word: t("deal.verdict.goneQuiet"),
       sentence: deal.last_activity_at
         ? t("deal.verdict.goneQuietSince", {
-            date: activityDay(
+            date: activityDayNearYear(
               deal.last_activity_at,
               deal.last_activity_precision ?? "instant",
               locale,
               zone,
-              (at, locale, zone) =>
-                formatDayMonthNearYear(at, locale, zone, new Date(asOf)),
+              new Date(asOf),
             ),
           })
         : t("deal.verdict.nothingFiled"),
@@ -116,13 +115,12 @@ function repliedVerdict(
   asOf: string,
   { t, locale, zone }: Words,
 ): StandingVerdict {
-  const date = activityDay(
+  const date = activityDayNearYear(
     replied.replied_at,
     replied.replied_precision,
     locale,
     zone,
-    (at, locale, zone) =>
-      formatDayMonthNearYear(at, locale, zone, new Date(asOf)),
+    new Date(asOf),
   );
   const mine = replied.by_reader;
   return {

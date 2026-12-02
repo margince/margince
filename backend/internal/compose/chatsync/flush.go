@@ -117,7 +117,7 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 			}
 			continue
 		}
-		lines, err := w.lines(ctx, rewrite.Items)
+		lines, err := w.lines(ctx, pending.Link, rewrite.Items)
 		if err != nil {
 			return err
 		}
@@ -138,7 +138,7 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	if _, native := chat.(chatwire.RootReader); native {
 		return w.postNative(ctx, chat, pending, record)
 	}
-	lines, err := w.lines(ctx, pending.Items)
+	lines, err := w.lines(ctx, pending.Link, pending.Items)
 	if err != nil || len(pending.Items) == 0 {
 		return err
 	}
@@ -161,7 +161,9 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 
 // lines renders each item, reading an activity through sharedActivity. An
 // activity the workspace may no longer read is withdrawn instead of shown.
-func (w *Flusher) lines(ctx context.Context, items []chatlinks.Item) ([]string, error) {
+// This path cannot read who is in the channel, so it cannot judge an email for
+// Important changes (materialemail.go) and leaves it to CRM History.
+func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, items []chatlinks.Item) ([]string, error) {
 	out := make([]string, 0, len(items))
 	seenLines := map[string]bool{}
 	for _, item := range channelTransitions(items) {
@@ -181,6 +183,9 @@ func (w *Flusher) lines(ctx context.Context, items []chatlinks.Item) ([]string, 
 				}
 				continue
 			}
+		}
+		if postsMaterialEmailsOnly(link, shared) {
+			continue
 		}
 		if line := chatItemLine(item, shared); line != "" && (item.ActivityID != nil || !seenLines[line]) {
 			out = append(out, line)

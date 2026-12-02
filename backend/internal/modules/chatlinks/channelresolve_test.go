@@ -162,6 +162,39 @@ func TestAPublicChannelDoesNotMakeAPrivateChannelsNameAmbiguous(t *testing.T) {
 	}
 }
 
+func TestTwoPublicChannelsSharingANameAreRefusedAsPublic(t *testing.T) {
+	twin := func(slug string) chatwire.Channel {
+		return chatwire.Channel{Slug: slug, Name: "Twin", BotIsMember: true}
+	}
+	chat := identityChat{list: []chatwire.Channel{twin("C1"), twin("C2")}}
+	if _, err := linkExisting(t, chat, ProviderSlack, "twin"); !errors.Is(err, ErrChannelNotPrivate) {
+		t.Fatalf("two public twins = %v, want ErrChannelNotPrivate", err)
+	}
+}
+
+// unlistedChat is a bot whose channel list cannot be read.
+type unlistedChat struct{ identityChat }
+
+func (unlistedChat) Channels(context.Context) ([]chatwire.Channel, error) {
+	return nil, errors.New("channel list unavailable")
+}
+
+func TestAChannelLinkLinksWithoutReadingTheChannelList(t *testing.T) {
+	chat := unlistedChat{identityChat{list: []chatwire.Channel{privateRoom("C0123ABC", roomName)}}}
+	ch, err := linkExisting(t, chat, ProviderSlack, "https://acme.slack.com/archives/C0123ABC")
+	if err != nil || ch.Slug != "C0123ABC" {
+		t.Fatalf("linked %q, %v; want C0123ABC", ch.Slug, err)
+	}
+}
+
+func TestAChannelLinkTakesTheChatsOwnCasing(t *testing.T) {
+	chat := identityChat{list: []chatwire.Channel{privateRoom("TEAM/19:abc", roomName)}}
+	got, err := ChannelIdentity(context.Background(), chat, ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=team")
+	if err != nil || got != "TEAM/19:abc" {
+		t.Fatalf("ChannelIdentity = %q, %v; want TEAM/19:abc", got, err)
+	}
+}
+
 func providerOf(label string) string {
 	if strings.HasPrefix(label, "dispact") {
 		return ProviderDispact
@@ -184,12 +217,13 @@ func TestACraftedChannelLinkIsNotTakenForAChannel(t *testing.T) {
 		{ProviderSlack, "https://notslack.com/archives/C0123ABC", "https://notslack.com/archives/C0123ABC", nil},
 		{ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM&tenantId=T", "TEAM/19:abc", nil},
 		{ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM", "TEAM/19:abc", nil},
+		{ProviderTeams, "https://Teams.Microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM", "TEAM/19:abc", nil},
 		{ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM&tenantId=OTHER", "", ErrChannelNotFound},
 		{ProviderTeams, "https://evil.example/l/channel/19%3Aabc/Room?groupId=TEAM", "https://evil.example/l/channel/19%3Aabc/Room?groupId=TEAM", nil},
 		{ProviderTeams, "https://teams.microsoft.com/l/message/19%3Aabc/Room?groupId=TEAM", "https://teams.microsoft.com/l/message/19%3Aabc/Room?groupId=TEAM", nil},
 		{ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room", "https://teams.microsoft.com/l/channel/19%3Aabc/Room", nil},
 	} {
-		got, err := identityOf(context.Background(), chat, tc.provider, tc.link)
+		got, _, err := identityOf(context.Background(), chat, tc.provider, tc.link)
 		if !errors.Is(err, tc.err) || got != tc.want {
 			t.Errorf("identityOf(%s, %q) = %q, %v; want %q, %v", tc.provider, tc.link, got, err, tc.want, tc.err)
 		}
