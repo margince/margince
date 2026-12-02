@@ -124,7 +124,7 @@ pulled, again in it. `lint-cache.yml` lints in the image when it can, so its gol
 path from that cache, so one entry serves both places. The compiler lint's cache names each file by its
 full path. So the `frontend` job of `cache-warm.yml` writes it in the image, where `fe-quality` reads it.
 `backend/gates/frontendcacheplace_test.go` fails when a job that writes or reads this cache runs in a
-container and another does not.
+container and another does not. It also fails when a caller of the frontend lane does not pass it the image.
 
 ## Which jobs stay on the runner
 

@@ -43,8 +43,8 @@ const (
 	// `frontend-check` on purpose: it is what `make check` runs, and it adds the
 	// composed typecheck and the unit screens' suites, which are gate legs too.
 	localGateRoot = "check-fe"
-	// The fan-in whose name is the required status check. Only jobs it depends
-	// on can block a merge, so only those count as CI coverage.
+	// The fan-in that carries the frontend verdict into ci.yml's required `ci`
+	// check. Only jobs it depends on can block a merge, so only those count.
 	requiredFanInJob = "frontend"
 )
 
@@ -296,16 +296,17 @@ type workflow struct {
 	} `yaml:"jobs"`
 }
 
-// gateWorkflowDeclaring finds the workflow that runs the required check `job`.
+// gateWorkflowDeclaring finds the workflow whose `job` carries the frontend
+// verdict into ci.yml's required `ci` check.
 //
-// The check is ci.yml's job of that name. It asserts in place, or delegates
+// That job is ci.yml's job of that name. It asserts in place, or delegates
 // through `uses:` to a reusable workflow that does, so the gate follows that
 // edge. A job of the same name in another workflow gates nothing.
 func gateWorkflowDeclaring(t *testing.T, job string) string {
 	t.Helper()
 	caller, ok := readGateWorkflow(t, classifierWorkflow).Jobs[job]
 	if !ok {
-		t.Fatalf("%s declares no %q job — the required check was renamed or retired, so nothing here gates the lane", classifierWorkflow, job)
+		t.Fatalf("%s declares no %q job — the frontend fan-in was renamed or retired, so nothing here gates the lane", classifierWorkflow, job)
 	}
 	path := classifierWorkflow
 	if caller.Uses != "" {
@@ -350,7 +351,7 @@ func ciGateTargets(t *testing.T, path string) []string {
 	}
 	fanIn, ok := parsed.Jobs[requiredFanInJob]
 	if !ok {
-		t.Fatalf("%s declares no %q job — the required check was renamed, so nothing here gates the lane", path, requiredFanInJob)
+		t.Fatalf("%s declares no %q job — the frontend fan-in was renamed, so nothing here gates the lane", path, requiredFanInJob)
 	}
 	invoked := regexp.MustCompile(`(?m)^\s*make\s+([a-z][a-z0-9-]*)`)
 	var targets []string
