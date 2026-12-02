@@ -433,11 +433,14 @@ func (c *telegramEnv) arrive(t *testing.T, sub <-chan *river.Event, u telegramUp
 // unrelated poll for the batch this test just handed to Telegram.
 func (c *telegramEnv) pollNow(t *testing.T, sub <-chan *river.Event, wantOffset int64) {
 	t.Helper()
-	if err := c.inserter.Enqueue(context.Background(), compose.TelegramPollArgs{
-		ConnectionID: c.conn.ID.String(),
-	}, nil); err != nil {
-		t.Fatalf("enqueueing a poll: %v", err)
+	enqueue := func() {
+		if err := c.inserter.Enqueue(context.Background(), compose.TelegramPollArgs{
+			ConnectionID: c.conn.ID.String(),
+		}, nil); err != nil {
+			t.Fatalf("enqueueing a poll: %v", err)
+		}
 	}
+	enqueue()
 	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
 	defer cancel()
 	// The cursor is the durable evidence and the event is only a hint to look
@@ -477,6 +480,12 @@ func (c *telegramEnv) pollNow(t *testing.T, sub <-chan *river.Event, wantOffset 
 			}
 			if ev == nil || ev.Job == nil || ev.Job.Kind != (compose.TelegramPollArgs{}).Kind() {
 				continue
+			}
+			// The enqueue may have deduped into a poll that was still running and
+			// had already fetched. Only a new poll collects the update; without
+			// one, the cursor waits for the sweep's next 30-second tick.
+			if c.pollCursor(t) < wantOffset {
+				enqueue()
 			}
 		}
 	}
