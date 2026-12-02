@@ -245,8 +245,8 @@ func TestArchivingACriterionKeepsItReadableAndFreesItsKey(t *testing.T) {
 	}
 }
 
-// An edit through another stage does not find the criterion, archived or not,
-// as the archive through another stage does not.
+// An edit or an archive through another stage does not find the criterion,
+// archived or not.
 func TestAnArchivedCriterionIsNotFoundThroughAnotherStage(t *testing.T) {
 	e := setupConfigEnv(t)
 	ctx := e.as()
@@ -260,6 +260,9 @@ func TestAnArchivedCriterionIsNotFoundThroughAnotherStage(t *testing.T) {
 	_, err := e.store.UpdateStageExitCriterion(ctx, other, criterion, UpdateCriterionInput{Label: &label})
 	if !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("editing an archived criterion through another stage → %v, want ErrNotFound", err)
+	}
+	if err := e.store.ArchiveStageExitCriterion(ctx, other, criterion, nil); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("archiving an archived criterion through another stage → %v, want ErrNotFound", err)
 	}
 }
 
