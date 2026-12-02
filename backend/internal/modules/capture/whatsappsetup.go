@@ -104,9 +104,8 @@ func (s *ChannelStore) LookupWhatsAppNumbers(ctx context.Context, wabaID, token 
 
 // VerifyAndConnectWhatsApp checks the number, the token and app secret pair,
 // and the subscription with Meta, then connects the number as ConnectWhatsApp
-// does. The display number is Meta's. What Margince can refuse on its own is
-// refused before Meta is called. A refusal leaves nothing written, and a retry
-// finds the subscription the first attempt made.
+// does. The display number is Meta's. A refusal leaves nothing written in
+// Margince, and a retry finds the subscription the first attempt made.
 func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest) (WhatsAppConnection, string, WhatsAppSetup, error) {
 	if err := s.readyForWhatsAppSetup(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
@@ -148,8 +147,10 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID) (Wha
 	return conn, setup, err
 }
 
-// refuseBeforeMeta answers what the connect would refuse anyway, so a refused
-// connect never leaves a subscription made on Meta's side.
+// refuseBeforeMeta answers the refusals the request and the live rows decide,
+// so they leave no subscription on Meta's side. A reader team the admin cannot
+// read and the reconnect of a shared seat are refused after the subscription,
+// and Margince stores nothing then.
 func (s *ChannelStore) refuseBeforeMeta(ctx context.Context, req ConnectWhatsAppRequest) error {
 	if err := (chatAccount{ReaderTeam: req.ReaderTeam, Required: req.required()}).validate(); err != nil {
 		return err
@@ -174,6 +175,9 @@ func (s *ChannelStore) readyForWhatsAppSetup(ctx context.Context, action princip
 	}
 	if s.whatsappGraph == nil {
 		return ErrChannelWiringIncomplete
+	}
+	if s.vault == nil {
+		return fmt.Errorf("configure a credential store for this installation, so the secrets can be sealed: %w", ErrChannelWiringIncomplete)
 	}
 	return nil
 }
