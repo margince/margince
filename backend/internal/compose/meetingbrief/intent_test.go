@@ -238,3 +238,24 @@ func TestTheQuoteUnderAReplyIsCutByCharacters(t *testing.T) {
 		t.Errorf("the model is shown the quoted thread: %q", prompt.Text)
 	}
 }
+
+// The plan prompt hands the model the buyer's mail once. The stated intent
+// quotes it only when the moments do not already carry that message.
+func TestThePlanPromptQuotesTheRequestOnce(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	floor := floorFor(in)
+	if floor.Intent == nil {
+		t.Fatal("the fixture must state a request")
+	}
+	prompt := encodePlanPrompt(planPromptOf(in, floor))
+	if got := strings.Count(prompt, "engineering capacity"); got != 1 {
+		t.Errorf("the prompt holds the request %d times, want once: %s", got, prompt)
+	}
+	if !strings.Contains(prompt, `"stated_intent":{"activity_id":"`+messageID+`"}`) {
+		t.Errorf("the stated intent should name the message it was read from, got %s", prompt)
+	}
+	floor.Arc = nil
+	if unshown := planPromptOf(in, floor); unshown.StatedIntent == nil || unshown.StatedIntent.Text != floor.Intent.Sentence.Text {
+		t.Errorf("with the message out of the moments, the stated intent = %+v, want the quote", unshown.StatedIntent)
+	}
+}
