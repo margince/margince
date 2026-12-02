@@ -93,11 +93,11 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 // questionsFor is what to ask THEM.
 //
 // The buyer's request first, then their claims, then what the record does not
-// hold.
+// hold. A relationship meeting does not press the request into scoped work.
 func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question
-	if intent != nil {
+	if intent != nil && !relationshipRoom(typ) {
 		out = said.intentQuestions(intent)
 	}
 	for _, claim := range ranked.all(func(claim ClaimIn) bool {

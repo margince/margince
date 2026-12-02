@@ -5,9 +5,9 @@ package meetingbrief
 
 // What the buyer said they want, read from their own words.
 //
-// Only the buyer's side can state it (buyerSide), matched by contact id. A
-// seller's message, a colleague's note, a referrer from another company, an
-// invitation or an invitation reply never does, whatever its text says.
+// Only the buyer's side can state it (buyerSide), matched by contact id. Our
+// own messages, a note from one of our colleagues, a referrer's coworker at
+// another company, an invitation or its reply never do, whatever the text says.
 
 import (
 	"fmt"
@@ -49,7 +49,8 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 	said := in.words()
 	for _, claim := range ranked.all(openOfKind(kindPriority, kindSuccessCriterion)) {
 		quote := intentQuote(claim.Body)
-		if quote == "" || (claim.OccurredAt != nil && !recentForIntent(in, claim.OccurredAt.At)) {
+		if quote == "" || (claim.OccurredAt != nil && !recentForIntent(in, claim.OccurredAt.At)) ||
+			onAnotherDeal(in, claim.SourceID) {
 			continue
 		}
 		return &Intent{
