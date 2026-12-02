@@ -10,7 +10,7 @@ import {
   TextInput,
 } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { useFieldFaults } from "../../design-system/savepage";
 import { Select } from "../../design-system/select";
@@ -260,7 +260,10 @@ export function EditEntityDialog({
               />
             </>
           )}
-          {refused.rest !== null && <ErrorLine>{refused.rest}</ErrorLine>}
+          <WriteRefused
+            titleKey="legalEntities.notSaved"
+            message={refused.rest}
+          />
         </form>
       }
       actions={

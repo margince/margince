@@ -192,6 +192,7 @@ it("keeps the drawer and its rows when Load more fails, and retries that page", 
     name: en["payments.viewInvoices"],
   });
   expect(await within(drawer).findByRole("alert")).toBeTruthy();
+  expect(within(drawer).getByText(en["payments.moreFailed"])).toBeTruthy();
   expect(within(drawer).getByText("INV-001")).toBeTruthy();
   expect(screen.queryByText(en["common.error"])).toBeNull();
   fail = false;

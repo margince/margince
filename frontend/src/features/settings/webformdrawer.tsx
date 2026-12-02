@@ -18,8 +18,8 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
@@ -462,7 +462,7 @@ export function WebFormDrawer({
             )}
           </Field>
         </div>
-        {generalError && <ErrorLine>{generalError}</ErrorLine>}
+        <WriteRefused titleKey="webForms.notSaved" message={generalError} />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button onClick={onClose} disabled={save.isPending}>

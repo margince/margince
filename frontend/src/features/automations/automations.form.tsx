@@ -2,7 +2,7 @@ import { useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { useUnsavedGuard } from "../../components/unsaved";
 import { Button, Checkbox, Field, TextInput } from "../../design-system/atoms";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { RecordFormDialog } from "../../design-system/recordformdialog";
 import { Select } from "../../design-system/select";
 import { TimezoneSelect } from "../../design-system/timezoneselect";
@@ -268,7 +268,7 @@ export function AutomationDialog({
               }
             />
           ))}
-          <ErrorLine>{refused.rest}</ErrorLine>
+          <WriteRefused titleKey="auto.notSaved" message={refused.rest} />
           <DraftGuard dirty={dirty} />
         </form>
       }

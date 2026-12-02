@@ -308,21 +308,27 @@ it("shows read failures and retains failed decisions for retry", async () => {
   );
   expect(await screen.findByText("Review evidence has changed.")).toBeTruthy();
   expect(
+    screen.getByText(englishCopy["worklist.domainReview.loadFailed"]),
+  ).toBeTruthy();
+  expect(
     screen.queryByText(englishCopy["worklist.domainReview.empty"]),
   ).toBeNull();
-  await user.click(screen.getByRole("button", { name: "Close" }));
   failedRead = false;
   await user.click(
-    screen.getByRole("button", {
-      name: englishCopy["worklist.domainReview.title"],
-    }),
+    screen.getByRole("button", { name: englishCopy["common.retry"] }),
   );
   await user.click(
     await screen.findByRole("button", {
       name: englishCopy["worklist.verb.discard"],
     }),
   );
-  expect(await screen.findByText("Review evidence has changed.")).toBeTruthy();
+  expect(
+    await screen.findByText(englishCopy["worklist.domainReview.answerFailed"]),
+  ).toBeTruthy();
+  expect(screen.getByText("Review evidence has changed.")).toBeTruthy();
+  expect(
+    screen.queryByText(englishCopy["worklist.domainReview.loadFailed"]),
+  ).toBeNull();
   expect(
     screen.getByText("Which company does unreadable.example belong to?"),
   ).toBeTruthy();

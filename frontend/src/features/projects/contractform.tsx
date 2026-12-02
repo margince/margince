@@ -9,9 +9,9 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { fileListKeys } from "../../lib/attachmentkeys";
 import { uploadAttachment } from "../../lib/attachmentupload";
@@ -287,8 +287,11 @@ export function ContractForm({
             file={file}
             onPick={setFile}
           />
-          {refusedRest ? <ErrorLine>{refusedRest}</ErrorLine> : null}
         </form>
+        <WriteRefused
+          titleKey="contracts.form.notSaved"
+          message={refusedRest}
+        />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button onClick={close}>{t("create.cancel")}</Button>

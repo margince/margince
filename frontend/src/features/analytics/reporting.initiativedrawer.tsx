@@ -13,9 +13,9 @@ import {
   DrawerFoot,
   DrawerHead,
 } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
+import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import {
   formatAnalyticsMoney,
@@ -362,7 +362,10 @@ export function InitiativeDrawer({
         {step === "review" && saved && (
           <Review initiative={saved} goal={goal} members={members.data} />
         )}
-        <ErrorLine error={failure} />
+        <WriteRefused
+          titleKey="reporting.initiative.notSaved"
+          error={failure}
+        />
       </DrawerBody>
       <DrawerActions
         step={step}

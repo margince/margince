@@ -17,6 +17,7 @@ import {
 import { ErrorLine } from "../../design-system/errorline";
 import { refuseUnreadableField } from "../../design-system/formvalidity";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";
@@ -219,8 +220,11 @@ export function ContractRenewModal({
               )}
             </Field>
           )}
-          {refusedRest ? <ErrorLine>{refusedRest}</ErrorLine> : null}
         </form>
+        <WriteRefused
+          titleKey="contracts.renew.notSaved"
+          message={refusedRest}
+        />
       </DrawerBody>
       <DrawerFoot className="actions">
         <Button onClick={close}>{t("create.cancel")}</Button>

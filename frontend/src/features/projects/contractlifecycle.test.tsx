@@ -260,6 +260,7 @@ describe("ContractRenewModal", () => {
     await user.click(await screen.findByRole("button", { name: "Renew" }));
 
     await screen.findByText(/a term cannot end before it starts/);
+    expect(screen.getByText("Renewal not saved")).toBeInTheDocument();
     expect(onClose).not.toHaveBeenCalled();
   });
 

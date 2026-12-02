@@ -18,9 +18,10 @@ import {
 } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { Panel, PanelBody } from "../../design-system/panel";
+import { PanelNotices } from "../../design-system/panelnotices";
+import { WriteRefused } from "../../design-system/querystates";
 import {
   RecordPicker,
   type RecordPickerCandidate,
@@ -97,10 +98,16 @@ export function DomainReview({
         </Heading>
       </DrawerHead>
       <DrawerBody>
+        <WriteRefused
+          titleKey="worklist.domainReview.loadFailed"
+          error={query.error}
+          actions={
+            <Button onClick={() => query.refetch()}>{t("common.retry")}</Button>
+          }
+        />
         {query.isPending && (
           <PendingBody label={t("worklist.domainReview.loading")} />
         )}
-        <ErrorLine error={query.error} />
         {!query.isPending && !query.error && rows.length === 0 && (
           <EmptyState>{t("worklist.domainReview.empty")}</EmptyState>
         )}
@@ -183,6 +190,7 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
   const context = row.domain_context;
   const suggestion = context?.suggested_company;
   const locked = !canEdit || answer.isPending;
+  const failure = answer.error ?? defer.error;
   const send = (verb: Answer["verb"], companyId?: string) =>
     answer.mutate({ domain: row.domain, verb, companyId });
   const deferRow = () =>
@@ -201,7 +209,6 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
       <PanelBody>
         <DomainQuestionOrigin domain={row.domain} context={context} />
         <p>{domainQuestionReason(t, row.reason_code, context)}</p>
-        <ErrorLine error={answer.error ?? defer.error} />
       </PanelBody>
       <SettingList bleed="settings">
         {suggestion && (
@@ -313,6 +320,16 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           }
         />
       </SettingList>
+      <PanelNotices
+        refused={
+          failure
+            ? {
+                title: t("worklist.domainReview.answerFailed"),
+                error: failure,
+              }
+            : undefined
+        }
+      />
       <PanelBody>
         <WebsiteDetails row={row} />
       </PanelBody>

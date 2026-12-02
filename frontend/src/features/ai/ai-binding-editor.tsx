@@ -18,6 +18,7 @@ import {
 } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
 import { Modal } from "../../design-system/modal";
+import { WriteRefused } from "../../design-system/querystates";
 import { lockReasonOr, useRefusalId } from "../../format/settinglocks";
 import { useT } from "../../i18n";
 import { type ModelCatalogue, useAvailableModels } from "../../lib/ai-models";
@@ -26,7 +27,6 @@ import {
   type RoutingRead,
   refreshAfterBindingSaved,
 } from "../../lib/ai-routing-query";
-import { problemMessageOf } from "../../lib/problem";
 import { isConflict, readLatest, writeSlice } from "./ai-binding-write";
 import { TierRecentCalls } from "./ai-call-figures";
 import {
@@ -224,15 +224,10 @@ export function BindingEditor({
             {t("aiRouting.conflictHelp")}
           </Callout>
         )}
-        {save.isError && !isConflict(save.error) && (
-          <Callout
-            tone="danger"
-            kind="outcome"
-            title={t("aiRouting.saveFailed")}
-          >
-            {problemMessageOf(save.error, t)}
-          </Callout>
-        )}
+        <WriteRefused
+          titleKey="aiRouting.saveFailed"
+          error={isConflict(save.error) ? null : save.error}
+        />
       </DrawerBody>
       <DrawerFoot className="actions">
         {draft.kind === "decisions" && base.binding !== undefined && (

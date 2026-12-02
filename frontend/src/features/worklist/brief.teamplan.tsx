@@ -5,9 +5,9 @@ import { useId, useState } from "react";
 import { EntityRef } from "../../components/entityref";
 import { Button, Field, Modal, Textarea } from "../../design-system/atoms";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
-import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { PanelRow } from "../../design-system/panel";
+import { WriteRefused } from "../../design-system/querystates";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { middayInstant } from "../../format/calendarday";
 import { formatDate } from "../../format/format";
@@ -184,7 +184,10 @@ function TeamCommitment({
                 </div>
               </>
             )}
-            <ErrorLine error={answer.error} />
+            <WriteRefused
+              titleKey="brief.team.responseNotSaved"
+              error={answer.error}
+            />
           </>
         )}
       </div>

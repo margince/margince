@@ -7,6 +7,7 @@ import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { Heading } from "../../design-system/heading";
+import { WriteRefused } from "../../design-system/querystates";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { ExtensionUnit } from "../../lib/extensions.queries";
@@ -144,11 +145,10 @@ export function RoleDrawer({
             />
           )}
           {/* In the head, so a refusal stays in view however far the grid scrolled. */}
-          {writes.failure && (
-            <Callout tone="danger" kind="outcome" title={t("roles.notSaved")}>
-              {roleRefusalOf(writes.failure.error, t)}
-            </Callout>
-          )}
+          <WriteRefused
+            titleKey="roles.notSaved"
+            message={writes.failure && roleRefusalOf(writes.failure.error, t)}
+          />
         </div>
       </DrawerHead>
       <ConfirmModal
