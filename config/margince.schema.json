@@ -1913,11 +1913,13 @@
       "additionalProperties": false,
       "properties": {
         "bulk_reserved_connections": {
-          "description": "Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero keeps none back.",
+          "description": "Pooled connections that mailbox history and CSV import jobs never use, so a kind outside them has that many to share. Zero keeps none back.",
           "type": [
             "integer",
             "null"
           ],
+          "minimum": 0,
+          "maximum": 1024,
           "default": 0
         },
         "kind_caps": {
@@ -1936,6 +1938,8 @@
             "integer",
             "null"
           ],
+          "minimum": 0,
+          "maximum": 1024,
           "default": 0
         }
       }

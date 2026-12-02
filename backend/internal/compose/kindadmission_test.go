@@ -27,14 +27,14 @@ func TestKindAdmissionCapsOneKindWithoutTouchingOthers(t *testing.T) {
 }
 
 func TestKindAdmissionReservesPoolShareFromBulkKinds(t *testing.T) {
-	a := newKindAdmission(KindAdmissionLimits{Reserved: 8}, 10)
+	a := newKindAdmission(KindAdmissionLimits{Reserved: 6}, 10)
 	for range 2 {
 		if _, ok := a.enter("import", true); !ok {
 			t.Fatal("bulk jobs within the allowance must run")
 		}
 	}
 	if _, ok := a.enter("other_bulk", true); ok {
-		t.Fatal("bulk jobs beyond pool minus reserve must wait")
+		t.Fatal("each bulk job counts two connections, so a third must wait")
 	}
 	if _, ok := a.enter("periodic", false); !ok {
 		t.Fatal("a non-bulk kind must always find its share")
@@ -43,9 +43,12 @@ func TestKindAdmissionReservesPoolShareFromBulkKinds(t *testing.T) {
 
 func TestParseKindCapsRejectsUnknownKindAndBadCount(t *testing.T) {
 	for _, bad := range []string{"no_such_kind=2", "x", "mail_history=0"} {
-		if _, err := ParseKindCaps([]string{bad}); err == nil {
+		if _, err := ParseDeclaredKindCaps([]string{bad}); err == nil {
 			t.Errorf("%q must be refused", bad)
 		}
+	}
+	if _, err := ParseKindCaps([]string{"no_such_kind=2"}); err != nil {
+		t.Errorf("a kind the extensions may declare later must pass the early check: %v", err)
 	}
 }
 

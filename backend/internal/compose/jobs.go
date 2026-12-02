@@ -86,10 +86,10 @@ type JobRunnerConfig struct {
 	// moment the context the runner was started under is — which only a test
 	// harness wants.
 	DrainWindow time.Duration
-	// Paused snoozes every job while it answers true: an installation whose
-	// trial has ended does no background work. Nil never pauses.
 	// KindLimits bounds how many jobs of one kind run at once; the zero value limits none.
 	KindLimits KindAdmissionLimits
+	// Paused snoozes every job while it answers true: an installation whose
+	// trial has ended does no background work. Nil never pauses.
 	Paused     func(context.Context) bool
 	ModelBound func() bool // unbound: gated model jobs no-op; nil is always bound
 	// SendBlob is the object store the send lane AND the document reading read

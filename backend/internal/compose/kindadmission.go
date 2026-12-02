@@ -43,7 +43,8 @@ type KindAdmissionLimits struct {
 	Reserved int
 }
 
-// ParseKindCaps reads "kind=n" entries, each with a kind that is declared and a positive n.
+// ParseKindCaps reads "kind=n" entries, each with a positive n. It does not
+// look kinds up, because an extension's kinds are declared after settings load.
 func ParseKindCaps(entries []string) (map[string]int, error) {
 	caps := make(map[string]int, len(entries))
 	for _, entry := range entries {
@@ -52,10 +53,22 @@ func ParseKindCaps(entries []string) (map[string]int, error) {
 		if !found || err != nil || n < 1 {
 			return nil, fmt.Errorf("%q is not kind=count with a positive count", entry)
 		}
+		caps[kind] = n
+	}
+	return caps, nil
+}
+
+// ParseDeclaredKindCaps is ParseKindCaps for a process whose job kinds, the
+// extensions' among them, are all declared: each named kind must be one.
+func ParseDeclaredKindCaps(entries []string) (map[string]int, error) {
+	caps, err := ParseKindCaps(entries)
+	if err != nil {
+		return nil, err
+	}
+	for kind := range caps {
 		if _, declared := jobs.SpecFor(kind); !declared {
 			return nil, fmt.Errorf("%q names no declared job kind", kind)
 		}
-		caps[kind] = n
 	}
 	return caps, nil
 }
@@ -74,11 +87,13 @@ var kindWaits struct {
 	snoozes map[string]uint64
 }
 
-// newKindAdmission takes the reserve out of pool, the worker pool's connection limit.
+// newKindAdmission takes the reserve out of pool, the worker pool's connection
+// limit. A bulk job can hold a lock connection and a row transaction at once, so
+// each counts as two against what is left.
 func newKindAdmission(l KindAdmissionLimits, pool int) *kindAdmission {
 	a := &kindAdmission{perKind: l.PerKind, caps: l.Caps, running: map[string]int{}}
 	if pool > 0 && l.Reserved > 0 {
-		a.bulkCap = max(1, pool-l.Reserved)
+		a.bulkCap = max(1, (pool-l.Reserved)/2)
 	}
 	return a
 }
@@ -146,7 +161,7 @@ func recordKindWait(kind string) {
 // writeKindAdmissionMetrics reports the time jobs spent waiting for their
 // kind's share, apart from jobs that failed, so an alert can tell them apart.
 func writeKindAdmissionMetrics(w io.Writer) {
-	httpserver.WriteLine(w, "# HELP margince_worker_kind_admission_wait_seconds_total Seconds jobs were held back because their kind had no free connection share.\n# TYPE margince_worker_kind_admission_wait_seconds_total counter\n")
+	httpserver.WriteLine(w, "# HELP margince_worker_kind_admission_wait_seconds_total Seconds of snooze scheduled for jobs held back because their kind had no free connection share.\n# TYPE margince_worker_kind_admission_wait_seconds_total counter\n")
 	kindWaits.Lock()
 	defer kindWaits.Unlock()
 	for _, kind := range slices.Sorted(maps.Keys(kindWaits.snoozes)) {

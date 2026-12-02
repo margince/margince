@@ -213,14 +213,18 @@ func newJobRunner(ctx context.Context, pool *pgxpool.Pool, logger *slog.Logger, 
 	if err != nil {
 		return nil, err
 	}
-	caps, err := compose.ParseKindCaps(config.Val(cfg.settings, ps.JobKindCaps))
+	caps, err := compose.ParseDeclaredKindCaps(config.Val(cfg.settings, ps.JobKindCaps))
 	if err != nil {
 		return nil, fmt.Errorf("jobs.kind_caps: %w", err)
+	}
+	reserved := config.Val(cfg.settings, ps.JobBulkReservedConnections)
+	if reserved > 0 && int32(reserved) >= pool.Config().MaxConns {
+		return nil, fmt.Errorf("jobs.bulk_reserved_connections is %d, which leaves no connection of the pool's %d for mailbox history and CSV import jobs", reserved, pool.Config().MaxConns)
 	}
 	return compose.NewJobRunner(pool, logger, compose.JobRunnerConfig{
 		KindLimits: compose.KindAdmissionLimits{
 			PerKind: config.Val(cfg.settings, ps.JobKindMaxRunning), Caps: caps,
-			Reserved: config.Val(cfg.settings, ps.JobBulkReservedConnections),
+			Reserved: reserved,
 		},
 		Paused:                workPause(ctx),
 		ModelBound:            modelPath.Bound,

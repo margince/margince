@@ -47,12 +47,7 @@ var (
 	JobKindMaxRunning = config.Define(config.Spec[int]{
 		Key: "jobs.kind_max_running", Env: "MARGINCE_JOB_KIND_MAX_RUNNING", Flag: "job-kind-max-running", Type: config.Int,
 		Default: config.Some(0), Roles: workerOnly,
-		Validate: func(value int) error {
-			if value < 0 || value > 1024 {
-				return errors.New("must be between 0 and 1024")
-			}
-			return nil
-		},
+		Min: config.Some(0), Max: config.Some(1024),
 		Doc: "Jobs of one kind that run at once in a worker, for kinds jobs.kind_caps does not name. Each holds a pooled connection. Zero sets no limit.",
 	})
 	JobKindCaps = config.Define(config.Spec[[]string]{
@@ -62,13 +57,8 @@ var (
 	JobBulkReservedConnections = config.Define(config.Spec[int]{
 		Key: "jobs.bulk_reserved_connections", Env: "MARGINCE_JOB_BULK_RESERVED_CONNECTIONS", Flag: "job-bulk-reserved-connections", Type: config.Int,
 		Default: config.Some(0), Roles: workerOnly,
-		Validate: func(value int) error {
-			if value < 0 || value > 1024 {
-				return errors.New("must be between 0 and 1024")
-			}
-			return nil
-		},
-		Doc: "Pooled connections that mailbox history and CSV import jobs never use, so other kinds always find one. Zero keeps none back.",
+		Min: config.Some(0), Max: config.Some(1024),
+		Doc: "Pooled connections that mailbox history and CSV import jobs never use, so a kind outside them has that many to share. Zero keeps none back.",
 	})
 	DataTasksPace = config.Define(config.Spec[time.Duration]{
 		Key: "data_tasks.pace", Env: "MARGINCE_DATA_TASKS_PACE", Flag: "data-tasks-pace", Type: config.Duration, Default: config.Some(time.Second), Validate: positiveWindow, Roles: workerOnly,
