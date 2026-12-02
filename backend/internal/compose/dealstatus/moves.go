@@ -179,8 +179,8 @@ func linkID(raw any) (ids.UUID, bool) { //craft:ignore naked-any reads the contr
 
 // contactsStillFileable answers which of these contacts the caller may still
 // FILE WORK against right now. A cached move is a task body one click from
-// sending, and a share dropped to read-only since the card was written would
-// make the server refuse it (auth.EnsureAttachTarget). Filing implies reading,
+// sending. A share dropped to read-only since the card was written makes the
+// server refuse it (auth.EnsureAttachTarget). Filing implies reading,
 // so a surviving move names a contact the reader may see.
 //
 // A refused object grant answers none rather than failing the page.
