@@ -482,12 +482,10 @@ func messagingRules() []messaging.Rules {
 			Name:          "Personal Data Protection Act 2010 (Act 709)",
 			EffectiveFrom: time.Date(2013, time.November, 15, 0, 0, 0, 0, time.UTC),
 			Provision:     "ss. 6 and 43",
-			SourceURL:     "https://lom.agc.gov.my/act-detail.php?lang=BI&act=709",
 		}, {
 			Name:          "Communications and Multimedia Act 1998 (Act 588)",
 			EffectiveFrom: time.Date(1999, time.April, 1, 0, 0, 0, 0, time.UTC),
 			Provision:     "s. 233",
-			SourceURL:     "https://lom.agc.gov.my/act-detail.php?lang=BI&act=588",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -498,7 +496,7 @@ func messagingRules() []messaging.Rules {
 		Provenance: messaging.Provenance{
 			CreatedAt: time.Date(2026, time.November, 19, 0, 0, 0, 0, time.UTC),
 		},
-		Digest: "a4314fb7256e616536c86cbbd966926f602c85e91f4beb814f6a737b7b52f0b2",
+		Digest: "3b0ebce5755dadfee002ceb2f163416f7176820993128613925e8691536d955d",
 	}, {
 		Jurisdiction: "nz",
 		Version:      1,

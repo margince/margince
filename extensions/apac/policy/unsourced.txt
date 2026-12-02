@@ -11,3 +11,5 @@ jp/jp.md | Act No. 54 of 2008, amending Act No. 26 of 2002 | e-Gov publishes the
 th/th.md | Personal Data Protection Act B.E. 2562 (2019) | the Royal Gazette moved its files to numbered addresses, and the number of this act was not found
 th/th.md | Computer-Related Crime Act B.E. 2550 (2007), as amended by Act (No. 2) B.E. 2560 (2017) | no official consolidated text of the act as amended was found
 vn/vn.md | Decree 356/2025/ND-CP | no address on vanban.chinhphu.vn or the Official Gazette was found for this decree
+my/my.md | Personal Data Protection Act 2010 (Act 709) | the act-detail address on lom.agc.gov.my answers a plain request with "Invalid request", not the act
+my/my.md | Communications and Multimedia Act 1998 (Act 588) | the act-detail address on lom.agc.gov.my answers a plain request with "Invalid request", not the act

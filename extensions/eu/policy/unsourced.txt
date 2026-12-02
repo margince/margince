@@ -9,3 +9,4 @@
 bg/bg.md | Закон за електронната търговия (Electronic Commerce Act) | no official Bulgarian database address for the current text was found; the copies found are commercial or translations
 bg/bg.md | Закон за електронните съобщения (Electronic Communications Act) | no official Bulgarian database address for the current text was found; the copies found are commercial or translations
 cy/cy.md | Ο περί Ρυθμίσεως Ηλεκτρονικών Επικοινωνιών και Ταχυδρομικών Υπηρεσιών Νόμος 112(Ι)/2004 | no government publisher of the consolidated law was found; CyLaw is kept by a bar association, not the state
+ee/ee.md | Infoühiskonna teenuse seadus (Information Society Services Act) | the riigiteataja.ee address answers a plain request with a notice asking for JavaScript, not the act

@@ -818,7 +818,6 @@ func messagingRules() []messaging.Rules {
 		}, {
 			Name:      "Infoühiskonna teenuse seadus (Information Society Services Act)",
 			Provision: "§ 6",
-			SourceURL: "https://www.riigiteataja.ee/akt/InfoTS",
 		}},
 		ReplyWindow:        8760 * time.Hour,
 		DealFollowUpWindow: 4368 * time.Hour,
@@ -906,7 +905,7 @@ func messagingRules() []messaging.Rules {
 			Instrument: "Elektroonilise side seadus (Electronic Communications Act)",
 			Provision:  "§ 103¹ lg 4",
 		}},
-		Digest: "0bacbd694349bab77cbfa024a6b1097b82b9c46bd9eee6bcfdb3a4090bd3f6d0",
+		Digest: "ee52a2cc0dbb3a334b9fa4c8b5bf77a1481756c5547d105631aaf51739209d92",
 	}, {
 		Jurisdiction: "es",
 		Version:      1,

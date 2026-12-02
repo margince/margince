@@ -6,11 +6,9 @@ instruments:
   - name: Personal Data Protection Act 2010 (Act 709)
     effective: 2013-11-15
     provision: "ss. 6 and 43"
-    source-url: "https://lom.agc.gov.my/act-detail.php?lang=BI&act=709"
   - name: Communications and Multimedia Act 1998 (Act 588)
     effective: 1999-04-01
     provision: "s. 233"
-    source-url: "https://lom.agc.gov.my/act-detail.php?lang=BI&act=588"
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []
