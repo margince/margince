@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { useRef } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { unwrap } from "../lib/problem";
@@ -16,21 +17,32 @@ const SYNC_POLL_MS = 3_000;
 // readings on a page in agreement, and the second costs no request. With a
 // `wait`, it reads again until the queued sync has landed, has failed, or the
 // wait ends. A failed sync leaves `last_synced_at` as it was, so its state ends it.
+// An error read before any healthy reading of the wait predates the link, so
+// it does not end the wait.
 export function useFinanceSummary(
   companyId: string,
   enabled = true,
   wait?: SyncWait,
 ) {
+  const healthyDuring = useRef<SyncWait>(undefined);
   return useQuery<components["schemas"]["CompanyFinanceSummary"]>({
     enabled,
     queryKey: ["finance-summary", companyId],
-    refetchInterval: (query) =>
-      wait !== undefined &&
-      (query.state.data?.last_synced_at ?? null) === wait.syncedAt &&
-      query.state.data?.state !== "error" &&
-      Date.now() < wait.until
-        ? SYNC_POLL_MS
-        : false,
+    refetchInterval: (query) => {
+      const data = query.state.data;
+      if (
+        wait === undefined ||
+        (data?.last_synced_at ?? null) !== wait.syncedAt ||
+        Date.now() >= wait.until
+      ) {
+        return false;
+      }
+      if (data?.state !== "error") {
+        healthyDuring.current = wait;
+        return SYNC_POLL_MS;
+      }
+      return healthyDuring.current === wait ? false : SYNC_POLL_MS;
+    },
     queryFn: async () => {
       return unwrap(
         await api.GET("/companies/{id}/finance-summary", {
