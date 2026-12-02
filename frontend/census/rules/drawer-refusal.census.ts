@@ -747,8 +747,8 @@ function polarity(scan: Scan, e: ts.Expression): Polarity | undefined {
     if (BOTH_SIDES.has(op)) {
       const sides = [polarity(scan, x.left), polarity(scan, x.right)];
       return op === ts.SyntaxKind.AmpersandAmpersandToken
-        ? either(sides, "failed") ?? every(sides, "fine")
-        : every(sides, "failed") ?? either(sides, "fine");
+        ? (either(sides, "failed") ?? every(sides, "fine"))
+        : (every(sides, "failed") ?? either(sides, "fine"));
     }
   }
   return readsFailure(scan, x) ? "failed" : undefined;
