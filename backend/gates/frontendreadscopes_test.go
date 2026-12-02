@@ -54,7 +54,7 @@ func (f *jsFile) indexBinders() {
 			switch {
 			case open < 0:
 			case bare:
-				f.bind(tr.word(open), scope)
+				f.bind(open, scope)
 			default:
 				f.bindParams(open, scope)
 			}
@@ -78,8 +78,9 @@ func (f *jsFile) bindDeclaredPattern(declarer, target int) {
 	f.bindPattern(target, scope)
 }
 
-func (f *jsFile) bind(name string, binder jsBinder) {
-	if name != "" {
+func (f *jsFile) bind(target int, binder jsBinder) {
+	if name := f.tree.word(target); name != "" {
+		binder.target = target
 		f.binders[name] = append(f.binders[name], binder)
 	}
 }
@@ -101,7 +102,7 @@ func (f *jsFile) bindParams(open int, scope jsBinder) {
 			f.bindPattern(first, binder)
 			continue
 		}
-		f.bind(tr.word(first), binder)
+		f.bind(first, binder)
 	}
 }
 
@@ -119,7 +120,7 @@ func (f *jsFile) bindTarget(target int, scope jsBinder) {
 		f.bindPattern(target, scope)
 		return
 	}
-	f.bind(f.tree.word(target), scope)
+	f.bind(target, scope)
 }
 
 // bindPattern binds each name a destructuring pattern holds: `name`,
@@ -147,7 +148,7 @@ func (f *jsFile) bindPattern(open int, scope jsBinder) {
 			f.bindPattern(target, binder)
 			continue
 		}
-		f.bind(tr.word(target), binder)
+		f.bind(target, binder)
 	}
 }
 

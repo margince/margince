@@ -77,7 +77,7 @@ func (f *jsFile) boundTexts(name string, at int) (spans []tsSpan, compounded boo
 	if declared.init >= 0 {
 		spans = append(spans, tsSpan{declared.init, f.statementEnd(declared.init)})
 	}
-	assigned, compounded := f.assignments(name, declared.at)
+	assigned, compounded := f.assignments(name, declared)
 	for _, start := range assigned {
 		spans = append(spans, tsSpan{start, f.statementEnd(start)})
 	}
@@ -330,7 +330,7 @@ func (f *jsFile) unboundArgument(r *tsReader, file string, at int, arg string) s
 func (f *jsFile) binds(r *tsReader, file, name string, at int) bool {
 	_, scoped, declared := f.bindingAt(name, at)
 	_, imported := r.importOf(file, name)
-	assigned, _ := f.assignments(name, declared.at)
+	assigned, _ := f.assignments(name, declared)
 	return scoped || declared.at >= 0 || imported || len(assigned) > 0 || f.functionNamed(name)
 }
 
@@ -368,13 +368,10 @@ func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
 // writtenArgument is the position of the path an fs write makes or removes, or
 // -1 for any other call. A name a parameter or block binds is no fs import.
 func (r *tsReader) writtenArgument(file string, call jsCall) int {
-	head, _, _ := strings.Cut(call.callee, ".")
-	if !r.files[file].topLevelAt(head, call.at) {
-		return -1
-	}
 	function, fromFS := r.moduleFunction(file, call.callee, fsModules)
+	head, _, _ := strings.Cut(call.callee, ".")
 	switch {
-	case !fromFS || !slices.Contains(fsWrites, function):
+	case !fromFS || !slices.Contains(fsWrites, function) || !r.files[file].topLevelAt(head, call.at):
 		return -1
 	case slices.Contains(fsLinks, function):
 		return 1
@@ -386,10 +383,27 @@ func (r *tsReader) writtenArgument(file string, call jsCall) int {
 // That is the one an import or require makes, with no parameter or block hiding it.
 func (f *jsFile) topLevelAt(name string, at int) bool {
 	binder, scoped, declared := f.bindingAt(name, at)
-	if scoped {
+	switch {
+	case scoped:
 		return binder.from == 0
+	case declared.at >= 0 && declared.scope.from >= 0:
+		return false
 	}
-	return declared.at < 0 || declared.scope.from < 0
+	return !f.localDeclaration(name, at)
+}
+
+// localDeclaration reports a function or class of that name declared in a
+// block that holds at.
+func (f *jsFile) localDeclaration(name string, at int) bool {
+	tr := f.tree
+	for i := range tr.tokens {
+		if (tr.word(i) == "function" || tr.word(i) == "class") && tr.word(i+1) == name {
+			if block := tr.parent[i]; block >= 0 && at > block && at < tr.match[block] {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // onlyWritten reports an expression at token at that only a write receives:

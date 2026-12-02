@@ -27,11 +27,11 @@ type jsFile struct {
 	declarations map[string][]jsDeclaration
 }
 
-// jsDeclaration is one const, let or var. at is its declarer token, init the
-// token after its "=" or -1, and scope the block it holds the name over.
+// jsDeclaration is one const, let or var. at is its declarer token, target its
+// name, init the token after its "=" or -1, and scope the block it holds the name over.
 type jsDeclaration struct {
-	at, init int
-	scope    tsSpan
+	at, target, init int
+	scope            tsSpan
 }
 
 type jsCall struct {
@@ -53,13 +53,13 @@ const (
 )
 
 // jsBinder is one place a name is bound. at is the binder's own token: "for",
-// "function" or "=>"; fallback is a default value's span.
+// "function" or "=>"; target is the name; fallback is a default value's span.
 type jsBinder struct {
-	kind     binderKind
-	at       int
-	from, to int
-	position int
-	fallback tsSpan
+	kind       binderKind
+	at, target int
+	from, to   int
+	position   int
+	fallback   tsSpan
 	// source is what a for-of walks or a declaration assigns. keys is a
 	// pattern's path into it: a property name, or "" for any element.
 	source tsSpan
@@ -288,7 +288,7 @@ func (f *jsFile) indexDeclarations() {
 		}
 		for _, target := range f.declarators(i) {
 			if name := tr.word(target); name != "" && tr.word(target+1) != "of" && tr.word(target+1) != "in" {
-				f.declarations[name] = append(f.declarations[name], jsDeclaration{at: i, init: f.assignedAfter(target + 1), scope: scope})
+				f.declarations[name] = append(f.declarations[name], jsDeclaration{at: i, target: target, init: f.assignedAfter(target + 1), scope: scope})
 			}
 		}
 	}
@@ -308,7 +308,7 @@ func (f *jsFile) functionScope(block int) tsSpan {
 }
 
 // noDeclaration stands for a name no declaration in scope binds.
-var noDeclaration = jsDeclaration{at: -1, init: -1}
+var noDeclaration = jsDeclaration{at: -1, target: -1, init: -1}
 
 // bindingAt is what binds name at token at: the innermost binder, unless a
 // declaration in a block inside the binder's scope holds at. A var in a
@@ -326,16 +326,30 @@ func (f *jsFile) redeclares(declared jsDeclaration, binder jsBinder) bool {
 	return f.tree.word(declared.at) == "var" && declared.scope.to == binder.to && binder.source.to <= binder.source.from
 }
 
-// assignments are the values `name = value` gives the declaration at token owner,
-// or -1 for none, past writes a nearer binding takes. compounded reports a
-// `name += value`, whose result the census cannot spell.
-func (f *jsFile) assignments(name string, owner int) (values []int, compounded bool) {
+// assignments are the values `name = value` gives the declaration owner, past
+// writes a nearer binding takes. compounded reports a `name += value`, whose
+// result the census cannot spell.
+func (f *jsFile) assignments(name string, owner jsDeclaration) (values []int, compounded bool) {
+	return f.writesTo(name, owner.target, func(i int) bool {
+		_, scoped, written := f.bindingAt(name, i)
+		return !scoped && written.target == owner.target
+	})
+}
+
+// binderAssignments are the values `name = value` gives the name owner binds.
+func (f *jsFile) binderAssignments(name string, owner jsBinder) (values []int, compounded bool) {
+	return f.writesTo(name, owner.target, func(i int) bool {
+		binder, scoped, _ := f.bindingAt(name, i)
+		return scoped && binder.target == owner.target
+	})
+}
+
+// writesTo reads each write to name at a token that owns accepts, past the
+// binding's own name at target.
+func (f *jsFile) writesTo(name string, target int, owns func(int) bool) (values []int, compounded bool) {
 	tr := f.tree
 	for i := range tr.tokens {
-		if tr.word(i) != name || tr.is(i-1, ".") || tr.is(i-1, "?.") {
-			continue
-		}
-		if _, scoped, written := f.bindingAt(name, i); scoped || written.at != owner || slices.Contains(f.declarators(owner), i) {
+		if i == target || tr.word(i) != name || tr.is(i-1, ".") || tr.is(i-1, "?.") || !owns(i) {
 			continue
 		}
 		switch {
@@ -455,7 +469,7 @@ func (r *tsReader) bindings(file, name string, declared jsDeclaration, depth int
 		if declared.init >= 0 {
 			out = r.eval(file, declared.init, parsed.text(declared.init, parsed.statementEnd(declared.init)), depth)
 		}
-		assigned, compounded := parsed.assignments(name, declared.at)
+		assigned, compounded := parsed.assignments(name, declared)
 		if compounded {
 			r.mark("a path built up across assignments")
 		}
@@ -488,10 +502,12 @@ func (r *tsReader) binderValues(file string, binder jsBinder, name string, depth
 	if binder.fallback.to > binder.fallback.from {
 		out = append(out, r.eval(file, binder.fallback.from, parsed.text(binder.fallback.from, binder.fallback.to), depth)...)
 	}
-	for _, declared := range parsed.declarations[name] {
-		if declared.init >= 0 && parsed.redeclares(declared, binder) {
-			out = append(out, r.eval(file, declared.init, parsed.text(declared.init, parsed.statementEnd(declared.init)), depth)...)
-		}
+	assigned, compounded := parsed.binderAssignments(name, binder)
+	if compounded {
+		r.mark("a path built up across assignments")
+	}
+	for _, value := range assigned {
+		out = append(out, r.eval(file, value, parsed.text(value, parsed.statementEnd(value)), depth)...)
 	}
 	return out[:min(len(out), maxPathValues)]
 }

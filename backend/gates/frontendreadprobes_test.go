@@ -183,6 +183,10 @@ func callerForms() []formCase {
 			disk: workflow("echo node frontend/scripts/shards.mjs docs/reference/copy.md")},
 		{name: "a script path an option of the launcher takes", reader: script, source: reads, refused: "launcher option",
 			disk: workflow("node --require frontend/scripts/shards.mjs frontend/scripts/other.mjs docs/reference/copy.md")},
+		{name: "a launcher after the command builtin", reader: script, source: reads, read: copyMD,
+			disk: workflow("command node frontend/scripts/shards.mjs docs/reference/copy.md")},
+		{name: "a launcher nohup runs", reader: script, source: reads, read: copyMD,
+			disk: workflow("nohup node frontend/scripts/shards.mjs docs/reference/copy.md")},
 		{name: "a launcher run by another launcher", reader: script, source: reads, read: copyMD,
 			disk: workflow("env PAGE=x npx tsx frontend/scripts/shards.mjs docs/reference/copy.md")},
 	}
@@ -421,6 +425,14 @@ func scopeForms() []formCase {
 			source: "function load(page) {\n  var page;\n  return readFileSync(page);\n}\nload(" + inner + ");"},
 		{name: "a parameter a var in its body sets again", reader: test, exact: []string{copyMD},
 			source: "function load(page) {\n  var page = " + inner + ";\n  return readFileSync(page);\n}\nload(\"\");"},
+		{name: "a var declared twice in one statement", reader: test, exact: []string{copyMD},
+			source: "var page, page = " + inner + ";\nreadFileSync(page);"},
+		{name: "a parameter a var declares again, then sets", reader: test, exact: []string{copyMD},
+			source: "function load(page) {\n  var page;\n  page = " + inner + ";\n  return readFileSync(page);\n}\nload(\"\");"},
+		{name: "a parameter its body sets", reader: test, exact: []string{copyMD},
+			source: "function load(page) {\n  page = " + inner + ";\n  return readFileSync(page);\n}\nload(\"\");"},
+		{name: "a parameter its body builds up", reader: test, refused: "built up across assignments",
+			source: "function load(page) {\n  page += \"/copy.md\";\n  return readFileSync(page);\n}\nload(" + inner + ");"},
 		{name: "a member of a module a const requires", reader: test, exact: []string{copyMD},
 			others: map[string]string{"frontend/src/a/paths.ts": "export const page = " + inner + ";"},
 			source: "const paths = require(\"./paths\");\nreadFileSync(paths.page);"},
@@ -468,6 +480,14 @@ func fourthReviewForms() []formCase {
 		{name: "a parameter that shadows an fs write", reader: test, read: copyMD,
 			source: "import { readFileSync, writeFileSync as save } from \"node:fs\";\nfunction inspect(save) {\n" +
 				"  const page = join(import.meta.dirname, \"../../../docs/reference/copy.md\");\n  save(page);\n}\ninspect(readFileSync);"},
+		{name: "a local function that shadows an fs write", reader: test, read: copyMD,
+			others: map[string]string{"frontend/src/a/cache.ts": "export const cache = new Map<string, string>();"},
+			source: "import { writeFileSync } from \"node:fs\";\nimport { cache } from \"./cache\";\nfunction run() {\n" +
+				"  function writeFileSync(p) {\n    return cache.load(p);\n  }\n" +
+				"  writeFileSync(join(import.meta.dirname, \"../../..\", \"docs\", \"reference\", \"copy.md\"));\n}\nrun();"},
+		{name: "a local class that shadows an fs write", reader: test, read: copyMD,
+			source: "import { writeFileSync } from \"node:fs\";\nfunction run() {\n  class writeFileSync {}\n" +
+				"  new writeFileSync(join(import.meta.dirname, \"../../..\", \"docs\", \"reference\", \"copy.md\"));\n}\nrun();"},
 		{name: "pieces handed to a write-named call no fs import names", reader: test, read: copyMD,
 			others: map[string]string{"frontend/src/a/cache.ts": "export const cache = new Map<string, string>();"},
 			source: "import { cache } from \"./cache\";\ncache.write(join(import.meta.dirname, \"../../..\", \"docs\", \"reference\", \"copy.md\"));"},

@@ -113,7 +113,7 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 }
 
 // scriptLaunchers run the script named after their own options.
-var scriptLaunchers = []string{"node", "tsx", "ts-node", "vite-node", "bun", "deno", "bash", "sh", "zsh", "exec", "env", "npx", "time"}
+var scriptLaunchers = []string{"node", "tsx", "ts-node", "vite-node", "bun", "deno", "bash", "sh", "zsh", "exec", "env", "npx", "time", "command", "nohup"}
 
 // launcherFlags are launcher options known to take no value. Before any other
 // option, a path may be that option's value and not the script run.
