@@ -91,6 +91,12 @@ func (n anyProviderSessions) OpenProvider(context.Context, string) (chatlinks.Se
 	return n.session, nil
 }
 
+// slackRewrite is one chat.update: the message it targets and its new text.
+type slackRewrite struct {
+	TS   string `json:"ts"`
+	Text string `json:"text"`
+}
+
 // materialRig is a deal channel on the native outbound engine with a Slack
 // HTTP boundary. The provider name only selects the engine's provider-specific
 // formatting; the decision under test is the engine's.
@@ -101,7 +107,8 @@ type materialRig struct {
 	lane       *materialModel
 	mu         sync.Mutex
 	posts      []string
-	updates    int
+	postedTS   []string
+	rewrites   []slackRewrite
 	widened    bool
 	connection ids.UUID
 }
@@ -186,11 +193,17 @@ func (r *materialRig) serve(t *testing.T) func(http.ResponseWriter, *http.Reques
 			}
 			r.mu.Lock()
 			r.posts = append(r.posts, sent.Text)
+			ts := "1795000000.00000" + string(rune('0'+len(r.posts)))
+			r.postedTS = append(r.postedTS, ts)
 			r.mu.Unlock()
-			response = map[string]any{"ok": true, "channel": "C_NATIVE", "ts": "1795000000.00000" + string(rune('0'+len(r.posts)))}
+			response = map[string]any{"ok": true, "channel": "C_NATIVE", "ts": ts}
 		case "/chat.update":
+			var rewrite slackRewrite
+			if err := json.NewDecoder(req.Body).Decode(&rewrite); err != nil {
+				t.Error(err)
+			}
 			r.mu.Lock()
-			r.updates++
+			r.rewrites = append(r.rewrites, rewrite)
 			r.mu.Unlock()
 			response = map[string]any{"ok": true, "channel": "C_NATIVE", "ts": "1795000000.000001"}
 		default:
@@ -493,8 +506,8 @@ func TestImportantChangesStillPostsMilestonesNotesAndRefreshesTheCard(t *testing
 	if len(got) != 1 || !strings.Contains(got[0], "Stage moved to Proposal") || !strings.Contains(got[0], "New note: Shared plan") {
 		t.Fatalf("milestone or note lost: %q", got)
 	}
-	if r.updates != 1 {
-		t.Fatalf("the overview card was not refreshed: %d updates", r.updates)
+	if len(r.rewrites) != 1 || r.rewrites[0].TS != r.postedTS[0] {
+		t.Fatalf("the overview card was not refreshed: %+v", r.rewrites)
 	}
 }
 
@@ -573,6 +586,26 @@ func TestImportantChangesPostsNothingWhenTheEmailNarrowsAfterTheJudgement(t *tes
 	}
 	if got := r.updatesPosted(); len(got) != 0 {
 		t.Fatalf("a narrowed email posted: %q", got)
+	}
+}
+
+func TestImportantChangesRechecksASkippedEmailThatChangesDuringItsJudgement(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	email := r.email(t, "Re: Proposal", routineAsk)
+	r.captured(t, email)
+	r.lane.beforeReply = func() { r.e.exec(t, `UPDATE activity SET body=$2 WHERE id=$1`, email, deadlineAsk) }
+	if err := r.flush(t); err == nil {
+		t.Fatal("an email changed while it was judged was consumed without a recheck")
+	}
+	if total, consumed, _ := r.itemStates(t, email); total != 1 || consumed != 0 {
+		t.Fatalf("the changed email left the queue: %d %d", total, consumed)
+	}
+	r.lane.beforeReply = nil
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 || !strings.Contains(got[0], "14 March") {
+		t.Fatalf("the changed email was not judged again: %q", got)
 	}
 }
 
@@ -685,9 +718,29 @@ func TestImportantChangesRewriteHoldsAnEmailItCannotJudge(t *testing.T) {
 	if err := r.flush(t); err != nil {
 		t.Fatalf("a rewrite with an unjudgeable email failed: %v", err)
 	}
-	if r.updates < 1 {
-		t.Fatal("the withdrawn note stayed in the posted message")
+	if text, ok := r.rewriteOf("Shared plan"); !ok || strings.Contains(text, "Shared plan") {
+		t.Fatalf("the withdrawn note stayed in the posted message: rewritten=%v %q", ok, text)
 	}
+}
+
+// rewriteOf is the last chat.update text of the post that first showed marker.
+func (r *materialRig) rewriteOf(marker string) (string, bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	target := ""
+	for i, text := range r.posts {
+		if strings.Contains(text, marker) {
+			target = r.postedTS[i]
+			break
+		}
+	}
+	text, found := "", false
+	for _, rewrite := range r.rewrites {
+		if target != "" && rewrite.TS == target {
+			text, found = rewrite.Text, true
+		}
+	}
+	return text, found
 }
 
 func (r *materialRig) judgement(t *testing.T, activity ids.UUID) (detail string, hasJudgement bool) {

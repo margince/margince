@@ -214,7 +214,7 @@ func (c *Client) conversationPath(id string) (string, bool, error) {
 	channelPath, isChannel := channelPath(id)
 	if c.botTeam != "" {
 		team, _, ok := strings.Cut(id, "/")
-		if !ok || !isChannel || team != c.botTeam {
+		if !ok || !isChannel || !strings.EqualFold(team, c.botTeam) {
 			return "", false, messaging.ErrUnsupported
 		}
 	}

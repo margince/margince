@@ -16,7 +16,7 @@ import (
 func (b *Bot) LocateMessage(_ context.Context, channel, reference string) (chatwire.MessageLocation, error) {
 	selected := strings.TrimSpace(reference)
 	team, room, ok := strings.Cut(channel, "/")
-	if !ok || team != b.team {
+	if !ok || !strings.EqualFold(team, b.team) {
 		return chatwire.MessageLocation{}, messaging.ErrInvalid
 	}
 	selected, root, err := teamsMessageReference(selected, room, team, b.graph.tenant)

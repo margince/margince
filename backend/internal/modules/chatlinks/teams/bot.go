@@ -96,7 +96,7 @@ func (b *Bot) Channel(ctx context.Context, id string) (chatwire.Channel, error) 
 	}
 	path, ok := channelPath(id)
 	team, _, _ := strings.Cut(id, "/")
-	if !ok || team != b.team {
+	if !ok || !strings.EqualFold(team, b.team) {
 		return chatwire.Channel{}, chatwire.ErrNotMember
 	}
 	raw, err := b.graph.http.Call(ctx, http.MethodGet, path, nil)

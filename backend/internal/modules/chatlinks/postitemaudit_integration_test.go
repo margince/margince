@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package chatlinks
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// pendingEmailItem links the deal and queues one captured email for it.
+func pendingEmailItem(t *testing.T, e *linkEnv) (Link, ids.UUID) {
+	t.Helper()
+	state, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	e.enableOutbound(t)
+	activity := ids.NewV7()
+	if err := e.store.RecordEvent(e.system(), Event{
+		EventID: ids.NewV7(), EventType: "activity.captured",
+		ActivityID: &activity, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	pending, err := e.store.PendingFor(e.system(), state.Link.ID)
+	if err != nil || len(pending.Items) != 1 {
+		t.Fatalf("pending = %+v, %v; want one item", pending, err)
+	}
+	return *state.Link, pending.Items[0].ID
+}
+
+// lastItemAudit reads one field of the newest update audit row of an item.
+func lastItemAudit(t *testing.T, e *linkEnv, item ids.UUID, image, field string) string {
+	t.Helper()
+	var value string
+	if err := e.owner.QueryRow(context.Background(), `SELECT coalesce(CASE $2 WHEN 'before' THEN before->>$3 ELSE after->>$3 END, '')
+		FROM audit_log WHERE entity_type='chat_post_item' AND entity_id=$1 AND action='update'
+		ORDER BY id DESC LIMIT 1`, item, image, field).Scan(&value); err != nil {
+		t.Fatal(err)
+	}
+	return value
+}
+
+func TestAReJudgedItemsAuditKeepsTheEarlierFingerprint(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	for _, fingerprint := range []string{"first-fp", "second-fp"} {
+		judgement := Judgement{Fingerprint: fingerprint, Post: true, Outcome: "Kick-off moved"}
+		if err := e.store.SetItemJudgement(e.system(), link.ID, item, judgement); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if got := lastItemAudit(t, e, item, "before", judgementFingerprintKey); got != "first-fp" {
+		t.Errorf("before-image fingerprint = %q, want first-fp", got)
+	}
+	if got := lastItemAudit(t, e, item, "after", judgementFingerprintKey); got != "second-fp" {
+		t.Errorf("after-image fingerprint = %q, want second-fp", got)
+	}
+	if n := e.count(t, `SELECT count(*) FROM audit_log WHERE entity_id=$1 AND (before::text LIKE '%Kick-off%' OR after::text LIKE '%Kick-off%')`, item); n != 0 {
+		t.Errorf("%d audit rows carry the outcome text, want none", n)
+	}
+}
+
+func TestADeferredItemsAuditCountsItsHold(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	if err := e.store.DeferPostItem(e.system(), link, item, "model_unavailable", 5*time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	if got := lastItemAudit(t, e, item, "before", holdsKey); got != "0" {
+		t.Errorf("before-image holds = %q, want 0", got)
+	}
+	if got := lastItemAudit(t, e, item, "after", holdsKey); got != "1" {
+		t.Errorf("after-image holds = %q, want 1", got)
+	}
+}
