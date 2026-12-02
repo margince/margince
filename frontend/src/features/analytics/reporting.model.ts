@@ -18,6 +18,9 @@ export type ReportingEvidenceRef =
   components["schemas"]["ReportingEvidenceRef"];
 export type ReportingReport = components["schemas"]["ReportingReport"];
 
+// The longest report name the server takes (`ReportingReportInput.name`).
+export const REPORT_NAME_CHARACTERS = 120;
+
 /**
  * The draft of a report that has published no charts yet, as one an agent
  * prepares. Its editor reads that draft, since the published revision is empty.

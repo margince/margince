@@ -234,6 +234,39 @@ it("duplicates a shared report into a private definition", async () => {
   await waitFor(() => expect(window.location.hash).toContain("copy"));
 });
 
+it("cuts a duplicate's name to the length the server takes", async () => {
+  const user = userEvent.setup({ delay: null });
+  const longName = "Q".repeat(118);
+  const duplicate = vi.fn((_body: { name: string }) =>
+    jsonResponse({ ...reportingStoryReport, id: "copy" }),
+  );
+  installFetchStub({
+    ...reportingStoryRoutes(),
+    "GET /analytics/reports/report": () =>
+      jsonResponse({ ...reportingStoryReport, name: longName }),
+    "POST /analytics/reports": duplicate,
+  });
+  render(
+    <StoryProviders>
+      <ReportingReportDetail reportId="report" />
+    </StoryProviders>,
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.actions"],
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["reporting.duplicate"],
+    }),
+  );
+  await waitFor(() => expect(duplicate).toHaveBeenCalled());
+  expect(duplicate.mock.calls[0][0].name).toBe(
+    `Copy of ${longName}`.slice(0, 120),
+  );
+});
+
 it("retries only failed or suspended runs and refreshes their status", async () => {
   const user = userEvent.setup({ delay: null });
   const retry = vi.fn(() =>
