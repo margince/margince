@@ -49,8 +49,9 @@ func ParseKindCaps(entries []string) (map[string]int, error) {
 	caps := make(map[string]int, len(entries))
 	for _, entry := range entries {
 		kind, count, found := strings.Cut(entry, "=")
-		n, err := strconv.Atoi(count)
-		if !found || strings.TrimSpace(kind) == "" || err != nil || n < 1 {
+		kind = strings.TrimSpace(kind)
+		n, err := strconv.Atoi(strings.TrimSpace(count))
+		if !found || kind == "" || err != nil || n < 1 {
 			return nil, fmt.Errorf("%q is not kind=count with a positive count", entry)
 		}
 		caps[kind] = n
@@ -73,7 +74,8 @@ func ParseDeclaredKindCaps(entries []string) (map[string]int, error) {
 	return caps, nil
 }
 
-// kindAdmission counts running jobs per kind. The zero value admits everything.
+// kindAdmission counts running jobs per kind. A nil *kindAdmission admits
+// everything; the zero value panics, so build one with newKindAdmission.
 type kindAdmission struct {
 	perKind, bulkCap int
 	caps             map[string]int
