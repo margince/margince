@@ -584,6 +584,8 @@
 @media (pointer: coarse) {
   .deal-card .deal-actions .btn {
     position: relative;
+    min-inline-size: 0;
+    min-block-size: var(--controlHeight);
   }
   .deal-card .deal-actions .btn::before {
     content: "";

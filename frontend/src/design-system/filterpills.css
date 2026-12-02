@@ -28,13 +28,6 @@
   cursor: pointer;
 }
 
-/* Under a thumb the pill floors at 44px, as every control does. */
-@media (pointer: coarse) {
-  .filterpill {
-    block-size: max(var(--controlHeight), 44px);
-  }
-}
-
 .filterpill:hover {
   border-color: var(--accent);
   background: var(--bgHover);

@@ -44,15 +44,22 @@ const HEIGHT =
 
 const THE_HEIGHT = "var(--controlHeight)";
 
-/** The height, and every token tokens.css declares as exactly the height. */
+/**
+ * The height, and every token tokens.css declares as the height in every place
+ * it declares it: one redeclared under a media query is a second height.
+ */
 export function heightsIn(tokensCss: string): Set<string> {
-  const aliases = tokensCss.matchAll(
-    /(--[\w-]+)\s*:\s*var\(--controlHeight\)\s*;/g,
-  );
-  return new Set([
-    THE_HEIGHT,
-    ...[...aliases].map(([, name]) => `var(${name})`),
-  ]);
+  const values = new Map<string, string[]>();
+  const declarations = tokensCss.replaceAll(/\/\*[\s\S]*?\*\//g, "");
+  for (const [, name, value] of declarations.matchAll(
+    /(--[\w-]+)\s*:\s*([^;}]+)/g,
+  )) {
+    values.set(name, [...(values.get(name) ?? []), value.trim()]);
+  }
+  const aliases = [...values]
+    .filter(([, said]) => said.every((value) => value === THE_HEIGHT))
+    .map(([name]) => `var(${name})`);
+  return new Set([THE_HEIGHT, ...aliases]);
 }
 
 /** One height a pressable thing declares, and where. */
@@ -105,10 +112,13 @@ function saysWhere(finding: Finding): string {
 export const ACCEPTED = new Map<string, string>([
   // Fields and shapes that are not a verb's box.
   [
-    "input",
-    "a text field gives its height to the frame around it (a shell, a filter " +
-      "chip, a flush icon), and under a coarse pointer it floors at 44px, as " +
-      "every control does",
+    ".field-shell > .input",
+    "the text box inside a shell gives its height to the shell, which is the " +
+      "field's box",
+  ],
+  [
+    '.filter-bar[data-labels="inside"] .field > .input, .filter-bar[data-labels="inside"] .field .input-icon > .input',
+    "a filter row's field gives its height to the chip it sits in",
   ],
   [
     "topbar-search",
@@ -119,11 +129,6 @@ export const ACCEPTED = new Map<string, string>([
     ".record-split-verbs .btn:not(.btn-primary)",
     "a verb tile in the record's verb bar stacks a glyph over its word, so it " +
       "is a two-line box that takes an equal share of the bar's width",
-  ],
-  [
-    "stage-ladder-bar-step",
-    "a stage ladder step is a bar over its stage's name, as tall as the two " +
-      "under any pointer, and not a verb's box",
   ],
   [
     ".standing-timeline-mark",
@@ -137,22 +142,26 @@ export const ACCEPTED = new Map<string, string>([
     "the text affordance: the quietest rung is not a box at all, and the width " +
       "and height floors come straight back off",
   ],
-  ["btn-link", "the same affordance, worn by Button's link variant"],
+  [
+    "btn-link",
+    "the same affordance, worn by Button's link variant; it drops every " +
+      "Button's coarse-pointer floor, and a link Button that had a touch layer " +
+      "keeps it (recorddetails-edit)",
+  ],
   ["stat-card-open", "the card's own 'open' link, not a control on it"],
   // Touch floors, not second heights. Under a coarse pointer every control
   // floors at 44px (WCAG 2.5.5); `max()` keeps each a floor over --controlHeight.
   [
-    ".btn, .iconbtn, .btn.btn-bare",
-    "every Button and bare glyph takes the coarse-pointer 44px floor " +
-      "(base.css); a rule drawing one at its own height outranks it",
+    ".btn, .iconbtn, .btn.btn-bare, .filterpill",
+    "every Button, bare glyph and filter pill takes the coarse-pointer 44px " +
+      "floor (base.css); a glyph in a line, a cell or a field, and the ladder, " +
+      "the record's filled verb and a picture's pill, keep their drawn height " +
+      "and take the press from a layer",
   ],
   [
-    ".btn-icon",
-    "an icon-only Button stays square at the coarse-pointer 44px floor",
-  ],
-  [
-    ".filterpill",
-    "a filter pill takes the coarse-pointer 44px floor every control takes",
+    ".input, .field-shell",
+    "a field takes the coarse-pointer 44px floor every control takes, beside " +
+      "the field rule it must follow in the same sheet",
   ],
   [
     ".topbar-trail .iconbtn, .topbar-trail .btn.btn-bare",

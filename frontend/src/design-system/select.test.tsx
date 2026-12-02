@@ -2,13 +2,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { declaredValues, rulesOf } from "../../scripts/lib/css-rules";
+import { declaredValues } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
+import { rulesIn } from "../testing/css";
 import { steppedClock } from "../testing/steppedclock";
 import { Field } from "./atoms";
 import type { SelectOption, SelectProps } from "./select";
@@ -274,16 +276,19 @@ describe("the button appearance", () => {
 describe("the field face's height", () => {
   // A field is the control height under a mouse and floors at 44px under a
   // thumb, as the controls beside it do.
-  it("takes the touch floor every control takes", () => {
-    const floors = rulesOf([join(__dirname, "atoms.css")]).filter((rule) =>
+  it("takes the touch floor every control takes, under a coarse pointer only", () => {
+    const atoms = readFileSync(join(__dirname, "atoms.css"), "utf8");
+    const floors = rulesIn(atoms).filter((rule) =>
       declaredValues(rule.body, "min-block-size").includes(
         "max(var(--inputHeight), 44px)",
       ),
     );
-    expect(floors.map((rule) => rule.selector)).toEqual([
-      ".input",
-      ".field-shell",
-    ]);
+    expect(
+      floors.map((rule) => [
+        rule.selector.replaceAll(/\s+/g, " "),
+        rule.conditions,
+      ]),
+    ).toEqual([[".input, .field-shell", ["@media (pointer: coarse)"]]]);
   });
 });
 

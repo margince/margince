@@ -316,6 +316,20 @@
 .stage-ladder-exit-label {
   color: var(--textSecondary);
 }
+/* The ladder opts out of the touch floor every control takes: under a thumb
+   its rungs and doors keep their drawn height, and a layer takes the press. */
+@media (pointer: coarse) {
+  .stage-ladder .btn {
+    position: relative;
+    min-block-size: var(--controlHeight);
+  }
+  .stage-ladder .btn::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: 0;
+  }
+}
 /* At least the run's own width, so the bars fill a card they fit; past it the
    list keeps its content's width and the run scrolls. */
 .stage-ladder-bars {
@@ -340,8 +354,6 @@
   gap: var(--space-2);
   inline-size: 100%;
   min-inline-size: 0;
-  /* A bar over its stage's name, as tall as the two under any pointer. */
-  min-block-size: 0;
   padding: var(--space-1) 0;
   border: 0;
   border-radius: var(--r-sm);

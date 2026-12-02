@@ -96,6 +96,25 @@
   block-size: 14px;
 }
 
+/* Under a thumb a mark keeps its drawn size and takes the 44px target from a
+   layer; the marks space out so no two layers overlap. */
+@media (pointer: coarse) {
+  .richtext-bar {
+    gap: calc(44px - var(--controlHeight));
+  }
+  .richtext-foot > .richtext-btn {
+    margin-inline-start: calc(44px - var(--controlHeight));
+  }
+  .richtext-btn {
+    position: relative;
+  }
+  .richtext-btn::before {
+    content: "";
+    position: absolute;
+    inset: calc((100% - 44px) / 2);
+  }
+}
+
 .richtext-btn:hover {
   background: var(--groundHover);
   color: var(--textPrimary);
@@ -116,7 +135,7 @@
 }
 
 /* The plain `.textarea`'s type, inset and bounds: three full lines empty, fifteen
- * before it scrolls. The frame draws the edge, so no 2px here. */
+ * before it scrolls. The edge is the frame's, so the bounds count padding only. */
 .richtext-input {
   position: relative;
   font: inherit;

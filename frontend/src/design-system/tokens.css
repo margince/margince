@@ -364,7 +364,7 @@
      a field never sat on the field's own line. The height is a floor rather than
      a fixed value, so a control whose label wraps grows instead of clipping —
      nothing here assumes a one-line label. The token is 32px for every pointer;
-     a field or segment that owes a thumb 44px floors itself in its own sheet.
+     under a coarse pointer every control floors at 44px over it with `max()`.
 
      There is no small rung any more. It existed for dense rows and for icon
      affordances, and a second height is a second answer to "how tall is a
@@ -392,11 +392,12 @@
      so a pressed one sits centred in a control that measures --controlHeight. */
   --segmentPaddingY: 3px;
 
-  /* A field stands at the control height: a 20px line, 5px above and below and
-     a 1px edge. Its own tokens, so a field that grows keeps the same insets. */
+  /* A field stands at the control height: a 20px line, 4px above and below, a
+     1px edge and 2px to spare. Its own tokens, so a field that grows keeps the
+     same insets. */
   --inputHeight: var(--controlHeight);
   --inputPaddingX: 6px;
-  --inputPaddingY: 5px;
+  --inputPaddingY: var(--space-1);
   /* The gap between a field's label and the control it names. Off the 4px scale
      because a name and the box under it are ONE object: at a rung's distance the
      pair reads as two things stacked, and the label starts belonging to whatever

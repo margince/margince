@@ -95,25 +95,22 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.filter-bar[data-labels="inside"] .field > .input {
-  inline-size: auto;
+.filter-bar[data-labels="inside"] .field > .input,
+.filter-bar[data-labels="inside"] .field .input-icon > .input {
   min-block-size: 0;
-  padding-inline-start: 0;
   border: 0;
   background: none;
   box-shadow: none;
+}
+.filter-bar[data-labels="inside"] .field > .input {
+  inline-size: auto;
+  padding-inline-start: 0;
 }
 /* A shelled date or a search field gives its frame to the chip, so the chip
    draws one box. A refused value still marks the chip's boundary. */
 .filter-bar[data-labels="inside"] .field .field-shell {
   min-block-size: 0;
   padding-inline-start: 0;
-  border: 0;
-  background: none;
-  box-shadow: none;
-}
-.filter-bar[data-labels="inside"] .field .input-icon > .input {
-  min-block-size: 0;
   border: 0;
   background: none;
   box-shadow: none;

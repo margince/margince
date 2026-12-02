@@ -264,6 +264,7 @@
      taps: the same 44px down and half the gap across, past its 1px border. */
   .topbar-trail .setup-reminder {
     position: relative;
+    min-block-size: var(--controlHeight);
   }
   .topbar-trail .setup-reminder::before {
     content: "";

@@ -931,4 +931,8 @@ it("sizes a textarea to its text, three lines to fifteen", () => {
   expect(sized).toMatch(/field-sizing:\s*content/);
   expect(sized).toMatch(/min-block-size:\s*calc\(3lh/);
   expect(sized).toMatch(/resize:\s*none/);
+  // The fallback first: a later base rule would win over the sized one.
+  expect(css.indexOf(".textarea {")).toBeLessThan(
+    css.indexOf("@supports (field-sizing: content) {"),
+  );
 });

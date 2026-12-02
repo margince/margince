@@ -73,11 +73,11 @@ describe("the type scale and the control geometry", () => {
       "--controlPaddingX": "var(--space-3)",
       "--controlGap": "6px",
       "--controlIcon": "16px",
-      // A field is the control height: 20px of line, 5px of padding top and
-      // bottom, 1px of edge on each side.
+      // A field is the control height: 20px of line, 4px of padding top and
+      // bottom, 1px of edge on each side, and 2px to spare.
       "--inputHeight": "var(--controlHeight)",
       "--inputPaddingX": "6px",
-      "--inputPaddingY": "5px",
+      "--inputPaddingY": "var(--space-1)",
     };
     for (const [name, value] of Object.entries(want)) {
       expect(normalize(light[name] ?? ""), name).toBe(normalize(value));
@@ -101,10 +101,8 @@ describe("the type scale and the control geometry", () => {
     expect(tokensCss).not.toMatch(/pointer:\s*coarse/);
   });
 
-  // The input's parts have to FIT the height it declares. Asserted as the
-  // inequality rather than as a sum, because the sum is not what breaks: a
-  // padding raised past the height is an input that clips the text being typed
-  // into it, and that holds whatever slack the height was given.
+  // The input's parts fit inside the height it declares with room to spare: a
+  // padding that fills it to the pixel clips a line drawn a pixel taller.
   it("fits the input's parts inside its height", () => {
     // var() is resolved, because the height names the control height rather
     // than restating its value.
@@ -115,8 +113,8 @@ describe("the type scale and the control geometry", () => {
     };
     const line = 20;
     const edges = 2;
-    expect(px("--inputPaddingY")).toBe(5);
-    expect(line + 2 * px("--inputPaddingY") + edges).toBeLessThanOrEqual(
+    expect(px("--inputPaddingY")).toBe(4);
+    expect(line + 2 * px("--inputPaddingY") + edges).toBeLessThan(
       px("--inputHeight"),
     );
   });

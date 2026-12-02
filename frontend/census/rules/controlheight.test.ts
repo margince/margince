@@ -40,6 +40,21 @@ describe("what a second height looks like", () => {
     ]);
   });
 
+  it("trusts a token only where every declaration of it is the height", () => {
+    const heights = heightsIn(
+      ":root { --controlHeight: 32px; --inputHeight: var(--controlHeight); }\n" +
+        "@media (pointer: coarse) { :root { --inputHeight: 40px; } }",
+    );
+    expect(
+      findingsIn(
+        "probe.css",
+        ".thing { min-block-size: var(--inputHeight); }",
+        corpus,
+        heights,
+      ).map((one) => one.says),
+    ).toEqual(["min-block-size:var(--inputHeight)"]);
+  });
+
   it("reads a rule the element itself selects", () => {
     expect(found(".bar button { height: 26px; }")).toEqual(["height:26px"]);
   });
@@ -98,5 +113,20 @@ describe("the controlheight rule", () => {
       },
     ]);
     expect(findings[0]).toBe("src/features/p.css:1 .chip-go — height:26px");
+  });
+
+  it("answers a field's height by its selector, so a new one is reported", () => {
+    const findings = plantedFindings(rule, [
+      {
+        path: join(srcDir, "features", "p.css"),
+        area: "src",
+        text:
+          ".input { cursor: pointer; }\n" +
+          ".settingrow-control .input { min-block-size: 40px; }\n",
+      },
+    ]);
+    expect(findings).toContain(
+      "src/features/p.css:2 .settingrow-control .input — min-block-size:40px",
+    );
   });
 });

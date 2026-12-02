@@ -260,6 +260,20 @@
   align-self: stretch;
   justify-content: center;
 }
+/* The bar opts out of the touch floor every control takes: under a thumb its
+   filled verb keeps its drawn height, and a layer takes the press. */
+@media (pointer: coarse) {
+  .record-split-verbs .btn-primary {
+    position: relative;
+    min-block-size: var(--controlHeight);
+  }
+  .record-split-verbs .btn-primary::before {
+    content: "";
+    position: absolute;
+    inset-block: calc((100% - max(44px, 100%)) / 2);
+    inset-inline: 0;
+  }
+}
 .record-split-verbs > p {
   flex-basis: 100%;
   order: 1;
