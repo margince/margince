@@ -83,7 +83,13 @@ func (f *Filer) confirmDeliveryPreview(ctx context.Context, kind string, record 
 	if err != nil || live.ID != grant.ID || live.Version != grant.Version {
 		return messaging.ErrUnauthorized
 	}
-	conversation, err := personal.Conversation(ctx, link.ChannelSlug)
+	return previewAudienceMatches(ctx, personal, audience)
+}
+
+// previewAudienceMatches reads the room under the bot's spelling of its id, not the stored slug.
+// AudienceKey hashes that id, so a slug stored in another letter case still matches.
+func previewAudienceMatches(ctx context.Context, personal messaging.Client, audience outboundAudience) error {
+	conversation, err := personal.Conversation(ctx, audience.conversation.ID)
 	if err != nil {
 		return err
 	}
