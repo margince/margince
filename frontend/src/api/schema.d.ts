@@ -18733,9 +18733,11 @@ export interface paths {
          *     `mergeCompany` server-side — one merge in the system, no second verb.
          *     `not_a_duplicate` flips the row and suppresses the pair from every future
          *     sweep. `409 already_disposed`; `422` when `winner_id` is not
-         *     one of the pair. Deciding a pair CHANGES both records, so the caller needs
-         *     write authority over each of them and not merely the object grant — a seat
-         *     that can read the pair but change neither gets `403`.
+         *     one of the pair. Both need write authority over at least one record of the
+         *     pair, not merely the object grant; a seat that can read the pair but change
+         *     neither gets `403`. `not_a_duplicate` changes neither record, so write
+         *     authority over either end admits it. `merge` with write authority over one
+         *     end only merges that end away (`can_merge`, `keep_id`).
          */
         post: operations["disposeDedupeCandidate"];
         delete?: never;
@@ -18760,8 +18762,8 @@ export interface paths {
          * @description A dismissed pair re-opens (the suppression lifts). A merged pair needs the
          *     merge verb's reversibility (PO-AC-M6) — `409 not_undoable` until the
          *     survivor-side restore exists or when the survivor mutated since. Re-opening
-         *     changes both records the pair names, so it needs write authority over each,
-         *     exactly as the disposition does — `403` otherwise.
+         *     needs write authority over either record of the pair, as `not_a_duplicate`
+         *     does; `403` otherwise.
          */
         post: operations["undoDedupeDisposition"];
         delete?: never;
@@ -34128,18 +34130,15 @@ export interface components {
             status: "open" | "merged" | "not_a_duplicate";
             /**
              * @description Whether THIS caller could dismiss the pair or undo a decision on it.
-             *     That needs write authority over BOTH ends: dismissing suppresses both
-             *     records as duplicates for the whole company. Whether the caller may
-             *     merge the pair is `can_merge`.
+             *     That needs write authority over either end. The decision closes or
+             *     reopens the pair for the whole workspace and changes neither record.
+             *     Whether the caller may merge the pair is `can_merge`.
              *
              *     The pair is LISTED either way, because the contact who can see a
              *     duplicate is the contact best placed to notice it; this says whether
              *     the buttons will work, which the client should gate on rather than
-             *     discovering through a 403 after the POST.
-             *
-             *     With `contacts.shared_merge_reviews` on, an owner of one end of a
-             *     contact pair may dismiss it and undo that. That answer is the pair's
-             *     `can_dismiss` in its contact case.
+             *     discovering through a 403 after the POST. The pair's `can_dismiss`
+             *     in its contact case gives the same answer.
              */
             can_decide: boolean;
             /**
@@ -34269,8 +34268,8 @@ export interface components {
             evidence: components["schemas"]["DedupeEvidence"][];
             /**
              * @description Whether this caller may mark an open pair `not_a_duplicate`, or undo that mark,
-             *     through the pair's own decision route. True with write access to both ends, and,
-             *     when the case's `policy_enabled` is on, for a full-seat owner of either end.
+             *     through the pair's own decision route. True with write access to either end, as
+             *     the pair's `can_decide` says.
              */
             can_dismiss: boolean;
             /**
@@ -62046,6 +62045,14 @@ export interface components {
              * @enum {string}
              */
             nature: "fact" | "assessment" | "recommendation";
+            /**
+             * @description The verb a `recommendation` offers. `email` means the move is writing to the buyer
+             *     the sentence cites as its first `participant` evidence: the tab offers a Draft email
+             *     button addressed to that buyer, with the sentence as the instruction. Absent on every
+             *     other sentence, and on a recommendation that cites no live participant.
+             * @enum {string}
+             */
+            action?: "email";
             evidence: components["schemas"]["DealRoomBriefEvidence"][];
         };
         DealRoomBriefEvidence: {
@@ -70684,6 +70691,11 @@ export interface operations {
                      * @description Which body of work the message is about. When set, the draft is grounded in the 360 scoped to that project — correspondence filed under another project drops out — and the project's name, key, phase and target end date are facts the draft may use. Must be a live project the caller can read; an invisible or archived one is `404`, the same answer a direct read gives.
                      */
                     project_id?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `422` on `deal_id`, the answer `project_id` gives for a project this contact is not part of.
+                     */
+                    deal_id?: string | null;
                     /**
                      * Format: uuid
                      * @description The activity the message follows up, such as the meeting a follow-up is sent after. The writer reads it first, above the recent conversation, with the deal it is filed under. It must be an activity whose content the caller may read; any other id is `422` on `about_activity_id`, the same answer whether it does not exist or is out of reach.

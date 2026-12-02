@@ -8950,6 +8950,10 @@ export const en = {
     "Not every deal is listed here. If yours is missing, write from the deal’s page.",
   "compose.draftNeedsRecipient":
     "To draft with AI, add a contact from this company to To.",
+  "compose.dealDraftNeedsRecipient":
+    "To draft with AI, add a contact on this deal or at its company to To.",
+  "compose.noDealRecipient":
+    "No contacts on this deal yet. Write the message manually, or add a contact to the deal first.",
   "compose.project": "Project",
   "compose.projectNone": "No project",
   "compose.scopedToCounted":

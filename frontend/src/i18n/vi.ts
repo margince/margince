@@ -8746,6 +8746,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không phải mọi deal đều có ở đây. Nếu thiếu deal của bạn, hãy viết từ trang của deal.",
   "compose.draftNeedsRecipient":
     "Để soạn bằng AI, hãy thêm một liên hệ của công ty này vào ô Đến.",
+  "compose.dealDraftNeedsRecipient":
+    "Để soạn bằng AI, hãy thêm vào ô Đến một liên hệ của deal này hoặc của công ty của deal.",
+  "compose.noDealRecipient":
+    "Deal này chưa có liên hệ nào. Tự viết tin nhắn, hoặc thêm liên hệ vào deal trước.",
   "compose.project": "Dự án",
   "compose.projectNone": "Không có dự án",
   "compose.scopedToCounted":

@@ -52,7 +52,7 @@ const relatedDealCap = 5
 // present with a null deal. "No open deal" and "you may not see deals" would
 // otherwise render identically, which is the disclosure the omit-and-name
 // discipline exists to prevent.
-func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, out *crmcontracts.Contact360) error {
+func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID, out *crmcontracts.Contact360) error {
 	if err := requireRead(ctx, "relationship"); err != nil {
 		return err
 	}
@@ -62,7 +62,7 @@ func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID id
 	commercial := crmcontracts.Contact360Commercial{
 		Committee: []crmcontracts.Contact360CommitteeMember{}, RelatedDeals: []crmcontracts.Contact360RelatedDeal{},
 	}
-	related, err := s.relatedDeals(ctx, tx, contactID)
+	related, err := s.relatedDeals(ctx, tx, contactID, pinned)
 	if err != nil {
 		return err
 	}
@@ -98,11 +98,15 @@ var relatedDealBases = []crmcontracts.Contact360RelatedDealBasis{
 //
 // "Open" means status open and not archived, as on every other surface. Seats
 // come first, then the deal closing soonest: a date is the only order the data
-// supports without a relevance score.
-func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.ContactID) ([]crmcontracts.Contact360RelatedDeal, error) {
+// supports without a relevance score. A pinned deal narrows the read to it.
+func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.ContactID, pinned *ids.DealID) ([]crmcontracts.Contact360RelatedDeal, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	contactPos := arg(contactID)
+	onDeal := "true"
+	if pinned != nil {
+		onDeal = fmt.Sprintf("d.id = $%d", arg(pinned.UUID))
+	}
 	// The seat edge's own bound. It adds what the deal scope alone does not:
 	// a seat is bounded by both records it names.
 	edgeBound, err := edgeScope(ctx, arg)
@@ -141,9 +145,9 @@ func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.Con
 		FROM best b
 		JOIN deal d ON d.id = b.deal_id AND d.status = 'open' AND d.archived_at IS NULL
 		LEFT JOIN stage s ON s.id = d.stage_id
-		WHERE (%[7]s)
+		WHERE (%[7]s) AND %[9]s
 		ORDER BY b.basis > 0, d.expected_close_date NULLS LAST, d.id
-		LIMIT %[8]d`, dealseat.CurrentSQL("r"), contactPos, edgeBound, shared, stageName, amountSQL, dealScope, relatedDealCap), args...)
+		LIMIT %[8]d`, dealseat.CurrentSQL("r"), contactPos, edgeBound, shared, stageName, amountSQL, dealScope, relatedDealCap, onDeal), args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the related deals: %w", err)
 	}
