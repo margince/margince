@@ -183,7 +183,7 @@ func (said briefCopy) intentQuestions(intent *Intent) []Question {
 	cite := intent.Sentence.Evidence
 	return []Question{
 		{
-			Ask: said.Say(intentWords.AskFirst), Why: fmt.Sprintf(said.Say(intentWords.WhyFirst), who),
+			Ask: said.Say(intentWords.AskFirst), Why: upperFirst(fmt.Sprintf(said.Say(intentWords.WhyFirst), who)),
 			ListenFor: said.Say(intentWords.ListenFirst), Evidence: cite,
 		},
 		{
@@ -194,8 +194,9 @@ func (said briefCopy) intentQuestions(intent *Intent) []Question {
 }
 
 // restatesIntent reports a claim the intent was read from, which the intent
-// questions already ask about.
+// questions already ask about. Another priority in the same message is not.
 func restatesIntent(intent *Intent, claim ClaimIn) bool {
 	return intent != nil && ofKind(kindPriority, kindSuccessCriterion)(claim) &&
-		claim.SourceID == intent.Sentence.Evidence[0].EntityID
+		claim.SourceID == intent.Sentence.Evidence[0].EntityID &&
+		(intent.claimBody == "" || intent.claimBody == claim.Body)
 }

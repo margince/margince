@@ -120,3 +120,16 @@ func TestAJudgmentReachesTheAgentLabelledAsOne(t *testing.T) {
 		t.Errorf("nature = %q, want %q", got.Sections[1].Sentences[0].Nature, crmcontracts.CompanyBriefSentenceNatureAssessment)
 	}
 }
+
+func TestAWithheldDealRoomReachesTheAgent(t *testing.T) {
+	wire := wireBrief()
+	wire.Omitted = &[]crmcontracts.MeetingBriefOmission{{Source: "deal_room", Reason: "The deal room is not yours to read."}}
+	got := AgentResult(wire)
+
+	if len(got.Omitted) != 1 || got.Omitted[0].Source != "deal_room" || got.Omitted[0].Reason != "The deal room is not yours to read." {
+		t.Errorf("omitted = %+v, want the withheld deal room with its reason", got.Omitted)
+	}
+	if AgentResult(wireBrief()).Omitted != nil {
+		t.Error("a brief that leaves nothing out told the agent it did")
+	}
+}

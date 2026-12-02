@@ -62,6 +62,12 @@ func TestAChatMessageIsWrittenByTheOneContactItIsFiledUnder(t *testing.T) {
 	account := ids.NewV7()
 	e.exec(t, `INSERT INTO company (id, display_name, owner_id, visibility, source, captured_by)
 		VALUES ($1, 'newgen AG', $2, 'workspace', 'seed', 'system')`, account, e.rep)
+	// The archived contact's id sorts first, so a limit taken before the
+	// archived filter would keep it and drop one of the two live contacts.
+	archived := ids.NewV7()
+	archived[0], archived[1] = 0, 0
+	e.exec(t, `INSERT INTO contact (id, full_name, owner_id, source, captured_by, archived_at)
+		VALUES ($1, 'Archived Contact', $2, 'seed', 'system', now())`, archived, e.rep)
 	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
 
 	cases := map[string]struct {
@@ -70,10 +76,13 @@ func TestAChatMessageIsWrittenByTheOneContactItIsFiledUnder(t *testing.T) {
 	}{
 		"one contact, us on the other side": {chatShape{"inbound", []string{"seat"}, []ids.UUID{daniel}, &account}, &daniel},
 		"two contacts filed":                {chatShape{"inbound", []string{"seat"}, []ids.UUID{daniel, stefan}, nil}, nil},
-		"a party that is not our seat":      {chatShape{"inbound", []string{"seat", "office@newgen.example"}, []ids.UUID{daniel}, nil}, nil},
-		"a contact the reader may not see":  {chatShape{"inbound", []string{"seat"}, []ids.UUID{private}, &account}, nil},
-		"an outbound message":               {chatShape{"outbound", []string{"seat"}, []ids.UUID{daniel}, nil}, nil},
-		"no party besides the sender":       {chatShape{"inbound", []string{"none"}, []ids.UUID{daniel}, nil}, nil},
+		"two live contacts beside an archived one": {
+			chatShape{"inbound", []string{"seat"}, []ids.UUID{archived, daniel, stefan}, nil}, nil,
+		},
+		"a party that is not our seat":     {chatShape{"inbound", []string{"seat", "office@newgen.example"}, []ids.UUID{daniel}, nil}, nil},
+		"a contact the reader may not see": {chatShape{"inbound", []string{"seat"}, []ids.UUID{private}, &account}, nil},
+		"an outbound message":              {chatShape{"outbound", []string{"seat"}, []ids.UUID{daniel}, nil}, nil},
+		"no party besides the sender":      {chatShape{"inbound", []string{"none"}, []ids.UUID{daniel}, nil}, nil},
 	}
 	for name, c := range cases {
 		id := e.seedChat(t, c.shape)
@@ -105,7 +114,10 @@ func TestAChatMessageIsWrittenByTheOneContactItIsFiledUnder(t *testing.T) {
 	if err != nil {
 		t.Fatalf("reading the inferred-seat message: %v", err)
 	}
-	if got.Voice != nil && got.Voice.Author != nil && got.Voice.Author.ContactId != nil {
+	if got.Voice == nil || got.Voice.Author == nil {
+		t.Fatalf("a message whose only seat row is inferred has no author at all: %+v", got.Voice)
+	}
+	if got.Voice.Author.ContactId != nil {
 		t.Errorf("a message whose only seat row is inferred was credited to %s", got.Voice.Author.ContactId)
 	}
 

@@ -818,6 +818,51 @@ it("lists archived entities apart and restores one on the version it read", asyn
   );
 });
 
+it("goes back to the live list once the last archived entity is restored", async () => {
+  const user = userEvent.setup();
+  const rows: Record<string, unknown>[] = [
+    ...DEFAULT_ONLY,
+    VIENNA,
+    { ...GRAZ },
+  ];
+  const server = backend(ADMIN, rows);
+  // The stored rows follow the writes, so the lists read after each one agree.
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+      const request =
+        input instanceof Request ? input : new Request(String(input), init);
+      const [, id, verb] =
+        /\/legal-entities\/([^/]+)\/(restore|archive)$/.exec(request.url) ?? [];
+      const row = rows.find((candidate) => candidate.id === id);
+      if (row && verb === "restore") {
+        delete row.archived_at;
+      }
+      if (row && verb === "archive") {
+        row.archived_at = "2026-11-02T08:00:00Z";
+      }
+      return server(request);
+    }),
+  );
+  render(<LegalEntitiesCard />);
+  await user.click(await screen.findByRole("button", { name: /^Archived/ }));
+  await rowVerb(user, "Acme Graz", en["legalEntities.restore"]);
+  await screen.findByTestId("legal-entity-le-graz");
+  await waitFor(() =>
+    expect(screen.queryByRole("button", { name: /^Archived/ })).toBeNull(),
+  );
+  await rowVerb(user, "Acme Wien", en["legalEntities.archive"]);
+  const confirm = await screen.findByRole("dialog");
+  await user.click(
+    within(confirm).getByRole("button", { name: en["legalEntities.archive"] }),
+  );
+  await screen.findByRole("button", { name: /^Archived/ });
+  await waitFor(() =>
+    expect(screen.queryByTestId("legal-entity-le-vienna")).toBeNull(),
+  );
+  expect(screen.getByTestId("legal-entity-le-graz")).toBeInTheDocument();
+});
+
 it("says in words why a restore is refused when another entity took the name", async () => {
   const user = userEvent.setup();
   vi.stubGlobal(

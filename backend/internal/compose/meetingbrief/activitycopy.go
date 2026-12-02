@@ -4,6 +4,9 @@
 package meetingbrief
 
 import (
+	"unicode"
+	"unicode/utf8"
+
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -25,4 +28,13 @@ func (said briefCopy) subjectOrKind(activity ActIn) string {
 		return said.Say(phrase)
 	}
 	return activity.Kind
+}
+
+// upperFirst capitalises a phrase that leads a sentence or a label.
+func upperFirst(phrase string) string {
+	if phrase == "" {
+		return ""
+	}
+	first, size := utf8.DecodeRuneInString(phrase)
+	return string(unicode.ToUpper(first)) + phrase[size:]
 }

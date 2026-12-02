@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -63,6 +64,48 @@ func TestContactCreationPreviewMatchesWriterAndAcquisition(t *testing.T) {
 	_, err = e.store.PreviewContactCreationForActor(ctx, in, actor)
 	if _, ok := errors.AsType[*DuplicateEmailError](err); !ok {
 		t.Fatalf("claimed email: %v", err)
+	}
+}
+
+// A create an agent proposed runs as the agent, so a human approving it sees
+// the acquisition the agent's write records: only a user can say they met.
+func TestAnAgentsContactCreatePreviewsTheAcquisitionItsWriteRecords(t *testing.T) {
+	e := setupDedupe(t)
+	ctx := e.as()
+	human, ok := principal.Actor(ctx)
+	if !ok {
+		t.Fatal("missing actor")
+	}
+	agent := human
+	agent.Type, agent.ID, agent.OnBehalfOf = principal.PrincipalAgent, "agent:tools", human.UserID
+	in := CreateContactInput{
+		FullName: "Met At The Fair", Source: "manual",
+		Acquisition: Acquisition{StatedSource: string(crmcontracts.ContactStatedSourceMetInPerson)},
+	}
+	preview, err := e.store.PreviewContactCreationForActor(ctx, in, agent)
+	if err != nil {
+		t.Fatal(err)
+	}
+	created, err := e.store.CreateContact(principal.WithActor(ctx, agent), in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var stored string
+	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT kind FROM contact_acquisition_evidence WHERE contact_id = $1`, created.Id).Scan(&stored)
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if preview.Acquisition.Kind != AcquiredUnknownLegacy || stored != preview.Acquisition.Kind {
+		t.Errorf("the preview shows %s and the agent's write stored %s, want both %s",
+			preview.Acquisition.Kind, stored, AcquiredUnknownLegacy)
+	}
+	mine, err := e.store.PreviewContactCreationForActor(ctx, in, human)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if mine.Acquisition.Kind != AcquiredInPersonPermission {
+		t.Errorf("a user's own stated meeting previews as %s, want %s", mine.Acquisition.Kind, AcquiredInPersonPermission)
 	}
 }
 

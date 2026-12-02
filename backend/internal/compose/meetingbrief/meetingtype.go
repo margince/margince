@@ -24,10 +24,10 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
-// MeetingType is the classification and how much to trust it.
 // intentSignal names a stated buyer request among the classification signals.
 const intentSignal = "intent:stated"
 
+// MeetingType is the classification and how much to trust it.
 type MeetingType struct {
 	Value      crmcontracts.MeetingPlanTypeValue
 	Confidence crmcontracts.MeetingPlanTier

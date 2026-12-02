@@ -4,6 +4,7 @@
 package meetingbrief
 
 import (
+	"slices"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -86,6 +87,19 @@ func TestTheMeetingKindIsReadFromWhatTheRecordsSay(t *testing.T) {
 				t.Errorf("confidence = %q, want %q (signals %v)", got.Confidence, tc.confidence, got.Signals)
 			}
 		})
+	}
+}
+
+// A buyer's stated request with nothing else to read makes a first discovery
+// meeting, at medium confidence, and says so in its signals.
+func TestAStatedRequestAloneMakesADiscoveryMeeting(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	got := classifyMeeting(in, &Intent{Author: "Daniel Terwersche"})
+	if got.Value != crmcontracts.MeetingPlanTypeValueMeetingPlanTypeFirstDiscovery {
+		t.Errorf("meeting kind = %q, want first_discovery", got.Value)
+	}
+	if got.Confidence != crmcontracts.MeetingPlanTierMeetingPlanTierMedium || !slices.Contains(got.Signals, intentSignal) {
+		t.Errorf("confidence = %q, signals %v; want medium with %q", got.Confidence, got.Signals, intentSignal)
 	}
 }
 

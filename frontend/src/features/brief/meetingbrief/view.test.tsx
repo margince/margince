@@ -262,6 +262,26 @@ describe("the preparation plan", () => {
     ).toBeNull();
   });
 
+  it("keeps the header line out of a model plan's tint when the sections were composed", () => {
+    const { container } = render(
+      <StoryProviders>
+        <MeetingBriefView
+          state={{
+            kind: "ready",
+            brief: { ...briefModelPlan, generated_by: "deterministic" },
+          }}
+          onOpenRecord={vi.fn()}
+          titleId="t"
+          onClose={() => {}}
+        />
+      </StoryProviders>,
+    );
+    expect(container.querySelector(".panel-ai")).not.toBeNull();
+    expect(
+      screen.getByText(/Retrofit-Abstimmung with Anna Weber/).closest(".panel"),
+    ).toBeNull();
+  });
+
   it("draws one warning panel, not two", () => {
     const withRisk = {
       ...briefWithPlan,

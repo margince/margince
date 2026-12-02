@@ -100,41 +100,46 @@ export function ObjectivePanel({
 
 // What this meeting is about: what they want, in their own words, over the
 // meeting itself. The lead panel, and the only one that says who wrote the
-// plan; every panel under it is the same writer's work.
+// plan; every panel under it is the same writer's work. The header line is the
+// sections writer's, so beside a plan it sits above the panel, out of its tint.
 export function AboutPanel({ brief }: Readonly<{ brief: MeetingBrief }>) {
   const t = useT();
   const plan = brief.plan;
   const byModel = (plan?.generated_by ?? brief.generated_by) === "model";
+  const header = <GlanceLine brief={brief} />;
   return (
-    <Panel
-      title={t("contact.meeting.about")}
-      titleLevel={3}
-      tone={byModel ? "ai" : "accent"}
-      // With no plan the goal panel leads the sections and says who wrote them.
-      titleAction={
-        byModel && plan ? (
-          <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
-        ) : undefined
-      }
-    >
-      <PanelBody>
-        {/* No sources here: the lead says what they want in one read, and the
-            panels under it carry the citations. */}
-        {plan?.intent && (
-          <SentenceList
-            sentences={[plan.intent.sentence]}
-            natures={false}
-            citations="none"
-          />
-        )}
-        {/* Only a plan can say nobody stated a request. A brief without one
-            came from a server that does not look. */}
-        {plan && !plan.intent && (
-          <p className="mb-caveat">{t("contact.meeting.aboutUnstated")}</p>
-        )}
-        <GlanceLine brief={brief} />
-      </PanelBody>
-    </Panel>
+    <>
+      {plan && header}
+      <Panel
+        title={t("contact.meeting.about")}
+        titleLevel={3}
+        tone={byModel ? "ai" : "accent"}
+        // With no plan the goal panel leads the sections and says who wrote them.
+        titleAction={
+          byModel && plan ? (
+            <Badge tone="ai">{t("co.assistant.aiTag")}</Badge>
+          ) : undefined
+        }
+      >
+        <PanelBody>
+          {/* No sources here: the lead says what they want in one read, and the
+              panels under it carry the citations. */}
+          {plan?.intent && (
+            <SentenceList
+              sentences={[plan.intent.sentence]}
+              natures={false}
+              citations="none"
+            />
+          )}
+          {/* Only a plan can say nobody stated a request. A brief without one
+              came from a server that does not look. */}
+          {plan && !plan.intent && (
+            <p className="mb-caveat">{t("contact.meeting.aboutUnstated")}</p>
+          )}
+          {!plan && header}
+        </PanelBody>
+      </Panel>
+    </>
   );
 }
 

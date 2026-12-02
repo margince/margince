@@ -42,7 +42,8 @@ func (said briefCopy) caveatFor(typ MeetingType) string {
 // same ranked set, so the two cannot aim the meeting at different things. Where
 // there is no such claim the objective falls to what the meeting's own kind
 // implies, cited to the meeting itself — the record that carries the filing the
-// claim would have come from.
+// claim would have come from. A relationship meeting does not turn the buyer's
+// request into scoped work, so it takes the objective its kind implies.
 func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaims) *Objective {
 	caveat := in.words().caveatFor(typ)
 	if ask, ok := ranked.take(openOfKind(kindCommitmentOurs, kindOpenQuestion, kindDecision)); ok {
@@ -55,7 +56,7 @@ func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaim
 			Caveat: caveat,
 		}
 	}
-	if intent != nil {
+	if intent != nil && !relationshipRoom(typ) {
 		return &Objective{
 			Sentence: Sentence{
 				Text:     fmt.Sprintf(in.words().Say(intentWords.Objective), in.words().asker(intent)),
@@ -82,7 +83,7 @@ func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaim
 // objectiveLine turns the sharpest claim into an outcome, softened where the
 // room is not the place to press it.
 func (said briefCopy) objectiveLine(ask ClaimIn, typ MeetingType, now time.Time) string {
-	if typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship {
+	if relationshipRoom(typ) {
 		return fmt.Sprintf(
 			said.Say(objectiveWords.Priority),
 			said.whom(ask), ask.Body)
@@ -123,7 +124,8 @@ func objectiveByType(typ MeetingType, in Input) string {
 }
 
 // openingFor is the first thing to say. A buyer request leads over a prior
-// meeting: it is what this meeting was booked for.
+// meeting, because it is what this meeting was booked for. A relationship
+// meeting is the exception and opens as one.
 //
 // An opener that names something real — the last meeting, the promise
 // outstanding — is the difference between an informed seller and a script. When
@@ -131,7 +133,7 @@ func objectiveByType(typ MeetingType, in Input) string {
 // and also the right one.
 func openingFor(in Input, typ MeetingType, intent *Intent) *Sentence {
 	said := in.words()
-	if intent != nil {
+	if intent != nil && !relationshipRoom(typ) {
 		return &Sentence{
 			Text:     fmt.Sprintf(said.Say(intentWords.Opening), said.asker(intent)),
 			Nature:   natureRecommendation,
@@ -204,10 +206,17 @@ func responseFor(claim ClaimIn, in Input) Response {
 	}
 }
 
-// asker names who made the request, or "them" when the sender matched nobody.
+// relationshipRoom is a meeting that keeps a relationship warm, where turning
+// a request into scoped work is the wrong move to press.
+func relationshipRoom(typ MeetingType) bool {
+	return typ.Value == crmcontracts.MeetingPlanTypeValueMeetingPlanTypeRelationship
+}
+
+// asker names who made the request, or "the buyer" when the sender matched
+// nobody. The fallback reads in every slot the request lines put it.
 func (said briefCopy) asker(intent *Intent) string {
 	if intent.Author == "" {
-		return said.Say(intentWords.Them)
+		return said.Say(intentWords.Buyer)
 	}
 	return intent.Author
 }

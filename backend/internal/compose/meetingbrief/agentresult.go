@@ -37,6 +37,11 @@ func AgentResult(brief crmcontracts.MeetingBrief) agents.MeetingBriefResult {
 		out.Sections = append(out.Sections, part)
 	}
 	out.Plan = agentMeetingPlan(brief.Plan)
+	if brief.Omitted != nil {
+		for _, left := range *brief.Omitted {
+			out.Omitted = append(out.Omitted, agents.MeetingBriefOmission{Source: left.Source, Reason: left.Reason})
+		}
+	}
 	return out
 }
 

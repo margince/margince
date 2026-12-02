@@ -185,12 +185,13 @@ func (c unlistedChat) Channels(context.Context) ([]chatwire.Channel, error) {
 
 func TestAChannelLinkLinksWithoutReadingTheChannelList(t *testing.T) {
 	chat := unlistedChat{identityChat{list: []chatwire.Channel{privateRoom("C0123ABC", roomName), privateRoom("TEAM/19:abc", roomName)}}, t}
-	for provider, link := range map[string]string{
-		ProviderSlack: "https://acme.slack.com/archives/C0123ABC",
-		ProviderTeams: "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM",
+	for _, tc := range []struct{ provider, link, want string }{
+		{ProviderSlack, "https://acme.slack.com/archives/C0123ABC", "C0123ABC"},
+		{ProviderSlack, "https://acme.slack.com/archives/c0123abc", "C0123ABC"},
+		{ProviderTeams, "https://teams.microsoft.com/l/channel/19%3Aabc/Room?groupId=TEAM", "TEAM/19:abc"},
 	} {
-		if _, err := linkExisting(t, chat, provider, link); err != nil {
-			t.Errorf("%s link = %v, want linked", provider, err)
+		if ch, err := linkExisting(t, chat, tc.provider, tc.link); err != nil || ch.Slug != tc.want {
+			t.Errorf("%s = %q, %v; want linked as %q", tc.link, ch.Slug, err, tc.want)
 		}
 	}
 }

@@ -9,9 +9,10 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 )
 
-// bookedSeconds is the meeting's length as the wire carries it.
+// bookedSeconds is the meeting's length as the wire carries it. A negative
+// stored length is no length the contract can state, so it reads as unknown.
 func (in Input) bookedSeconds() *int {
-	if in.DurationSeconds == nil {
+	if in.DurationSeconds == nil || *in.DurationSeconds < 0 {
 		return nil
 	}
 	seconds := int(*in.DurationSeconds)

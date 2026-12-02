@@ -54,13 +54,14 @@ func slackHost(host string) bool {
 }
 
 // slackIdentity takes the ID from /archives/<ID> or the channel parameter.
-// When a link carries both, they must agree.
+// When a link carries both, they must agree. Slack spells every channel ID in
+// upper case, and the bot reads the channel back by that spelling.
 func slackIdentity(link *url.URL, segments []string, text string) (string, error) {
 	fromPath := ""
 	if len(segments) >= 2 && segments[0] == "archives" {
-		fromPath = segments[1]
+		fromPath = strings.ToUpper(segments[1])
 	}
-	fromQuery := link.Query().Get("channel")
+	fromQuery := strings.ToUpper(link.Query().Get("channel"))
 	switch {
 	case fromPath != "" && fromQuery != "" && fromPath != fromQuery:
 		return "", ErrChannelNotFound

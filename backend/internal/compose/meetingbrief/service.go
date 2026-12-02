@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/activitywhen"
 	"github.com/margince/margince/backend/internal/compose/briefevidence"
 	"github.com/margince/margince/backend/internal/compose/claims"
 	"github.com/margince/margince/backend/internal/compose/contact360"
@@ -29,6 +30,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/datenotation"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
@@ -205,7 +207,7 @@ func (s *Service) assembleFiled(ctx context.Context, activityID ids.UUID, reques
 		Omitted:         omissions(in),
 		Plan:            &plan,
 		StartsAt:        &in.StartsAt,
-		StartsPrecision: in.startsPrecision(),
+		StartsPrecision: activitywhen.PrecisionOf(occurredday.Moment{At: in.StartsAt, DateOnly: in.StartsDateOnly}),
 		DurationSeconds: in.bookedSeconds(),
 	}
 	citations := meetingCitations(&out)
