@@ -279,6 +279,8 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var ids = []Link[map[string]string]{{\"a\": \"b\"}}\nvar x = []Link[map[textlang.Lang]string]{{textlang.English: \"a\"}}\n", "x"},
 		{"a generic language map passed to a call", "type Table[K comparable] map[K]string\nfunc keep[T any](t T) T { return t }\n" +
 			"var ids = keep(Table[string]{})\nvar x = keep(Table[textlang.Lang]{textlang.English: \"a\"})\n", "x"},
+		{"an addressed language map", "var x = &map[textlang.Lang]string{textlang.English: \"a\"}\n", "x"},
+		{"an addressed generic language map", "type Table[K comparable] map[K]string\nvar x = &Table[textlang.Lang]{textlang.English: \"a\"}\n", "x"},
 		{"an alias of a language instance", "type Table[K comparable] map[K]string\ntype Copy = Table[textlang.Lang]\n" +
 			"var ids = Table[string]{}\nvar x = Copy{textlang.English: \"a\"}\n", "x"},
 		{"a constraint holding brackets and commas", "type Table[V ~[]byte, K interface{ ~string; Key(a, b int) }] map[K]V\n" +
@@ -296,8 +298,7 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 		{"a generic language map given a nested argument", "type Table[T any] map[textlang.Lang]T\n" +
 			"var x = Table[map[[2]int][]string]{textlang.English: nil}\n", "x"},
 		{"a type switch", "func f(v any) any {\n\tswitch v.(type) {\n\tdefault:\n\t\treturn map[textlang.Lang]string{}\n\t}\n}\n", "f"},
-		{"a local type named like a key alias", "type locale = textlang.Lang\n" +
-			"func f() any { type locale string; return map[locale]string{} }\n", "f"},
+		{"a local type named like a key alias", "type locale = textlang.Lang\nfunc f() any { type locale string; return map[locale]string{} }\n", "f"},
 		{"a conversion beside a literal", "var empty = map[textlang.Lang]string(nil)\n" +
 			"var x = map[textlang.Lang]struct{ Saved string }{textlang.English: {Saved: \"a\"}}\n", "x"},
 		{"a string that spells a literal", "var s = \"y = map[textlang.Lang]string{}\"\nvar r = `z = map[textlang.Lang]string{}`\n" +

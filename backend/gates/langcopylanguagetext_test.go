@@ -28,8 +28,8 @@ import (
 const containerPrefix = `(?:map\[[^\[\]]*\]|\[[^\[\]]*\]|\*)*`
 
 // literalStart spells what comes before a literal: an assignment, a key, a
-// return, or a call argument.
-const literalStart = `(?:[=:(,]|return)\s*`
+// return, or a call argument, any of them maybe taking the literal's address.
+const literalStart = `(?:[=:(,]|return)\s*&?\s*`
 
 // typeParams spells the type parameters of a generic type or its instance.
 const typeParams = `(?:\[[^\]]*\])?`
