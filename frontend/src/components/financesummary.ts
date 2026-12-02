@@ -5,9 +5,9 @@ import type { components } from "../api/schema";
 import { unwrap } from "../lib/problem";
 
 /**
- * A sync the reader is waiting for: the `last_synced_at` the summary read when
- * it was queued, the clock time it was queued at, and the clock time after
- * which the card stops asking.
+ * A sync the reader is waiting for. `syncedAt` is the `last_synced_at` the
+ * summary read when it was queued, and `since` the clock time it was queued.
+ * After `until` the card stops asking.
  */
 export type SyncWait = Readonly<{
   syncedAt: string | null;

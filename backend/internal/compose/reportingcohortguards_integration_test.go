@@ -45,7 +45,7 @@ func TestStageCohortWithoutAPipelineIsRefusedBeforeAnyEntryIsRead(t *testing.T) 
 }
 
 // With one live pipeline and none chosen, the cohort reads that pipeline's
-// stages, so the reader is not asked to choose the only choice there is.
+// stages. The reader is not asked to choose the only choice there is.
 func TestStageCohortWithoutAPipelineReadsTheOnlyLivePipeline(t *testing.T) {
 	f := newStageCohortFixture(t)
 	start := f.at
