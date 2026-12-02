@@ -1597,10 +1597,11 @@ jobs:
   # merge instead of shipping. Nothing in it reads a clock — the record-open
   # BUDGET belongs to `make bench-mobile` — so a slow runner cannot redden it.
   #
-  # Three shards, because one job of 534 tests on 2 workers took 12.5 min and
-  # was the last job `ci` waited for. The suite is fullyParallel, so
-  # `--shard` splits it evenly by test. `needs.uat.result` folds every leg, so
-  # one red shard is a red `uat` in the aggregate.
+  # Three shards, because as one job on 2 workers the suite was the last job
+  # `ci` waited for. `--shard` picks a leg, and frontend/e2e/sharding.ts deals
+  # the tests over the legs in turn, so a spec of slow tests spreads over all
+  # three. `needs.uat.result` folds every leg, so one red shard is a red `uat`
+  # in the aggregate.
   uat:
     name: uat (AC screens + axe WCAG 2.2 AA + 390px, mocked) (${{ matrix.shard }}/3)
     timeout-minutes: 20
