@@ -170,7 +170,7 @@ func (s *Store) promotionCandidateCompany(ctx context.Context, tx pgx.Tx, lead c
 	if match.Decision == DecisionExactCollision {
 		candidate = match.ContactID
 		if err := promotionCandidateVisible(ctx, tx, candidate); err != nil {
-			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+			if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 				return nil, nil
 			}
 			return nil, err
@@ -178,7 +178,7 @@ func (s *Store) promotionCandidateCompany(ctx context.Context, tx pgx.Tx, lead c
 	}
 	company, err := s.promotionDealCompany(ctx, tx, lead, options.CreateCompany, candidate)
 	if err != nil {
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return nil, nil
 		}
 		return nil, err
@@ -187,7 +187,7 @@ func (s *Store) promotionCandidateCompany(ctx context.Context, tx pgx.Tx, lead c
 		return nil, nil
 	}
 	if err := auth.EnsureReadable(ctx, tx, companyEntity, company.UUID); err != nil {
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 			return nil, nil
 		}
 		return nil, err

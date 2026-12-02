@@ -37,6 +37,10 @@ const HeldChatScreenshotRetention = 24 * time.Hour
 // It takes the named argument @holder, from holderOf.
 var reachableHeldSQL = `(archived_at IS NULL OR (` + storekit.HeldAttachmentSQL("attachment") + ` AND captured_by = @holder))`
 
+// notHeldForOthersSQL admits any file, archived ones included, except a held
+// screenshot someone other than the caller dropped. It takes @holder.
+var notHeldForOthersSQL = `NOT (` + storekit.HeldAttachmentSQL("attachment") + ` AND captured_by IS DISTINCT FROM @holder)`
+
 // reachClause is the row filter of a read of attachment id. Only the capture
 // flow passes held, which also admits the caller's own held screenshot.
 func reachClause(ctx context.Context, id ids.UUID, held bool) (string, pgx.NamedArgs) {

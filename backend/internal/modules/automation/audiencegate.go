@@ -127,7 +127,7 @@ func checkOwnerCanReadSubject(ctx context.Context, db *database.DB, resolver aut
 	switch {
 	case err == nil:
 		return gateDecision{}, nil
-	case errors.Is(err, apperrors.ErrNotFound), errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived), errors.Is(err, apperrors.ErrPermissionDenied):
 		// Both mean the same thing here and are deliberately one answer: a row
 		// outside the owner's audience reads as absent, which is how existence
 		// stays hidden. Neither is an error to retry.

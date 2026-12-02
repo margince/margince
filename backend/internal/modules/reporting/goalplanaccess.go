@@ -130,7 +130,7 @@ func (s *Service) goalWriteReachesCaller(ctx context.Context, tx pgx.Tx, owner i
 // under the same rule the plan writes enforce.
 func (s *Service) CanSetGoals(ctx context.Context, tx pgx.Tx, owner ids.UUID) (bool, error) {
 	access, err := s.goalAccess(ctx, tx, owner)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil
 	}
 	return access.edit, err

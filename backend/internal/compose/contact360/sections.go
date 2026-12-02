@@ -175,7 +175,7 @@ func (s *Service) companyName(ctx context.Context, tx pgx.Tx, companyID ids.Comp
 		return "", err
 	}
 	if err := auth.EnsureVisible(ctx, tx, "company", companyID.UUID); err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return "", nil
 		}
 		return "", err

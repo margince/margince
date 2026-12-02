@@ -19,7 +19,7 @@ func (w *weeklyGenerateWorker) weeklyHelpMail(ctx context.Context, member weekly
 	body.Heading(words.MailHelp + " · " + mailcopy.OneLine(member.DisplayName))
 	plan, err := WeeklyPlanStore(w.pool).PlanFor(ctx, member.UserID, week)
 	switch {
-	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied):
+	case errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied):
 		body.Paragraph(words.MailMissing)
 	case err != nil:
 		return emailview.Content{}, err

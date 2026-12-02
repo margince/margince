@@ -44,7 +44,7 @@ var readProbeCallers = gatekit.Waive(map[string]string{
 	"extingress.CheckSubject": "read: asks whether the ingesting member may see the contact or lead they chose, before capture files on it; the capture transaction asks again",
 
 	"collections.admitMemberChange": "reference: a list entry is the list owner's bookmark and changes nothing on the record; list authority gates the write",
-	"collections.holdTagTarget":     "read: holds the record FOR SHARE, then takes auth.EnsureWritableLive itself",
+	"collections.holdTagTarget":     "read: takes auth.EnsureWritableLive itself, then holds the record FOR SHARE through auth.EnsureLinkTarget",
 
 	"consent.refuseUnreadableEvidence": "reference: a consent record cites a deal as evidence; the deal does not change",
 	"consent.writeExchangeTx":          "reference: a qualifying exchange names the deal it was about; the deal does not change",

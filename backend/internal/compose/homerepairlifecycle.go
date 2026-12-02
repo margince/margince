@@ -29,7 +29,7 @@ func homeRepairLifecycleProposalTx(ctx context.Context, tx pgx.Tx, proposal appr
 		reconcile = lifecyclereview.ReconcileForDecision
 	}
 	current, err := reconcile(ctx, tx, staged.CompanyID, asOf)
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		item.Reason = "source_unavailable"
 		return item, nil
 	}
