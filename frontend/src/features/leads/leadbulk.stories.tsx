@@ -6,6 +6,7 @@ import { userEvent, within } from "storybook/test";
 import {
   installFetchStub,
   jsonResponse,
+  meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
 import { LeadBulkBar } from "./leadbulk";
@@ -72,8 +73,13 @@ const reasons = [
   updated_at: "2026-01-01T00:00:00Z",
 }));
 
+// The session names the viewer, whom the owner picker lists first. The bar
+// reads no grant, so the session holds none.
+const session = meRoute({});
+
 function stubBulkRoutes(): void {
   installFetchStub({
+    "GET /me": session,
     "GET /users": () =>
       jsonResponse({
         data: [
@@ -128,6 +134,7 @@ export const ReasonPicked: Story = {
 export const NoReasonsAdministered: Story = {
   render: () => {
     installFetchStub({
+      "GET /me": session,
       "GET /users": () =>
         jsonResponse({
           data: [],

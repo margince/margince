@@ -207,13 +207,19 @@ func linkable(channels []chatwire.Channel) []chatwire.Channel {
 
 // ChannelIdentity resolves what the member typed against the channels the bot
 // can see, for every provider, before the chat is asked for one channel. A
-// Slack or Teams link already names its channel, so the list is not read.
+// Slack or Teams link already names its channel, so an unreadable list never
+// rejects it. A readable list gives the chat's own casing.
 func ChannelIdentity(ctx context.Context, chat Chat, provider, raw string) (string, error) {
 	typed, parsed, err := identityOf(ctx, chat, provider, raw)
 	switch {
 	case err != nil:
 		return "", err
 	case parsed:
+		if channels, listErr := chat.Channels(ctx); listErr == nil {
+			if slug, ok, _ := matchChannel(channels, typed); ok {
+				return slug, nil
+			}
+		}
 		return typed, nil
 	}
 	channels, err := chat.Channels(ctx)

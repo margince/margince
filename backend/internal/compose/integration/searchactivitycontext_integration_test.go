@@ -268,8 +268,12 @@ func resolveUnderOlderRules(t *testing.T, meeting ids.UUID) {
 	if _, err := tx.Exec(ctx, `ALTER TABLE activity DISABLE TRIGGER meeting_intent_update`); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := tx.Exec(ctx, `UPDATE activity SET occurred_at = occurred_at - interval '1 hour' WHERE id = $1`, meeting); err != nil {
+	tag, err := tx.Exec(ctx, `UPDATE activity SET occurred_at = occurred_at - interval '1 hour' WHERE id = $1`, meeting)
+	if err != nil {
 		t.Fatal(err)
+	}
+	if tag.RowsAffected() != 1 {
+		t.Fatalf("moving the meeting's clock touched %d rows, want 1", tag.RowsAffected())
 	}
 	if _, err := tx.Exec(ctx, `ALTER TABLE activity ENABLE TRIGGER meeting_intent_update`); err != nil {
 		t.Fatal(err)
