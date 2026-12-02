@@ -58,6 +58,7 @@ message events. Zalo expects a `200` within two seconds and retries a failed del
 ## What the webhook does with an event
 
 - An unsigned setup POST with an empty body or empty JSON object returns `200` without recording an event.
+  The route checks readiness, the rate limit and the body size first.
 
 - It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it reads anything but the
   `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing.
@@ -139,6 +140,8 @@ simulated, with the event shapes its documents give. They cover these cases:
 - token renewal, including a refused refresh token and a failed vault write.
 
 These need a live OA and a Zalo app before you trust them:
+
+- The request Zalo sends when saving the webhook URL.
 
 - The real event shapes, and the exact `timestamp` that the signature covers.
 - That Zalo user ids are scoped to one OA, as the keys here assume.

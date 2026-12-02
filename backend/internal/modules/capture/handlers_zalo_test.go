@@ -33,7 +33,7 @@ func TestZaloSetupProbeDoesNotReachTheEventReceiver(t *testing.T) {
 	}{
 		{name: "empty body", want: http.StatusOK},
 		{name: "empty object", body: " { } ", want: http.StatusOK},
-		{name: "unsigned event", body: `{"event_name":"user_send_text"}`, want: http.StatusForbidden},
+		{name: "unsigned event", body: `{"app_id":"1","event_name":"user_send_text","timestamp":"1764070000000"}`, want: http.StatusForbidden},
 		{name: "malformed body", body: "{{}", want: http.StatusForbidden},
 		{name: "signed request", body: "{}", signature: "invalid", want: http.StatusForbidden},
 	} {
