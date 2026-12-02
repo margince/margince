@@ -27,7 +27,9 @@ const FOCUS_ALONE = /^\s*:focus(?:-visible|-within)?\s*$/;
 // What a focus rule adds to the box it lights, taken off to name that box. A
 // disabled box takes no focus, so a ring that leaves it out still lights the box.
 const STATE =
-  /:not\(:focus[\w-]*\)|:not\(\s*(?::disabled|\[disabled\])\s*\)|:enabled\b|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
+  /:not\(:focus[\w-]*\)|:not\(\s*(?::disabled|\[disabled\])\s*\)|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
+// `:enabled` matches only these; a contenteditable box is never enabled.
+const ENABLES = new Set(["input", "textarea", "select", "button"]);
 // Only the bare query: `not`, `or`, a list or a second feature narrows or flips it.
 const FORCED_ONLY = /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/i;
 // Outline's initial style is none. A revert rolls back to the platform or an
@@ -135,14 +137,42 @@ const draws = (outline: Outline) =>
   DRAWN.test(outline.style.value) &&
   !zeroWide(outline);
 
-// A rule scoped to the box while unfocused leaves its focus free: a `:not()`
-// that lists a focus anywhere in it.
-const unfocusedOnly = (subject: string) =>
-  tokensOf(subject).some(
-    ({ pseudo }) =>
-      pseudo?.name === "not" &&
-      pseudo.args.some((arg) => FOCUS_ALONE.test(arg)),
+const FOCUS_WITHIN_ALONE = /^\s*:focus-within\s*$/;
+
+// A `:not()` argument leaves a focus out when it is that focus alone, or an
+// `:is()` or `:where()` that lists one.
+const excludes =
+  (focus: RegExp) =>
+  (arg: string): boolean => {
+    if (focus.test(arg)) return true;
+    const [only, ...rest] = tokensOf(arg.trim());
+    const list = only?.pseudo;
+    return (
+      rest.length === 0 &&
+      (list?.name === "is" || list?.name === "where") &&
+      list.args.some(excludes(focus))
+    );
+  };
+
+const negatedIn = (compound: string) =>
+  tokensOf(compound).flatMap(({ pseudo }) =>
+    pseudo?.name === "not" ? pseudo.args : [],
   );
+
+// A rule scoped to the box while unfocused leaves its focus free: a `:not()`
+// that lists its focus, or an ancestor's that lists `:focus-within`.
+function unfocusedOnly(alternative: string): boolean {
+  const { compounds, combinators } = chain(alternative);
+  const last = compounds.length - 1;
+  if (negatedIn(compounds[last] ?? "").some(excludes(FOCUS_ALONE))) return true;
+  for (let at = last - 1; at >= 0; at -= 1) {
+    if (![" ", ">"].includes(combinators[at] ?? "")) return false;
+    if (negatedIn(compounds[at] ?? "").some(excludes(FOCUS_WITHIN_ALONE))) {
+      return true;
+    }
+  }
+  return false;
+}
 
 const simples = (compound: string) =>
   tokensOf(compound)
@@ -161,9 +191,16 @@ const coversWith =
     const written = [...classesOf(specific)].flatMap((name) => [
       ...(tags.get(name) ?? []),
     ]);
+    const elements = typed
+      ? own.filter((text) => /^[a-zA-Z]/.test(text))
+      : written;
+    const enabled =
+      elements.length > 0 &&
+      elements.every((tag) => ENABLES.has(tag.toLowerCase()));
     return simples(general).every(
       (text) =>
         own.includes(text) ||
+        (text === ":enabled" && enabled) ||
         (!typed &&
           /^[a-zA-Z]/.test(text) &&
           written.includes(text.toLowerCase())),
@@ -289,7 +326,7 @@ function placedRules(sheets: readonly CensusFile[]) {
           outline,
           within: /:focus-within/.test(subject),
         };
-        const whileFocused = !unfocusedOnly(subjectOf(alternative));
+        const whileFocused = !unfocusedOnly(alternative);
         if (turnsOff(outline) && whileFocused) offs.push(at);
         if (draws(outline) && (FOCUS.test(subject) || at.target))
           rings.push(at);

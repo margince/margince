@@ -333,8 +333,31 @@ describe("a text field's focus in forced-colors mode", () => {
       findings([
         ".box:not(:focus, :hover) { outline: none; }",
         ".area:not(.tile, :focus-visible) { outline: none; }",
+        ".box:not(:is(:hover, :focus)) { outline: none; }",
+        ".area:not(:where(:focus-visible)) { outline: none; }",
       ]),
     ).toEqual([]);
+    expect(
+      findings([".box:not(:is(:focus:hover)) { outline: none; }"]),
+    ).toEqual([unanswered(1, ".box:not(:is(:focus:hover))")]);
+  });
+
+  it("reads an ancestor's :not(:focus-within) as an unfocused-only rule", () => {
+    expect(
+      findings([
+        ".frame:not(:focus-within) .inner { outline: none; }",
+        ".frame:not(:is(:focus-within)) > .inner { outline: none; }",
+      ]),
+    ).toEqual([]);
+    expect(
+      findings([
+        ".frame:not(:focus) .inner { outline: none; }",
+        ".frame:not(:focus-within) + .box { outline: none; }",
+      ]),
+    ).toEqual([
+      unanswered(1, ".frame:not(:focus) .inner"),
+      unanswered(2, ".frame:not(:focus-within) + .box"),
+    ]);
   });
 
   it("takes :root as a box no text field is", () => {
@@ -350,6 +373,13 @@ describe("a text field's focus in forced-colors mode", () => {
       [],
     );
     expect(findings([off, `.box:focus:enabled { ${RING} }`])).toEqual([]);
+    expect(findings([off, `input:focus:enabled { ${RING} }`])).toEqual([]);
+    expect(
+      findings([
+        ".editor { outline: none; }",
+        `.editor:focus:enabled { ${RING} }`,
+      ]),
+    ).toEqual([unanswered(1, ".editor")]);
     expect(findings([off, `.box:focus:not(.tile) { ${RING} }`])).toEqual([
       unanswered(1, ".box"),
     ]);

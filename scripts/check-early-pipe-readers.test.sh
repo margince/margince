@@ -71,6 +71,9 @@ verdict pass sourced-escaped-space '. lib\ clean.sh'
 verdict pass sourced-single-quoted-space ". 'lib clean.sh'"
 cp "$work/lib-clean.sh" "$work/lib's.sh"
 verdict pass sourced-apostrophe-in-double-quotes '. "lib'"'"'s.sh"'
+cp "$work/lib-clean.sh" "$work/lib\\q.sh"
+verdict pass sourced-kept-backslash-in-double-quotes '. "lib\q.sh"'
+verdict pass sourced-escaped-backslash-in-double-quotes '. "lib\\q.sh"'
 verdict fail sourced-quoted-path-with-space-followed '. "$(dirname "$0")/lib early.sh"'
 verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
 verdict fail sourced-in-if-test 'if source lib-early.sh; then :; fi'

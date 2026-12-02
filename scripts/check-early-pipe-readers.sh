@@ -64,7 +64,10 @@ first_word() { # text
       continue
     fi
     case "$c" in
-      \\) i=$((i + 1)); word+="${text:i:1}" ;;
+      \\)
+        # In double quotes a backslash escapes only these; before others it stays.
+        if [[ "${nest: -1}" == d && "${text:i+1:1}" != [\$\`\"\\] ]]; then word+="$c"; fi
+        i=$((i + 1)); word+="${text:i:1}" ;;
       '"') if [[ "${nest: -1}" == d ]]; then nest="${nest%?}"; else nest+=d; fi ;;
       "'") if [[ "${nest: -1}" == d ]]; then word+="$c"; else nest+=s; fi ;;
       '$') if [[ "${text:i+1:1}" == "(" ]]; then nest+=c; word+='$('; i=$((i + 1)); else word+="$c"; fi ;;
