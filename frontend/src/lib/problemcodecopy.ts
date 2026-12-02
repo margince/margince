@@ -58,6 +58,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   // The team chat link refusals: each detail is an English API sentence.
   ["channel_bot_not_connected", "channelLink.refused.botNotConnected"],
   ["channel_not_found", "channelLink.refused.channelNotFound"],
+  ["channel_ambiguous", "channelLink.refused.channelAmbiguous"],
   ["channel_name_refused", "channelLink.refused.nameRefused"],
   ["channel_not_private", "channelLink.refused.channelNotPrivate"],
   ["channel_bot_not_member", "channelLink.refused.botNotMember"],
@@ -81,6 +82,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["legal_entity_has_members", "legalEntities.hasMembers"],
   ["legal_entity_is_assessed_against", "legalEntities.assessedAgainst"],
   ["legal_entity_name_taken", "legalEntities.nameTaken"],
+  ["legal_entity_restore_name_taken", "legalEntities.restoreNameTaken"],
   ["invalid_iban", "legalEntities.invalidIban"],
   ["invalid_bic", "legalEntities.invalidBic"],
   ["invalid_country", "legalEntities.invalidCountry"],

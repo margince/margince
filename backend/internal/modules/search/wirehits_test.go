@@ -4,8 +4,12 @@
 package search
 
 import (
+	"reflect"
 	"slices"
 	"testing"
+	"time"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -72,6 +76,9 @@ func TestAHitWithoutOptionalMembersOmitsThem(t *testing.T) {
 	if bare.EmailSummary != nil {
 		t.Error("a non-email hit rendered an email summary")
 	}
+	if bare.Activity != nil {
+		t.Errorf("a company hit rendered activity context %+v", *bare.Activity)
+	}
 	if bare.IsPartner != nil {
 		t.Errorf("a company hit nobody marked rendered is_partner %v, which says the account was "+
 			"checked", *bare.IsPartner)
@@ -96,6 +103,27 @@ func TestAHitRendersItsEmployerAndLogo(t *testing.T) {
 	}
 	if got := results[1].LogoUrl; got == nil || *got != logo {
 		t.Errorf("the company rendered logo_url %v, want %s", got, logo)
+	}
+}
+
+// An activity hit's kind, date and linked record reach the wire as the store
+// found them.
+func TestAnActivityHitRendersItsContext(t *testing.T) {
+	t.Parallel()
+	due, hasTime, done := time.Date(2026, 12, 3, 22, 59, 59, 0, time.UTC), false, false
+	want := crmcontracts.SearchHitActivity{
+		Kind:              crmcontracts.SearchHitActivityKindTask,
+		OccurredAt:        time.Date(2026, 11, 28, 12, 0, 0, 0, time.UTC),
+		OccurredPrecision: crmcontracts.OccurredPrecisionOccurredPrecisionDay,
+		DueAt:             &due, DueHasTime: &hasTime, IsDone: &done,
+		DueIntent: &crmcontracts.IntentTime{WallClock: "2026-12-03T23:59:59", Timezone: "Europe/Berlin"},
+		Linked: &crmcontracts.SearchHitLinkedRecord{
+			EntityType: "company", Id: openapi_types.UUID(ids.NewV7()), Name: "Brandt Automotive GmbH",
+		},
+	}
+	results := wireHits([]Hit{{Type: "activity", ID: ids.NewV7(), Activity: &want}})
+	if got := results[0].Activity; got == nil || !reflect.DeepEqual(*got, want) {
+		t.Errorf("the activity rendered %+v, want %+v", got, want)
 	}
 }
 

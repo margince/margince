@@ -37,7 +37,7 @@ function sections(brief: typeof briefReady) {
     return (
       <StoryProviders>
         <div className="mb-stack" style={{ maxWidth: 665 }}>
-          <GlanceLine brief={brief} onOpenRecord={() => {}} />
+          <GlanceLine brief={brief} />
           <GoalPanel brief={brief} onOpenRecord={() => {}} />
           <BodyPanels brief={brief} onOpenRecord={() => {}} />
           <Background brief={brief} onOpenRecord={() => {}} />

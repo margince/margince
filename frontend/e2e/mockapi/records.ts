@@ -9,7 +9,6 @@ import {
 import {
   anna,
   brandt,
-  busyStageDeals,
   deals,
   MEETING_ACTIVITY,
   seats,
@@ -375,11 +374,9 @@ export const pipelines = page([
 // The board reads the list, so the list shows the writes the detail shows. A
 // board column asks for one stage, and the server answers only that stage. The
 // cursor is the offset of the next page, as a keyset server's is opaque.
-export const listDeals: Handler = ({ json, url }, { dealPatches, options }) => {
+export const listDeals: Handler = ({ json, url }, { dealPatches }) => {
   const stageId = url.searchParams.get("stage_id");
-  const current = [...deals, ...(options.busyStage ? busyStageDeals : [])].map(
-    (deal) => ({ ...deal, ...dealPatches[deal.id] }),
-  );
+  const current = deals.map((deal) => ({ ...deal, ...dealPatches[deal.id] }));
   const rows = stageId
     ? current.filter((deal) => deal.stage_id === stageId)
     : current;

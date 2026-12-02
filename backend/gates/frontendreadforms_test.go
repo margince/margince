@@ -543,4 +543,9 @@ func TestAJobOrActionTheCensusCannotFindFailsIt(t *testing.T) {
 	if len(jobs.refused) != 2 {
 		t.Errorf("a local action with no metadata and a job the workflow lacks were refused %v, want both refused", jobs.refused)
 	}
+	for _, missing := range []string{".github/actions/absent", "no-such-job"} {
+		if !slices.ContainsFunc(jobs.refused, func(err error) bool { return strings.Contains(err.Error(), missing) }) {
+			t.Errorf("no refusal names %s: %v", missing, jobs.refused)
+		}
+	}
 }

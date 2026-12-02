@@ -160,7 +160,7 @@ func (r approvalPreviewReader) viewerWritesTarget(ctx context.Context, viewer pr
 	var writable map[ids.UUID]bool
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		writable, err = auth.WritableSubset(ctx, tx, target, []ids.UUID{id})
+		writable, err = auth.MaskLiftSubset(ctx, tx, target, []ids.UUID{id})
 		return err
 	})
 	return writable[id], err

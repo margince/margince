@@ -8,6 +8,7 @@ instruments:
     source-url: https://diariodarepublica.pt/dr/legislacao-consolidada/lei/2004-106523049
   - name: "Decreto-Lei n.º 7/2004, de 7 de janeiro"
     provision: "art. 22.º"
+    source-url: https://diariodarepublica.pt/dr/detalhe/decreto-lei/7-2004-240775
 fixtures:
   - finding: objection_route
     triggers: pt/fixtures/advertising-without-objection-route.md

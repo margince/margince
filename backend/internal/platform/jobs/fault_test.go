@@ -186,3 +186,18 @@ func TestClassForNamesTheClassFaultRecords(t *testing.T) {
 		t.Errorf("an unrecognised cause was classed %q, want none", got)
 	}
 }
+
+func TestFaultForKindLeavesAnErrorThatIsAlreadyAFaultAlone(t *testing.T) {
+	first := FaultForKind(context.Background(), Composed{}, "some_kind", errors.New("boom"))
+	if again := FaultForKind(context.Background(), Composed{}, "some_kind", first); again != first {
+		t.Fatalf("a second pass changed the fault: %v", again)
+	}
+}
+
+func TestFaultForKindStillReplacesTextWrappedAroundAFault(t *testing.T) {
+	inner := FaultForKind(context.Background(), Composed{}, "some_kind", errors.New("boom"))
+	wrapped := fmt.Errorf("host db.internal refused: %w", inner)
+	if got := FaultForKind(context.Background(), Composed{}, "some_kind", wrapped); strings.Contains(got.Error(), "db.internal") {
+		t.Fatalf("outer text reached the stored error: %v", got)
+	}
+}

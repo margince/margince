@@ -125,6 +125,13 @@ func (e *InstructionStaleError) FieldFault() (field, code, message string) {
 // Age requires the current execution check rather than a second human
 // acknowledgement. The recorded decision and its dates remain unchanged.
 func liveInstructionForIntentTx(ctx context.Context, tx pgx.Tx, intentID ids.UUID) (LiveInstruction, error) {
+	return readLiveInstructionTx(ctx, tx, intentID, "FOR UPDATE OF i")
+}
+
+// readLiveInstructionTx is the one read of the decision standing over a held
+// message. lock is a compile-time clause: the spending path takes the row
+// lock, a read-only check takes none.
+func readLiveInstructionTx(ctx context.Context, tx pgx.Tx, intentID ids.UUID, lock string) (LiveInstruction, error) {
 	var out LiveInstruction
 	err := tx.QueryRow(ctx, `
 		SELECT i.id, i.review_id, r.delivery_intent_id,
@@ -135,8 +142,7 @@ func liveInstructionForIntentTx(ctx context.Context, tx pgx.Tx, intentID ids.UUI
 		 WHERE r.delivery_intent_id = $1
 		   AND i.status = 'directed'
 		 ORDER BY i.directed_at DESC
-		 LIMIT 1
-		   FOR UPDATE OF i`, intentID).
+		 LIMIT 1 `+lock, intentID).
 		Scan(&out.ID, &out.ReviewID, &out.IntentID, &out.Acknowledged, &out.GivenByAdmin, &out.Refusals, &out.Scope, &out.DirectedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return LiveInstruction{}, nil
@@ -265,18 +271,7 @@ func (g *Gate) AuthorizeDirectedExecutionTx(
 		// it again, which is the right answer.
 		return ids.UUID{}, nil
 	}
-	// A stop recorded since the decision, or a refusal beyond the authority of
-	// whoever gave it: the decision stays unspent and the refusal stands.
-	if !set.ExceptionMayAnswer(inst.GivenByAdmin) {
-		return ids.UUID{}, nil
-	}
-	if answers, err := instructionStillAnswers(ctx, tx, inst.Refusals, inst.DirectedAt, set); err != nil || !answers {
-		return ids.UUID{}, err
-	}
-	if err := instructionScopeStillFits(ctx, tx, inst.Refusals, set); err != nil {
-		if _, stale := errors.AsType[*InstructionStaleError](err); stale {
-			return ids.UUID{}, nil
-		}
+	if answers, err := instructionAnswers(ctx, tx, inst, set); err != nil || !answers {
 		return ids.UUID{}, err
 	}
 	if err := consumeInstructionTx(ctx, tx, inst, deliveryID, wording); err != nil {
@@ -344,14 +339,36 @@ func resolveReviewTx(ctx context.Context, tx pgx.Tx, reviewID ids.UUID) error {
 	return nil
 }
 
-// HasLiveInstruction reports whether a recorded decision stands over this held
-// or scheduled message. The send still checks that decision when it fires.
-func (g *Gate) HasLiveInstruction(ctx context.Context, intentID ids.UUID) (bool, error) {
-	var live bool
-	err := g.store.db.Tx(ctx, func(tx pgx.Tx) error {
-		instruction, err := liveInstructionForIntentTx(ctx, tx, intentID)
-		live = !instruction.ID.IsZero()
-		return err
-	})
-	return live, err
+// instructionAnswers runs the three checks on whether a recorded decision
+// still stands over the refusal in set. It writes nothing, so the send and the
+// schedule-time check ask it alike. Three things leave the refusal standing:
+// a stop recorded since the decision, a refusal beyond the giver's authority,
+// and a message whose scope moved.
+func instructionAnswers(ctx context.Context, tx pgx.Tx, inst LiveInstruction, set commsauthz.DecisionSet) (bool, error) {
+	if !set.ExceptionMayAnswer(inst.GivenByAdmin) {
+		return false, nil
+	}
+	if answers, err := instructionStillAnswers(ctx, tx, inst.Refusals, inst.DirectedAt, set); err != nil || !answers {
+		return false, err
+	}
+	if err := instructionScopeStillFits(ctx, tx, inst.Refusals, set); err != nil {
+		if _, stale := errors.AsType[*InstructionStaleError](err); stale {
+			return false, nil
+		}
+		return false, err
+	}
+	return true, nil
+}
+
+// InstructionAnswersTx reports whether a recorded decision stands over this
+// held or scheduled message (live), and whether it still answers the refusal
+// in set (answers). It spends nothing and locks nothing; the send checks the
+// decision again and spends it when it fires.
+func (g *Gate) InstructionAnswersTx(ctx context.Context, tx pgx.Tx, intentID ids.UUID, set commsauthz.DecisionSet) (live, answers bool, err error) {
+	inst, err := readLiveInstructionTx(ctx, tx, intentID, "")
+	if err != nil || inst.ID.IsZero() {
+		return false, false, err
+	}
+	answers, err = instructionAnswers(ctx, tx, inst, set)
+	return true, answers, err
 }

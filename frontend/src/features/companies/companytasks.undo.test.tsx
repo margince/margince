@@ -16,6 +16,7 @@ import {
   jsonResponse,
 } from "../../testing/company.fixtures";
 import { stubFetch } from "../../testing/company.testkit";
+import { meFixture, READS_RECORDS } from "../../testing/mefixture";
 import { CompanyScreen } from "./companies";
 
 afterEach(() => {
@@ -40,6 +41,16 @@ describe("ticking a task on a company's Tasks tab", () => {
     const writes: { is_done?: boolean; ifMatch: string | null }[] = [];
     stubFetch(
       async (url, method, request) => {
+        if (url.endsWith("/me")) {
+          return jsonResponse(
+            meFixture({
+              allow: {
+                ...READS_RECORDS,
+                activity: ["read", "create", "update"],
+              },
+            }),
+          );
+        }
         if (method === "PATCH" && url.endsWith("/activities/a-1")) {
           const body = (await request.json()) as { is_done?: boolean };
           writes.push({ ...body, ifMatch: request.headers.get("If-Match") });

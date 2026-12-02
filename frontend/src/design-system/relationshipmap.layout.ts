@@ -37,6 +37,7 @@ export type MapAction = Readonly<{
   id: string;
   label: string;
   primary?: boolean;
+  disabled?: boolean;
 }>;
 
 export type MapLane = Readonly<{

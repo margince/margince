@@ -522,7 +522,7 @@ if [[ "$ready" -eq 1 ]]; then
     echo "HARNESS: $why." >&2
     echo "  Every candidate would be measured on a degraded search. Put GEMINI_API_KEY in" >&2
     echo "  .env.local, or OPENAI_COMPATIBLE_API_KEY with E2E_LLM_STACK_PRESET=config/presets/" >&2
-    echo "  openrouter_cloud_eu.yaml; E2E_LLM_ALLOW_LEXICAL=1 with E2E_LLM_VERDICTS runs anyway, unpublished." >&2
+    echo "  openrouter_mistral_eu.yaml; E2E_LLM_ALLOW_LEXICAL=1 with E2E_LLM_VERDICTS runs anyway, unpublished." >&2
     exit 2
   fi
   echo "==> search is lexical only, by E2E_LLM_ALLOW_LEXICAL: $why"

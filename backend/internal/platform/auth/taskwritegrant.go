@@ -52,10 +52,11 @@ const ownerClearField = "owner_id"
 // task may carry, unless the edit sets or clears the owner. Everything else
 // keeps to the caller's standing authority. Changing the owner, archiving,
 // merging, restoring and sharing decide who holds the record. A task gives its
-// assignee the work on it and no say over that.
+// assignee the work on it and no say over that. An owner edit shadows any
+// admission the context already carries, so a reused context cannot keep it.
 func ContentEdit(ctx context.Context, setsOwner bool, clears []string) context.Context {
 	if setsOwner || slices.Contains(clears, ownerClearField) {
-		return ctx
+		return context.WithValue(ctx, taskWorkKey{}, false)
 	}
 	return contentWrite(ctx)
 }

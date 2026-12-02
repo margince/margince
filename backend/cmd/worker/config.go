@@ -61,6 +61,7 @@ type workerConfig struct {
 	graphClientID     string
 	graphClientSecret string
 	graphTenant       string
+	graphHistory      []string
 	gmailPubsubTopic  string
 	graphNotifyURL    string
 	webhookKey        string
@@ -151,7 +152,7 @@ func fromRegistry(loaded *config.Config, posture runtimeenv.Environment) workerC
 		routingPath: config.Val(loaded, ps.AIRouting), fakeBrain: config.Val(loaded, ps.AIFake),
 		gmailClientID: config.Val(loaded, ps.GmailClientID), gmailClientSecret: config.Val(loaded, ps.GmailClientSecret),
 		graphClientID: config.Val(loaded, ps.GraphClientID), graphClientSecret: config.Val(loaded, ps.GraphClientSecret),
-		graphTenant: config.Val(loaded, ps.GraphTenant), gmailPubsubTopic: config.Val(loaded, ps.GmailPubsubTopic),
+		graphTenant: config.Val(loaded, ps.GraphTenant), graphHistory: config.Val(loaded, ps.GraphHistoryFolders), gmailPubsubTopic: config.Val(loaded, ps.GmailPubsubTopic),
 		graphNotifyURL: config.Val(loaded, ps.GraphNotificationURL), webhookKey: config.Val(loaded, ps.WebhookKey),
 		geocodeBaseURL: config.Val(loaded, ps.GeocodeBaseURL), vatCheckBaseURL: config.Val(loaded, ps.VATCheckBaseURL),
 		certLogBaseURL: config.Val(loaded, ps.CertLogBaseURL), jobDrainWindow: config.Val(loaded, ps.JobDrainWindow), dataTasksPace: config.Val(loaded, ps.DataTasksPace),
@@ -176,10 +177,15 @@ func workerFaults(c *config.Config, posture runtimeenv.Environment) []error {
 		}
 	}
 	if dsn := config.Val(c, dbsettings.DSN); dsn != "" {
-		_, err := database.WorkerPoolConfig(dsn, compose.WorkerQueueConcurrency(), config.Val(c, ps.WorkerDatabaseConnections), config.Val(c, ps.WorkerDatabaseCache))
+		pool, err := database.WorkerPoolConfig(dsn, compose.WorkerQueueConcurrency(), config.Val(c, ps.WorkerDatabaseConnections), config.Val(c, ps.WorkerDatabaseCache))
 		if err != nil {
 			faults = append(faults, err)
+		} else if err := bulkReserveFault(config.Val(c, ps.JobBulkReservedConnections), pool.MaxConns); err != nil {
+			faults = append(faults, err)
 		}
+	}
+	if _, err := compose.ParseKindCaps(config.Val(c, ps.JobKindCaps)); err != nil {
+		faults = append(faults, fmt.Errorf("jobs.kind_caps: %w", err))
 	}
 	faults = append(faults, deployconfig.Faults(c.Files())...)
 	return append(faults, compose.MailFaults(c)...)

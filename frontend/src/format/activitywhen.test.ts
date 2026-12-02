@@ -11,6 +11,7 @@ import {
   activityAnswers,
   activityDate,
   activityDay,
+  activityDayNearYear,
   activityDaysAway,
   activityFallsWithin,
   activityHasBegun,
@@ -46,6 +47,21 @@ describe("an activity's time as a reader sees it", () => {
         formatDayMonth(stored, "en", "UTC"),
       );
     }
+  });
+
+  it("names a day entry's year by the reader's own date, not UTC's", () => {
+    // 00:30 on 1 January 2027 in Berlin, while UTC is still in 2026.
+    const newYear = new Date("2026-12-31T23:30:00Z");
+    const near = (day: string) =>
+      activityDayNearYear(
+        dayOccurredAt(day),
+        "day",
+        "en",
+        "Europe/Berlin",
+        newYear,
+      );
+    expect(near("2026-12-30")).toBe("30 Dec 2026");
+    expect(near("2027-01-01")).toBe("1 Jan");
   });
 
   it("draws an instant with its clock reading on the viewer's clock", () => {

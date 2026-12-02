@@ -1373,6 +1373,19 @@
         "${file:/run/secrets/name}"
       ]
     },
+    "graph_history_folders": {
+      "description": "Extra Microsoft folders that Import older email counts and reads besides Inbox and Sent Items; only archive is allowed. Give the api and the worker the same value: the api counts the preview and the worker reads the mail. Unset keeps Inbox and Sent Items.",
+      "type": [
+        "array",
+        "null"
+      ],
+      "items": {
+        "type": "string",
+        "enum": [
+          "archive"
+        ]
+      }
+    },
     "graph_notification_url": {
       "description": "Public URL, token included, that Microsoft posts Graph change notices to; unset leaves Outlook capture on the poll.",
       "type": [
@@ -1891,6 +1904,45 @@
         "null"
       ],
       "default": "20s"
+    },
+    "jobs": {
+      "type": [
+        "object",
+        "null"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "bulk_reserved_connections": {
+          "description": "Pooled connections that mailbox history and CSV import jobs never use, so a kind outside them has that many to share. Zero keeps none back.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1024,
+          "default": 0
+        },
+        "kind_caps": {
+          "description": "Cap for single job kinds as kind=count, comma separated. A job at its cap waits in the queue and does not fail.",
+          "type": [
+            "array",
+            "null"
+          ],
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind_max_running": {
+          "description": "Jobs of one kind that run at once in a worker, for kinds jobs.kind_caps does not name. Each holds a pooled connection. Zero sets no limit.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1024,
+          "default": 0
+        }
+      }
     },
     "keyvault_root_key": {
       "description": "Standard Base64 of the 32-byte root key that seals connector credentials and keys the erasure list and preference links; unset disables the vault.",

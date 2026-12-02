@@ -69,6 +69,31 @@ func TestARestatedSourceAuditsTheUpdateWithBothImages(t *testing.T) {
 	}
 }
 
+// A source that stops stating a customer's website clears the mirrored domain.
+// The after image names the cleared domain, so the trail shows what changed.
+func TestAClearedDomainIsWrittenIntoTheAfterImage(t *testing.T) {
+	t.Parallel()
+	e := setupFinance(t)
+	source := restatingSource(e.external)
+	source.customer.Website = "https://ledger.example"
+	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
+		t.Fatalf("first sync: %v", err)
+	}
+
+	source.customer.Website = ""
+	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
+		t.Fatalf("second sync: %v", err)
+	}
+
+	before, after := updateImages(e.ctx, t, e, entityExternalCustomer)
+	if before["domain"] != "ledger.example" {
+		t.Errorf("before image domain = %v, want ledger.example", before["domain"])
+	}
+	if domain, ok := after["domain"]; !ok || domain != "" {
+		t.Errorf("after image domain = %v (present %t), want an empty string", domain, ok)
+	}
+}
+
 // updateImages reads the one update row this test wrote for entityType.
 func updateImages(ctx context.Context, t *testing.T, e *financeEnv, entityType string) (before, after map[string]any) {
 	t.Helper()

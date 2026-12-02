@@ -8,6 +8,7 @@ package contacts
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
@@ -26,6 +27,7 @@ const (
 	legalEntityTable = "legal_entity"
 	codeNameTaken    = "legal_entity_name_taken"
 	actionArchive    = "archive"
+	actionRestore    = "restore"
 	actionAssign     = "assign"
 )
 
@@ -250,6 +252,65 @@ func (s *Store) ArchiveLegalEntity(ctx context.Context, id ids.LegalEntityID, if
 		}
 		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.InternalEventLegalEntityArchived{}); err != nil {
 			return fmt.Errorf("emit legal_entity.archived: %w", err)
+		}
+		out, err = readLegalEntity(ctx, tx, id)
+		return err
+	})
+	return out, err
+}
+
+// errRestoreNameTaken refuses a restore whose name a live entity, or the
+// company itself, took while this one was archived. An archived entity cannot be
+// renamed, so the way out is to rename the other one.
+var errRestoreNameTaken = &LegalEntityRefusal{
+	"legal_entity_restore_name_taken",
+	"a live legal entity or the company already has this name; rename that one first, then restore this one",
+}
+
+// RestoreLegalEntity brings an archived entity back, so users can be assigned
+// to it again. It asks the archive's grant. A live entity is answered unchanged,
+// so a retry after a lost response reads as the first call did.
+func (s *Store) RestoreLegalEntity(ctx context.Context, id ids.LegalEntityID, ifVersion *int64) (LegalEntity, error) {
+	if err := auth.Require(ctx, legalEntityObject, principal.ActionDelete); err != nil {
+		return LegalEntity{}, err
+	}
+	var out LegalEntity
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		// The company's name is checked below, so a rename must not land between.
+		if err := lockCompanyNameWrites(ctx, tx); err != nil {
+			return err
+		}
+		if _, err := storekit.LockRow(ctx, tx, legalEntityTable, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		before, err := readLegalEntity(ctx, tx, id)
+		if err != nil || before.ArchivedAt == nil {
+			out = before
+			return err
+		}
+		if err := storekit.EnsureIfMatchIn(ctx, tx, legalEntityTable, id.UUID, ifVersion, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		if err := refuseTheDefaultsName(ctx, tx, &before.DisplayName); errors.Is(err, errNameTaken) {
+			return errRestoreNameTaken
+		} else if err != nil {
+			return err
+		}
+		var args legalEntityArgs
+		_, err = tx.Exec(ctx, `UPDATE legal_entity SET archived_at = NULL WHERE id = `+args.add(id), args...)
+		if storekit.IsUniqueViolation(err) {
+			return errRestoreNameTaken
+		}
+		if err != nil {
+			return fmt.Errorf("restore legal entity: %w", err)
+		}
+		auditID, err := storekit.Audit(ctx, tx, actionRestore, legalEntityObject, id.UUID,
+			map[string]any{"archived_at": before.ArchivedAt}, map[string]any{"archived_at": nil})
+		if err != nil {
+			return err
+		}
+		if err := storekit.EmitEvent(ctx, tx, auditID, id.UUID, crmcontracts.InternalEventLegalEntityRestored{}); err != nil {
+			return fmt.Errorf("emit legal_entity.restored: %w", err)
 		}
 		out, err = readLegalEntity(ctx, tx, id)
 		return err

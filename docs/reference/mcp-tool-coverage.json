@@ -12104,7 +12104,7 @@
     },
     {
       "name": "change_settings",
-      "tokens": 3259,
+      "tokens": 3290,
       "agents": [],
       "required_by_cases": [
         "case116_the_rate_and_the_logo",
@@ -12616,7 +12616,7 @@
     },
     {
       "name": "read_view",
-      "tokens": 1925,
+      "tokens": 1949,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],

@@ -24,3 +24,12 @@ func TestMessageLocationPinsTeamChannelAndTenant(t *testing.T) {
 		}
 	}
 }
+
+func TestAMessageLinkMatchesTheBotsTeamInAnyLetterCase(t *testing.T) {
+	bot := &Bot{team: "TEAM-ONE", graph: &Client{tenant: "TENANT-ONE"}}
+	link := "https://teams.microsoft.com/l/message/19%3Aroom/reply?groupId=team-one&tenantId=tenant-one"
+	location, err := bot.LocateMessage(context.Background(), "team-one/19:room", link)
+	if err != nil || location.Message != "reply" {
+		t.Fatalf("a lower-case link to the bot's team = %+v, %v; want located", location, err)
+	}
+}

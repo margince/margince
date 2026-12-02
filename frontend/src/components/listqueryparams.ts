@@ -407,12 +407,14 @@ const PAGES_PER_READ = 2;
  */
 export const LIST_OFFSET_CAP = 10000;
 
-/** Where a read starts when it is not the cursor's next step. */
+/** How a read departs from the cursor's next step: an offset, or the widest page. */
 export type ListReach = Readonly<{
   /** Rows to skip in the list's own order; set for a jump, never with a cursor. */
   offset?: number;
   /** A read at or past `LIST_OFFSET_CAP`, which walks in the widest reads. */
   pastCap?: boolean;
+  /** Any read after a list's first, which asks the widest read the server takes. */
+  onward?: boolean;
 }>;
 
 /**
@@ -421,10 +423,10 @@ export type ListReach = Readonly<{
  * pages further on are read when the reader steps onto them.
  *
  * Whole multiples, because a remainder would leave a last page shorter than
- * the size the footer names.
+ * the size the footer names. `onward` and `pastCap` read the widest page.
  */
 export function listFetchLimit(perPage: number, reach?: ListReach): number {
-  if (reach?.pastCap) {
+  if (reach?.pastCap || reach?.onward) {
     return MAX_ROWS_PER_READ;
   }
   const pages = Math.min(

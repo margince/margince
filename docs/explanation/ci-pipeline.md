@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache -->
+<!-- describes: .github/workflows/ci.yml .github/workflows/_lane-frontend.yml .github/workflows/_lane-integration.yml .github/workflows/cache-warm.yml .github/workflows/lint-cache.yml .github/workflows/pace.yml .github/workflows/scheduled.yml .github/workflows/mcp-sweep.yml .github/workflows/_records.yml .github/actions/go-build-cache .github/actions/gate-binaries .github/actions/golangci-cache-key .github/actions/ci-image scripts/ci-verdict.sh scripts/ci-integration-proven.sh scripts/ci-stable-mtimes.sh scripts/pace-workflow.sh .github/actions/go-module-cache frontend/e2e/sharding.ts -->
 # CI pipeline
 
 The merge gate as GitHub Actions. The workflow is
@@ -29,8 +29,9 @@ for one runner, so it is split into shards, each on a runner of its own.
 `make fe-uat ARGS="--all-stories --shard 2/6"` renders the second of six. One job checks that the shards
 rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
 stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
-On a pull request whose base is not `develop`, the `story-plays` job renders those stories and runs
-each `play` (`make fe-plays`).
+
+`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop` that reaches
+the `frontend` scope. It runs the `play` of each story the diff reaches.
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
@@ -143,7 +144,7 @@ to run the Go unit gates. The other is to boot the sharded Postgres databases.
 | `backend_db` | `backend/**`, `docker-compose.dev.yml`, `go.mod`, `go.work`, `go.work.sum`, `Makefile`, `scripts/**`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `.github/workflows/ci.yml`, `.github/workflows/_lane-*.yml` (the caller plus every lane it calls, matched by a glob so a new lane is covered the day it lands), `.github/actions/**`, `sonar-project.properties`, `frontend/src/mcp-apps/forbidden.json`, and what integration tests read outside `backend/`: `config/presets/**` and `docs/reference/mcp-tool-roles/**` | the integration shards and the `integration` fan-in: every lane that opens a database |
 | `backend` | `**`, every path | Go build and gate, the staged `crm-hello` walk, craftsmanship, unit coverage, vuln |
 | `backend_lint` | `backend_db` plus `tools/**`, a module `lint-modules` lints, and the image the job runs in, `.github/ci-image/**`. golangci reads no frontend or docs file | `backend-lint` |
-| `frontend` | `third-party-files.txt`, `frontend/**`, `backend/api/**` (the contract drives FE types), `backend/internal/modules/agents/previewcatalog_gen.json` (only `fe-drift` builds it again from `frontend/`), the composition inputs the lane type checks against (`instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `backend/tools/gen-composition/**`, `Makefile`, `scripts/**`), and the install inputs `pnpm-lock.yaml`, `pnpm-workspace.yaml` and the root `package.json`, the `**/go.sum` files and `go.work.sum` that key the job's Go module cache, `backend/go.mod` that names its Go version, plus `.github/actions/install-playwright-chromium/**` (it decides whether the `uat` part can run at all, so a change to it cannot be reviewed without the lane it governs), and for the same reason the CI image `.github/ci-image/**` and `.github/actions/ci-image/**`. Last, each file outside `frontend/` that the lane reads, which `backend/gates/frontendlanereads_test.go` finds in the lane's own tests, scripts, recipes, workflows and actions. That census fails on a read it cannot place, and does not see a path built only from runtime data, a bare directory word, or a path outside `frontend/` that git does not track. The files: `backend/Makefile`, `.github/workflows/ci.yml`, `.github/workflows/_lane-frontend.yml`, `.github/actions/frontend-cache-key/**`, `.github/actions/go-module-cache/**`, `.github/actions/upload-artifact-retried/**`, `docs/reference/ui-copy-style*.md`, `docs/reference/mcp-info.json`, `docs/handbook/**`, `backend/gates/marketingquestion_test.go`, `backend/gates/testdata/servertrim.json`, `backend/gates/testdata/sourcecensus.json`, `backend/internal/shared/kernel/*/testdata/*`, `backend/internal/shared/ports/connector/testdata/capture-only-threads.json`, `backend/internal/compose/approvalpreviewcoverage.go`, `backend/internal/compose/approvalpreviewevidence.go`, `backend/internal/compose/lifecyclereview/latest.go`, `backend/internal/compose/contact360/testdata/**`, `backend/internal/modules/activities/testdata/replysubjects.txt`, `backend/internal/modules/ai/callsentinels.go`, `backend/internal/modules/ai/callstore.go`, `backend/internal/modules/automation/catalog_actions.go`, `backend/internal/modules/identity/testdata/passwordrule.json`, `backend/internal/modules/identity/testdata/redirecturi.json` | frontend lane, `uat` |
+| `frontend` | `third-party-files.txt`, `frontend/**`, `backend/api/**` (the contract drives FE types), `go.mod` and `go.work`, `backend/internal/modules/agents/previewcatalog_gen.json` (only `fe-drift` builds it again from `frontend/`), the composition inputs the lane type checks against (`instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `backend/tools/gen-composition/**`, `Makefile`, `scripts/**`), and the install inputs `pnpm-lock.yaml`, `pnpm-workspace.yaml` and the root `package.json`, the `**/go.sum` files and `go.work.sum` that key the job's Go module cache, `backend/go.mod` that names its Go version, plus `.github/actions/install-playwright-chromium/**` (it decides whether the `uat` part can run at all, so a change to it cannot be reviewed without the lane it governs), and for the same reason the CI image `.github/ci-image/**` and `.github/actions/ci-image/**`. Last, each file outside `frontend/` that the lane reads, which `backend/gates/frontendlanereads_test.go` finds in the lane's own tests, scripts, recipes, workflows and actions. That census fails on a read it cannot place, and does not see a path built only from runtime data, a bare directory word, or a path outside `frontend/` that git does not track. The files: `backend/Makefile`, `.github/workflows/ci.yml`, `.github/workflows/_lane-frontend.yml`, `.github/actions/frontend-cache-key/**`, `.github/actions/go-module-cache/**`, `.github/actions/upload-artifact-retried/**`, `docs/reference/ui-copy-style*.md`, `docs/reference/mcp-info.json`, `docs/handbook/**`, `backend/gates/marketingquestion_test.go`, `backend/gates/testdata/servertrim.json`, `backend/gates/testdata/sourcecensus.json`, `backend/internal/shared/kernel/*/testdata/*`, `backend/internal/shared/ports/connector/testdata/capture-only-threads.json`, `backend/internal/compose/approvalpreviewcoverage.go`, `backend/internal/compose/approvalpreviewevidence.go`, `backend/internal/compose/lifecyclereview/latest.go`, `backend/internal/compose/contact360/testdata/**`, `backend/internal/modules/activities/testdata/replysubjects.txt`, `backend/internal/modules/ai/callsentinels.go`, `backend/internal/modules/ai/callstore.go`, `backend/internal/modules/automation/catalog_actions.go`, `backend/internal/modules/identity/testdata/passwordrule.json`, `backend/internal/modules/identity/testdata/redirecturi.json` | frontend lane, `uat` |
 | `e2e` | `backend/**`, `frontend/**`, `docker-compose.dev.yml`, `instance/**`, `extensions/**`, `fixtures/**`, `composition/**`, `scripts/**`, `Makefile`, the workspace `go.mod`, `go.work`, `go.work.sum`, and the job itself, `.github/workflows/ci.yml` | full stack live-boot |
 | `images` | `Dockerfile`, `.dockerignore`, `docker-bake.hcl` | `images (build only)` |
 | `release` | `Makefile`, `scripts/release*`, `scripts/lib-git-fixture.sh`, `scripts/lib-dist-version.sh`, `.github/workflows/release.yml`, `.github/workflows/release-tag.yml`, `.github/workflows/_release-*.yml` | `release-scripts` (`make check-release`). The release workflows run it too, before a job calls a release script. `backend/gates/releaselane_test.go` derives this scope from the tree |
@@ -265,8 +266,7 @@ pass, one level down.
 **`defaults.run.working-directory` is not passed on** into a called workflow. Each lane states it again;
 without that, every step would run from the repository root.
 
-Check names inside a lane read `<caller-job> / <lane-job>`, for example `integration / integration shard (3/8)`.
-No check inside a lane is required, so no ruleset names one.
+Check names inside a lane read `<caller-job> / <lane-job>`, for example `integration / integration shard (3/8)`. No check inside a lane is required, so no ruleset names one.
 
 The pipeline stays **one caller**, and does not split into `pr.yml` and `merge-queue.yml`. The `ci`
 aggregate is the single required build check. Two callers would mean two copies of it that must stay the same
@@ -279,10 +279,12 @@ waiting. It would sit 9 minutes in the queue behind a unit job of 17 minutes. Ru
 save its runner minutes only on a change that `fe-quality` refuses. That is about one frontend run in
 7, which is cheaper than the wait.
 
-The `uat` lane is **sharded** too: three matrix runners each run a third of the Playwright tests
-(`--shard`). As one job it took longer than every other lane and set the time of the `ci` result. The `ci`
-aggregate reads one result for the three, so one red shard fails it. Each test prints its own time
-in the step's log, because `frontend/playwright.config.ts` sets the `list` reporter for every run.
+The `uat` lane is **sharded** too: three runners each run a third of the Playwright tests
+(`--shard`). Playwright on its own puts the slow axe sweeps of `ac-a11y.spec.ts` on one shard, so
+`frontend/e2e/sharding.ts` deals the tests in turn. Shard counts of running tests differ by one unit
+at most. A suite that runs in order stays whole, and the axe sweeps reach all three shards, as
+`frontend/scripts/e2e-sharding.test.ts` checks. One red shard fails the `ci` aggregate. The `list`
+reporter that `frontend/playwright.config.ts` sets prints each test's time in the log.
 
 - The lane is **sharded** per test over 8 runners: per package, `compose/integration` sets the floor.
 - The lanes run on `postgres-test`, a Postgres in RAM without disk syncs. Each test copies the template into a database of its own (~30 ms), so tests of one package run at the same time. On `redis-test`, each test leases a Redis database of its own.
@@ -422,7 +424,7 @@ and there it pushes out the `main` entries that every PR loads.
 |---|---|---|
 | Gate binaries, `~/go/bin` | [`gate-binaries`](../../.github/actions/gate-binaries/action.yml): the `make -n tools` recipe with its pins filled in, plus `go env GOVERSION` | `cache-warm.yml`, `main-health.yml` and `scheduled.yml`, on a miss on `main` only: the key holds no commit, so a `develop` copy would only take room |
 | golangci analysis, `~/.cache/golangci-lint` | [`golangci-cache-key`](../../.github/actions/golangci-cache-key/action.yml): `go.mod`, `go.sum`, both lint configs, then the commit | `cache-warm.yml` job `plain`, and [`lint-cache.yml`](../../.github/workflows/lint-cache.yml) after each push to `main` or `develop` |
-| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`; `fe-quality` and `fe-bundle` load it |
+| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`, in the CI image as its readers; `fe-quality` and `fe-bundle` load it |
 
 - **The gate binaries key reads the recipe.** An edit elsewhere in `backend/Makefile` keeps the
   key, and a new tool or pin in `make tools` changes it.

@@ -49,6 +49,7 @@ func planSchema() json.RawMessage {
 		schema.Field("evidence", citations()),
 	)
 	return schema.Must(schema.Record(
+		schema.Field("intent", schema.Optional(cited)),
 		schema.Field("objective", schema.Optional(cited)),
 		schema.Field("opening", schema.Optional(cited)),
 		schema.Field("top_risk", schema.Optional(schema.Record(
@@ -73,12 +74,6 @@ func planSchema() json.RawMessage {
 			schema.Field("ask", schema.String()),
 			schema.Field("why", schema.String()),
 			schema.Field("listen_for", schema.String()),
-			schema.Field("evidence", citations()),
-		))),
-		schema.Field("scenarios", schema.Array(schema.Record(
-			schema.Field("label", schema.String()),
-			schema.Field("play", schema.String()),
-			schema.Field("coach", schema.Optional(schema.String())),
 			schema.Field("evidence", citations()),
 		))),
 	))

@@ -88,8 +88,7 @@ type Acquisition struct {
 	OccurredAt *time.Time
 	// StatedSource is where the user creating the contact by hand said it
 	// came from, and Note their own words beside it. Both reach the contact's
-	// privacy page. They leave Kind alone: what a rep says about a card is not
-	// the act a kind records.
+	// privacy page, and acquisitionForCreate derives Kind from the source.
 	StatedSource string
 	Note         string
 }
@@ -207,17 +206,32 @@ func RecordSubjectWroteTx(
 	return err
 }
 
-// acquisitionForCreate is the acquisition a typed create records: what the
-// caller declared, or — for a create stamped with the reserved import namespace,
-// which only a declared importer may write — a contact carried over from the
-// CRM used before.
-func acquisitionForCreate(in CreateContactInput) Acquisition {
-	if in.Acquisition.Kind == "" && in.SourceSystem != nil && provenance.ReservedSourceSystem(*in.SourceSystem) {
-		out := in.Acquisition
+// statedSourceKinds is the kind each stated source records. A meeting and a
+// card handed over are direct contact. "other" has no kind, so the contact
+// opens a source review.
+var statedSourceKinds = map[crmcontracts.ContactStatedSource]string{
+	crmcontracts.ContactStatedSourceMetInPerson:  AcquiredInPersonPermission,
+	crmcontracts.ContactStatedSourceBusinessCard: AcquiredInPersonPermission,
+	crmcontracts.ContactStatedSourceReferral:     AcquiredReferral,
+	crmcontracts.ContactStatedSourceWebsite:      AcquiredPublicOrBusinessSource,
+}
+
+// acquisitionForCreate is the acquisition a typed create records. A kind the
+// caller declared wins. Next comes the reserved import namespace, which only a
+// declared importer may write: a contact carried over from the CRM used before.
+// Last, the source the creator stated sets it.
+func acquisitionForCreate(ctx context.Context, in CreateContactInput) Acquisition {
+	out := in.Acquisition
+	switch {
+	case out.Kind != "":
+	case in.SourceSystem != nil && provenance.ReservedSourceSystem(*in.SourceSystem):
 		out.Kind = AcquiredCRMMigration
-		return out
+	// Only a user can say they met a contact. An agent's or a bulk write's stated
+	// source is kept for the review, which still opens.
+	case claimedByHuman(ctx):
+		out.Kind = statedSourceKinds[crmcontracts.ContactStatedSource(out.StatedSource)]
 	}
-	return in.Acquisition
+	return out
 }
 
 func normalizedAcquisition(in Acquisition) Acquisition {

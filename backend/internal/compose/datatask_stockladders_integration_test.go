@@ -141,10 +141,10 @@ func TestTheStockLaddersTaskWritesNothingForAPresetThatOrdersNoTask(t *testing.T
 	t.Parallel()
 	e := integration.Setup(t)
 	routing := ai.NewRoutingStore(NewSettingsStore(e.Pool), StoredConfig(e.Pool))
-	storePresetRouting(t, e, routing, "openrouter_cloud.yaml", false)
+	storePresetRouting(t, e, routing, "openrouter_gemma4.yaml", false)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	e.RunDataTask(ctx, t, stockLaddersDataTask(routing.AdoptStockTaskLaddersTx))
 	if got := routingAuditsByTheTask(t, e); got != 0 {
-		t.Errorf("the task wrote an openrouter_cloud install's routing %d time(s)", got)
+		t.Errorf("the task wrote an openrouter_gemma4 install's routing %d time(s)", got)
 	}
 }

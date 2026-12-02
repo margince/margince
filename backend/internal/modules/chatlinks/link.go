@@ -375,7 +375,11 @@ func resolveChannel(ctx context.Context, chat Chat, kind string, id ids.UUID, na
 	if req.Mode == ModeCreate {
 		return createChannel(ctx, chat, kind, id, name)
 	}
-	ch, err := LiveChannel(ctx, chat, req.Channel)
+	identity, err := ChannelIdentity(ctx, chat, req.Provider, req.Channel)
+	if err != nil {
+		return chatwire.Channel{}, err
+	}
+	ch, err := LiveChannel(ctx, chat, identity)
 	if err != nil {
 		return chatwire.Channel{}, ChatFailure(err)
 	}

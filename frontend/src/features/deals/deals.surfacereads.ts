@@ -30,7 +30,12 @@ export function useSurfaceReads(
 ) {
   const scopeKnown = pipelinesQuery.data !== undefined;
   const tableReads = view === "table" && !refused && scopeKnown;
-  const dealsQuery = useDeals(f, tableReads, listFetchLimit(perPage));
+  const dealsQuery = useDeals(
+    f,
+    tableReads,
+    listFetchLimit(perPage),
+    listFetchLimit(perPage, { onward: true }),
+  );
   const stageColumns = useStageColumns(
     f,
     stages.map((stage) => stage.id),
@@ -71,6 +76,7 @@ function useDealsTable(
       f,
       closeDay,
       listFetchLimit(perPage),
+      listFetchLimit(perPage, { onward: true }),
     ),
     read: async (cursor, reach, signal) =>
       listPageOfDeals(

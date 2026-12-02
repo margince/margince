@@ -23,7 +23,7 @@ func TestNoClaimIsSaidTwiceAcrossTheBrief(t *testing.T) {
 	for _, section := range Deterministic(in) {
 		for _, line := range section.Sentences {
 			// The commitments ledger is complete by design and may repeat what
-			// the goal or a risk reads out of it.
+			// the goal reads out of it.
 			if section.Kind == crmcontracts.MeetingBriefSectionKindCommitments {
 				continue
 			}
@@ -38,8 +38,8 @@ func TestNoClaimIsSaidTwiceAcrossTheBrief(t *testing.T) {
 			}
 		}
 	}
-	if seen["cure period"] != crmcontracts.MeetingBriefSectionKindRisks {
-		t.Errorf("an open objection's home is risks, got %s", seen["cure period"])
+	if seen["cure period"] != crmcontracts.MeetingBriefSectionKindTalkingPoints {
+		t.Errorf("an open objection's home is the talking points, got %s", seen["cure period"])
 	}
 	if seen["pilot on two sites"] != crmcontracts.MeetingBriefSectionKindDealState {
 		t.Errorf("a settled decision's home is deal state, got %s", seen["pilot on two sites"])

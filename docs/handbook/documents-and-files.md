@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/voice-knowledge frontend/src/features/deals/dealfiles.tsx frontend/src/components/filerowverbs.tsx frontend/src/features/contacts/contactfiles.tsx frontend/src/features/companies/companydocuments.tsx frontend/src/features/records/activityfiles.tsx frontend/src/features/projects/projectdocuments.tsx frontend/src/components/adddocument.tsx backend/internal/compose/uploadsettings.go backend/internal/modules/activities/attachmenttypes.go backend/internal/modules/activities/documents.go backend/internal/modules/activities/attachmentlink.go backend/internal/modules/knowledge frontend/src/components/chatcapture.tsx frontend/src/features/leads/leadhistory.tsx backend/internal/compose/chatcapturefile.go backend/internal/compose/chattasks -->
+<!-- describes: frontend/src/features/voice-knowledge frontend/src/features/deals/dealfiles.tsx frontend/src/components/filerowverbs.tsx frontend/src/features/contacts/contactfiles.tsx frontend/src/features/companies/companydocuments.tsx frontend/src/features/records/activityfiles.tsx frontend/src/features/projects/projectdocuments.tsx frontend/src/components/adddocument.tsx backend/internal/compose/uploadsettings.go backend/internal/modules/activities/attachmenttypes.go backend/internal/modules/activities/documents.go backend/internal/modules/activities/attachmentlink.go backend/internal/modules/knowledge frontend/src/components/chatcapture.tsx frontend/src/features/leads/leadhistory.tsx backend/internal/compose/chatcapturefile.go backend/internal/compose/chattasks backend/internal/modules/activities/chatcapturehold.go -->
 # Documents and files
 
 Margince holds files in three different places, for three different reasons:
@@ -174,6 +174,9 @@ To save a chat from a messaging app in Margince, click **Capture a chat**. It is
 3. Pick the **Chat app** and click **File on this contact**, **File on this lead** or **File on this deal**.
 Nothing is saved on the record's history until you click the file button. **Discard** removes the screenshot again.
 Also called: save a WhatsApp chat, log a Telegram message, add a chat screenshot.
+
+### What happens to a screenshot I leave without filing?
+Until you click the file button, Margince keeps the screenshot hidden. It is not on the record's **Documents** list and does not count there, and only you can reach it. If you close the panel, go to another page or load the page again without filing or **Discard**, the screenshot stays hidden. Margince deletes it a day after you dropped it. You cannot get back to it, so capture the chat again if you still want to file it.
 
 The chat is saved as one message on the record, with the screenshot
 attached to it. When the chat's header shows a name or number that is

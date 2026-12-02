@@ -426,7 +426,11 @@ function stubNextSteps({
 }
 
 function openTaskWith(
-  options: Readonly<{ readOnly?: boolean; writeTo?: WriteTo }> = {},
+  options: Readonly<{
+    readOnly?: boolean;
+    writeTo?: WriteTo;
+    locale?: "en" | "de";
+  }> = {},
 ) {
   const modal = (
     <TaskDetailModal
@@ -442,7 +446,7 @@ function openTaskWith(
     />
   );
   return render(
-    <StoryProviders>
+    <StoryProviders locale={options.locale}>
       <SourceHost>
         {options.writeTo ? (
           <WriteToProvider writeTo={options.writeTo}>{modal}</WriteToProvider>
@@ -487,6 +491,31 @@ test("reach out offers Draft email, and Call and Open contact under More", async
     address: "alice@example.com",
     draftIntent: `${en["task.next.draftIntent"]}: Call back Alice about the renewal`,
   });
+});
+
+test("a typed task reaches out in German, dialling the primary number", async () => {
+  const user = userEvent.setup();
+  stubNextSteps({
+    contact: {
+      ...ALICE,
+      phones: [
+        { id: "ph-1", phone: "+49301234567", is_primary: false },
+        { id: "ph-2", phone: "+491517654321", is_primary: true },
+      ],
+    },
+  });
+  openTaskWith({ writeTo: vi.fn(), locale: "de" });
+
+  expect(
+    await screen.findByRole("button", { name: "E-Mail entwerfen" }),
+  ).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Mehr" }));
+  expect(
+    screen.getByRole("link", { name: "Kontakt öffnen" }).getAttribute("href"),
+  ).toBe("/#/contacts/c-1");
+  expect(screen.getByRole("link", { name: "Anruf" }).getAttribute("href")).toBe(
+    "tel:+491517654321",
+  );
 });
 
 test("with no composer to open, Call leads and Email under More opens the mail client", async () => {

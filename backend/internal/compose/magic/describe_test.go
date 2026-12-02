@@ -405,10 +405,13 @@ func TestAPlainChangeReadsAsOneAction(t *testing.T) {
 			`{"guests_added": null, "guest_links_added": null}`, `{"guests_added": 2, "guest_links_added": 1}`,
 			"magic.action.guests_synced_from_calendar",
 		},
-		"a task marked done":  {`{"is_done": false}`, `{"is_done": true}`, "magic.action.task_done"},
-		"a task reopened":     {`{"is_done": true}`, `{"is_done": false}`, "magic.action.task_reopened"},
-		"guests and a title":  {`{"guests_added": null, "subject": "A"}`, `{"guests_added": 1, "subject": "B"}`, "magic.action.fields_changed"},
-		"done and a due date": {`{"is_done": false, "due_at": null}`, `{"is_done": true, "due_at": "2026-12-01"}`, "magic.action.fields_changed"},
+		"a task marked done":     {`{"is_done": false}`, `{"is_done": true}`, "magic.action.task_done"},
+		"a task reopened":        {`{"is_done": true}`, `{"is_done": false}`, "magic.action.task_reopened"},
+		"guests and a title":     {`{"guests_added": null, "subject": "A"}`, `{"guests_added": 1, "subject": "B"}`, "magic.action.fields_changed"},
+		"done and a due date":    {`{"is_done": false, "due_at": null}`, `{"is_done": true, "due_at": "2026-12-01"}`, "magic.action.task_done_fields_changed"},
+		"done and a subject":     {`{"is_done": false, "subject": "A"}`, `{"is_done": true, "subject": "B"}`, "magic.action.task_done_fields_changed"},
+		"reopened and a subject": {`{"is_done": true, "subject": "A"}`, `{"is_done": false, "subject": "B"}`, "magic.action.task_reopened_fields_changed"},
+		"a subject alone":        {`{"subject": "A"}`, `{"subject": "B"}`, "magic.action.fields_changed"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			row := auditRow("system:calendar", tc.before, tc.after, `{}`, clocktest.Now(t))
@@ -421,5 +424,19 @@ func TestAPlainChangeReadsAsOneAction(t *testing.T) {
 				t.Errorf("summary %q, want %q", line.Summary.Key, tc.want)
 			}
 		})
+	}
+}
+
+// A completion written with other fields names only the other fields.
+func TestACompletionWithOtherFieldsListsOnlyTheOthers(t *testing.T) {
+	row := auditRow("agent:triage", `{"is_done": false, "subject": "A", "due_at": null}`,
+		`{"is_done": true, "subject": "B", "due_at": "2026-12-01"}`, `{}`, clocktest.Now(t))
+	row.EntityType = typeActivity
+	line, _, ok := lineOf(unmasked(t), row)
+	if !ok || line.Summary.Values == nil {
+		t.Fatal("the change was not shown with values")
+	}
+	if got := (*line.Summary.Values)["fields"]; got != "due at, subject" {
+		t.Errorf("fields %q, want %q", got, "due at, subject")
 	}
 }

@@ -92,16 +92,6 @@ export const taskFromCall = {
   reply_channel: "call",
 };
 
-export const typedTask = {
-  ...activity({
-    id: "01a05500-0000-7000-8000-0000000000c4",
-    kind: "task",
-    subject: "Referenzliste vorbereiten",
-    occurred_at: "2026-06-19T09:30:00Z",
-  }),
-  due_at: "2026-07-06T13:00:00Z",
-};
-
 export const calledContact360 = {
   as_of: "2026-06-20T09:00:00Z",
   contact: calledContact,
@@ -112,7 +102,7 @@ export const calledContact360 = {
   sections_omitted: [],
 };
 
-const readable = [loggedCall, loggedNote, taskFromCall, typedTask];
+const readable = [loggedCall, loggedNote, taskFromCall];
 
 // The other activity ids keep the answer the rows below this one give them.
 export const activityById: Handler = ({ params, json }) => {
@@ -137,11 +127,11 @@ function taskRow(task: { id: string; subject: string; due_at: string }) {
 
 export const callTasksWorklist = {
   ...worklist,
-  summary: { urgent: 0, due: 2, lower_priority: 0, total: 2 },
-  reach: [{ source: "task", considered: 2, shown: 2, more_available: false }],
+  summary: { urgent: 0, due: 1, lower_priority: 0, total: 1 },
+  reach: [{ source: "task", considered: 1, shown: 1, more_available: false }],
   counts: [
-    { category: "tasks", considered: 2, shown: 2, more_available: false },
+    { category: "tasks", considered: 1, shown: 1, more_available: false },
   ],
   readings: { ...worklist.readings, review: 0 },
-  queue: [taskRow(taskFromCall), taskRow(typedTask)],
+  queue: [taskRow(taskFromCall)],
 };

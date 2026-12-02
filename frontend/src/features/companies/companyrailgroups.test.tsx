@@ -88,10 +88,10 @@ function renderRail(company: Company): QueryClient {
   return client;
 }
 
-// The Source row's value, read the way a reader does: the whole text of the
-// row's value cell.
+// The Entered by row's value, read the way a reader does: the whole text of
+// the row's value cell.
 function sourceText(): string {
-  const term = screen.getByText("Source");
+  const term = screen.getByText("Entered by");
   return (
     term.nextElementSibling?.textContent?.replace(/\s+/g, " ").trim() ?? ""
   );

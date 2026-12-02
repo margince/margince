@@ -21,16 +21,15 @@ import (
 
 // Plan is the internal shape, before grounding and wire rendering.
 type Plan struct {
-	Type       MeetingType
+	Type MeetingType
+	// Intent is what the buyer said they want, when one of them said it.
+	Intent     *Intent
 	Objective  *Objective
 	Opening    *Sentence
 	TopRisk    *Risk
 	LikelyAsks []Ask
 	Questions  []Question
-	Scenarios  []Scenario
 	Arc        []ArcSentence
-	Advance    Advance
-	Unknowns   []Unknown
 }
 
 // Objective is the outcome to earn plus the reminder not to force it.
@@ -66,16 +65,9 @@ type Question struct {
 	Why       string
 	ListenFor string
 	Evidence  []Evidence
-}
-
-// Scenario is what the meeting may turn into.
-type Scenario struct {
-	Label string
-	Play  string
-	// Coach is the lead's reading of the branch: what to watch and what to ask
-	// the rep. Only the model writes it; a stock branch has none.
-	Coach    string
-	Evidence []Evidence
+	// asksIntent marks the question that asks why they booked, which a stated
+	// request makes moot.
+	asksIntent bool
 }
 
 // ArcSentence is one moment of the account arc, rendered.
@@ -84,40 +76,24 @@ type ArcSentence struct {
 	Summary Sentence
 }
 
-// Advance is the three ways this meeting can end well.
-type Advance struct {
-	Minimum  Sentence
-	Best     Sentence
-	Fallback Sentence
-}
-
-// Unknown is a gap in the record and the question that closes it.
-type Unknown struct {
-	Kind     crmcontracts.MeetingPlanUnknownKind
-	Question string
-}
-
 // DeterministicPlan builds the floor.
 //
 // It shares ONE ranked claim set with the sections, passed in rather than
 // re-derived: two rankings of the same claims would drift, and the drift would
 // show as a brief whose goal names one promise and whose plan aims at another.
 func DeterministicPlan(in Input, ranked *rankedClaims) Plan {
-	typ := classifyMeeting(in)
-	arc := accountArc(in)
-	unknowns := unknownsFor(in, typ, arc)
+	intent := statedIntentFor(in, ranked)
+	typ := classifyMeeting(in, intent)
 	plan := Plan{
 		Type:      typ,
-		Objective: objectiveFor(in, typ, ranked),
-		Opening:   openingFor(in, typ),
+		Intent:    intent,
+		Objective: objectiveFor(in, typ, intent, ranked),
+		Opening:   openingFor(in, typ, intent),
 		TopRisk:   topRiskFor(in, ranked),
-		Arc:       in.words().arcSentences(arc),
-		Advance:   advanceFor(in, typ),
-		Scenarios: scenariosFor(in, typ),
-		Unknowns:  unknowns,
+		Arc:       in.words().arcSentences(accountArc(in)),
 	}
 	plan.LikelyAsks = likelyAsksFor(in, ranked)
-	plan.Questions = questionsFor(in, unknowns, ranked)
+	plan.Questions = questionsFor(in, intent, typ, ranked)
 	return plan
 }
 

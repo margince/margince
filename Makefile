@@ -1106,14 +1106,16 @@ storybook:
 ## Optional: ARGS="--allow-missing"; ARGS="--all-stories" renders every story
 ## the build registers instead of the diff's; ARGS="--all-stories --shard i/n"
 ## renders only the i-th of n slices (scheduled.yml runs a matrix of them daily).
+## Like fe-plays it builds only what a story reads (the MCP App documents), not the app.
 fe-uat:
-	cd frontend && pnpm install --frozen-lockfile && pnpm build && \
+	cd frontend && pnpm install --frozen-lockfile && node scripts/build-mcp-apps.mjs && \
 		pnpm exec playwright install chromium >/dev/null 2>&1 && \
 		node scripts/fe-uat.mjs $(ARGS)
 
 ## fe-plays — the advisory pull request job's run of fe-uat: the stories the diff
-## reaches, each with its play. It builds only what a story reads (the MCP App
-## documents); fe-quality and fe-bundle hold the type check and the SPA bundle.
+## reaches, each with its play. Beside them it builds every MCP App document,
+## which some stories read, and not the SPA bundle: fe-quality and fe-bundle
+## hold the type check and the bundle.
 ## A missing story fails, as in fe-uat: a fan-out that lost a story file would
 ## show only as one. Shared Storybook configuration does not widen the run to
 ## every story: the daily job renders those. Needs

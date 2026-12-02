@@ -13,13 +13,14 @@ import { WrittenBy } from "../../components/citations.list";
 import { AiPending } from "../../design-system/aipending";
 import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
-import { ErrorLine } from "../../design-system/errorline";
+import { isAiNotConnected } from "../../design-system/connectai";
+import { WriteRefused } from "../../design-system/querystates";
 import { QuietVerbs } from "../../design-system/verbvolume";
 import { countryOptions } from "../../format/assignedcountries";
 import { industryWords } from "../../format/industry";
 import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import { UNKNOWN_VALUE_LABEL } from "../../lib/labelfor";
-import { problemCodeOf, unwrap } from "../../lib/problem";
+import { unwrap } from "../../lib/problem";
 import { blockLabel } from "./reporting.model";
 import { PRESET_PERIODS } from "./reporting.selection";
 
@@ -63,10 +64,13 @@ export function SetupProposalStep({
     setProposal(null);
     propose.mutate({ site, description: words });
   };
-  const noModel =
-    propose.isError && problemCodeOf(propose.error) === "ai_not_configured";
-  if (noModel) {
-    return <ErrorLine>{t("reporting.setup.noModel")}</ErrorLine>;
+  if (isAiNotConnected(propose.error)) {
+    return (
+      <WriteRefused
+        titleKey="reporting.setup.failed"
+        message={t("reporting.setup.noModel")}
+      />
+    );
   }
   return (
     // A step inside a form whose footer holds the one fill, so it is quiet.
@@ -90,16 +94,15 @@ export function SetupProposalStep({
         {propose.isPending && (
           <AiPending label={t("reporting.setup.busy")} lines={3} />
         )}
-        {propose.isError && (
-          <ErrorLine
-            error={propose.error}
-            actions={
-              <Button variant="ghost" onClick={ask}>
-                {t("reporting.setup.retry")}
-              </Button>
-            }
-          />
-        )}
+        <WriteRefused
+          titleKey="reporting.setup.failed"
+          error={propose.error}
+          actions={
+            <Button variant="ghost" onClick={ask}>
+              {t("reporting.setup.retry")}
+            </Button>
+          }
+        />
         {proposal && (
           <ProposalCard
             proposal={proposal}

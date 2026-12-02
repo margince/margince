@@ -7,7 +7,7 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { type Translator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
@@ -124,7 +124,10 @@ export function BookingAliasField({ profile }: Readonly<{ profile: Profile }>) {
           {t("scheduling.alias.preview", { path: aliasPath(next) })}
         </p>
       )}
-      {!fieldError && <ErrorLine error={save.error} />}
+      <WriteRefused
+        titleKey="scheduling.aliasNotSaved"
+        error={fieldError ? null : save.error}
+      />
       <ConfirmModal
         open={confirming !== null}
         onClose={() => setConfirming(null)}

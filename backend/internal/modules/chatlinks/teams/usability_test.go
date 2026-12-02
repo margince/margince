@@ -42,6 +42,46 @@ func TestStandardTeamRosterUsesScopedMembershipWhenTenantIsOmitted(t *testing.T)
 	}
 }
 
+func TestAChannelTypedInAnotherLetterCaseTakesTheBotTeamsSpelling(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		response := `{"id":"CHANNEL","displayName":"Pilot","membershipType":"standard"}`
+		switch r.URL.Path {
+		case "/teams/TEAM/members":
+			response = `{"value":[]}`
+		case "/teams/TEAM/channels/CHANNEL":
+		default:
+			t.Errorf("Graph read %s, want the bot team's spelling", r.URL.Path)
+		}
+		if _, err := w.Write([]byte(response)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	c := New(server.Client(), "fixture", "TENANT", "U1")
+	c.http.Base = server.URL
+	c.botTeam = "TEAM"
+	room, err := c.Conversation(context.Background(), "team/CHANNEL")
+	if err != nil || room.ID != "TEAM/CHANNEL" {
+		t.Fatalf("room = %+v, %v; want id TEAM/CHANNEL", room, err)
+	}
+}
+
+func TestAChannelTypedInAnotherLetterCaseLinksUnderGraphsSpelling(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if _, err := w.Write([]byte(`{"id":"CHANNEL","displayName":"Pilot","membershipType":"standard"}`)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	bot := NewBot(server.Client(), "graph", "connector", chatwire.BotCredential{Workspace: "TENANT", Member: "TEAM"})
+	bot.graph.http.Base = server.URL
+	bot.installationVerified = true
+	channel, err := bot.Channel(context.Background(), "team/channel")
+	if err != nil || channel.Slug != "TEAM/CHANNEL" {
+		t.Fatalf("channel = %+v, %v; want slug TEAM/CHANNEL", channel, err)
+	}
+}
+
 func TestTeamsFileAndCardMessagesKeepVisibleBusinessContext(t *testing.T) {
 	for _, test := range []struct {
 		raw, want  string

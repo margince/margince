@@ -149,6 +149,9 @@ func wireHits(hits []Hit) []crmcontracts.SearchResult {
 		if hit.EmailSummary != nil {
 			result.EmailSummary = new(*hit.EmailSummary)
 		}
+		if hit.Activity != nil {
+			result.Activity = new(*hit.Activity)
+		}
 		if hit.IsPartner != nil {
 			result.IsPartner = new(*hit.IsPartner)
 		}

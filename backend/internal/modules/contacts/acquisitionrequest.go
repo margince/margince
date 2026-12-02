@@ -24,8 +24,10 @@ import (
 var requestKinds = []string{AcquiredRequestedQuoteOrMeeting, AcquiredInPersonPermission}
 
 // liveAcquisitionRequestSQL selects the request rows a send may still rest on,
-// for the contact in @contact. The read and the retraction share it.
-const liveAcquisitionRequestSQL = `contact_id = @contact AND kind = ANY(@kinds::text[]) AND request_retracted_at IS NULL`
+// for the contact in @contact. The read and the retraction share it. A kind set
+// from a stated source is no request, as the answer names no date and no
+// permission. consent's newestRequest holds the same filter.
+const liveAcquisitionRequestSQL = `contact_id = @contact AND kind = ANY(@kinds::text[]) AND request_retracted_at IS NULL AND stated_source IS NULL`
 
 // liveAcquisitionRequest reads the request the contact's acquisition still
 // records, or nil when none stands.

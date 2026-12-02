@@ -17,15 +17,16 @@ import (
 )
 
 // init tells platform/auth how to ask a task giver's authority now.
-func init() {
-	auth.UseWorkGivers(func(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUID]principal.Principal, error) {
-		if err := HoldAuthorizationTx(ctx, tx); err != nil {
-			return nil, err
-		}
-		// A giver reaches only core tables a task links, so no unit's objects
-		// change the answer.
-		return MemberPrincipalsTx(ctx, tx, RbacObjects{}, users)
-	})
+func init() { auth.UseWorkGivers(WorkGivers) }
+
+// WorkGivers reads the live task givers' principals under the authorization
+// lock. A giver reaches only core tables a task links, so no unit's objects
+// change the answer.
+func WorkGivers(ctx context.Context, tx pgx.Tx, users []ids.UUID) (map[ids.UUID]principal.Principal, error) {
+	if err := HoldAuthorizationTx(ctx, tx); err != nil {
+		return nil, err
+	}
+	return MemberPrincipalsTx(ctx, tx, RbacObjects{}, users)
 }
 
 // MemberPrincipalsTx is MemberPrincipal for several members, read on the

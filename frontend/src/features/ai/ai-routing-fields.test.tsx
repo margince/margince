@@ -191,3 +191,44 @@ describe("the Host field's help", () => {
     expect(host).toHaveAttribute("placeholder", "https://api.anthropic.com");
   });
 });
+
+describe("a refused provider save", () => {
+  it("sits above the Save button, so it is read before the control it explains", async () => {
+    mountSheet("anthropic");
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+        const method =
+          input instanceof Request ? input.method : (init?.method ?? "GET");
+        return method === "PUT"
+          ? new Response(
+              JSON.stringify({
+                title: "Refused",
+                status: 409,
+                detail: "Sealed.",
+              }),
+              {
+                status: 409,
+                headers: { "Content-Type": "application/problem+json" },
+              },
+            )
+          : new Response(JSON.stringify({ models: [] }));
+      }),
+    );
+    const user = userEvent.setup();
+    const host = screen.getByLabelText("Host");
+    await user.clear(host);
+    await user.type(host, "https://other.example");
+    const save = screen.getByRole("button", {
+      name: englishCopy["aiProviderSettings.save"],
+    });
+    await user.click(save);
+
+    const title = await screen.findByText(
+      englishCopy["aiProviderKeys.saveFailed"],
+    );
+    expect(
+      title.compareDocumentPosition(save) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+});

@@ -68,31 +68,14 @@ func TestASparseReplyKeepsTheFloorsCoveragePerField(t *testing.T) {
 	if len(got.Arc) != len(floor.Arc) {
 		t.Errorf("arc = %d moments, want the floor's %d", len(got.Arc), len(floor.Arc))
 	}
-	if len(got.Unknowns) != len(floor.Unknowns) {
-		t.Errorf("unknowns = %d, want the floor's %d", len(got.Unknowns), len(floor.Unknowns))
-	}
-	if got.Advance.Minimum.Text != floor.Advance.Minimum.Text {
-		t.Error("the advance was rewritten; it is not a field the model is asked for")
-	}
 }
 
-// The coverage rule applies to LISTS, not only to missing fields. A model that
-// answers one question where the floor had several must not leave the reader
-// with one: that is a shorter plan than the same deployment produces with no
-// model at all.
-func TestAShortModelListIsToppedUpFromTheFloor(t *testing.T) {
+// A list the model answered is kept as written: topping it up put stock
+// questions under specific ones. Only a list the model left empty falls back.
+func TestAModelListIsKeptAsWritten(t *testing.T) {
 	in := fullInput()
-	// A record with enough in it that the floor writes several questions.
-	in.Company = "Northwind"
 	in.Commitments = append(in.Commitments,
-		ClaimIn{
-			ContactName: "Ana Roth", Kind: kindPriority, Body: "cut onboarding time",
-			Status: statusOpen, SourceID: activityID,
-		},
-		ClaimIn{
-			ContactName: "Ana Roth", Kind: kindSuccessCriterion, Body: "one dashboard for ops",
-			Status: statusOpen, SourceID: activityID,
-		})
+		ClaimIn{ContactName: "Ana Roth", Kind: kindOpenQuestion, Body: "can the pilot start in May", Status: statusOpen, SourceID: activityID})
 	floor := floorFor(in)
 	if len(floor.Questions) < 2 {
 		t.Fatalf("the fixture gives the floor %d questions; this test needs at least 2", len(floor.Questions))
@@ -100,12 +83,11 @@ func TestAShortModelListIsToppedUpFromTheFloor(t *testing.T) {
 	got, _ := writtenPlan(t, `{"questions":[{"ask":"What changed since July?",
 		"why":"The plan should rest on what is true now.","listen_for":"A date or a name.",
 		"evidence":[{"entity_type":"activity","entity_id":"`+activityID+`"}]}]}`, in)
-	if len(got.Questions) < len(floor.Questions) {
-		t.Errorf("questions = %d, want at least the floor's %d — the model's answer shortened the plan",
-			len(got.Questions), len(floor.Questions))
+	if len(got.Questions) != 1 || got.Questions[0].Ask != "What changed since July?" {
+		t.Errorf("questions = %+v, want the model's one question and no floor padding", got.Questions)
 	}
-	if got.Questions[0].Ask != "What changed since July?" {
-		t.Errorf("the model's own question does not lead: %q", got.Questions[0].Ask)
+	if len(got.LikelyAsks) != len(floor.LikelyAsks) {
+		t.Errorf("likely asks = %d, want the floor's %d for a list the model left empty", len(got.LikelyAsks), len(floor.LikelyAsks))
 	}
 }
 
@@ -135,24 +117,6 @@ func TestARiskMayNotBeFiledAsARecommendation(t *testing.T) {
 		"say":"a","show":"b","avoid":"c"}}`, in)
 	if got.TopRisk != nil && got.TopRisk.Text.Text == "Send the pack today." {
 		t.Error("a recommendation was accepted where the risk must read the account")
-	}
-}
-
-// A gap is a fact about the RECORD. A model must not be able to invent one.
-func TestTheModelCannotWriteAnUnknown(t *testing.T) {
-	in := fullInput()
-	floor := floorFor(in)
-	got, _ := writtenPlan(t, `{"opening":{"text":"Open plainly.","nature":"recommendation",
-		"evidence":[{"entity_type":"activity","entity_id":"`+activityID+`"}]},
-		"unknowns":[{"kind":"no_open_deal","question":"Invented."}]}`, in)
-	if len(got.Unknowns) != len(floor.Unknowns) {
-		t.Errorf("unknowns = %d, want the floor's %d — the reply's are not read at all",
-			len(got.Unknowns), len(floor.Unknowns))
-	}
-	for _, unknown := range got.Unknowns {
-		if unknown.Question == "Invented." {
-			t.Error("a model-written gap reached the reader")
-		}
 	}
 }
 

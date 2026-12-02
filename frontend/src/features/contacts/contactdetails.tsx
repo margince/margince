@@ -425,7 +425,7 @@ export function ContactDetails({
           <FieldRow label={t("list.created")}>
             {formatDateAbbrev(contact.created_at, locale, zone)}
           </FieldRow>
-          <FieldRow label={t("history.field.source")} align="middle">
+          <FieldRow label={t("trust.enteredBy")} align="middle">
             <ContactSource contact={contact} />
           </FieldRow>
         </>

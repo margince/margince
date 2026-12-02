@@ -44,17 +44,6 @@ func TestArcCopyKeepsDatesTitlesAndConversationCounts(t *testing.T) {
 	}
 }
 
-func TestUngroundedAdvanceFallsBackInTheBriefLanguage(t *testing.T) {
-	for _, tc := range []struct{ language, prefix string }{{"en", "Leave with"}, {"de", "Vereinbare"}, {"vi", "Kết thúc"}} {
-		in := fullInput()
-		in.Language = tc.language
-		got := wireAdvance(Advance{}, in, knownRecords(in))
-		if !strings.HasPrefix(got.Minimum.Text, tc.prefix) || len(got.Minimum.Evidence) != 1 || got.Best.Text == "" || got.Fallback.Text == "" {
-			t.Fatalf("%s lost grounded localized fallback: %+v", tc.language, got)
-		}
-	}
-}
-
 // augustDay is how each shipped language's locale notation writes a day of
 // August 2026.
 func augustDay(language string, day int) string {

@@ -137,9 +137,9 @@ it("brings a repeated identical refusal back into view", async () => {
   });
 
   await user.click(save);
-  expect(await screen.findByRole("alert")).toHaveTextContent(
-    "Already recorded.",
-  );
+  const refusal = await screen.findByRole("alert");
+  expect(refusal).toHaveTextContent(englishCopy["contracts.form.notSaved"]);
+  expect(refusal).toHaveTextContent("Already recorded.");
   await user.click(save);
   await waitFor(() => expect(scroll).toHaveBeenCalledTimes(2));
   expect(screen.getByRole("alert")).toHaveTextContent("Already recorded.");

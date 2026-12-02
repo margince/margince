@@ -253,6 +253,7 @@ var refusals = []struct {
 	{ErrAudienceNeedsReview, http.StatusConflict, "channel_audience_needs_review", "Automatic sharing is paused because the complete channel audience could not be cleared for this record. Review the members and their record access, then review channel delivery again."},
 	{ErrBotNotConnected, http.StatusConflict, "channel_bot_not_connected", "No bot connected. Connect one in Settings."},
 	{ErrChannelNotFound, http.StatusNotFound, "channel_not_found", "Channel not found. Check the link."},
+	{ErrChannelAmbiguous, http.StatusUnprocessableEntity, "channel_ambiguous", "Several channels have this name. Pick one from the list."},
 	{ErrChannelNameRefused, http.StatusUnprocessableEntity, "channel_name_refused", "The chat refused this channel name. Rename the record, or link an existing channel."},
 	{ErrChannelNotPrivate, http.StatusUnprocessableEntity, "channel_not_private", "This channel is public. Pick a private channel."},
 	{ErrBotNotMember, http.StatusUnprocessableEntity, "channel_bot_not_member", "The bot is not in this channel. Add it, then try again."},

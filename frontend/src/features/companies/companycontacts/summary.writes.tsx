@@ -180,6 +180,7 @@ function WriteNote({
 export function SuggestRoles({
   writes,
   dealId,
+  settling = false,
 }: Readonly<{
   writes: {
     suggest: ReturnType<
@@ -187,12 +188,15 @@ export function SuggestRoles({
     >;
   };
   dealId: string | null | undefined;
+  /** True while dealId still names the previous deal's committee. */
+  settling?: boolean;
 }>) {
   const t = useT();
   return (
     <Button
       variant="ai"
       onClick={() => dealId && writes.suggest.mutate(dealId)}
+      disabled={settling}
       reason={dealId ? undefined : t("co.contacts.board.suggestNoDeal")}
       pending={writes.suggest.isPending}
       busyLabel={t("co.contacts.board.suggesting")}

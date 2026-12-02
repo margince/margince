@@ -30,6 +30,7 @@ func readPlanRefs(reply planReply, shown claims.Refs) planReply {
 		}
 		return out
 	}
+	reply.Intent = readSentence(reply.Intent, names, read)
 	reply.Objective = readSentence(reply.Objective, names, read)
 	reply.Opening = readSentence(reply.Opening, names, read)
 	if risk := reply.TopRisk; risk != nil {
@@ -46,14 +47,6 @@ func readPlanRefs(reply planReply, shown claims.Refs) planReply {
 	reply.Questions = readItems(reply.Questions, func(question replyQuestion) (replyQuestion, bool) {
 		question.Evidence = read(question.Evidence)
 		return question, !names(question.Ask, question.Why, question.ListenFor)
-	})
-	reply.Scenarios = readItems(reply.Scenarios, func(scenario replyScenario) (replyScenario, bool) {
-		scenario.Evidence = read(scenario.Evidence)
-		// The coach line is optional, so a ref in it costs the line, not the branch.
-		if names(scenario.Coach) {
-			scenario.Coach = ""
-		}
-		return scenario, !names(scenario.Label, scenario.Play)
 	})
 	return reply
 }

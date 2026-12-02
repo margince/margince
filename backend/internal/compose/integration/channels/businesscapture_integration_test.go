@@ -283,19 +283,13 @@ func telegramCaptureFixture(t *testing.T) captureFixture {
 	t.Helper()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
-	runner.RemovePeriodic(compose.TelegramPollSweepArgs{}.Kind())
+	// A subscription of its own, so waiting for a poll never eats the ingest
+	// completions the switch proof awaits on sub.
 	pollDone, cancel := runner.SubscribeCompleted()
 	t.Cleanup(cancel)
 	poll := func(update int64) {
 		t.Helper()
-		args := compose.TelegramPollArgs{ConnectionID: c.conn.ID.String()}
-		if err := c.inserter.Enqueue(context.Background(), args, nil); err != nil {
-			t.Fatal(err)
-		}
-		awaitJobKind(t, pollDone, args.Kind())
-		if offset := c.pollCursor(t); offset != update+1 {
-			t.Fatalf("poll cursor = %d, want %d", offset, update+1)
-		}
+		c.pollNow(t, pollDone, update+1)
 	}
 	f := captureFixture{env: c, runner: runner, sub: sub, kind: compose.TelegramIngestArgs{}.Kind(), resource: "telegram-business"}
 	for i := range f.accounts {

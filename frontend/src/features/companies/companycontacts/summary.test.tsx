@@ -16,6 +16,7 @@ import type { components } from "../../../api/schema";
 import { LocaleProvider } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
 import { CoverageBand } from "./summary";
+import { CommitteeBoard } from "./summary.board";
 
 type Coverage = components["schemas"]["CompanyCoverage"];
 
@@ -823,3 +824,61 @@ test("says the reading needs a model rather than naming a handler", async () => 
   await screen.findByText(/Role suggestions need a model/);
   expect(screen.queryByText(/ProposeDealRoles/)).toBeNull();
 });
+
+// While a deal switch settles, the committee on screen may be the previous deal's.
+// So the map's introduction is off then, as the board's writes are.
+test.each([
+  { settling: true, offered: false },
+  { settling: false, offered: true },
+])(
+  "the map's introduction is offered: $offered while settling: $settling",
+  async ({ settling, offered }) => {
+    const user = userEvent.setup();
+    stub({});
+    const coverage = coverageBody({
+      selected_deal_id: "d-1",
+      committee: {
+        seats: [
+          {
+            contact_id: "p-1",
+            full_name: "Philipp Koenigs",
+            role: "economic_buyer",
+            engagement: "untried",
+            routes: {
+              top: [
+                {
+                  user_id: "u-1",
+                  display_name: "Sofia Meier",
+                  strength_bucket: "developing",
+                  last_interaction_at: "2026-08-20T09:00:00Z",
+                },
+              ],
+              remainder: 0,
+              untried: false,
+            },
+          },
+        ],
+        gaps: [],
+        unlisted_seats: 0,
+      },
+    });
+    render(
+      <CommitteeBoard
+        coverage={coverage}
+        accountName="Brandt GmbH"
+        companyId="o-1"
+        settling={settling}
+        onDeal={() => {}}
+      />,
+    );
+
+    await user.click(screen.getByRole("button", { name: "Map" }));
+    await user.click(
+      await screen.findByRole("button", { name: /Philipp Koenigs/ }),
+    );
+    const ask = await screen.findByRole("button", {
+      name: englishCopy["co.map.askIntro"],
+    });
+    expect((ask as HTMLButtonElement).disabled).toBe(!offered);
+  },
+);

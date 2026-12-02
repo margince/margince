@@ -221,6 +221,22 @@ reads them for the page in one statement, each type's part under the caller's re
 scope. A deal's money value goes through the caller's field mask, and `masked_fields` names what it
 held back.
 
+An activity hit also carries `activity`: its kind, its `occurred_at`, its `occurred_precision` and
+at most one record it is linked to. `occurred_at` is the time its History row shows. A booked meeting
+shows the start resolved from its wall time and zone, as `occurredday.BookedStartSQL` reads it.
+Every other activity shows its stored time. `occurred_precision` is `day` when only the
+date is known.
+
+A task also carries `due_at`, `due_has_time`,
+`due_intent` and `is_done`, read as History reads them. The client dates an open task by its due
+day and marks a late one as a task row does.
+
+`attachActivityContext` reads them for the page in one statement. The record is the first in
+`hitLinkOrder` that the caller may read, that is not archived and that has a title. Reading takes the
+read grant and the row scope. A record that fails any of these is passed over for the next, so a
+hidden name never reaches the hit. With none left, the hit names no record. No field mask covers a record's
+name.
+
 The **merged** path (`Store.HybridSearch`) is reached through the `shared/ports/retrieval` seam
 (`search.Retriever`), which is what the AI layers build their answers on. `cmd/api` connects it to the
 embedder of the resolved model path for the offer draft surface. `cmd/worker` connects it as the
@@ -508,6 +524,7 @@ no hop each way, or when two hops on one record share a name.
 | Contacts through the company that employs them (`with_employees`) | `internal/modules/search/employerarm.go` (`employerArmSQL`) |
 | Company hit logo | `internal/modules/search/companylogo.go` ← `internal/modules/contacts/companylogobatch.go` |
 | Where a hit stands (`standing`) | `internal/modules/search/standing.go` (`attachStandings`) |
+| An activity hit's kind, date and record (`activity`) | `internal/modules/search/activitycontext.go` (`attachActivityContext`) |
 | Which entities search can find, and who may see one | `internal/modules/search/branches.go` (`searchBranches`, `branchScope`, `SearchedTables`) |
 | Vector write + read by meaning | `internal/modules/search/embedding.go` (`UpsertEmbedding`, `SimilarEntities`) |
 | RRF merge | `internal/modules/search/fuse.go` (`HybridSearch`, `fuseRankedResults`, `rrfK`) |

@@ -15,7 +15,7 @@ import (
 // The body is what PUT /v1/ai/routing takes, so it must decode as the
 // contract's AiRouting with nothing left over.
 func TestAPresetBecomesTheBodyTheRoutingEndpointTakes(t *testing.T) {
-	raw, err := os.ReadFile("../../../config/presets/openrouter_cloud_eu.yaml")
+	raw, err := os.ReadFile("../../../config/presets/openrouter_mistral_eu.yaml")
 	if err != nil {
 		t.Fatal(err)
 	}

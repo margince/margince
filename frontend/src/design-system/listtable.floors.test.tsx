@@ -2,7 +2,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, fireEvent, render, waitFor } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  waitFor,
+} from "@testing-library/react";
 import { StrictMode } from "react";
 import { afterEach, describe, expect, it } from "vitest";
 import { LocaleProvider } from "../i18n";
@@ -200,7 +206,7 @@ describe("a header's floor", () => {
     );
 
     perCharacter = 2 * PER_CHARACTER;
-    land();
+    act(land);
 
     expect(
       Number.parseFloat(widthOfColumn(container, 1) ?? ""),

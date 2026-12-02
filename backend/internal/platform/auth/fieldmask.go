@@ -110,8 +110,9 @@ func WritableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.U
 	if !hasUpdateGrant(p, table) {
 		return out, nil
 	}
-	standing, withTask, err := rowWriteSubsets(ctx, tx, p, table, rowIDs)
-	if taskWorkAdmitted(ctx) {
+	admitted := taskWorkAdmitted(ctx)
+	standing, withTask, err := rowWriteSubsets(ctx, tx, p, table, rowIDs, admitted)
+	if admitted {
 		return withTask, err
 	}
 	return standing, err
@@ -125,7 +126,7 @@ func hasUpdateGrant(p principal.Principal, table string) bool {
 // archive asks it for a delete holder, who may hold no update verb. It answers
 // the caller's standing authority only.
 func rowWriteSubset(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
-	standing, _, err := rowWriteSubsets(ctx, tx, p, table, rowIDs)
+	standing, _, err := rowWriteSubsets(ctx, tx, p, table, rowIDs, false)
 	return standing, err
 }
 
@@ -133,8 +134,9 @@ func rowWriteSubset(ctx context.Context, tx pgx.Tx, p principal.Principal, table
 // and the rows they may change once their open tasks count. One statement reads
 // both: the standing answer per row, and whether a task stamp reaches the row.
 // A second statement runs only for rows a task might admit, so a page no task
-// reaches costs what it did before.
-func rowWriteSubsets(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, rowIDs []ids.UUID) (standing, withTask map[ids.UUID]bool, err error) {
+// reaches costs what it did before. Without withTasks neither task read runs,
+// and withTask is the standing answer.
+func rowWriteSubsets(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, rowIDs []ids.UUID, withTasks bool) (standing, withTask map[ids.UUID]bool, err error) {
 	if UnboundedFor(p, table) && Unbounded(p) {
 		all := make(map[ids.UUID]bool, len(rowIDs))
 		for _, id := range rowIDs {
@@ -152,7 +154,10 @@ func rowWriteSubsets(ctx context.Context, tx pgx.Tx, p principal.Principal, tabl
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idsPos := arg(rowIDs)
 	own := writeAuthorityPredicate(p, table, arg)
-	tasked := stampedTaskSQL(p, table, table, arg)
+	tasked := "false"
+	if withTasks {
+		tasked = stampedTaskSQL(p, table, table, arg)
+	}
 	visible := VisiblePredicate(p, table, arg)("")
 	// A row with no owner makes an owner comparison NULL, which reads as no.
 	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT id, coalesce(%[4]s, false), coalesce(%[5]s, false) FROM %[1]s WHERE id = ANY($%[2]d) AND %[3]s AND (%[4]s OR %[5]s)`,
@@ -177,22 +182,32 @@ func rowWriteSubsets(ctx context.Context, tx pgx.Tx, p principal.Principal, tabl
 		return nil, nil, err
 	}
 	rows.Close()
+	withTask, err = addTaskGrants(ctx, tx, p, table, standing, candidates)
+	if err != nil {
+		return nil, nil, err
+	}
+	return standing, withTask, nil
+}
+
+// addTaskGrants is standing plus the candidates a task giver's own right
+// still reaches.
+func addTaskGrants(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, standing map[ids.UUID]bool, candidates []ids.UUID) (map[ids.UUID]bool, error) {
 	if len(candidates) == 0 {
-		return standing, standing, nil
+		return standing, nil
 	}
 	givers, err := loadWorkGivers(ctx, tx, p, table, candidates)
 	if err != nil || !givers.reaches(table) {
-		return standing, standing, err
+		return standing, err
 	}
 	granted, err := writeSubsetWhere(ctx, tx, p, table, candidates, func(arg func(any) int) string {
 		return givers.arm(table, table, arg)
 	})
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	withTask = maps.Clone(standing)
+	withTask := maps.Clone(standing)
 	maps.Copy(withTask, granted)
-	return standing, withTask, nil
+	return withTask, nil
 }
 
 // writeSubsetWhere is one statement over the named rows: visible to the caller,

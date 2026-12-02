@@ -87,6 +87,8 @@ type JobRunnerConfig struct {
 	// moment the context the runner was started under is — which only a test
 	// harness wants.
 	DrainWindow time.Duration
+	// KindLimits bounds how many jobs of one kind run at once; the zero value limits none.
+	KindLimits KindAdmissionLimits
 	// Paused snoozes every job while it answers true: an installation whose
 	// trial has ended does no background work. Nil never pauses.
 	Paused     func(context.Context) bool
@@ -394,6 +396,7 @@ func wireJobs(pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobRe
 	}
 	if pool != nil {
 		reg.sessionSlots = make(chan struct{}, database.WorkerSessionCapacity(pool.Config().MaxConns))
+		reg.admission = newKindAdmission(cfg.KindLimits, int(pool.Config().MaxConns))
 	}
 	reg.paused, reg.modelBound = cfg.Paused, cfg.ModelBound
 
