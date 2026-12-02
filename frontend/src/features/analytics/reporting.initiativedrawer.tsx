@@ -363,7 +363,11 @@ export function InitiativeDrawer({
           <Review initiative={saved} goal={goal} members={members.data} />
         )}
         <WriteRefused
-          titleKey="reporting.initiative.notSaved"
+          titleKey={
+            failure === launch.error
+              ? "reporting.initiative.notLaunched"
+              : "reporting.initiative.notSaved"
+          }
           error={failure}
         />
       </DrawerBody>
@@ -426,7 +430,8 @@ function Review({
   const { locale } = useLocale();
   const [params] = useUrlParams();
   const metricName = useMetricNames();
-  const context = useAnalyticsContext();
+  // The amount waits for the base currency: Intl refuses a blank code.
+  const currency = useAnalyticsContext().data?.base_currency;
   const metricLabel = metricName(goal.objective);
   const value = sumMinor(
     (members?.data ?? [])
@@ -453,17 +458,17 @@ function Review({
             deals: formatAnalyticsNumber(members.deals, locale),
             companies: formatAnalyticsNumber(members.companies, locale),
           })}
-          {" · "}
-          {t("reporting.knownDealValue", {
-            value:
-              value === undefined
-                ? t("format.tooLargeExact")
-                : formatAnalyticsMoney(
-                    value,
-                    context.data?.base_currency ?? "",
-                    locale,
-                  ),
-          })}
+          {currency && (
+            <>
+              {" · "}
+              {t("reporting.knownDealValue", {
+                value:
+                  value === undefined
+                    ? t("format.tooLargeExact")
+                    : formatAnalyticsMoney(value, currency, locale),
+              })}
+            </>
+          )}
         </p>
       )}
       <p className="t-caption">{t("reporting.baselineNote")}</p>
