@@ -6,6 +6,7 @@ package main
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -108,5 +109,25 @@ func TestCheckFailsAPerCountryUnitWhoseCountryDropsOut(t *testing.T) {
 	}
 	if err := run(root, "", true); err == nil {
 		t.Error("-check passed a generated file that still declares a country whose policy folder is gone")
+	}
+}
+
+func TestCheckFailsAnInstrumentThatLosesItsSource(t *testing.T) {
+	root, unit := rootWith(t, "eu")
+	layer := filepath.Join(unit, "policy", "fr", "fr.md")
+	raw, err := os.ReadFile(layer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	const source = "    source-url: https://www.legifrance.gouv.fr/loda/id/JORFTEXT000000801164\n"
+	if !strings.Contains(string(raw), source) {
+		t.Fatalf("fr/fr.md no longer cites the LCEN at %s; pick another sourced instrument", source)
+	}
+	if err := os.WriteFile(layer, []byte(strings.Replace(string(raw), source, "", 1)), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	err = run(root, "", true)
+	if err == nil || !strings.Contains(err.Error(), "fr/fr.md: instrument") {
+		t.Errorf("-check passed an instrument with no source-url and no waiver: %v", err)
 	}
 }
