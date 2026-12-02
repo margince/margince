@@ -31,6 +31,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -159,6 +160,9 @@ type ChannelStore struct {
 	vault keyvault.Vault
 	bots  map[string]ChannelBotCheck
 	log   *slog.Logger
+	// whatsappGraph checks a WhatsApp number with Meta before and after it is
+	// connected. Nil leaves those checks unavailable.
+	whatsappGraph *whatsapp.Client
 }
 
 // NewChannelStore wires the channel-connection store. vault may be nil when the

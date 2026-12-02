@@ -35,13 +35,17 @@ import (
 // added line may not make. All match on lower-cased text.
 type languageWords struct {
 	promise, softeners, force *regexp.Regexp
+	// asks is a helper that opens a question, as in "Will you send it?". It
+	// asks the reader and promises nothing. nil where word order cannot tell.
+	asks *regexp.Regexp
 }
 
 var wordLists = map[textlang.Lang]languageWords{
 	textlang.English: {
-		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|promise|guarantee|commit|assure)\b|['’]ll\b`),
+		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|gonna|promise|guarantee|commit|assure)\b|['’]ll\b`),
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
 		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
+		asks:      regexp.MustCompile(`\b(?:will|shall|won't|won’t)\s+(?:you|we|they|he|she|it|i)\b`),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
@@ -63,11 +67,97 @@ func wordsFor(lang textlang.Lang) languageWords {
 	return wordLists[textlang.English]
 }
 
+func promises(lang textlang.Lang, text string) int {
+	return len(wordsFor(lang).promise.FindAllString(withoutNonPromises(lang, text), -1))
+}
+
+// germanBecome is a form of "werden" and the rest of its clause.
+var germanBecome = regexp.MustCompile(`\b(?:werde|werden|wirst|werdet)\b[^,.;:!?]*`)
+
+// withoutNonPromises is text in lower case without the helpers that promise
+// nothing. One opens a question: "Will you send it?". The other is a German
+// passive, a "werden" whose clause ends on a past participle.
+func withoutNonPromises(lang textlang.Lang, text string) string {
+	lowered := strings.ToLower(text)
+	if asks := wordsFor(lang).asks; asks != nil {
+		lowered = asks.ReplaceAllStringFunc(lowered, func(ask string) string {
+			words := strings.Fields(ask)
+			return " " + words[len(words)-1]
+		})
+	}
+	if lang == textlang.German {
+		lowered = germanBecome.ReplaceAllStringFunc(lowered, func(clause string) string {
+			words := strings.Fields(clause)
+			if last := words[len(words)-1]; len(words) > 1 && germanParticiple(last) {
+				return strings.Join(words[1:], " ")
+			}
+			return clause
+		})
+	}
+	return lowered
+}
+
+// germanParticiple reports a past participle by its form: "bearbeitet",
+// "verschickt", "geschrieben". An infinitive ends in -en without ge-.
+func germanParticiple(word string) bool {
+	return strings.HasSuffix(word, "t") || strings.HasPrefix(word, "ge") && strings.HasSuffix(word, "en") && len(word) > 6
+}
+
+// promisesUnbacked reports an answer sentence that promises while no source
+// sentence that promises shares a word with it. A kept sentence may repeat or
+// reword the rep's own promise. A plain statement stays one: "We ship on
+// Friday" never becomes "We shall ship".
+func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
+	if promises(lang, answer) == 0 {
+		return false
+	}
+	said := stems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
+	for _, sentence := range source {
+		if promises(lang, sentence) == 0 {
+			continue
+		}
+		for stem := range stems(sentence) {
+			if said[stem] {
+				return false
+			}
+		}
+	}
+	return true
+}
+
+// aligned reports a verb whose answer is read sentence by sentence against the
+// rep's words. Polish and Shorter join and split sentences freely.
+func aligned(verb Verb) bool {
+	return verb == VerbWarmer || verb == VerbFormal || verb == VerbDeadline
+}
+
+// checkRewordedWhole refuses a Polish or Shorter answer that names someone or
+// promises something the rep's words do not. An aligned verb judges this
+// sentence by sentence instead, in keepsMeaning. The subject and the body are
+// read as one text, so a name may move from one to the other.
+func checkRewordedWhole(in Input, source string, answer Reply) error {
+	if aligned(in.Verb) {
+		return nil
+	}
+	sourceSentences := sentencesOf(source)
+	for _, section := range []string{answer.Subject, answer.Body} {
+		if name := inventedName(in.Language, source, section); name != "" {
+			return fmt.Errorf("the rewrite names %q, whom the words do not name", name)
+		}
+		for _, sentence := range sentencesOf(section) {
+			if promisesUnbacked(in.Language, sentence, sourceSentences) {
+				return fmt.Errorf("the sentence %q makes a promise the words do not make", sentence)
+			}
+		}
+	}
+	return nil
+}
+
 // checkAddedLines judges the body of a tone rewrite or a deadline. It returns
 // the lines the answer added, which the length bound discounts. Polish and
 // Shorter are left to that bound alone.
 func checkAddedLines(in Input, source, answer string) (readerrendering.Added, error) {
-	if in.Verb != VerbWarmer && in.Verb != VerbFormal && in.Verb != VerbDeadline {
+	if !aligned(in.Verb) {
 		return readerrendering.Added{}, nil
 	}
 	if strings.TrimSpace(source) == "" || strings.TrimSpace(answer) == "" {

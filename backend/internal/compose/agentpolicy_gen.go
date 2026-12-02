@@ -916,6 +916,8 @@ var agentPolicies = map[string]agentPolicy{
 	"POST /v1/channel-connections":                                             {Op: "connectChannel", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-connections/telegram-business/{id}/approve":              {Op: "approveTelegramBusinessConnection", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-connections/whatsapp":                                    {Op: "createWhatsAppConnection", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
+	"POST /v1/channel-connections/whatsapp/phone-numbers":                      {Op: "lookupWhatsAppPhoneNumbers", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
+	"POST /v1/channel-connections/whatsapp/{id}/setup":                         {Op: "checkWhatsAppConnectionSetup", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-connections/zalo-oa":                                     {Op: "createZaloOAConnection", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-connections/{id}/retry":                                  {Op: "retryChatConnectionEvents", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"POST /v1/channel-events/dispact":                                          {Op: "receiveDispactChannelEvent", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: ""},

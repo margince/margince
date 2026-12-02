@@ -13873,10 +13873,9 @@ export const en = {
   "connectors.business.metaFields": "Choose the messages to receive",
   "connectors.business.metaSubscribe":
     "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
-  "connectors.business.metaConfirmAccount":
-    "Ask the Meta app admin to confirm the account subscription",
+  "connectors.business.metaConfirmAccount": "Check the account subscription",
   "connectors.business.metaAccountHelp":
-    "The app must subscribe to the WhatsApp Business Account that owns this number.",
+    "The app must be subscribed to the WhatsApp Business Account that owns this number. Choose Check setup in the account menu: it asks Meta, and subscribes the app when it is missing.",
   "connectors.business.metaAdmin": "Instructions for the Meta app admin",
   "connectors.business.metaAccountCheck":
     "Run GET /<WhatsApp Business Account ID>/subscribed_apps with an authorized access token. If the app is missing, send POST to the same path and check again.",
@@ -13908,6 +13907,25 @@ export const en = {
     "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
+  "connectors.whatsapp.findHelp":
+    "Enter the account ID and the access token, then find the account’s numbers in Meta and pick one.",
+  "connectors.whatsapp.findNumbers": "Find numbers",
+  "connectors.whatsapp.noNumbers":
+    "Meta lists no numbers in this account for this token.",
+  "connectors.whatsapp.pickNumber": "Phone number",
+  "connectors.whatsapp.verifyAndConnect": "Verify and connect",
+  "connectors.whatsapp.numberVerified":
+    "Number verified: {number} is in this WhatsApp Business Account.",
+  "connectors.whatsapp.subscribedNow":
+    "App subscribed: Margince subscribed the app to this account’s webhooks.",
+  "connectors.whatsapp.subscribedAlready":
+    "App subscribed: the app was already subscribed to this account’s webhooks.",
+  "connectors.whatsapp.checkSetup": "Check setup",
+  "connectors.whatsapp.checkTitle": "Check setup of {name}",
+  "connectors.whatsapp.checking": "Checking with Meta…",
+  "connectors.whatsapp.checkWebhook":
+    "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
+  "connectors.whatsapp.checkAgain": "Check again",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
@@ -13918,8 +13936,6 @@ export const en = {
   "connectors.business.connectHelp":
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
-  "connectors.business.phoneNumberId": "Phone number ID",
-  "connectors.business.phone": "Display phone number",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
   "connectors.business.name": "Account name",
@@ -21110,8 +21126,6 @@ export const en = {
   "contact.loops.overdueUnderDay": "Overdue by less than a day",
   "contact.loops.due": "Due {when}",
   "contact.loops.dueToday": "today",
-  "contact.loops.dueTomorrow": "tomorrow",
-  "contact.loops.dueInDays": "in {count} days",
   "contact.loops.waiting": "Waiting",
   "contact.loops.openBadge": "Open",
 
@@ -23668,7 +23682,14 @@ export const en = {
   "firstRun.ignite.leaving": "Checking setup…",
   "firstRun.ai.foot":
     "Nothing is sent to the provider until you select Continue.",
-  "contact.card.dealTitle": "The deal {name} decides",
+  "contact.card.relatedDeals": "Related deals",
+  "contact.card.companyDeals": "View company deals",
+  "contact.related.stakeholder": "Stakeholder",
+  "contact.related.meeting": "Shared meeting",
+  "contact.related.task": "Shared task",
+  "contact.commitments.partial": "Some commitments are hidden for your role.",
+  "contact.commitments.capped":
+    "More open tasks than shown here. All tasks lists them.",
   "contact.card.deals": "Deals",
   "contact.card.openTasks": "Open tasks",
   "contact.moment.doneToast":

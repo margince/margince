@@ -178,6 +178,9 @@ func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
 // detail below is fixed, and the provider's description stays in the wrapped
 // error the platform mapper logs server-side.
 func writeChannelErr(w http.ResponseWriter, r *http.Request, err error) {
+	if writeWhatsAppSetupErr(w, r, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, telegram.ErrTokenRejected), errors.Is(err, ErrChannelTokenRejected):
 		httperr.Write(w, r, &httperr.DetailedError{

@@ -43,6 +43,7 @@ import {
   businessAccountState,
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
+import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 
 export function BusinessAccountsPanel({
   provider,
@@ -91,6 +92,7 @@ export function BusinessAccountsPanel({
       await qc.invalidateQueries({ queryKey });
     },
   });
+  const checkable = provider === "whatsapp";
   const refresh = () => {
     void qc.invalidateQueries({ queryKey });
   };
@@ -133,6 +135,8 @@ export function BusinessAccountsPanel({
                   account={account}
                   captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
+                  checkable={checkable}
+                  canManage={canManage}
                   onRetry={
                     canManage && account.captureEnabled !== false
                       ? () => retry.mutate(account.id)
@@ -247,6 +251,8 @@ function BusinessAccountRow({
   onReaders,
   onDisconnect,
   onSetup,
+  checkable,
+  canManage,
   onRetry,
   retrying,
   onCredentials,
@@ -257,6 +263,9 @@ function BusinessAccountRow({
   onReaders?: () => void;
   onDisconnect?: () => void;
   onSetup: () => void;
+  /** The provider offers Check setup, which asks Meta about the number again. */
+  checkable: boolean;
+  canManage: boolean;
   onRetry?: () => void;
   retrying: boolean;
   onCredentials?: () => void;
@@ -265,6 +274,7 @@ function BusinessAccountRow({
   const { locale } = useLocale();
   const zone = useViewerZone();
   const status = businessAccountState(account);
+  const [checking, setChecking] = useState(false);
   return (
     <ProviderRow
       mark={<MessageCircle />}
@@ -291,6 +301,11 @@ function BusinessAccountRow({
           <Button aria-haspopup="dialog" onClick={onSetup}>
             {t("connectors.business.setup")}
           </Button>
+          {checkable && canManage && (
+            <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
+              {t("connectors.whatsapp.checkSetup")}
+            </Button>
+          )}
           {onRetry && (
             <Button pending={retrying} onClick={onRetry}>
               {t("connectors.business.retryEvents")}
@@ -309,6 +324,12 @@ function BusinessAccountRow({
         </OverflowMenu>
       }
     >
+      {checking && (
+        <WhatsAppCheckDialog
+          account={account}
+          onClose={() => setChecking(false)}
+        />
+      )}
       {captureQuery && (
         <BusinessCaptureSwitch
           id={account.id}
