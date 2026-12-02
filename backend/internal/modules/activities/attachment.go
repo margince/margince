@@ -123,8 +123,9 @@ func ensureAttachmentParentWritableLive(ctx context.Context, tx pgx.Tx, entityTy
 // GetAttachmentMeta and ArchiveAttachment both need this. A row-scope miss is
 // ErrNotFound, and so is an object denial to a caller who cannot read the
 // parent. One who can is refused a change with ErrPermissionDenied. A missing
-// or archived row is ErrNotFound too, having no live parent to resolve, except
-// a held chat screenshot of the caller's own (reachableAttachmentSQL).
+// or archived row is ErrNotFound too, having no live parent to resolve.
+// resolveHeldAttachmentParent is this for the chat capture flow, which also
+// reaches the caller's own held screenshot.
 // OpenAttachment does not call this. It reads storage_key in the same round
 // trip, so the key it opens is from the snapshot the gates read.
 //
@@ -134,11 +135,18 @@ func ensureAttachmentParentWritableLive(ctx context.Context, tx pgx.Tx, entityTy
 // distinction used to be invisible because every parent type a rep could see
 // was also one they owned; with a project readable workspace-wide it is the
 // difference between "look at another team's file" and "delete it".
-func resolveAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action) (entityType string, err error) {
+func resolveAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action) (string, error) {
+	return resolveParentOf(ctx, tx, id, action, false)
+}
+
+func resolveHeldAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action) (string, error) {
+	return resolveParentOf(ctx, tx, id, action, true)
+}
+
+func resolveParentOf(ctx context.Context, tx pgx.Tx, id ids.UUID, action principal.Action, held bool) (entityType string, err error) {
 	var entityID ids.UUID
-	row := tx.QueryRow(ctx,
-		`SELECT entity_type, entity_id FROM attachment WHERE id = @id AND `+reachableAttachmentSQL,
-		pgx.StrictNamedArgs{"id": id, "holder": holderOf(ctx)})
+	reach, args := reachClause(ctx, id, held)
+	row := tx.QueryRow(ctx, `SELECT entity_type, entity_id FROM attachment WHERE id = @id AND `+reach, args)
 	switch scanErr := row.Scan(&entityType, &entityID); {
 	case errors.Is(scanErr, pgx.ErrNoRows):
 		return "", apperrors.ErrNotFound
@@ -170,8 +178,18 @@ func resolveAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UUID, action
 
 // OpenAttachment resolves a live attachment (row-scoped through its parent)
 // and opens its object for reading; the caller closes the reader. Archived
-// or invisible attachments read as ErrNotFound, as resolveAttachmentParent says.
+// or invisible attachments read as ErrNotFound.
 func (s *Store) OpenAttachment(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error) {
+	return s.openReachable(ctx, id, false)
+}
+
+// OpenAttachmentToRead is OpenAttachment for a document reading, which also
+// opens the caller's own held chat screenshot.
+func (s *Store) OpenAttachmentToRead(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error) {
+	return s.openReachable(ctx, id, true)
+}
+
+func (s *Store) openReachable(ctx context.Context, id ids.UUID, held bool) (crmcontracts.Attachment, io.ReadCloser, error) {
 	var (
 		meta crmcontracts.Attachment
 		key  string
@@ -180,9 +198,9 @@ func (s *Store) OpenAttachment(ctx context.Context, id ids.UUID) (crmcontracts.A
 		var entityType, storageKey string
 		var entityID ids.UUID
 		var withheld bool
+		reach, args := reachClause(ctx, id, held)
 		row := tx.QueryRow(ctx, `SELECT entity_type, entity_id, storage_key, bytes_withheld
-			   FROM attachment WHERE id = @id AND `+reachableAttachmentSQL,
-			pgx.StrictNamedArgs{"id": id, "holder": holderOf(ctx)})
+			   FROM attachment WHERE id = @id AND `+reach, args)
 		switch err := row.Scan(&entityType, &entityID, &storageKey, &withheld); {
 		case errors.Is(err, pgx.ErrNoRows):
 			return apperrors.ErrNotFound

@@ -26,33 +26,55 @@ import (
 
 // heldChatSource is the source of a held screenshot. Filing sets it to
 // attachmentSource, so a held row is an archived row with this source.
-const heldChatSource = "chat_capture_held"
+const heldChatSource = storekit.HeldChatSource
 
 // HeldChatScreenshotRetention is how long a screenshot left without filing or
 // discarding is kept. A reload loses the capture panel, so nobody can come back
 // to it, and a day covers a reader who leaves the panel open.
 const HeldChatScreenshotRetention = 24 * time.Hour
 
-// reachableAttachmentSQL admits a live file, or a held screenshot of the
-// caller's own. It takes the named argument @holder, from holderOf.
-const reachableAttachmentSQL = `(archived_at IS NULL OR (source = '` + heldChatSource + `' AND captured_by = @holder))`
+// reachableHeldSQL admits a live file, or a held screenshot of the caller's own.
+// It takes the named argument @holder, from holderOf.
+var reachableHeldSQL = `(archived_at IS NULL OR (` + storekit.HeldAttachmentSQL("attachment") + ` AND captured_by = @holder))`
 
-// holderOf is the captured_by of the caller's own held screenshots. A job that
-// reads one for its user carries that user's UserID, so it reaches it too.
+// reachClause is the row filter of a read of attachment id. Only the capture
+// flow passes held, which also admits the caller's own held screenshot.
+func reachClause(ctx context.Context, id ids.UUID, held bool) (string, pgx.NamedArgs) {
+	if !held {
+		return "archived_at IS NULL", pgx.NamedArgs{"id": id}
+	}
+	return reachableHeldSQL, pgx.NamedArgs{"id": id, "holder": holderOf(ctx)}
+}
+
+// NotHeldForOthersSQL is true unless file, an attachment alias, is a held
+// screenshot someone other than the caller dropped. arg binds the caller's id.
+func NotHeldForOthersSQL(ctx context.Context, file string, arg func(any) int) string {
+	return fmt.Sprintf(`NOT (%s AND %s.captured_by IS DISTINCT FROM $%d)`,
+		storekit.HeldAttachmentSQL(file), file, arg(holderOf(ctx)))
+}
+
+// holderOf is the captured_by of the caller's own held screenshots: the user
+// signed in, or the product's reading job for that user. An agent on a passport
+// gets none, as it may not file a chat either.
 func holderOf(ctx context.Context) string {
 	p, ok := principal.Actor(ctx)
 	if !ok || p.UserID.IsZero() {
 		return ""
 	}
-	return principal.HumanIDPrefix + p.UserID.String()
+	switch {
+	case p.Type == principal.PrincipalHuman, p.Type == principal.PrincipalSystem, p.ProductAgentForItsUser():
+		return principal.HumanIDPrefix + p.UserID.String()
+	}
+	return ""
 }
 
 // holdField is the upload part a refused hold names.
 const holdField = "hold_for_chat_capture"
 
-// refuseUnholdable admits a hold only for a signed-in user's image dropped on a
-// record a chat is filed on. An agent's held file would carry the agent's id,
-// which holderOf never matches, so nobody could file or discard it.
+// refuseUnholdable admits a hold only where the capture panel uploads. That is
+// a signed-in user who may log a message, an image, and a contact, lead or deal.
+// An agent's held file would carry the agent's id, which holderOf never
+// matches, so nobody could file or discard it.
 func refuseUnholdable(ctx context.Context, in AttachmentInput) error {
 	if !in.HoldForChatCapture {
 		return nil
@@ -62,6 +84,10 @@ func refuseUnholdable(ctx context.Context, in AttachmentInput) error {
 			Field: holdField, Code: "not_signed_in",
 			Message: "only a signed-in user captures a chat from a screenshot; upload the file without this flag",
 		}
+	}
+	// Filing writes a message, so a seat that may not log one has no chat to hold.
+	if err := auth.Require(ctx, "activity", principal.ActionCreate); err != nil {
+		return err
 	}
 	if !slices.Contains(chatParents, in.EntityType) {
 		return &ChatCaptureError{
@@ -89,7 +115,7 @@ func (s *Store) PurgeUnfiledChatScreenshots(ctx context.Context, limit int) (int
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
 		purged, err = deleteHeldScreenshots(ctx, tx, `created_at < @cutoff AND id IN (
-			SELECT id FROM attachment WHERE source = @held_source AND archived_at IS NOT NULL AND created_at < @cutoff
+			SELECT id FROM attachment held WHERE `+storekit.HeldAttachmentSQL("held")+` AND created_at < @cutoff
 			 ORDER BY created_at LIMIT @limit)`,
 			pgx.NamedArgs{"cutoff": s.now().Add(-HeldChatScreenshotRetention), "limit": limit})
 		return err
@@ -109,9 +135,8 @@ func discardHeldScreenshot(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, e
 // audit row and an attachment.archived event each. The row's delete trigger
 // hands the bytes to the stored-object reap.
 func deleteHeldScreenshots(ctx context.Context, tx pgx.Tx, predicate string, args pgx.NamedArgs) (int, error) {
-	args["held_source"] = heldChatSource
 	rows, err := tx.Query(ctx, `DELETE FROM attachment
-		 WHERE source = @held_source AND archived_at IS NOT NULL AND `+predicate+`
+		 WHERE `+storekit.HeldAttachmentSQL("attachment")+` AND `+predicate+`
 		 RETURNING id, entity_type, entity_id, content_type, byte_size`, args)
 	if err != nil {
 		return 0, fmt.Errorf("activities: deleting held chat screenshots: %w", err)

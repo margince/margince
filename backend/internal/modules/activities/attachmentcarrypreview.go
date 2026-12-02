@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -16,6 +17,7 @@ import (
 )
 
 // PreviewFileCarryTx requires both parents to be readable before exposing files a merge would move.
+// A held chat screenshot moves too and stays held, so only its uploader sees it; it is not listed.
 func (s *Store) PreviewFileCarryTx(ctx context.Context, tx pgx.Tx, kind string, source, target ids.UUID) ([]recordfiles.CarriedFile, error) {
 	if err := auth.Require(ctx, kind, principal.ActionRead); err != nil {
 		return nil, err
@@ -26,7 +28,8 @@ func (s *Store) PreviewFileCarryTx(ctx context.Context, tx pgx.Tx, kind string, 
 		}
 	}
 	rows, err := tx.Query(ctx, `SELECT `+attachmentColumns+`, at.archived_at, at.updated_at
- FROM attachment at WHERE at.entity_type = @kind AND at.entity_id = @source ORDER BY at.id LIMIT 501`, pgx.StrictNamedArgs{fieldKind: kind, ledgerSourceKey: source})
+ FROM attachment at WHERE at.entity_type = @kind AND at.entity_id = @source AND NOT `+storekit.HeldAttachmentSQL("at")+`
+ ORDER BY at.id LIMIT 501`, pgx.StrictNamedArgs{fieldKind: kind, ledgerSourceKey: source})
 	if err != nil {
 		return nil, err
 	}

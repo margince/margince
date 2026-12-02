@@ -17,6 +17,7 @@ import (
 	"fmt"
 	"strings"
 
+	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -41,6 +42,10 @@ func memberScope(ctx context.Context, m exportMember, arg func(any) int) (with, 
 		where, err = relationshipExportScope(ctx, alias, arg)
 	case scopeAttachment:
 		where, err = polymorphicVisible(ctx, alias+".entity_type", alias+".entity_id", arg)
+		if where == "" {
+			where = sqlUnnarrowed
+		}
+		where += " AND " + activities.NotHeldForOthersSQL(ctx, alias, arg)
 	case scopeAudit:
 		return auditExportScope(ctx, alias, arg)
 	case scopeWorkspace:

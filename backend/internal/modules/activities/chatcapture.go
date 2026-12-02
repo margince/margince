@@ -150,7 +150,7 @@ func (s *Store) FileChatCapture(ctx context.Context, in ChatCaptureFiling) (Chat
 		if _, err := storekit.LockRow(ctx, tx, "attachment", in.AttachmentID, storekit.IncludeArchived); err != nil {
 			return err
 		}
-		parentType, err := resolveAttachmentParent(ctx, tx, in.AttachmentID, principal.ActionUpdate)
+		parentType, err := resolveHeldAttachmentParent(ctx, tx, in.AttachmentID, principal.ActionUpdate)
 		if err != nil {
 			return err
 		}
@@ -285,7 +285,7 @@ func refiledChat(ctx context.Context, tx pgx.Tx, in ChatCaptureFiling) (ids.UUID
 	err := tx.QueryRow(ctx, `
 		SELECT a.id FROM attachment at
 		  JOIN activity a ON a.id = at.entity_id
-		 WHERE at.id = $1 AND a.source_system = $2 AND a.source_id = $3`,
+		 WHERE at.id = $1 AND a.source_system = $2 AND a.source_id = $3 AND a.archived_at IS NULL`,
 		in.AttachmentID, ChatCaptureSourceSystem, in.ReadingID.String()).Scan(&filed)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ids.UUID{}, &ChatCaptureError{
@@ -334,10 +334,14 @@ func refileAttachment(ctx context.Context, tx pgx.Tx, attachmentID, activityID i
 	if err != nil {
 		return err
 	}
+	parent := openapi_types.UUID(activityID)
+	if before.Source == heldChatSource {
+		// Subscribers never saw the held file, so to them it arrives now.
+		return storekit.EmitEvent(ctx, tx, auditID, attachmentID, crmcontracts.PublicEventAttachmentCreated{
+			ParentType: linkEntityActivity, ParentId: parent, ContentType: before.ContentType, ByteSize: before.ByteSize,
+		})
+	}
 	return storekit.EmitEvent(ctx, tx, auditID, attachmentID, crmcontracts.PublicEventAttachmentUpdated{
-		ParentType:  linkEntityActivity,
-		ParentId:    openapi_types.UUID(activityID),
-		ContentType: before.ContentType,
-		ByteSize:    before.ByteSize,
+		ParentType: linkEntityActivity, ParentId: parent, ContentType: before.ContentType, ByteSize: before.ByteSize,
 	})
 }

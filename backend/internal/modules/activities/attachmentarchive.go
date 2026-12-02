@@ -28,7 +28,7 @@ import (
 // scope). Archived/invisible reads as ErrNotFound.
 func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, err := resolveAttachmentParent(ctx, tx, id, principal.ActionUpdate)
+		entityType, err := resolveHeldAttachmentParent(ctx, tx, id, principal.ActionUpdate)
 		if err != nil {
 			return err
 		}

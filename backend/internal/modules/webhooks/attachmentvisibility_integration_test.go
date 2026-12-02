@@ -25,6 +25,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -172,4 +173,26 @@ func (e *contractVisEnv) seedFileOnActivity(t *testing.T) ids.UUID {
 		t.Fatalf("seeding the file on the activity: %v", err)
 	}
 	return attachment
+}
+
+// A held chat screenshot is nobody's to see until it is filed. Its upload
+// reaches no subscriber, whoever may read the record it hangs off.
+func TestAHeldChatScreenshotReachesNoSubscriber(t *testing.T) {
+	e := setupContractVis(t)
+	attachment := e.seedFileOnCompany(t)
+	if _, err := e.owner.Exec(context.Background(),
+		`UPDATE attachment SET source = $2, archived_at = now() WHERE id = $1`, attachment, storekit.HeldChatSource); err != nil {
+		t.Fatalf("holding the file: %v", err)
+	}
+
+	visible, err := e.store.entityVisibleTo(
+		e.asHolding(map[string]principal.ObjectGrant{"company": {Read: true}}),
+		"attachment.created", "attachment", attachment,
+	)
+	if err != nil {
+		t.Fatalf("probing the file's visibility: %v", err)
+	}
+	if visible {
+		t.Error("a held chat screenshot's upload reached a subscriber")
+	}
 }

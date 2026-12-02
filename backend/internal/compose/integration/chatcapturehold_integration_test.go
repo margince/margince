@@ -65,10 +65,15 @@ func screenshotPNG(t *testing.T) []byte {
 // panel does, and answers the stored file's id.
 func (h heldChat) upload(ctx context.Context, t *testing.T, hold string) ids.UUID {
 	t.Helper()
+	return h.uploadOn(ctx, t, "contact", h.contact, hold)
+}
+
+func (h heldChat) uploadOn(ctx context.Context, t *testing.T, kind string, parent ids.UUID, hold string) ids.UUID {
+	t.Helper()
 	var body bytes.Buffer
 	form := multipart.NewWriter(&body)
 	for name, value := range map[string]string{
-		"entity_type": "contact", "entity_id": h.contact.String(), "hold_for_chat_capture": hold,
+		"entity_type": kind, "entity_id": parent.String(), "hold_for_chat_capture": hold,
 	} {
 		if err := form.WriteField(name, value); err != nil {
 			t.Fatal(err)
@@ -128,8 +133,8 @@ func TestAHeldChatScreenshotReachesNobodyButItsUploader(t *testing.T) {
 			t.Errorf("the held screenshot is on the contact's Documents list for the %s", who)
 		}
 	}
-	if _, rc, err := h.store.OpenAttachment(uploader, held); err != nil {
-		t.Fatalf("the uploader cannot download their own held screenshot: %v", err)
+	if _, rc, err := h.store.OpenAttachmentToRead(uploader, held); err != nil {
+		t.Fatalf("the uploader's reading cannot open their own held screenshot: %v", err)
 	} else if err := rc.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +142,7 @@ func TestAHeldChatScreenshotReachesNobodyButItsUploader(t *testing.T) {
 	if _, err := h.store.GetAttachmentMeta(colleague, held); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("a colleague read the held screenshot's metadata: %v", err)
 	}
-	if _, rc, err := h.store.OpenAttachment(colleague, held); !errors.Is(err, apperrors.ErrNotFound) {
+	if _, rc, err := h.store.OpenAttachmentToRead(colleague, held); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("a colleague downloaded the held screenshot: %v", err)
 		if rc != nil {
 			if err := rc.Close(); err != nil {

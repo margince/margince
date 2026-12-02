@@ -125,7 +125,7 @@ type documentReadStore interface {
 	BeginExtractionRead(ctx context.Context, readID ids.UUID, reclaimAfter time.Duration) (activities.ExtractionRead, error)
 	FinishExtractionRead(ctx context.Context, readID ids.UUID, outcome activities.ExtractionReadOutcome) error
 	ReleaseExtractionRead(ctx context.Context, readID ids.UUID, claimedAt time.Time) error
-	OpenAttachment(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error)
+	OpenAttachmentToRead(ctx context.Context, id ids.UUID) (crmcontracts.Attachment, io.ReadCloser, error)
 }
 
 // Read performs one reading. ctx claims and closes the run row; work opens the
@@ -246,7 +246,7 @@ func (d *DocumentExtractor) emptyReadingDetail(q documentQuestion, fields []extr
 func (d *DocumentExtractor) sourceFor(
 	ctx context.Context, store documentReadStore, attachmentID ids.UUID, question documentQuestion,
 ) (documentSource, string, error) {
-	meta, body, err := store.OpenAttachment(ctx, attachmentID)
+	meta, body, err := store.OpenAttachmentToRead(ctx, attachmentID)
 	if err != nil {
 		return documentSource{}, "", err
 	}
