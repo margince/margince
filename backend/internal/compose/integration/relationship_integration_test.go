@@ -289,7 +289,7 @@ func TestPartnerPromotionLifecycle(t *testing.T) {
 	}
 }
 
-// A repeat archive asks the same grants as the first, so a caller who may not
+// A repeat archive asks the same grants as the first. A caller who may not
 // remove an edge is refused whether the edge is live or archived already.
 func TestARepeatArchiveOfAnEdgeAsksTheRemovalGrant(t *testing.T) {
 	e := setupRelationships(t)

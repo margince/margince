@@ -163,8 +163,7 @@ func (s *Store) ArchiveStage(ctx context.Context, id ids.StageID, ifVersion *int
 
 // lockStageConfig takes the stage's PIPELINE row (lockLadder) and answers
 // its id — the one serialization point for reshaping a pipeline's stage
-// list. It resolves an archived stage too, so an archive that loses the race
-// waits here and then reads the archive it waited for.
+// list.
 //
 // It exists because the removal and the reorder each lock stage rows in an
 // order the other does not follow: an archive holds the stage it is

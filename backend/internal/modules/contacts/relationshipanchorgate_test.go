@@ -44,12 +44,10 @@ const (
 )
 
 // wantMinimumAnchorAskers is the anti-vacuity floor. Seven functions ask the
-// object half today, and naming them is the point of stating a number at all:
-// the two create shapes, the update, the archive's grants half, the archive's
-// own stage-time refusal, the edge reversal's stage-time refusal, and the
-// stakeholder seat a lead qualification mints. A floor of five leaves room for
-// one to be folded away, and still fails loudly if the pairing this gate
-// matches on stops being recognisable.
+// object half today. They are both create shapes, the update, the archive's
+// grants half, and the stage-time refusals of the archive and the edge
+// reversal. The seventh is the stakeholder seat a lead qualification mints. A floor of five leaves room to
+// fold one away, and fails once this gate stops recognising the pairing.
 const wantMinimumAnchorAskers = 5
 
 // anchorAskersWithoutTheRowGate ratifies a function that asks the anchor's
