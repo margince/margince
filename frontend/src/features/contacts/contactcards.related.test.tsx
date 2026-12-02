@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { type Translator, translate } from "../../i18n";
 import { en } from "../../i18n/en";
+import { FIXTURE_TIMEZONE } from "../../testing/mefixture";
 import {
   installFetchStub,
   jsonResponse,
@@ -183,7 +184,7 @@ describe("an upcoming offer task filed to the contact and a deal they met on", (
     const figure = contactFigures(view(), {
       t,
       locale: "en",
-      zone: "Europe/Berlin",
+      zone: FIXTURE_TIMEZONE,
     }).find((cell) => cell.key === "openDeal");
     expect(figure?.detail).toBe("Fleet offer");
     expect(figure?.opens).toEqual({ deal: "d-1" });

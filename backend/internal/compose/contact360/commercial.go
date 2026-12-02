@@ -68,8 +68,8 @@ func (s *Service) commercialSection(ctx context.Context, tx pgx.Tx, contactID id
 	}
 	commercial.RelatedDeals = related
 	// Seats sort first, so a seated deal leads when there is one. The moments,
-	// briefs and drafts read `deal` as a deal the contact sits on, so a deal
-	// tied only by a shared meeting or task is not named there.
+	// briefs and drafts read `deal` as a deal the contact sits on. A deal tied
+	// only by a shared meeting or task is not named there.
 	if len(related) == 0 || related[0].Basis != crmcontracts.Contact360RelatedDealBasisStakeholder {
 		out.Commercial = &commercial
 		return nil
