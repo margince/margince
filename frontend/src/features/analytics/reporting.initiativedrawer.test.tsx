@@ -44,6 +44,7 @@ const CONTEXT = {
 function stubDraft(
   context: () => Response | Promise<Response>,
   truncated = false,
+  membersSave: () => Response = () => new Response(null, { status: 204 }),
 ) {
   stubWithSession(
     {
@@ -58,7 +59,7 @@ function stubDraft(
           companies: 1,
           truncated,
         }),
-      [`PUT ${PATH}/members`]: () => new Response(null, { status: 204 }),
+      [`PUT ${PATH}/members`]: membersSave,
       [`GET ${PATH}`]: () => jsonResponse(DRAFT),
       [`POST ${PATH}/launch`]: () =>
         jsonResponse(
@@ -137,6 +138,43 @@ it("forgets a refused launch once the reader steps back", async () => {
 
   expect(
     within(dialog).queryByText(en["reporting.initiative.notLaunched"]),
+  ).toBeNull();
+});
+
+it("forgets a refused member save once the reader steps back to the goal", async () => {
+  stubDraft(
+    () => jsonResponse(CONTEXT),
+    false,
+    () =>
+      jsonResponse(
+        { title: "Conflict", status: 409, detail: "Moved on." },
+        409,
+      ),
+  );
+  const user = userEvent.setup();
+  render(
+    <StoryProviders>
+      <InitiativeDrawer initiative={DRAFT} onClose={() => undefined} />
+    </StoryProviders>,
+  );
+  const dialog = await screen.findByRole("dialog");
+  await user.click(
+    within(dialog).getByRole("button", {
+      name: en["reporting.chooseIncludedRecords"],
+    }),
+  );
+  const review = await within(dialog).findByRole("button", {
+    name: en["reporting.reviewIncludedRecords"],
+  });
+  await vi.waitFor(() => expect(review).toBeEnabled());
+  await user.click(review);
+  await within(dialog).findByText(en["reporting.initiative.notSaved"]);
+  await user.click(
+    within(dialog).getByRole("button", { name: en["reporting.backToGoal"] }),
+  );
+
+  expect(
+    within(dialog).queryByText(en["reporting.initiative.notSaved"]),
   ).toBeNull();
 });
 

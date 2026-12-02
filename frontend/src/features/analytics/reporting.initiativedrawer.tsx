@@ -377,9 +377,11 @@ export function InitiativeDrawer({
           launch: launch.isPending,
         }}
         onClose={onClose}
-        // A refused launch belongs to the review step and is not the next
-        // save's refusal.
+        // A refusal belongs to the step it was made on, not the step the
+        // reader moves to.
         onStep={(next) => {
+          saveGoal.reset();
+          saveMembers.reset();
           launch.reset();
           setStep(next);
         }}
