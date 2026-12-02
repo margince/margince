@@ -6,29 +6,19 @@ import type { components } from "../../../api/schema";
 import { installFetchStub, StoryProviders } from "../../../testing/story-utils";
 import { briefModelPlan, briefWithPlan, briefWithRequest } from "./fixtures";
 import {
-  AdvancePanel,
+  AboutPanel,
   CompanyArc,
-  IntentPanel,
   LikelyAsks,
   ObjectivePanel,
   Questions,
-  Scenarios,
   TopRisk,
-  Unknowns,
 } from "./plan";
 import "./meetingbrief.css";
 
-// The preparation plan's seven panels, out of the drawer — what to DO in the
-// room, rather than what the record says. Rendered inline for the reason the
-// sections' frames are: the connected drawer captures the whole sheet, and the
-// panels are what changed.
+// The preparation plan's panels, out of the drawer, in the drawer's order.
 //
-// The pair below is the claim worth checking. A plan the model wrote is indigo
-// on all seven, with the disclosure said once on the objective; the
-// deterministic plan keeps the accent on the two cards that ASK for a move and
-// leaves the other five untinted. Five tinted panels would be five leads, which
-// is no lead — and an indigo one would say a model weighed a meeting nothing
-// weighed.
+// A plan the model wrote is indigo on every panel, with the disclosure said
+// once on the lead. The deterministic plan keeps the accent on the lead alone.
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type MeetingPlan = NonNullable<MeetingBrief["plan"]>;
@@ -59,13 +49,11 @@ function plan(brief: MeetingBrief) {
     return (
       <StoryProviders>
         <div className="mb-stack" style={{ maxWidth: 665 }}>
-          <IntentPanel plan={it} onOpenRecord={() => {}} />
+          <AboutPanel brief={brief} onOpenRecord={() => {}} />
           <ObjectivePanel plan={it} onOpenRecord={() => {}} />
           <TopRisk plan={it} onOpenRecord={() => {}} />
           <Questions plan={it} onOpenRecord={() => {}} />
           <LikelyAsks plan={it} onOpenRecord={() => {}} />
-          <Scenarios plan={it} />
-          <AdvancePanel plan={it} onOpenRecord={() => {}} />
           <CompanyArc
             plan={it}
             onOpenRecord={() => {}}
@@ -73,7 +61,6 @@ function plan(brief: MeetingBrief) {
             // the suite at +200 days and requires the same verdict.
             formatDay={(iso) => iso.slice(0, 10)}
           />
-          <Unknowns plan={it} />
         </div>
       </StoryProviders>
     );

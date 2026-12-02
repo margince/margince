@@ -15,26 +15,17 @@ import {
 import { Heading } from "../../../design-system/heading";
 import { SurfaceState } from "../../../design-system/surfacestate";
 import { useT } from "../../../i18n";
-import { CoachPanel, MeetingPaths } from "./coaching";
+import { CoachPanel } from "./coaching";
 import { BriefHeader, type MeetingFacts, type PreparedFor } from "./header";
 import {
-  AdvancePanel,
+  AboutPanel,
   CompanyArc,
-  IntentPanel,
   LikelyAsks,
   ObjectivePanel,
   Questions,
-  Scenarios,
   TopRisk,
-  Unknowns,
 } from "./plan";
-import {
-  Background,
-  BodyPanels,
-  GlanceLine,
-  GoalPanel,
-  RisksPanel,
-} from "./sections";
+import { Background, BodyPanels, GoalPanel } from "./sections";
 import "./meetingbrief.css";
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
@@ -130,20 +121,13 @@ export function MeetingBriefView({
           >
             {brief && (
               <div className="mb-stack">
-                <GlanceLine
+                <AboutPanel
                   brief={brief}
                   onOpenRecord={onOpenRecord}
                   onOpenEmail={onOpenEmail}
                 />
-                {/* The call plan leads; the cited sections follow as the
-                    context it rests on, minus the panels it replaces. */}
                 {brief.plan && (
                   <>
-                    <IntentPanel
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
                     <ObjectivePanel
                       plan={brief.plan}
                       onOpenRecord={onOpenRecord}
@@ -164,37 +148,18 @@ export function MeetingBriefView({
                       onOpenRecord={onOpenRecord}
                       onOpenEmail={onOpenEmail}
                     />
-                    <Scenarios plan={brief.plan} />
-                    <AdvancePanel
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                    />
                   </>
                 )}
                 {brief.plan?.manager_coaching && (
-                  <>
-                    <CoachPanel
-                      coaching={brief.plan.manager_coaching}
-                      writtenByModel={brief.plan.generated_by === "model"}
-                    />
-                    <MeetingPaths
-                      coaching={brief.plan.manager_coaching}
-                      writtenByModel={brief.plan.generated_by === "model"}
-                    />
-                  </>
-                )}
-                {/* The plan's objective and top risk say what the goal and risk
-                    panels would, with what to do about it. */}
-                {!brief.plan?.objective && (
-                  <GoalPanel
-                    brief={brief}
-                    onOpenRecord={onOpenRecord}
-                    onOpenEmail={onOpenEmail}
+                  <CoachPanel
+                    coaching={brief.plan.manager_coaching}
+                    writtenByModel={brief.plan.generated_by === "model"}
                   />
                 )}
-                {!brief.plan?.top_risk && (
-                  <RisksPanel
+                {/* The plan's objective says what the goal panel would, with a
+                    move attached. */}
+                {!brief.plan?.objective && (
+                  <GoalPanel
                     brief={brief}
                     onOpenRecord={onOpenRecord}
                     onOpenEmail={onOpenEmail}
@@ -206,15 +171,12 @@ export function MeetingBriefView({
                   onOpenEmail={onOpenEmail}
                 />
                 {brief.plan && (
-                  <>
-                    <CompanyArc
-                      plan={brief.plan}
-                      onOpenRecord={onOpenRecord}
-                      onOpenEmail={onOpenEmail}
-                      formatDay={formatDay ?? ((iso) => iso.slice(0, 10))}
-                    />
-                    <Unknowns plan={brief.plan} />
-                  </>
+                  <CompanyArc
+                    plan={brief.plan}
+                    onOpenRecord={onOpenRecord}
+                    onOpenEmail={onOpenEmail}
+                    formatDay={formatDay ?? ((iso) => iso.slice(0, 10))}
+                  />
                 )}
                 <Background
                   brief={brief}
@@ -233,9 +195,6 @@ export function MeetingBriefView({
         </div>
       </DrawerBody>
       <DrawerFoot>
-        <span className="pe-disclosure t-caption">
-          {t("contact.meeting.assembledNow")}
-        </span>
         <Button onClick={onClose}>{t("contact.drawer.close")}</Button>
       </DrawerFoot>
     </>

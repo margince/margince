@@ -29,10 +29,7 @@ type Plan struct {
 	TopRisk    *Risk
 	LikelyAsks []Ask
 	Questions  []Question
-	Scenarios  []Scenario
 	Arc        []ArcSentence
-	Advance    Advance
-	Unknowns   []Unknown
 }
 
 // Objective is the outcome to earn plus the reminder not to force it.
@@ -68,35 +65,15 @@ type Question struct {
 	Why       string
 	ListenFor string
 	Evidence  []Evidence
-}
-
-// Scenario is what the meeting may turn into.
-type Scenario struct {
-	Label string
-	Play  string
-	// Coach is the lead's reading of the branch: what to watch and what to ask
-	// the rep. Only the model writes it; a stock branch has none.
-	Coach    string
-	Evidence []Evidence
+	// asksIntent marks the question that asks why they booked, which a stated
+	// request makes moot.
+	asksIntent bool
 }
 
 // ArcSentence is one moment of the account arc, rendered.
 type ArcSentence struct {
 	Moment  ArcMoment
 	Summary Sentence
-}
-
-// Advance is the three ways this meeting can end well.
-type Advance struct {
-	Minimum  Sentence
-	Best     Sentence
-	Fallback Sentence
-}
-
-// Unknown is a gap in the record and the question that closes it.
-type Unknown struct {
-	Kind     crmcontracts.MeetingPlanUnknownKind
-	Question string
 }
 
 // DeterministicPlan builds the floor.
@@ -107,21 +84,16 @@ type Unknown struct {
 func DeterministicPlan(in Input, ranked *rankedClaims) Plan {
 	intent := statedIntentFor(in, ranked)
 	typ := classifyMeeting(in, intent)
-	arc := accountArc(in)
-	unknowns := unknownsFor(in, typ, arc)
 	plan := Plan{
 		Type:      typ,
 		Intent:    intent,
 		Objective: objectiveFor(in, typ, intent, ranked),
 		Opening:   openingFor(in, typ, intent),
 		TopRisk:   topRiskFor(in, ranked),
-		Arc:       in.words().arcSentences(arc),
-		Advance:   advanceFor(in, typ),
-		Scenarios: scenariosFor(in, typ, intent),
-		Unknowns:  unknowns,
+		Arc:       in.words().arcSentences(accountArc(in)),
 	}
 	plan.LikelyAsks = likelyAsksFor(in, ranked)
-	plan.Questions = questionsFor(in, intent, unknowns, ranked)
+	plan.Questions = questionsFor(in, intent, typ, ranked)
 	return plan
 }
 

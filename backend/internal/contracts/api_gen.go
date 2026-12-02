@@ -18585,7 +18585,6 @@ const (
 	MeetingBriefSectionKindDealState      MeetingBriefSectionKind = "deal_state"
 	MeetingBriefSectionKindGoal           MeetingBriefSectionKind = "goal"
 	MeetingBriefSectionKindHeader         MeetingBriefSectionKind = "header"
-	MeetingBriefSectionKindRisks          MeetingBriefSectionKind = "risks"
 	MeetingBriefSectionKindTalkingPoints  MeetingBriefSectionKind = "talking_points"
 	MeetingBriefSectionKindWhatChanged    MeetingBriefSectionKind = "what_changed"
 )
@@ -18604,8 +18603,6 @@ func (e MeetingBriefSectionKind) Valid() bool {
 	case MeetingBriefSectionKindGoal:
 		return true
 	case MeetingBriefSectionKindHeader:
-		return true
-	case MeetingBriefSectionKindRisks:
 		return true
 	case MeetingBriefSectionKindTalkingPoints:
 		return true
@@ -18817,39 +18814,6 @@ func (e MeetingPlanTypeValue) Valid() bool {
 	case MeetingPlanTypeValueMeetingPlanTypeRenewalRisk:
 		return true
 	case MeetingPlanTypeValueMeetingPlanTypeUnknown:
-		return true
-	default:
-		return false
-	}
-}
-
-// Defines values for MeetingPlanUnknownKind.
-const (
-	MeetingPlanUnknownKindMeetingPlanUnknownAttendeesNotVisible      MeetingPlanUnknownKind = "attendees_not_visible"
-	MeetingPlanUnknownKindMeetingPlanUnknownDecisionRouteNotCaptured MeetingPlanUnknownKind = "decision_route_not_captured"
-	MeetingPlanUnknownKindMeetingPlanUnknownIntentNotCaptured        MeetingPlanUnknownKind = "intent_not_captured"
-	MeetingPlanUnknownKindMeetingPlanUnknownNoCommitmentsCaptured    MeetingPlanUnknownKind = "no_commitments_captured"
-	MeetingPlanUnknownKindMeetingPlanUnknownNoHistory                MeetingPlanUnknownKind = "no_history"
-	MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal               MeetingPlanUnknownKind = "no_open_deal"
-	MeetingPlanUnknownKindMeetingPlanUnknownNoPriorMeeting           MeetingPlanUnknownKind = "no_prior_meeting"
-)
-
-// Valid indicates whether the value is a known member of the MeetingPlanUnknownKind enum.
-func (e MeetingPlanUnknownKind) Valid() bool {
-	switch e {
-	case MeetingPlanUnknownKindMeetingPlanUnknownAttendeesNotVisible:
-		return true
-	case MeetingPlanUnknownKindMeetingPlanUnknownDecisionRouteNotCaptured:
-		return true
-	case MeetingPlanUnknownKindMeetingPlanUnknownIntentNotCaptured:
-		return true
-	case MeetingPlanUnknownKindMeetingPlanUnknownNoCommitmentsCaptured:
-		return true
-	case MeetingPlanUnknownKindMeetingPlanUnknownNoHistory:
-		return true
-	case MeetingPlanUnknownKindMeetingPlanUnknownNoOpenDeal:
-		return true
-	case MeetingPlanUnknownKindMeetingPlanUnknownNoPriorMeeting:
 		return true
 	default:
 		return false
@@ -35861,16 +35825,6 @@ type AgentMeetingBrief struct {
 
 // AgentMeetingPlan What to do in the room, built over the same records as the brief.
 type AgentMeetingPlan struct {
-	Advance struct {
-		// Best One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
-		Best AgentGroundedLine `json:"best"`
-
-		// Fallback One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
-		Fallback AgentGroundedLine `json:"fallback"`
-
-		// Minimum One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
-		Minimum AgentGroundedLine `json:"minimum"`
-	} `json:"advance"`
 	CompanyArc *[]struct {
 		From string `json:"from"`
 
@@ -35890,12 +35844,11 @@ type AgentMeetingPlan struct {
 		Relevance string            `json:"relevance"`
 	} `json:"likely_asks,omitempty"`
 	ManagerCoaching *struct {
-		FailureMode string       `json:"failure_mode"`
-		Focus       string       `json:"focus"`
-		InterveneIf string       `json:"intervene_if"`
-		ListenFor   string       `json:"listen_for"`
-		Paths       *[]AgentPlay `json:"paths,omitempty"`
-		WatchFor    string       `json:"watch_for"`
+		FailureMode string `json:"failure_mode"`
+		Focus       string `json:"focus"`
+		InterveneIf string `json:"intervene_if"`
+		ListenFor   string `json:"listen_for"`
+		WatchFor    string `json:"watch_for"`
 	} `json:"manager_coaching,omitempty"`
 	MeetingType           string `json:"meeting_type"`
 	MeetingTypeConfidence string `json:"meeting_type_confidence"`
@@ -35912,8 +35865,7 @@ type AgentMeetingPlan struct {
 		ListenFor string           `json:"listen_for"`
 		Why       string           `json:"why"`
 	} `json:"questions,omitempty"`
-	Readiness string       `json:"readiness"`
-	Scenarios *[]AgentPlay `json:"scenarios,omitempty"`
+	Readiness string `json:"readiness"`
 	TopRisk   *struct {
 		Avoid string `json:"avoid"`
 		Say   string `json:"say"`
@@ -35922,17 +35874,6 @@ type AgentMeetingPlan struct {
 		// Text One sentence and the records it rests on. `nature` is `assessment` or `recommendation` for a judgment or an ask; absent means a plain fact.
 		Text AgentGroundedLine `json:"text"`
 	} `json:"top_risk,omitempty"`
-	Unknowns *[]struct {
-		Kind     string `json:"kind"`
-		Question string `json:"question"`
-	} `json:"unknowns,omitempty"`
-}
-
-// AgentPlay A named way the conversation can go and what to do then.
-type AgentPlay struct {
-	Evidence []AgentRecordRef `json:"evidence"`
-	Label    string           `json:"label"`
-	Play     string           `json:"play"`
 }
 
 // AgentQueryNote Why an answer is partial or shaped as it is. `code` is a machine key; `path` names the input it is about.
@@ -60981,12 +60922,8 @@ type MeetingBrief struct {
 	// Plan The preparation plan: what to DO in the room, as against `sections`, which is what is
 	// KNOWN about it.
 	//
-	// Every item is one of four kinds of claim. A FACT restates a record. An ASSESSMENT is a
-	// reading drawn from records, labelled as one. A RECOMMENDATION is a move to make. An
-	// UNKNOWN is a gap in the record, and is the only kind carrying no evidence — it is
-	// generated from the ABSENCE of a record, never from a writer leaving a field out, which
-	// is the difference between "nobody captured the decision route" and "the model forgot to
-	// mention it".
+	// Every item is one of three kinds of claim. A FACT restates a record. An ASSESSMENT is a
+	// reading drawn from records, labelled as one. A RECOMMENDATION is a move to make.
 	//
 	// Assessments and recommendations cite records the caller can open, or they are dropped
 	// whole — the same grounding rule every sentence in `sections` runs.
@@ -61002,7 +60939,7 @@ type MeetingBrief struct {
 	// no activity grant: the project is still named, the count is not invented.
 	Scope *ProjectScope `json:"scope,omitempty"`
 
-	// Sections The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty: `risks` in particular is specified as omitted when empty, and the same rule reads honestly for every other.
+	// Sections The sections that had something to say, in ADR-0097 D5's fixed order. A section with no surviving sentence is absent, never present-and-empty.
 	Sections []MeetingBriefSection `json:"sections"`
 
 	// StartsAt When the meeting starts, from the meeting record. A client formats it in the reader's zone.
@@ -61021,11 +60958,11 @@ type MeetingBriefOmission struct {
 	Source string `json:"source"`
 }
 
-// MeetingBriefSection One of the nine fixed sections, with its cited sentences.
+// MeetingBriefSection One of the eight fixed sections, with its cited sentences.
 type MeetingBriefSection struct {
-	// Kind The eight of ADR-0097 D5 plus `what_changed`, in the order a reader reads them. A
-	// closed enum rather than a free-text heading, so a surface can label, order and
-	// collapse them and no writer can invent a tenth.
+	// Kind The sections in the order a reader reads them. A closed enum rather than a free-text
+	// heading, so a surface can label, order and collapse them and no writer can invent a
+	// ninth.
 	//
 	// `header` — meeting, time, company, deal and how long since the last touch (deterministic).
 	// `goal` — the single next-step target; it leads because burying the ask is the
@@ -61037,7 +60974,6 @@ type MeetingBriefSection struct {
 	// `attendees` — who is in the room, with the first-timers flagged.
 	// `commitments` — what was agreed, ours and theirs, each with its source and status.
 	// `deal_state` — where the deal stands: last conversation, objections, open questions.
-	// `risks` — watch-outs; absent rather than empty when there are none.
 	// `talking_points` — each tied to a specific captured statement.
 	// `company_context` — background, collapsed and last.
 	Kind MeetingBriefSectionKind `json:"kind"`
@@ -61046,9 +60982,9 @@ type MeetingBriefSection struct {
 	Sentences []CompanyBriefSentence `json:"sentences"`
 }
 
-// MeetingBriefSectionKind The eight of ADR-0097 D5 plus `what_changed`, in the order a reader reads them. A
-// closed enum rather than a free-text heading, so a surface can label, order and
-// collapse them and no writer can invent a tenth.
+// MeetingBriefSectionKind The sections in the order a reader reads them. A closed enum rather than a free-text
+// heading, so a surface can label, order and collapse them and no writer can invent a
+// ninth.
 //
 // `header` — meeting, time, company, deal and how long since the last touch (deterministic).
 // `goal` — the single next-step target; it leads because burying the ask is the
@@ -61060,7 +60996,6 @@ type MeetingBriefSection struct {
 // `attendees` — who is in the room, with the first-timers flagged.
 // `commitments` — what was agreed, ours and theirs, each with its source and status.
 // `deal_state` — where the deal stands: last conversation, objections, open questions.
-// `risks` — watch-outs; absent rather than empty when there are none.
 // `talking_points` — each tied to a specific captured statement.
 // `company_context` — background, collapsed and last.
 type MeetingBriefSectionKind string
@@ -61192,19 +61127,12 @@ type MeetingOtherParticipantKind string
 // MeetingPlan The preparation plan: what to DO in the room, as against `sections`, which is what is
 // KNOWN about it.
 //
-// Every item is one of four kinds of claim. A FACT restates a record. An ASSESSMENT is a
-// reading drawn from records, labelled as one. A RECOMMENDATION is a move to make. An
-// UNKNOWN is a gap in the record, and is the only kind carrying no evidence — it is
-// generated from the ABSENCE of a record, never from a writer leaving a field out, which
-// is the difference between "nobody captured the decision route" and "the model forgot to
-// mention it".
+// Every item is one of three kinds of claim. A FACT restates a record. An ASSESSMENT is a
+// reading drawn from records, labelled as one. A RECOMMENDATION is a move to make.
 //
 // Assessments and recommendations cite records the caller can open, or they are dropped
 // whole — the same grounding rule every sentence in `sections` runs.
 type MeetingPlan struct {
-	// Advance How to close: the least that still counts, the most worth aiming at, and what to fall back to. A meeting that ends with none of the three ended with nothing.
-	Advance MeetingPlanAdvance `json:"advance"`
-
 	// CompanyArc The moments that change TODAY's conversation, oldest first, built from the whole history this caller may read rather than from the newest page of it.
 	CompanyArc []MeetingPlanArcMoment `json:"company_arc"`
 
@@ -61252,21 +61180,10 @@ type MeetingPlan struct {
 	// `prepared` — it also says what the buyer wants or what to aim for, and carries at least
 	// one question or likely ask. A client leads with the plan at `prepared` and keeps the
 	// cited summary in front at `outline`.
-	Readiness MeetingPlanReadiness  `json:"readiness"`
-	Scenarios []MeetingPlanScenario `json:"scenarios"`
+	Readiness MeetingPlanReadiness `json:"readiness"`
 
 	// TopRisk The one thing that can change this conversation, and what to do when it does.
 	TopRisk *MeetingPlanRisk `json:"top_risk,omitempty"`
-
-	// Unknowns What the record does not say, each with the question that would close it. Derived from absence, so an empty list means the record answered everything this plan asks of it — not that nobody looked.
-	Unknowns []MeetingPlanUnknown `json:"unknowns"`
-}
-
-// MeetingPlanAdvance How to close: the least that still counts, the most worth aiming at, and what to fall back to. A meeting that ends with none of the three ended with nothing.
-type MeetingPlanAdvance struct {
-	Best     CompanyBriefSentence `json:"best"`
-	Fallback CompanyBriefSentence `json:"fallback"`
-	Minimum  CompanyBriefSentence `json:"minimum"`
 }
 
 // MeetingPlanArcMoment One stretch of the relationship that still bears on today. A moment, not a message: it spans the conversations it was built from, and cites them.
@@ -61314,17 +61231,8 @@ type MeetingPlanCoaching struct {
 	// ListenFor What a good version of this conversation sounds like.
 	ListenFor string `json:"listen_for"`
 
-	// Paths The plan's own branches as a lead reads them: each carries the label of a plan scenario and, in `play`, what the lead watches for and asks the rep, never the rep's play again. A branch the model wrote no coach line for is left out, so this can be empty.
-	Paths []MeetingPlanCoachingPath `json:"paths"`
-
 	// WatchFor The move that says it is going wrong.
 	WatchFor string `json:"watch_for"`
-}
-
-// MeetingPlanCoachingPath defines model for MeetingPlanCoachingPath.
-type MeetingPlanCoachingPath struct {
-	Label string `json:"label"`
-	Play  string `json:"play"`
 }
 
 // MeetingPlanIntent What the other side wants and what the meeting is about, read only from what a contact
@@ -61374,13 +61282,6 @@ type MeetingPlanRisk struct {
 	Text         CompanyBriefSentence `json:"text"`
 }
 
-// MeetingPlanScenario What the meeting may turn into, and what to do if it does.
-type MeetingPlanScenario struct {
-	Evidence []CompanyBriefEvidence `json:"evidence"`
-	Label    string                 `json:"label"`
-	Play     string                 `json:"play"`
-}
-
 // MeetingPlanTier A three-step ordinal, for ranking. Never a probability: nothing here is measured finely enough to print one, and a number would claim a precision the evidence does not have.
 type MeetingPlanTier string
 
@@ -61395,18 +61296,6 @@ type MeetingPlanType struct {
 
 // MeetingPlanTypeValue What kind of meeting this is, which decides what a good plan for it looks like. `unknown` is a first-class answer rather than a failure: it means the records do not say what this meeting is for, and the plan then opens by asking rather than by guessing.
 type MeetingPlanTypeValue string
-
-// MeetingPlanUnknown defines model for MeetingPlanUnknown.
-type MeetingPlanUnknown struct {
-	// Kind Which gap this is. A closed vocabulary so a surface can order and label them, and so a writer cannot invent an eighth.
-	Kind MeetingPlanUnknownKind `json:"kind"`
-
-	// Question The question to ask in the room that would close this gap.
-	Question string `json:"question"`
-}
-
-// MeetingPlanUnknownKind Which gap this is. A closed vocabulary so a surface can order and label them, and so a writer cannot invent an eighth.
-type MeetingPlanUnknownKind string
 
 // MeetingPrep What `prep_for_meeting` answers: the assembled picture, the open items to act on, and the written brief when one exists.
 type MeetingPrep struct {

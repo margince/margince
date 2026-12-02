@@ -67,7 +67,7 @@ func withMessageVoices(
 	if actor, ok := principal.Actor(ctx); ok {
 		reader = actor.UserID
 	}
-	var unresolved []unresolvedAuthor
+	var unresolved, unstatedChats []unresolvedAuthor
 	for i := range page {
 		if !contentReadable(page[i]) {
 			page[i].Voice = nil
@@ -75,12 +75,18 @@ func withMessageVoices(
 		}
 		author := authorOf(page[i], parties[ids.UUID(page[i].Id)])
 		markReader(author, reader)
-		if author != nil && author.Kind == crmcontracts.ActivityAuthorKindUnresolved && author.Address != nil {
+		switch {
+		case author != nil && author.Kind == crmcontracts.ActivityAuthorKindUnresolved && author.Address != nil:
 			unresolved = append(unresolved, unresolvedAuthor{activity: ids.UUID(page[i].Id), author: author})
+		case chatSenderUnstated(page[i], author):
+			unstatedChats = append(unstatedChats, unresolvedAuthor{activity: ids.UUID(page[i].Id), author: author})
 		}
 		page[i].Voice = &crmcontracts.ActivityVoice{Author: author}
 	}
-	return resolveAuthorContacts(ctx, tx, unresolved)
+	if err := resolveAuthorContacts(ctx, tx, unresolved); err != nil {
+		return err
+	}
+	return resolveChatSenders(ctx, tx, unstatedChats)
 }
 
 // pageParties reads the parties of the readable rows whose author is a party:

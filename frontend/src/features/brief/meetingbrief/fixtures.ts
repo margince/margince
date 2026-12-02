@@ -90,13 +90,6 @@ const NINE: BriefSection[] = [
       ],
     },
   ]),
-  section("risks", [
-    {
-      text: "The rollout plan we promised is late, and they have asked twice.",
-      nature: "assessment",
-      evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
-    },
-  ]),
   section("talking_points", [
     {
       text: "Bring the depot survey findings before the pricing question.",
@@ -186,7 +179,6 @@ export const briefWithPlan: MeetingBrief = {
     },
     likely_asks: [],
     questions: [],
-    scenarios: [],
     company_arc: [
       {
         from: "2026-04-02T09:00:00Z",
@@ -196,29 +188,6 @@ export const briefWithPlan: MeetingBrief = {
           text: "2 Apr–19 Apr: 6 conversations, on Depot survey.",
           evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
         },
-      },
-    ],
-    advance: {
-      minimum: {
-        text: "The remaining gap between our number and theirs, stated.",
-        nature: "recommendation",
-        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
-      },
-      best: {
-        text: "Agreed terms and a signature date.",
-        nature: "recommendation",
-        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
-      },
-      fallback: {
-        text: "What has to be true for them to sign, and by when.",
-        nature: "recommendation",
-        evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
-      },
-    },
-    unknowns: [
-      {
-        kind: "decision_route_not_captured",
-        question: "Who else has to agree before this can go ahead?",
       },
     ],
   },
@@ -282,16 +251,6 @@ export const briefManager: MeetingBrief = {
         "The rep answering before asking. Count the questions they get to.",
       intervene_if:
         "A date, a price or a resource is promised that nobody on our side has agreed.",
-      paths: [
-        {
-          label: "It becomes a price negotiation",
-          play: "Watch whether the rep trades scope for price; ask what budget the buyer named.",
-        },
-        {
-          label: "A new stakeholder appears",
-          play: "Watch who the rep sells to; ask what the newcomer decides.",
-        },
-      ],
     },
   },
 };

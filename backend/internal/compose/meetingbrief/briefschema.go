@@ -76,11 +76,5 @@ func planSchema() json.RawMessage {
 			schema.Field("listen_for", schema.String()),
 			schema.Field("evidence", citations()),
 		))),
-		schema.Field("scenarios", schema.Array(schema.Record(
-			schema.Field("label", schema.String()),
-			schema.Field("play", schema.String()),
-			schema.Field("coach", schema.Optional(schema.String())),
-			schema.Field("evidence", citations()),
-		))),
 	))
 }

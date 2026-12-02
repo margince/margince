@@ -36512,7 +36512,7 @@ components:
         sections:
           type: array
           description: >-
-            A section with no surviving sentence is absent, never present-and-empty: `risks` in particular is specified as omitted when empty, and the same rule reads honestly for every other.
+            A section with no surviving sentence is absent, never present-and-empty.
           items: {$ref: '#/components/schemas/MeetingBriefSection'}
         omitted:
           type: array
@@ -36539,7 +36539,7 @@ components:
       description: |-
         The preparation plan: what to DO in the room, as against `sections`, which is what is
         KNOWN about it.
-      required: [generated_by, readiness, meeting_type, likely_asks, questions, scenarios, company_arc, advance, unknowns]
+      required: [generated_by, readiness, meeting_type, likely_asks, questions, company_arc]
       properties:
         generated_by:
           $ref: '#/components/schemas/WrittenBy'
@@ -36564,22 +36564,12 @@ components:
           maxItems: 3
           description: What to ask them, ranked. Three is a plan a rep can hold.
           items: {$ref: '#/components/schemas/MeetingPlanQuestion'}
-        scenarios:
-          type: array
-          maxItems: 3
-          items: {$ref: '#/components/schemas/MeetingPlanScenario'}
         company_arc:
           type: array
           maxItems: 5
           description: >-
             The moments that change TODAY's conversation, oldest first, built from the whole history this caller may read rather than from the newest page of it.
           items: {$ref: '#/components/schemas/MeetingPlanArcMoment'}
-        advance: {$ref: '#/components/schemas/MeetingPlanAdvance'}
-        unknowns:
-          type: array
-          description: >-
-            What the record does not say, each with the question that would close it. Derived from absence, so an empty list means the record answered everything this plan asks of it — not that nobody looked.
-          items: {$ref: '#/components/schemas/MeetingPlanUnknown'}
         manager_coaching:
           $ref: '#/components/schemas/MeetingPlanCoaching'
           description: >-
@@ -36588,7 +36578,7 @@ components:
       type: object
       description: |-
         The coaching layer, for a lead reading a teammate's meeting.
-      required: [focus, failure_mode, listen_for, watch_for, intervene_if, paths]
+      required: [focus, failure_mode, listen_for, watch_for, intervene_if]
       properties:
         focus:
           type: string
@@ -36606,18 +36596,6 @@ components:
           type: string
           description: >-
             The narrow condition under which a lead should step in. Narrow on purpose: a lead who takes over a rep's meeting has coached nobody.
-        paths:
-          type: array
-          maxItems: 3
-          description: >-
-            The plan's own branches as a lead reads them: each carries the label of a plan scenario and, in `play`, what the lead watches for and asks the rep, never the rep's play again. A branch the model wrote no coach line for is left out, so this can be empty.
-          items: {$ref: '#/components/schemas/MeetingPlanCoachingPath'}
-    MeetingPlanCoachingPath:
-      type: object
-      required: [label, play]
-      properties:
-        label: {type: string}
-        play: {type: string}
     MeetingPlanReadiness:
       type: string
       enum: [outline, prepared]
@@ -36707,17 +36685,6 @@ components:
           type: array
           minItems: 1
           items: {$ref: '#/components/schemas/CompanyBriefEvidence'}
-    MeetingPlanScenario:
-      type: object
-      description: What the meeting may turn into, and what to do if it does.
-      required: [label, play, evidence]
-      properties:
-        label: {type: string}
-        play: {type: string}
-        evidence:
-          type: array
-          minItems: 1
-          items: {$ref: '#/components/schemas/CompanyBriefEvidence'}
     MeetingPlanArcMoment:
       type: object
       description: >-
@@ -36730,40 +36697,18 @@ components:
         summary:
           $ref: '#/components/schemas/CompanyBriefSentence'
           description: A `fact` citing the conversations the moment is made of.
-    MeetingPlanAdvance:
-      type: object
-      description: >-
-        How to close: the least that still counts, the most worth aiming at, and what to fall back to. A meeting that ends with none of the three ended with nothing.
-      required: [minimum, best, fallback]
-      properties:
-        minimum: {$ref: '#/components/schemas/CompanyBriefSentence'}
-        best: {$ref: '#/components/schemas/CompanyBriefSentence'}
-        fallback: {$ref: '#/components/schemas/CompanyBriefSentence'}
-    MeetingPlanUnknownKind:
-      type: string
-      enum: [intent_not_captured, no_open_deal, decision_route_not_captured, no_prior_meeting, no_commitments_captured, no_history, attendees_not_visible]
-      description: >-
-        Which gap this is. A closed vocabulary so a surface can order and label them, and so a writer cannot invent an eighth.
-    MeetingPlanUnknown:
-      type: object
-      required: [kind, question]
-      properties:
-        kind: {$ref: '#/components/schemas/MeetingPlanUnknownKind'}
-        question:
-          type: string
-          description: The question to ask in the room that would close this gap.
     MeetingBriefSection:
       type: object
-      description: One of the nine fixed sections, with its cited sentences.
+      description: One of the eight fixed sections, with its cited sentences.
       required: [kind, sentences]
       properties:
         kind:
           type: string
-          enum: [header, goal, what_changed, attendees, commitments, deal_state, risks, talking_points, company_context]
+          enum: [header, goal, what_changed, attendees, commitments, deal_state, talking_points, company_context]
           description: |-
-            A
-            closed enum rather than a free-text heading, so a surface can label, order and
-            collapse them and no writer can invent a tenth.
+            The sections in the order a reader reads them. A closed enum rather than a free-text
+            heading, so a surface can label, order and collapse them and no writer can invent a
+            ninth.
         sentences:
           type: array
           minItems: 1
@@ -38024,14 +37969,6 @@ components:
         evidence: {type: array, items: {$ref: '#/components/schemas/AgentRecordRef'}}
         nature: {type: string}
         text: {type: string}
-    AgentPlay:
-      description: 'A named way the conversation can go and what to do then.'
-      type: object
-      required: [evidence, label, play]
-      properties:
-        evidence: {type: array, items: {$ref: '#/components/schemas/AgentRecordRef'}}
-        label: {type: string}
-        play: {type: string}
     AgentCommitmentSubject:
       description: 'A record a commitment is about.'
       type: object
@@ -38080,15 +38017,8 @@ components:
     AgentMeetingPlan:
       description: 'What to do in the room, built over the same records as the brief.'
       type: object
-      required: [advance, meeting_type, meeting_type_confidence, readiness]
+      required: [meeting_type, meeting_type_confidence, readiness]
       properties:
-        advance:
-          type: object
-          required: [best, fallback, minimum]
-          properties:
-            best: {$ref: '#/components/schemas/AgentGroundedLine'}
-            fallback: {$ref: '#/components/schemas/AgentGroundedLine'}
-            minimum: {$ref: '#/components/schemas/AgentGroundedLine'}
         company_arc:
           type: array
           items:
@@ -38118,7 +38048,6 @@ components:
             focus: {type: string}
             intervene_if: {type: string}
             listen_for: {type: string}
-            paths: {type: array, items: {$ref: '#/components/schemas/AgentPlay'}}
             watch_for: {type: string}
         meeting_type: {type: string}
         meeting_type_confidence: {type: string}
@@ -38136,7 +38065,6 @@ components:
               listen_for: {type: string}
               why: {type: string}
         readiness: {type: string}
-        scenarios: {type: array, items: {$ref: '#/components/schemas/AgentPlay'}}
         top_risk:
           type: object
           required: [avoid, say, show, text]
@@ -38145,14 +38073,6 @@ components:
             say: {type: string}
             show: {type: string}
             text: {$ref: '#/components/schemas/AgentGroundedLine'}
-        unknowns:
-          type: array
-          items:
-            type: object
-            required: [kind, question]
-            properties:
-              kind: {type: string}
-              question: {type: string}
     AgentMeetingBrief:
       description: 'The written brief for the booked meeting the record leads to, when there is one.'
       type: object

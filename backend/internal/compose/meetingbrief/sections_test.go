@@ -80,13 +80,12 @@ func TestSectionsAreWrittenInTheSpecsFixedOrder(t *testing.T) {
 		crmcontracts.MeetingBriefSectionKindAttendees,
 		crmcontracts.MeetingBriefSectionKindCommitments,
 		crmcontracts.MeetingBriefSectionKindDealState,
-		crmcontracts.MeetingBriefSectionKindRisks,
 		crmcontracts.MeetingBriefSectionKindTalkingPoints,
 		crmcontracts.MeetingBriefSectionKindCompanyContext,
 	}
 	got := Deterministic(fullInput())
 	if len(got) != len(want) {
-		t.Fatalf("got %d sections, want the eight of ADR-0097 D5 plus what_changed", len(got))
+		t.Fatalf("got %d sections, want all %d", len(got), len(want))
 	}
 	for i, kind := range want {
 		if got[i].Kind != kind {
@@ -111,25 +110,10 @@ func TestEverySentenceCitesARecordAndSpellsNoIDInProse(t *testing.T) {
 	}
 }
 
-// The spec says risks is omitted when empty, and the wire filter drops any
-// section left with nothing. A risks heading over nothing reads as "we looked
-// and found none", which this floor cannot claim.
-func TestRisksIsAbsentWhenNothingInTheRecordIsWrong(t *testing.T) {
-	in := fullInput()
-	// The one commitment is not yet due, so nothing is overdue and nothing was
-	// objected to.
-	in.Commitments[0].DueAt = new(at(20))
-	for _, section := range wireSections(Deterministic(in)) {
-		if section.Kind == crmcontracts.MeetingBriefSectionKindRisks {
-			t.Fatalf("risks was rendered with %d sentences when the record holds no watch-out", len(section.Sentences))
-		}
-	}
-}
-
 // One claim, one home. The sharpest overdue promise of ours IS the goal,
-// dated; it is not said again as a risk. A second overdue promise, which the
-// goal did not take, is the risk — labelled as the assessment it is.
-func TestAnOverduePromiseIsTheGoalOnceAndTheNextOneIsARisk(t *testing.T) {
+// dated, and no other section says it again. A second overdue promise is the
+// plan's watch-out.
+func TestAnOverduePromiseIsTheGoalOnceAndTheNextOneIsTheWatchOut(t *testing.T) {
 	in := fullInput()
 	in.Commitments = append(in.Commitments, ClaimIn{
 		ContactName: "Ana Roth", Kind: kindCommitmentOurs, Body: "share the reference call",
@@ -140,12 +124,9 @@ func TestAnOverduePromiseIsTheGoalOnceAndTheNextOneIsARisk(t *testing.T) {
 	if len(goal.Sentences) != 1 || !strings.Contains(goal.Sentences[0].Text, "overdue since 08/08/2026: send the security pack") {
 		t.Fatalf("goal = %+v, want the older overdue promise, dated", goal.Sentences)
 	}
-	risks := sectionOf(t, sections, crmcontracts.MeetingBriefSectionKindRisks)
-	if len(risks.Sentences) != 1 || !strings.Contains(risks.Sentences[0].Text, "share the reference call") {
-		t.Fatalf("risks = %+v, want only the promise the goal did not take", risks.Sentences)
-	}
-	if risks.Sentences[0].Nature != natureAssessment {
-		t.Errorf("a risk read out of a record is nature %q, want %q", risks.Sentences[0].Nature, natureAssessment)
+	if risk := DeterministicPlanFor(in).TopRisk; risk == nil || !strings.Contains(risk.Text.Text, "share the reference call") ||
+		risk.Text.Nature != natureAssessment {
+		t.Fatalf("watch-out = %+v, want the promise the goal did not take, as an assessment", risk)
 	}
 	for _, section := range sections {
 		// The ledger lists every promise by design; no READING repeats the goal.
