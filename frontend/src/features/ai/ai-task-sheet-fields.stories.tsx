@@ -78,3 +78,10 @@ export const SaveConflict: Story = {
     </StoryProviders>
   ),
 };
+
+export const TimeoutDark: Story = { ...Timeout, globals: { theme: "dark" } };
+
+export const SaveRefusedDark: Story = {
+  ...SaveRefused,
+  globals: { theme: "dark" },
+};

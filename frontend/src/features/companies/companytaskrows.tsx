@@ -29,8 +29,8 @@ type ActivityLink = components["schemas"]["ActivityLink"];
 
 type RowVerbs = Readonly<{
   onOpenTask?: (step: NextStep) => void;
-  // The completion tick before the task's name. Absent (a read-only account)
-  // draws none: a box that cannot be ticked is worse than no box.
+  // The completion tick before the task's name. Absent (a reader who may not
+  // change tasks) draws none: a box that cannot be ticked is worse than no box.
   renderTick?: (step: NextStep) => ReactNode;
   renderAction?: (step: NextStep) => ReactNode;
 }>;

@@ -163,7 +163,7 @@ const CASES: [spec: string, body: string, found: string[]][] = [
     ["danger callout"],
   ],
   [
-    "passes WriteRefused last in DrawerBody",
+    "passes WriteRefused in a drawer",
     drawer('<WriteRefused titleKey="x.notSaved" error={save.error} />'),
     [],
   ],
@@ -450,6 +450,16 @@ describe("in a drawer, a refused write or read is WriteRefused", () => {
     expect(rule.floors?.(rule.corpus(tree), tree)).toContain(
       `features/planted/planted.tsx:${line} spells a drawer intent the walk did not reach`,
     );
+  });
+
+  it("reads no drawer intent out of a comment or a string", () => {
+    const text = `${PRELUDE}\n${drawer("<p />")}\nconst note = 1;// <Hint intent="drawer" />\nconst sample = '<Hint intent="drawer" />';\n`;
+    const tree = treeOf([{ path: AT, area: "src", text }]);
+    expect(
+      (rule.floors?.(rule.corpus(tree), tree) ?? []).filter((f) =>
+        f.includes("spells a drawer intent"),
+      ),
+    ).toEqual([]);
   });
 
   it("names a missed drawer intent even when a wrapper's drawer outnumbers it", () => {

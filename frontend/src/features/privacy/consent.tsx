@@ -224,6 +224,7 @@ function ConsentRow({
   purpose,
   events,
   pending,
+  locked,
   refusedBy,
   onWrite,
 }: Readonly<{
@@ -232,7 +233,10 @@ function ConsentRow({
   entry: ContactConsentState;
   purpose: ConsentPurpose | undefined;
   events: ConsentEvent[];
+  /** This row's write is out. */
   pending: boolean;
+  /** Another row's write is out. */
+  locked: boolean;
   /** The panel notice's id while this row's write is the refused one. */
   refusedBy?: string;
   onWrite: (write: ConsentWrite) => void;
@@ -286,7 +290,8 @@ function ConsentRow({
             button would promise something every click fails to do. */}
         {mayWrite && (granted || !requiresDoi) && (
           <Button
-            disabled={pending}
+            pending={pending}
+            disabled={locked}
             aria-describedby={refusedBy}
             onClick={write}
           >
@@ -382,6 +387,7 @@ export function ConsentSection({
   // the contact it was sent for.
   const writeHere = setState.variables?.contactId === contactId;
   const refusedHere = setState.isError && writeHere;
+  const writing = setState.isPending && writeHere;
 
   // requires_double_opt_in lives only on ConsentPurpose, so a row's DOI gate
   // depends on purposesQuery having succeeded. A failed fetch that fell back
@@ -434,7 +440,10 @@ export function ConsentSection({
           events={consent.events.filter(
             (event) => event.purpose_id === entry.purpose_id,
           )}
-          pending={setState.isPending && writeHere}
+          pending={
+            writing && setState.variables?.purposeId === entry.purpose_id
+          }
+          locked={writing && setState.variables?.purposeId !== entry.purpose_id}
           refusedBy={
             refusedHere && setState.variables?.purposeId === entry.purpose_id
               ? refusalId

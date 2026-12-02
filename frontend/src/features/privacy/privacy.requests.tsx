@@ -208,6 +208,10 @@ function useUnofferedAssignee(
   };
 }
 
+// A refused move names the status; a refused assignee or complaint changed none.
+const refusalTitle = (body?: UpdateDataSubjectRequest) =>
+  body?.status ? "privacy.statusNotChanged" : "privacy.requestNotSaved";
+
 // One request, worked beside the queue. The erasure fulfil hands off to the
 // typed-confirmation dialog at the card root, carrying the drafted answer.
 export function DsrDetail({
@@ -356,7 +360,7 @@ export function DsrDetail({
             />
           )}
           <WriteRefused
-            titleKey="privacy.statusNotChanged"
+            titleKey={refusalTitle(patch.variables?.body)}
             message={patch.isError && refusal ? refusal : null}
           />
         </div>

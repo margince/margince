@@ -252,3 +252,9 @@ export const RefusedInADrawer: Story = {
   name: "Refused inside a drawer",
   render: () => <SignatureDrawer />,
 };
+
+export const RefusedInADrawerDark: Story = {
+  ...RefusedInADrawer,
+  name: "Refused inside a drawer, dark",
+  globals: { theme: "dark" },
+};

@@ -4,7 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { Panel } from "../../design-system/panel";
-import { company360 } from "../../testing/company.fixtures";
+import { company360, scanRoutes } from "../../testing/company.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -395,6 +395,9 @@ const recommending: View = {
 function RecommendedStep() {
   installFetchStub({
     "GET /me": meRoute({ company: ["read", "update"] }),
+    "GET /signals": () => jsonResponse({ data: [], page }),
+    "GET /deal-suggestions": () => jsonResponse({ data: [], page }),
+    ...scanRoutes(recommending),
   });
   return (
     <StoryProviders>

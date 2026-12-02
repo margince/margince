@@ -191,9 +191,13 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
   const suggestion = context?.suggested_company;
   const locked = !canEdit || answer.isPending;
   const failure = answer.error ?? defer.error;
-  const send = (verb: Answer["verb"], companyId?: string) =>
+  // Each write clears the other's refusal, so the card names the last one.
+  const send = (verb: Answer["verb"], companyId?: string) => {
+    defer.reset();
     answer.mutate({ domain: row.domain, verb, companyId });
-  const deferRow = () =>
+  };
+  const deferRow = () => {
+    answer.reset();
     defer.mutate(
       {
         rows: [{ source: "domain_question", row_id: row.domain }],
@@ -204,6 +208,7 @@ function DomainReviewRow({ row }: Readonly<{ row: DomainQuestion }>) {
           client.invalidateQueries({ queryKey: domainReviewKey }),
       },
     );
+  };
   return (
     <Panel title={domainQuestionHeading(t, row.domain, context)}>
       <PanelBody>

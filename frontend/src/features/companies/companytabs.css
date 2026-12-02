@@ -32,6 +32,7 @@
   font: var(--fontHeadingXSmall);
   color: var(--textPrimary);
   text-wrap: pretty;
+  overflow-wrap: anywhere;
 }
 button.co-taskrow-title {
   cursor: pointer;

@@ -16,6 +16,7 @@ import { WebhookTemplateEditor } from "./webhooktemplate";
 // The body editor of a webhook subscription. Its Preview tab shows what a
 // delivery of a sample event would send, or why the server refused to render it.
 const TEMPLATE = '{\n  "text": "{{ type }} on {{ entity.type }}"\n}';
+const RENDERED = '{\n  "text": "deal.stage_changed on deal"\n}';
 
 function routePreview(refuse: boolean) {
   installFetchStub({
@@ -30,9 +31,9 @@ function routePreview(refuse: boolean) {
             503,
           )
         : jsonResponse({
-            body: '{\n  "text": "deal.stage_changed on deal"\n}',
+            body: RENDERED,
             content_type: "application/json",
-            byte_length: 40,
+            byte_length: new TextEncoder().encode(RENDERED).length,
           }),
   });
 }

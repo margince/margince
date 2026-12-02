@@ -165,6 +165,10 @@ function TeamCommitment({
                     />
                   )}
                 </Field>
+                <WriteRefused
+                  titleKey="brief.team.responseNotSaved"
+                  error={answer.error}
+                />
                 <div className="form-actions">
                   <Button
                     pending={answer.isPending}
@@ -184,10 +188,6 @@ function TeamCommitment({
                 </div>
               </>
             )}
-            <WriteRefused
-              titleKey="brief.team.responseNotSaved"
-              error={answer.error}
-            />
           </>
         )}
       </div>

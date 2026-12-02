@@ -302,6 +302,7 @@ export function ProviderSettingsForm({
         disabled={disabled}
         onChange={setLocation}
       />
+      <WriteRefused titleKey="aiProviderKeys.saveFailed" error={save.error} />
       <div className="ai-provider-settings-foot">
         <Button
           variant="primary"
@@ -318,7 +319,6 @@ export function ProviderSettingsForm({
           {t("aiProviderSettings.save")}
         </Button>
       </div>
-      <WriteRefused titleKey="aiProviderKeys.saveFailed" error={save.error} />
     </div>
   );
 }

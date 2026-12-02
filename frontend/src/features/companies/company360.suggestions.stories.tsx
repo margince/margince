@@ -3,7 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { Panel } from "../../design-system/panel";
 import { company360 } from "../../testing/company.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { useSuggestionsBody } from "./company360.suggestions";
@@ -47,9 +47,8 @@ function Advice({
     onOpenReceipt: () => undefined,
   });
   return (
-    <Panel title="Advice">
+    <Panel title="Advice" footer={body.footer}>
       {body.rows}
-      {body.footer && <PanelBody>{body.footer}</PanelBody>}
     </Panel>
   );
 }

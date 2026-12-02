@@ -1635,6 +1635,7 @@ export const en = {
   "reporting.target.settingsFailed": "Fiscal settings did not load",
   "reporting.target.notSaved": "Target not saved",
   "reporting.initiative.notSaved": "Initiative not saved",
+  "reporting.initiative.notLaunched": "Initiative not launched",
   "reporting.setup.failed": "Proposal not created",
   "reporting.setup.noModel":
     "A proposal from your words needs an AI model configured. You can still choose the setup by hand.",
@@ -12796,6 +12797,7 @@ export const en = {
   "privacy.accessPicksContact":
     "Pick the contact this request is about. You can then download everything held about them from the request.",
   "privacy.statusNotChanged": "Status not changed",
+  "privacy.requestNotSaved": "Request not saved",
   "privacy.packageFailed": "Package not downloaded",
   "privacy.downloadPackage": "Download data package",
   "privacy.possibleDuplicates":

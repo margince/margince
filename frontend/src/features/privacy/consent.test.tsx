@@ -106,7 +106,7 @@ const CONSENT = {
 type Sent = { key: string; url: string; body: unknown };
 
 function stubRoutes(
-  overrides: Record<string, () => Response> = {},
+  overrides: Record<string, () => Response | Promise<Response>> = {},
   sent: Sent[] = [],
 ) {
   vi.stubGlobal(
@@ -628,6 +628,34 @@ describe("ConsentSection", () => {
     expect(
       screen.queryByRole("button", { name: /issue double opt-in/i }),
     ).not.toBeInTheDocument();
+  });
+
+  it("keeps focus on the pressed toggle while its write is out, and holds the other rows", async () => {
+    stubRoutes({
+      "GET /consent-purposes": () =>
+        jsonResponse({
+          ...PURPOSES,
+          data: PURPOSES.data.map((purpose) => ({
+            ...purpose,
+            requires_double_opt_in: false,
+          })),
+        }),
+      "POST /contacts/contact-1/consent": () => new Promise<Response>(() => {}),
+    });
+    render(<ConsentSection contactId="contact-1" contact={writableContact} />);
+    const messages = await findConsentRow("Deal messages");
+    const withdraw = within(messages).getByRole("button", {
+      name: en["consent.withdraw"],
+    });
+    await userEvent.click(withdraw);
+
+    await waitFor(() => expect(withdraw).toHaveAttribute("aria-busy", "true"));
+    expect(withdraw).not.toBeDisabled();
+    expect(withdraw).toHaveFocus();
+    const marketing = await findConsentRow("Marketing");
+    expect(
+      within(marketing).getByRole("button", { name: en["consent.grant"] }),
+    ).toBeDisabled();
   });
 
   it("keeps a refused write on the contact it was sent for", async () => {

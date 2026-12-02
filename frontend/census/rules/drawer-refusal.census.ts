@@ -930,42 +930,42 @@ function handingOn(scan: Scan, drawer: ts.Node, prop: string) {
   return propReadBy(def)(e) === prop ? (scan.calls.get(def) ?? []) : [];
 }
 
-// Comments blanked in place, so an offset into the text is one into the file.
-const uncommented = (text: string) =>
-  text.replace(/\/\*[\s\S]*?\*\/|(?<=^|\s)\/\/.*$/gm, (c) =>
-    c.replace(/[^\n]/g, " "),
-  );
-
-// Read from text, every drawer intent spelled as a literal is a drawer the
+// Every JSX attribute that spells a drawer intent as a literal is a drawer the
 // walk reached, by where it is written.
 function unreached(scan: Scan, corpus: readonly CensusFile[]): string[] {
   const values = drawerValues();
   if (values.length === 0) return [];
+  const at = (a: ts.Node) => `${a.getSourceFile().fileName}:${a.getStart()}`;
   const reached = new Set(
     [...scan.drawers].flatMap((d) =>
       values.flatMap(({ prop }) =>
         [d, ...handingOn(scan, d, prop)].flatMap((e) => {
           const a = attr(e, prop);
-          return a ? [`${e.getSourceFile().fileName}:${a.getStart()}`] : [];
+          return a ? [at(a)] : [];
         }),
       ),
     ),
   );
-  const spelled = new RegExp(
-    values
-      .map(
-        ({ prop, value }) =>
-          `(?<![\\w$.])${prop}=(?:"${value}"|\\{"${value}"\\})`,
+  const spellsDrawer = (n: ts.Node): n is ts.JsxAttribute => {
+    if (!ts.isJsxAttribute(n)) return false;
+    const v = initOf(n);
+    return (
+      v !== undefined &&
+      ts.isStringLiteralLike(v) &&
+      values.some(
+        ({ prop, value }) => n.name.getText() === prop && v.text === value,
       )
-      .join("|"),
-    "g",
-  );
+    );
+  };
   return corpus.flatMap((file) =>
-    [...uncommented(file.text).matchAll(spelled)]
-      .filter((m) => !reached.has(`${file.path}:${m.index}`))
-      .map((m) => {
-        const line = file.text.slice(0, m.index).split("\n").length;
-        return `${relative(srcDir, file.path)}:${line} spells a drawer intent the walk did not reach`;
+    (file.source ? descendants(file.source) : [])
+      .filter(spellsDrawer)
+      .filter((a) => !reached.has(at(a)))
+      .map((a) => {
+        const { line } = a
+          .getSourceFile()
+          .getLineAndCharacterOfPosition(a.getStart());
+        return `${relative(srcDir, file.path)}:${line + 1} spells a drawer intent the walk did not reach`;
       }),
   );
 }

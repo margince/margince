@@ -201,7 +201,11 @@ export function TaskDetailDialog({
             titleKey="tasks.detailLoadFailed"
             error={query.error}
             actions={
-              <Button variant="ghost" onClick={() => query.refetch()}>
+              <Button
+                variant="ghost"
+                pending={query.isFetching}
+                onClick={() => query.refetch()}
+              >
                 {t("common.retry")}
               </Button>
             }

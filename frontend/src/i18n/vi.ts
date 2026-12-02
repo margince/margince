@@ -1665,6 +1665,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.target.settingsFailed": "Không thể tải cài đặt năm tài chính",
   "reporting.target.notSaved": "Không thể lưu mục tiêu",
   "reporting.initiative.notSaved": "Không thể lưu sáng kiến",
+  "reporting.initiative.notLaunched": "Không thể khởi động sáng kiến",
   "reporting.setup.failed": "Không thể tạo gợi ý",
   "reporting.setup.noModel":
     "Gợi ý từ lời mô tả cần một mô hình AI đã được thiết lập. Bạn vẫn có thể tự chọn thiết lập.",
@@ -5288,7 +5289,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.setAside.done": "Đã để sau. Mục này sẽ quay lại khi có thay đổi.",
   "record.setAside.restored": "Đã trở lại thẻ.",
   "record.setAside.verb": "Để sau",
-  "record.setAside.forMe": "Chỉ ẩn với bạn",
+  "record.setAside.forMe": "Chỉ ẩn với tôi",
   "record.setAside.forMeHint":
     "Chỉ ẩn thẻ này với bạn. Người chịu trách nhiệm và nhóm của bạn vẫn thấy thẻ.",
   "co.suggest.byline": "Margince đề xuất",
@@ -7974,7 +7975,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "transcriptread.summaryRefused":
     "Lần này chưa viết được bản tóm tắt. Đọc lại bản chép lời để thử lại.",
 
-  "create.notSaved": "Không thể lưu bản ghi",
+  "create.notSaved": "Không thể lưu hồ sơ",
   "create.cancel": "Hủy",
   "create.save": "Tạo",
   "create.saving": "Đang tạo…",
@@ -8199,7 +8200,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "evidence.humanSet": "Do một người nhập",
   "evidence.agentSet": "Do trợ lý AI nhập",
   "acctCoverage.open": "So sánh độ phủ liên hệ",
-  "acctCoverage.loadFailed": "Không thể tải mức phủ",
+  "acctCoverage.loadFailed": "Không thể tải độ bao phủ",
   "acctCoverage.title": "Độ bao phủ công ty",
   "acctCoverage.contact": "Liên hệ",
   "acctCoverage.findContact": "Tìm liên hệ",
@@ -12527,6 +12528,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.accessPicksContact":
     "Chọn liên hệ mà yêu cầu này nói đến. Sau đó bạn có thể tải xuống mọi dữ liệu đang lưu về họ ngay trong yêu cầu.",
   "privacy.statusNotChanged": "Không thể đổi trạng thái",
+  "privacy.requestNotSaved": "Không thể lưu yêu cầu",
   "privacy.packageFailed": "Không thể tải gói xuống",
   "privacy.downloadPackage": "Tải xuống gói dữ liệu",
   "privacy.possibleDuplicates":

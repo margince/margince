@@ -13,6 +13,20 @@ import { FormOwnerCell, OwnerField } from "./webformowner";
 // the owner picker of the form drawer.
 function routeSeats() {
   installFetchStub({
+    "GET /users": () =>
+      jsonResponse({
+        data: [
+          {
+            id: "u-anna",
+            email: "anna@margince.test",
+            display_name: "Anna Weber",
+            timezone: "Europe/Berlin",
+            status: "active",
+            is_agent: false,
+          },
+        ],
+        page: { next_cursor: null, has_more: false },
+      }),
     "GET /users/names": () =>
       jsonResponse({
         data: [

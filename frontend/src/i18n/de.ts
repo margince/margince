@@ -1703,9 +1703,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.setup.busy": "Beschreibung wird gelesen",
   "reporting.setup.retry": "Noch einmal versuchen",
   "reporting.target.settingsFailed":
-    "Geschäftsjahr-Einstellungen nicht geladen",
+    "Einstellungen zum Geschäftsjahr nicht geladen",
   "reporting.target.notSaved": "Ziel nicht gespeichert",
   "reporting.initiative.notSaved": "Initiative nicht gespeichert",
+  "reporting.initiative.notLaunched": "Initiative nicht gestartet",
   "reporting.setup.failed": "Vorschlag nicht erstellt",
   "reporting.setup.noModel":
     "Ein Vorschlag aus deinen Worten braucht ein eingerichtetes KI-Modell. Du kannst die Einrichtung weiterhin von Hand wählen.",
@@ -12884,6 +12885,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.accessPicksContact":
     "Wähle den Kontakt, um den es in dieser Anfrage geht. In der Anfrage kannst du dann alles herunterladen, was über ihn gespeichert ist.",
   "privacy.statusNotChanged": "Status nicht geändert",
+  "privacy.requestNotSaved": "Anfrage nicht gespeichert",
   "privacy.packageFailed": "Paket nicht heruntergeladen",
   "privacy.downloadPackage": "Datenpaket herunterladen",
   "privacy.possibleDuplicates":

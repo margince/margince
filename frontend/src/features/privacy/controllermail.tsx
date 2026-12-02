@@ -109,22 +109,21 @@ export function ControllerMailDialog({
         preview.isError ? t("controllerMail.noPreview") : undefined
       }
     >
+      <WriteRefused
+        titleKey="controllerMail.previewFailed"
+        error={preview.error}
+        actions={
+          refusal(preview.error) ? undefined : (
+            <Button variant="ghost" onClick={() => void preview.refetch()}>
+              {t("common.retry")}
+            </Button>
+          )
+        }
+      />
       <Callout title={t("controllerMail.relayTitle")}>
         <p>{t("controllerMail.relay")}</p>
       </Callout>
-      {preview.isError ? (
-        <WriteRefused
-          titleKey="controllerMail.previewFailed"
-          error={preview.error}
-          actions={
-            refusal(preview.error) ? undefined : (
-              <Button variant="ghost" onClick={() => void preview.refetch()}>
-                {t("common.retry")}
-              </Button>
-            )
-          }
-        />
-      ) : preview.data ? (
+      {preview.isError ? null : preview.data ? (
         <MailPreviewBody
           preview={preview.data}
           busy={preview.isPlaceholderData}

@@ -334,6 +334,38 @@ it("shows read failures and retains failed decisions for retry", async () => {
   ).toBeTruthy();
 });
 
+it("names the deferral's refusal once it follows a refused answer", async () => {
+  const user = userEvent.setup();
+  transport((request) => {
+    if (request.method === "POST")
+      return response(
+        { title: "Conflict", status: 409, detail: "Answer refused." },
+        409,
+      );
+    if (request.method === "PUT")
+      return response(
+        { title: "Forbidden", status: 403, detail: "Deferral refused." },
+        403,
+      );
+    return response({ data: [undecided], page: { has_more: false } });
+  });
+  mount();
+  await user.click(
+    screen.getByRole("button", {
+      name: englishCopy["worklist.domainReview.title"],
+    }),
+  );
+  await user.click(
+    await screen.findByRole("button", {
+      name: englishCopy["worklist.verb.discard"],
+    }),
+  );
+  expect(await screen.findByText("Answer refused.")).toBeTruthy();
+  await user.click(screen.getByRole("button", { name: "Not now" }));
+  expect(await screen.findByText("Deferral refused.")).toBeTruthy();
+  expect(screen.queryByText("Answer refused.")).toBeNull();
+});
+
 it("allows personal deferral and exclusion without company-write permission", async () => {
   const user = userEvent.setup();
   transport(

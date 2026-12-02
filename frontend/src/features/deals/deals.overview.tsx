@@ -14,6 +14,7 @@ import { type Locale, usePlural, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import { useCompanyZone } from "../../lib/companyzone";
 import { navigate } from "../../lib/router";
+import { useReadsOnly } from "../../lib/setasidewords";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { dealRoleLabel } from "../records/record360";
@@ -193,6 +194,7 @@ export function DealOverviewPane({
   const { deal, offers, coverage, activities, card } = inputs;
   // A reader the server would refuse every change to is offered none of them.
   const canWrite = useCanWriteRecord("deal", deal);
+  const viewOnly = useReadsOnly("deal", deal);
   const lines = useDealLines(deal.id).data;
   // The task the bar names is not one of the others.
   const shown = (card?.next?.evidence ?? []).flatMap((row) =>
@@ -245,7 +247,7 @@ export function DealOverviewPane({
           deal={deal}
           onOpenEmail={onOpenEmail}
           more={more}
-          viewOnly={readOnly}
+          viewOnly={viewOnly}
           renderStanding={(head) => (
             <DealHowItStands
               head={head}

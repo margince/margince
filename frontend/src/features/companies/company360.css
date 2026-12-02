@@ -1156,15 +1156,9 @@
 .co-tasklist .today-verb > .btn {
   width: auto;
 }
-/* Under the fold the two columns become one, and the verbs move from opposite
-   the claim to under it. That is the whole collapse: the verb column is a
-   column at every width (`.today-actions`, record360.css) and nothing here
-   turns it, so a verb is full width above the fold and below it, and a
-   refusal's sentence, which is `contain: inline-size` so it cannot widen the
-   column, never meets a line that has to measure it.
-
-   `grid-row: auto` and not the span: with one column the span would lay the
-   verbs over the very lines they are meant to follow. */
+/* Under the fold the verbs move under the claim and stack full width, as every
+   record page's verb column does (`.today-actions`, record360.css).
+   `grid-row: auto`, not the span: one column's span lays the verbs over the lines they follow. */
 @media (max-width: 900px) {
   .co-tasklist .co-move-body {
     grid-template-columns: minmax(0, 1fr);
@@ -1172,7 +1166,11 @@
   .co-tasklist .today-actions {
     grid-column: 1;
     grid-row: auto;
-    justify-content: flex-start;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .co-tasklist .today-verb > .btn {
+    width: 100%;
   }
 }
 /* Putting a move off is not a second verb. Stripped of its border it reads as

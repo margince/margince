@@ -102,6 +102,7 @@ export function useActivity(activityId: string | undefined, enabled = true) {
     error: query.error,
     isError: query.isError,
     isPending: query.isPending,
+    isFetching: query.isFetching,
     refetch: query.refetch,
   };
 }

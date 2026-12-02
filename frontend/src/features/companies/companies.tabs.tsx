@@ -7,6 +7,7 @@ import { Card, EmptyState, Skeleton } from "../../design-system/atoms";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { sectionState } from "../../design-system/surfacestate";
 import { useT } from "../../i18n";
+import { useCanWrite } from "../../lib/capability";
 import type { CompanyTab } from "../../lib/companytab";
 import type { OpenReceipt } from "../records/record360";
 import { TaskDetailModal } from "../worklist/taskdetailmodal";
@@ -191,6 +192,9 @@ function CompanyTasksTab({
   >;
 }>) {
   const t = useT();
+  // The task's own permission, not the company's: the tick and the snooze
+  // PATCH the activity.
+  const canUpdateTask = useCanWrite("activity", "update");
   if (!view && !failed) {
     return (
       <Card className="co-card">
@@ -222,25 +226,33 @@ function CompanyTasksTab({
       companyId={companyId}
       view={view}
       onOpenTask={(step) => onOpenTask(step.activity_id)}
-      renderTick={(step) => (
-        <TaskCompleteCheck
-          activityId={step.activity_id}
-          subject={step.subject}
-          version={step.version}
-          update={update}
-        />
-      )}
-      renderAction={(step) => (
-        <TaskQuickActions
-          activityId={step.activity_id}
-          version={step.version}
-          dueAt={step.due_at}
-          dueHasTime={step.due_has_time}
-          dueIntent={step.due_intent}
-          update={update}
-          showComplete={false}
-        />
-      )}
+      renderTick={
+        canUpdateTask
+          ? (step) => (
+              <TaskCompleteCheck
+                activityId={step.activity_id}
+                subject={step.subject}
+                version={step.version}
+                update={update}
+              />
+            )
+          : undefined
+      }
+      renderAction={
+        canUpdateTask
+          ? (step) => (
+              <TaskQuickActions
+                activityId={step.activity_id}
+                version={step.version}
+                dueAt={step.due_at}
+                dueHasTime={step.due_has_time}
+                dueIntent={step.due_intent}
+                update={update}
+                showComplete={false}
+              />
+            )
+          : undefined
+      }
       {...verbs}
     />
   );

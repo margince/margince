@@ -928,6 +928,7 @@
   "reporting.target.settingsFailed": "Fiscal settings did not load",
   "reporting.target.notSaved": "Target not saved",
   "reporting.initiative.notSaved": "Initiative not saved",
+  "reporting.initiative.notLaunched": "Initiative not launched",
   "reporting.setup.failed": "Proposal not created",
   "reporting.setup.noModel": "A proposal from your words needs an AI model configured. You can still choose the setup by hand.",
   "reporting.setup.proposedTitle": "Proposed from your words",

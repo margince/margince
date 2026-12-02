@@ -9,7 +9,11 @@ import {
   useTaskUpdate,
 } from "../../components/taskactions";
 import { taskWriteKeys } from "../../lib/activitykeys";
-import { company360, emptySection } from "../../testing/company.fixtures";
+import {
+  company360,
+  emptySection,
+  scanRoutes,
+} from "../../testing/company.fixtures";
 import { recordNamesRoutes } from "../../testing/recordnames.testkit";
 import {
   installFetchStub,
@@ -133,6 +137,7 @@ function List({
       jsonResponse({ data: openSignals, page: emptySection.page }),
     "GET /deal-suggestions": () =>
       jsonResponse({ data: [], page: emptySection.page }),
+    ...scanRoutes(view),
     ...recordNamesRoutes({
       contact: { "p-1": "Dana Ronkin" },
       deal: { "d-1": "Fleet retrofit 2026" },

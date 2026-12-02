@@ -133,6 +133,11 @@ export const SetAsideForMe: Story = {
   },
 };
 
+export const SetAsideForMeDark: Story = {
+  ...SetAsideForMe,
+  globals: { theme: "dark" },
+};
+
 /** A lead ready to qualify: a good tag and an outlined verb, nothing to
  *  snooze. */
 export const ReadyToQualify: Story = {

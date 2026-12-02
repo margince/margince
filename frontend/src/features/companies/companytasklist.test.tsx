@@ -6,7 +6,11 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
-import { company360, emptySection } from "../../testing/company.fixtures";
+import {
+  company360,
+  emptySection,
+  scanRoutes,
+} from "../../testing/company.fixtures";
 import {
   installFetchStub,
   jsonResponse,
@@ -52,6 +56,7 @@ function show(view: Company360, deals: DealSuggestion[] = []) {
     "GET /signals": () => jsonResponse({ data: [], page: emptySection.page }),
     "GET /deal-suggestions": () =>
       jsonResponse({ data: deals, page: emptySection.page }),
+    ...scanRoutes(view),
   });
   render(
     <StoryProviders>
