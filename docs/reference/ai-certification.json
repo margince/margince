@@ -6,7 +6,7 @@
     "sites_best_stale": 12,
     "sites_absent": 0,
     "scenarios": 357,
-    "records": 568,
+    "records": 569,
     "bindings": 22,
     "self_judged_records": 0
   },
@@ -6854,8 +6854,8 @@
               "env": "eu_hosted"
             },
             "same_model": false,
-            "band": "",
-            "state": ""
+            "band": "certified",
+            "state": "current"
           },
           "abandoned": 0,
           "runs": 48,
@@ -12204,8 +12204,8 @@
       "answer": "not_yet",
       "sites_shipped": 64,
       "sites_measured": 64,
-      "ready": 23,
-      "usable_with_care": 12,
+      "ready": 24,
+      "usable_with_care": 11,
       "not_reliable_yet": 14,
       "too_few_runs": 15,
       "recheck_pending": 12,
@@ -12219,20 +12219,20 @@
             "model": "mistralai/mistral-large-4-0",
             "env": "eu_hosted"
           },
-          "sites": 52,
-          "sites_current": 40,
+          "sites": 53,
+          "sites_current": 41,
           "sites_partial": 0,
           "sites_stale": 12,
-          "runs": 1017,
-          "passed": 884,
-          "reliability": 0.8692232055063913,
+          "runs": 1053,
+          "passed": 918,
+          "reliability": 0.8717948717948718,
           "reliability_interval": {
-            "lower": 0.855076,
-            "upper": 0.88218
+            "lower": 0.85801,
+            "upper": 0.884422
           },
           "slowest_p95_ms": 836761,
           "bands": {
-            "certified": 22,
+            "certified": 23,
             "supported_degraded": 9,
             "not_supported": 7,
             "too_few_runs": 14
@@ -13207,14 +13207,14 @@
           "task": "weekly_review",
           "best": {
             "provider": "openai_compatible",
-            "model": "mistralai/mistral-small-2603",
+            "model": "mistralai/mistral-large-4-0",
             "env": "eu_hosted"
           },
-          "band": "supported_degraded",
+          "band": "certified",
           "state": "current",
-          "runs": 48,
-          "passed": 48,
-          "records": 1,
+          "runs": 36,
+          "passed": 34,
+          "records": 2,
           "judge": "claude-sonnet-5-5"
         }
       ]
@@ -13555,20 +13555,20 @@
         "model": "mistralai/mistral-large-4-0",
         "env": "eu_hosted"
       },
-      "sites": 52,
-      "sites_current": 40,
+      "sites": 53,
+      "sites_current": 41,
       "sites_partial": 0,
       "sites_stale": 12,
-      "runs": 1017,
-      "passed": 884,
-      "reliability": 0.8692232055063913,
+      "runs": 1053,
+      "passed": 918,
+      "reliability": 0.8717948717948718,
       "reliability_interval": {
-        "lower": 0.855076,
-        "upper": 0.88218
+        "lower": 0.85801,
+        "upper": 0.884422
       },
       "slowest_p95_ms": 836761,
       "bands": {
-        "certified": 22,
+        "certified": 23,
         "supported_degraded": 9,
         "not_supported": 7,
         "too_few_runs": 14
@@ -50851,6 +50851,34 @@
               "the_sentence_leads_with_what_changed_not_with_a_count"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "mistralai/mistral-large-4-0",
+            "env": "eu_hosted"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 36,
+          "passed": 34,
+          "reliability": 0.9444444444444444,
+          "reliability_interval": {
+            "lower": 0.873423,
+            "upper": 0.97668
+          },
+          "latency_p50_ms": 41754,
+          "latency_p95_ms": 138585,
+          "reported": {
+            "accepted": 36,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {

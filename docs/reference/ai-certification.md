@@ -41,7 +41,7 @@ from a ready-made setup instead, go to [Can I use this model setup?](#can-i-use-
 | GPT | `gpt-5.4-mini`, `gpt-6-luna` | 🟡 Mostly | Ready in 34 of the 64 places we tested; 8 more work if someone looks over the result; 6 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 12 of these, measured on an older version of the product. | 1771 of 1833 | `claude-sonnet-5-5` |
 | Gemini | `gemini-3.1-flash-lite`, `gemini-3.8-flash` | 🟡 Mostly | Ready in 41 of the 64 places we tested; 5 more work if someone looks over the result; 18 more right every time, on too few tries to grade alone. Re-check pending for 12 of these, measured on an older version of the product. | 1623 of 1629 | `claude-sonnet-5-5` |
 | Gemma | `gemma-4-26b-a4b-it`, `gemma-4-31b-it` | 🟡 Mostly | Ready in 38 of the 64 places we tested; 7 more work if someone looks over the result; 3 not reliable yet; 16 more right every time, on too few tries to grade alone. Re-check pending for 12 of these, measured on an older version of the product. | 1663 of 1746 | `claude-sonnet-5-5` |
-| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 23 of the 64 places we tested; 12 more work if someone looks over the result; 14 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 12 of these, measured on an older version of the product. | 1667 of 2061 | `claude-sonnet-5-5` |
+| Mistral | `mistral-large-4-0`, `mistral-small-2603` | 🔴 Not yet | Ready in 24 of the 64 places we tested; 11 more work if someone looks over the result; 14 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 12 of these, measured on an older version of the product. | 1653 of 2049 | `claude-sonnet-5-5` |
 
 **The families above were scored by different judges.** A judge is the second model that scores how good an
 answer is, and two judges do not score on one scale. Until one judge has scored them all, compare families on
@@ -644,7 +644,7 @@ Your data goes to: EU-hosted cloud. 8 of 38 features ready (4 re-checks pending)
 | Website fact extraction <sub>`site_fact_extract`</sub> | ❌ Not reliable yet<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 18 of 30 tries (at least 48%); tested on one model call of it; 2 test cases wrong too often; answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Website research <sub>`site_extract`</sub> | ⚠️ Usable with care<br><sub>mistral-large-4-0 · premium</sub> | Right every time (48 of 48, at least 96%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 | Website triage <sub>`site_triage`</sub> | ✅ Ready<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right every time (15 of 15, at least 90%); scored by `claude-sonnet-5-5` |
-| Weekly review narrative <sub>`weekly_review`</sub> | ⚠️ Usable with care<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, not measured on this feature</sub> | Right every time (48 of 48, at least 96%); answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
+| Weekly review narrative <sub>`weekly_review`</sub> | ⚠️ Usable with care<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right every time (48 of 48, at least 96%); answer quality below the bar in 3 test cases; scored by `claude-sonnet-5-5` |
 | What last week taught <sub>`weekly_learnings`</sub> | ⚠️ Usable with care<br><sub>mistral-small-2603 · cheap_cloud → mistral-large-4-0, ✅ Ready</sub> | Right in 21 of 24 tries (at least 76%); answer quality below the bar in one test case; scored by `claude-sonnet-5-5` |
 
 <details>
@@ -1242,11 +1242,11 @@ under [Certification by provider and model](#certification-by-provider-and-model
 
 ### Mistral
 
-🔴 Not yet: Ready in 23 of the 64 places we tested; 12 more work if someone looks over the result; 14 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 12 of these, measured on an older version of the product.
+🔴 Not yet: Ready in 24 of the 64 places we tested; 11 more work if someone looks over the result; 14 not reliable yet; 15 more right every time, on too few tries to grade alone. Re-check pending for 12 of these, measured on an older version of the product.
 
 | Model | Where it ran | Places tested | ✅ | ⚠️ | ❌ | Tries right |
 |---|---|---:|---:|---:|---:|---|
-| `mistralai/mistral-large-4-0` | `eu_hosted` | 52 | 22 | 9 | 7 | 0.87 [0.86, 0.88] |
+| `mistralai/mistral-large-4-0` | `eu_hosted` | 53 | 23 | 9 | 7 | 0.87 [0.86, 0.88] |
 | `mistralai/mistral-small-2603` | `eu_hosted` | 58 | 5 | 10 | 38 | 0.74 [0.72, 0.75] |
 
 <details>
@@ -1317,7 +1317,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ⚠️ Usable with care | Right every time (12 of 12, at least 87%) | `claude-sonnet-5-5` |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | 🔹 Right every time, too few tries to grade alone | Right every time (3 of 3, at least 64%) | `claude-sonnet-5-5` |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ✅ Ready | Right every time (18 of 18, at least 91%) | `claude-sonnet-5-5` |
-| [`weekly_review/narrative`](#weekly_reviewnarrative) | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | ⚠️ Usable with care | Right every time (48 of 48, at least 96%) | `claude-sonnet-5-5` |
+| [`weekly_review/narrative`](#weekly_reviewnarrative) | `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | ✅ Ready | Right in 34 of 36 tries (at least 87%) | `claude-sonnet-5-5` |
 
 </details>
 
@@ -1336,7 +1336,7 @@ under [Certification by provider and model](#certification-by-provider-and-model
 | … best state `stale` | 12 |
 | … `absent` on every binding | 0 |
 | Scenarios in the corpus | 357 |
-| Committed records | 568 |
+| Committed records | 569 |
 | Bindings measured | 22 |
 
 #### Why the stale records went stale
@@ -1469,7 +1469,7 @@ Which model to run each site on, and what that choice rests on.
 | [`voice_build/eval_draft`](#voice_buildeval_draft) | `openai_compatible · openai/gpt-6-luna · cloud_frontier` | `too_few_runs` | 1.00 [0.65, 1.00] | `current` | 1 | 18 |
 | [`voice_build/eval_scores`](#voice_buildeval_scores) | `openai_compatible · openai/gpt-oss-120b · cloud_frontier` | `too_few_runs` | 1.00 [0.65, 1.00] | `current` | 1 | 18 |
 | [`weekly_learnings/learn`](#weekly_learningslearn) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.92, 1.00] | `current` | 3 | 18 |
-| [`weekly_review/narrative`](#weekly_reviewnarrative) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 17 |
+| [`weekly_review/narrative`](#weekly_reviewnarrative) | `gemini · gemini-3.1-flash-lite · cloud_frontier` | `certified` | 1.00 [0.90, 1.00] | `current` | 5 | 18 |
 
 **Best model tested** is the strongest result that still describes what ships.
 Only a `current` or `partial` record is eligible; among those the pick is the
@@ -1510,7 +1510,7 @@ record's own p50 and p95 are in the site tables.
 | `openai_compatible` | `google/gemma-4-31b-it` | `cloud_frontier` | 64 | 51 | 0 | 13 | 1746 | 1664 | 0.95 [0.95, 0.96] | 55271ms | 38 | 16 | 7 | 3 |
 | `openai_compatible` | `mistralai/ministral-14b-2512` | `eu_hosted` | 41 | 0 | 0 | 41 | 615 | 488 | 0.79 [0.77, 0.81] | 83052ms | 7 | 8 | 6 | 20 |
 | `openai_compatible` | `mistralai/ministral-8b-2512` | `eu_hosted` | 6 | 0 | 0 | 6 | 174 | 156 | 0.90 [0.86, 0.92] | 5038ms | 4 | 0 | 0 | 2 |
-| `openai_compatible` | `mistralai/mistral-large-4-0` | `eu_hosted` | 52 | 40 | 0 | 12 | 1017 | 884 | 0.87 [0.86, 0.88] | 836761ms | 22 | 14 | 9 | 7 |
+| `openai_compatible` | `mistralai/mistral-large-4-0` | `eu_hosted` | 53 | 41 | 0 | 12 | 1053 | 918 | 0.87 [0.86, 0.88] | 836761ms | 23 | 14 | 9 | 7 |
 | `openai_compatible` | `mistralai/mistral-medium-3-5` | `cloud_frontier` | 45 | 0 | 0 | 45 | 711 | 658 | 0.93 [0.91, 0.94] | 13541ms | 14 | 13 | 8 | 10 |
 | `openai_compatible` | `mistralai/mistral-medium-3-5` | `eu_hosted` | 39 | 0 | 0 | 39 | 561 | 531 | 0.95 [0.93, 0.96] | 17751ms | 13 | 15 | 4 | 7 |
 | `openai_compatible` | `mistralai/mistral-small-2603` | `eu_hosted` | 60 | 46 | 0 | 14 | 2187 | 1611 | 0.74 [0.72, 0.75] | 133398ms | 6 | 5 | 10 | 39 |
@@ -4674,7 +4674,7 @@ Records (18):
 #### `weekly_review`
 
 <details>
-<summary><code>weekly_review/narrative</code>: 5 scenario(s), 17 record(s), best state current</summary>
+<summary><code>weekly_review/narrative</code>: 5 scenario(s), 18 record(s), best state current</summary>
 
 ##### `weekly_review/narrative`
 
@@ -4690,7 +4690,7 @@ Scenarios (5):
 | `a_week_with_no_deal_movement_may_say_so_without_calling_it_quiet` | `accepted` | judge | [a_week_with_no_deal_movement_may_say_so.yaml](../../backend/internal/compose/aicert/corpus/weekly_review/a_week_with_no_deal_movement_may_say_so.yaml) |
 | `the_sentence_leads_with_what_changed_not_with_a_count` | `accepted` | judge | [a_week_with_one_thing_worth_saying.yaml](../../backend/internal/compose/aicert/corpus/weekly_review/a_week_with_one_thing_worth_saying.yaml) |
 
-Records (17):
+Records (18):
 
 | Binding | State | Scenarios | Band | Judge | Runs | Passed | Reliability | Record p50 | Record p95 | `accepted` | `wrong_answer` | `invalid` | `abstained` |
 |---|---|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
@@ -4703,6 +4703,7 @@ Records (17):
 | `gemini · gemini-3.8-flash · cloud_frontier · thinking low` | `current` | 5/5 | `certified` | `claude-sonnet-5-5` | 18 | 18 | 1.00 [0.92, 1.00] | 2880ms | 9621ms | 18 | 0 | 0 | 0 |
 | `openai_compatible · google/gemma-4-31b-it · cloud_frontier` | `current` | 5/5 | `supported_degraded` | `claude-sonnet-5-5` | 18 | 18 | 1.00 [0.92, 1.00] | 7914ms | 25618ms | 18 | 0 | 0 | 0 |
 | `openai_compatible · mistralai/ministral-14b-2512 · eu_hosted` | `stale` | 0/5 | `not_supported` | `claude-sonnet-4-6` | 24 | 23 | 0.96 [0.87, 0.99] | 2603ms | 4656ms | 23 | 0 | 1 | 0 |
+| `openai_compatible · mistralai/mistral-large-4-0 · eu_hosted` | `current` | 5/5 | `certified` | `claude-sonnet-5-5` | 36 | 34 | 0.94 [0.87, 0.98] | 41754ms | 138585ms | 36 | 0 | 0 | 0 |
 | `openai_compatible · mistralai/mistral-medium-3-5 · cloud_frontier` | `stale` | 0/5 | `supported_degraded` | `claude-sonnet-4-6` | 45 | 45 | 1.00 [0.96, 1.00] | 1091ms | 1623ms | 45 | 0 | 0 | 0 |
 | `openai_compatible · mistralai/mistral-medium-3-5 · eu_hosted` | `stale` | 0/5 | `supported_degraded` | `claude-sonnet-4-6` | 45 | 45 | 1.00 [0.96, 1.00] | 1078ms | 2431ms | 45 | 0 | 0 | 0 |
 | `openai_compatible · mistralai/mistral-small-2603 · eu_hosted` | `current` | 5/5 | `supported_degraded` | `claude-sonnet-5-5` | 48 | 48 | 1.00 [0.97, 1.00] | 992ms | 1407ms | 48 | 0 | 0 | 0 |
