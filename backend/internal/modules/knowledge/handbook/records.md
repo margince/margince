@@ -265,27 +265,23 @@ To log an activity in Margince, open the contact, company, lead or deal and choo
 5. Add any files under **Attach files**, then choose **Log**. A call or meeting shows in the History of each contact you named, and of their companies.
 Without permission you see "You do not have permission to log activities on this record." A contact you can open only through a **Read** share refuses **Log activity**, **Add task** and **Book a meeting**. Ask its owner to share it at **Write**.
 Also called: add a note, record a call, write a comment, log a WhatsApp chat.
-
 ### How do I read a whole note, call or meeting from a contact's Overview?
 To read a whole note, call or meeting from a contact's **Overview** in Margince, choose **View** beside the entry in the **What was said** card. The whole entry opens beside the page, and closing it goes back to the card. An email opens from its subject, and an entry you may not read has no **View**.
 Also called: open a note, see the full call notes, read a meeting in full.
-
 ### How do I add a task on a record?
 To add a task in Margince, open the contact, company, lead, deal or project, choose **More actions** in its header, then **Add task**. Enter a **Subject** (required), a **Task type**, a **Due date**, an optional **Time** and an **Assignee**, which starts on **Me**, then choose **Add task**. History marks tasks **Open** or **Completed** and names an open one's holder and due day; the company's **Tasks** tab lists open tasks only. Choose **Open task** for **Done**, **Snooze 1 day** and **Move to**, which also takes a time. A snoozed task moves one day later, or to tomorrow if that is later, and keeps its time.
 Also called: create a to-do, follow-up, reminder.
 
 On a contact's or company's **Overview**, the **Next** bar shows a task's subject and the email it came from, with **View full thread**. A past meeting is never the next step. On a deal, lead or project with nothing next, the last exchange shows above the bar, such as **Last meeting** with **View meeting**. It adds **Waiting on them** if you wrote last, or **Your turn to answer** if they did. A contact shows that exchange under **What was said**, and a company under **Last contact**. With no open task, a contact's bar offers **Add follow-up** if you may log activity, under **No follow-up task recorded.**
 
-Under the bar, a contact's **Overview** has a **Commitments** card. It lists the open tasks people filed for the contact and the promises read from their conversations, the same ones **How it stands** counts. A promise that became a task shows once, as the task, with the words it was read from. Each row says who holds it and its due date; **Due today** and **Overdue** appear only on those days. Select a task to open it, or tick it to mark it done; a task you may not change has no tick. Select a promise in **How it stands** to go to its row. **All tasks** opens the whole task list.
+Under the bar, a contact's **Overview** has a **Commitments** card. It lists the open tasks filed for the contact and the promises read from their conversations, the same ones **How it stands** counts. A promise that is now a task shows once, as the task, with the words it was read from. Each row says who holds it and its due date; **Due today** and **Overdue** appear only on those days. Select a task to open it, or tick it to mark it done; a task you may not change has no tick. Select a promise in **How it stands** to go to its row, and **All tasks** opens the whole task list.
 
 The **Open tasks** card lists the reminders Margince filed, such as a check-in, other than the one in the **Next** bar. With none open, the card is not shown, unless you may not see the tasks. A company's **Other open tasks** card lists every other open task, and a project's **Open tasks** card also lists the task in the **Next** bar.
 
-The **Related deals** card lists the open deals the contact is part of: a deal they hold a seat on, or one a meeting or task is filed to along with them. Each row says which. A role shows only when the seat records one. A deal of their company with no such tie is not listed; **View company deals** opens the company's deals.
-
+The **Related deals** card lists the open deals the contact is part of. That is a deal they hold a seat on, or one with a meeting or task filed to both. Each row says which, and a role shows only when the seat records one. A deal of their company with no such tie is not listed; **View company deals** opens the company's deals.
 ### What does "New email" in the Next bar mean?
 A mail, chat message or website form nobody has replied to shows in the record's **Next** bar for up to 7 days. **Read email** (or **Read message**, **Read form**) opens it. **Create task** makes it a task, and finishing a task for a request marks the request as done. When a late task or something else urgent is next, it is one line above the bar, and clicking the line opens it. It goes away once you reply or a task stands for it, and **Noticed** hides it in this browser.
 Also called: just in, new mail on a record, email with no reply, website form lead.
-
 ### What does Done do on "Waiting for their reply"?
 When you wrote last and the contact has not answered, the contact's **Next** bar says **Waiting for their reply**. From day 7 it says they have gone quiet. **Done** says you need no answer to that message. It hides both cards, and the Worklist row for the same message. It is your choice alone: colleagues still see the card.
 Also called: no reply needed, stop waiting, mark answered.
