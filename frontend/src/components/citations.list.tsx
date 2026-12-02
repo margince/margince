@@ -250,7 +250,8 @@ export function SentenceList({
   // panel is the same kind, so the word would repeat on every line.
   natures?: boolean;
   // Whether a source shows once in the whole list rather than once per run of
-  // lines. For a panel whose lines all rest on one conversation.
+  // lines. The meeting brief sets it on every panel, multi-record ones too: a
+  // short panel reads better with each chip once, at the first line citing it.
   sourcesOnce?: boolean;
 }>) {
   const [lead, ...rest] = leadWithJudgement
@@ -304,12 +305,6 @@ export function SentenceList({
 }
 
 /**
- * Each line's sources, less the ones the line directly above also cites. A
- * source is drawn once, at the top of the run of lines resting on it. Header
- * lines written from one meeting all cite it. One chip under each would read as
- * three sources where there is one.
- */
-/**
  * Each list of sources, less the ones an earlier list already holds. A panel
  * then draws every source once, at the first line resting on it.
  */
@@ -327,6 +322,12 @@ export function firstCitations<T extends Cited>(
   });
 }
 
+/**
+ * Each line's sources, less the ones the line directly above also cites. A
+ * source is drawn once, at the top of the run of lines resting on it. Header
+ * lines written from one meeting all cite it. One chip under each would read as
+ * three sources where there is one.
+ */
 function sourcesNotAbove(
   sentences: readonly (BriefSentence | undefined)[],
 ): Cited[][] {

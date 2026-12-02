@@ -14,7 +14,8 @@ const SYNC_POLL_MS = 3_000;
 // The account's finance summary. It lives here rather than beside the finance
 // card because the KPI row reads the same figure. One query key keeps the two
 // readings on a page in agreement, and the second costs no request. With a
-// `wait`, it reads again until the queued sync has landed or the wait ends.
+// `wait`, it reads again until the queued sync has landed, has failed, or the
+// wait ends. A failed sync leaves `last_synced_at` as it was, so its state ends it.
 export function useFinanceSummary(
   companyId: string,
   enabled = true,
@@ -26,6 +27,7 @@ export function useFinanceSummary(
     refetchInterval: (query) =>
       wait !== undefined &&
       (query.state.data?.last_synced_at ?? null) === wait.syncedAt &&
+      query.state.data?.state !== "error" &&
       Date.now() < wait.until
         ? SYNC_POLL_MS
         : false,
