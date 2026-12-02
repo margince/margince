@@ -3,11 +3,10 @@
 
 package capture
 
-// The admin's check of a WhatsApp number against Meta: the number is in the
-// account the token reads, and the token's app is subscribed to that account's
-// webhooks. Meta is called before anything is written, and a check of a live
-// connection changes nothing on it, so a failed call leaves a working
-// connection as it was.
+// The admin's check of a WhatsApp number against Meta. The number must be in
+// the account the token reads. The token's app must be subscribed to that
+// account's webhooks. Meta is called before anything is written. A check of a
+// live connection changes nothing on it, so a failed call leaves it working.
 
 import (
 	"context"

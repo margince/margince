@@ -21,8 +21,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
-// withGraph gives the env's store a fake Meta holding account w1 with three
-// numbers over two pages, and a token "tok" of app "app1" that reads w1.
+// withGraph gives the env's store a fake Meta. Account w1 holds three numbers
+// over two pages, and token "tok" of app "app1" reads w1.
 func withGraph(t *testing.T, e *env) *whatsapptest.Graph {
 	t.Helper()
 	graph, client := whatsapptest.New(t)

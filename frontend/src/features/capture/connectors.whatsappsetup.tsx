@@ -110,8 +110,8 @@ export function WhatsAppCheckDialog({
 }: Readonly<{ account: BusinessAccount; onClose: () => void }>) {
   const t = useT();
   const titleId = useId();
-  // A query rather than a mutation so opening the dialog runs the check once;
-  // the check is safe to repeat, as Meta treats a second subscription as done.
+  // A query, so opening the dialog runs the check once. Repeating it is safe:
+  // Meta treats a second subscription as done.
   const check = useQuery({
     queryKey: ["whatsapp-setup", account.id],
     queryFn: () => checkWhatsAppSetup(account.id),
