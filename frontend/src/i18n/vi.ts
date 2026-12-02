@@ -13659,8 +13659,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.connectHelp":
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
-  "connectors.business.phoneNumberId": "ID số điện thoại",
-  "connectors.business.phone": "Số điện thoại hiển thị",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
   "connectors.business.name": "Tên tài khoản",

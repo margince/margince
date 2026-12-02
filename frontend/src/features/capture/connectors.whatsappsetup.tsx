@@ -23,12 +23,15 @@ export function WhatsAppNumberStep({
   accessToken,
   value,
   onPick,
+  ready,
   error,
 }: Readonly<{
   wabaId: string;
   accessToken: string;
   value: string;
   onPick: (number: WhatsAppNumber) => void;
+  /** Marks a blank account id or token on its field; false stops the lookup. */
+  ready: () => boolean;
   error?: string;
 }>) {
   const t = useT();
@@ -43,8 +46,9 @@ export function WhatsAppNumberStep({
       <div>
         <Button
           pending={find.isPending}
-          disabled={!wabaId.trim() || !accessToken.trim()}
-          onClick={() => find.mutate()}
+          onClick={() => {
+            if (ready()) find.mutate();
+          }}
         >
           {t("connectors.whatsapp.findNumbers")}
         </Button>

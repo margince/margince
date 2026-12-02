@@ -14041,8 +14041,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.connectHelp":
     "Zugangsdaten des Kontos eingeben und das Team wählen, das seine Nachrichten liest.",
   "connectors.business.wabaId": "WhatsApp Business-Konto-ID",
-  "connectors.business.phoneNumberId": "Rufnummern-ID",
-  "connectors.business.phone": "Angezeigte Rufnummer",
   "connectors.business.oaId": "OA-ID",
   "connectors.business.appId": "App-ID",
   "connectors.business.name": "Kontoname",

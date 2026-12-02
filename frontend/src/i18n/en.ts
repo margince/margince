@@ -13936,8 +13936,6 @@ export const en = {
   "connectors.business.connectHelp":
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
-  "connectors.business.phoneNumberId": "Phone number ID",
-  "connectors.business.phone": "Display phone number",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
   "connectors.business.name": "Account name",

@@ -119,6 +119,17 @@ export function ConnectBusinessDialog({
             accessToken={draft.accessToken}
             value={draft.phoneNumberId}
             error={faults.of("phoneNumberId")}
+            ready={() =>
+              !faults.show(
+                blankRequired(locale, {
+                  wabaId: [t("connectors.business.wabaId"), draft.wabaId],
+                  accessToken: [
+                    t("connectors.business.accessToken"),
+                    draft.accessToken,
+                  ],
+                }),
+              )
+            }
             onPick={(number) => {
               setDraft({
                 ...draft,
