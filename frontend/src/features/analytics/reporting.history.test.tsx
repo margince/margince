@@ -237,7 +237,7 @@ it("duplicates a shared report into a private definition", async () => {
 it("cuts a duplicate's name to the length the server takes", async () => {
   const user = userEvent.setup({ delay: null });
   const longName = "Q".repeat(118);
-  const duplicate = vi.fn((_body: { name: string }) =>
+  const duplicate = vi.fn(() =>
     jsonResponse({ ...reportingStoryReport, id: "copy" }),
   );
   installFetchStub({
@@ -261,9 +261,11 @@ it("cuts a duplicate's name to the length the server takes", async () => {
       name: englishCopy["reporting.duplicate"],
     }),
   );
-  await waitFor(() => expect(duplicate).toHaveBeenCalled());
-  expect(duplicate.mock.calls[0][0].name).toBe(
-    `Copy of ${longName}`.slice(0, 120),
+  await waitFor(() =>
+    expect(duplicate).toHaveBeenCalledWith(
+      expect.objectContaining({ name: `Copy of ${longName}`.slice(0, 120) }),
+      expect.any(URL),
+    ),
   );
 });
 
