@@ -33,6 +33,11 @@ func (s *Store) archiveRelationshipTx(ctx context.Context, tx pgx.Tx, id ids.UUI
 	if err != nil {
 		return relationshipRow{}, err
 	}
+	// Before the anchor's live gate: an edge archived with its contact or
+	// company answers a repeat archive as a no-op, not as a refusal.
+	if archived, err := auth.ArchivedAlready(ctx, tx, "relationship", id); err != nil || archived {
+		return current, err
+	}
 	if err := requireRelationshipArchive(ctx, tx, current); err != nil {
 		return relationshipRow{}, err
 	}
@@ -86,7 +91,8 @@ func stampArchivable(ctx context.Context, tx pgx.Tx, rows []relationshipRow) err
 		err := requireRelationshipArchive(ctx, tx, rows[i])
 		var kindErr *RelationshipKindError
 		allowed := err == nil
-		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.As(err, &kindErr) {
+		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) &&
+			!errors.Is(err, apperrors.ErrArchived) && !errors.As(err, &kindErr) {
 			return err
 		}
 		rows[i].CanArchive = &allowed

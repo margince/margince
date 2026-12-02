@@ -164,8 +164,8 @@ func TestStaffingACompanyIsRecordedAsTheCaller(t *testing.T) {
 }
 
 // TestOneColleagueHoldsARoleOncePerCompany holds live uniqueness and the end of
-// a responsibility: the same staffing twice is a conflict, an ended one leaves
-// the list, and ending it again is a conflict rather than a second timestamp.
+// a responsibility. The same staffing twice is a conflict. An ended one leaves
+// the list, and ending it again is a no-op that keeps the first end.
 // Each staffing, handover and end commits its row, audit and event together.
 func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	t.Parallel()
@@ -199,8 +199,8 @@ func TestOneColleagueHoldsARoleOncePerCompany(t *testing.T) {
 	if len(listed) != 0 {
 		t.Fatalf("an ended responsibility is still listed: %+v", listed)
 	}
-	if err := e.store.ArchiveAssignment(ctx, ids.UUID(created.Id)); !errors.Is(err, apperrors.ErrConflict) {
-		t.Fatalf("ending it twice: err=%v, want ErrConflict", err)
+	if err := e.store.ArchiveAssignment(ctx, ids.UUID(created.Id)); err != nil {
+		t.Fatalf("ending it twice: err=%v, want a no-op", err)
 	}
 	// Ended is not gone: the row is history. The colleague who held it can be
 	// staffed again without the old row standing in the way.
@@ -278,8 +278,8 @@ func TestSeeingAnAccountIsNotLeaveToStaffIt(t *testing.T) {
 }
 
 // TestAnArchivedAccountTakesNoNewResponsibility holds the live half of the
-// write probe: archived is frozen, and the refusal is not-found because the
-// live read paths have already stopped serving the record.
+// write probe: archived is frozen, and a caller who can see the account is
+// refused with ErrArchived. One who cannot see it still gets not-found.
 func TestAnArchivedAccountTakesNoNewResponsibility(t *testing.T) {
 	t.Parallel()
 	e := setupRoleEnv(t)
@@ -290,8 +290,8 @@ func TestAnArchivedAccountTakesNoNewResponsibility(t *testing.T) {
 		t.Fatal(err)
 	}
 	_, err := e.store.CreateAssignment(ctx, staffing(company, e.seedColleague(t, "Dana"), e.accountManager(t)))
-	if !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("staffing an archived account: err=%v, want ErrNotFound", err)
+	if !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("staffing an archived account: err=%v, want ErrArchived", err)
 	}
 }
 

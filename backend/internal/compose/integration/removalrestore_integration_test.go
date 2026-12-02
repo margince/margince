@@ -160,8 +160,8 @@ func TestATagRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.e.Contacts.ArchiveContact(f.e.Admin(), ContactIDOf(archived), nil); err != nil {
 		t.Fatalf("archiving the contact: %v", err)
 	}
-	if _, err := f.store.RestoreTagRemoval(f.rep, tag, byRep); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring onto an archived record → %v, want ErrNotFound", err)
+	if _, err := f.store.RestoreTagRemoval(f.rep, tag, byRep); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("restoring onto an archived record → %v, want ErrArchived", err)
 	}
 
 	retired := f.tag(t, "Retired And Archived")
@@ -173,8 +173,8 @@ func TestATagRestoreHidesARemovalThatIsNotTheCallers(t *testing.T) {
 	if _, err := f.store.ArchiveTag(f.e.Admin(), retired); err != nil {
 		t.Fatalf("archiving the tag: %v", err)
 	}
-	if _, err := f.store.RestoreTagRemoval(f.rep, retired, removedBoth); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("restoring a retired tag onto an archived record → %v, want ErrNotFound before any conflict", err)
+	if _, err := f.store.RestoreTagRemoval(f.rep, retired, removedBoth); !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("restoring a retired tag onto an archived record → %v, want ErrArchived before any other conflict", err)
 	}
 
 	kept := f.taggedByRep(t, tag, "Rep Lost The Grant")
@@ -319,8 +319,8 @@ func TestAMemberRestoreRefusesAMembershipThatMovedOn(t *testing.T) {
 	if _, err := f.store.ArchiveList(f.rep, archived); err != nil {
 		t.Fatalf("archiving the list: %v", err)
 	}
-	if _, err := f.store.RestoreMemberRemoval(f.rep, archived, removal); !errors.Is(err, collections.ErrListArchived) {
-		t.Fatalf("restoring onto an archived list → %v, want ErrListArchived", err)
+	if _, err := f.store.RestoreMemberRemoval(f.rep, archived, removal); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("restoring onto an archived list → %v, want ErrArchived", err)
 	}
 }
 
@@ -416,8 +416,8 @@ func TestATagRemovalCannotComeBackOnceItsRecordIsErased(t *testing.T) {
 	if err := privacy.NewEraser(f.e.DB()).WithEdgeInvalidator(search.RecomputeEdgesForActivities).EraseContact(f.e.Admin(), contact, "subject request"); err != nil {
 		t.Fatalf("erasing the record: %v", err)
 	}
-	if _, err := f.store.RestoreTagRemoval(f.e.Admin(), tag, removal); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Fatalf("restoring a tag onto an erased record → %v, want ErrNotFound", err)
+	if _, err := f.store.RestoreTagRemoval(f.e.Admin(), tag, removal); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("restoring a tag onto an erased record → %v, want ErrArchived", err)
 	}
 	if n := f.e.WsCount(t, `SELECT count(*) FROM taggable WHERE tag_id = $1`, tag); n != 0 {
 		t.Fatalf("%d taggings of the erased record exist, want none", n)

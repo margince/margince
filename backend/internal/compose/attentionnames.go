@@ -94,7 +94,7 @@ func (n attentionNames) named(ctx context.Context, entityType string, want []ids
 // as a page of records the reader lacks grants for.
 func labelsOrRefusal(labels map[ids.UUID]string, err error) (map[ids.UUID]string, error) {
 	switch {
-	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound):
+	case errors.Is(err, apperrors.ErrPermissionDenied), errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived):
 		// No labels, and no error: "the caller may not read it" is the same
 		// answer for one record or a hundred. An empty map rather than nil,
 		// so a caller reading it back cannot tell a refusal from an empty

@@ -114,7 +114,7 @@ func linkedRecords(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) (*i
 		err = auth.EnsureWritableLive(ctx, tx, RecordProject, *project)
 	}
 	if err != nil {
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			return &id, nil, nil
 		}
 		return nil, nil, err

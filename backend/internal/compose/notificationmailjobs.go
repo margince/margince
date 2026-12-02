@@ -253,7 +253,7 @@ func (w *notificationMailWorker) deliver(ctx context.Context, attempt notices.Em
 			return nil
 		}
 		if _, err := activities.NewStore(w.db).GetActivity(seatCtx, *attempt.WebsiteActivityID, storekit.LiveOnly); err != nil {
-			if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) {
+			if !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrArchived) {
 				w.recordMailFailure(ctx, attempt.Notice.ID, "website post could not be read")
 			}
 			return nil

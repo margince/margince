@@ -56,7 +56,7 @@ func homeRepairTaskDecisionTx(ctx context.Context, tx pgx.Tx, task activities.Ho
 	}
 	if task.SourceSystem == activities.EmailRequestTaskSource && task.SourceID != nil {
 		past, err := activities.RequestReminderPastHorizonTx(ctx, tx, task, asOf, forDecision)
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 			decision.Reason = string(activities.CommitmentSourceUnavailable)
 			return decision, nil
 		}
@@ -85,7 +85,7 @@ func homeRepairAutomaticAdmissionTx(ctx context.Context, tx pgx.Tx, decision hom
 		decision.Reason = "task_changed_since_listed"
 		return decision, nil
 	}
-	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		decision.Reason = "source_or_task_unavailable"
 		return decision, nil
 	}

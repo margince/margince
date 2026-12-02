@@ -194,14 +194,15 @@ func (s *Store) saveChoiceTx(
 // subjectTakesAGrantTx asks the one question the refusal above turns on:
 // is this subject still live enough to claim a lawful basis.
 //
-// The same probe recordAdmittedTx runs for a grant, asked in advance so
-// its refusal can be told apart from every other ErrNotFound in the write.
+// The same probe recordAdmittedTx runs for a grant, asked in advance. Its
+// refusal (ErrNotFound or ErrArchived) is then told apart from every other
+// ErrNotFound in the write.
 func subjectTakesAGrantTx(ctx context.Context, tx pgx.Tx, sub subject) (bool, error) {
 	err := auth.EnsureWritableLive(ctx, tx, sub.entityType, sub.id)
 	if err == nil {
 		return true, nil
 	}
-	if errors.Is(err, apperrors.ErrNotFound) {
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
 		return false, nil
 	}
 	return false, err
