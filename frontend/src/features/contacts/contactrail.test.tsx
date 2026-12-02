@@ -116,11 +116,7 @@ const granted: Contact360 = {
     ],
     deal: { deal_id: "d-1", title: "Fleet retrofit" },
     related_deals: [
-      {
-        deal: { deal_id: "d-1", title: "Fleet retrofit" },
-        basis: "stakeholder",
-        role: "champion",
-      },
+      { deal: { deal_id: "d-1", title: "Fleet retrofit" }, basis: "stakeholder" },
     ],
   },
   next_meeting: {
