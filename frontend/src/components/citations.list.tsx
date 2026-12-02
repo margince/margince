@@ -310,8 +310,8 @@ export function SentenceList({
  * three sources where there is one.
  */
 /**
- * Each list of sources, less the ones an earlier list already holds, so a
- * panel draws every source once, at the first line resting on it.
+ * Each list of sources, less the ones an earlier list already holds. A panel
+ * then draws every source once, at the first line resting on it.
  */
 export function firstCitations<T extends Cited>(
   lists: readonly (readonly T[])[],

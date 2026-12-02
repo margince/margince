@@ -38,8 +38,8 @@ func meetingLine(in Input) string {
 	if subject == "" {
 		subject = said.Say(headerWords.Meeting)
 	}
-	// No day or clock: both depend on the reader's zone, which the screen knows
-	// and this server does not, and the screen states them above the brief.
+	// No day or clock: both depend on the reader's zone. The screen knows it and
+	// states them above the brief.
 	if in.Company == "" {
 		return subject + "."
 	}
