@@ -37,7 +37,8 @@ type AnalyticsAnswer struct {
 	// anything is withheld, because total-minus-shown is the subtraction the
 	// floor exists to stop.
 	TotalSafe bool
-	// Floor is the fewest records a group needs to be shown; zero when none judged it.
+	// Floor is the fewest records a group needs to be shown. It names the floor
+	// in force even when a reader's own records skip it.
 	Floor int
 	// SchemaVersion is the vocabulary this ran against. A caller comparing two
 	// answers needs to know they were asked in the same language.

@@ -29,6 +29,7 @@
 //     turns a grouping by a high-cardinality field into a record dump. A filter
 //     that separates out fewer records than the floor is refused outright,
 //     because the answer to it beside the answer without it is that set. A
-//     reader asking about their own records is exempt, since they can open
-//     each of them one by one.
+//     reader asking about their own records is exempt from the group floor,
+//     since they can open each of them one by one. The filter refusal still
+//     applies to them.
 package analyticsquery
