@@ -80,8 +80,10 @@ func frontendCacheKeyJobs(workflows map[string]cacheKeyWorkflow) []cacheKeyJob {
 	for _, file := range slices.Sorted(maps.Keys(workflows)) {
 		for _, name := range slices.Sorted(maps.Keys(workflows[file].Jobs)) {
 			job := workflows[file].Jobs[name]
-			found := cacheKeyJob{file: file, name: name, container: job.Container.Value,
-				condition: job.If, inContainer: !job.Container.IsZero()}
+			found := cacheKeyJob{
+				file: file, name: name, container: job.Container.Value,
+				condition: job.If, inContainer: !job.Container.IsZero(),
+			}
 			spellsKey := false
 			for _, step := range job.Steps {
 				spellsKey = spellsKey || step.Uses == frontendCacheKeyAction

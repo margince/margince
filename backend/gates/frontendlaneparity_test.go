@@ -336,9 +336,9 @@ func readGateWorkflow(t *testing.T, path string) workflow {
 	return parsed
 }
 
-// ciGateTargets is every make target invoked by a job the required fan-in
-// depends on. Parsed as YAML rather than grepped, so a commented-out step or a
-// job outside the fan-in's `needs` cannot pass for coverage.
+// ciGateTargets lists the make targets that the jobs the fan-in needs invoke.
+// Parsed as YAML rather than grepped, so a commented-out step or a job outside
+// the fan-in's `needs` cannot pass for coverage.
 func ciGateTargets(t *testing.T, path string) []string {
 	t.Helper()
 	body, err := gatekit.ReadFile(path) // #nosec G304 -- a repo-relative workflow path
