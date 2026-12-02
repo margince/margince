@@ -139,7 +139,7 @@ These checks catch a mistake:
 
 | Check | Fails when |
 |---|---|
-| `make -C backend messaging-rules-drift` (`gen-messaging-rules -check`) | a policy does not compile, an instrument names no source, or `messagingrules_gen.go` differs from it |
+| `make -C backend messaging-rules-drift` (`gen-messaging-rules -check`) | a policy does not compile, an instrument no `unsourced.txt` line waives has neither a `source-url` nor a check by hand, or `messagingrules_gen.go` differs from it |
 | `make -C backend drift` | any generated file differs; it runs the check above first |
 | `GOWORK=off go test ./...` in `extensions/<unit>` | the unit's pinned rules, its country list, or a rule set the boot would refuse |
 | `go test ./internal/modules/consent -run PolicyFixture` in `backend/` | a fixture pair does not split on its finding |
@@ -244,7 +244,7 @@ instruments:
     text-fetched: 2026-11-21
 ```
 
-You write `text-url`, `checked-by-hand` and `checked-by`. The refresh writes `text-digest`, `text-fetched` and the
+You write `source-url`, `text-url`, `checked-by-hand` and `checked-by`. The refresh writes `text-digest`, `text-fetched` and the
 `source-checked` of the layer, so do not type those. The digest above is an example and not the
 digest of that page.
 

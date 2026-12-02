@@ -166,6 +166,7 @@ func TestAnInstrumentRecordsItsRefreshOneWay(t *testing.T) {
 		}),
 		"a check by hand with no reader":   with(func(in *Instrument) { in.CheckedByHandAt = fetched }),
 		"a reader with no day":             with(func(in *Instrument) { in.CheckedBy = "A. Reader" }),
+		"a reader of only spaces":          with(func(in *Instrument) { in.CheckedByHandAt, in.CheckedBy = fetched, "   " }),
 		"a digest of no source or address": {Name: "Act A", TextDigest: digest, TextFetchedAt: fetched},
 	} {
 		if err := in.Validate(); err == nil {

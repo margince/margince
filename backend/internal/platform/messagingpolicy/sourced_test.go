@@ -43,6 +43,19 @@ func TestAnInstrumentPassesWithASourceOrACheckByHand(t *testing.T) {
 	}
 }
 
+// A check by hand names who read the law: a date alone is no reader, and the
+// pack it is in does not get past the release check.
+func TestACheckByHandWithNoReaderFails(t *testing.T) {
+	fsys := policyFS(country + "instruments: [{name: Act A, checked-by-hand: 2026-02-20}]\n")
+	unit, err := CompileUnit(fsys)
+	if err == nil {
+		err = CheckSourced(fsys, unit)
+	}
+	if err == nil {
+		t.Fatal("an instrument checked by hand with no checked-by passed")
+	}
+}
+
 func TestAWaiverExcusesOnlyTheInstrumentItNames(t *testing.T) {
 	fsys := perCountryFS(sourcelessAct, "instruments: [{name: Act B}]\n")
 	fsys[UnsourcedWaiverFile] = &fstest.MapFile{Data: []byte("# why\nregional/eu.md | Act A | no official address found\n")}
