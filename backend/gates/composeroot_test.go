@@ -227,7 +227,9 @@ const (
 	// the unexported pairing.
 	// Raised by 152 for the own-records floor, restore grant and archived-pipeline
 	// stage chart case, which drive the unexported analytics run and evaluator.
-	composeRootTestLines = 364_574
+	// Raised by 50 for the extension job pause case and the related deals gate
+	// cases, which drive the unexported job worker and the contact handlers.
+	composeRootTestLines = 364_624
 )
 
 // A read under these floors stopped early or read the wrong place, and would
