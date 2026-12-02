@@ -47,7 +47,8 @@ function useSeatOwners(dealId: string | undefined, wanted: boolean) {
   }
   return {
     ownerOf: (address: string) => owners.get(addressKey(address)),
-    none: coverage.ready && seats.length === 0,
+    // Withheld seats are unknown, not none: the deal may still have contacts.
+    none: coverage.ready && !coverage.withheld && seats.length === 0,
   };
 }
 

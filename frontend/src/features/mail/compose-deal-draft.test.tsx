@@ -44,7 +44,11 @@ const DRAFT = {
 
 type Deal = Readonly<{ company_id: string | null; status: string }>;
 
-function stubDeal(deal: Deal, seats: readonly string[] = []) {
+function stubDeal(
+  deal: Deal,
+  seats: readonly string[] = [],
+  sectionsOmitted: readonly string[] = [],
+) {
   const sent: Sent[] = [];
   const routes: Record<string, unknown> = {
     "GET /deals/d-1": { id: "d-1", name: "Renewal", ...deal },
@@ -61,7 +65,7 @@ function stubDeal(deal: Deal, seats: readonly string[] = []) {
       },
     },
     "GET /deals/d-1/coverage": {
-      sections_omitted: [],
+      sections_omitted: sectionsOmitted,
       stakeholders: seats.map((id) => ({ contact_id: id, contact_name: id })),
     },
     "GET /contacts/c-2": {
@@ -186,5 +190,27 @@ describe("drafting a first message from a deal", () => {
     );
     expect(draftButton().hasAttribute("disabled")).toBe(true);
     expect(draftCall(sent)).toBeUndefined();
+  });
+
+  it("does not say the deal has no contacts when its seats are withheld", async () => {
+    const sent = stubDeal(
+      { company_id: null, status: "open" },
+      [],
+      ["stakeholders"],
+    );
+    renderDealComposer("ben@partner.example");
+
+    expect(
+      await screen.findByText(en["compose.dealDraftNeedsRecipient"]),
+    ).toBeTruthy();
+    await waitFor(() =>
+      expect(sent.some((call) => call.key === "GET /deals/d-1/coverage")).toBe(
+        true,
+      ),
+    );
+    // The coverage answer lands after its request; the wait covers it.
+    await expect(
+      screen.findByText(en["compose.noDealRecipient"], {}, { timeout: 1000 }),
+    ).rejects.toThrow();
   });
 });
