@@ -326,8 +326,8 @@ func TestAZaloCustomerWhoseProfileCannotBeReadFilesUnderTheFallbackName(t *testi
 	}
 }
 
-// A contact keeps the name its first message gave it, so a profile read that
-// may pass is retried before the message files under the fallback name.
+// A contact keeps the name its first message gave it. So a profile read that
+// may pass is retried before the message takes the fallback name.
 func TestAZaloCustomerWhoseProfileIsBrieflyUnavailableFilesUnderTheirName(t *testing.T) {
 	c := setupZalo(t)
 	c.zaloAPI.failNext(1)

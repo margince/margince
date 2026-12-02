@@ -105,9 +105,9 @@ func wordSetOf(words ...string) map[string]bool {
 // nameStems returns the stems of the names in a sentence. A capitalized word
 // inside the sentence is a name, except a German noun. The first word is a
 // name when a helper verb follows it (English, German) or when text writes it
-// capitalized inside a sentence. A past or English present tense after it, or a
-// Vietnamese tense marker, makes it a name too, unless either body also writes
-// it in lower case.
+// capitalized inside a sentence. A past tense, an English present tense or a
+// Vietnamese tense marker after it makes it a name too. Neither body may also
+// write it in lower case then.
 func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool {
 	words := strings.Fields(withoutMarkup(sentence))
 	names := map[string]bool{}
