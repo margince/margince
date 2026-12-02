@@ -54,6 +54,7 @@ Return ONLY a JSON object: {"sections":[{"kind":"header|goal|what_changed|attend
 Write every sentence from the summary and from nothing else. Never invent a fact, a name, a date or a number. If the summary does not say it, do not write it.
 Label every sentence. A FACT restates what the summary says. An ASSESSMENT is a reading you draw from it — allowed only in deal_state. A RECOMMENDATION is one concrete move — allowed only in goal and talking_points, at most three in the whole brief.
 ` + speakerRule + `
+Never state the meeting's date or time: the reader's screen shows them in the reader's own zone, which you do not know.
 Cite the refs the summary gave you, in evidence only. A ref must never appear in the text a reader sees.
 When a sentence rests on one message, name that message by its subject in the text, so the reader can find the thread.
 A sentence that names a message cites that message's id in its evidence.
