@@ -8,6 +8,7 @@ instruments:
   - name: Law No. 27 of 2022 on Personal Data Protection
     effective: 2022-10-17
     provision: "arts. 9 and 20"
+    source-url: https://peraturan.bpk.go.id/Details/229798/uu-no-27-tahun-2022
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

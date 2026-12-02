@@ -30,12 +30,13 @@ for a task that a later release drops, and the preview names it as stale.
 
 A task whose `execution_mode` is `interactive` gets its own default for each call. `make gen` builds it
 from the committed certification records into `backend/internal/modules/ai/attemptlimits_gen.go`, and
-`make drift` fails a table the records no longer give. It reads the slowest cloud record whose verdict lets
-the model serve the task: `certified` or `supported_degraded`. The limit is 1.5 times that record's `p95`,
-rounded up to a whole second, at least 30 seconds and at most 300 (`InteractiveAttemptTimeout`).
+`make drift` fails a table the records no longer give. For each cloud model it reads the slowest record whose
+verdict lets the model serve the task: `certified` or `supported_degraded`. A model's limit is 1.5 times that
+record's `p95`, rounded up to a whole second, at least 30 seconds and at most 300 (`InteractiveAttemptTimeout`).
 
 The limit holds only when each step of the call's route is a cloud model that such a record measured for
-the task. A local model, or a model with no record, may be much slower, so its call keeps 300 seconds.
+the task. The call gets the highest limit of its steps. A setup that binds only fast models keeps a short
+limit, whatever a slow model of another setup needs. A local model, or a model with no record, may be much slower, so its call keeps 300 seconds.
 Some tasks also keep 300 seconds: a task no record measures, and a task that declares
 `latency_scales_with_input` in `backend/api/ai-tasks.yaml`. The time of such a task grows with the size of
 what it reads, so the `p95` of short test input cannot bound it.

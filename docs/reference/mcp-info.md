@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 244.6 KB |
+| Tool catalog | 244.7 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64013 |
+| Approx. wire tokens | 64051 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -32,7 +32,7 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 
 | Part | Bytes | Share | In a run's prompt? |
 |---|---:|---:|---|
-| Output schemas | 32.4 KB | 13% | **No**: a result's shape, never listed to a model |
+| Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
 | Input schemas | 149.4 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
@@ -6085,6 +6085,24 @@ Renders its result in [`ui://margince/context.html`](#context_view), visible to 
             },
             "generated_by": {
               "type": "string"
+            },
+            "omitted": {
+              "items": {
+                "properties": {
+                  "reason": {
+                    "type": "string"
+                  },
+                  "source": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "reason",
+                  "source"
+                ],
+                "type": "object"
+              },
+              "type": "array"
             },
             "plan": {
               "properties": {

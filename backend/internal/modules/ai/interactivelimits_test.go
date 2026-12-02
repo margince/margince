@@ -27,7 +27,11 @@ var (
 func withLimits(t *testing.T, limit time.Duration, measured ...boundModel) {
 	t.Helper()
 	was := certifiedAttemptTimeouts
-	certifiedAttemptTimeouts = map[Task]certifiedLimit{TaskColdStart: {limit: limit, measured: measured}}
+	row := certifiedLimit{}
+	for _, m := range measured {
+		row.measured = append(row.measured, measuredModel{provider: m.provider, model: m.model, limit: limit})
+	}
+	certifiedAttemptTimeouts = map[Task]certifiedLimit{TaskColdStart: row}
 	t.Cleanup(func() { certifiedAttemptTimeouts = was })
 }
 
@@ -64,6 +68,32 @@ func TestOnlyAWalkOfMeasuredCloudModelsGetsTheLimit(t *testing.T) {
 	withLimits(t, 200*time.Second, cloudRung)
 	if got := TaskDefaults(TaskColdStart, []boundModel{cloudRung}).WalkTimeout; got != CallCeiling {
 		t.Errorf("a 200 s limit bounds the walk at %s, want the %s cap", got, CallCeiling)
+	}
+}
+
+// One slow model measured for a task must not lengthen the wait of a setup
+// that binds only fast ones.
+func TestAWalkWaitsAsLongAsItsSlowestRungNeeds(t *testing.T) {
+	fast := boundModel{provider: "openai", model: "fast"}
+	slow := boundModel{provider: "openai", model: "slow"}
+	was := certifiedAttemptTimeouts
+	certifiedAttemptTimeouts = map[Task]certifiedLimit{TaskColdStart: {measured: []measuredModel{
+		{provider: fast.provider, model: fast.model, limit: InteractiveAttemptFloor},
+		{provider: slow.provider, model: slow.model, limit: CallCeiling},
+	}}}
+	t.Cleanup(func() { certifiedAttemptTimeouts = was })
+	for name, c := range map[string]struct {
+		rungs []boundModel
+		want  time.Duration
+	}{
+		"only the fast model":       {[]boundModel{fast}, InteractiveAttemptFloor},
+		"the fast model, then slow": {[]boundModel{fast, slow}, CallCeiling},
+		"only the slow model":       {[]boundModel{slow}, CallCeiling},
+	} {
+		got := TaskDefaults(TaskColdStart, c.rungs)
+		if got.AttemptTimeout != c.want || got.WalkTimeout != walkBound(c.want) {
+			t.Errorf("%s: a try may take %s and the walk %s, want %s and %s", name, got.AttemptTimeout, got.WalkTimeout, c.want, walkBound(c.want))
+		}
 	}
 }
 

@@ -35825,10 +35825,11 @@ type AgentGroundedLine struct {
 
 // AgentMeetingBrief The written brief for the booked meeting the record leads to, when there is one.
 type AgentMeetingBrief struct {
-	ActivityId      openapi_types.UUID `json:"activity_id"`
-	DurationSeconds *int               `json:"duration_seconds,omitempty"`
-	GeneratedAt     string             `json:"generated_at"`
-	GeneratedBy     string             `json:"generated_by"`
+	ActivityId      openapi_types.UUID      `json:"activity_id"`
+	DurationSeconds *int                    `json:"duration_seconds,omitempty"`
+	GeneratedAt     string                  `json:"generated_at"`
+	GeneratedBy     string                  `json:"generated_by"`
+	Omitted         *[]MeetingBriefOmission `json:"omitted,omitempty"`
 
 	// Plan What to do in the room, built over the same records as the brief.
 	Plan      *AgentMeetingPlan   `json:"plan,omitempty"`
@@ -105641,7 +105642,7 @@ type ServerInterface interface {
 	// Take a signed WhatsApp Business webhook delivery (anonymous).
 	// (POST /channel-events/whatsapp)
 	ReceiveWhatsAppWebhook(w http.ResponseWriter, r *http.Request)
-	// Take a signed Zalo Official Account webhook event (anonymous).
+	// Acknowledge Zalo webhook setup or take a signed Official Account event.
 	// (POST /channel-events/zalo-oa)
 	ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request)
 	// Stop syncing a record with its chat channel.
@@ -110201,7 +110202,7 @@ func (_ Unimplemented) ReceiveWhatsAppWebhook(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Take a signed Zalo Official Account webhook event (anonymous).
+// Acknowledge Zalo webhook setup or take a signed Official Account event.
 // (POST /channel-events/zalo-oa)
 func (_ Unimplemented) ReceiveZaloOAWebhook(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)

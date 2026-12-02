@@ -197,10 +197,10 @@ func (s *Store) createContactInTx(ctx context.Context, tx pgx.Tx, in CreateConta
 	}
 
 	id, err := createContact(ctx, tx, s, match, ContactSpec{
-		// Whatever the caller declared. An unset kind records unknown_legacy,
-		// which is the honest answer for a contact somebody typed in without
-		// saying why — and the answer that makes the gap visible rather than
-		// leaving the question unasked.
+		// The kind the caller declared, else a reserved source_system's CRM
+		// migration, else a human's stated source. An unset kind records
+		// unknown_legacy, which makes the gap visible rather than leaving the
+		// question unasked.
 		Acquisition:           acquisitionForCreate(ctx, in),
 		Employer:              in.Employer,
 		EmployerAttached:      in.EmployerResult,

@@ -3,7 +3,10 @@
 
 package chatsync
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestAnOutcomeWithADateOrTimeIsNotReadAsAPhoneNumber(t *testing.T) {
 	for _, outcome := range []string{
@@ -37,5 +40,27 @@ func TestAnOutcomeCopiedInsideCurlyQuotesIsRefused(t *testing.T) {
 	outcome := "The customer wrote “we need the proposal deadline moved from 1 March”."
 	if !leaksEmailText(outcome, written) {
 		t.Error("an outcome that copies nine words inside curly quotes passed")
+	}
+}
+
+func TestAnImpossibleDateIsStillReadAsAPhoneNumber(t *testing.T) {
+	if !leaksEmailText("The deadline moves; call 31/02/2026 10:00.", "") {
+		t.Error("a phone number shaped like 31 February passed as a date")
+	}
+	if leaksEmailText("The kick-off moves to 28/02/2026 10:00.", "") {
+		t.Error("a real day in February was refused as a phone number")
+	}
+}
+
+// A vowel sign is part of its word. Split at the signs, two different Hindi
+// words share the same consonant fragments and read as a copy.
+func TestWordsThatDifferOnlyInTheirVowelSignsAreNotACopy(t *testing.T) {
+	written := strings.Repeat("किताब ", copiedRunWords)
+	outcome := strings.Repeat("कुतोब ", copiedRunWords)
+	if leaksEmailText(outcome, written) {
+		t.Error("an outcome sharing only consonants with the message was refused as a copy")
+	}
+	if !leaksEmailText(written, written) {
+		t.Error("an outcome copying the message word for word passed")
 	}
 }

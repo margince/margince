@@ -124,8 +124,19 @@ export function LegalEntitiesCard() {
               ...verbs,
               onEdit: setEditing,
               onArchive: setArchiving,
+              // Restoring the last archived entity hides the Archived view,
+              // so the next archive must not reopen it unasked.
               onRestore: (entity) =>
-                restore.mutate({ id: entity.id, version: entity.version }),
+                restore.mutate(
+                  { id: entity.id, version: entity.version },
+                  {
+                    onSuccess: () => {
+                      if (archived.length === 1) {
+                        setView("live");
+                      }
+                    },
+                  },
+                ),
             },
           )}
           rows={entities}

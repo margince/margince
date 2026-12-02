@@ -12,10 +12,8 @@ import "./meetingbrief.css";
 // meeting. Its presence is the server's answer and never a client's question,
 // so there is no "off" frame to draw — a rep simply receives no layer.
 //
-// The two panels are ONE reading and take one tint between them. The frames
-// below are the pair: written by a model, both are indigo; composed, both are
-// plain. A lead meeting one tinted card beside an untinted one would take the
-// two for two different readings, which is the defect these exist to hold.
+// The panel's tint follows its writer: indigo when a model wrote the coaching,
+// the accent when it was composed over the records.
 
 type MeetingBrief = components["schemas"]["MeetingBrief"];
 type Coaching = NonNullable<
@@ -43,7 +41,7 @@ type Story = StoryObj<typeof CoachPanel>;
 
 function layer(writtenByModel: boolean) {
   return () => {
-    // Both panels take the layer as a prop and fetch nothing; the stub keeps a
+    // The panel takes the layer as a prop and fetches nothing; the stub keeps a
     // stray read from leaving the iframe.
     installFetchStub({});
     return (
@@ -56,12 +54,11 @@ function layer(writtenByModel: boolean) {
   };
 }
 
-/** The model's coaching: both panels indigo, and the head still says which view
- *  a lead is in rather than who wrote it. */
+/** The model's coaching: the panel is indigo, and the head still says which
+ *  view a lead is in rather than who wrote it. */
 export const ModelWritten: Story = { render: layer(true) };
 
-/** The same layer composed over the records: the lead takes the accent and the
- *  branches beside it take nothing. */
+/** The same layer composed over the records: the panel takes the accent. */
 export const Composed: Story = { render: layer(false) };
 
 /** The model's coaching in the dark theme, where the indigo band and the

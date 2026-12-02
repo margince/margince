@@ -193,6 +193,7 @@ describe("the preparation plan", () => {
     const scope = within(panel as HTMLElement);
     for (const question of briefWithRequest.plan?.questions ?? []) {
       expect(scope.getByText(question.ask)).toBeTruthy();
+      expect(scope.getByText(question.why)).toBeTruthy();
       expect(scope.getByText(question.listen_for)).toBeTruthy();
     }
     expect(
@@ -259,6 +260,26 @@ describe("the preparation plan", () => {
     ).toBeNull();
     expect(
       screen.queryByText(englishCopy["contact.meeting.objective"]),
+    ).toBeNull();
+  });
+
+  it("keeps the header line out of a model plan's tint when the sections were composed", () => {
+    const { container } = render(
+      <StoryProviders>
+        <MeetingBriefView
+          state={{
+            kind: "ready",
+            brief: { ...briefModelPlan, generated_by: "deterministic" },
+          }}
+          onOpenRecord={vi.fn()}
+          titleId="t"
+          onClose={() => {}}
+        />
+      </StoryProviders>,
+    );
+    expect(container.querySelector(".panel-ai")).not.toBeNull();
+    expect(
+      screen.getByText(/Retrofit-Abstimmung with Anna Weber/).closest(".panel"),
     ).toBeNull();
   });
 
@@ -376,9 +397,11 @@ describe("the coaching layer", () => {
       .getAllByRole("heading", { level: 3 })
       .map((h) => h.textContent);
     const coach = headings.indexOf(englishCopy["contact.meeting.coach.title"]);
-    expect(coach).toBeGreaterThan(
-      headings.indexOf(englishCopy["contact.meeting.objective"]),
+    const objective = headings.indexOf(
+      englishCopy["contact.meeting.objective"],
     );
+    expect(objective).toBeGreaterThan(-1);
+    expect(coach).toBeGreaterThan(objective);
     expect(
       screen.getByText(englishCopy["contact.meeting.coach.eyebrow"]),
     ).toBeTruthy();

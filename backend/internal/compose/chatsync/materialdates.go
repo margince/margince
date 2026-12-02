@@ -7,11 +7,12 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"time"
 )
 
 var (
-	isoDate     = regexp.MustCompile(`^(?:19|20)\d{2}-(\d{1,2})-(\d{1,2})$`)
-	numericDate = regexp.MustCompile(`^(\d{1,2})[./-](\d{1,2})[./-](?:19|20)\d{2}$`)
+	isoDate     = regexp.MustCompile(`^((?:19|20)\d{2})-(\d{1,2})-(\d{1,2})$`)
+	numericDate = regexp.MustCompile(`^(\d{1,2})[./-](\d{1,2})[./-]((?:19|20)\d{2})$`)
 	clockTime   = regexp.MustCompile(`^(\d{1,2}):(\d{2})$`)
 	// clockBefore and clockAfter find the rest of a time the phone shape cut
 	// off at its colon.
@@ -48,15 +49,26 @@ func isDateOrTime(candidate string) bool {
 
 func isDateToken(token string) bool {
 	if parts := isoDate.FindStringSubmatch(token); parts != nil {
-		return inRange(parts[1], 1, 12) && inRange(parts[2], 1, 31)
+		return calendarDay(parts[1], parts[2], parts[3])
 	}
 	parts := numericDate.FindStringSubmatch(token)
 	if parts == nil {
 		return false
 	}
-	dayFirst := inRange(parts[1], 1, 31) && inRange(parts[2], 1, 12)
-	monthFirst := inRange(parts[1], 1, 12) && inRange(parts[2], 1, 31)
-	return dayFirst || monthFirst
+	return calendarDay(parts[3], parts[2], parts[1]) || calendarDay(parts[3], parts[1], parts[2])
+}
+
+// calendarDay reports a day that exists in that month of that year, so
+// "31/02/2026" stays a possible phone number.
+func calendarDay(year, month, day string) bool {
+	y, yErr := strconv.Atoi(year)
+	m, mErr := strconv.Atoi(month)
+	d, dErr := strconv.Atoi(day)
+	if yErr != nil || mErr != nil || dErr != nil || m < 1 || m > 12 || d < 1 {
+		return false
+	}
+	date := time.Date(y, time.Month(m), d, 0, 0, 0, 0, time.UTC)
+	return date.Month() == time.Month(m) && date.Day() == d
 }
 
 func isClockToken(token string) bool {

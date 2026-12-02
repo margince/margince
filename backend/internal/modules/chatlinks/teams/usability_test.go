@@ -42,6 +42,30 @@ func TestStandardTeamRosterUsesScopedMembershipWhenTenantIsOmitted(t *testing.T)
 	}
 }
 
+func TestAChannelTypedInAnotherLetterCaseTakesTheBotTeamsSpelling(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		response := `{"id":"CHANNEL","displayName":"Pilot","membershipType":"standard"}`
+		switch r.URL.Path {
+		case "/teams/TEAM/members":
+			response = `{"value":[]}`
+		case "/teams/TEAM/channels/CHANNEL":
+		default:
+			t.Errorf("Graph read %s, want the bot team's spelling", r.URL.Path)
+		}
+		if _, err := w.Write([]byte(response)); err != nil {
+			t.Error(err)
+		}
+	}))
+	defer server.Close()
+	c := New(server.Client(), "fixture", "TENANT", "U1")
+	c.http.Base = server.URL
+	c.botTeam = "TEAM"
+	room, err := c.Conversation(context.Background(), "team/CHANNEL")
+	if err != nil || room.ID != "TEAM/CHANNEL" {
+		t.Fatalf("room = %+v, %v; want id TEAM/CHANNEL", room, err)
+	}
+}
+
 func TestTeamsFileAndCardMessagesKeepVisibleBusinessContext(t *testing.T) {
 	for _, test := range []struct {
 		raw, want  string

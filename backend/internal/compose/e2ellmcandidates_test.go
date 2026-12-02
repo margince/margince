@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -20,7 +21,7 @@ const (
 	e2eLLMCandidatesFile = "../../../e2e/llm/candidates.json"
 	// The preset whose Mistral routing the lane's OpenRouter route mirrors: the
 	// EU-hosted one, because Mistral's own consumer app is served from the EU.
-	e2eLLMMistralPreset = "../../../config/presets/openrouter_cloud_eu.yaml"
+	e2eLLMMistralPreset = "../../../config/presets/openrouter_mistral_eu.yaml"
 	e2eLLMMistralModel  = "mistralai/mistral-medium-3-5"
 	// The bridge names every tool mcp__<SERVER>__<tool>, SERVER read from the
 	// one file that writes it, so this census follows a rename.
@@ -48,9 +49,10 @@ func readE2ELLMCandidates(t *testing.T) e2eLLMCandidateTable {
 	return table
 }
 
-// The lane's OpenRouter route for Mistral is a declared mirror of the routing
-// the committed preset binds for the same model, so a lane verdict measures
-// the endpoints a deployment would reach. Either side moving alone fails here.
+// The lane's OpenRouter route for Mistral mirrors the routing of the preset's
+// premium Mistral tier. A lane verdict then measures the endpoints a
+// deployment would reach. The lane picks its own model. A routing change on
+// either side alone fails here.
 func TestTheLanesMistralRoutingMirrorsThePreset(t *testing.T) {
 	raw, err := os.ReadFile(e2eLLMMistralPreset)
 	if err != nil {
@@ -60,22 +62,18 @@ func TestTheLanesMistralRoutingMirrorsThePreset(t *testing.T) {
 	if err != nil {
 		t.Fatalf("%s: %v", e2eLLMMistralPreset, err)
 	}
-	var bound *ai.OpenRouterRouting
-	for _, binding := range cfg.Tiers {
-		if binding.Model == e2eLLMMistralModel {
-			bound = binding.Routing
-		}
-	}
-	if bound == nil {
-		t.Fatalf("%s binds no tier to %s with a routing block; the lane's mirror has nothing to mirror", e2eLLMMistralPreset, e2eLLMMistralModel)
+	premium := cfg.Tiers[ai.TierPremium]
+	if !strings.HasPrefix(premium.Model, "mistralai/") || premium.Routing == nil {
+		t.Fatalf("%s binds premium to %q with routing %+v; the lane's mirror needs a Mistral tier with a routing block",
+			e2eLLMMistralPreset, premium.Model, premium.Routing)
 	}
 	route := readE2ELLMCandidates(t)["mistral"].Routes["openrouter"]
 	if route.Model != e2eLLMMistralModel {
-		t.Fatalf("%s routes mistral over OpenRouter as %q, the preset binds %q", e2eLLMCandidatesFile, route.Model, e2eLLMMistralModel)
+		t.Fatalf("%s routes mistral over OpenRouter as %q, the lane's candidate is %q", e2eLLMCandidatesFile, route.Model, e2eLLMMistralModel)
 	}
-	if route.Routing == nil || !reflect.DeepEqual(*route.Routing, *bound) {
+	if route.Routing == nil || !reflect.DeepEqual(*route.Routing, *premium.Routing) {
 		t.Errorf("%s mistral/openrouter routing = %+v, %s binds %+v: change both or neither",
-			e2eLLMCandidatesFile, route.Routing, e2eLLMMistralPreset, *bound)
+			e2eLLMCandidatesFile, route.Routing, e2eLLMMistralPreset, *premium.Routing)
 	}
 }
 

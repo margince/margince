@@ -1,6 +1,6 @@
 # yaml-language-server: $schema=../margince.schema.json
 # Model setup: Gemma 4 you could run yourself, through OpenRouter
-# config/presets/consumer_class_brokered.yaml — weights a customer could host on
+# config/presets/openrouter_gemma4.yaml — weights a customer could host on
 # their own consumer hardware, served through the broker so we can measure them
 # before anybody buys a GPU.
 #
@@ -29,15 +29,12 @@
 # hardware time. Then rebind the survivors to `provider: ollama` on loopback
 # with `profile: sovereign` and pay for the real run.
 #
-#     make e2e-ai ROUTING=config/presets/consumer_class_brokered.yaml \
-#       JUDGE=openai_compatible:mistralai/mistral-large-2512 \
-#       JUDGE_BASE_URL=https://openrouter.ai/api
+#     make e2e-ai ROUTING=config/presets/openrouter_gemma4.yaml
 #
-# The judge is NOT from this family and NOT resolved from this file. Every rung
-# below is Gemma 4, and cert_judge leads at premium — so a judge taken from the
-# routing would grade Gemma 4 with Gemma 4 on every premium-led task, which is
-# certified by construction. mistral-large is named because it is the strongest
-# thing the same one credential already reaches.
+# The default judge, claude_cli:claude-sonnet-5-5, is NOT from this family and
+# is not resolved from this file. Every rung below is Gemma 4, and cert_judge
+# leads at premium — so a judge taken from the routing would grade Gemma 4 with
+# Gemma 4 on every premium-led task, which is certified by construction.
 #
 # THE FAMILY, AND THE A/B. Gemma 4 is what this file binds. The other candidate
 # worth a run is Qwen — as of 2026-09 the consumer-local field's pick for a
@@ -168,3 +165,12 @@ seeds:
       provider: openai_compatible
       model: mistralai/mistral-embed-2312
       dimensions: 1024
+    # The decision model, opt-in: uncomment to have a decision site asked
+    # OpenRouter's Jev endpoint before its ladder. JEV_COMPATIBLE_API_KEY takes
+    # your OpenRouter key (the same one as OPENAI_COMPATIBLE_API_KEY above).
+    # A lane's base_url is lifted onto its provider when the provider names
+    # none, so this block works uncommented as one step.
+    # decisions:
+    #   provider: jev_compatible
+    #   model: typesafe/jev-1.13
+    #   base_url: https://openrouter.ai/api/alpha/decisions

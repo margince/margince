@@ -12813,8 +12813,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Take a signed Zalo Official Account webhook event (anonymous).
-         * @description Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
+         * Acknowledge Zalo webhook setup or take a signed Official Account event.
+         * @description An unsigned setup POST with an empty body or empty JSON object returns `200`
+         *     with a zero-event receipt after the readiness, rate and body-size checks.
+         *     Zalo posts one event per call, signed in `X-ZEvent-Signature` (`mac=<hex SHA-256 of app_id,
          *     raw body, timestamp and the OA secret key>`). The signature is checked against every
          *     connected Official Account's secret key before any field but the two it covers is read.
          *     A message event for an Official Account whose own secret verified, and that is still live, is
@@ -14281,7 +14283,8 @@ export interface paths {
          *
          *     A live entity, or the company itself, may have taken the name while this one was
          *     archived. That is refused as 409 `legal_entity_restore_name_taken`: rename the other
-         *     one first. A stale `If-Match` version is refused as 409 `version_skew`.
+         *     one first. A stale `If-Match` on an entity that is still archived is refused as 409
+         *     `version_skew`. An entity already in use answers as restored whatever version is named.
          */
         post: operations["restoreLegalEntity"];
         delete?: never;
@@ -42087,6 +42090,7 @@ export interface components {
             duration_seconds?: number;
             generated_at: string;
             generated_by: string;
+            omitted?: components["schemas"]["MeetingBriefOmission"][];
             plan?: components["schemas"]["AgentMeetingPlan"];
             /** Format: uuid */
             project_id?: string;
@@ -90550,13 +90554,14 @@ export interface operations {
             path?: never;
             cookie?: never;
         };
-        requestBody: {
+        /** @description A signed event body, or an empty body or empty JSON object for setup. */
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["ZaloWebhookEvent"];
             };
         };
         responses: {
-            /** @description The event was taken. */
+            /** @description A setup check was acknowledged or an event was taken. */
             200: {
                 headers: {
                     [name: string]: unknown;

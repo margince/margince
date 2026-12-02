@@ -98,8 +98,8 @@ compares the hash of that text with the one the layer records, and prints one li
 | `unchanged` | Nothing. |
 | `first digest` | Nothing. The layer records its first hash in this run. |
 | `changed` | Read the source. Where the act changed, update the layer as [Change a rule](update-a-messaging-policy-pack.md#change-a-rule) says. |
-| `not read` | The host refused, or the page loads its text with a script. Give the act a `text-url`, or read the source and set `checked-by-hand`. |
-| `by hand` | Read the source again, and set `checked-by-hand` to the day you did. |
+| `not read` | The host refused, or the page loads its text with a script. Give the act a `text-url`, or read the source and set `checked-by-hand` and `checked-by`. |
+| `by hand` | Read the source again, and set `checked-by-hand` to the day you did and `checked-by` to your name. |
 
 The command then writes each hash and `source-checked` into the layers, and builds each unit's
 `messagingrules_gen.go` again. Open one pull request with those files and merge it.

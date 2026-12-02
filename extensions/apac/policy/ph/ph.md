@@ -6,9 +6,11 @@ instruments:
   - name: Data Privacy Act of 2012 (Republic Act No. 10173)
     effective: 2012-09-08
     provision: "ss. 12 and 16"
+    source-url: https://privacy.gov.ph/data-privacy-act/
   - name: Implementing Rules and Regulations of the Data Privacy Act of 2012
     effective: 2016-09-09
     provision: "s. 34"
+    source-url: https://privacy.gov.ph/implementing-rules-regulations-data-privacy-act-2012/
 reply-window: 8760h
 deal-follow-up-window: 4368h
 marketing-exceptions: []

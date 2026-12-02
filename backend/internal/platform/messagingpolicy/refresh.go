@@ -180,7 +180,7 @@ func (r *sourceRefresh) instrument(ctx context.Context, layer string, in instrum
 	finding := SourceFinding{Layer: layer, Instrument: in.Name, Address: in.readFrom()}
 	switch {
 	case !in.CheckedByHand.IsZero():
-		finding.Outcome, finding.Detail = SourceByHand, "checked "+day(in.CheckedByHand)
+		finding.Outcome, finding.Detail = SourceByHand, "checked "+day(in.CheckedByHand)+" by "+in.CheckedBy
 		return finding
 	case finding.Address == "":
 		finding.Outcome = SourceNone

@@ -128,8 +128,7 @@ text on the page. That check is the guard against facts that are not on the page
 
 vLLM is the server most GPU installations run. Serve the model with it, then bind
 the tiers to the `vllm` provider where step 2 binds `ollama`.
-[`config/presets/qwen3_local_vllm.yaml`](../../config/presets/qwen3_local_vllm.yaml)
-binds every tier this way. What we measured, and which models to serve, is in
+What we measured, which models to serve, and a binding of every tier this way are in
 [vllm-self-hosting.md](../explanation/vllm-self-hosting.md).
 
 ### On a Mac, install vllm-metal

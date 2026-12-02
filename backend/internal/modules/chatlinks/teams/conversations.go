@@ -27,7 +27,7 @@ func channelPath(id string) (string, bool) {
 
 // Conversation carries native room identity and audience-verification state.
 func (c *Client) Conversation(ctx context.Context, id string) (messaging.Conversation, error) {
-	path, isChannel, err := c.conversationPath(id)
+	path, id, isChannel, err := c.conversationPath(id)
 	if err != nil {
 		return messaging.Conversation{}, err
 	}
@@ -209,17 +209,20 @@ func (c *Client) groupMembers(ctx context.Context, people []string, unique map[s
 	return members, nil
 }
 
-func (c *Client) conversationPath(id string) (string, bool, error) {
+// conversationPath also returns the room's id in the bot team's own spelling.
+// A team id typed in another letter case then never becomes a second identity.
+func (c *Client) conversationPath(id string) (string, string, bool, error) {
 	path := "/chats/" + url.PathEscape(id)
-	channelPath, isChannel := channelPath(id)
+	_, isChannel := channelPath(id)
 	if c.botTeam != "" {
-		team, _, ok := strings.Cut(id, "/")
+		team, channel, ok := strings.Cut(id, "/")
 		if !ok || !isChannel || !strings.EqualFold(team, c.botTeam) {
-			return "", false, messaging.ErrUnsupported
+			return "", "", false, messaging.ErrUnsupported
 		}
+		id = c.botTeam + "/" + channel
 	}
 	if isChannel {
-		path = channelPath
+		path, _ = channelPath(id)
 	}
-	return path, isChannel, nil
+	return path, id, isChannel, nil
 }

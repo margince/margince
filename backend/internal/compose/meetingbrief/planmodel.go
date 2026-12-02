@@ -42,6 +42,7 @@ Each message says whether it is on this meeting's deal ("on_this_deal"), or name
 ` + speakerRule + `
 "looks_kept" lists promises that an accepted invitation shows are probably kept. They are not open: never make one the objective, a risk or a question, and say once that it looks kept where it matters.
 "earlier_at_company" is what the company's other contacts already received from us. Never contradict it, and say plainly when the meeting would.
+"stated_intent" names the message ("activity_id") where their side stated what they want. It quotes the request in "text" only when that message is not in "account_moments"; otherwise read the request in that message.
 "intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages marked "from_their_side", and cites only those. Any other message never says what they want. Omit "intent" when no message marked "from_their_side" says what they want.
 "objective" and "questions" serve that intent: the first piece of work, who owns it, when it starts, and a concrete next step. Do not call the meeting's purpose unknown when "stated_intent" is present.
 Quote what contacts actually asked for. A question that would read the same about any other company is worthless — name the thing this account said, in their words where the briefing has them.
@@ -125,10 +126,12 @@ type PromptDeal struct {
 	State string `json:"state"`
 }
 
-// PromptIntent is the buyer's request with the message it was read from.
+// PromptIntent is the buyer's request with the message it was read from. Text
+// is empty when that message is in the moments: mail is metered input, and the
+// moments already carry the request in full.
 type PromptIntent struct {
 	ActivityID string `json:"activity_id"`
-	Text       string `json:"text"`
+	Text       string `json:"text,omitempty"`
 }
 
 // planPromptOf projects the input and the deterministic floor into what the
@@ -151,6 +154,7 @@ func planPromptOf(in Input, floor Plan) PlanPrompt {
 	for _, excerpt := range in.Excerpts {
 		byActivity[excerpt.ActivityID] = excerpt
 	}
+	shownIDs := map[string]bool{}
 	filed := map[string]HistoryIn{}
 	for _, row := range in.History {
 		filed[row.ID] = row
@@ -168,6 +172,7 @@ func planPromptOf(in Input, floor Plan) PlanPrompt {
 					continue
 				}
 				shown.Messages = append(shown.Messages, promptMessageOf(excerpt, filed[id], buyerWrote(in, excerpt)))
+				shownIDs[id] = true
 			}
 		}
 		prompt.Moments = append(prompt.Moments, shown)
@@ -179,9 +184,10 @@ func planPromptOf(in Input, floor Plan) PlanPrompt {
 		})
 	}
 	if floor.Intent != nil {
-		prompt.StatedIntent = &PromptIntent{
-			ActivityID: floor.Intent.Sentence.Evidence[0].EntityID,
-			Text:       floor.Intent.Sentence.Text,
+		source := floor.Intent.Sentence.Evidence[0].EntityID
+		prompt.StatedIntent = &PromptIntent{ActivityID: source}
+		if !shownIDs[source] {
+			prompt.StatedIntent.Text = floor.Intent.Sentence.Text
 		}
 	}
 	return prompt
@@ -233,9 +239,9 @@ func encodePlanPrompt(prompt PlanPrompt) string {
 
 // planNatureAllowed says what KIND of claim each plan field may carry.
 //
-// The plan is advice, so most of it is recommendation; the two fields that
-// READ the account rather than propose a move are the risk and an ask's basis,
-// and those are assessments. An arc summary states what happened, so it is a
+// The plan is advice, so most of it is recommendation. The intent, the risk and
+// an ask's basis read the account rather than propose a move. Those are
+// assessments or facts. An arc summary states what happened, so it is a
 // fact — a judgement there would be a reading dressed as a record.
 var planNatureAllowed = map[string]map[string]bool{
 	"intent":      {natureAssessment: true, natureFact: true},

@@ -10,15 +10,15 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 250434,
+    "tool_catalog_bytes": 250587,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64013,
+    "approx_wire_tokens_total": 64051,
     "largest_tool_bytes": 15878,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52392,
       "input_schema_bytes": 152963,
-      "output_schema_bytes": 33217,
+      "output_schema_bytes": 33370,
       "description_plus_input_schema_bytes": 205355
     }
   },
@@ -5399,6 +5399,24 @@
                     },
                     "generated_by": {
                       "type": "string"
+                    },
+                    "omitted": {
+                      "items": {
+                        "properties": {
+                          "reason": {
+                            "type": "string"
+                          },
+                          "source": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "reason",
+                          "source"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
                     },
                     "plan": {
                       "properties": {

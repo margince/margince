@@ -122,7 +122,7 @@ func (b *Bot) Channel(ctx context.Context, id string) (chatwire.Channel, error) 
 			return chatwire.Channel{}, teamsBotFailure(err)
 		}
 	}
-	return chatwire.Channel{Slug: id, Name: channel.Name, IsPrivate: true, BotIsMember: true, IsArchived: channel.Archived, PostingAllowed: &posting}, nil
+	return chatwire.Channel{Slug: b.team + "/" + channel.ID, Name: channel.Name, IsPrivate: true, BotIsMember: true, IsArchived: channel.Archived, PostingAllowed: &posting}, nil
 }
 
 // Channels lists native rooms available to the current credential.
