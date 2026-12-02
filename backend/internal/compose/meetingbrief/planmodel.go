@@ -42,7 +42,7 @@ Each message says whether it is on this meeting's deal ("on_this_deal"), or name
 ` + speakerRule + `
 "looks_kept" lists promises that an accepted invitation shows are probably kept. They are not open: never make one the objective, a risk or a question, and say once that it looks kept where it matters.
 "earlier_at_company" is what the company's other contacts already received from us. Never contradict it, and say plainly when the meeting would.
-"intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages marked "from_the_room", and cites only those. Any other message never says what they want, even one from their company. Omit "intent" when no message marked "from_the_room" says what they want.
+"intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages marked "from_their_side", and cites only those. Any other message never says what they want. Omit "intent" when no message marked "from_their_side" says what they want.
 "objective" and "questions" serve that intent: the first piece of work, who owns it, when it starts, and a concrete next step. Do not call the meeting's purpose unknown when "stated_intent" is present.
 Quote what contacts actually asked for. A question that would read the same about any other company is worthless — name the thing this account said, in their words where the briefing has them.
 Cite the refs the briefing gave you, in evidence only. A ref must never appear in the text a reader sees.
@@ -104,9 +104,9 @@ type PromptMessage struct {
 	Text       string                `json:"text,omitempty"`
 	OnThisDeal bool                  `json:"on_this_deal"`
 	OtherDeal  *PromptDeal           `json:"other_deal,omitempty"`
-	// FromTheRoom marks a message a contact in this meeting wrote, the only
-	// kind an intent may rest on.
-	FromTheRoom bool `json:"from_the_room,omitempty"`
+	// FromTheirSide marks a message the buyer's side wrote (buyerSide), the
+	// only kind an intent may rest on.
+	FromTheirSide bool `json:"from_their_side,omitempty"`
 }
 
 // PromptCompanyTopic is one earlier conversation of a colleague's contact at
@@ -189,16 +189,16 @@ func planPromptOf(in Input, floor Plan) PlanPrompt {
 
 // promptMessageOf tags an excerpt with the deal its history row is filed under.
 // An excerpt with no history row is on no deal the brief knows of.
-func promptMessageOf(excerpt ExcerptIn, row HistoryIn, fromTheRoom bool) PromptMessage {
+func promptMessageOf(excerpt ExcerptIn, row HistoryIn, fromTheirSide bool) PromptMessage {
 	message := PromptMessage{
-		ActivityID:  excerpt.ActivityID,
-		At:          excerpt.At.UTC().Format(time.DateOnly),
-		Direction:   excerpt.Direction,
-		Speaker:     excerpt.Speaker,
-		Subject:     excerpt.Subject,
-		Text:        ownText(excerpt),
-		OnThisDeal:  row.OnDeal,
-		FromTheRoom: fromTheRoom,
+		ActivityID:    excerpt.ActivityID,
+		At:            excerpt.At.UTC().Format(time.DateOnly),
+		Direction:     excerpt.Direction,
+		Speaker:       excerpt.Speaker,
+		Subject:       excerpt.Subject,
+		Text:          ownText(excerpt),
+		OnThisDeal:    row.OnDeal,
+		FromTheirSide: fromTheirSide,
 	}
 	if row.OtherDeal != nil {
 		message.OtherDeal = &PromptDeal{Name: row.OtherDeal.Name, State: row.OtherDeal.State}
