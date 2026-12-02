@@ -120,7 +120,7 @@ func (r *tsReader) callFlow(file string, open int, callee string, at, origin, de
 		}
 		return true, true
 	}
-	if writes, fromFS := r.writesPath(file, callee); position == 0 && writes && fromFS {
+	if position >= 0 && position == r.writtenArgument(file, jsCall{callee, open}) {
 		return false, true
 	}
 	name := sinkName(callee)

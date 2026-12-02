@@ -115,33 +115,43 @@ func (r *tsReader) shellCallerArguments(file string, position int, variable stri
 // scriptLaunchers run the script named after their own options.
 var scriptLaunchers = []string{"node", "tsx", "ts-node", "vite-node", "bun", "deno", "bash", "sh", "zsh", "exec", "env", "npx", "time"}
 
+// launcherFlags are launcher options known to take no value. Before any other
+// option, a path may be that option's value and not the script run.
+var launcherFlags = []string{"--no-warnings", "--test", "--enable-source-maps", "--experimental-strip-types"}
+
 // assignmentWord sets a variable for the command after it.
 var assignmentWord = regexp.MustCompile(`^[A-Za-z_]\w*=`)
 
 // scriptRunAt is the word of a command that runs file: the command itself, or
-// the script a launcher before it runs. A path in any other word only names it.
-// A workflow's "- run:" and a recipe's @ come before the command. The second
-// result reports a path a launcher may run past an option's value.
+// the script a chain of launchers from it runs. A path in any other word only
+// names it. A workflow's "- run:" and a recipe's @ come before the command. The
+// second result reports a path a launcher may run past an option's value.
 func scriptRunAt(caller string, words []string, file string) (int, bool) {
-	command, launched, unsure := 0, false, false
-	for command < len(words) && (assignmentWord.MatchString(words[command]) || slices.Contains(shellKeywords, words[command]) ||
-		words[command] == "-" || strings.HasSuffix(words[command], ":")) {
-		command++
+	at := 0
+	for at < len(words) && (assignmentWord.MatchString(words[at]) || slices.Contains(shellKeywords, words[at]) ||
+		words[at] == "-" || strings.HasSuffix(words[at], ":")) {
+		at++
 	}
-	for at := command; at < len(words); at++ {
-		launcher := at - 1
-		for launcher > command && strings.HasPrefix(words[launcher], "-") {
-			launcher--
-		}
-		runs := at == command || launcher >= command && isLauncher(words[launcher])
-		names := callsScript(caller, strings.TrimLeft(words[at], "@+"), file)
-		if runs && names {
+	launched, unsure := false, false
+	for ; at < len(words); at++ {
+		if callsScript(caller, strings.TrimLeft(words[at], "@+"), file) {
+			if unsure {
+				return -1, true
+			}
 			return at, false
 		}
-		unsure = unsure || names && launched
-		launched = launched || isLauncher(words[at])
+		if !isLauncher(words[at]) {
+			break
+		}
+		launched = true
+		for at+1 < len(words) && (strings.HasPrefix(words[at+1], "-") || assignmentWord.MatchString(words[at+1])) {
+			at++
+			unsure = unsure || strings.HasPrefix(words[at], "-") && !strings.Contains(words[at], "=") && !slices.Contains(launcherFlags, words[at])
+		}
 	}
-	return -1, unsure
+	return -1, launched && slices.ContainsFunc(words[min(at, len(words)):], func(word string) bool {
+		return callsScript(caller, strings.TrimLeft(word, "@+"), file)
+	})
 }
 
 func isLauncher(word string) bool {

@@ -97,16 +97,30 @@ type makeReading struct {
 	text      strings.Builder
 }
 
+var (
+	defineOpens = regexp.MustCompile(`^\s*(?:(?:override|export|private)\s+)*define\b`)
+	defineEnds  = regexp.MustCompile(`^\s*endef\b`)
+)
+
 // read takes in file and, in place of each include line, the files it names
-// that are not in yet.
+// that are not in yet. A define body or a continued line is text, not an include.
 func (m *makeReading) read(file string) error {
 	m.files = append(m.files, file)
 	body, err := gatekit.ReadFile(filepath.Join(m.root, file))
 	if err != nil {
 		return err
 	}
+	defines, continued := 0, false
 	for line := range strings.SplitSeq(string(body), "\n") {
-		if !includeLine.MatchString(line) {
+		literal := defines > 0 || continued
+		switch {
+		case defineOpens.MatchString(line) && !continued:
+			defines++
+		case defineEnds.MatchString(line) && defines > 0:
+			defines--
+		}
+		continued = defines == 0 && (len(line)-len(strings.TrimRight(line, `\`)))%2 == 1
+		if literal || !includeLine.MatchString(line) {
 			m.text.WriteString(line + "\n")
 			continue
 		}

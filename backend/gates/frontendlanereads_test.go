@@ -160,9 +160,10 @@ func readerKindOf(file, source string) readerKind {
 // a path such a program spells out, and misses one it builds from pieces.
 var programEndings = []string{".py", ".rb", ".pl", ".pm", ".php", ".lua", ".tcl", ".ps1", ".bat", ".cmd", ".fish", ".zsh", ".awk"}
 
-// awkOpens is how an awk program opens a file or runs a command. One without it
-// reads only the input its caller hands it, which the caller's line names.
-var awkOpens = regexp.MustCompile(`\bgetline\b|\bsystem\s*\(|\bprintf?\b[^\n;]*\|`)
+// awkOpens is how an awk program opens a file, runs a command or names its own
+// input files. One without it reads only the input its caller's line names. A
+// bare getline reads that input too; one fed by < or | opens its own.
+var awkOpens = regexp.MustCompile(`\bgetline\b[^\n;)]*<|\|&?\s*getline\b|\bsystem\s*\(|\bprintf?\b[^\n;]*\||\bARG[VC]\b`)
 
 // programRefusals refuses a plain-text reader that is a program: one with a
 // program's ending, or a shebang no dedicated reader takes.

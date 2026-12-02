@@ -6,7 +6,6 @@
 package gates
 
 import (
-	"cmp"
 	"slices"
 	"strconv"
 	"strings"
@@ -21,11 +20,15 @@ type nameValues struct {
 
 func itoaToken(i int) string { return strconv.Itoa(i) }
 
-// binderAt is the innermost binder of name whose scope holds token at.
+// binderAt is the innermost binder of name whose scope holds token at. A name
+// in what a binder walks or assigns is evaluated outside that binder.
 func (f *jsFile) binderAt(name string, at int) (jsBinder, bool) {
 	var found jsBinder
 	ok := false
 	for _, binder := range f.binders[name] {
+		if at >= binder.source.from && at < binder.source.to {
+			continue
+		}
 		if at >= binder.from && at <= binder.to && (!ok || binder.from >= found.from) {
 			found, ok = binder, true
 		}
@@ -55,15 +58,24 @@ func (f *jsFile) indexBinders() {
 			default:
 				f.bindParams(open, scope)
 			}
-		case slices.Contains(jsDeclarers, tr.word(i)) && (tr.is(i+1, "{") || tr.is(i+1, "[")) && tr.is(tr.match[i+1]+1, "="):
-			assigned := tr.match[i+1] + 2
-			scope := jsBinder{kind: patternBinder, at: i, from: 0, to: len(tr.tokens), source: tsSpan{assigned, f.statementEnd(assigned)}}
-			if block := tr.parent[i]; block >= 0 {
-				scope.from, scope.to = block, tr.match[block]
+		case slices.Contains(jsDeclarers, tr.word(i)):
+			for _, target := range f.declarators(i) {
+				if (tr.is(target, "{") || tr.is(target, "[")) && tr.is(tr.match[target]+1, "=") {
+					f.bindDeclaredPattern(i, target)
+				}
 			}
-			f.bindPattern(i+1, scope)
 		}
 	}
+}
+
+func (f *jsFile) bindDeclaredPattern(declarer, target int) {
+	tr := f.tree
+	assigned := tr.match[target] + 2
+	scope := jsBinder{kind: patternBinder, at: declarer, from: 0, to: len(tr.tokens), source: tsSpan{assigned, f.statementEnd(assigned)}}
+	if block := tr.parent[declarer]; block >= 0 {
+		scope.from, scope.to = block, tr.match[block]
+	}
+	f.bindPattern(target, scope)
 }
 
 func (f *jsFile) bind(name string, binder jsBinder) {
@@ -281,7 +293,8 @@ func (f *jsFile) functionNamed(name string) bool {
 }
 
 // callSites are the names function is called by: in its own file, in each file
-// that imports it, and through each file that re-exports it.
+// that imports it, and through each file that re-exports it. A passage's name
+// is dotted after a namespace re-export, as in docs.readDoc.
 func (r *tsReader) callSites(file, function string) []jsImport {
 	sites := []jsImport{{file: file, local: function}}
 	type passage struct{ file, name string }
@@ -290,25 +303,27 @@ func (r *tsReader) callSites(file, function string) []jsImport {
 	for len(queue) > 0 {
 		next := queue[0]
 		queue = queue[1:]
-		if seen[next] {
+		if seen[next] || strings.Count(next.name, ".") > maxEvalDepth {
 			continue
 		}
 		seen[next] = true
+		head, rest, dotted := strings.Cut(next.name, ".")
+		within := func(local string) string {
+			if dotted {
+				return local + "." + rest
+			}
+			return local
+		}
 		for _, imported := range r.importers[next.file] {
 			switch {
 			case imported.reexport && imported.original == "*" && imported.local != "*":
-				for _, consumer := range r.importers[imported.file] {
-					switch {
-					case consumer.original == imported.local:
-						sites = append(sites, jsImport{file: consumer.file, local: consumer.local + "." + next.name})
-					case consumer.original == "*" && !consumer.reexport:
-						sites = append(sites, jsImport{file: consumer.file, local: consumer.local + "." + imported.local + "." + next.name})
-					}
-				}
-			case imported.reexport && (imported.original == next.name || imported.local == "*"):
-				queue = append(queue, passage{imported.file, cmp.Or(strings.Trim(imported.local, "*"), next.name)})
-			case imported.original == next.name:
-				sites = append(sites, imported)
+				queue = append(queue, passage{imported.file, imported.local + "." + next.name})
+			case imported.reexport && imported.local == "*":
+				queue = append(queue, passage{imported.file, next.name})
+			case imported.reexport && imported.original == head:
+				queue = append(queue, passage{imported.file, within(imported.local)})
+			case imported.original == head:
+				sites = append(sites, jsImport{file: imported.file, local: within(imported.local)})
 			case imported.original == "*":
 				sites = append(sites, jsImport{file: imported.file, local: imported.local + "." + next.name})
 			}

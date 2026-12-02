@@ -352,26 +352,44 @@ func (f *jsFile) literalHolder(r *tsReader, file, receiver string, at int) bool 
 	return !f.binds(r, file, receiver, at)
 }
 
-// writtenSpans are the first arguments of the calls that write or remove a path.
+// writtenSpans are the paths that fs writes make or remove.
 func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
 	var spans []tsSpan
 	for _, call := range f.calls {
-		writes, _ := r.writesPath(file, call.callee)
-		if parts := f.tree.split(call.at); writes && len(parts) > 0 {
-			spans = append(spans, tsSpan{parts[0].from, parts[0].to})
+		if position := r.writtenArgument(file, call); position >= 0 {
+			if parts := f.tree.split(call.at); position < len(parts) {
+				spans = append(spans, parts[position])
+			}
 		}
 	}
 	return spans
 }
 
-// writesPath reports a call that writes or removes the path it is handed first.
-// fromFS is false for a callee no fs import names, which only shares a name.
-func (r *tsReader) writesPath(file, callee string) (writes, fromFS bool) {
-	function, fromFS := r.moduleFunction(file, callee, fsModules)
-	if !fromFS {
-		function = sinkName(callee)
+// writtenArgument is the position of the path an fs write makes or removes, or
+// -1 for any other call. A name a parameter or block binds is no fs import.
+func (r *tsReader) writtenArgument(file string, call jsCall) int {
+	head, _, _ := strings.Cut(call.callee, ".")
+	if !r.files[file].topLevelAt(head, call.at) {
+		return -1
 	}
-	return slices.Contains(fsWrites, function), fromFS
+	function, fromFS := r.moduleFunction(file, call.callee, fsModules)
+	switch {
+	case !fromFS || !slices.Contains(fsWrites, function):
+		return -1
+	case slices.Contains(fsLinks, function):
+		return 1
+	}
+	return 0
+}
+
+// topLevelAt reports that name at token at means the file's top-level binding.
+// That is the one an import or require makes, with no parameter or block hiding it.
+func (f *jsFile) topLevelAt(name string, at int) bool {
+	binder, scoped, declared := f.bindingAt(name, at)
+	if scoped {
+		return binder.from == 0
+	}
+	return declared.at < 0 || declared.scope.from < 0
 }
 
 // onlyWritten reports an expression at token at that only a write receives:

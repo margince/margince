@@ -471,6 +471,15 @@ func TestAWalkThatPassesOverAPartIsShortThere(t *testing.T) {
 	}
 }
 
+func TestTheToolCatalogIsWrittenInTheEnglishOfTheStylePage(t *testing.T) {
+	t.Parallel()
+	catalog, ok := readPublishedCatalog(t).(map[string]any)
+	if !ok {
+		t.Fatalf("%s is not a JSON object", publishedCatalog)
+	}
+	checkCatalogCopy(t, catalog)
+}
+
 // A sentence planted at each kind of place the catalog holds copy fails. A
 // contract action's text stays unread, and an unknown member fails.
 func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {

@@ -179,6 +179,12 @@ func callerForms() []formCase {
 		{name: "an environment variable a caller sets", reader: script, read: copyMD,
 			source: "import { readFileSync } from \"node:fs\";\nreadFileSync(process.env.PAGE);\n",
 			disk:   workflow("PAGE=docs/reference/copy.md node frontend/scripts/shards.mjs")},
+		{name: "a launcher a command only echoes", reader: script, source: reads, refused: "no caller runs",
+			disk: workflow("echo node frontend/scripts/shards.mjs docs/reference/copy.md")},
+		{name: "a script path an option of the launcher takes", reader: script, source: reads, refused: "launcher option",
+			disk: workflow("node --require frontend/scripts/shards.mjs frontend/scripts/other.mjs docs/reference/copy.md")},
+		{name: "a launcher run by another launcher", reader: script, source: reads, read: copyMD,
+			disk: workflow("env PAGE=x npx tsx frontend/scripts/shards.mjs docs/reference/copy.md")},
 	}
 }
 
@@ -403,6 +409,23 @@ func scopeForms() []formCase {
 			source: "let page = \"\";\nfor (page = " + inner + "; ready; ) readFileSync(page);"},
 		{name: "a var a block declares, used after it", reader: test, exact: []string{copyMD},
 			source: "if (ready) {\n  var page = " + inner + ";\n}\nreadFileSync(page);"},
+		{name: "a var loop pattern over the outer name it shadows", reader: test, exact: []string{copyMD},
+			source: "var page = [{ page: " + inner + " }];\nfor (var { page } of page) readFileSync(page);"},
+		{name: "a member of a var loop pattern's shadowed source", reader: test, exact: []string{copyMD},
+			source: "var config = [{ config: { page: " + inner + " } }];\nfor (var { config } of config) readFileSync(config.page);"},
+		{name: "a name a later declarator of a declaration binds", reader: test, exact: []string{copyMD},
+			source: "const base = join(import.meta.dirname, \"../../../docs\"), page = join(base, \"reference\", \"copy.md\");\nreadFileSync(page);"},
+		{name: "a var declared again with a value", reader: test, exact: []string{copyMD},
+			source: "var page;\nvar page = " + inner + ";\nreadFileSync(page);"},
+		{name: "a parameter a var in its body declares again", reader: test, exact: []string{copyMD},
+			source: "function load(page) {\n  var page;\n  return readFileSync(page);\n}\nload(" + inner + ");"},
+		{name: "a parameter a var in its body sets again", reader: test, exact: []string{copyMD},
+			source: "function load(page) {\n  var page = " + inner + ";\n  return readFileSync(page);\n}\nload(\"\");"},
+		{name: "a member of a module a const requires", reader: test, exact: []string{copyMD},
+			others: map[string]string{"frontend/src/a/paths.ts": "export const page = " + inner + ";"},
+			source: "const paths = require(\"./paths\");\nreadFileSync(paths.page);"},
+		{name: "a pattern a later declarator of a declaration binds", reader: test, exact: []string{copyMD},
+			source: "const base = \"\", { page } = { page: " + inner + " };\nreadFileSync(page);"},
 	}
 }
 
@@ -436,6 +459,34 @@ func fourthReviewForms() []formCase {
 		{name: "a path only a write is handed", reader: "frontend/scripts/r.ts", net: true, exact: []string{},
 			source: "import { writeFileSync } from \"node:fs\";\n" + rootFromScripts +
 				"const out = join(repoRoot, \"docs/reference/copy.md\");\nwriteFileSync(out, text);"},
+		{name: "a parameter that shadows an fs write", reader: test, read: copyMD,
+			source: "import { readFileSync, writeFileSync as save } from \"node:fs\";\nfunction inspect(save) {\n" +
+				"  const page = join(import.meta.dirname, \"../../../docs/reference/copy.md\");\n  save(page);\n}\ninspect(readFileSync);"},
+		{name: "pieces handed to a write-named call no fs import names", reader: test, read: copyMD,
+			others: map[string]string{"frontend/src/a/cache.ts": "export const cache = new Map<string, string>();"},
+			source: "import { cache } from \"./cache\";\ncache.write(join(import.meta.dirname, \"../../..\", \"docs\", \"reference\", \"copy.md\"));"},
+		{name: "an awk program that sets its own input files", reader: "frontend/scripts/lib/r.awk", refused: "cannot parse",
+			source: "BEGIN { ARGV[1] = \"VER\" \"SION\"; ARGC = 2 }\n{ n++ }\n"},
+		{name: "the link a symlink makes", reader: "frontend/scripts/r.ts", net: true, exact: []string{},
+			source: "import { symlinkSync } from \"node:fs\";\n" + rootFromScripts +
+				"symlinkSync(target, join(repoRoot, \"docs/reference/copy.md\"));"},
+		{name: "the file a symlink points at", reader: "frontend/scripts/r.ts", read: copyMD,
+			source: "import { symlinkSync } from \"node:fs\";\n" + rootFromScripts +
+				"symlinkSync(join(repoRoot, \"docs/reference/copy.md\"), link);"},
+		{name: "a call through a namespace re-exported by name", reader: helper, read: copyMD,
+			source: "export function readDoc(name: string) {\n  return readFileSync(join(import.meta.dirname, \"../../../docs/reference\", name));\n}",
+			others: map[string]string{"frontend/src/testing/barrel.ts": `export * as docs from "./docs";`,
+				"frontend/src/testing/index.ts": `export { docs as pages } from "./barrel";`,
+				test:                            "import { pages } from \"../testing/index\";\npages.readDoc(\"copy.md\");"}},
+		{name: "a call through a namespace a second barrel re-exports", reader: helper, read: copyMD,
+			source: "export function readDoc(name: string) {\n  return readFileSync(join(import.meta.dirname, \"../../../docs/reference\", name));\n}",
+			others: map[string]string{"frontend/src/testing/barrel.ts": `export * as docs from "./docs";`,
+				"frontend/src/testing/index.ts": `export * from "./barrel";`,
+				test:                            "import * as api from \"../testing/index\";\napi.docs.readDoc(\"copy.md\");"}},
+		{name: "an awk program that reads only its input with getline", reader: "frontend/scripts/lib/r.awk", net: true, exact: []string{},
+			source: "/^#/ { while ((getline line) > 0) n++ }\nEND { print n }\n"},
+		{name: "an awk program that pipes a command into getline", reader: "frontend/scripts/lib/r.awk", refused: "cannot parse",
+			source: "BEGIN { \"ls\" | getline first }\n"},
 		{name: "an anchored path repeated once", reader: test, exact: []string{"."},
 			source: `readdirSync(join(import.meta.dirname, "../../..").repeat(1));`},
 		{name: "an anchored path repeated twice", reader: test, refused: "anchored path repeated",
@@ -456,5 +507,11 @@ func thirdReviewMakeForms() []makeForm {
 			map[string]string{"Makefile": "include x.mk\n" + shell + recipe, "x.mk": "PAGE = nothing\n"}, root},
 		{formCase{name: "an included literal ?= keeps a value already set", read: copyMD},
 			map[string]string{"Makefile": "PAGE := docs/reference/copy.md\ninclude x.mk\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE ?= VERSION\n"}, root},
+		{formCase{name: "an include line in a define body", read: copyMD},
+			map[string]string{"Makefile": "PAGE := docs/reference/copy.md\ndefine body\ninclude x.mk\nendef\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE := VERSION\n"}, root},
+		{formCase{name: "an include line a continued assignment holds", read: copyMD},
+			map[string]string{"Makefile": "PAGE := docs/reference/copy.md\nWORDS := a \\\ninclude x.mk\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE := VERSION\n"}, root},
+		{formCase{name: "an include after a define ends", read: copyMD},
+			map[string]string{"Makefile": "PAGE := VERSION\ndefine body\nx\nendef\ninclude x.mk\nlint:\n\tcat $(PAGE)\n", "x.mk": "PAGE := docs/reference/copy.md\n"}, root},
 	}
 }

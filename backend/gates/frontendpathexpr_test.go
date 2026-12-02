@@ -359,7 +359,8 @@ func (r *tsReader) evalMember(file string, at int, receiver, property string, de
 		}
 		return nil
 	}
-	if imported, ok := r.importOf(file, receiver); ok && declared.at < 0 && imported.original == "*" && imported.module != "" {
+	required := parsed.tree.word(declared.init) == "require" && parsed.tree.is(declared.init+1, "(")
+	if imported, ok := r.importOf(file, receiver); ok && (declared.at < 0 || required) && imported.original == "*" && imported.module != "" {
 		return r.evalName(imported.module, -1, property, depth)
 	}
 	if declared.init < 0 || !parsed.tree.is(declared.init, "{") {

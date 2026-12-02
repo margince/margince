@@ -210,20 +210,51 @@ func (f *jsFile) initialiser(name string) (int, bool) {
 	return -1, false
 }
 
-// assignedAfter is the token after a declaration's "=", or -1 when it has none.
+// assignedAfter is the token after a declarator's "=", or -1 when it has none.
 func (f *jsFile) assignedAfter(from int) int {
+	if end := f.declaratorEnd(from); f.tree.is(end, "=") {
+		return end + 1
+	}
+	return -1
+}
+
+// declaratorEnd is the token that ends a declarator's target and type: its "=",
+// the "," before the next declarator, or the end of the declaration.
+func (f *jsFile) declaratorEnd(from int) int {
 	tr := f.tree
 	for j := from; j < len(tr.tokens); j++ {
 		switch {
+		case j > 0 && f.startsStatement(j):
+			return j
 		case tr.match[j] > j:
 			j = tr.match[j]
-		case tr.is(j, "="):
-			return j + 1
-		case tr.is(j, ";") || tr.is(j, ",") || tr.match[j] >= 0 || tr.word(j) == "of" || tr.word(j) == "in":
-			return -1
+		case tr.is(j, "=") || tr.is(j, ";") || tr.is(j, ",") || tr.match[j] >= 0 || tr.word(j) == "of" || tr.word(j) == "in":
+			return j
 		}
 	}
-	return -1
+	return len(tr.tokens)
+}
+
+// declarators are the targets of the declaration at declarer, a name or a
+// pattern each, as in `const a = x, { b } = y`.
+func (f *jsFile) declarators(declarer int) []int {
+	tr := f.tree
+	var targets []int
+	for target := declarer + 1; tr.word(target) != "" || tr.is(target, "{") || tr.is(target, "["); {
+		end := f.declaratorEnd(f.afterTarget(target))
+		if len(targets) > 0 && end != f.afterTarget(target) && !tr.is(f.afterTarget(target), ":") {
+			break
+		}
+		targets = append(targets, target)
+		if tr.is(end, "=") {
+			end = f.statementEnd(end + 1)
+		}
+		if !tr.is(end, ",") {
+			break
+		}
+		target = end + 1
+	}
+	return targets
 }
 
 // declarationAt is the innermost declaration of name whose block holds token at.
@@ -243,8 +274,7 @@ func (f *jsFile) indexDeclarations() {
 	tr := f.tree
 	f.declarations = map[string][]jsDeclaration{}
 	for i := range tr.tokens {
-		name := tr.word(i + 1)
-		if name == "" || !slices.Contains(jsDeclarers, tr.word(i)) || tr.word(i+2) == "of" || tr.word(i+2) == "in" {
+		if !slices.Contains(jsDeclarers, tr.word(i)) {
 			continue
 		}
 		scope := tsSpan{-1, len(tr.tokens)}
@@ -256,7 +286,11 @@ func (f *jsFile) indexDeclarations() {
 		case block >= 0:
 			scope = tsSpan{block, tr.match[block]}
 		}
-		f.declarations[name] = append(f.declarations[name], jsDeclaration{at: i, init: f.assignedAfter(i + 2), scope: scope})
+		for _, target := range f.declarators(i) {
+			if name := tr.word(target); name != "" && tr.word(target+1) != "of" && tr.word(target+1) != "in" {
+				f.declarations[name] = append(f.declarations[name], jsDeclaration{at: i, init: f.assignedAfter(target + 1), scope: scope})
+			}
+		}
 	}
 }
 
@@ -277,14 +311,19 @@ func (f *jsFile) functionScope(block int) tsSpan {
 var noDeclaration = jsDeclaration{at: -1, init: -1}
 
 // bindingAt is what binds name at token at: the innermost binder, unless a
-// declaration in a block inside the binder's scope holds at.
+// declaration in a block inside the binder's scope holds at. A var in a
+// function's body declares its parameter again, and hides nothing.
 func (f *jsFile) bindingAt(name string, at int) (jsBinder, bool, jsDeclaration) {
 	binder, scoped := f.binderAt(name, at)
 	declared, ok := f.declarationAt(name, at)
-	if !ok || scoped && declared.scope.from <= binder.from {
+	if !ok || scoped && (declared.scope.from <= binder.from || f.redeclares(declared, binder)) {
 		return binder, scoped, noDeclaration
 	}
 	return jsBinder{}, false, declared
+}
+
+func (f *jsFile) redeclares(declared jsDeclaration, binder jsBinder) bool {
+	return f.tree.word(declared.at) == "var" && declared.scope.to == binder.to && binder.source.to <= binder.source.from
 }
 
 // assignments are the values `name = value` gives the declaration at token owner,
@@ -293,10 +332,10 @@ func (f *jsFile) bindingAt(name string, at int) (jsBinder, bool, jsDeclaration) 
 func (f *jsFile) assignments(name string, owner int) (values []int, compounded bool) {
 	tr := f.tree
 	for i := range tr.tokens {
-		if tr.word(i) != name || tr.is(i-1, ".") || tr.is(i-1, "?.") || slices.Contains(jsDeclarers, tr.word(i-1)) {
+		if tr.word(i) != name || tr.is(i-1, ".") || tr.is(i-1, "?.") {
 			continue
 		}
-		if _, scoped, written := f.bindingAt(name, i); scoped || written.at != owner {
+		if _, scoped, written := f.bindingAt(name, i); scoped || written.at != owner || slices.Contains(f.declarators(owner), i) {
 			continue
 		}
 		switch {
@@ -448,6 +487,11 @@ func (r *tsReader) binderValues(file string, binder jsBinder, name string, depth
 	}
 	if binder.fallback.to > binder.fallback.from {
 		out = append(out, r.eval(file, binder.fallback.from, parsed.text(binder.fallback.from, binder.fallback.to), depth)...)
+	}
+	for _, declared := range parsed.declarations[name] {
+		if declared.init >= 0 && parsed.redeclares(declared, binder) {
+			out = append(out, r.eval(file, declared.init, parsed.text(declared.init, parsed.statementEnd(declared.init)), depth)...)
+		}
 	}
 	return out[:min(len(out), maxPathValues)]
 }
