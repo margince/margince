@@ -18,6 +18,7 @@ const HOLDER: LicenseHolder = {
   contact_name: "Ada Lovelace",
   contact_email: "ada@acme.example",
   expiry: "2027-08-14T09:00:00Z",
+  grace_until: "2027-11-12T09:00:00Z",
   in_grace: false,
   renewal_due: false,
 };

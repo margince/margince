@@ -16872,6 +16872,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.grace.title": "Diese Lizenz ist abgelaufen",
   "license.grace.body":
     "Die Lizenz ist am {expiry} abgelaufen. Margince ist gesperrt, bis eine gültige Lizenz eingerichtet ist.",
+  "license.grace.bodyUntil":
+    "Die Lizenz ist am {expiry} abgelaufen. Margince ist gesperrt, bis eine gültige Lizenz eingerichtet ist. Ihre Kulanzfrist endet am {graceUntil}.",
   "license.renewal.title": "Lizenz muss erneuert werden",
   "license.renewal.body":
     "Die Lizenz läuft am {expiry} ab. Vor diesem Datum ändert sich nichts.",
@@ -18011,6 +18013,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "licensebanner.grace.title": "Lizenz abgelaufen",
   "licensebanner.grace.body":
     "Die Lizenz dieser Installation ist abgelaufen. Margince ist gesperrt, bis eine gültige Lizenz eingerichtet ist.",
+  "licensebanner.grace.bodyUntil":
+    "Die Lizenz dieser Installation ist abgelaufen. Margince ist gesperrt, bis eine gültige Lizenz eingerichtet ist. Ihre Kulanzfrist endet am {graceUntil}.",
 
   "aicalls.title": "KI-Aufrufprotokoll",
   "aicalls.withheld":

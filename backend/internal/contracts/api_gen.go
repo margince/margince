@@ -59474,9 +59474,8 @@ type LicenseEntitlement struct {
 	// The two results are the server's, so a client cannot arrive at a different answer
 	// than the one the installation acts on. `in_grace` says the license is past its expiry
 	// and still accepted — it works today and will stop. `renewal_due` says expiry is near
-	// enough to act on; the window is the same 90 days the module's grace period runs for,
-	// which is a deliberate symmetry rather than a shared constant (the module owns its
-	// grace and does not report it).
+	// enough to act on. The warning opens as long before `expiry` as the grace period runs
+	// after it, and the module reports that length as `grace_until`.
 	//
 	// The token itself is never here. It is a credential, and this response reaches a
 	// browser.
@@ -59530,9 +59529,8 @@ type LicenseEntitlementState string
 // The two results are the server's, so a client cannot arrive at a different answer
 // than the one the installation acts on. `in_grace` says the license is past its expiry
 // and still accepted — it works today and will stop. `renewal_due` says expiry is near
-// enough to act on; the window is the same 90 days the module's grace period runs for,
-// which is a deliberate symmetry rather than a shared constant (the module owns its
-// grace and does not report it).
+// enough to act on. The warning opens as long before `expiry` as the grace period runs
+// after it, and the module reports that length as `grace_until`.
 //
 // The token itself is never here. It is a credential, and this response reaches a
 // browser.
@@ -59550,6 +59548,12 @@ type LicenseHolder struct {
 
 	// Expiry When the license stops being current.
 	Expiry time.Time `json:"expiry"`
+
+	// GraceUntil When the grace period after `expiry` ends, as the validation module reports it.
+	// After it, the module refuses the license. Absent when the module reports no grace
+	// end later than `expiry`; `renewal_due` is then true, because there is no window to
+	// measure.
+	GraceUntil *time.Time `json:"grace_until,omitempty"`
 
 	// Id The license id. What support asks for.
 	Id string `json:"id"`

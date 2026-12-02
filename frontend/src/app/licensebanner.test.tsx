@@ -3,7 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
-import { LocaleProvider } from "../i18n";
+import { formatDate } from "../format/format";
+import { type Locale, LocaleProvider } from "../i18n";
+import { de } from "../i18n/de";
 import { en } from "../i18n/en";
 import { useCan } from "../lib/capability";
 import { useLicensePosture } from "../lib/license-posture";
@@ -40,7 +42,15 @@ function ReadProbe() {
   );
 }
 
-function mount(allow: GrantSpec, state: LicenseState, license?: LicenseHolder) {
+// Noon UTC, so the day is the same in every zone a test machine runs in.
+const GRACE_UNTIL = "2026-09-29T12:00:00Z";
+
+function mount(
+  allow: GrantSpec,
+  state: LicenseState,
+  license?: LicenseHolder,
+  locale: Locale = "en",
+) {
   const fetchMock = vi.fn(async (input: RequestInfo | URL) => {
     const path = new URL(
       input instanceof Request ? input.url : String(input),
@@ -65,7 +75,7 @@ function mount(allow: GrantSpec, state: LicenseState, license?: LicenseHolder) {
   });
   render(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
+      <LocaleProvider initial={locale}>
         <LicenseBanner />
         <ReadProbe />
       </LocaleProvider>
@@ -120,6 +130,25 @@ it("warns that a licence in grace stops at the next start", async () => {
   });
   expect(link.getAttribute("href")).toBe("/#/settings/seats");
   expect(screen.queryByRole("button")).toBeNull();
+});
+
+it.each<[Locale, Record<string, string>]>([
+  ["en", en],
+  ["de", de],
+])("names the day the grace period ends, in %s", async (locale, catalog) => {
+  mount(
+    LICENSE_READER,
+    "valid",
+    { ...IN_GRACE, grace_until: GRACE_UNTIL },
+    locale,
+  );
+  const day = formatDate(GRACE_UNTIL, locale, "UTC");
+  const body = catalog["licensebanner.grace.bodyUntil"]?.replace(
+    "{graceUntil}",
+    day,
+  );
+  expect(body).toContain(day);
+  expect(await screen.findByText(body ?? "")).toBeTruthy();
 });
 
 it("renders nothing for a licence in grace without license:read", async () => {

@@ -9,6 +9,7 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { formatDate } from "../../format/format";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -37,6 +38,7 @@ type Entitlement = {
     id: string;
     subject: string;
     expiry: string;
+    grace_until?: string;
     in_grace: boolean;
     renewal_due: boolean;
     company?: string;
@@ -536,6 +538,34 @@ describe("the licensee", () => {
     expect(screen.queryByRole("alert")).toBeNull();
     // One notice, not two: the expiry supersedes the renewal warning.
     expect(screen.queryByText(en["license.renewal.title"])).toBeNull();
+  });
+
+  it("names the day the grace period of an expired license ends", async () => {
+    // Noon UTC, so the day is the same in every zone a test machine runs in.
+    const graceUntil = "2027-11-12T12:00:00Z";
+    vi.stubGlobal(
+      "fetch",
+      backendFor({
+        state: "valid",
+        seats_used: 9,
+        seats_granted: 10,
+        over_limit: false,
+        checked_at: checkedAt,
+        license: {
+          ...HOLDER,
+          expiry: "2027-08-14T12:00:00Z",
+          grace_until: graceUntil,
+          in_grace: true,
+          renewal_due: true,
+        },
+      }),
+    );
+    render(<LicenseCard />);
+
+    const body = en["license.grace.bodyUntil"]
+      .replace("{expiry}", formatDate("2027-08-14T12:00:00Z", "en", "UTC"))
+      .replace("{graceUntil}", formatDate(graceUntil, "en", "UTC"));
+    expect(await waitFor(() => screen.getByText(body))).toBeTruthy();
   });
 
   it("shows no licensee card for an unlicensed installation", async () => {

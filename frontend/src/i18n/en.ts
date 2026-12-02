@@ -16729,6 +16729,8 @@ export const en = {
   "license.grace.title": "This license expired",
   "license.grace.body":
     "The license expired on {expiry}, so Margince is locked until a valid license is set up.",
+  "license.grace.bodyUntil":
+    "The license expired on {expiry}, so Margince is locked until a valid license is set up. Its grace period ends on {graceUntil}.",
   "license.renewal.title": "License needs renewal",
   "license.renewal.body":
     "The license expires on {expiry}. Nothing changes before that date.",
@@ -17832,6 +17834,8 @@ export const en = {
   "licensebanner.grace.title": "License expired",
   "licensebanner.grace.body":
     "This installation’s license has expired, so Margince is locked until a valid license is set up.",
+  "licensebanner.grace.bodyUntil":
+    "This installation’s license has expired, so Margince is locked until a valid license is set up. Its grace period ends on {graceUntil}.",
 
   "aicalls.title": "AI call trace",
   "aicalls.withheld":

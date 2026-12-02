@@ -20,6 +20,7 @@ const IN_GRACE: LicenseHolder = {
   id: "lic-1",
   subject: "acme-prod",
   expiry: "2026-07-01T00:00:00Z",
+  grace_until: "2026-09-29T00:00:00Z",
   in_grace: true,
   renewal_due: true,
 };

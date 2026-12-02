@@ -46,7 +46,16 @@ export function LicenseHolderCard({
               tone="danger"
               title={t("license.grace.title")}
             >
-              {t("license.grace.body", { expiry })}
+              {holder.grace_until
+                ? t("license.grace.bodyUntil", {
+                    expiry,
+                    graceUntil: formatDate(
+                      holder.grace_until,
+                      locale,
+                      readerZone,
+                    ),
+                  })
+                : t("license.grace.body", { expiry })}
             </Callout>
           ) : (
             holder.renewal_due && (

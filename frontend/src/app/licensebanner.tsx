@@ -6,8 +6,9 @@ import { TrialNotice } from "../components/trialcontact";
 import { AppLink } from "../design-system/applink";
 import { Callout } from "../design-system/callout";
 import { calendarDay } from "../format/calendarday";
+import { formatDate } from "../format/format";
 import { useNow } from "../format/now";
-import { useT } from "../i18n";
+import { type Locale, type Translator, useLocale, useT } from "../i18n";
 import { useCan } from "../lib/capability";
 import {
   type LicensePosture,
@@ -30,6 +31,20 @@ const COPY = {
   },
 } as const;
 
+/** The grace notice names its end only when the server reports one. */
+function graceBody(
+  t: Translator,
+  graceUntil: string | undefined,
+  locale: Locale,
+  zone: string,
+): string {
+  return graceUntil
+    ? t("licensebanner.grace.bodyUntil", {
+        graceUntil: formatDate(graceUntil, locale, zone),
+      })
+    : t("licensebanner.grace.body");
+}
+
 // A refused or expired licence is a standing condition, not agent work. So it
 // stands in the shell's chrome and not on the rail's live line. Not `none`:
 // every dev and demo stack has no licence, and a notice on all of them is noise.
@@ -39,8 +54,9 @@ const COPY = {
 // last one.
 export function LicenseBanner() {
   const t = useT();
+  const { locale } = useLocale();
   const notice = licenseNoticeOf(useTrialStanding(), useLicensePosture());
-  const entitlement = useLicenseEntitlement(notice?.kind === "trial");
+  const entitlement = useLicenseEntitlement(notice !== null);
   const zone = useViewerZone();
   const today = calendarDay(new Date(useNow(60_000)), zone);
   const [hiddenOn, setHiddenOn] = useState(() =>
@@ -84,7 +100,9 @@ export function LicenseBanner() {
           </AppLink>
         }
       >
-        {t(copy.body)}
+        {notice.kind === "grace"
+          ? graceBody(t, entitlement.data?.license?.grace_until, locale, zone)
+          : t(copy.body)}
       </Callout>
     </div>
   );

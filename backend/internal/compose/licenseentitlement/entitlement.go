@@ -12,14 +12,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/licensecheck"
 )
 
-// renewalWindow is how long before expiry the surface asks for a renewal.
-//
-// It matches the module's 90-day grace period. An installation is warned for as
-// long before expiry as it keeps working after it. The two are not one constant:
-// the module owns its grace and does not report it. If upstream changes that
-// window, this stops matching without a sign.
-const renewalWindow = 90 * 24 * time.Hour
-
 // Entitlement renders one posture and one count onto the wire.
 //
 // The reason a rejection carries is left out. It is the module's text about the
@@ -66,7 +58,10 @@ func Holder(license licensecheck.License, now time.Time) crmcontracts.LicenseHol
 		InGrace: license.InGrace,
 		// True whenever the license is already on its grace period, so a client
 		// that reads only this one still warns.
-		RenewalDue: license.InGrace || !license.Expiry.After(now.Add(renewalWindow)),
+		RenewalDue: license.InGrace || renewalDue(license, now),
+	}
+	if license.GraceUntil.After(license.Expiry) {
+		holder.GraceUntil = &license.GraceUntil
 	}
 	if license.Company != "" {
 		holder.Company = &license.Company
@@ -78,4 +73,17 @@ func Holder(license licensecheck.License, now time.Time) crmcontracts.LicenseHol
 		holder.ContactEmail = &license.ContactEmail
 	}
 	return holder
+}
+
+// renewalDue asks for a renewal as long before expiry as the module's grace
+// period runs after it. The module owns that length, so it is read from the
+// license and never kept here. A grace end the module did not report, or one not
+// after expiry, gives no window to measure, so the renewal is due at once: a
+// warning too early costs less than none before the lock.
+func renewalDue(license licensecheck.License, now time.Time) bool {
+	if !license.GraceUntil.After(license.Expiry) {
+		return true
+	}
+	window := license.GraceUntil.Sub(license.Expiry)
+	return !license.Expiry.After(now.Add(window))
 }
