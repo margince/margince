@@ -281,9 +281,9 @@ save its runner minutes only on a change that `fe-quality` refuses. That is abou
 7, which is cheaper than the wait.
 
 The `uat` lane is **sharded** too: three runners each run a third of the Playwright tests (`--shard`).
-Playwright's own split puts the slow axe sweeps of `ac-a11y.spec.ts` on one shard, so
-`frontend/e2e/sharding.ts` deals the tests in turn. A spec of three or more tests spreads over all
-three, except a suite that runs in order, which stays whole. The `ci` aggregate reads one result
+Playwright on its own puts the slow axe sweeps of `ac-a11y.spec.ts` on one shard, so
+`frontend/e2e/sharding.ts` deals the tests in turn. The tests of a spec with three or more reach all
+three shards, except a suite that runs in order, which stays whole. The `ci` aggregate reads one result
 for the three, so one red shard fails it. Each test prints its own time in the step's log, because
 `frontend/playwright.config.ts` sets the `list` reporter for every run.
 

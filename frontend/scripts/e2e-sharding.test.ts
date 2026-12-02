@@ -2,6 +2,8 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { execFile } from "node:child_process";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
@@ -21,18 +23,30 @@ const laneEnv = Object.fromEntries(
 );
 
 // Listing loads every spec and runs the reporters' preprocess, but no browser.
+// Each listing compiles into a cache of its own. Playwright rewrites a shared
+// cache's source map in place. A listing that reads it mid-write prints the
+// compiled line of a test, not its line in the spec.
 async function list(args: readonly string[]): Promise<string> {
-  const { stdout } = await run(
-    process.execPath,
-    [
-      join(frontend, "node_modules/@playwright/test/cli.js"),
-      "test",
-      "--list",
-      ...args,
-    ],
-    { cwd: frontend, env: laneEnv, maxBuffer: 64 * 1024 * 1024 },
-  );
-  return stdout;
+  const cache = await mkdtemp(join(tmpdir(), "e2e-sharding-"));
+  try {
+    const { stdout } = await run(
+      process.execPath,
+      [
+        join(frontend, "node_modules/@playwright/test/cli.js"),
+        "test",
+        "--list",
+        ...args,
+      ],
+      {
+        cwd: frontend,
+        env: { ...laneEnv, PLAYWRIGHT_TRANSFORM_CACHE_DIR: cache },
+        maxBuffer: 64 * 1024 * 1024,
+      },
+    );
+    return stdout;
+  } finally {
+    await rm(cache, { recursive: true, force: true });
+  }
 }
 
 // The tests one `playwright test --list` names, read through the real config.
