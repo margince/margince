@@ -16,12 +16,10 @@ import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
 import { unwrap } from "../../../lib/problem";
-import { useDealCoverage } from "../../../lib/usedealcoverage";
 import { useParticipants } from "../dealroomaccess";
 import { ROOM_BRIEF_PREFIX } from "../dealroombrief.key";
 import { useRoomThreads } from "../dealroomconversation";
 import { useRoomDocuments } from "../dealroomdocuments";
-import { useDealRecipientAddress } from "./usedealrecipient";
 import "./dealroomtab.css";
 
 type DealRoomBrief = components["schemas"]["DealRoomBrief"];
@@ -89,7 +87,6 @@ export function BriefSentences({
 }: Readonly<{ roomId: string; dealId: string; brief: DealRoomBrief }>) {
   const t = useT();
   const { settled, nameOf, addressOf } = useEvidenceNames(roomId);
-  const dealAddress = useDealRecipientAddress(useDealCoverage(dealId, true));
   // A sentence never shows without the line that says where it came from, so
   // the brief waits for the reads that name its sources.
   if (!settled) {
@@ -104,6 +101,9 @@ export function BriefSentences({
           const sources = sentence.evidence.map(
             (evidence) => nameOf(evidence) ?? t("roomtab.brief.unknownSource"),
           );
+          const address = offersEmail(sentence)
+            ? addressee(sentence, addressOf)
+            : undefined;
           return (
             <li key={sentence.text}>
               <p>{sentence.text}</p>
@@ -112,13 +112,13 @@ export function BriefSentences({
                   sources: [...new Set(sources)].join(", "),
                 })}
               </p>
-              {offersEmail(sentence) && (
+              {address !== undefined && (
                 <ContactLink
                   kind="email"
                   appearance="button"
                   label={t("compose.draftEmail")}
                   record={{ entityType: "deal", entityId: dealId }}
-                  address={addressee(sentence, addressOf) ?? dealAddress}
+                  address={address}
                   draft={{
                     label: t("compose.draftEmail"),
                     intent: sentence.text,
@@ -140,7 +140,8 @@ function offersEmail(sentence: Sentence): boolean {
 }
 
 // The buyer an email recommendation writes to: its first cited participant
-// whose address the tab holds.
+// whose address the tab holds. A buyer whose access was taken back has none,
+// and no other person stands in for them.
 function addressee(
   sentence: Sentence,
   addressOf: (participantId: string) => string | undefined,
