@@ -115,6 +115,15 @@ const guard: components["schemas"]["ContactConsentGuard"] = {
   ],
 };
 
+// The one open deal the contact is seated on, as both the deal and the first of
+// related_deals, which the contract says it is.
+const fleetRetrofit: components["schemas"]["Contact360CommercialDeal"] = {
+  deal_id: "d-1",
+  title: "Fleet retrofit",
+  amount_minor: 9_500_000,
+  currency: "EUR",
+};
+
 // A reader holding every grant, on a relationship with something on it: they
 // wrote three days ago, we wrote five days before that, a colleague knows them,
 // and there is an open deal with a meeting booked against it.
@@ -173,16 +182,13 @@ const granted: View = {
   },
   commercial: {
     role: "champion",
-    related_deals: [],
+    related_deals: [
+      { deal: fleetRetrofit, basis: "stakeholder", role: "champion" },
+    ],
     committee: [
       { contact_id: "p-2", full_name: "Ines Klaas", role: "economic_buyer" },
     ],
-    deal: {
-      deal_id: "d-1",
-      title: "Fleet retrofit",
-      amount_minor: 9_500_000,
-      currency: "EUR",
-    },
+    deal: fleetRetrofit,
   },
   next_meeting: {
     activity_id: "a-2",
@@ -247,8 +253,10 @@ const signalsPartlyDerivable: View = {
   commercial: {
     role: "champion",
     committee: [],
-    related_deals: [],
-    deal: { deal_id: "d-1", title: "Fleet retrofit" },
+    related_deals: [
+      { deal: fleetRetrofit, basis: "stakeholder", role: "champion" },
+    ],
+    deal: fleetRetrofit,
   },
   next_meeting: undefined,
   sections_omitted: ["next_meeting"],
