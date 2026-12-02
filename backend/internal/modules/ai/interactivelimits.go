@@ -36,11 +36,18 @@ type boundModel struct {
 	model    string
 }
 
-// certifiedLimit is one interactive task's generated per-try limit, with every
-// model a record measured it on (attemptlimits_gen.go).
-type certifiedLimit struct {
+// measuredModel is a model a record measured for a task, with the per-try limit
+// its own slowest p95 gives.
+type measuredModel struct {
+	provider string
+	model    string
 	limit    time.Duration
-	measured []boundModel
+}
+
+// certifiedLimit holds the models a record measured one interactive task on
+// (attemptlimits_gen.go).
+type certifiedLimit struct {
+	measured []measuredModel
 }
 
 // InteractiveAttemptTimeout is the per-try limit of an interactive task whose
@@ -62,19 +69,25 @@ func walkBound(attempt time.Duration) time.Duration {
 func ExecutionModeOf(task Task) ExecutionMode { return taskExecutionModes[task] }
 
 // interactiveLimit is task's derived per-try limit when every rung is a cloud
-// model a record measured for it. A local model, or one no record measured,
-// may be far slower, so its walk keeps CallCeiling.
+// model a record measured for it: the highest limit among those rungs, so a
+// setup waits only as long as its own slowest model needs. A local model, or
+// one no record measured, may be far slower, so its walk keeps CallCeiling.
 func interactiveLimit(task Task, rungs []boundModel) (time.Duration, bool) {
 	row, ok := certifiedAttemptTimeouts[task]
 	if !ok || len(rungs) == 0 {
 		return 0, false
 	}
+	var limit time.Duration
 	for _, rung := range rungs {
-		if ProviderIsLocal(rung.provider) || !slices.Contains(row.measured, rung) {
+		i := slices.IndexFunc(row.measured, func(m measuredModel) bool {
+			return m.provider == rung.provider && m.model == rung.model
+		})
+		if ProviderIsLocal(rung.provider) || i < 0 {
 			return 0, false
 		}
+		limit = max(limit, row.measured[i].limit)
 	}
-	return row.limit, true
+	return limit, true
 }
 
 // WalkSpentError is a walk that ran out of its bound. It wraps ErrAllTiersFailed,
