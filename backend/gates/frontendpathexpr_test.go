@@ -359,8 +359,15 @@ func (r *tsReader) evalMember(file string, at int, receiver, property string, de
 		}
 		return nil
 	}
-	required := parsed.tree.word(declared.init) == "require" && parsed.tree.is(declared.init+1, "(")
-	if imported, ok := r.importOf(file, receiver); ok && (declared.at < 0 || required) && imported.original == "*" && imported.module != "" {
+	if parsed.tree.word(declared.init) == "require" && parsed.tree.is(declared.init+1, "(") {
+		// The module is the one this declaration requires, not an outer import it shadows.
+		specifier, literal := jsStringLiteral(strings.TrimSpace(parsed.arg(declared.init+1, 0)))
+		if module, _ := r.module(file, specifier); literal && module != "" {
+			return r.evalName(module, -1, property, depth)
+		}
+		return nil
+	}
+	if imported, ok := r.importOf(file, receiver); ok && declared.at < 0 && imported.original == "*" && imported.module != "" {
 		return r.evalName(imported.module, -1, property, depth)
 	}
 	if declared.init < 0 || !parsed.tree.is(declared.init, "{") {

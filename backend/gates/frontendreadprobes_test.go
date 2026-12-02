@@ -424,6 +424,12 @@ func scopeForms() []formCase {
 		{name: "a member of a module a const requires", reader: test, exact: []string{copyMD},
 			others: map[string]string{"frontend/src/a/paths.ts": "export const page = " + inner + ";"},
 			source: "const paths = require(\"./paths\");\nreadFileSync(paths.page);"},
+		{name: "a member of a required module that shadows a namespace import", reader: test, exact: []string{copyMD},
+			others: map[string]string{
+				"frontend/src/a/outer.ts": "export const page = \"\";",
+				"frontend/src/a/inner.ts": "export const page = " + inner + ";",
+			},
+			source: "import * as paths from \"./outer\";\n{\n  const paths = require(\"./inner\");\n  readFileSync(paths.page);\n}"},
 		{name: "a pattern a later declarator of a declaration binds", reader: test, exact: []string{copyMD},
 			source: "const base = \"\", { page } = { page: " + inner + " };\nreadFileSync(page);"},
 	}
