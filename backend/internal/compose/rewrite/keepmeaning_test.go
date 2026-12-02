@@ -128,6 +128,7 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		{"gonna becomes will", "We're gonna ship it on Friday.", "We will ship it on Friday.", VerbFormal},
 		{"a present becomes shall", "We ship the goods on Friday.", "We shall ship the goods on Friday.", VerbFormal},
 		{"an ask becomes a will-question", "Send the signed offer.", "Will you send the signed offer?", VerbWarmer},
+		{"an ask becomes a will-question with a new word", "Please send the signed offer.", "Will you please send over the signed offer?", VerbWarmer},
 		{"a promise kept", "I'll call you on Friday.", "I will call you on Friday.", VerbFormal},
 	} {
 		if err := Check(emailInput(tc.verb, tc.source), Reply{Body: tc.answer}); err != nil {
@@ -163,6 +164,7 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 		{"a list item opens in capitals", note(VerbPolish, "", "- call anna about the offer\n- send the contract"), Reply{Body: "- Call Anna about the offer\n- Send the contract"}},
 		{"a heading opens in capitals", note(VerbPolish, "", "## next steps\ncall anna about the offer."), Reply{Body: "## Next steps\nCall Anna about the offer."}},
 		{"I'm inside a sentence", emailInput(VerbPolish, "Thanks, i am at the office."), Reply{Body: "Thanks, I'm at the office."}},
+		{"a courtesy word opens with a comma", emailInput(VerbPolish, "thank you for sending the offer."), Reply{Body: "Thanks, I appreciate you sending the offer."}},
 		{"gonna becomes going to", emailInput(VerbPolish, "we're gonna ship it friday."), Reply{Body: "We're going to ship it on Friday."}},
 		{"a kept name and promise", emailInput(VerbShorter, "Anna, I will really send you the offer on Friday, I promise."), Reply{Body: "Anna, I'll send the offer Friday, promise."}},
 	} {

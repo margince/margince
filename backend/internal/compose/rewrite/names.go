@@ -249,7 +249,7 @@ func writtenInLowerCase(lower, text string) bool {
 // names, and short English text may be read under another reader language.
 func startsWithName(lang textlang.Lang, raw string, words []string) bool {
 	lower := strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))
-	if pronouns[lower] || lang != textlang.Vietnamese && englishOpeners[lower] {
+	if pronouns[lower] || discourseOpeners[lower] || lang != textlang.Vietnamese && englishOpeners[lower] {
 		return false
 	}
 	if strings.HasSuffix(raw, ",") || strings.HasSuffix(raw, "'s") || strings.HasSuffix(raw, "\u2019s") {

@@ -35,6 +35,9 @@ import (
 // added line may not make. All match on lower-cased text.
 type languageWords struct {
 	promise, softeners, force *regexp.Regexp
+	// asks is a helper that opens a question, as in "Will you send it?". It
+	// asks the reader and promises nothing. nil where word order cannot tell.
+	asks *regexp.Regexp
 }
 
 var wordLists = map[textlang.Lang]languageWords{
@@ -42,6 +45,7 @@ var wordLists = map[textlang.Lang]languageWords{
 		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|gonna|promise|guarantee|commit|assure)\b|['’]ll\b`),
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
 		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
+		asks:      regexp.MustCompile(`\b(?:will|shall|won't|won’t)\s+(?:you|we|they|he|she|it|i)\b`),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
@@ -64,7 +68,20 @@ func wordsFor(lang textlang.Lang) languageWords {
 }
 
 func promises(lang textlang.Lang, text string) int {
-	return len(wordsFor(lang).promise.FindAllString(strings.ToLower(text), -1))
+	return len(wordsFor(lang).promise.FindAllString(withoutAsks(lang, text), -1))
+}
+
+// withoutAsks is text in lower case with the helpers that open a question
+// taken out.
+func withoutAsks(lang textlang.Lang, text string) string {
+	lowered := strings.ToLower(text)
+	if asks := wordsFor(lang).asks; asks != nil {
+		lowered = asks.ReplaceAllStringFunc(lowered, func(ask string) string {
+			words := strings.Fields(ask)
+			return " " + words[len(words)-1]
+		})
+	}
+	return lowered
 }
 
 // addsPromise reports an answer that promises more often than its source and
@@ -75,7 +92,7 @@ func addsPromise(lang textlang.Lang, answer, source string) bool {
 		return false
 	}
 	have := stems(source)
-	for stem := range stems(wordsFor(lang).promise.ReplaceAllString(strings.ToLower(answer), " ")) {
+	for stem := range stems(wordsFor(lang).promise.ReplaceAllString(withoutAsks(lang, answer), " ")) {
 		if !have[stem] {
 			return true
 		}
