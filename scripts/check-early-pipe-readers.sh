@@ -48,26 +48,33 @@ tidy_path() { # path
   printf '%s\n' "${parts[*]}"
 }
 
+# literal_dollar marks a $ that quoting or an escape made plain text, so
+# locate never reads it as a substitution; existing restores it on disk.
+literal_dollar=$'\x01'
+
 existing() { # path
-  [[ -f "$1" ]] && tidy_path "$1"
+  local path="${1//$literal_dollar/\$}"
+  [[ -f "$path" ]] && tidy_path "$path"
 }
 
 # first_word TEXT — TEXT's first shell word with its quotes and escapes
 # removed. A space inside quotes, after a backslash or inside $( ) is part of
-# the word, so a quoted path with a space stays one path.
+# the word, so a quoted path with a space stays one path. A quoted or escaped $
+# comes out as $literal_dollar.
 first_word() { # text
   local text="$1" word="" nest="" c i
   for ((i = 0; i < ${#text}; i++)); do
     c="${text:i:1}"
     if [[ "${nest: -1}" == s ]]; then
-      if [[ "$c" == "'" ]]; then nest="${nest%?}"; else word+="$c"; fi
+      case "$c" in "'") nest="${nest%?}" ;; '$') word+="$literal_dollar" ;; *) word+="$c" ;; esac
       continue
     fi
     case "$c" in
       \\)
         # In double quotes a backslash escapes only these; before others it stays.
         if [[ "${nest: -1}" == d && "${text:i+1:1}" != [\$\`\"\\] ]]; then word+="$c"; fi
-        i=$((i + 1)); word+="${text:i:1}" ;;
+        i=$((i + 1))
+        if [[ "${text:i:1}" == '$' ]]; then word+="$literal_dollar"; else word+="${text:i:1}"; fi ;;
       '"') if [[ "${nest: -1}" == d ]]; then nest="${nest%?}"; else nest+=d; fi ;;
       "'") if [[ "${nest: -1}" == d ]]; then word+="$c"; else nest+=s; fi ;;
       '$') if [[ "${text:i+1:1}" == "(" ]]; then nest+=c; word+='$('; i=$((i + 1)); else word+="$c"; fi ;;

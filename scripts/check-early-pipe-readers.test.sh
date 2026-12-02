@@ -74,6 +74,10 @@ verdict pass sourced-apostrophe-in-double-quotes '. "lib'"'"'s.sh"'
 cp "$work/lib-clean.sh" "$work/lib\\q.sh"
 verdict pass sourced-kept-backslash-in-double-quotes '. "lib\q.sh"'
 verdict pass sourced-escaped-backslash-in-double-quotes '. "lib\\q.sh"'
+mkdir "$work/\$(dirname \$0)"
+cp "$work/lib-early.sh" "$work/\$(dirname \$0)/lib clean.sh"
+verdict fail sourced-escaped-dollar-is-a-directory '. "\$(dirname \$0)/lib clean.sh"'
+verdict fail sourced-single-quoted-dollar-is-a-directory ". '\$(dirname \$0)/lib clean.sh'"
 verdict fail sourced-quoted-path-with-space-followed '. "$(dirname "$0")/lib early.sh"'
 verdict fail sourced-variable-after-named-test '[[ -f lib-clean.sh ]] && . "$lib"'
 verdict fail sourced-in-if-test 'if source lib-early.sh; then :; fi'
