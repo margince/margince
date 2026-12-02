@@ -183,10 +183,9 @@ func sarRecordSections(pkg *SARPackage, contactID ids.ContactID, leads, messages
 		       END AS withheld_from_mailbox_of
 		   FROM activity a WHERE a.id = ANY($1)`, []any{messages}},
 		// A filename is content: `Aufhebungsvertrag_Mueller.pdf` states what the
-		// message is about. An attachment of a limited message is therefore
-		// listed by id and size with its name withheld, under the same rule as
-		// the body above. Lead files follow the Leads section's list, which is
-		// also the set whose files erasure deletes.
+		// message is about. A limited message's attachment is listed by id and
+		// size, its name withheld as the body above. Lead files follow the Leads
+		// section's list, the set whose files erasure deletes.
 		{&pkg.Attachments, `SELECT at.id, at.entity_type, at.entity_id,
 		      at.content_type, at.byte_size, at.created_at,
 		      CASE WHEN at.entity_type <> 'activity' THEN at.filename
