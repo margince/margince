@@ -838,7 +838,7 @@ jobs:
     name: every story renders (main, shard ${{ matrix.shard }})
     runs-on: ubuntu-latest
     # A slice is about a sixth of 7,500 stories, some 13 minutes on four
-    # workers, after about 4 minutes of install and builds.
+    # workers, after 1.5 to 2.2 minutes of install and the Storybook build.
     timeout-minutes: 40
     permissions:
       contents: read
