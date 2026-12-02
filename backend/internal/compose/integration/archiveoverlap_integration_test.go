@@ -159,7 +159,7 @@ func rollbackHolder(t *testing.T, holder pgx.Tx) {
 }
 
 // archivableRowOf finds the table with an archived_at column that holds
-// record by id or key, and fails unless exactly one does. It reads the catalog, so a new table needs no entry.
+// record by id or key, and fails unless one and only one does. It reads the catalog, so a new table needs no entry.
 // It answers the table and the row's id.
 func archivableRowOf(t *testing.T, e *apptest.AppEnv, record string) (table, rowID string) {
 	t.Helper()
