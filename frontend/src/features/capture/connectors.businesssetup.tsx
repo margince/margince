@@ -15,7 +15,9 @@ import { problemMessageOf, unwrap } from "../../lib/problem";
 import type {
   BusinessAccount,
   BusinessProvider,
+  WhatsAppSetup,
 } from "./connectors.businessapi";
+import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 import "./connectors.css";
 
 type SetupValues = Readonly<{
@@ -146,8 +148,14 @@ export function BusinessSetupInstructions({
 export function BusinessSetupGuide({
   onClose,
   error,
+  setup,
   ...values
-}: SetupValues & Readonly<{ onClose: () => void; error?: string | null }>) {
+}: SetupValues &
+  Readonly<{
+    onClose: () => void;
+    error?: string | null;
+    setup?: WhatsAppSetup;
+  }>) {
   const t = useT();
   const titleId = useId();
   return (
@@ -160,6 +168,7 @@ export function BusinessSetupGuide({
         )}
       </Heading>
       <div className="form-stack">
+        {setup && <WhatsAppSetupFacts setup={setup} />}
         <BusinessSetupInstructions {...values} />
         {error && <ErrorLine>{error}</ErrorLine>}
       </div>

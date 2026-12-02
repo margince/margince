@@ -13596,10 +13596,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaFields": "Chọn tin nhắn cần nhận",
   "connectors.business.metaSubscribe":
     "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes. Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước.",
-  "connectors.business.metaConfirmAccount":
-    "Liên hệ quản trị viên ứng dụng Meta để xác nhận đăng ký tài khoản",
+  "connectors.business.metaConfirmAccount": "Kiểm tra đăng ký tài khoản",
   "connectors.business.metaAccountHelp":
-    "Ứng dụng phải đăng ký nhận sự kiện từ tài khoản WhatsApp Business sở hữu số này.",
+    "Ứng dụng phải đăng ký với tài khoản WhatsApp Business sở hữu số này. Chọn Kiểm tra thiết lập trong menu tài khoản: Margince hỏi Meta và đăng ký ứng dụng nếu còn thiếu.",
   "connectors.business.metaAdmin": "Hướng dẫn cho quản trị viên ứng dụng Meta",
   "connectors.business.metaAccountCheck":
     "Gọi GET /<WhatsApp Business Account ID>/subscribed_apps bằng mã truy cập có quyền. Nếu ứng dụng chưa có trong danh sách, gửi POST đến cùng đường dẫn rồi kiểm tra lại.",
@@ -13631,6 +13630,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
+  "connectors.whatsapp.findHelp":
+    "Nhập ID tài khoản và mã truy cập, sau đó tìm các số của tài khoản trên Meta và chọn một số.",
+  "connectors.whatsapp.findNumbers": "Tìm số",
+  "connectors.whatsapp.noNumbers":
+    "Meta không liệt kê số nào trong tài khoản này cho mã truy cập này.",
+  "connectors.whatsapp.pickNumber": "Số điện thoại",
+  "connectors.whatsapp.verifyAndConnect": "Xác minh và kết nối",
+  "connectors.whatsapp.numberVerified":
+    "Đã xác minh số: {number} thuộc tài khoản WhatsApp Business này.",
+  "connectors.whatsapp.subscribedNow":
+    "Đã đăng ký ứng dụng: Margince đã đăng ký ứng dụng nhận webhook của tài khoản này.",
+  "connectors.whatsapp.subscribedAlready":
+    "Đã đăng ký ứng dụng: ứng dụng đã đăng ký nhận webhook của tài khoản này từ trước.",
+  "connectors.whatsapp.checkSetup": "Kiểm tra thiết lập",
+  "connectors.whatsapp.checkTitle": "Kiểm tra thiết lập của {name}",
+  "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
+  "connectors.whatsapp.checkWebhook":
+    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
+  "connectors.whatsapp.checkAgain": "Kiểm tra lại",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
@@ -13641,8 +13659,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.connectHelp":
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
-  "connectors.business.phoneNumberId": "ID số điện thoại",
-  "connectors.business.phone": "Số điện thoại hiển thị",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
   "connectors.business.name": "Tên tài khoản",
