@@ -8,6 +8,7 @@ package identity
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -255,5 +256,49 @@ func TestLimitingARenewedAppPassportReachesItsReplacement(t *testing.T) {
 	}
 	if !renewed.Areas.Limited || len(renewed.Areas.Chosen) != 1 || renewed.Areas.Chosen[0] != "business" {
 		t.Errorf("the app calls with a passport reaching %+v, want it limited to business", renewed.Areas)
+	}
+	var audited int
+	if err := e.owner.QueryRow(context.Background(), `SELECT count(*) FROM audit_log
+		 WHERE entity_type = 'passport' AND entity_id = $1 AND action = 'update'`, renewed.PassportID).Scan(&audited); err != nil {
+		t.Fatal(err)
+	}
+	if audited != 1 {
+		t.Errorf("the replacement passport's limit left %d audit rows, want 1", audited)
+	}
+}
+
+// Two members' screens changing the old and the new passport of one binding at
+// once both land: the binding is locked in one order, so neither deadlocks.
+func TestTwoAreaChangesOnOneBindingDoNotDeadlock(t *testing.T) {
+	e := setupRevocationEnv(t, "app-caller-area-race")
+	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-race", e.member.Email))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(),
+		`UPDATE passport SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE id = $1`,
+		first.PassportID); err != nil {
+		t.Fatal(err)
+	}
+	second, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-race", e.member.Email))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range 20 {
+		var wg sync.WaitGroup
+		failures := make(chan error, 2)
+		for _, passport := range []ids.PassportID{first.PassportID, second.PassportID} {
+			wg.Go(func() {
+				limit := principal.WorkAreas{Limited: true, Chosen: []string{"business"}}
+				failures <- e.svc.SetPassportAreas(e.wsCtx(e.member), e.member, passport, limit)
+			})
+		}
+		wg.Wait()
+		close(failures)
+		for err := range failures {
+			if err != nil {
+				t.Fatalf("an area change failed beside another on the same binding: %v", err)
+			}
+		}
 	}
 }
