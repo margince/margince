@@ -35,7 +35,7 @@ var obligationLists = map[textlang.Lang]obligationWords{
 	},
 	textlang.German: {
 		must:    regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)\b|verpflichtet|erforderlich|zwingend`),
-		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)(?: \S+){0,2} nicht\b|\bnicht (?:verpflichtet|erforderlich|zwingend)`),
+		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)(?: [^\s,;:.!?]+){0,2} nicht\b|\bnicht (?:verpflichtet|erforderlich|zwingend)`),
 		reader:  regexp.MustCompile(`\b(?:Sie|du|Du|ihr|Ihr)(?: \S+)? (?:müssen|musst|müsst)\b|\b(?:[Mm]üssen|[Mm]usst|[Mm]üsst) (?:Sie|du|ihr)\b`),
 		request: regexp.MustCompile(`(?i)\bbitte\b|\bdankbar\b|\?\s*$`),
 	},
@@ -80,9 +80,12 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 		// A polite ask holds every clause it joins, "Could you sign it and return
 		// it?", up to a clause that lifts the must.
 		if toReader && list.request.MatchString(answer) {
-			asked := true
+			asked, opening := true, true
+			weaker := clauseWordsFor(lang).weaker
 			return boundClauses(lang, answer, func(clause string) bool {
-				asked = asked && !lifted(clause)
+				// The opening clause carries the ask's own "could"; a later weaker modal ends the ask.
+				asked = asked && !lifted(clause) && (opening || !weaker.MatchString(strings.ToLower(clause)))
+				opening = false
 				return asked || list.must.MatchString(binding(lang, clause))
 			}, lifted)
 		}

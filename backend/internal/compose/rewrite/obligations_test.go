@@ -171,3 +171,25 @@ func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
 		}
 	}
 }
+
+// A "nicht" after a comma negates its own clause and leaves the must before it.
+func TestAGermanNichtAfterACommaKeepsTheMustBeforeIt(t *testing.T) {
+	source := "Du musst es ausfüllen, nicht nur ansehen."
+	if err := Check(inLanguage(VerbPolish, textlang.German, source), Reply{Body: "Du solltest es ausfüllen, nicht nur ansehen."}); err == nil {
+		t.Error("a must weakened to sollte was accepted")
+	}
+	if err := Check(inLanguage(VerbPolish, textlang.German, source), Reply{Body: "Du musst es ausfüllen und nicht nur ansehen."}); err != nil {
+		t.Errorf("a kept must was refused: %v", err)
+	}
+}
+
+// A polite ask holds the clauses it joins only until one names a weaker modal.
+func TestAPoliteAskEndsAtAWeakerModal(t *testing.T) {
+	source := "You must sign the offer and return it."
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer, and you may return it?"}); err == nil {
+		t.Error("a second must weakened to may inside a polite ask was accepted")
+	}
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer and return it?"}); err != nil {
+		t.Errorf("a polite ask that keeps both clauses was refused: %v", err)
+	}
+}
