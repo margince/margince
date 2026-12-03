@@ -7428,6 +7428,7 @@ public.idx_field_provenance_company_evidence_scan CREATE INDEX idx_field_provena
 public.idx_field_provenance_company_fact_lookup CREATE INDEX idx_field_provenance_company_fact_lookup ON public.field_provenance USING btree (field_name, value_key) WHERE ((object_type = 'company'::text) AND (value IS NOT NULL))
 public.idx_field_provenance_object CREATE INDEX idx_field_provenance_object ON public.field_provenance USING btree (object_type, object_id, field_name, captured_at DESC)
 public.idx_field_provenance_source_activity CREATE INDEX idx_field_provenance_source_activity ON public.field_provenance USING btree (source_activity_id) WHERE (source_activity_id IS NOT NULL)
+public.idx_finance_external_customer_match_key CREATE INDEX idx_finance_external_customer_match_key ON public.finance_external_customer USING gin (regexp_replace(f_unaccent(lower(((display_name || ' '::text) || COALESCE(domain, ''::text)))), '[^[:alnum:]]+'::text, ''::text, 'g'::text) gin_trgm_ops)
 public.idx_forecast_call_period CREATE INDEX idx_forecast_call_period ON public.forecast_call USING btree (period_start, period_end, scope_kind, scope_id)
 public.idx_forecast_contribution_deal CREATE INDEX idx_forecast_contribution_deal ON public.forecast_contribution USING btree (deal_id, created_at DESC)
 public.idx_forecast_snapshot_call CREATE INDEX idx_forecast_snapshot_call ON public.forecast_snapshot USING btree (call_id) WHERE (call_id IS NOT NULL)

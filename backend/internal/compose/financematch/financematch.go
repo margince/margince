@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Matcher answers finance.CompanyMatcher over contacts.DedupeCompany.
@@ -69,4 +70,10 @@ func (Matcher) MatchCompanies(
 		add(finance.CompanyCandidate{CompanyID: rival.CompanyID, Reason: reason})
 	}
 	return out, nil
+}
+
+// MatchKeys is contacts.CompanyMatchKeys: the keys come from the ladder that
+// MatchCompanies asks, so the two cannot drift apart.
+func (Matcher) MatchKeys(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]string, error) {
+	return contacts.CompanyMatchKeys(ctx, tx, companyID)
 }
