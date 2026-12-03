@@ -213,8 +213,7 @@ func (s *Service) SetPassportAreas(ctx context.Context, id Identity, passportID 
 
 // setOwnPassportAreasTx writes a passport a human minted, under its row lock,
 // and answers the areas it held. A chat app's passport also writes every live
-// passport of its binding: a renewal that held the lock has minted the one the
-// app now calls with, and the change must reach it.
+// passport of its binding. A renewal may have minted the one the app calls with.
 func setOwnPassportAreasTx(ctx context.Context, tx pgx.Tx, passportID ids.PassportID, column []string) ([]string, error) {
 	var before []string
 	if err := tx.QueryRow(ctx, `SELECT work_areas FROM passport WHERE id = $1 FOR UPDATE`, passportID).Scan(&before); err != nil {

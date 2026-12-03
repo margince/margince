@@ -83,8 +83,8 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 		return clauseWordsFor(lang).lifts.MatchString(strings.ToLower(clause)) || binding(lang, clause) != strings.ToLower(clause)
 	}
 	keeps := func(answer string) []string {
-		// A polite ask holds every clause it joins, "Could you sign it and return
-		// it?", up to a clause that lifts the must or weakens it, "you may return it".
+		// A polite ask holds every clause it joins, "Could you sign it and return it?".
+		// A clause that lifts the must, or weakens it as "you may return it" does, ends it.
 		if toReader && list.request.MatchString(answer) {
 			asked := true
 			weaker := clauseWordsFor(lang).weaker
