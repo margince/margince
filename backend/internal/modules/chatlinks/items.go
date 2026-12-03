@@ -108,26 +108,39 @@ func (s *Store) RecordEvent(ctx context.Context, ev Event) error {
 // the newer event, and an item consumed while its activity was filed elsewhere
 // waits again. An item whose line a post carried never posts twice.
 func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []byte) error {
-	args := pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail}
-	if ev.ActivityID == nil {
-		_, err := tx.Exec(ctx, insertItem+` ON CONFLICT DO NOTHING`, args)
-		return err
+	if ev.ActivityID != nil {
+		taken, err := takeActivityItem(ctx, tx, link.ID, *ev.ActivityID, ev.EventID)
+		if taken || err != nil {
+			return err
+		}
 	}
-	var unfiled ids.UUID
-	err := tx.QueryRow(ctx, `SELECT id FROM chat_post_item WHERE link_id=$1 AND activity_id=$2 AND withdrawn_at IS NULL AND `+unfiledItem+` FOR UPDATE`, link.ID, *ev.ActivityID).Scan(&unfiled)
-	if err == nil {
-		return reopenUnfiled(ctx, tx, unfiled, ev.EventID)
-	}
-	if err != pgx.ErrNoRows {
-		return err
-	}
-	_, err = tx.Exec(ctx, insertItem+` ON CONFLICT (link_id, activity_id) WHERE activity_id IS NOT NULL
-		DO UPDATE SET event_id=excluded.event_id WHERE chat_post_item.posted_at IS NULL`, args)
+	_, err := tx.Exec(ctx, `INSERT INTO chat_post_item(link_id,event_id,event_type,activity_id,detail,message_detail)
+		VALUES(@link,@event,@type,@activity,@detail,@mode) ON CONFLICT DO NOTHING`,
+		pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail})
 	return err
 }
 
-const insertItem = `INSERT INTO chat_post_item(link_id,event_id,event_type,activity_id,detail,message_detail)
-	VALUES(@link,@event,@type,@activity,@detail,@mode)`
+// takeActivityItem hands the link's item of the activity to a later event, and
+// answers false when the link has none yet. The row lock orders it against a
+// flush consuming the item, and that flush then leaves an item it read under an
+// older event pending.
+func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity, event ids.UUID) (bool, error) {
+	var item ids.UUID
+	var pending, unfiled bool
+	err := tx.QueryRow(ctx, `SELECT id, posted_at IS NULL, withdrawn_at IS NULL AND `+unfiledItem+` FROM chat_post_item
+		WHERE link_id=$1 AND activity_id=$2 FOR UPDATE`, linkID, activity).Scan(&item, &pending, &unfiled)
+	switch {
+	case err == pgx.ErrNoRows:
+		return false, nil
+	case err != nil:
+		return false, err
+	case unfiled:
+		return true, reopenUnfiled(ctx, tx, item, event)
+	case pending:
+		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2 WHERE id=$1`, item, event)
+	}
+	return true, err
+}
 
 // reopenUnfiled puts an item a post consumed without its line back in the
 // queue, under the event that found its activity filed on the link's record.

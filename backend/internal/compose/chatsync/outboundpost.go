@@ -40,12 +40,13 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	if len(prepared.carried) == 0 {
 		return nil
 	}
-	postID := prepared.carried[0]
 	if len(prepared.text) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, prepared.carried[0], "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
 	}
+	delivered, unfiled := prepared.delivered()
+	postID := delivered[0]
 	text := chatPostText(record, prepared.text, w.Origin)
-	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: pending.Link, Key: postID.String(), ContentHash: chatFingerprint(text), AudienceHash: prepared.audience.key, Carried: prepared.carried}, func(sendCtx context.Context) (string, error) {
+	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: pending.Link, Key: postID.String(), ContentHash: chatFingerprint(text), AudienceHash: prepared.audience.key, Carried: delivered}, func(sendCtx context.Context) (string, error) {
 		// The sources and audience are read once more at the send itself. A
 		// refusal here is known, so the delivery stays free to try again.
 		if err := w.recheckNativeSources(sendCtx, chat, pending.Link, prepared); err != nil {
@@ -57,7 +58,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	if err != nil {
 		return err
 	}
-	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, delivery.Message, delivery.Carried, prepared.unfiled, pending.Link.MessageDetail)
+	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, delivery.Message, append(delivery.Carried, unfiled...), prepared.unfiled, pending.Link.MessageDetail)
 }
 
 func (w *Flusher) rewriteNative(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord, message string, items []chatlinks.Item) error {

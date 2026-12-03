@@ -92,6 +92,23 @@ type outboundLines struct {
 	audience outboundAudience
 }
 
+// delivered splits the carried items: those a delivery records, and the
+// unfiled ones. An unfiled item stays out of the delivery, so it never names
+// one, and a recovered delivery leaves it pending for the next flush to judge.
+func (l outboundLines) delivered() (delivered, unfiled []ids.UUID) {
+	skip := map[ids.UUID]bool{}
+	for _, item := range l.unfiled {
+		skip[item.ID] = true
+		unfiled = append(unfiled, item.ID)
+	}
+	for _, id := range l.carried {
+		if !skip[id] {
+			delivered = append(delivered, id)
+		}
+	}
+	return delivered, unfiled
+}
+
 type outboundLineState uint8
 
 const (
