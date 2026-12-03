@@ -12949,11 +12949,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.answerRemoved":
     "Antwort mit den Angaben zur anfragenden Person entfernt",
   "privacy.answerSavedMeanwhile":
-    "Jemand anders hat eine andere Antwort gespeichert",
+    "Ein Teammitglied hat eine andere Antwort gespeichert",
   "privacy.answerSavedMeanwhileHelp":
     "Deine Antwort ist nicht gespeichert. Wähle, welche bleibt, bevor du die Anfrage weiterführst.",
   "privacy.answerUseSaved": "Deren Antwort übernehmen",
-  "privacy.answerKeepMine": "Meine behalten",
+  "privacy.answerKeepMine": "Deine Antwort behalten",
   "privacy.legalHoldTitle": "Durch Legal Hold blockiert",
   "privacy.legalHold":
     "Die Löschung hat hier keinen Vorrang, da für diesen Kontakt eine gesetzliche Aufbewahrungsfrist läuft (Art. 17 Abs. 3 lit. b). Die Sperre gilt für jede Rolle, auch für Admins, und lässt sich nicht übersteuern. Der Versuch wurde im Audit-Log festgehalten.",
