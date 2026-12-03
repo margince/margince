@@ -214,7 +214,7 @@ On Windows and Linux, press Ctrl where this list says ⌘.
 | `M` | **Write message**, on a record |
 | `J` or `↓` | **Next row**, in a list |
 | `K` or `↑` | **Previous row**, in a list |
-| `↵` | **Open row**, in a list, on the row that has focus |
+| `↵` | **Open row**, in a list, on the row you moved to |
 | `X` | **Select row**, in a list |
 | `J` | **Next record in list**, on a record you opened from a list |
 | `K` | **Previous record in list**, on a record you opened from a list |
