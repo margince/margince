@@ -5,11 +5,10 @@
 
 package integration
 
-// Every kind of record that can be archived answers the same way once it is
-// archived. A second archive is a no-op: the first status, no audit or event
-// row, even with the first If-Match. An edit is 409 record_archived, and its
-// details say whether the kind has a restore. A caller who may not change the
-// record gets the answer a live record gives: 403, or 404 if they cannot see it.
+// Every archived kind answers the same way. A second archive is a no-op: the
+// first status, no audit or event row, even with the first If-Match. An edit is
+// 409 record_archived, whose details say whether the kind has a restore. A
+// caller who may not change the record gets 403, or 404 if it is hidden.
 //
 // The kinds are the archive operations of crm.yaml, so a new one fails here
 // until it has a fixture.
@@ -213,9 +212,8 @@ func assertEditAnswer(t *testing.T, e *apptest.AppEnv, op string, door archiveDo
 	}
 }
 
-// assertReaderRefused holds that a caller who may only read answers as on a
-// live record: an edit and an archive are refused, never 409 and never the
-// archive's no-op success.
+// assertReaderRefused holds that a caller who may only read is refused an edit
+// and an archive as on a live record. It is never 409 or the no-op success.
 func assertReaderRefused(t *testing.T, reader *apptest.AppEnv, door archiveDoor, path string, headers map[string]string, subject archivedSubject) {
 	t.Helper()
 	if status := reader.Call(t, door.method, path, nil, headers, nil); !refusedAsLive(status) {

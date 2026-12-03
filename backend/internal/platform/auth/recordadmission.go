@@ -40,13 +40,10 @@ func EnsureReadable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 // EnsureChangeable admits an edit of one record: the object's update grant,
 // write authority over the row, the seat ceiling, then a LIVE row.
 //
-// The ceiling is asked here although the session door already refuses a read
-// seat's mutating request, because this is also the answer a "who can change
-// this" read gives about somebody who is not making a request at all. It comes
-// after the write arm so a read seat's standing write share is still refused by
-// the write arm itself, and it compares against SeatRead rather than asking CanMutate for the
-// reason writeAuthorityPredicateAs gives: an internal principal with no seat to
-// resolve is not a read seat.
+// The session door already refuses a read seat's write. The ceiling is asked
+// here too, for a "who can change this" read about somebody making no request.
+// It follows the write arm, so the write arm refuses a read seat's write share.
+// It compares against SeatRead, because an internal principal has no seat.
 func EnsureChangeable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	return admitActor(ctx, tx, table, id, AdmitChangers)
 }

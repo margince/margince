@@ -32,14 +32,11 @@ func RowArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (boo
 	return archived, err
 }
 
-// RefuseArchived is the one answer a change to an archived record gets:
-// Archived (409). Every update path asks it before its write; an archive path
-// asks ArchivedAlready instead, because a second archive is a no-op and not a
-// refusal.
+// RefuseArchived answers Archived (409) for a change to an archived record. An
+// archive path asks ArchivedAlready instead, because a repeat is a no-op.
 //
-// The caller's permission comes first. A row-scoped table is admitted by its
-// row scope, so a row the caller cannot see stays ErrNotFound, and an archived
-// row the caller may only read answers the 403 a live one would. A table
+// Permission comes first. On a row-scoped table a hidden row stays ErrNotFound.
+// A row the caller may only read answers the 403 a live one would. A table
 // scoped through another record asks its own gate before this.
 func RefuseArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	if ownerScopedTables[table] {

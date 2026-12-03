@@ -41,9 +41,9 @@ func HandoffReassignableTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (bool, e
 	return err == nil, err
 }
 
-// EnsureHandoffReassignableTx is HandoffReassignableTx as the answer a
-// reassignment gives: archived for an archived prospect, and 403 for a prospect
-// the caller may not change, because the caller has already read the handoff.
+// EnsureHandoffReassignableTx is HandoffReassignableTx as a reassignment's
+// answer. An archived prospect is archived. A prospect the caller may not change
+// is 403, because the caller has already read the handoff.
 func EnsureHandoffReassignableTx(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	err := authorizeHandoffReassignment(ctx, tx, id)
 	if errors.Is(err, apperrors.ErrNotFound) {

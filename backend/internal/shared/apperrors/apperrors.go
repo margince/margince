@@ -250,8 +250,8 @@ type ReferencedFault interface {
 }
 
 // ArchivedError is ErrArchived for one record. Restorable says whether its
-// kind has a restore, so the answer asks for a restore only where one exists,
-// and the problem's details carry it for a client that words its own text.
+// kind has a restore, so the text asks for one only where it exists. The
+// problem's details carry it for a client that words its own text.
 type ArchivedError struct{ Restorable bool }
 
 func (e ArchivedError) FaultReference() map[string]any {
