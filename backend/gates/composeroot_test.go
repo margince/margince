@@ -48,8 +48,11 @@ const (
 	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
+	// Raised by 1 for the WhatsApp Embedded Signup start and callback, which bind
+	// the unexported state signer and nonce cookie; the held grant lives in
+	// compose/whatsappsignup.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
-	composeRootProductionFiles = 1_402
+	composeRootProductionFiles = 1_403
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -188,7 +191,15 @@ const (
 	// met with the retention job's two purge functions.
 	// Raised by 6 production lines for the Outlook mail connector builder, which
 	// the history folder case drives with a fake Graph API.
-	composeRootProductionLines = 233_903
+	// Raised by 151 for the WhatsApp Embedded Signup start and callback, which
+	// bind the unexported state signer, nonce cookie and grantor check.
+	// Raised by 4 for the meeting plan case naming who wrote each claim's source.
+	// Raised by 10 for main's Telegram poll worker, whose batch transaction
+	// records the business links compose/telegramlinks recovers before it opens.
+	// Raised by 30 for develop's contact brief case naming who wrote each claim's
+	// source, through the unexported fixture author.
+	// Raised by 6 for that case carrying the writer's contact id beside the name.
+	composeRootProductionLines = 234_104
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -229,7 +240,11 @@ const (
 	// stage chart case, which drive the unexported analytics run and evaluator.
 	// Raised by 50 for the extension job pause case and the related deals gate
 	// cases, which drive the unexported job worker and the contact handlers.
-	composeRootTestLines = 364_624
+	// Raised by 26 for the WhatsApp signup's missing-vault case, which drives the unexported Server fields.
+	// Raised by 55 for develop's contact brief case on a note no contact wrote,
+	// which reuses the unexported relationship fixture.
+	// Raised by 1 test line measured when that case met main in the sync.
+	composeRootTestLines = 364_706
 )
 
 // A read under these floors stopped early or read the wrong place, and would

@@ -36,6 +36,8 @@ function mount(
     accounts?: unknown[];
     teams?: (typeof team)[];
     setupRefused?: boolean;
+    // The team whose seat already reads the account a connect names.
+    seatTeam?: string;
   } = {},
 ) {
   const writes: unknown[] = [];
@@ -110,6 +112,17 @@ function mount(
         return json({ retried: options.retryCount ?? 0 });
       if (options.failure)
         return json({ status: 409, code: "conflict", title: "Conflict" }, 409);
+      const asked = writes.at(-1) as { readerTeamId?: string };
+      if (options.seatTeam && asked.readerTeamId !== options.seatTeam)
+        return json(
+          {
+            status: 409,
+            code: "chat_account_readers_differ",
+            title: "Conflict",
+            details: { reader_team_id: options.seatTeam },
+          },
+          409,
+        );
       return json(
         provider === "whatsapp"
           ? {
@@ -334,6 +347,43 @@ describe("business account setup", () => {
       );
     },
   );
+  it("names the team that already reads a reconnected account and connects with it", async () => {
+    const support = {
+      id: "018f3a1b-0000-7000-8000-0000000000e2",
+      name: "Support",
+    };
+    const writes = mount("zalo-oa", {
+      teams: [team, support],
+      seatTeam: support.id,
+    });
+    const user = userEvent.setup({ delay: null });
+    await fillAccount(user, "zalo-oa");
+    const dialog = screen.getByRole("dialog");
+    const connect = within(dialog).getByRole("button", {
+      name: connectLabel("zalo-oa"),
+    });
+    await user.click(connect);
+    expect(
+      await within(dialog).findByText(
+        /^Support already reads this account, so the team is set back to it/,
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByRole("combobox", {
+        name: en["sharedMailboxes.readerTeam"],
+      }),
+    ).toHaveTextContent("Support");
+
+    await user.click(connect);
+    await waitFor(() => expect(writes).toHaveLength(2));
+    expect(writes[1]).toMatchObject({
+      readerTeamId: support.id,
+      oaId: "demo-0",
+    });
+    expect(
+      await screen.findByText(en["connectors.business.zaloSetup"]),
+    ).toBeVisible();
+  });
   it("keeps credentials in the form when connecting is refused", async () => {
     const writes = mount("whatsapp", { failure: true });
     const user = userEvent.setup({ delay: null });

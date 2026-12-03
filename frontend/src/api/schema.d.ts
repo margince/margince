@@ -11863,7 +11863,8 @@ export interface paths {
          *     optional when the account comes back to a seat it already had. A member's own account
          *     takes no team and starts `classified`. Approving a link that is already `connected` changes
          *     nothing except that it makes a missing seat. A `409` means the owner switched the link off
-         *     in Telegram, or `readerTeamId` names another team than the seat already has.
+         *     in Telegram. A `409 chat_account_readers_differ` means `readerTeamId` names another team than
+         *     the seat already has; `details.reader_team_id` is that team, and the list already shows it.
          */
         post: operations["approveTelegramBusinessConnection"];
         delete?: never;
@@ -11925,7 +11926,9 @@ export interface paths {
          *     The access token and app secret are never returned.
          *
          *     One live connection exists per phone number: connecting a number that is already
-         *     connected is a `409`.
+         *     connected is a `409`. A number that comes back to a seat it already
+         *     had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+         *     `details.reader_team_id` is the team that reads it.
          */
         post: operations["createWhatsAppConnection"];
         delete?: never;
@@ -11952,6 +11955,108 @@ export interface paths {
          *     `whatsapp_setup_refused` or `whatsapp_unreachable`.
          */
         post: operations["lookupWhatsAppPhoneNumbers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Meta's Embedded Signup for a WhatsApp number.
+         * @description Answers the address of Meta's login dialog, opened as a full page with the installation's
+         *     Meta app (`GET /installation/oauth-apps/meta`) and a signed `state` that names the admin and
+         *     expires after ten minutes. A nonce cookie ties the state to this browser. With
+         *     `coexistence: true` the dialog onboards a number that stays in use in the WhatsApp Business
+         *     app. Admin only, in a signed-in session.
+         */
+        post: operations["startWhatsAppSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish Meta's login with the signed state and this browser's nonce.
+         * @description Meta's dialog returns here. The state must verify, be unexpired and match this browser's
+         *     nonce cookie, which the callback clears, so a state works once. The admin it names must
+         *     still be an admin. The server trades the code for the business's token and reads which
+         *     WhatsApp Business Accounts the token may manage. It holds the token, sealed, in a
+         *     short-lived cookie that only this admin's session can use, and returns the browser to the
+         *     WhatsApp settings with `whatsapp_signup` set to `ready`, `denied` or `failed`.
+         */
+        get: operations["whatsAppSignupCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the numbers the finished Embedded Signup gave access to.
+         * @description Reads the numbers of every WhatsApp Business Account the signup token may manage, with the
+         *     token the callback holds for this admin. Nothing is stored. Answers `404` with
+         *     `code: whatsapp_signup_expired` when no signup of this admin is pending: none was started,
+         *     it is older than ten minutes, or it was used.
+         */
+        get: operations["listWhatsAppSignupNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a number the finished Embedded Signup gave access to.
+         * @description Checks that the account is one the signup token may manage and that the number is in it.
+         *     Then it writes the connection, with the token and the Meta app's secret sealed. It
+         *     subscribes the Meta app to the account with this installation's webhook address as the
+         *     account's `override_callback_uri`, which Meta checks against the connection's verify
+         *     token. A number that is neither a coexistence signup nor already on the Cloud API
+         *     (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes and seals
+         *     with the connection. A number whose two-step PIN was set elsewhere answers
+         *     `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
+         *     removed again and the error names the step, so a failed signup never looks like a working
+         *     number; start the signup again. A connected number clears the pending signup. Admin only,
+         *     in a signed-in session.
+         */
+        post: operations["completeWhatsAppSignup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12105,7 +12210,9 @@ export interface paths {
          *     token pair before the access token expires.
          *
          *     One live connection exists per Official Account: connecting one that is already connected
-         *     is a `409`.
+         *     is a `409`. An account that comes back to a seat it already
+         *     had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+         *     `details.reader_team_id` is the team that reads it.
          */
         post: operations["createZaloOAConnection"];
         delete?: never;
@@ -12674,9 +12781,11 @@ export interface paths {
         put?: never;
         /**
          * Link a company, deal or project to an authorized work channel.
-         * @description `create` makes a private channel named after the record and invites every live member who may
-         *     open the record, the record's owner and the member linking it first, at most 50. A member with
-         *     no chat account is counted in `not_in_chat`, and members over the 50 in `skipped_over_cap`.
+         * @description `create` makes a private channel named after the record and invites the record's owner and the
+         *     member linking it, each only if they may open the record. Where the chat has channel owners, the
+         *     record's owner is made one next to the bot (`invites.owner`). The member linking must get in: when
+         *     the chat leaves them out, nothing is linked and the 409 names the reason. An owner the chat leaves
+         *     out is counted in `not_in_chat`, `not_in_audience` or `not_added`.
          *     `existing` takes a private channel the bot is already in, named by its slug or its link, and
          *     changes nobody's membership.
          *
@@ -17172,7 +17281,7 @@ export interface paths {
         };
         /**
          * Every vendor whose OAuth app this installation can hold, and whether it holds one.
-         * @description The core vendors (`google`, `microsoft`, `slack`) first, then one entry per OAuth app a
+         * @description The core vendors (`google`, `meta`, `microsoft`, `slack`) first, then one entry per OAuth app a
          *     composed extension unit declares, ordered by provider. A unit's entry carries the unit's
          *     `title` for it and the `unit` that declared it. Each entry answers exactly what
          *     `GET /installation/oauth-apps/{provider}` answers for that vendor.
@@ -30778,6 +30887,8 @@ export interface components {
             client_id: string;
             /** @description The Entra directory (tenant) id a Microsoft app is pinned to. OMITTED, not empty, when the app authorizes any company — and always omitted for `google`, which has no such concept, where a value would be a field that silently does nothing. A client that expects a string here reads the unpinned case as the wrong shape rather than as absent. */
             tenant?: string;
+            /** @description The Embedded Signup configuration a `meta` app opens Meta's login dialog with. Omitted for every other vendor, and for a Meta app stored without one. */
+            config_id?: string;
             /**
              * @deprecated
              * @description Deprecated: read `locks` instead, which names the flag, variable or file that sets the deployment's app. `environment` is that app, which wins and locks the stored one; `stored` is one saved through this surface; `none` means neither can supply one.
@@ -31015,6 +31126,8 @@ export interface components {
             client_secret: string;
             /** @description The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's members may authorize. Omit it to authorize any company, which is what a multi-tenant registration is for. Refused for `google`, and refused for the authority aliases `common`, `companies` and `consumers` — each of those widens the app to a population nobody vetted, and an empty field says the same thing without an alias a reader has to know to interpret. */
             tenant?: string;
+            /** @description `meta` only. The configuration id of the app's Embedded Signup, from the Meta App Dashboard. WhatsApp Embedded Signup needs it. Refused for every other vendor. */
+            config_id?: string;
         };
         AiProviderKeyList: {
             locks?: components["schemas"]["SettingLocks"];
@@ -35165,7 +35278,7 @@ export interface components {
             seatId?: string | null;
             /**
              * Format: uuid
-             * @description The team that reads a company account's messages. Null for a member's own account and before approval.
+             * @description The team that reads a company account's messages. Before approval, the team of the seat an earlier link of the account left, which the approval keeps. Null for a member's own account and for an account never approved.
              */
             readerTeamId?: string | null;
             /**
@@ -35307,6 +35420,27 @@ export interface components {
             wabaId: string;
             /** @description The access token to read the account with. Used for this call only; nothing is stored. */
             accessToken: string;
+        };
+        StartWhatsAppSignupRequest: {
+            /** @description The number stays in use in the WhatsApp Business app. Meta onboards it without registering it again. */
+            coexistence?: boolean;
+        };
+        WhatsAppSignupNumber: {
+            /** @description The WhatsApp Business Account the number belongs to. */
+            wabaId: string;
+            number: components["schemas"]["WhatsAppPhoneNumber"];
+        };
+        WhatsAppSignupNumberList: {
+            data: components["schemas"]["WhatsAppSignupNumber"][];
+        };
+        CompleteWhatsAppSignupRequest: {
+            wabaId: string;
+            phoneNumberId: string;
+            /**
+             * Format: uuid
+             * @description The team that reads the number's messages.
+             */
+            readerTeamId: string;
         };
         /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
         WhatsAppSetupResult: {
@@ -35698,16 +35832,26 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
-        /** @description Who a newly created channel was opened to. */
+        /** @description Who a newly created channel was opened to, and whether the record's owner was made an owner of it. */
         ChannelInvites: {
             /** @description Members added to the channel, or already in it. */
             invited: number;
             /** @description Members invited who have no active chat account. */
             not_in_chat: number;
-            /** @description Members the chat would not add: outside the app's audience, or the add failed. */
+            /** @description Members the chat would not add because its admin has not opened the app to them. */
+            not_in_audience: number;
+            /** @description Members the chat would not add for another reason: a permission the app lacks, or the add failed. */
             not_added: number;
-            /** @description Members left out because a new channel invites at most 50. */
+            /**
+             * @deprecated
+             * @description Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
+             */
             skipped_over_cap: number;
+            /**
+             * @description `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
+             * @enum {string}
+             */
+            owner: "appointed" | "refused" | "skipped";
         };
         /** @description What Dispact needs to install the Margince app in a team, in the shape of Dispact's app manifest. */
         DispactAppManifest: {
@@ -62060,10 +62204,11 @@ export interface components {
              */
             nature: "fact" | "assessment" | "recommendation";
             /**
-             * @description The verb a `recommendation` offers. `email` means the move is writing to the buyer
-             *     the sentence cites as its first `participant` evidence: the tab offers a Draft email
-             *     button addressed to that buyer, with the sentence as the instruction. Absent on every
-             *     other sentence, and on a recommendation that cites no live participant.
+             * @description The verb a `recommendation` offers. `email` means the move is writing to the one buyer
+             *     the sentence cites as `participant` evidence: the tab offers a Draft email button
+             *     addressed to that buyer, with the sentence as the instruction. Absent on every other
+             *     sentence, on a recommendation that cites no live participant, and on one that cites
+             *     more than one.
              * @enum {string}
              */
             action?: "email";
@@ -70764,7 +70909,7 @@ export interface operations {
                     project_id?: string | null;
                     /**
                      * Format: uuid
-                     * @description The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `422` on `deal_id`, the answer `project_id` gives for a project this contact is not part of.
+                     * @description The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `404`, so a deal the caller cannot see answers the same as one that does not exist. A nil UUID is `422` on `deal_id`.
                      */
                     deal_id?: string | null;
                     /**
@@ -88980,6 +89125,178 @@ export interface operations {
             };
         };
     };
+    startWhatsAppSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWhatsAppSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description The address of Meta's login dialog. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtOAuthConnectResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No Meta app with an Embedded Signup configuration is stored, or this deployment cannot sign the state. Set up the Meta app in Messaging providers. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    whatsAppSignupCallback: {
+        parameters: {
+            query: {
+                state: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return to the WhatsApp settings with the signup result. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The callback cannot be authenticated. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listWhatsAppSignupNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The numbers, each with its account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppSignupNumberList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No signup of this admin is pending (`code: whatsapp_signup_expired`). Start the signup again. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached (`code: whatsapp_unreachable`). Retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    completeWhatsAppSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteWhatsAppSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection and what Meta confirmed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnectionCreated"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No signup of this admin is pending (`code: whatsapp_signup_expired`). Start the signup again. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached or did not confirm a step. Nothing stays connected; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     checkWhatsAppConnectionSetup: {
         parameters: {
             query?: never;
@@ -90443,7 +90760,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). */
+            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat's admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). A member linking who may not open the record under their own grants is refused with 403 before any channel is made. An owner whom record access leaves out, or who has no email, is reported as `owner: skipped`; an owner the chat refuses, including one outside the app audience, is reported as `owner: refused`. Otherwise the channel stays in the chat; on Dispact a retry takes the same one. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -96636,7 +96953,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
-            /** @description No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
+            /** @description No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -96681,7 +96998,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
-            /** @description No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
+            /** @description No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -96724,7 +97041,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
-            /** @description No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
+            /** @description No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
             404: {
                 headers: {
                     [name: string]: unknown;

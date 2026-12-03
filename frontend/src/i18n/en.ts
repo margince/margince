@@ -13937,6 +13937,28 @@ export const en = {
   "connectors.whatsapp.checkWebhook":
     "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
   "connectors.whatsapp.checkAgain": "Check again",
+  "connectors.whatsapp.signup": "Connect with Meta",
+  "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",
+  "connectors.whatsapp.signupHelp":
+    "You log in to Meta, pick the business and its WhatsApp number, and come back here. Margince then connects the number. You type no ID, token or PIN.",
+  "connectors.whatsapp.signupKind": "The number",
+  "connectors.whatsapp.signupStandard": "A number for the Cloud API",
+  "connectors.whatsapp.signupStandardHelp":
+    "A new number, or one not in use in a WhatsApp app. Margince registers it with Meta.",
+  "connectors.whatsapp.signupCoexistence":
+    "A number in the WhatsApp Business app",
+  "connectors.whatsapp.signupCoexistenceHelp":
+    "The number stays in use in the app on the phone. Margince does not register it again.",
+  "connectors.whatsapp.signupContinue": "Continue to Meta",
+  "connectors.whatsapp.signupPickTitle": "Pick the WhatsApp number",
+  "connectors.whatsapp.signupPickHelp":
+    "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
+  "connectors.whatsapp.signupConnect": "Connect number",
+  "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupDenied":
+    "The Meta login was canceled. Nothing was connected.",
+  "connectors.whatsapp.signupFailed":
+    "Meta did not finish the signup, or it expired. Nothing was connected. Start Connect with Meta again.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
@@ -13996,14 +14018,14 @@ export const en = {
     "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
   "connectors.tgbiz.step1":
-    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Telegram Business, Chatbots.",
+    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Edit, Chat Automation (in older apps: Settings, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Enters @{username} and chooses which chats the bot may see.",
   "connectors.tgbiz.step3":
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
-    "When an owner links the bot in Telegram, the account appears here.",
+    "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
@@ -14026,7 +14048,9 @@ export const en = {
     "A message follows the sharing of the contact it is filed on.",
   "connectors.tgbiz.visibilityConfirm": "Change access",
   "connectors.tgbiz.approveConflict":
-    "This account cannot be approved. Either the owner switched the link off in Telegram (ask them to link the bot again), or this team differs from the one that already reads the account. The list is refreshed.",
+    "The owner switched this link off in Telegram, so it cannot be approved. Ask them to link the bot again. The list is refreshed.",
+  "connectors.business.readersDiffer":
+    "{team} already reads this account, so the team is set back to it. To give the account to another team, use Change who reads once it is connected.",
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
   "connectors.tgbiz.disconnectBody":
     "Margince stops capturing from this account. What it already captured stays in the CRM. If the owner links the bot again, the account waits for approval.",
@@ -14109,9 +14133,15 @@ export const en = {
   "channelLink.notInChat_other":
     "{count} invited members have no chat account.",
   "channelLink.notAdded_one":
-    "{count} invited member was not added. Check the app’s audience in Dispact.",
+    "{count} invited member was not added. A chat admin can check the app’s permissions and add them in the chat.",
   "channelLink.notAdded_other":
-    "{count} invited members were not added. Check the app’s audience in Dispact.",
+    "{count} invited members were not added. A chat admin can check the app’s permissions and add them in the chat.",
+  "channelLink.notInAudience_one":
+    "{count} invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
+  "channelLink.notInAudience_other":
+    "{count} invited members are outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
+  "channelLink.ownerRefused":
+    "The record’s owner could not be made an owner of the channel. A chat admin can make them one.",
   "channelLink.paused": "Channel paused",
   "channelLink.pausedBody":
     "The channel was archived, or the bot lost access to it. Nothing is posted until you unlink it and link another channel.",
@@ -14142,6 +14172,12 @@ export const en = {
     "This link already follows one conversation. To follow another, unlink the channel and link it again.",
   "channelLink.refused.conversationsUnsupported":
     "This chat cannot follow a single conversation, so the link keeps the whole channel.",
+  "channelLink.refused.memberNotInChat":
+    "The chat has no active account under your Margince email, so you could not be added to the channel. Ask a chat admin to add or reactivate your account, then try again.",
+  "channelLink.refused.memberNotInAppAudience":
+    "The Margince app in the chat cannot add you to channels. Ask a chat admin to add you to the app’s audience under Apps, Margince, Audience, then try again.",
+  "channelLink.refused.memberNotAdded":
+    "The chat would not add you to the channel. Ask a chat admin to check that the Margince app may add channel members, then try again.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because
@@ -25859,6 +25895,45 @@ export const en = {
     "Under “OAuth & Permissions”, configure the participant scopes shown under Settings → Integrations → Messaging accounts. Each person grants access with Connect my account.",
   "oauthApp.drawer.slack.pasteBody":
     "Paste the client ID and client secret from Basic Information. The secret is sealed after saving.",
+  "oauthApp.redirect.channel_connect": "Channel install",
+  "oauthApp.meta.title": "Meta app for WhatsApp",
+  "oauthApp.meta.sub":
+    "The one Meta app every business logs in to with Connect with Meta.",
+  "oauthApp.meta.absent": "Set up the Meta app to connect WhatsApp with Meta.",
+  "oauthApp.meta.redirectSub": "Register this exact callback in Meta.",
+  "oauthApp.meta.clientIdPlaceholder": "Meta app ID",
+  "oauthApp.meta.removeConfirmTitle": "Remove the Meta app?",
+  "oauthApp.meta.removeConfirmBody":
+    "This app is required to connect WhatsApp numbers with Meta.",
+  "oauthApp.meta.save": "Save Meta app",
+  "oauthApp.meta.removeSecret": "The stored app secret is deleted.",
+  "oauthApp.meta.removeUsedBy":
+    "Numbers already connected keep their own copy of the secret and keep receiving.",
+  "oauthApp.meta.removeOthers":
+    "Set up the app again before connecting numbers with Meta.",
+  "oauthApp.meta.for": "For Connect with Meta on WhatsApp.",
+  "oauthApp.meta.setUp": "Set up Meta app",
+  "oauthApp.unlock.whatsapp": "WhatsApp numbers",
+  "oauthApp.drawer.meta.title": "Set up the Meta app",
+  "oauthApp.drawer.meta.intro":
+    "Register the app in Meta, then store its app ID, app secret and Embedded Signup configuration ID here.",
+  "oauthApp.drawer.meta.value":
+    "Businesses connect their own WhatsApp numbers to {company} through this app.",
+  "oauthApp.drawer.meta.redirects":
+    "In Facebook Login for Business, add every callback address below to Valid OAuth Redirect URIs.",
+  "oauthApp.drawer.meta.step1Title": "Create a Meta business app",
+  "oauthApp.drawer.meta.step1Body":
+    "Add the WhatsApp and Facebook Login for Business products. Keep the app ID and app secret from App settings → Basic.",
+  "oauthApp.drawer.meta.step1Link": "Open the Meta App Dashboard",
+  "oauthApp.drawer.meta.signupTitle":
+    "Create the Embedded Signup configuration",
+  "oauthApp.drawer.meta.signupBody":
+    "In Facebook Login for Business → Configurations, create a WhatsApp Embedded Signup configuration with whatsapp_business_management and whatsapp_business_messaging. Keep its configuration ID.",
+  "oauthApp.drawer.meta.pasteBody":
+    "Paste the app ID, the app secret and the configuration ID. The secret is sealed after saving.",
+  "oauthApp.configId": "Configuration ID",
+  "oauthApp.configIdHint":
+    "The ID of the Embedded Signup configuration in Facebook Login for Business.",
   "oauthApp.redirect.messenger_connect": "Messenger account",
   "messenger.disconnect": "Disconnect my account",
   "messenger.disconnectTitle": "Disconnect this messaging account?",

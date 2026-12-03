@@ -123,6 +123,12 @@ Row scope decides **who may change** an identity row. The write check
 rep who can read the deal of a colleague and tries to edit it gets **403**, not 404. The rep can see the
 row, so there is nothing left for a 404 to hide.
 
+A read share on a private row never lets its holder change the row. On a contact or company with
+`visibility = 'owner'`, the write check also asks that the caller sees the row without a `read`
+grant (`writeAuthorityPredicateAs`). This holds for `row_scope: all` too. Field edits, adding to the
+record, sharing and claiming all read this one predicate. The `writable` flags read it too, and so
+does the right an open task passes on.
+
 **Team membership grants nothing to a `rep`.** The seeded `rep` has `own` scope. So for them, the
 record of a colleague takes a direct share or a seat with no limit. The share is a `record_grant`
 that names the user or one of their teams. Being in someone's team does not by itself allow you to change their

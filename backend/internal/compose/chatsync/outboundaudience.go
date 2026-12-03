@@ -101,7 +101,7 @@ func filedOnLink(ctx context.Context, tx pgx.Tx, link chatlinks.Link, activity i
 
 func outboundReaders(ctx context.Context, tx pgx.Tx, link chatlinks.Link, audience messaging.Conversation, botID string) ([]principal.Principal, error) {
 	ref := linkRecord(link)
-	viewers, err := Viewers(ctx, tx, ref.Type, ref.ID)
+	viewers, err := Viewers(ctx, tx, ref.Type, ref.ID, nil)
 	if err != nil {
 		return nil, err
 	}

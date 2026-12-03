@@ -41,7 +41,7 @@ func (h ChannelHandlers) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *
 	if !h.composed(w, r) {
 		return
 	}
-	_, setup, err := h.store.CheckWhatsAppSetup(r.Context(), ids.UUID(id))
+	_, setup, err := h.store.CheckWhatsAppSetup(r.Context(), ids.UUID(id), deref(h.webhookURL(whatsappWebhookPath)))
 	if err != nil {
 		writeChannelErr(w, r, err)
 		return
@@ -69,7 +69,12 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 		return false
 	}
 	if refused.cause != nil {
-		slog.WarnContext(r.Context(), "whatsapp setup refused", "code", refused.Code, "err", refused.cause)
+		// GraphError's Error names only the codes; Meta's reason is its Message.
+		var metaMessage string
+		if graph, isGraph := errors.AsType[*whatsapp.GraphError](refused.cause); isGraph {
+			metaMessage = graph.Message
+		}
+		slog.WarnContext(r.Context(), "whatsapp setup refused", "code", refused.Code, "err", refused.cause, "meta_message", metaMessage)
 	}
 	unprocessable := http.StatusUnprocessableEntity
 	switch refused.Code {
@@ -91,6 +96,9 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 	case SetupSubscriptionUnconfirmed:
 		writeSetupProblem(w, r, http.StatusBadGateway, SetupSubscriptionUnconfirmed,
 			"Meta accepted the subscription but does not list it yet. Nothing in Margince was changed. Try again in a minute.")
+	case SetupTwoStepPINSet:
+		writeSetupProblem(w, r, unprocessable, SetupTwoStepPINSet,
+			"This number already has a two-step verification PIN. Turn off two-step verification for the number in WhatsApp Manager, then connect it again. Nothing stays connected.")
 	case SetupUnreachable:
 		writeSetupProblem(w, r, http.StatusBadGateway, SetupUnreachable,
 			"Meta could not be reached. Nothing was changed. Try again in a minute.")

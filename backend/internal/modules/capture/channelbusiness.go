@@ -49,7 +49,8 @@ type BusinessConnection struct {
 	ApprovedAt  *time.Time
 	// SeatID, ReaderTeam and Visibility are the account's seat, the team that
 	// reads it and its mail visibility (held or shared, or classified for a
-	// member). All nil until an admin approves the account.
+	// member). SeatID is nil until an admin approves the account; the other two
+	// already name the seat an earlier link of the account left.
 	SeatID     *ids.UUID
 	ReaderTeam *ids.UUID
 	Visibility *string
@@ -59,9 +60,15 @@ type BusinessConnection struct {
 	ChatHealth
 }
 
+// businessReadersSeat is the seat whose readers a link shows. That is its own
+// seat, or for an unapproved company link the seat its account kept from an
+// earlier link. The approval reuses that seat.
+var businessReadersSeat = `coalesce(channel_connection.seat_id, CASE WHEN channel_connection.owner_user_id IS NULL THEN
+	(SELECT k.id FROM capture_connection k WHERE ` + accountTeamSeatSQL("'"+telegram.BusinessProvider+"'", "channel_connection.account_id") + `) END)`
+
 var businessConnectionColumns = `id, account_id, channel_label, status, version, created_at, approved_at, seat_id,
-	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = channel_connection.seat_id),
-	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = channel_connection.seat_id), owner_user_id, business_can_reply` + chatHealthColumns
+	(SELECT s.reader_team_id FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `),
+	(SELECT s.mail_posture FROM capture_connection s WHERE s.id = ` + businessReadersSeat + `), owner_user_id, business_can_reply` + chatHealthColumns
 
 func scanBusinessConnection(r pgx.Row) (BusinessConnection, error) {
 	var c BusinessConnection

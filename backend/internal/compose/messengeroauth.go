@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/chatsync"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
+	"github.com/margince/margince/backend/internal/compose/whatsappsignup"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
@@ -42,6 +43,8 @@ type messengerOAuthHandlers struct {
 	installed      func(context.Context, string) (capture.LiveBot, error)
 	historyProfile chatlinks.HistoryProfileReader
 	pool           *pgxpool.Pool
+	// whatsappSignup holds a finished WhatsApp login; nil until composed.
+	whatsappSignup *whatsappsignup.Session
 }
 
 // signer signs and verifies this flow's states, naming the live company.
@@ -61,6 +64,7 @@ func WithMessengerOAuth(cfg GraphConfig, private bool) Option {
 				s.addRedirectURI(vendor, "channel_connect", s.slackChannelCallbackURL())
 			}
 		}
+		withWhatsAppSignup(s, pool)
 	}
 }
 

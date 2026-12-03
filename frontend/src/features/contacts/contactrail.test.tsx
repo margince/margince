@@ -117,7 +117,9 @@ const granted: Contact360 = {
       { contact_id: "p-2", full_name: "Ines Klaas", role: "economic_buyer" },
     ],
     deal: fleetDeal,
-    related_deals: [{ deal: fleetDeal, basis: "stakeholder" }],
+    related_deals: [
+      { deal: fleetDeal, basis: "stakeholder", role: "champion" },
+    ],
   },
   next_meeting: {
     activity_id: "a-2",

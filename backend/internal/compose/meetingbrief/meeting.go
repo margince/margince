@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
+	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -73,6 +74,8 @@ type dealRow struct {
 	AmountMinor *int64
 	Currency    string
 	CloseDate   *time.Time
+	// CompanyID is the buyer's company the deal is with; nil when it names none.
+	CompanyID *ids.UUID
 }
 
 // projectRow is the body of work this meeting belongs to, if the meeting is
@@ -94,6 +97,9 @@ type attendeeRow struct {
 	FullName  string   `json:"full_name"`
 	Title     string   `json:"title"`
 	DealRole  string   `json:"deal_role"`
+	// Organizer and AtDealCompany are what leadFirst picks the lead by.
+	Organizer     bool `json:"organizer"`
+	AtDealCompany bool `json:"at_deal_company"`
 	// LastTouch is the newest conversation with this attendee BEFORE this
 	// meeting. Null is the first-time flag: it means nothing was ever captured
 	// with them, which is exactly "you have not met".
@@ -159,9 +165,9 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	// The brief's own language, as the sentences around the stage are.
 	stageName := labeltranslation.SQLIn(language, "s.name", "s.name_translations", arg)
 	err = tx.QueryRow(ctx, fmt.Sprintf(meetingQuery, clauses.deal, clauses.contact, idPos, clauses.touch, clauses.seat, clauses.project, requestedPos,
-		clauses.amount, happened, stageName), args...).
+		clauses.amount, happened, stageName, clauses.employer), args...).
 		Scan(&out.ID, &out.StartsAt, &out.DateOnly, &out.DurationSeconds, &subject,
-			&dealID, &deal.Name, &stage, &deal.AmountMinor, &currency, &deal.CloseDate,
+			&dealID, &deal.Name, &stage, &deal.AmountMinor, &currency, &deal.CloseDate, &deal.CompanyID,
 			&projectID, &project.Name, &project.Key, &project.Phase, &project.TargetEndDate,
 			&attendees)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -191,6 +197,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	if err != nil {
 		return meeting{}, err
 	}
+	full = leadFirst(full)
 	for _, attendee := range full {
 		out.Room = append(out.Room, attendee.ContactID)
 	}
@@ -202,16 +209,16 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 }
 
 // meetingQuery reads the room in one statement. The %s are the deal, contact and
-// last-touch row-scope clauses, which decide what the caller is allowed to be
-// told about rather than filtering it afterwards, plus the seat edge's own
-// admission on the LEFT JOIN that carries the deal role.
+// last-touch row-scope clauses. They decide what the caller may be told rather
+// than filter it afterwards. Two more are the edge admissions on the seat join
+// and on the employment check that orders the lead first.
 //
 // last_touch is the newest conversation with that attendee that has happened
 // by now. The first-time flag reads it: null means we have never exchanged
 // anything with them, which is "you have not met".
 var meetingQuery = `
 	SELECT a.id, a.occurred_at, a.occurred_precision = 'day', a.duration_seconds, a.subject,
-	       d.id, COALESCE(d.name, ''), d.stage_name, d.amount_minor, d.currency, d.expected_close_date,
+	       d.id, COALESCE(d.name, ''), d.stage_name, d.amount_minor, d.currency, d.expected_close_date, d.company_id,
 	       pr.id, COALESCE(pr.name, ''), COALESCE(pr.key, ''), COALESCE(pr.phase, ''), pr.target_end_date,
 	       COALESCE((
 	         SELECT json_agg(json_build_object(
@@ -219,6 +226,12 @@ var meetingQuery = `
 	                  'full_name', p.full_name,
 	                  'title', COALESCE(p.title, ''),
 	                  'deal_role', COALESCE(r.role, ''),
+	                  'organizer', parts.organizer,
+	                  'at_deal_company', EXISTS (
+	                    SELECT 1 FROM relationship e
+	                    WHERE e.contact_id = p.id AND e.company_id = d.company_id AND e.kind = 'employment'
+	                      AND ` + employment.IsCurrentSQL("e.ended_at") + ` AND e.archived_at IS NULL
+	                      AND %[11]s),
 	                  'last_touch', (
 	                    SELECT json_build_object('at', pa.occurred_at, 'date_only', pa.occurred_precision = 'day')
 	                    FROM activity pa
@@ -256,8 +269,8 @@ var meetingQuery = `
 	                    ORDER BY pa.occurred_at DESC, pa.id DESC LIMIT 1
 	                  ))
 	                ORDER BY p.full_name, p.id)
-	         FROM (SELECT DISTINCT ap.contact_id FROM activity_participant ap
-	                WHERE ap.activity_id = a.id AND ap.contact_id IS NOT NULL) parts
+	         FROM (SELECT ap.contact_id, bool_or(ap.role = 'organizer') AS organizer FROM activity_participant ap
+	                WHERE ap.activity_id = a.id AND ap.contact_id IS NOT NULL GROUP BY ap.contact_id) parts
 	         JOIN contact p ON p.id = parts.contact_id AND p.archived_at IS NULL
 	         LEFT JOIN relationship r ON r.contact_id = p.id AND r.deal_id = d.id
 	              AND ` + dealseat.CurrentSQL("r") + `
@@ -277,7 +290,7 @@ var meetingQuery = `
 	  -- an unaliased expression as a placeholder name. The outer select reads the
 	  -- amount from this derived table, so without the alias a masked caller gets a
 	  -- column-not-found error rather than a withheld figure.
-	  SELECT dd.id, dd.name, %[10]s AS stage_name, %[8]s AS amount_minor, dd.currency, dd.expected_close_date
+	  SELECT dd.id, dd.name, %[10]s AS stage_name, %[8]s AS amount_minor, dd.currency, dd.expected_close_date, dd.company_id
 	  FROM activity_link dl
 	  JOIN deal dd ON dd.id = dl.deal_id AND dd.archived_at IS NULL
 	  LEFT JOIN stage s ON s.id = dd.stage_id
@@ -299,7 +312,7 @@ var meetingQuery = `
 // roomScopes is every row-scope clause the meeting statement composes, each
 // deciding what the caller may be TOLD rather than filtering afterwards.
 type roomScopes struct {
-	deal, contact, project, touch, seat string
+	deal, contact, project, touch, seat, employer string
 	// amount is the deal's money rendered under the caller's field masks — a
 	// projection rather than a clause, because a masked figure withholds the
 	// NUMBER and keeps the deal. The brief is grounding for generated prose, so
@@ -307,7 +320,8 @@ type roomScopes struct {
 	amount string
 }
 
-// roomClauses renders the five clauses in bind order, and the masked amount.
+// roomClauses renders the row-scope clauses, the two edge admissions and the
+// masked amount.
 //
 // The last-touch sub-select reads ACTIVITIES, so it takes the activity row
 // scope like every other activity read on this page. Without it the brief
@@ -339,7 +353,12 @@ func roomClauses(ctx context.Context, tx pgx.Tx, arg func(any) int) (roomScopes,
 	if out.touch == "" {
 		out.touch = scopeAll
 	}
-	if out.seat, err = seatJoinPredicate(ctx, "r", arg); err != nil {
+	if out.seat, err = edgeJoinPredicate(ctx, "r", arg); err != nil {
+		return roomScopes{}, err
+	}
+	// leadFirst puts an attendee who works at the deal's company first, so the
+	// order alone would tell a caller refused the edge who works there.
+	if out.employer, err = edgeJoinPredicate(ctx, "e", arg); err != nil {
 		return roomScopes{}, err
 	}
 	// The INNER alias, because the outer select reads this sub-select's column
@@ -360,15 +379,15 @@ func nullableProject(requested *ids.ProjectID) *ids.UUID {
 	return &requested.UUID
 }
 
-// seatJoinPredicate renders the edge's admission as a JOIN predicate: the
-// endpoint conjunction for a caller who holds the edge grant, and the
-// never-matches predicate for one who does not.
+// edgeJoinPredicate renders the edge's admission as a JOIN predicate. A caller
+// who holds the edge grant gets the endpoint conjunction. One who does not gets
+// the never-matches predicate.
 //
 // A refusal becomes `false` rather than an error because this edge decorates a
 // row it does not select. The alternative shapes are both worse: failing the
 // read would deny a meeting brief the caller may otherwise see in full, and
 // dropping the attendee would make a withheld ROLE look like an absent CONTACT.
-func seatJoinPredicate(ctx context.Context, alias string, arg func(any) int) (string, error) {
+func edgeJoinPredicate(ctx context.Context, alias string, arg func(any) int) (string, error) {
 	clause, err := auth.EdgeReadScope(ctx, alias, arg)
 	if errors.Is(err, apperrors.ErrPermissionDenied) {
 		return "FALSE", nil
