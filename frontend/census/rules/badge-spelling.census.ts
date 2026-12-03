@@ -10,12 +10,17 @@
 //   restyle: a rule outside badge.css whose selector names `.badge` or a
 //     `.badge-*` class anywhere, and declares anything but placement.
 //     Placement is an allowlist, so a property nobody listed counts.
-//   hand-rolled: a class ending a hyphen-bounded `badge`, `pill`, `lozenge`
-//     or `tag` segment whose rules together lay a fill and a full corner.
-//     `filterpill` and `tagpill` are one-word controls a reader presses.
+//   hand-rolled: a class ending a hyphen-bounded `badge`, `pill`, `lozenge`,
+//     `tag`, `count` or `counter` segment whose rules together lay a fill and
+//     a full corner. `filterpill` and `tagpill` are one-word controls a
+//     reader presses.
 //   markup: a `className` carrying `badge` or `badge-*`, a class list
-//     assembled in a shipped module, or a `style` or `className` handed to
-//     `<Badge>`. A spread or a cast gets past a type, not past a syntax tree.
+//     assembled in a shipped module, a `style` or `className` handed to
+//     `<Badge>`, or a `job` outside `BADGE_JOBS`. A spread or a cast gets past
+//     a type, not past a syntax tree.
+//
+// Two more findings hold the three jobs: `BADGE_JOBS` is count, status and
+// category, and badge.css draws no `.badge-*` look that atoms.tsx cannot mint.
 //
 // The waiver is `ds:ignore <reason>` on the declaration's line or above it; a
 // marker with no reason is a finding. Markup takes no waiver.
@@ -204,7 +209,7 @@ export function restyles(rule: CssRule): Restyle[] {
 // ─── Arm 2: a hand-rolled pill ─────────────────────────────────────────────
 
 /** A class named for a pill: a hyphen-bounded noun, and the family it heads. */
-const pillNoun = /(?:^|-)(?:badge|pill|lozenge|tag)(?=-|$)/i;
+const pillNoun = /(?:^|-)(?:badge|pill|lozenge|tag|count|counter)(?=-|$)/i;
 
 function pillFamilies(compound: string): string[] {
   return classesIn(compound).flatMap((name) => {
@@ -344,16 +349,60 @@ function styledBadge(attributes: ts.JsxAttributes): string | undefined {
   return undefined;
 }
 
+/** The string values an expression can take: its literals and both branches. */
+function literalValues(node: ts.Expression): string[] {
+  if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
+    return [node.text];
+  }
+  if (ts.isParenthesizedExpression(node)) {
+    return literalValues(node.expression);
+  }
+  if (ts.isConditionalExpression(node)) {
+    return [...literalValues(node.whenTrue), ...literalValues(node.whenFalse)];
+  }
+  if (ts.isBinaryExpression(node)) {
+    return [...literalValues(node.left), ...literalValues(node.right)];
+  }
+  return [];
+}
+
+/** The `job` values handed to Badge, as an attribute or a literal spread. */
+function jobsHanded(attributes: ts.JsxAttributes): string[] {
+  return attributes.properties.flatMap((property) => {
+    if (ts.isJsxAttribute(property)) {
+      const value = property.initializer;
+      if (property.name.getText() !== "job" || !value) {
+        return [];
+      }
+      if (ts.isStringLiteral(value)) {
+        return [value.text];
+      }
+      return ts.isJsxExpression(value) && value.expression
+        ? literalValues(value.expression)
+        : [];
+    }
+    if (!ts.isObjectLiteralExpression(property.expression)) {
+      return [];
+    }
+    return property.expression.properties.flatMap((member) =>
+      ts.isPropertyAssignment(member) && member.name.getText() === "job"
+        ? literalValues(member.initializer)
+        : [],
+    );
+  });
+}
+
 type MarkupFinding = { line: number; says: string };
 
 /**
  * The markup arm over one module. A test module is read for `className` and
- * for `<Badge>` only. A test names the class to assert the contract the atom
- * emits. An expected value in a table is not an element anybody sees.
+ * for `<Badge>` only, and not for its `job`: a test hands a wrong one to prove
+ * the type refuses it. An expected value in a table is not an element anybody sees.
  */
 export function markupIn(
   source: ts.SourceFile,
   shipped: boolean,
+  jobs: ReadonlySet<string>,
 ): MarkupFinding[] {
   const names = badgeNames(source);
   const out: MarkupFinding[] = [];
@@ -379,6 +428,11 @@ export function markupIn(
       const handed = styledBadge(node.attributes);
       if (handed) {
         out.push({ line: at(node), says: `<Badge> is handed ${handed}` });
+      }
+      for (const job of shipped ? jobsHanded(node.attributes) : []) {
+        if (!jobs.has(job)) {
+          out.push({ line: at(node), says: `<Badge> is handed job "${job}"` });
+        }
       }
     }
     if (
@@ -424,11 +478,13 @@ const rulesOf = (sheets: readonly CensusFile[]) =>
   );
 
 /** The markup arm over one module, as finding lines. */
-const markupOf = (file: CensusFile) =>
+const markupOf = (file: CensusFile, jobs: ReadonlySet<string>) =>
   file.source && mayHoldLiteral(file, /badge/i)
-    ? markupIn(file.source, !/\.(test|spec)\.[jt]sx?$/.test(file.rel)).map(
-        (finding) => `${file.rel}:${finding.line}  ${finding.says}`,
-      )
+    ? markupIn(
+        file.source,
+        !/\.(test|spec)\.[jt]sx?$/.test(file.rel),
+        jobs,
+      ).map((finding) => `${file.rel}:${finding.line}  ${finding.says}`)
     : [];
 
 function shown({ where, selector, declaration }: Located): string {
@@ -440,8 +496,110 @@ const textAt = (
   rel: string,
 ) => tree.at(join(frontendRoot, rel))?.text ?? "";
 
-const mints = (rel: string, text: string) =>
-  markupIn(parseSource(rel, text), true).length > 0;
+const mints = (rel: string, text: string, jobs: ReadonlySet<string>) =>
+  markupIn(parseSource(rel, text), true, jobs).length > 0;
+
+// ─── The jobs ──────────────────────────────────────────────────────────────
+
+/** The words of an array a module declares, read off its syntax tree. */
+export function wordsOf(
+  source: ts.SourceFile,
+  name: string,
+): string[] | undefined {
+  const declaration = source.statements
+    .filter(ts.isVariableStatement)
+    .flatMap((statement) => [...statement.declarationList.declarations])
+    .find((one) => ts.isIdentifier(one.name) && one.name.text === name);
+  let value = declaration?.initializer;
+  while (
+    value &&
+    (ts.isAsExpression(value) || ts.isSatisfiesExpression(value))
+  ) {
+    value = value.expression;
+  }
+  return value && ts.isArrayLiteralExpression(value)
+    ? value.elements.filter(ts.isStringLiteral).map((word) => word.text)
+    : undefined;
+}
+
+// Exactly three jobs: a fourth is a design decision, never a code change.
+const decidedJobs = ["count", "status", "category"];
+
+/** Every `.badge-*` class the atom can put on a pill, from its literals and vocabularies. */
+export function mintedClasses(
+  source: ts.SourceFile,
+  vocabularies: readonly (readonly string[])[],
+): Set<string> {
+  const literal = fragmentsOf(source)
+    .filter(isClassList)
+    .flatMap((list) => list.trim().split(/\s+/))
+    .filter((name) => badgeClass.test(name));
+  const worded = vocabularies.flat().map((word) => `badge-${word}`);
+  return new Set([...literal, ...worded]);
+}
+
+/** The badge classes a sheet draws that no pill can carry: a look no prop reaches. */
+export function unreachableLooks(
+  sheet: string,
+  minted: ReadonlySet<string>,
+): string[] {
+  const drawn = rulesIn(sheet)
+    .flatMap(selectorsOf)
+    .flatMap(classesIn)
+    .filter((name) => badgeClass.test(name) && !minted.has(name));
+  return [...new Set(drawn)];
+}
+
+/**
+ * Count pills drawn by hand, each with why it is not a `<Badge job="count">`.
+ * The list only shrinks: an entry the scan no longer finds fails.
+ */
+const countPillsKept = new Map([
+  [
+    "artrialring-count",
+    "docked on the trial orb's corner in the folded rail at 16px; Badge has no docked size",
+  ],
+  [
+    "standing-timeline-mark-count",
+    "docked on a timeline mark's corner at 14px; Badge has no docked size",
+  ],
+  [
+    "brief-first-count",
+    "lettered in its band's ink, ai in the done band; a Badge's ink is its tone's",
+  ],
+]);
+
+function homeVocabulary(tree: { at(path: string): CensusFile | undefined }) {
+  const source = parseSource(homeModule, textAt(tree, homeModule));
+  return {
+    source,
+    jobs: wordsOf(source, "BADGE_JOBS"),
+    tones: wordsOf(source, "BADGE_TONES"),
+  };
+}
+
+function jobFindings(tree: {
+  at(path: string): CensusFile | undefined;
+}): string[] {
+  const { source, jobs, tones = [] } = homeVocabulary(tree);
+  if (jobs === undefined) {
+    return [];
+  }
+  const fourth =
+    jobs.join() === decidedJobs.join()
+      ? []
+      : [
+          `jobs: atoms.tsx BADGE_JOBS is [${jobs.join(", ")}], not the decided [${decidedJobs.join(", ")}]`,
+        ];
+  const unreachable = unreachableLooks(
+    textAt(tree, homeSheet),
+    mintedClasses(source, [jobs, tones]),
+  ).map(
+    (name) =>
+      `unreachable: ${homeSheet} draws .${name}, which Badge never mints`,
+  );
+  return [...fourth, ...unreachable];
+}
 
 export const rule: CensusRule = {
   name: "badge-spelling",
@@ -457,7 +615,23 @@ export const rule: CensusRule = {
   floors: (corpus, tree) => {
     const sheets = sheetsOf(tree.files);
     const home = rulesIn(textAt(tree, homeSheet));
+    const { jobs, tones } = homeVocabulary(tree);
+    const known = new Set(jobs);
+    const rolled = handRolled(
+      rulesOf(sheets),
+      fullRungOf(textAt(tree, tokensSheet)),
+    ).map((pill) => pill.family);
+    const stale = [...countPillsKept.keys()].filter(
+      (family) => !rolled.includes(family),
+    );
     return [
+      ...stale.map(
+        (family) =>
+          `.${family} is kept as a count pill but draws none; remove it from countPillsKept`,
+      ),
+      ...(jobs?.length && tones?.length
+        ? []
+        : ["atoms.tsx declares no BADGE_JOBS or no BADGE_TONES array"]),
       ...(sheets.length > 100 ? [] : ["fewer than 100 stylesheets were read"]),
       ...(corpus.length > 500 ? [] : ["fewer than 500 modules were read"]),
       ...(rulesOf(sheets).length > 2000
@@ -466,10 +640,10 @@ export const rule: CensusRule = {
       ...(home.filter((one) => selectorsOf(one).some(namesBadge)).length > 5
         ? []
         : ["badge.css names the badge in five rules or fewer"]),
-      ...(mints(homeModule, textAt(tree, homeModule))
+      ...(mints(homeModule, textAt(tree, homeModule), known)
         ? []
         : ["atoms.tsx no longer mints the badge class"]),
-      ...(mints(viewBuilder, textAt(tree, viewBuilder))
+      ...(mints(viewBuilder, textAt(tree, viewBuilder), known)
         ? []
         : [
             "mcp-apps/badge.ts no longer mints the badge class, so its exemption is stale",
@@ -484,10 +658,12 @@ export const rule: CensusRule = {
         .filter(({ declaration }) => declaration.waiver === "none")
         .map((restyle) => `restyle: ${shown({ where, ...restyle })}`),
     );
-    const pills = handRolled(rules, fullRung).map(
-      (pill) =>
-        `hand-rolled: .${pill.family}: fill ${pill.fills.map(shown).join(" | ")} ; corner ${pill.corners.map(shown).join(" | ")}`,
-    );
+    const pills = handRolled(rules, fullRung)
+      .filter((pill) => !countPillsKept.has(pill.family))
+      .map(
+        (pill) =>
+          `hand-rolled: .${pill.family}: fill ${pill.fills.map(shown).join(" | ")} ; corner ${pill.corners.map(shown).join(" | ")}`,
+      );
     const bare = rules.flatMap(({ where, rule: one }) =>
       ownDeclarations(one)
         .filter((declaration) => declaration.waiver === "bare")
@@ -496,8 +672,11 @@ export const rule: CensusRule = {
             `bare waiver: ${shown({ where, selector: one.selector, declaration })}`,
         ),
     );
-    const markup = corpus.flatMap(markupOf).map((line) => `markup: ${line}`);
-    return [...restyled, ...pills, ...markup, ...bare];
+    const jobs = new Set(homeVocabulary(tree).jobs);
+    const markup = corpus
+      .flatMap((file) => markupOf(file, jobs))
+      .map((line) => `markup: ${line}`);
+    return [...restyled, ...pills, ...markup, ...bare, ...jobFindings(tree)];
   },
   advice:
     "restyle: use <Badge variant tone icon>; a look Badge does not have is a " +
@@ -506,6 +685,9 @@ export const rule: CensusRule = {
     "hand-rolled: use <Badge variant tone icon> and delete the fill and the " +
     "corner; placement may stay on a wrapper. " +
     "markup: only the Badge atom carries the badge class; place it from the " +
-    "parent's layout rather than a style or a class on the pill. " +
+    "parent's layout rather than a style or a class on the pill; a job is " +
+    "count, status or category. " +
+    "jobs: a fourth job is a maintainer decision, not a new value. " +
+    "unreachable: a look in badge.css is a tone or a job Badge mints, or it goes. " +
     "bare waiver: ds:ignore says a declaration is skipped and not why; write the reason after it.",
 };

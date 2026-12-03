@@ -7,7 +7,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { Mail } from "lucide-react";
 import { afterEach, describe, expect, it } from "vitest";
 import { stable } from "../format/collate";
-import { BADGE_TONES, Badge } from "./atoms";
+import { BADGE_JOBS, BADGE_TONES, Badge } from "./atoms";
 
 const here = dirname(fileURLToPath(import.meta.url));
 
@@ -67,6 +67,43 @@ describe("Badge", () => {
       );
     }
     expect(badgeFor("primary default").className).toBe("badge badge-primary");
+  });
+
+  it("adds each job's class after the tone, and only when a job is given", () => {
+    render(
+      <>
+        {BADGE_JOBS.map((job) => (
+          <Badge key={job} job={job} tone="success">
+            {`job ${job}`}
+          </Badge>
+        ))}
+        <Badge job="count" variant="primary">
+          7
+        </Badge>
+        <Badge tone="success">no job</Badge>
+      </>,
+    );
+    for (const job of BADGE_JOBS) {
+      expect(badgeFor(`job ${job}`).className).toBe(
+        `badge badge-success badge-${job}`,
+      );
+    }
+    expect(badgeFor("7").className).toBe("badge badge-primary badge-count");
+    expect(badgeFor("no job").className).toBe("badge badge-success");
+  });
+
+  it("refuses a category in the solid fill, and a job outside the three", () => {
+    render(
+      <>
+        {/* @ts-expect-error a category sorts and never warns */}
+        <Badge job="category" variant="primary">
+          Filled
+        </Badge>
+        {/* @ts-expect-error a fourth job is a fourth pill */}
+        <Badge job="lozenge">Fourth</Badge>
+      </>,
+    );
+    expect(badgeFor("Filled")).toHaveClass("badge-category");
   });
 
   it("draws the icon before the label and hides it from assistive tech", () => {
@@ -228,15 +265,18 @@ describe("Badge", () => {
         ".badge-accent": "var(--accentMed)",
         ".badge-discovery": "var(--discoveryBorder)",
         ".badge-primary": "transparent",
+        ".badge-category": "transparent",
       };
       // Which token each tone edges in is a decision, so it is named. WHICH
       // tones must appear is not: the vocabulary decides that, and a tone added
       // to the type with no hairline of its own fails here rather than shipping
       // in the card's neutral edge.
       expect([...Object.keys(edges)].sort(stable)).toEqual(
-        [...PAINTED.map((tone) => `.badge-${tone}`), ".badge-primary"].sort(
-          stable,
-        ),
+        [
+          ...PAINTED.map((tone) => `.badge-${tone}`),
+          ".badge-primary",
+          ".badge-category",
+        ].sort(stable),
       );
       for (const [selector, colour] of Object.entries(edges)) {
         expect(declared(selector, "border-color"), selector).toBe(colour);
@@ -280,27 +320,43 @@ describe("Badge", () => {
       expect(layered).toEqual([]);
     });
 
-    // The badge says ONE thing about type — the S rung, which carries the
-    // size, the leading, the weight, the face and the slope — and inherits
-    // every other part, casing and tracking included. A second declaration is
-    // a part of the rung wearable on its own, which is how a level comes to be
-    // half-worn; so the sweep is over the whole family of type properties and
-    // over every badge rule, not over the ones anybody remembered to look at.
-    // The floor stands apart from the rung: S's 1rem line inside two 1px edges
-    // stands 18px, and 20px is what gives a row of mixed variants one height.
-    it("wears the S rung whole and declares nothing else about type", () => {
+    // A type declaration beside a whole rung is that rung half worn. A job may
+    // swap in its own whole rung, and a count may line up its digits.
+    it("wears one whole rung per rule and declares nothing else about type", () => {
       const type =
         /^(font-|letter-spacing|word-spacing|line-height|text-transform|text-decoration)/;
+      const jobs = BADGE_JOBS.map((job) => `.badge-${job}`);
       expect(declared(".badge", "font")).toBe("var(--fontBodySmall)");
+      // S's 1rem line in two 1px edges stands 18px; 20px gives mixed variants one height.
       expect(declared(".badge", "min-block-size")).toBe("20px");
+      expect(declared(".badge-count", "font-variant-numeric")).toBe(
+        "tabular-nums",
+      );
       const spelled = rules.flatMap(({ selector, declarations }) =>
-        [...declarations.keys()]
-          .filter((name) =>
-            name === "font" ? selector !== ".badge" : type.test(name),
+        [...declarations]
+          .filter(([name, value]) =>
+            name === "font"
+              ? !(
+                  (selector === ".badge" || jobs.includes(selector)) &&
+                  /^var\(--font[A-Za-z]+\)$/.test(value)
+                )
+              : type.test(name) &&
+                !(
+                  selector === ".badge-count" && name === "font-variant-numeric"
+                ),
           )
-          .map((name) => `${selector} { ${name}: ${declarations.get(name)} }`),
+          .map(([name, value]) => `${selector} { ${name}: ${value} }`),
       );
       expect(spelled).toEqual([]);
+    });
+
+    // A job with no rule of its own ships as the plain pill. The class
+    // contract above cannot see that.
+    it("gives every job a rule of its own", () => {
+      const bare = BADGE_JOBS.filter(
+        (job) => !rules.some(({ selector }) => selector === `.badge-${job}`),
+      );
+      expect(bare).toEqual([]);
     });
 
     // A container that must not squeeze its badge (a panel's head band) says

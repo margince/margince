@@ -5,7 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Lock, Mail } from "lucide-react";
 import type { CSSProperties } from "react";
 import { expect, within } from "storybook/test";
-import { BADGE_TONES, Badge } from "./atoms";
+import { type BADGE_JOBS, BADGE_TONES, Badge } from "./atoms";
 import { Heading } from "./heading";
 
 const meta: Meta<typeof Badge> = {
@@ -178,4 +178,153 @@ export const InsideUppercaseParent: Story = {
       </code>
     </div>
   ),
+};
+
+// The three jobs, laid out for a side-by-side read against the plain pill.
+const JOB_SAMPLES = {
+  count: "12",
+  status: "Overdue",
+  category: "Logistics",
+} as const;
+
+const jobGrid: CSSProperties = {
+  display: "grid",
+  gridTemplateColumns: "repeat(6, max-content)",
+  gap: "0.75rem 1.25rem",
+  alignItems: "center",
+  justifyItems: "start",
+  overflowX: "auto",
+  maxInlineSize: "100%",
+};
+
+function JobsSideBySide() {
+  return (
+    <div style={stack}>
+      <div style={jobGrid}>
+        <span className="t-caption">No job (today)</span>
+        <span className="t-caption">Count, soft</span>
+        <span className="t-caption">Count, primary</span>
+        <span className="t-caption">Status, soft</span>
+        <span className="t-caption">Status, primary</span>
+        <span className="t-caption">Category</span>
+        {BADGE_TONES.filter((tone) => tone !== "ai").map((tone) => (
+          <JobRow key={tone} tone={tone} />
+        ))}
+      </div>
+      <div style={row}>
+        <span>Acme Logistics</span>
+        <Badge job="status" tone="warning">
+          Deal at risk
+        </Badge>
+        <Badge job="count" variant="primary" tone="accent">
+          3
+        </Badge>
+        <Badge job="category">Logistics</Badge>
+        <Badge job="category">Partner</Badge>
+      </div>
+    </div>
+  );
+}
+
+function JobRow({
+  tone,
+}: Readonly<{ tone: Exclude<(typeof BADGE_TONES)[number], "ai"> }>) {
+  return (
+    <>
+      <Badge tone={tone}>{JOB_SAMPLES.status}</Badge>
+      <Badge job="count" tone={tone}>
+        {JOB_SAMPLES.count}
+      </Badge>
+      <Badge job="count" variant="primary" tone={tone}>
+        {JOB_SAMPLES.count}
+      </Badge>
+      <Badge job="status" tone={tone}>
+        {JOB_SAMPLES.status}
+      </Badge>
+      <Badge job="status" variant="primary" tone={tone}>
+        {JOB_SAMPLES.status}
+      </Badge>
+      <Badge job="category" tone={tone}>
+        {JOB_SAMPLES.category}
+      </Badge>
+    </>
+  );
+}
+
+export const Jobs: Story = {
+  parameters:
+    badgeDocs(`What a badge is for, beside the plain pill it draws today.
+- **Count**: a figure. Tabular digits in a disc that grows with them.
+- **Status**: what changes how a reader acts on a record, set bold.
+- **Category**: a label that only sorts, with a tag's corner and no line.
+  It takes no primary fill.`),
+  render: () => <JobsSideBySide />,
+};
+
+export const JobsDark: Story = {
+  parameters: badgeDocs("The same comparison in the dark theme."),
+  globals: { theme: "dark" },
+  render: () => <JobsSideBySide />,
+};
+
+const JOB_VARIANTS = {
+  count: BADGE_VARIANTS,
+  status: BADGE_VARIANTS,
+  category: ["soft"],
+} as const;
+
+function JobAcrossTones({
+  job,
+}: Readonly<{ job: (typeof BADGE_JOBS)[number] }>) {
+  return (
+    <div style={stack}>
+      {JOB_VARIANTS[job].map((variant) => (
+        <div key={variant} style={row}>
+          {BADGE_TONES.map((tone) =>
+            job === "category" ? (
+              <Badge key={tone} job={job} tone={tone}>
+                {tone}
+              </Badge>
+            ) : (
+              <Badge key={tone} job={job} variant={variant} tone={tone}>
+                {job === "count" ? JOB_SAMPLES.count : tone}
+              </Badge>
+            ),
+          )}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+export const Count: Story = {
+  parameters: badgeDocs(
+    '`job="count"` across the tones, soft over primary: one figure, tabular digits.',
+  ),
+  render: () => (
+    <div style={stack}>
+      <JobAcrossTones job="count" />
+      <div style={row}>
+        {["1", "7", "12", "128", "1,024"].map((figure) => (
+          <Badge key={figure} job="count">
+            {figure}
+          </Badge>
+        ))}
+      </div>
+    </div>
+  ),
+};
+
+export const Status: Story = {
+  parameters: badgeDocs(
+    '`job="status"` across the tones, soft over primary: a label a reader acts on.',
+  ),
+  render: () => <JobAcrossTones job="status" />,
+};
+
+export const Category: Story = {
+  parameters: badgeDocs(
+    '`job="category"` across the tones, soft only: a label that sorts.',
+  ),
+  render: () => <JobAcrossTones job="category" />,
 };

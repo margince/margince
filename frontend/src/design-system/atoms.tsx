@@ -60,6 +60,16 @@ type BadgeTone = (typeof BADGE_TONES)[number];
 
 type PlainTone = Exclude<BadgeTone, "ai">;
 
+// What a badge is for: a `count` is a figure, a `status` changes how a reader
+// acts on a record, a `category` only sorts. Each wears its own type.
+export const BADGE_JOBS = ["count", "status", "category"] as const;
+
+type BadgeJob = (typeof BADGE_JOBS)[number];
+
+// `soft` tints a label in prose or a column; `primary` fills a must-see. A
+// category sorts and never warns, so it takes no fill of the whole tone.
+type BadgeVariant<Job> = Job extends "category" ? "soft" : "soft" | "primary";
+
 // One leading mark, a glyph, the `live` dot or a caller's own `mark` (a tag's
 // tone dot); an `ai` badge's is Sparkles. Every mark sits outside the label, so
 // the badge's gap spaces it and a truncating label never clips it.
@@ -73,7 +83,8 @@ type BadgeMark =
   | ({ tone?: PlainTone } & Omit<NoMark, "mark"> & { mark?: ReactNode })
   | ({ tone: "ai" } & NoMark);
 
-export function Badge({
+export function Badge<Job extends BadgeJob | undefined = undefined>({
+  job,
   variant = "soft",
   tone = "default",
   icon,
@@ -84,8 +95,8 @@ export function Badge({
   children,
 }: Readonly<
   {
-    // `soft` tints a status in prose or a column; `primary` fills a must-see.
-    variant?: "soft" | "primary";
+    job?: Job;
+    variant?: BadgeVariant<Job>;
     wrap?: boolean;
     children: ReactNode;
   } & BadgeMark
@@ -97,6 +108,7 @@ export function Badge({
     "badge",
     variant === "primary" && "badge-primary",
     tone !== "default" && `badge-${tone}`,
+    job && `badge-${job}`,
     wrap && "badge-wrap",
   ].filter(Boolean);
   return (
