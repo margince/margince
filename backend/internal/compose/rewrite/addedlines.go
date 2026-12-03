@@ -367,6 +367,10 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		case heldInWords:
 			return append(none, one...)
 		}
+		if len(one) == 0 {
+			// No sentence to take away still has to be judged, or nothing is.
+			return none
+		}
 		return one
 	}
 	return none

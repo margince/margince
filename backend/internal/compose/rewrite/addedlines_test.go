@@ -337,3 +337,15 @@ func TestAddADeadlineReadsTheDeadlineTheSubjectAsks(t *testing.T) {
 		t.Errorf("a deadline in the subject did not count: %v", err)
 	}
 }
+
+// An answer with no sentence left after the greeting dropped every sentence.
+// The judge refuses it on its own, whatever the length check before it says.
+func TestAddADeadlineRefusesAnAnswerWithNoSentence(t *testing.T) {
+	in := emailInput(VerbDeadline, "Anna,\n\nCan you send the offer?")
+	if err := Check(in, Reply{Body: "Anna,"}); err == nil {
+		t.Error("a reply with only the greeting was accepted")
+	}
+	if _, err := alignAndJudge(in, "Can you send the offer?", []string{"Can you send the offer?"}, nil); err == nil {
+		t.Error("the judge accepted an answer with no sentence")
+	}
+}
