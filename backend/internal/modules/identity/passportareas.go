@@ -216,15 +216,16 @@ func (s *Service) SetPassportAreas(ctx context.Context, id Identity, passportID 
 // passport of its binding. A renewal may have minted the one the app calls with.
 func setOwnPassportAreasTx(ctx context.Context, tx pgx.Tx, passportID ids.PassportID, column []string) ([]string, error) {
 	var before []string
-	if err := tx.QueryRow(ctx, `SELECT work_areas FROM passport WHERE id = $1 FOR UPDATE`, passportID).Scan(&before); err != nil {
+	var issuer, subject *string
+	var member ids.UserID
+	if err := tx.QueryRow(ctx, `SELECT work_areas, app_issuer, app_subject, on_behalf_of FROM passport WHERE id = $1 FOR UPDATE`,
+		passportID).Scan(&before, &issuer, &subject, &member); err != nil {
 		return nil, err
 	}
 	_, err := tx.Exec(ctx, `
-		UPDATE passport p SET work_areas = $2
-		  FROM passport own
-		 WHERE own.id = $1
-		   AND (p.id = own.id OR (p.app_issuer = own.app_issuer AND p.app_subject = own.app_subject
-		        AND p.on_behalf_of = own.on_behalf_of AND p.revoked_at IS NULL))`, passportID, column)
+		UPDATE passport SET work_areas = $2
+		 WHERE id = $1 OR (app_issuer = $3 AND app_subject = $4 AND on_behalf_of = $5 AND revoked_at IS NULL)`,
+		passportID, column, issuer, subject, member)
 	return before, err
 }
 
