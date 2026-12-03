@@ -144,8 +144,9 @@ func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	return true
 }
 
-// everyStem is stems with the short words kept. A promise is often all short
-// words, as "I will do it.", and stems would leave nothing of it to compare.
+// everyStem is stems with the short words kept and the stop words dropped. A
+// promise is often all short words, as "I will do it.", and stems would leave
+// nothing of it to compare. A polite word such as "please" adds no content.
 func everyStem(text string) map[string]bool {
 	out := map[string]bool{}
 	for _, word := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
