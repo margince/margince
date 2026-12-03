@@ -126,13 +126,13 @@ func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []by
 const takenDetail = `(CASE WHEN jsonb_typeof($4::jsonb)='object' THEN $4::jsonb ELSE '{}'::jsonb END) || jsonb_strip_nulls(jsonb_build_object('` +
 	holdsKey + `', ` + objectDetail + `->'` + holdsKey + `', '` + judgementKey + `', ` + objectDetail + `->'` + judgementKey + `'))`
 
-// laterEvent holds when event $2 may take an item over from the event it holds.
-// The outbox numbers events in one sequence across every instance, so an event
-// the outbox numbered before the held one changes nothing; a clock or a UUID
-// would not order two instances. An event no longer in the outbox takes over.
-const laterEvent = `chat_post_item.event_id<>$2 AND NOT EXISTS (SELECT 1 FROM event_outbox held
-	JOIN event_outbox incoming ON incoming.envelope->>'event_id' = $2::text
-	WHERE held.envelope->>'event_id' = chat_post_item.event_id::text AND held.seq > incoming.seq)`
+// laterEvent holds when event $2 is proven later than the event an item holds.
+// The outbox numbers events in one sequence across every instance, so with both
+// rows present their numbers decide. Without either row the UUIDv7 ids decide,
+// which order events to the millisecond; an unprovable order never takes over.
+const laterEvent = `coalesce((SELECT held.seq < incoming.seq FROM event_outbox held, event_outbox incoming
+	WHERE held.envelope->>'event_id' = chat_post_item.event_id::text AND incoming.envelope->>'event_id' = ($2::uuid)::text
+	LIMIT 1), chat_post_item.event_id < $2::uuid)`
 
 // takeActivityItem hands the link's item of the activity to a later event, with
 // its type and detail. It answers false when the link has none yet.

@@ -143,7 +143,7 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	}
 	// skewed is minted first, as on an instance whose clock runs behind, and the
 	// outbox numbers it last: it is the latest event all the same.
-	older, skewed := ids.NewV7(), ids.NewV7()
+	unrecorded, older, skewed := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	updated := Event{
 		EventID: ids.NewV7(), EventType: "activity.updated",
 		ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
@@ -173,6 +173,15 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	}
 	if got := read.Items[0]; got.EventID != updated.EventID || got.EventType != updated.EventType {
 		t.Fatalf("an older event replayed late left event %s of type %q, want the newer %s of type %q", got.EventID, got.EventType, updated.EventID, updated.EventType)
+	}
+	// An older event the outbox no longer holds cannot prove it is later.
+	gone := updated
+	gone.EventID, gone.EventType = unrecorded, "activity.captured"
+	if err := e.store.RecordEvent(e.system(), gone); err != nil {
+		t.Fatal(err)
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 || read.Items[0].EventID != updated.EventID {
+		t.Fatalf("pending = %+v, %v; an older event with no outbox row took the item", read.Items, err)
 	}
 	latest := updated
 	latest.EventID, latest.EventType = skewed, "activity.moved"
