@@ -75,6 +75,22 @@ type telegramPollFakeAPI struct {
 	// the mutex, so a test can make something else commit WHILE a poll is in
 	// flight — the 25s window a lifecycle change actually lands in.
 	onGetUpdates func()
+	// links are the business links Telegram answers getBusinessConnection for;
+	// any other id is refused, as a link Telegram no longer holds is.
+	links map[string]telegram.BusinessConnection
+	// linkAsks is each link id getBusinessConnection was asked for, in order.
+	linkAsks []string
+}
+
+func (f *telegramPollFakeAPI) GetBusinessConnection(_ context.Context, _ string, id string) (telegram.BusinessConnection, error) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.linkAsks = append(f.linkAsks, id)
+	link, ok := f.links[id]
+	if !ok {
+		return telegram.BusinessConnection{}, fmt.Errorf("telegram: getBusinessConnection: business connection not found: %w", telegram.ErrRequestRejected)
+	}
+	return link, nil
 }
 
 func (f *telegramPollFakeAPI) GetMe(context.Context, string) (telegram.Bot, error) {

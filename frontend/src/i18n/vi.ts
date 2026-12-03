@@ -13712,14 +13712,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram. Tệp đính kèm chỉ hiển thị dưới dạng ký hiệu; tệp không được tải xuống.",
   "connectors.tgbiz.stepsTitle": "Để liên kết tài khoản, chủ tài khoản:",
   "connectors.tgbiz.step1":
-    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Telegram Business, Chatbots.",
+    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Chỉnh sửa, Chat Automation (ứng dụng cũ: Cài đặt, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Nhập @{username} và chọn các cuộc trò chuyện bot được xem.",
   "connectors.tgbiz.step3":
     "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
   "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
   "connectors.tgbiz.emptyNote":
-    "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây.",
+    "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây. Tài khoản đã liên kết trước khi kết nối bot sẽ xuất hiện khi có tin nhắn tiếp theo; tin nhắn đó không được lưu.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
@@ -13742,7 +13742,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn theo chế độ chia sẻ của liên hệ mà nó được gắn vào.",
   "connectors.tgbiz.visibilityConfirm": "Đổi quyền truy cập",
   "connectors.tgbiz.approveConflict":
-    "Không thể phê duyệt tài khoản này. Hoặc chủ tài khoản đã tắt liên kết trong Telegram (hãy nhờ họ liên kết lại bot), hoặc nhóm này khác với nhóm đang đọc tài khoản. Danh sách đã được tải lại.",
+    "Chủ tài khoản đã tắt liên kết trong Telegram nên không thể phê duyệt. Hãy nhờ họ liên kết lại bot. Danh sách đã được tải lại.",
+  "connectors.business.readersDiffer":
+    "{team} đang đọc tài khoản này nên nhóm đã được đặt lại thành {team}. Để chuyển tài khoản cho nhóm khác, hãy dùng Đổi nhóm đọc sau khi kết nối.",
   "connectors.tgbiz.disconnectTitle": "Ngắt kết nối tài khoản của {owner}?",
   "connectors.tgbiz.disconnectBody":
     "Margince ngừng ghi nhận từ tài khoản này. Những gì đã ghi nhận vẫn nằm trong CRM. Nếu chủ tài khoản liên kết lại bot, tài khoản sẽ chờ phê duyệt.",

@@ -67,12 +67,18 @@ func ParseBusinessConnection(update []byte) (BusinessConnection, bool, error) {
 	if err := json.Unmarshal(update, &env); err != nil {
 		return BusinessConnection{}, false, fmt.Errorf("telegram: decoding the update to find a business connection: %w", err)
 	}
-	payload := env.BusinessConnection
-	if payload == nil {
+	if env.BusinessConnection == nil {
 		return BusinessConnection{}, false, nil
 	}
+	bc, err := businessConnectionOf(*env.BusinessConnection)
+	return bc, true, err
+}
+
+// businessConnectionOf narrows Telegram's BusinessConnection object, which the
+// update and getBusinessConnection both carry, to what the row keeps.
+func businessConnectionOf(payload businessConnectionPayload) (BusinessConnection, error) {
 	if payload.ID == "" || payload.User.ID <= 0 {
-		return BusinessConnection{}, true, errors.New("telegram: a business connection names no connection id or no owner")
+		return BusinessConnection{}, errors.New("telegram: a business connection names no connection id or no owner")
 	}
 	canReply := payload.CanReply
 	if payload.Rights != nil {
@@ -84,7 +90,7 @@ func ParseBusinessConnection(update []byte) (BusinessConnection, bool, error) {
 		OwnerLabel: businessOwnerLabel(payload.User),
 		Enabled:    payload.IsEnabled,
 		CanReply:   canReply,
-	}, true, nil
+	}, nil
 }
 
 // businessOwnerLabel is the name an admin recognises the owner by: the full

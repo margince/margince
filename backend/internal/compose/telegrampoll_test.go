@@ -225,6 +225,11 @@ func (a *clearRecordingAPI) GetUpdates(_ context.Context, _ string, _ int64, tim
 	return nil, 0, nil
 }
 
+func (a *clearRecordingAPI) GetBusinessConnection(context.Context, string, string) (telegram.BusinessConnection, error) {
+	a.asked = append(a.asked, "getBusinessConnection")
+	return telegram.BusinessConnection{}, telegram.ErrRequestRejected
+}
+
 // A 409 is answered by clearing the one cause this installation can clear and then
 // ESTABLISHING whether that was it — an immediate re-ask, not a guess from a retry
 // counter. Returning nil instead would report a bot nobody is polling as healthy.

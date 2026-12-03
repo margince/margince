@@ -95,6 +95,10 @@ type API interface {
 	// and nothing could tell the difference between that and a message still in
 	// flight.
 	SendFiles(ctx context.Context, token string, m OutboundChannelMessage) (messageID int64, err error)
+	// GetBusinessConnection reads one Telegram Business link of this bot by the
+	// id a business message names. It recovers a link whose business_connection
+	// update this side never read.
+	GetBusinessConnection(ctx context.Context, token, id string) (BusinessConnection, error)
 }
 
 // apiBase is Telegram's Bot API origin. Overridable through NewAPI so the
@@ -146,6 +150,15 @@ func (a *httpAPI) GetMe(ctx context.Context, token string) (Bot, error) {
 		return Bot{}, fmt.Errorf("getMe answered without a bot id: %w", ErrRequestRejected)
 	}
 	return Bot{ID: out.ID, Username: out.Username}, nil
+}
+
+// GetBusinessConnection asks Telegram for one link of the bot.
+func (a *httpAPI) GetBusinessConnection(ctx context.Context, token, id string) (BusinessConnection, error) {
+	var out businessConnectionPayload
+	if err := a.call(ctx, token, "getBusinessConnection", map[string]any{"business_connection_id": id}, &out); err != nil {
+		return BusinessConnection{}, err
+	}
+	return businessConnectionOf(out)
 }
 
 // longPollSlack is the headroom a long poll gets on top of the interval it asks

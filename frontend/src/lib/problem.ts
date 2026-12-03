@@ -11,6 +11,7 @@ import {
   type FieldProblem,
   isRecord,
   problemCode,
+  problemDetails,
   problemFieldErrors,
   problemRequestId,
 } from "./problembody";
@@ -205,6 +206,13 @@ export function writeMayHaveLanded(error: unknown): boolean {
 // or a thrown Error never claims a server code it doesn't have.
 export function problemCodeOf(error: unknown): string | null {
   return error instanceof ProblemError ? problemCode(error.problem) : null;
+}
+
+// The free-form details of a failure, on the same terms as problemCodeOf.
+export function problemDetailsOf(
+  error: unknown,
+): Record<string, unknown> | null {
+  return error instanceof ProblemError ? problemDetails(error.problem) : null;
 }
 
 // The one way a caught failure becomes words. Only a ProblemError's detail was

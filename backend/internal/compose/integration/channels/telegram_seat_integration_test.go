@@ -141,6 +141,8 @@ func TestDisconnectingALinkEndsItsSeatAndALaterApprovalReusesIt(t *testing.T) {
 
 	c.deliver(t, sub, businessUpdate{updateID: 6602, connectionID: "bc-end-2", ownerID: 880601, firstName: "Gus", enabled: true})
 	again, _ := c.businessRow(t, "880601")
+	c.assertListedReaders(t, again.id, team)
+	c.assertOtherTeamRefused(t, "/v1/channel-connections/telegram-business/"+again.id+"/approve", integration.AnyMap{"readerTeamId": c.readerTeam(t).String()}, team)
 	approve(again.id, nil)
 	if got := c.seats(t); len(got) != 1 || got[0].id != seat.id || got[0].status != "connected" {
 		t.Fatalf("seats after a reconnect = %+v, want seat %s connected again", got, seat.id)
@@ -169,5 +171,52 @@ func TestAMessageOnAHeldAccountStaysFromAnOutsiderAndASharedAccountOpensIt(t *te
 				t.Errorf("%d import rows from the seat under %s, want 1", n, tc.posture)
 			}
 		})
+	}
+}
+
+// assertListedReaders holds that the link list names the team the account's
+// seat already has, before the link is approved onto it.
+func (c *telegramEnv) assertListedReaders(t *testing.T, link string, team ids.UUID) {
+	t.Helper()
+	var listed struct {
+		Data []struct {
+			ID             string  `json:"id"`
+			SeatID         *string `json:"seatId"`
+			ReaderTeamID   *string `json:"readerTeamId"`
+			MailVisibility *string `json:"mailVisibility"`
+		} `json:"data"`
+	}
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/telegram-business", nil, nil, &listed); status != http.StatusOK {
+		t.Fatalf("listing the links → %d, want 200", status)
+	}
+	for _, l := range listed.Data {
+		if l.ID != link {
+			continue
+		}
+		if l.SeatID != nil || l.ReaderTeamID == nil || *l.ReaderTeamID != team.String() || l.MailVisibility == nil || *l.MailVisibility != "held" {
+			t.Errorf("the waiting link lists seat %v, team %v and %v, want no seat yet, team %s and held", l.SeatID, l.ReaderTeamID, l.MailVisibility, team)
+		}
+		return
+	}
+	t.Fatalf("the link %s is not listed", link)
+}
+
+// assertOtherTeamRefused holds that naming another team than the account's
+// seat has is refused with the chat-account code and the team that reads it.
+//
+//craft:ignore naked-any the test transport seam: body is whichever request shape the route takes
+func (c *telegramEnv) assertOtherTeamRefused(t *testing.T, path string, body any, team ids.UUID) {
+	t.Helper()
+	var problem struct {
+		Code    string `json:"code"`
+		Details struct {
+			ReaderTeamID string `json:"reader_team_id"`
+		} `json:"details"`
+	}
+	if status := c.Call(t, http.MethodPost, path, body, nil, &problem); status != http.StatusConflict {
+		t.Fatalf("naming another team → %d, want 409", status)
+	}
+	if problem.Code != "chat_account_readers_differ" || problem.Details.ReaderTeamID != team.String() {
+		t.Errorf("refusal = %+v, want chat_account_readers_differ naming team %s", problem, team)
 	}
 }

@@ -23,7 +23,11 @@ import {
   type WhatsAppSetup,
 } from "./connectors.businessapi";
 import { BusinessSetupGuide } from "./connectors.businesssetup";
-import { BusinessVisibilityDialog } from "./connectors.telegrambusiness.dialogs";
+import {
+  BusinessVisibilityDialog,
+  readersDifferMessage,
+  seatTeamOf,
+} from "./connectors.telegrambusiness.dialogs";
 import { WhatsAppNumberStep } from "./connectors.whatsappsetup";
 
 export function ConnectBusinessDialog({
@@ -55,6 +59,12 @@ export function ConnectBusinessDialog({
       setDraft(blankBusinessDraft);
       setSetup(result);
     },
+    onError: (error) => {
+      const seated = seatTeamOf(error);
+      if (seated) {
+        setDraft((current) => ({ ...current, readerTeamId: seated }));
+      }
+    },
   });
   if (setup)
     return (
@@ -74,7 +84,12 @@ export function ConnectBusinessDialog({
       unsaved={Object.values(draft).some((value) => value !== "")}
       bodyRef={faultsRoot}
       pending={connect.isPending}
-      error={connect.isError ? problemMessageOf(connect.error, t) : null}
+      error={
+        connect.isError
+          ? (readersDifferMessage(connect.error, teams, t) ??
+            problemMessageOf(connect.error, t))
+          : null
+      }
       onConfirm={() => {
         const required: Record<string, [string, string]> = {
           readerTeamId: [t("sharedMailboxes.readerTeam"), draft.readerTeamId],

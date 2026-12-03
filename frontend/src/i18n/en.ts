@@ -13989,14 +13989,14 @@ export const en = {
     "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
   "connectors.tgbiz.step1":
-    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Telegram Business, Chatbots.",
+    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Edit, Chat Automation (in older apps: Settings, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Enters @{username} and chooses which chats the bot may see.",
   "connectors.tgbiz.step3":
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
-    "When an owner links the bot in Telegram, the account appears here.",
+    "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears once its next message arrives; that message is not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
@@ -14019,7 +14019,9 @@ export const en = {
     "A message follows the sharing of the contact it is filed on.",
   "connectors.tgbiz.visibilityConfirm": "Change access",
   "connectors.tgbiz.approveConflict":
-    "This account cannot be approved. Either the owner switched the link off in Telegram (ask them to link the bot again), or this team differs from the one that already reads the account. The list is refreshed.",
+    "The owner switched this link off in Telegram, so it cannot be approved. Ask them to link the bot again. The list is refreshed.",
+  "connectors.business.readersDiffer":
+    "{team} already reads this account, so the team is set back to it. To give the account to another team, use Change who reads once it is connected.",
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
   "connectors.tgbiz.disconnectBody":
     "Margince stops capturing from this account. What it already captured stays in the CRM. If the owner links the bot again, the account waits for approval.",

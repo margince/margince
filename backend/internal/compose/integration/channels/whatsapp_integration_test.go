@@ -93,10 +93,7 @@ func (c *telegramEnv) connectNumberFor(t *testing.T, phoneID, team string) waNum
 		}
 		VerifyToken string
 	}
-	status := c.Call(t, http.MethodPost, "/v1/channel-connections/whatsapp", integration.AnyMap{
-		"wabaId": n.waba, "phoneNumberId": phoneID, "displayPhoneNumber": "+49 30 " + phoneID,
-		"accessToken": "EAAG-" + phoneID, "appSecret": n.secret, "readerTeamId": n.team,
-	}, nil, &made)
+	status := c.Call(t, http.MethodPost, "/v1/channel-connections/whatsapp", waConnectBody(phoneID, team), nil, &made)
 	if status != http.StatusCreated {
 		t.Fatalf("connecting number %s → %d, want 201", phoneID, status)
 	}
@@ -105,6 +102,14 @@ func (c *telegramEnv) connectNumberFor(t *testing.T, phoneID, team string) waNum
 		t.Fatalf("a new number is %+v, want a held seat", made.Connection)
 	}
 	return n
+}
+
+// waConnectBody connects the number read by team.
+func waConnectBody(phoneID, team string) integration.AnyMap {
+	return integration.AnyMap{
+		"wabaId": "WABA-" + phoneID, "phoneNumberId": phoneID, "displayPhoneNumber": "+49 30 " + phoneID,
+		"accessToken": "EAAG-" + phoneID, "appSecret": "secret-" + phoneID, "readerTeamId": team,
+	}
 }
 
 func (n waNumber) sign(body []byte) string {

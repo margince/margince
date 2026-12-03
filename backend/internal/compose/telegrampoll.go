@@ -197,10 +197,12 @@ type telegramPollWorker struct {
 	api      telegram.API
 	inserter telegramEnqueuer
 	log      *slog.Logger
+	lookups  linkLookups
+	now      func() time.Time
 }
 
 func newTelegramPollWorker(pool *pgxpool.Pool, vault keyvault.Vault, api telegram.API, inserter telegramEnqueuer, log *slog.Logger) *telegramPollWorker {
-	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log}
+	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log, now: time.Now}
 }
 
 // Work resolves the connection, long-polls it, and persists what came back.
@@ -261,7 +263,11 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// numbered, so every refusal is logged. Returning early on highest == 0 would
 	// drop such a batch silently, and it would arrive again on every poll —
 	// unacknowledgeable and invisible.
-	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest))
+	recovered, err := w.recoverUnknownLinks(wsCtx, target, string(token), batch)
+	if err != nil {
+		return jobs.FaultContext(ctx, err)
+	}
+	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest, recovered))
 }
 
 // persist commits the batch and the new cursor in ONE transaction.
@@ -277,7 +283,9 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 //
 // The refusals are classified BEFORE the transaction opens (classifyTelegramBatch)
 // and logged here, so nothing a refused update names ever reaches a row.
-func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.ChannelPollTarget, batch []json.RawMessage, highest int64) error {
+func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.ChannelPollTarget, batch []json.RawMessage, highest int64,
+	recovered []telegram.BusinessConnection,
+) error {
 	keep, refused := classifyTelegramBatch(batch)
 	for _, r := range refused {
 		// This log line is the ONLY trace a refused update leaves, deliberately:
@@ -305,6 +313,13 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 			return nil
 		}
 		actorCtx := principal.WithCorrelationID(principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
+		// A link Telegram reported when asked applies before the batch, as the
+		// update announcing it would have come before the messages it carries.
+		for _, bc := range recovered {
+			if err := capture.RecordTelegramBusinessConnectionTx(actorCtx, tx, target.ID, bc); err != nil {
+				return err
+			}
+		}
 		keptByID := make(map[int64]telegramPolledUpdate, len(keep))
 		for _, update := range keep {
 			keptByID[update.updateID] = update

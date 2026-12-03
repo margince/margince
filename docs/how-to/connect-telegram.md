@@ -221,9 +221,14 @@ the handbook page. This section is for the operator.
 - The link of the owner comes in as a `business_connection` update. It makes a `channel_connection` row with
   `provider = telegram_business` and the status `pending_approval`. Nothing the account says is stored until an
   admin approves the row.
+- A message on a link the poller never read (the update aged out, another program read it, or the bot was connected
+  again) makes it ask `getBusinessConnection`: at most five links per batch, each once in ten minutes
+  (`backend/internal/compose/telegrampolllinks.go`). A link Telegram reports waits for approval; the message is lost.
 - `POST /v1/channel-connections/telegram-business/{id}/approve` approves it and makes the team seat of the account.
   The first approval needs `readerTeamId`, or the answer is `422` with `reader_team_required`. The seat starts
-  `held`. A `409` means the owner switched the link off in Telegram.
+  `held`. A `409` means the owner switched the link off in Telegram. A link of an account approved before
+  lists the team of its seat in `readerTeamId`, and an approval without `readerTeamId` keeps that team. Naming
+  another team answers `409` with `chat_account_readers_differ`, and `details.reader_team_id` names the team.
 - `PATCH /v1/channel-connections/telegram-business/{id}/visibility` with `mail_visibility: shared` and
   `confirm: true` makes the next message follow the sharing of its contact. It needs the workspace setting
   `capture.shared_posture_allowed`. Messages filed before the change keep their audience.
@@ -249,6 +254,7 @@ a fake. They cover these cases:
 - one thread on one contact, and a reply that comes in before the customer message;
 - a refused reply, edits, and deletes;
 - links that are off, and a link switched off between the poll and the filing;
+- a message on a link the poller never read, and a bot disconnected and connected again;
 - two accounts that use the same chat and message ids;
 - a job that fails in the middle of its work, and then runs again in several workers at once.
 
@@ -261,7 +267,9 @@ These need a live Telegram Business account and a bot before you trust them:
 
 ## Prepare a Business account
 
-Before the account owner links the bot, enable its Business Mode in BotFather. Telegram calls the current bot
+Before the account owner links the bot, enable its Business Mode in BotFather and connect the bot in Margince.
+The owner links it under **Settings**, **Edit**, **Chat Automation** in the Telegram app, or under **Settings**,
+**Telegram Business**, **Chatbots** in an older app. Telegram calls the current bot
 capability **Secretary Mode** in its [bot features](https://core.telegram.org/bots/features#business-bots).
 Follow the current [connected business bot rules](https://core.telegram.org/api/bots/connected-business-bots)
 instead of using the rules for another Telegram Business feature.

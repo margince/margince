@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -35,6 +36,42 @@ func isChatSeatProvider(provider string) bool {
 // Every /shared-mailboxes read and write selects through it, so a chat seat reads
 // as not found there and keeps its one door, the business connection's.
 var mailSeatSQL = `user_id IS NULL AND provider NOT IN ('` + strings.Join(chatSeatProviderNames, "','") + `')`
+
+// accountTeamSeatSQL matches the team seat of one chat account. The approval
+// reuses the seat it matches, and a link with no seat yet shows that seat's
+// readers, so the two read one row.
+func accountTeamSeatSQL(provider, account string) string {
+	return "user_id IS NULL AND provider = " + provider + " AND lower(account_label) = lower(" + account + ")"
+}
+
+// ChatReadersDifferError refuses a connect or an approval that names a team
+// other than the one the account's seat has. The readers move only through the
+// account's change of who reads, which asks for a confirmation first.
+type ChatReadersDifferError struct{ readers ids.UUID }
+
+func (e *ChatReadersDifferError) Error() string { return chatReadersDiffer{}.Error() }
+
+// FaultReference names the team that reads the account, so a client can keep it.
+func (e *ChatReadersDifferError) FaultReference() map[string]any {
+	return map[string]any{"reader_team_id": e.readers.String()}
+}
+
+func (e *ChatReadersDifferError) Unreferenced() error { return chatReadersDiffer{} }
+
+func (e *ChatReadersDifferError) Unwrap() error { return chatReadersDiffer{} }
+
+// chatReadersDiffer is the refusal without the team it names.
+type chatReadersDiffer struct{}
+
+func (chatReadersDiffer) Error() string {
+	return "another team already reads this chat account; connect it with that team, then change who reads it"
+}
+
+func (e chatReadersDiffer) MessageFault() (code, message string) {
+	return "chat_account_readers_differ", e.Error()
+}
+
+func (chatReadersDiffer) Unwrap() error { return apperrors.ErrConflict }
 
 type chatSeatKey struct{}
 
@@ -122,7 +159,7 @@ func EnsureChatSeatTx(ctx context.Context, tx pgx.Tx, in ChatSeat) (ids.UUID, er
 	}
 	err := tx.QueryRow(ctx, `
 		SELECT id, reader_team_id, status, mail_posture FROM capture_connection
-		 WHERE user_id IS NULL AND provider = $1 AND lower(account_label) = lower($2) FOR UPDATE`,
+		 WHERE `+accountTeamSeatSQL("$1", "$2")+` FOR UPDATE`,
 		in.Provider, in.Account).Scan(&prior.id, &prior.readers, &prior.status, &prior.posture)
 	found := err == nil
 	if err != nil && !errors.Is(err, pgx.ErrNoRows) {
@@ -132,7 +169,7 @@ func EnsureChatSeatTx(ctx context.Context, tx pgx.Tx, in ChatSeat) (ids.UUID, er
 		return prior.id, wakeChatSeatTx(ctx, tx, prior.id, prior.status)
 	}
 	if found {
-		return ids.Nil, &SharedReconnectError{}
+		return ids.Nil, &ChatReadersDifferError{readers: prior.readers}
 	}
 	if in.ReaderTeam.IsZero() {
 		return ids.Nil, &ReaderTeamError{missing: true}

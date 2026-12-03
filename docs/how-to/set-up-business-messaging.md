@@ -15,7 +15,7 @@ An operator and the account owner complete setup together. Margince saves creden
 | Provider | Account owner | Operator |
 |---|---|---|
 | WhatsApp Business | Grants access to the business assets and approves Coexistence consent | Completes supported Meta onboarding, subscribes the app to the account, then configures the webhook |
-| Telegram Business | Links the business-enabled bot and selects allowed chats | Connects the bot, approves the account and chooses readers |
+| Telegram Business | Links the business-enabled bot under Chat Automation once it is connected, and selects allowed chats | Turns on Business Mode, connects the bot before the owner links it, approves the account and chooses readers |
 | Zalo OA | Authorizes the app for the OA and supplies a fresh OAuth grant | Configures webhook events and gives renewal exclusive use of the refresh token |
 
 Follow [WhatsApp setup](connect-whatsapp.md), [Telegram setup](connect-telegram.md) or [Zalo setup](connect-zalo-oa.md). A saved form is not provider qualification. Follow [the live acceptance procedure](qualify-business-messaging.md) before relying on capture.
