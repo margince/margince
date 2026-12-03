@@ -120,6 +120,12 @@ func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []by
 	return err
 }
 
+// takenDetail is a later event's detail ($4) with the item's own bookkeeping
+// carried over: its holds, so repeated events cannot reset the hold count, and
+// its judgement, which the flush uses only while its fingerprint still matches.
+const takenDetail = `(CASE WHEN jsonb_typeof($4::jsonb)='object' THEN $4::jsonb ELSE '{}'::jsonb END) || jsonb_strip_nulls(jsonb_build_object('` +
+	holdsKey + `', ` + objectDetail + `->'` + holdsKey + `', '` + judgementKey + `', ` + objectDetail + `->'` + judgementKey + `'))`
+
 // takeActivityItem hands the link's item of the activity to a later event, with
 // that event's type and detail, and answers false when the link has none yet.
 // The row lock orders it against a flush consuming the item, and that flush
@@ -137,7 +143,7 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 	case unfiled:
 		return true, reopenUnfiled(ctx, tx, item, ev, detail)
 	case pending:
-		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=$4 WHERE id=$1`,
+		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=`+takenDetail+` WHERE id=$1`,
 			item, ev.EventID, ev.EventType, detail)
 	}
 	return true, err
@@ -148,7 +154,7 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 // An item already back in the queue, or the same event again, changes nothing
 // and writes no audit row.
 func reopenUnfiled(ctx context.Context, tx pgx.Tx, item ids.UUID, ev Event, detail []byte) error {
-	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, posted_at=NULL, post_id=NULL, detail=$4
+	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, posted_at=NULL, post_id=NULL, detail=`+takenDetail+`
 		WHERE id=$1 AND event_id<>$2 AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err

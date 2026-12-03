@@ -168,3 +168,50 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 		t.Errorf("a replayed event wrote %d audit rows, want none", n-audits)
 	}
 }
+
+// A later event keeps the item's hold count and judgement, waiting or reopened,
+// so repeated events cannot reset the cap on retries.
+func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	if err := e.store.DeferPostItem(e.system(), link, item, "model_unavailable", time.Nanosecond); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.SetItemJudgement(e.system(), link.ID, item, Judgement{Fingerprint: "fp", Post: true, Outcome: "Kick-off moved"}); err != nil {
+		t.Fatal(err)
+	}
+	read, err := e.store.PendingFor(e.system(), link.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := func() {
+		t.Helper()
+		if err := e.store.RecordEvent(e.system(), Event{
+			EventID: ids.NewV7(), EventType: "activity.updated",
+			ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kept := func(when, judgement string) {
+		t.Helper()
+		var holds, fingerprint string
+		if err := e.owner.QueryRow(context.Background(), `SELECT coalesce(detail->>'holds',''), coalesce(detail->'judgement'->>'fp','')
+			FROM chat_post_item WHERE id=$1`, item).Scan(&holds, &fingerprint); err != nil {
+			t.Fatal(err)
+		}
+		if holds != "1" || fingerprint != judgement {
+			t.Errorf("%s: the item holds %q and judgement %q, want 1 and %q", when, holds, fingerprint, judgement)
+		}
+	}
+	later()
+	kept("taken over while waiting", "fp")
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
+		t.Fatal(err)
+	}
+	later()
+	kept("reopened", "fp")
+}
