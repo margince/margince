@@ -222,8 +222,8 @@ the handbook page. This section is for the operator.
 - A message can name a link the poller never read: Telegram dropped the update, another program read it, or the bot was
   connected again. The poller then asks `getBusinessConnection`, for at most five links per batch and each once in 10
   minutes (`backend/internal/compose/telegramlinks`). A batch stops before a link not asked yet, and that part comes back
-  on the next poll. So does a batch whose ask failed: an outage or a cancelled poll retries, and a `429` waits the time
-  Telegram names. A link switched on waits for approval; a message of one switched off is lost.
+  on the next poll. So does a batch whose ask failed. An outage or a cancelled poll retries, and a `429` waits the time
+  Telegram names, at most five minutes. A link switched on waits for approval; a message of one switched off is lost.
 - `POST /v1/channel-connections/telegram-business/{id}/approve` approves it and makes the team seat of the account. The
   first approval needs `readerTeamId`, or the answer is `422` with `reader_team_required`. The seat starts `held`. A
   `409` has two causes: the owner switched the link off in Telegram, or the approval names another team. For the second

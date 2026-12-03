@@ -10,13 +10,11 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
 	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
-	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -297,8 +295,7 @@ func alignAndJudge(in Input, sourceText string, source, answer []string) (reader
 	for _, removed := range removalsFor(in, sourceText, len(answer)) {
 		kept := without(answer, removed)
 		if len(kept) != len(source) {
-			countErr = fmt.Errorf("the rewrite has %d sentences where the words have %d; keep each sentence and %s",
-				len(answer), len(source), allowanceFor(in.Verb))
+			countErr = countError(in.Verb, len(source), len(answer))
 			continue
 		}
 		if lost, ok := firstUnclaimed(in.Language, source, kept); !ok {
@@ -331,6 +328,14 @@ func firstError(errs ...error) error {
 	return nil
 }
 
+func countError(verb Verb, source, answer int) error {
+	if verb == VerbDeadline && answer == source {
+		return errors.New("the rewrite adds no deadline; add one sentence that asks for an answer by a named date")
+	}
+	return fmt.Errorf("the rewrite has %d sentences where the words have %d; keep each sentence and %s",
+		answer, source, allowanceFor(verb))
+}
+
 func allowanceFor(verb Verb) string {
 	switch verb {
 	case VerbWarmer:
@@ -352,26 +357,23 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		}
 		return append(none, []int{0}, []int{answers - 1}, []int{0, answers - 1})
 	case VerbDeadline:
-		if answerStillDue(in.Today, source) {
+		var one [][]int
+		for at := range answers {
+			one = append(one, []int{at})
+		}
+		switch deadlineHeld(in.Today, in.Subject+"\n"+source) {
+		case heldDated:
+			return none
+		case heldInWords:
+			return append(none, one...)
+		}
+		if len(one) == 0 {
+			// No sentence to take away still has to be judged, or nothing is.
 			return none
 		}
-		for at := range answers {
-			none = append(none, []int{at})
-		}
+		return one
 	}
 	return none
-}
-
-// answerStillDue reports a draft that already asks for an answer by a day that
-// has not passed. Only a day after a deadline word counts, so a meeting date
-// or a past deadline leaves room for the added sentence.
-func answerStillDue(today time.Time, source string) bool {
-	sent := stateddeadline.Day{}
-	if !today.IsZero() {
-		sent = stateddeadline.SentDay(today, today.Location())
-	}
-	due, named := stateddeadline.In(source, sent)
-	return named && (today.IsZero() || due.String() >= sent.String())
 }
 
 func without(sentences []string, removed []int) []string {

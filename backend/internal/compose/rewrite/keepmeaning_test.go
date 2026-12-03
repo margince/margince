@@ -88,6 +88,9 @@ func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
 		{"an indefinite pronoun before an irregular past", "Nobody came to the meeting.", "No one came to the meeting.", textlang.English},
 		{"an indefinite pronoun before a helper verb", "Someone will join the call.", "Somebody will join the call.", textlang.English},
 		{"a German adverb before a strong past", "Danach kam Anna.", "Anschließend kam Anna.", textlang.German},
+		{"a German adverb before a helper verb", "Gestern ist Anna gekommen.", "Anna ist gestern gekommen.", textlang.German},
+		{"a possessive indefinite opener", "Someone's car broke down.", "Somebody's car broke down.", textlang.English},
+		{"a German article before a helper verb", "Der hat gestern angerufen.", "Der hat uns gestern angerufen.", textlang.German},
 		{"an English indefinite opener under a German reader", "Someone will join the call.", "Somebody will join the call.", textlang.German},
 		{"a German adverb before bitte", "Jetzt bitte die Rechnung prüfen.", "Nun bitte die Rechnung prüfen.", textlang.German},
 		{"a noun opener before a present tense left out", "Budget covers the travel cost.", "It covers the travel cost.", textlang.English},
@@ -232,6 +235,25 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 	} {
 		if err := Check(tc.in, tc.reply); err != nil {
 			t.Errorf("%s: refused %+v: %v", tc.name, tc.reply, err)
+		}
+	}
+}
+
+func TestAFirstWordThatNamesNobodyIsNoNameWhateverFollowsIt(t *testing.T) {
+	for _, tc := range []struct {
+		name, sentence, rest, wantName string
+		lang                           textlang.Lang
+	}{
+		{"a German adverb before a helper verb", "Gestern ist Anna gekommen.", "", "anna", textlang.German},
+		{"a German article before a helper verb", "Der hat angerufen.", "", "", textlang.German},
+		{"an indefinite pronoun with a possessive", "Someone's car broke down.", "", "", textlang.English},
+		{"an indefinite pronoun the text capitalizes inside a sentence", "Someone called.", "Ask for Someone at the desk.", "", textlang.English},
+		{"an indefinite pronoun before a comma", "Someone, please call the office.", "", "", textlang.English},
+	} {
+		text := tc.sentence + " " + tc.rest
+		names := nameStems(tc.lang, tc.sentence, text, text, true)
+		if len(names) > 1 || len(names) == 1 && !names[tc.wantName] || len(names) == 0 && tc.wantName != "" {
+			t.Errorf("%s: %q names %v, want only %q", tc.name, tc.sentence, names, tc.wantName)
 		}
 	}
 }
