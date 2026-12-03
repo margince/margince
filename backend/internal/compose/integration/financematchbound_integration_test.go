@@ -33,7 +33,7 @@ func (p paddedBooksSource) Customers(ctx context.Context) ([]finance.SourceCusto
 	if err != nil {
 		return nil, err
 	}
-	out := append(slices.Concat(found, spelled), finance.SourceCustomer{ExternalID: "KANA-6", DisplayName: "ｶﾞﾅ株式会社"})
+	out := append(slices.Concat(found, spelled), finance.SourceCustomer{ExternalID: "KANA-6", DisplayName: "ｶﾞﾅﾃｯｸ株式会社"})
 	for i := range p.padding {
 		out = append(out, finance.SourceCustomer{
 			ExternalID:  fmt.Sprintf("PAD-%03d", i),
@@ -70,7 +70,7 @@ func TestACompanysSuggestionsCostTheSameWhateverTheDirectorySize(t *testing.T) {
 // half-width kana name selects the company of its full-width spelling.
 func TestACompanysSuggestionsAreTheSettingsPagesOntoIt(t *testing.T) {
 	f := setupMatchFixtureOf(t, paddedBooksSource{padding: 40})
-	gana := companyIDOf(f.e.SeedCompany(t, "株式会社ガナ", nil))
+	gana := companyIDOf(f.e.SeedCompany(t, "株式会社ガナテック", nil))
 	settings := allSuggestions(t, f)
 	for name, company := range map[string]ids.CompanyID{"Northwind": f.northwind, "Fabrikam": f.fabrikam, "Gana": gana} {
 		var want []string
