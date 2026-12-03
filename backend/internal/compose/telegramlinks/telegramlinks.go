@@ -9,6 +9,7 @@ package telegramlinks
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"slices"
 	"sync"
@@ -19,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // lookupInterval is how long a bot waits before it asks Telegram about the
@@ -41,8 +43,8 @@ type Recoverer struct {
 }
 
 // Recover runs before the batch's transaction opens, so a slow answer holds no
-// lock. A failed ask is logged and skipped: the message is refused as before,
-// and a message after the interval asks again.
+// lock. A refused ask is logged and skipped: the message is refused as before,
+// and a message after the interval asks again. A throttle is returned.
 func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, batch []json.RawMessage) ([]telegram.BusinessConnection, error) {
 	unknown, err := r.Unknown(ctx, bot, unannouncedLinks(batch))
 	if err != nil {
@@ -64,6 +66,10 @@ func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, bat
 		}
 		asked++
 		bc, err := r.API.GetBusinessConnection(ctx, token, id)
+		if _, limited := errors.AsType[*connector.RateLimitedError](err); limited {
+			// Telegram's interval governs the next poll; the link stays unasked for it.
+			return nil, err
+		}
 		if err != nil {
 			r.asked.remember(key, r.Now(), nil)
 			r.Log.WarnContext(ctx, "telegram_poll: could not read a business link a message named; its messages stay refused",

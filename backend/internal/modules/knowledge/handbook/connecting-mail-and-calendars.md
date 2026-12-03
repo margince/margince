@@ -310,7 +310,7 @@ Find what the **Telegram Business** card shows in the table below.
 
 | You see | It means | Do this |
 |---|---|---|
-| No account on the card | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** once its next message arrives, and that message is not kept |
+| No account on the card | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
 | **Waiting for approval** | Not approved yet, or the owner changed a setting in Telegram | Approve the account again |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |

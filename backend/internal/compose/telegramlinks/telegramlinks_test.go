@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 func businessMessage(updateID int, link string) json.RawMessage {
@@ -84,12 +85,16 @@ func TestRememberingPastTheIntervalForgetsTheOldAnswers(t *testing.T) {
 // linkAPI is the Bot API boundary: it holds some links and refuses every other id.
 type linkAPI struct {
 	telegram.API
-	held  map[string]telegram.BusinessConnection
-	asked []string
+	held      map[string]telegram.BusinessConnection
+	throttled string
+	asked     []string
 }
 
 func (a *linkAPI) GetBusinessConnection(_ context.Context, _ string, id string) (telegram.BusinessConnection, error) {
 	a.asked = append(a.asked, id)
+	if id == a.throttled {
+		return telegram.BusinessConnection{}, errors.Join(telegram.ErrRequestRejected, &connector.RateLimitedError{RetryAfter: time.Minute})
+	}
 	link, ok := a.held[id]
 	if !ok {
 		return telegram.BusinessConnection{}, telegram.ErrRequestRejected
@@ -170,6 +175,25 @@ func TestARetriedBatchRecoversTheLinkAgainWithoutAsking(t *testing.T) {
 	}
 	if len(api.asked) != 2 {
 		t.Errorf("asked %d times over two tries, want each link once", len(api.asked))
+	}
+}
+
+func TestAThrottledAskStopsTheRecoveryAndIsAskedAgainOnTheNextPoll(t *testing.T) {
+	api := &linkAPI{throttled: "bc-busy"}
+	r, _ := recoverer(api)
+	bot := ids.NewV7()
+	batch := []json.RawMessage{businessMessage(1, "bc-busy"), businessMessage(2, "bc-later")}
+
+	_, err := r.Recover(context.Background(), bot, "1:x", batch)
+	if limited, ok := errors.AsType[*connector.RateLimitedError](err); !ok || limited.RetryAfter != time.Minute {
+		t.Fatalf("Recover = %v, want Telegram's throttle with its interval", err)
+	}
+	api.throttled = ""
+	if _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
+		t.Fatalf("Recover after the throttle: %v", err)
+	}
+	if want := []string{"bc-busy", "bc-busy", "bc-later"}; !slices.Equal(api.asked, want) {
+		t.Errorf("asked about %v, want %v: a throttled link is not remembered as answered", api.asked, want)
 	}
 }
 

@@ -265,7 +265,7 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// unacknowledgeable and invisible.
 	recovered, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
 	if err != nil {
-		return jobs.FaultContext(ctx, err)
+		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
 	}
 	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest, recovered))
 }
