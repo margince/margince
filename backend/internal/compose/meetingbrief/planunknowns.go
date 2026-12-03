@@ -93,11 +93,11 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 // questionsFor is what to ask THEM.
 //
 // The buyer's request first, then their claims, then what the record does not
-// hold. A relationship meeting does not press the request into scoped work.
+// hold. Only a request scopesRequest admits is pressed into scoped work.
 func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question
-	if relationshipRoom(typ) {
+	if !scopesRequest(intent, typ) {
 		intent = nil // the request is not scoped here, so its claim is asked as well
 	}
 	if intent != nil {
@@ -163,13 +163,13 @@ func gapQuestions(in Input, typ MeetingType) []Question {
 }
 
 // accountAnchor is the one thing this plan can name that no other account
-// would produce: the company, or failing that the contact in the room.
+// would produce: the company, or failing that the lead attendee.
 func accountAnchor(in Input) string {
 	if in.Company != "" {
 		return in.Company
 	}
-	if len(in.Attendees) > 0 {
-		return in.Attendees[0].FullName
+	if lead, ok := in.lead(); ok {
+		return lead.FullName
 	}
 	return ""
 }
