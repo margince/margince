@@ -6,8 +6,8 @@ package capture
 // A Telegram Business link whose business_connection update this side never
 // read. Telegram sends that update once, when the owner links the bot, and keeps
 // it about a day. Then every message the link carries names an id no row has.
-// The poller asks Telegram for such a link and records the answer here, so it
-// waits for approval as a link announced the ordinary way does.
+// The poller asks Telegram for such a link and records the answer here. The
+// link then waits for approval, as one announced the ordinary way does.
 
 import (
 	"context"

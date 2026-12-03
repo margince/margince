@@ -9,6 +9,7 @@ package telegram
 // before any payload is stored.
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -72,6 +73,15 @@ func ParseBusinessConnection(update []byte) (BusinessConnection, bool, error) {
 	}
 	bc, err := businessConnectionOf(*env.BusinessConnection)
 	return bc, true, err
+}
+
+// GetBusinessConnection asks Telegram for one link of the bot.
+func (a *httpAPI) GetBusinessConnection(ctx context.Context, token, id string) (BusinessConnection, error) {
+	var out businessConnectionPayload
+	if err := a.call(ctx, token, "getBusinessConnection", map[string]any{"business_connection_id": id}, &out); err != nil {
+		return BusinessConnection{}, err
+	}
+	return businessConnectionOf(out)
 }
 
 // businessConnectionOf narrows Telegram's BusinessConnection object, which the

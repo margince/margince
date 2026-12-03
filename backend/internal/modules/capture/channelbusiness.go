@@ -60,9 +60,9 @@ type BusinessConnection struct {
 	ChatHealth
 }
 
-// businessReadersSeat is the seat whose readers a link shows: its own, or for a
-// company link not yet approved, the seat its account kept from an earlier link,
-// which the approval reuses.
+// businessReadersSeat is the seat whose readers a link shows. That is its own
+// seat, or for an unapproved company link the seat its account kept from an
+// earlier link. The approval reuses that seat.
 var businessReadersSeat = `coalesce(channel_connection.seat_id, CASE WHEN channel_connection.owner_user_id IS NULL THEN
 	(SELECT k.id FROM capture_connection k WHERE ` + accountTeamSeatSQL("'"+telegram.BusinessProvider+"'", "channel_connection.account_id") + `) END)`
 

@@ -76,8 +76,8 @@ func TestALinkTelegramDoesNotHoldIsAskedAboutOnceAndStoresNothing(t *testing.T) 
 }
 
 // A bot disconnect archives every link of the bot. An account that stays linked
-// in Telegram sends no new business_connection, so its next message is what
-// brings the link back, and it waits for a fresh approval.
+// in Telegram sends no new business_connection. Its next message brings the
+// link back, and the link waits for a fresh approval.
 func TestABotReconnectBringsItsLinksBackForApproval(t *testing.T) {
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})

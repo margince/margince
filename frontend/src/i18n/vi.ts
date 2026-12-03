@@ -13744,7 +13744,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.approveConflict":
     "Chủ tài khoản đã tắt liên kết trong Telegram nên không thể phê duyệt. Hãy nhờ họ liên kết lại bot. Danh sách đã được tải lại.",
   "connectors.business.readersDiffer":
-    "{team} đang đọc tài khoản này nên nhóm đã được đặt lại thành {team}. Để chuyển tài khoản cho nhóm khác, hãy dùng Đổi nhóm đọc sau khi kết nối.",
+    "{team} đang đọc tài khoản này nên nhóm đã được đặt lại thành nhóm đó. Để chuyển tài khoản cho nhóm khác, hãy dùng Đổi nhóm đọc sau khi kết nối.",
   "connectors.tgbiz.disconnectTitle": "Ngắt kết nối tài khoản của {owner}?",
   "connectors.tgbiz.disconnectBody":
     "Margince ngừng ghi nhận từ tài khoản này. Những gì đã ghi nhận vẫn nằm trong CRM. Nếu chủ tài khoản liên kết lại bot, tài khoản sẽ chờ phê duyệt.",
