@@ -142,6 +142,8 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		{"an ask becomes a will-question with a new word", "Please send the signed offer.", "Will you please send over the signed offer?", VerbWarmer},
 		{"a promise kept", "I'll call you on Friday.", "I will call you on Friday.", VerbFormal},
 		{"a promise with no content kept", "I will.", "I will.", VerbFormal},
+		{"a promise of short words kept", "I will do it.", "I will do it.", VerbPolish},
+		{"a promise of a short verb kept shorter", "I will go to Berlin.", "I will go.", VerbPolish},
 		{"a promise whose object pronoun changes", "I will call her.", "I will call them.", VerbPolish},
 		{"a promise whose possessive changes", "The choice will be his.", "The choice will be theirs.", VerbPolish},
 	} {

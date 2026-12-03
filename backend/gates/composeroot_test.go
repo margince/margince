@@ -235,7 +235,8 @@ const (
 	// stage chart case, which drive the unexported analytics run and evaluator.
 	// Raised by 50 for the extension job pause case and the related deals gate
 	// cases, which drive the unexported job worker and the contact handlers.
-	composeRootTestLines = 364_624
+	// Raised by 26 for the WhatsApp signup's missing-vault case, which drives the unexported Server fields.
+	composeRootTestLines = 364_650
 )
 
 // A read under these floors stopped early or read the wrong place, and would

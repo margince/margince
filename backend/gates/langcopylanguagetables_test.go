@@ -242,9 +242,8 @@ func TestAliased(t *testing.T) { register, _ := reader(); register.EnglishText(t
 
 // TestBothCensusesReadEachSpellingOfATable holds the two arms to one answer for
 // spellings one of them once misread. A declaration, a comment, a string or a
-// conversion is no literal, and a name is not built by its neighbour's value.
-// A type may be declared in a group or with type parameters, or take the
-// language as its key's argument. A local type may share a package type's name.
+// conversion is no literal, and a name is not built by its neighbour's value. A
+// type may be grouped, generic, keyed by the language or named like a local one.
 func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 	t.Parallel()
 	const header = "package copy\nimport \"" + textlangImport + "\"\n"
@@ -303,6 +302,7 @@ func TestBothCensusesReadEachSpellingOfATable(t *testing.T) {
 			"var x = map[textlang.Lang]struct{ Saved string }{textlang.English: {Saved: \"a\"}}\n", "x"},
 		{"a string that spells a literal", "var s = \"y = map[textlang.Lang]string{}\"\nvar r = `z = map[textlang.Lang]string{}`\n" +
 			"var x = map[textlang.Lang]string{textlang.English: \"a\"}\n", "x"},
+		{"a language map first in a composite literal", "var x = []any{map[textlang.Lang]string{textlang.English: \"a\"}}\n", "x"},
 		{"two names given one value each", "var x, count = map[textlang.Lang]string{textlang.English: \"a\"}, 1\n", "x"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

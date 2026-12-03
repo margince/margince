@@ -101,7 +101,7 @@ func (s Server) StartWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if err != nil {
-		httperr.Write(w, r, err)
+		writeConnectorAppFailure(w, r, err)
 		return
 	}
 	h := s.messengerOAuthHandlers
