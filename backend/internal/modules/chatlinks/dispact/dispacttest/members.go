@@ -53,10 +53,11 @@ func (s *Server) admit(body map[string]any, refused map[string]string, set map[s
 	added, already, failed = []string{}, []string{}, []map[string]any{}
 	for _, email := range emails {
 		address, ok := email.(string)
+		reason, isRefused := refused[address]
 		switch {
 		case !ok:
-		case refused[address] != "":
-			failed = append(failed, map[string]any{fieldEmail: address, "reason": refused[address]})
+		case isRefused:
+			failed = append(failed, map[string]any{fieldEmail: address, "reason": reason})
 		case set[address]:
 			already = append(already, address)
 		default:
@@ -79,10 +80,21 @@ func setOf(sets map[string]map[string]bool, slug string) map[string]bool {
 	return sets[slug]
 }
 
-// unpromotedOrRefused maps each address an owner appointment fails for to its
-// reason: one refused outright, or one refused only its promotion.
-func (s *Server) unpromotedOrRefused() map[string]string {
+// unpromotable maps each address an owner appointment in slug fails for to its
+// reason. Dispact promotes only a member of the channel, so a requested
+// address that never joined fails as promote_failed.
+//
+//craft:ignore naked-any body is the request's JSON
+func (s *Server) unpromotable(slug string, body map[string]any) map[string]string {
 	out := maps.Clone(s.refused)
 	maps.Copy(out, s.unpromoted)
+	emails, _ := body["emails"].([]any) //craft:ignore unchecked-type-assertion no emails promotes no one
+	for _, email := range emails {
+		if address, ok := email.(string); ok && !s.joinedTo(slug)[address] {
+			if _, known := out[address]; !known {
+				out[address] = "promote_failed"
+			}
+		}
+	}
 	return out
 }

@@ -42630,7 +42630,7 @@ type ChannelInvites struct {
 	// NotInChat Members invited who have no active chat account.
 	NotInChat int `json:"not_in_chat"`
 
-	// Owner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, or the chat has no channel owners to appoint.
+	// Owner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
 	Owner ChannelInvitesOwner `json:"owner"`
 
 	// SkippedOverCap Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
@@ -42638,7 +42638,7 @@ type ChannelInvites struct {
 	SkippedOverCap int `json:"skipped_over_cap"`
 }
 
-// ChannelInvitesOwner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, or the chat has no channel owners to appoint.
+// ChannelInvitesOwner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
 type ChannelInvitesOwner string
 
 // ChannelLink defines model for ChannelLink.

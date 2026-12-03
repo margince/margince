@@ -13837,15 +13837,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.notInChat_other":
     "{count} thành viên được mời chưa có tài khoản chat.",
   "channelLink.notAdded_one":
-    "{count} thành viên được mời chưa được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng.",
+    "{count} thành viên được mời không được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng và thêm họ trong chat.",
   "channelLink.notAdded_other":
-    "{count} thành viên được mời chưa được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng.",
+    "{count} thành viên được mời không được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng và thêm họ trong chat.",
   "channelLink.notInAudience_one":
     "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience.",
   "channelLink.notInAudience_other":
     "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience.",
   "channelLink.ownerRefused":
-    "Không thể đặt chủ sở hữu hồ sơ làm chủ kênh. Quản trị viên chat có thể làm việc này.",
+    "Không thể đặt người chịu trách nhiệm của hồ sơ làm chủ kênh. Quản trị viên chat có thể làm việc này.",
   "channelLink.paused": "Kênh đang tạm dừng",
   "channelLink.pausedBody":
     "Kênh đã được chuyển vào kho lưu trữ, hoặc bot đã mất quyền truy cập. Margince không đăng gì cho đến khi bạn hủy liên kết và liên kết kênh khác.",
@@ -13872,7 +13872,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
   "channelLink.refused.memberNotInChat":
-    "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn chưa được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
+    "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn không được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
   "channelLink.refused.memberNotInAppAudience":
     "Ứng dụng Margince trong chat không thể thêm bạn vào kênh. Liên hệ quản trị viên chat để được thêm vào phạm vi truy cập của ứng dụng tại Apps, Margince, Audience, rồi thử lại.",
   "channelLink.refused.memberNotAdded":

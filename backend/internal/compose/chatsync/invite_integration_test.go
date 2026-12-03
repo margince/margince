@@ -200,6 +200,7 @@ func TestAnAgentCreatesTheChannelForTheMemberItActsFor(t *testing.T) {
 	e, linker, _ := inviteEnv(t)
 	ctx := principal.WithCorrelationID(principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:" + linker.String(), UserID: linker, OnBehalfOf: linker, PassportID: ids.NewV7(),
+		Scopes: principal.NewScopeSet(principal.ScopeRead, principal.ScopeWrite, principal.ScopeSend),
 		Permissions: principal.Permissions{
 			RowScope: principal.RowScopeAll,
 			Objects:  map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}},

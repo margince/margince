@@ -14117,9 +14117,9 @@ export const en = {
   "channelLink.notInChat_other":
     "{count} invited members have no chat account.",
   "channelLink.notAdded_one":
-    "{count} invited member was not added. A chat admin can check the app’s permissions.",
+    "{count} invited member was not added. A chat admin can check the app’s permissions and add them in the chat.",
   "channelLink.notAdded_other":
-    "{count} invited members were not added. A chat admin can check the app’s permissions.",
+    "{count} invited members were not added. A chat admin can check the app’s permissions and add them in the chat.",
   "channelLink.notInAudience_one":
     "{count} invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience.",
   "channelLink.notInAudience_other":

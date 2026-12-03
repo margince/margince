@@ -376,45 +376,55 @@ describe("ChannelPanel", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("creates a channel and names the invited members without a chat account", async () => {
-    const writes = stubServer({ state: "none" }, () =>
-      jsonResponse(
-        {
-          state: "linked",
-          link,
-          invites: {
-            invited: 1,
-            not_in_chat: 2,
-            not_in_audience: 1,
-            not_added: 1,
-            skipped_over_cap: 0,
-            owner: "refused",
+  it.each([
+    ["has no chat account", "not_in_chat", "channelLink.notInChat_one"],
+    [
+      "is outside the app audience",
+      "not_in_audience",
+      "channelLink.notInAudience_one",
+    ],
+    ["was not added", "not_added", "channelLink.notAdded_one"],
+  ] as const)(
+    "creates a channel and says the owner %s and was not made a channel owner",
+    async (_, field, line) => {
+      const writes = stubServer({ state: "none" }, () =>
+        jsonResponse(
+          {
+            state: "linked",
+            link,
+            invites: {
+              invited: 1,
+              not_in_chat: 0,
+              not_in_audience: 0,
+              not_added: 0,
+              skipped_over_cap: 0,
+              [field]: 1,
+              owner: "refused",
+            },
           },
-        },
-        201,
-      ),
-    );
-    const user = userEvent.setup();
-    renderPanel();
-    await user.click(
-      await screen.findByRole("button", {
-        name: englishCopy["channelLink.create"],
-      }),
-    );
-    expect(
-      await screen.findByText(
-        [
-          "2 invited members have no chat account.",
-          "1 invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience.",
-          "1 invited member was not added. A chat admin can check the app’s permissions.",
-          englishCopy["channelLink.ownerRefused"],
-        ].join(" "),
-      ),
-    ).toBeInTheDocument();
-    expect(writes).toEqual([
-      { method: "POST", body: { mode: "create", provider: "dispact" } },
-    ]);
-  });
+          201,
+        ),
+      );
+      const user = userEvent.setup();
+      renderPanel();
+      await user.click(
+        await screen.findByRole("button", {
+          name: englishCopy["channelLink.create"],
+        }),
+      );
+      expect(
+        await screen.findByText(
+          [
+            englishCopy[line].replace("{count}", "1"),
+            englishCopy["channelLink.ownerRefused"],
+          ].join(" "),
+        ),
+      ).toBeInTheDocument();
+      expect(writes).toEqual([
+        { method: "POST", body: { mode: "create", provider: "dispact" } },
+      ]);
+    },
+  );
 
   it("links an existing channel picked from the ones the bot is in, with the history summary asked for by default", async () => {
     const writes = stubServer({ state: "none" }, () =>

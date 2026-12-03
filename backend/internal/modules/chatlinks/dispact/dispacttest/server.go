@@ -300,7 +300,7 @@ func (s *Server) routeChannel(method, path string, query url.Values, body map[st
 		added, already, failed := s.admit(body, s.refused, s.joinedTo(slug), &s.invited)
 		return map[string]any{"ok": true, "added": added, "already_member": already, "failed": failed}
 	case method == http.MethodPost && rest == "owners":
-		promoted, already, failed := s.admit(body, s.unpromotedOrRefused(), s.ownedIn(slug), &s.owners)
+		promoted, already, failed := s.admit(body, s.unpromotable(slug, body), s.ownedIn(slug), &s.owners)
 		return map[string]any{"ok": true, fieldChannel: slug, "promoted": promoted, "already_owner": already, "failed": failed}
 	}
 	return refuse("unknown_method")

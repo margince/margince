@@ -7,6 +7,7 @@ import (
 	"context"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
@@ -16,32 +17,53 @@ import (
 
 var ownerIn = chatwire.MemberResult{Added: []string{"owner@chat.test"}}
 
-func TestTheRecordOwnerIsMadeAChannelOwner(t *testing.T) {
+// ownerChat is a Dispact with channel acme, and a client for its bot.
+func ownerChat(t *testing.T) (*dispacttest.Server, *dispact.Client) {
+	t.Helper()
 	chat := dispacttest.New("team")
 	chat.AddChannel("acme")
 	srv := httptest.NewServer(chat)
 	t.Cleanup(srv.Close)
+	return chat, dispact.New(srv.Client(), srv.URL, "gwapp_test")
+}
 
-	got := appointOwner(context.Background(), dispact.New(srv.Client(), srv.URL, "gwapp_test"), "acme", "owner@chat.test", ownerIn)
-	if got != OwnerAppointed || len(chat.Owners()) != 1 {
-		t.Fatalf("appointed = %q with owners %v, want the owner appointed", got, chat.Owners())
+func join(t *testing.T, client *dispact.Client, email string) {
+	t.Helper()
+	if _, err := client.AddMembers(context.Background(), "acme", []string{email}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestTheRecordOwnerIsMadeAChannelOwner(t *testing.T) {
+	chat, client := ownerChat(t)
+	join(t, client, "owner@chat.test")
+
+	got := appointOwner(context.Background(), client, "acme", "owner@chat.test", ownerIn)
+	if owners := chat.Owners(); got != OwnerAppointed || !slices.Equal(owners, []string{"owner@chat.test"}) {
+		t.Fatalf("appointed = %q with owners %v, want the owner appointed", got, owners)
+	}
+}
+
+func TestAnOwnerWhoNeverJoinedIsNotPromoted(t *testing.T) {
+	chat, client := ownerChat(t)
+
+	if got := appointOwner(context.Background(), client, "acme", "owner@chat.test", ownerIn); got != OwnerRefused || len(chat.Owners()) != 0 {
+		t.Fatalf("appointed = %q with owners %v, want a non-member refused", got, chat.Owners())
 	}
 }
 
 func TestAnOwnerTheChatRefusesLeavesTheChannelWithTheBotAsOwner(t *testing.T) {
-	chat := dispacttest.New("team")
-	chat.AddChannel("acme")
-	chat.Refuse("owner@chat.test", "promote_failed")
-	srv := httptest.NewServer(chat)
-	t.Cleanup(srv.Close)
-	client := dispact.New(srv.Client(), srv.URL, "gwapp_test")
+	chat, client := ownerChat(t)
+	join(t, client, "owner@chat.test")
+	chat.RefuseOwner("owner@chat.test", "promote_failed")
 
 	if got := appointOwner(context.Background(), client, "acme", "owner@chat.test", ownerIn); got != OwnerRefused {
 		t.Errorf("a refused promotion = %q, want refused", got)
 	}
+	chat.Allow("owner@chat.test")
 	notIn := chatwire.MemberResult{NotInAudience: []string{"owner@chat.test"}}
-	if got := appointOwner(context.Background(), client, "acme", "owner@chat.test", notIn); got != OwnerRefused {
-		t.Errorf("an owner the invite left out = %q, want refused without asking again", got)
+	if got := appointOwner(context.Background(), client, "acme", "owner@chat.test", notIn); got != OwnerRefused || len(chat.Owners()) != 0 {
+		t.Errorf("an owner the invite left out = %q with owners %v, want refused without asking the chat", got, chat.Owners())
 	}
 }
 

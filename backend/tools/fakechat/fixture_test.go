@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -70,7 +71,7 @@ func TestAFixtureRefusesTheAddressesItNames(t *testing.T) {
 	server := httptest.NewServer(chat)
 	t.Cleanup(server.Close)
 	result, err := dispact.New(server.Client(), server.URL, "gwapp_e2e").AddMembers(context.Background(), "room", []string{"a@x", "b@x"})
-	if err != nil || len(result.Added) != 1 || len(result.NotInAudience) != 1 {
+	if err != nil || !slices.Equal(result.Added, []string{"a@x"}) || !slices.Equal(result.NotInAudience, []string{"b@x"}) {
 		t.Fatalf("members = %+v, %v; want a added and b outside the audience", result, err)
 	}
 }
