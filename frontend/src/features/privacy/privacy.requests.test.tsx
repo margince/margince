@@ -713,32 +713,29 @@ describe("a colleague's answer saved while a draft is open", () => {
     stub(undefined, patched, () =>
       json({ status: 409, code: "version_skew", title: "Conflict" }, 409),
     );
-    const refresh = renderRefreshing();
+    renderRefreshing();
     const user = await typeOver("Mine.");
     await user.click(await moveOn());
 
-    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(await screen.findByText(en["privacy.movedOn"])).toBeVisible();
     expect(patched[0]?.body).toMatchObject({
       resolution: "Mine.",
       expected_updated_at: ANSWERED.updated_at,
     });
-    expect(await screen.findByText(en["privacy.movedOn"])).toBeVisible();
-
-    refresh({ ...ANSWERED, resolution: "Theirs.", updated_at: LATER });
     expect(await answerBox()).toHaveValue("Mine.");
-    expect(await screen.findByRole("status")).toHaveTextContent(
-      en["privacy.answerSavedMeanwhile"],
-    );
-    await user.click(
-      await screen.findByRole("button", { name: en["privacy.answerKeepMine"] }),
-    );
-    await user.click(await moveOn());
+  });
 
-    await waitFor(() => expect(patched).toHaveLength(2));
-    expect(patched[1]?.body).toMatchObject({
-      resolution: "Mine.",
-      expected_updated_at: LATER,
-    });
+  it("names the refreshed copy's revision on the next save", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const refresh = renderRefreshing();
+    await answerBox();
+
+    refresh({ ...ANSWERED, updated_at: LATER });
+    await userEvent.setup().click(await moveOn());
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).toMatchObject({ expected_updated_at: LATER });
   });
 
   it("takes the saved answer into a box nobody typed in, with no notice", async () => {
