@@ -10,7 +10,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DoorOpen, ExternalLink, Settings2 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { ifMatch, requireVersion } from "../../../api/version";
@@ -43,6 +43,7 @@ import { buyerLink, DealRoomAccess } from "../dealroomaccess";
 import { InviteDialog } from "../dealroomaccess.dialogs";
 import { DealRoomConversation } from "../dealroomconversation";
 import { RoomBrief } from "./dealroombrief";
+import { readWelcome, useRoomsToCopy } from "./dealroomcopy";
 import {
   RoomBand,
   RoomSetup,
@@ -427,56 +428,6 @@ function OpenRoomCard({
         )}
       </ConfirmModal>
     </Panel>
-  );
-}
-
-// readWelcome is the picked room's welcome message, "" for none. A room that
-// cannot be read leaves the welcome to the server's copy.
-async function readWelcome(roomId: string): Promise<string | null> {
-  const { data } = await api.GET("/deal-rooms/{id}", {
-    params: { path: { id: roomId } },
-  });
-  return data ? (data.welcome_message ?? "") : null;
-}
-
-// How many rooms the picker offers, and how many pages it reads to find them.
-const ROOMS_TO_COPY = 10;
-const ROOM_PAGES = 5;
-
-// The rooms a reader may copy: those found by title, except this deal's own.
-// The search cannot leave a deal out, so pages are read until enough remain.
-function useRoomsToCopy(dealId: string) {
-  return useCallback(
-    async (q: string): Promise<RecordPickerCandidate[]> => {
-      const rooms: RecordPickerCandidate[] = [];
-      let cursor: string | undefined;
-      for (
-        let page = 0;
-        page < ROOM_PAGES && rooms.length < ROOMS_TO_COPY;
-        page++
-      ) {
-        const found = unwrap(
-          await api.GET("/search", {
-            params: {
-              query: { q, types: ["deal_room"], limit: ROOMS_TO_COPY, cursor },
-            },
-          }),
-        );
-        for (const hit of found.data) {
-          if (hit.type === "deal_room" && hit.deal_id !== dealId) {
-            rooms.push({
-              id: hit.id,
-              name: hit.title ?? "",
-              ...(hit.snippet ? { detail: hit.snippet } : {}),
-            });
-          }
-        }
-        if (!found.page.has_more || !found.page.next_cursor) break;
-        cursor = found.page.next_cursor;
-      }
-      return rooms.slice(0, ROOMS_TO_COPY);
-    },
-    [dealId],
   );
 }
 

@@ -1,0 +1,71 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useCallback } from "react";
+import { api } from "../../../api/client";
+import type { components } from "../../../api/schema";
+import type { RecordPickerCandidate } from "../../../design-system/recordpicker";
+import { unwrap } from "../../../lib/problem";
+
+// Opening a Deal Room as a copy of another deal's room: which rooms the picker
+// offers, and the welcome the copy would take.
+
+type SearchHit = components["schemas"]["SearchResponse"]["data"][number];
+
+// How many rooms the picker offers, and how many pages it reads to find them.
+const ROOMS_TO_COPY = 10;
+const ROOM_PAGES = 5;
+
+// readWelcome is the picked room's welcome message, "" for none. A room that
+// cannot be read leaves the welcome to the server's copy.
+export async function readWelcome(roomId: string): Promise<string | null> {
+  const { data } = await api.GET("/deal-rooms/{id}", {
+    params: { path: { id: roomId } },
+  });
+  return data ? (data.welcome_message ?? "") : null;
+}
+
+// otherDealsRooms are the hits that are rooms on a deal other than dealId.
+function otherDealsRooms(
+  hits: SearchHit[],
+  dealId: string,
+): RecordPickerCandidate[] {
+  return hits
+    .filter((hit) => hit.type === "deal_room" && hit.deal_id !== dealId)
+    .map((hit) => ({
+      id: hit.id,
+      name: hit.title ?? "",
+      ...(hit.snippet ? { detail: hit.snippet } : {}),
+    }));
+}
+
+// The rooms a reader may copy: those found by title, except this deal's own.
+// The search cannot leave a deal out, so pages are read until enough remain.
+export function useRoomsToCopy(dealId: string) {
+  return useCallback(
+    async (q: string): Promise<RecordPickerCandidate[]> => {
+      const rooms: RecordPickerCandidate[] = [];
+      let cursor: string | undefined;
+      for (
+        let page = 0;
+        page < ROOM_PAGES && rooms.length < ROOMS_TO_COPY;
+        page++
+      ) {
+        const found = unwrap(
+          await api.GET("/search", {
+            params: {
+              query: { q, types: ["deal_room"], limit: ROOMS_TO_COPY, cursor },
+            },
+          }),
+        );
+        rooms.push(...otherDealsRooms(found.data, dealId));
+        cursor = found.page.has_more
+          ? (found.page.next_cursor ?? undefined)
+          : undefined;
+        if (!cursor) break;
+      }
+      return rooms.slice(0, ROOMS_TO_COPY);
+    },
+    [dealId],
+  );
+}
