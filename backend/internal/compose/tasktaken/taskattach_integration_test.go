@@ -17,8 +17,10 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -177,5 +179,64 @@ func TestAMeetingFollowUpOffersAContactThroughAHandedOverTask(t *testing.T) {
 
 	if got := w.followUpRecipients(assignee, t, meeting, asOf); !slices.Contains(got, w.contact) {
 		t.Errorf("the follow-up recipients %v leave out the contact the assignee's task lets them write to", got)
+	}
+}
+
+// adminEdits changes the contact's title as an all-scope member, and reads back
+// the writable flag the contact page shows them.
+func (w workWorld) adminEdits(t *testing.T, contact ids.UUID) (edit error, flag bool) {
+	t.Helper()
+	e := w.e
+	admin := integration.OnSeat(e.As(e.AdminUser, nil, integration.AdminPerms), principal.SeatFull)
+	id := ids.From[ids.ContactKind](contact)
+	_, edit = e.Contacts.UpdateContact(admin, id, contacts.UpdateContactInput{Title: new("Head of Sales")})
+	read, err := e.Contacts.GetContact(admin, id, storekit.LiveOnly)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		return edit, false
+	}
+	if err != nil {
+		t.Fatalf("reading the contact back: %v", err)
+	}
+	return edit, read.Writable != nil && *read.Writable
+}
+
+// Field edits follow the same share narrowing as adding to a record. An
+// all-scope member who sees a private contact only through a read share may
+// read it. They change it only through a task from a member who may.
+func TestAnAllScopeMemberWithAReadShareEditsAPrivateContactOnlyThroughATask(t *testing.T) {
+	w := newPrivateWorld(t)
+	e := w.e
+	w.shareRead(t, e.AdminUser)
+	edit, flag := w.adminEdits(t, w.contact)
+	if !errors.Is(edit, apperrors.ErrPermissionDenied) {
+		t.Errorf("a field edit through a read share: %v, want a permission refusal", edit)
+	}
+	if flag {
+		t.Error("the contact says it is writable to a read share")
+	}
+
+	w.fileTask(t, e.Rep3, e.AdminUser, w.contact)
+
+	if edit, flag = w.adminEdits(t, w.contact); edit != nil {
+		t.Errorf("a field edit through a task from a write share: %v", edit)
+	}
+	if !flag {
+		t.Error("the contact says it is not writable, which the server accepts")
+	}
+}
+
+func TestAnAllScopeMemberEditsAnOwnerlessContact(t *testing.T) {
+	w := newWorkWorld(t)
+	ownerless := w.e.SeedContact(t, "Grace Example", nil)
+	edit, flag := w.adminEdits(t, ownerless)
+	if edit != nil || !flag {
+		t.Errorf("an all-scope edit of an ownerless contact: %v, flag %v; want accepted and writable", edit, flag)
+	}
+}
+
+func TestAnAllScopeMemberCannotFindAPrivateContactTheyCannotSee(t *testing.T) {
+	w := newPrivateWorld(t)
+	if edit, _ := w.adminEdits(t, w.contact); !errors.Is(edit, apperrors.ErrNotFound) {
+		t.Errorf("a field edit of a private contact with no share: %v, want not found", edit)
 	}
 }

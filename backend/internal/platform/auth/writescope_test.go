@@ -45,7 +45,11 @@ func TestAReadSeatReachesNoWriteGrant(t *testing.T) {
 	for _, table := range []string{"contact", "company", "deal", "lead", "project"} {
 		reader := human(principal.RowScopeTeam)
 		reader.SeatType = principal.SeatRead
-		if sql := writeArm(reader, table); strings.Contains(sql, "record_grant") {
+		// The owner-private narrowing is ANDed onto this arm, so a grant it
+		// names can only refuse, never admit.
+		var args []any
+		arg := func(v any) int { args = append(args, v); return len(args) }
+		if sql := ownerOrWriteGrant(reader, table, table, arg); strings.Contains(sql, "record_grant") {
 			t.Errorf("a read seat's %s write arm still counts a record_grant, so a share written "+
 				"before the downgrade still confers write: %s", table, sql)
 		}
@@ -111,7 +115,7 @@ func TestTheWriteProbeDecidesWhatItCanBeforeItQueries(t *testing.T) {
 	id := ids.NewV7()
 
 	t.Run("an unbounded actor needs no grant", func(t *testing.T) {
-		if err := ensureWriteAuthority(as(human(principal.RowScopeAll)), nil, "contact", id); err != nil {
+		if err := ensureWriteAuthority(as(human(principal.RowScopeAll)), nil, "deal", id); err != nil {
 			t.Errorf("row_scope=all refused a write it already holds every row for: %v", err)
 		}
 	})
@@ -146,14 +150,11 @@ func TestEveryGrantIsProbedBeforeItIsGranted(t *testing.T) {
 		t.Error("a grant on a non-shareable record type was accepted")
 	}
 
-	// An unbounded caller may change any row, so there is nothing for the probe
-	// to find and it short-circuits before the transaction is touched. This is
-	// the one caller that still needs no query — and it is what keeps the
-	// legitimate path (an admin extending or re-opening somebody's share) free
-	// of a round trip.
+	// An unbounded caller may change any row of a table capture privacy does
+	// not narrow, so the probe short-circuits before the transaction is touched.
 	unbounded := principal.WithActor(context.Background(), human(principal.RowScopeAll))
-	if err := EnsureCanGrant(unbounded, nil, "contact", id); err != nil {
-		t.Errorf("an unbounded caller sharing a contact → %v, want allowed without a probe", err)
+	if err := EnsureCanGrant(unbounded, nil, "deal", id); err != nil {
+		t.Errorf("an unbounded caller sharing a deal → %v, want allowed without a probe", err)
 	}
 
 	// A bounded caller gets no such exemption at ANY access level. There is no

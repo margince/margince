@@ -286,7 +286,7 @@ func ensureAssignableSource(ctx context.Context, tx pgx.Tx, table string, id ids
 	if err != nil {
 		return err
 	}
-	if Unbounded(p) {
+	if writesEveryRow(p, table) {
 		return nil
 	}
 	var args []any
