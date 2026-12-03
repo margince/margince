@@ -47,9 +47,10 @@ type promptMessage struct {
 	} `json:"other_deal"`
 }
 
-// planPrompt is the briefing the plan call sent: its deal and its messages.
+// planPrompt is the briefing the plan call sent: its company, deal and messages.
 type planPrompt struct {
-	Deal *struct {
+	Company string `json:"company"`
+	Deal    *struct {
 		Name string
 	} `json:"deal"`
 	Moments []struct {

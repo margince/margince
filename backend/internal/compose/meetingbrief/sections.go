@@ -425,11 +425,18 @@ func (said briefCopy) talkingPointLine(claim ClaimIn) string {
 	case kindDecisionProcess:
 		return fmt.Sprintf(said.Say(sectionWords.DecisionProcess), said.whom(claim), claim.Body)
 	case kindSuccessCriterion:
-		return fmt.Sprintf(said.Say(sectionWords.Success), said.whom(claim), claim.Body)
+		if claim.StatedBy == "" {
+			return fmt.Sprintf(said.Say(sectionWords.SuccessNoted), claim.Body)
+		}
+		return fmt.Sprintf(said.Say(sectionWords.Success), claim.StatedBy, claim.Body)
 	case kindCommitmentTheirs:
 		return fmt.Sprintf(said.Say(sectionWords.TheirPromise), said.whom(claim), claim.Body)
 	default:
-		return fmt.Sprintf(said.Say(sectionWords.Priority), said.whom(claim), claim.Body)
+		// A priority names as its speaker only the buyer-side contact who wrote it.
+		if claim.StatedBy == "" {
+			return fmt.Sprintf(said.Say(sectionWords.PriorityNoted), claim.Body)
+		}
+		return fmt.Sprintf(said.Say(sectionWords.Priority), claim.StatedBy, claim.Body)
 	}
 }
 

@@ -143,8 +143,8 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 		}
 	}
 	// The name and the files come before the transaction, so no database
-	// transaction waits on a provider's server. The name comes first, so a retry
-	// it asks for downloads no file twice.
+	// transaction waits on a provider's server. The name comes first: a retry it
+	// asks for downloads no file twice, and a failed download costs one name read.
 	if askName {
 		if err := w.name(ctx, connection, &decoded, lastAttempt); err != nil {
 			return fmt.Errorf("%s: reading the customer's name: %w", w.Name, err)

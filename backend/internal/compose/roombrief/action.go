@@ -17,13 +17,14 @@ type Line struct {
 }
 
 // withActions offers email on each kept sentence that asks for it, is a
-// recommendation, and cites a buyer to write to. Grounding has already dropped
-// a sentence citing a revoked or unknown seat.
+// recommendation, and cites one buyer to write to. A sentence citing
+// two buyers names no single recipient. Grounding has already dropped a
+// sentence citing a revoked or unknown seat.
 func withActions(kept []Sentence, asks func(Sentence) bool) []Line {
 	out := make([]Line, 0, len(kept))
 	for _, sentence := range kept {
 		line := Line{Sentence: sentence}
-		if asks(sentence) && sentence.Nature == natureRecommendation && citesBuyer(sentence) {
+		if asks(sentence) && sentence.Nature == natureRecommendation && citesOneBuyer(sentence) {
 			line.Action = actionEmail
 		}
 		out = append(out, line)
@@ -37,11 +38,16 @@ func floorLines(floor []Sentence) []Line {
 	return withActions(floor, func(Sentence) bool { return true })
 }
 
-func citesBuyer(sentence Sentence) bool {
+func citesOneBuyer(sentence Sentence) bool {
+	buyer := ""
 	for _, cited := range sentence.Evidence {
-		if cited.EntityType == citeParticipant {
-			return true
+		if cited.EntityType != citeParticipant || cited.EntityID == buyer {
+			continue
 		}
+		if buyer != "" {
+			return false
+		}
+		buyer = cited.EntityID
 	}
-	return false
+	return buyer != ""
 }

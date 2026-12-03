@@ -44,6 +44,10 @@ import {
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
+import {
+  WhatsAppSignupButton,
+  WhatsAppSignupLanding,
+} from "./connectors.whatsappsignup";
 
 export function BusinessAccountsPanel({
   provider,
@@ -102,9 +106,12 @@ export function BusinessAccountsPanel({
       title={t(businessTitles[provider])}
       actions={
         canConnect && query.isSuccess && !query.data.notConfigured ? (
-          <Button aria-haspopup="dialog" onClick={() => setConnecting(true)}>
-            {t("connectors.business.connect")}
-          </Button>
+          <>
+            <WhatsAppSignupButton provider={provider} />
+            <Button aria-haspopup="dialog" onClick={() => setConnecting(true)}>
+              {t("connectors.business.connect")}
+            </Button>
+          </>
         ) : undefined
       }
     >
@@ -210,6 +217,11 @@ export function BusinessAccountsPanel({
           }}
         />
       )}
+      <WhatsAppSignupLanding
+        provider={provider}
+        teams={teams}
+        onDone={refresh}
+      />
       {changing && (
         <BusinessReadersDialog
           teams={teams}
