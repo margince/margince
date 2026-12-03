@@ -228,6 +228,7 @@ export function LinkRecordChannelAction({
 // Shown once, right after a create. A member left out cannot read the channel
 // until they have an account, or until an admin lets the app add them.
 function InvitesNotice({ invites }: Readonly<{ invites: ChannelInvites }>) {
+  const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
   const lines = [
@@ -235,10 +236,15 @@ function InvitesNotice({ invites }: Readonly<{ invites: ChannelInvites }>) {
       plural("channelLink.notInChat", invites.not_in_chat, {
         count: formatNumber(invites.not_in_chat, locale),
       }),
+    invites.not_in_audience > 0 &&
+      plural("channelLink.notInAudience", invites.not_in_audience, {
+        count: formatNumber(invites.not_in_audience, locale),
+      }),
     invites.not_added > 0 &&
       plural("channelLink.notAdded", invites.not_added, {
         count: formatNumber(invites.not_added, locale),
       }),
+    invites.owner === "refused" && t("channelLink.ownerRefused"),
   ].filter((line): line is string => typeof line === "string");
   if (lines.length === 0) return null;
   return <Callout tone="info" kind="outcome" title={lines.join(" ")} />;

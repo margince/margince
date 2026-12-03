@@ -167,10 +167,7 @@ func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	t.Helper()
 	oa := zaloOA{oaID: oaID, secret: "oa-secret-" + oaID, team: team}
 	var made struct{ ID, MailVisibility, SeatID string }
-	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", integration.AnyMap{
-		"oaId": oaID, "appId": zaloAppID, "displayName": "Shop " + oaID, "appSecret": "app-secret-" + oaID,
-		"oaSecretKey": oa.secret, "accessToken": "access-" + oaID, "refreshToken": "refresh-" + oaID, "readerTeamId": oa.team,
-	}, nil, &made)
+	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", zaloConnectBody(oaID, team), nil, &made)
 	if status != http.StatusCreated {
 		t.Fatalf("connecting OA %s → %d, want 201", oaID, status)
 	}
@@ -179,6 +176,14 @@ func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	}
 	oa.id = made.ID
 	return oa
+}
+
+// zaloConnectBody connects the OA read by team.
+func zaloConnectBody(oaID, team string) integration.AnyMap {
+	return integration.AnyMap{
+		"oaId": oaID, "appId": zaloAppID, "displayName": "Shop " + oaID, "appSecret": "app-secret-" + oaID,
+		"oaSecretKey": "oa-secret-" + oaID, "accessToken": "access-" + oaID, "refreshToken": "refresh-" + oaID, "readerTeamId": team,
+	}
 }
 
 func (oa zaloOA) sign(body []byte, timestamp string) string {

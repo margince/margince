@@ -84,8 +84,8 @@ func (s *ChannelStore) connectChatAccount(ctx context.Context, a chatAccount, lo
 		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
 	}
 	var teamErr *ReaderTeamError
-	var reconnectErr *SharedReconnectError
-	if errors.As(err, &teamErr) || errors.As(err, &reconnectErr) {
+	var readersErr *ChatReadersDifferError
+	if errors.As(err, &teamErr) || errors.As(err, &readersErr) {
 		// The transaction rolled back, so no row names the refs.
 		s.destroyDetached(ctx, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 		return err

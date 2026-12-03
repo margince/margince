@@ -5413,6 +5413,27 @@ func (e ChannelConnectionStatus) Valid() bool {
 	}
 }
 
+// Defines values for ChannelInvitesOwner.
+const (
+	ChannelInvitesOwnerAppointed ChannelInvitesOwner = "appointed"
+	ChannelInvitesOwnerRefused   ChannelInvitesOwner = "refused"
+	ChannelInvitesOwnerSkipped   ChannelInvitesOwner = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the ChannelInvitesOwner enum.
+func (e ChannelInvitesOwner) Valid() bool {
+	switch e {
+	case ChannelInvitesOwnerAppointed:
+		return true
+	case ChannelInvitesOwnerRefused:
+		return true
+	case ChannelInvitesOwnerSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChannelLinkStatus.
 const (
 	ChannelLinkStatusActive              ChannelLinkStatus = "active"
@@ -42595,20 +42616,30 @@ type ChannelEndedSync struct {
 	UnverifiedWithdrawals int               `json:"unverified_withdrawals" minimum:"0"`
 }
 
-// ChannelInvites Who a newly created channel was opened to.
+// ChannelInvites Who a newly created channel was opened to, and whether the record's owner was made an owner of it.
 type ChannelInvites struct {
 	// Invited Members added to the channel, or already in it.
 	Invited int `json:"invited"`
 
-	// NotAdded Members the chat would not add: outside the app's audience, or the add failed.
+	// NotAdded Members the chat would not add for another reason: a permission the app lacks, or the add failed.
 	NotAdded int `json:"not_added"`
+
+	// NotInAudience Members the chat would not add because its admin has not opened the app to them.
+	NotInAudience int `json:"not_in_audience"`
 
 	// NotInChat Members invited who have no active chat account.
 	NotInChat int `json:"not_in_chat"`
 
-	// SkippedOverCap Members left out because a new channel invites at most 50.
+	// Owner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
+	Owner ChannelInvitesOwner `json:"owner"`
+
+	// SkippedOverCap Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
+	// Deprecated: A new channel invites only the record's owner and the member linking it, so no cap applies.
 	SkippedOverCap int `json:"skipped_over_cap"`
 }
+
+// ChannelInvitesOwner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
+type ChannelInvitesOwner string
 
 // ChannelLink defines model for ChannelLink.
 type ChannelLink struct {
@@ -42652,7 +42683,7 @@ type ChannelLinkRecordType string
 
 // ChannelLinkState defines model for ChannelLinkState.
 type ChannelLinkState struct {
-	// Invites Who a newly created channel was opened to.
+	// Invites Who a newly created channel was opened to, and whether the record's owner was made an owner of it.
 	Invites  *ChannelInvites   `json:"invites,omitempty"`
 	LastSync *ChannelEndedSync `json:"last_sync,omitempty"`
 	Link     *ChannelLink      `json:"link,omitempty"`
@@ -73368,7 +73399,7 @@ type TelegramBusinessConnection struct {
 	// OwnerLabel The owner's name as Telegram last reported it. Display only, since a name is mutable and identifies nothing.
 	OwnerLabel string `json:"ownerLabel"`
 
-	// ReaderTeamId The team that reads a company account's messages. Null for a member's own account and before approval.
+	// ReaderTeamId The team that reads a company account's messages. Before approval, the team of the seat an earlier link of the account left, which the approval keeps. Null for a member's own account and for an account never approved.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
 
 	// SeatId The seat the account's messages file through. Its mail visibility is changed with `PATCH /channel-connections/telegram-business/{id}/visibility`. Null until an admin approves the link.
@@ -83358,7 +83389,7 @@ type DraftContactEmailJSONBody struct {
 	// AlsoTo Further contacts the same message goes to, such as everyone at a meeting the draft follows up. The draft's `to` then lists each one's address after this contact's, and the writer is told the message has several readers. Each must be a live contact the caller may read; one that is not refuses the whole request with `422` `recipient_not_on_file`, the code `POST /emails` answers for an address the sender cannot write to.
 	AlsoTo *[]openapi_types.UUID `json:"also_to,omitempty"`
 
-	// DealId The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `422` on `deal_id`, the answer `project_id` gives for a project this contact is not part of.
+	// DealId The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `404`, so a deal the caller cannot see answers the same as one that does not exist. A nil UUID is `422` on `deal_id`.
 	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted — the caller typed it — and so the only one outside the fence.

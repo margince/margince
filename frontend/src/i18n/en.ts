@@ -14011,14 +14011,14 @@ export const en = {
     "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
   "connectors.tgbiz.step1":
-    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Telegram Business, Chatbots.",
+    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Edit, Chat Automation (in older apps: Settings, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Enters @{username} and chooses which chats the bot may see.",
   "connectors.tgbiz.step3":
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
-    "When an owner links the bot in Telegram, the account appears here.",
+    "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
@@ -14041,7 +14041,9 @@ export const en = {
     "A message follows the sharing of the contact it is filed on.",
   "connectors.tgbiz.visibilityConfirm": "Change access",
   "connectors.tgbiz.approveConflict":
-    "This account cannot be approved. Either the owner switched the link off in Telegram (ask them to link the bot again), or this team differs from the one that already reads the account. The list is refreshed.",
+    "The owner switched this link off in Telegram, so it cannot be approved. Ask them to link the bot again. The list is refreshed.",
+  "connectors.business.readersDiffer":
+    "{team} already reads this account, so the team is set back to it. To give the account to another team, use Change who reads once it is connected.",
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
   "connectors.tgbiz.disconnectBody":
     "Margince stops capturing from this account. What it already captured stays in the CRM. If the owner links the bot again, the account waits for approval.",
@@ -14117,9 +14119,15 @@ export const en = {
   "channelLink.notInChat_other":
     "{count} invited members have no chat account.",
   "channelLink.notAdded_one":
-    "{count} invited member was not added. Check the app’s audience in Dispact.",
+    "{count} invited member was not added. A chat admin can check the app’s permissions and add them in the chat.",
   "channelLink.notAdded_other":
-    "{count} invited members were not added. Check the app’s audience in Dispact.",
+    "{count} invited members were not added. A chat admin can check the app’s permissions and add them in the chat.",
+  "channelLink.notInAudience_one":
+    "{count} invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
+  "channelLink.notInAudience_other":
+    "{count} invited members are outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
+  "channelLink.ownerRefused":
+    "The record’s owner could not be made an owner of the channel. A chat admin can make them one.",
   "channelLink.paused": "Channel paused",
   "channelLink.pausedBody":
     "The channel was archived, or the bot lost access to it. Nothing is posted until you unlink it and link another channel.",
@@ -14146,6 +14154,12 @@ export const en = {
     "This record already has a channel.",
   "channelLink.refused.providerUnreachable":
     "The chat could not be reached. Nothing was changed, so try again.",
+  "channelLink.refused.memberNotInChat":
+    "The chat has no active account under your Margince email, so you could not be added to the channel. Ask a chat admin to add or reactivate your account, then try again.",
+  "channelLink.refused.memberNotInAppAudience":
+    "The Margince app in the chat cannot add you to channels. Ask a chat admin to add you to the app’s audience under Apps, Margince, Audience, then try again.",
+  "channelLink.refused.memberNotAdded":
+    "The chat would not add you to the channel. Ask a chat admin to check that the Margince app may add channel members, then try again.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because

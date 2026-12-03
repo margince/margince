@@ -106,9 +106,11 @@ func Admitted(refusal error) (bool, error) {
 }
 
 // AdmitChangers answers EnsureChangeable for each principal. The row halves are
-// EnsureWritableLive's: visible, then live, then the write arm, which an
-// unbounded principal or a table no share can name skips. An archived row the
-// principal can see is apperrors.ErrArchived, one it cannot see ErrNotFound.
+// EnsureWritableLive's: visible, then live, then the write arm. Only a table no
+// share can name, or a principal writesEveryRow admits, skips that arm. An
+// all-scope principal still owes it on a capture-private contact or company.
+// An archived row the principal can see is apperrors.ErrArchived, one it
+// cannot see ErrNotFound.
 func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps []principal.Principal) ([]error, error) {
 	if !ownerScopedTables[table] {
 		return nil, fmt.Errorf("auth: %q is not a row-scoped table", table)
@@ -129,10 +131,10 @@ func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps
 		visible := st.probe(table, seen)
 		live := st.probe(table, "archived_at IS NULL")
 		write := -1
-		if !Unbounded(p) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
+		if !writesEveryRow(p, table) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
 			standing := writeAuthorityPredicate(p, table, st.arg)
 			if taskWorkAdmitted(ctx) {
-				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg, reachEdit); err != nil {
+				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg); err != nil {
 					return nil, err
 				}
 			}
