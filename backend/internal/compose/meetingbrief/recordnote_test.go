@@ -18,16 +18,14 @@ const noteID = "0198f000-0000-7000-8000-000000000009"
 
 const statusDone = string(crmcontracts.ConversationClaimStatusDone)
 
-// notedByColleague reports a line that says a colleague recorded the claim.
-func notedByColleague(language, line string) bool {
-	marker := "colleague"
-	switch language {
-	case "de":
-		marker = "teammitglied"
-	case "vi":
-		marker = "đồng nghiệp"
-	}
-	return strings.Contains(strings.ToLower(line), marker)
+// notedByTheRecord reports a line that says the record holds the claim.
+func notedByTheRecord(language, line string) bool {
+	return strings.Contains(strings.ToLower(line), map[string]string{"en": "the record", "de": "unterlagen", "vi": "hồ sơ"}[language])
+}
+
+// namesAColleague reports a line that credits a colleague of the reader.
+func namesAColleague(language, line string) bool {
+	return strings.Contains(strings.ToLower(line), map[string]string{"en": "colleague", "de": "teammitglied", "vi": "đồng nghiệp"}[language])
 }
 
 // voicedClaims are the claims whose lines say what the contact said, asked,
@@ -92,11 +90,12 @@ func claimLines(claim ClaimIn, language string) []string {
 	return lines
 }
 
-// A claim no buyer-side contact wrote is a colleague's note. Every line on it
-// that names the contact says a colleague noted it, and no line quotes it back
-// as their own words. The objective may still name the contact as the one to
-// ask, which credits them with nothing.
-func TestAColleaguesNoteNeverCreditsTheContactWithItsWords(t *testing.T) {
+// A claim no buyer-side contact is known to have wrote may come from a
+// colleague, a sending system or nobody on record. Every line on it that names
+// the contact says the record notes it, no line names a colleague as its
+// author, and no line quotes it back as the contact's words. The objective may
+// still name the contact as the one to ask, which credits them with nothing.
+func TestANoteWithNoBuyerAuthorNeverCreditsTheContactWithItsWords(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
 		said := briefCopyFor(language)
 		theirWords := []string{
@@ -115,12 +114,16 @@ func TestAColleaguesNoteNeverCreditsTheContactWithItsWords(t *testing.T) {
 				t.Fatalf("%s %s/%s: no line cites the claim, so this test reads nothing", language, claim.Kind, claim.Status)
 			}
 			for _, line := range lines {
-				noted := notedByColleague(language, line)
+				noted := notedByTheRecord(language, line)
 				if strings.Contains(line, "Ana Roth") && !noted && !slices.Contains(toAsk, line) {
-					t.Errorf("%s %s/%s credits the contact with a colleague's note: %q", language, claim.Kind, claim.Status, line)
+					t.Errorf("%s %s/%s credits the contact with the record's note: %q", language, claim.Kind, claim.Status, line)
+				}
+				if namesAColleague(language, line) {
+					t.Errorf("%s %s/%s names a colleague as the note's author, which the record does not say: %q",
+						language, claim.Kind, claim.Status, line)
 				}
 				if slices.Contains(theirWords, line) {
-					t.Errorf("%s %s/%s quotes a colleague's note as their words: %q", language, claim.Kind, claim.Status, line)
+					t.Errorf("%s %s/%s quotes the record's note as their words: %q", language, claim.Kind, claim.Status, line)
 				}
 			}
 		}
@@ -140,8 +143,8 @@ func TestABuyersOwnClaimNamesTheContactWhoWroteIt(t *testing.T) {
 			}
 			named := false
 			for _, line := range claimLines(claim, language) {
-				if notedByColleague(language, line) {
-					t.Errorf("%s %s/%s calls the buyer's own words a colleague's note: %q", language, claim.Kind, claim.Status, line)
+				if notedByTheRecord(language, line) {
+					t.Errorf("%s %s/%s calls the buyer's own words the record's note: %q", language, claim.Kind, claim.Status, line)
 				}
 				if strings.Contains(line, "Ana Roth") && !slices.Contains(toAsk, line) {
 					t.Errorf("%s %s/%s credits the contact it was filed for, not its writer: %q", language, claim.Kind, claim.Status, line)

@@ -479,9 +479,9 @@ func TestAnUnnamedAskerReadsInEveryLanguage(t *testing.T) {
 }
 
 // A priority is the contact's own request only when a buyer-side contact wrote
-// the conversation it was read from. One a colleague recorded is their note,
-// and no plan line may cite it as the buyer's words.
-func TestAPriorityAColleagueRecordedIsTheirNote(t *testing.T) {
+// the conversation it was read from. Any other is the record's note, and no
+// plan line may cite it as the buyer's words.
+func TestAPriorityWithNoBuyerAuthorIsTheRecordsNote(t *testing.T) {
 	recorded := func(statedBy string) Input {
 		in := bookingInput(buyerMessage("Thanks, see you then."))
 		in.Commitments = []ClaimIn{{
@@ -493,12 +493,12 @@ func TestAPriorityAColleagueRecordedIsTheirNote(t *testing.T) {
 	}
 	in := recorded("")
 	plan := DeterministicPlan(in, rankClaims(in))
-	want := "Your colleague noted: “Grow the delivery team by four engineers before the second quarter starts”"
+	want := "The record notes: “Grow the delivery team by four engineers before the second quarter starts”"
 	if plan.Intent == nil || plan.Intent.Sentence.Text != want || plan.Intent.Author != "" {
 		t.Fatalf("intent = %+v, want %q with no buyer named", plan.Intent, want)
 	}
 	if buyerStated(in, plan.Intent, plan.Intent.Sentence.Evidence) {
-		t.Error("a colleague's note was accepted as the buyer's own words")
+		t.Error("the record's note was accepted as the buyer's own words")
 	}
 	said := in.words()
 	for _, line := range []string{plan.Objective.Sentence.Text, plan.Opening.Text} {
@@ -508,7 +508,7 @@ func TestAPriorityAColleagueRecordedIsTheirNote(t *testing.T) {
 	}
 	for _, question := range plan.Questions {
 		if question.Ask == said.Say(intentWords.AskFirst) || question.Ask == said.Say(intentWords.AskOwner) {
-			t.Errorf("question %q scopes a colleague's note as the buyer's request", question.Ask)
+			t.Errorf("question %q scopes the record's note as the buyer's request", question.Ask)
 		}
 	}
 
@@ -520,8 +520,8 @@ func TestAPriorityAColleagueRecordedIsTheirNote(t *testing.T) {
 	}
 }
 
-// The colleague's note reads in every language.
-func TestAColleaguesNoteReadsInEveryLanguage(t *testing.T) {
+// The record's note reads in every language.
+func TestTheRecordsNoteReadsInEveryLanguage(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
 		in := bookingInput(buyerMessage("Thanks, see you then."))
 		in.Language = language
@@ -532,11 +532,11 @@ func TestAColleaguesNoteReadsInEveryLanguage(t *testing.T) {
 		plan := DeterministicPlan(in, rankClaims(in))
 		if plan.Intent == nil || strings.Contains(plan.Intent.Sentence.Text, "Daniel") ||
 			!strings.Contains(plan.Intent.Sentence.Text, "four engineers") {
-			t.Errorf("%s: intent = %+v, want the colleague's note naming nobody on the buyer's side", language, plan.Intent)
+			t.Errorf("%s: intent = %+v, want the record's note naming nobody on the buyer's side", language, plan.Intent)
 		}
 		// Not scoped as the request, the note still reaches the question loop.
 		if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {
-			t.Errorf("%s: no question asks about the colleague's note: %+v", language, plan.Questions)
+			t.Errorf("%s: no question asks about the record's note: %+v", language, plan.Questions)
 		}
 	}
 }

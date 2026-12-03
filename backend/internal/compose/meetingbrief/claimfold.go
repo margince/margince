@@ -81,7 +81,7 @@ func (said briefCopy) whom(claim ClaimIn) string {
 
 // voice picks a line that credits a contact with words. A buyer-side contact
 // who wrote the claim's source is named as its speaker (StatedBy). Any other
-// claim is a colleague's note about the contacts it was filed for.
+// claim is the record's note about the contacts it was filed for, with no author.
 func (said briefCopy) voice(claim ClaimIn, spoken, noted langcopy.Phrase) (string, string) {
 	if claim.StatedBy != "" {
 		return said.Say(spoken), claim.StatedBy

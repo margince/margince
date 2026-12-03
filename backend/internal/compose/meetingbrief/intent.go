@@ -30,9 +30,9 @@ type Intent struct {
 	Author string
 	// claimBody is the claim the request was read from, empty for a message.
 	claimBody string
-	// colleagueNoted marks a priority one of our colleagues recorded, not the
-	// buyer's own words, so no other sentence may cite it as the buyer's.
-	colleagueNoted bool
+	// recordNoted marks a priority no buyer-side contact is known to have
+	// written, so no other sentence may cite it as the buyer's.
+	recordNoted bool
 }
 
 const (
@@ -63,12 +63,12 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 				Nature:   natureFact,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
 			},
-			colleagueNoted: true,
-			claimBody:      claim.Body,
+			recordNoted: true,
+			claimBody:   claim.Body,
 		}
 		if claim.StatedBy != "" {
 			intent.Sentence.Text = fmt.Sprintf(said.Say(intentWords.Claim), claim.StatedBy, quote)
-			intent.Author, intent.colleagueNoted = claim.StatedBy, false
+			intent.Author, intent.recordNoted = claim.StatedBy, false
 		}
 		return intent
 	}
@@ -131,7 +131,7 @@ func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 		return false
 	}
 	for _, one := range cited {
-		if floor != nil && !floor.colleagueNoted && one == floor.Sentence.Evidence[0] {
+		if floor != nil && !floor.recordNoted && one == floor.Sentence.Evidence[0] {
 			continue
 		}
 		if !buyerSideWrote(in, one) {
