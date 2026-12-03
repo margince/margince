@@ -7,6 +7,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
 	"slices"
@@ -87,6 +88,7 @@ type linkAPI struct {
 	telegram.API
 	held      map[string]telegram.BusinessConnection
 	throttled string
+	down      string
 	asked     []string
 }
 
@@ -94,6 +96,9 @@ func (a *linkAPI) GetBusinessConnection(_ context.Context, _ string, id string) 
 	a.asked = append(a.asked, id)
 	if id == a.throttled {
 		return telegram.BusinessConnection{}, errors.Join(telegram.ErrRequestRejected, &connector.RateLimitedError{RetryAfter: time.Minute})
+	}
+	if id == a.down {
+		return telegram.BusinessConnection{}, fmt.Errorf("telegram: getBusinessConnection: upstream status 502: %w", telegram.ErrUnreachable)
 	}
 	link, ok := a.held[id]
 	if !ok {
@@ -118,7 +123,7 @@ func TestRecoverAsksOnlyAboutLinksTheBotDoesNotKnowAndKeepsWhatTelegramHolds(t *
 	r, _ := recoverer(api, "bc-known")
 	batch := []json.RawMessage{businessMessage(1, "bc-known"), businessMessage(2, "bc-missed"), businessMessage(3, "bc-gone")}
 
-	found, err := r.Recover(context.Background(), ids.NewV7(), "1:x", batch)
+	found, _, err := r.Recover(context.Background(), ids.NewV7(), "1:x", batch)
 	if err != nil {
 		t.Fatalf("Recover: %v", err)
 	}
@@ -139,20 +144,24 @@ func TestRecoverAsksAtMostThePerBatchCapAndNotAgainInsideTheInterval(t *testing.
 		batch = append(batch, businessMessage(i+1, "bc-"+strconv.Itoa(i)))
 	}
 
-	if _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
+	_, acknowledged, err := r.Recover(context.Background(), bot, "1:x", batch)
+	if err != nil {
 		t.Fatalf("Recover: %v", err)
 	}
 	if len(api.asked) != lookupsPerBatch {
 		t.Fatalf("asked %d times, want the cap of %d", len(api.asked), lookupsPerBatch)
 	}
-	if _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
+	if len(acknowledged) != lookupsPerBatch {
+		t.Fatalf("acknowledged %d updates, want the %d before the first link left unasked", len(acknowledged), lookupsPerBatch)
+	}
+	if _, _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
 		t.Fatalf("Recover: %v", err)
 	}
 	if len(api.asked) != lookupsPerBatch+2 {
 		t.Errorf("asked %d times after a second poll, want only the two links not asked yet", len(api.asked))
 	}
 	*now = now.Add(lookupInterval)
-	if _, err := r.Recover(context.Background(), bot, "1:x", batch[:1]); err != nil || len(api.asked) != lookupsPerBatch+3 {
+	if _, _, err := r.Recover(context.Background(), bot, "1:x", batch[:1]); err != nil || len(api.asked) != lookupsPerBatch+3 {
 		t.Errorf("after the interval: asked %d times (%v), want the link asked again", len(api.asked), err)
 	}
 }
@@ -162,11 +171,11 @@ func TestARetriedBatchRecoversTheLinkAgainWithoutAsking(t *testing.T) {
 	r, _ := recoverer(api)
 	bot := ids.NewV7()
 	batch := []json.RawMessage{businessMessage(1, "bc-missed"), businessMessage(2, "bc-gone")}
-	if _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
+	if _, _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
 		t.Fatalf("Recover: %v", err)
 	}
 
-	found, err := r.Recover(context.Background(), bot, "1:x", batch)
+	found, _, err := r.Recover(context.Background(), bot, "1:x", batch)
 	if err != nil {
 		t.Fatalf("Recover on retry: %v", err)
 	}
@@ -184,12 +193,12 @@ func TestAThrottledAskStopsTheRecoveryAndIsAskedAgainOnTheNextPoll(t *testing.T)
 	bot := ids.NewV7()
 	batch := []json.RawMessage{businessMessage(1, "bc-busy"), businessMessage(2, "bc-later")}
 
-	_, err := r.Recover(context.Background(), bot, "1:x", batch)
+	_, _, err := r.Recover(context.Background(), bot, "1:x", batch)
 	if limited, ok := errors.AsType[*connector.RateLimitedError](err); !ok || limited.RetryAfter != time.Minute {
 		t.Fatalf("Recover = %v, want Telegram's throttle with its interval", err)
 	}
 	api.throttled = ""
-	if _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
+	if _, _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
 		t.Fatalf("Recover after the throttle: %v", err)
 	}
 	if want := []string{"bc-busy", "bc-busy", "bc-later"}; !slices.Equal(api.asked, want) {
@@ -202,7 +211,33 @@ func TestRecoverPassesOnAFailedReadOfTheBotsLinks(t *testing.T) {
 	unreadable := errors.New("database unavailable")
 	r.Unknown = func(context.Context, ids.UUID, []string) ([]string, error) { return nil, unreadable }
 
-	if _, err := r.Recover(context.Background(), ids.NewV7(), "1:x", []json.RawMessage{businessMessage(1, "bc-1")}); !errors.Is(err, unreadable) {
+	if _, _, err := r.Recover(context.Background(), ids.NewV7(), "1:x", []json.RawMessage{businessMessage(1, "bc-1")}); !errors.Is(err, unreadable) {
 		t.Errorf("Recover = %v, want the read failure", err)
+	}
+}
+
+func TestAnOutageIsNoAnswerAndTheLinkIsAskedAgainOnTheNextPoll(t *testing.T) {
+	api := &linkAPI{down: "bc-1", held: map[string]telegram.BusinessConnection{"bc-1": {ID: "bc-1", OwnerID: "880301", Enabled: true}}}
+	r, _ := recoverer(api)
+	bot := ids.NewV7()
+	batch := []json.RawMessage{businessMessage(1, "bc-1")}
+
+	if _, _, err := r.Recover(context.Background(), bot, "1:x", batch); !errors.Is(err, telegram.ErrUnreachable) {
+		t.Fatalf("Recover = %v, want the outage so the batch comes back", err)
+	}
+	api.down = ""
+	found, _, err := r.Recover(context.Background(), bot, "1:x", batch)
+	if err != nil || len(found) != 1 {
+		t.Errorf("after the outage: found %+v (%v), want the link Telegram holds", found, err)
+	}
+}
+
+func TestACancelledPollIsNoAnswer(t *testing.T) {
+	r, _ := recoverer(&linkAPI{})
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+
+	if _, _, err := r.Recover(ctx, ids.NewV7(), "1:x", []json.RawMessage{businessMessage(1, "bc-1")}); !errors.Is(err, context.Canceled) {
+		t.Errorf("Recover = %v, want the cancellation so the batch comes back", err)
 	}
 }

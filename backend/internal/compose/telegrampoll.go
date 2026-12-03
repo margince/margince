@@ -263,9 +263,12 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// numbered, so every refusal is logged. Returning early on highest == 0 would
 	// drop such a batch silently, and it would arrive again on every poll —
 	// unacknowledgeable and invisible.
-	recovered, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
+	recovered, acknowledged, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
+	}
+	if len(acknowledged) < len(batch) {
+		batch, highest = acknowledged, telegram.HighestUpdateID(acknowledged)
 	}
 	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest, recovered))
 }
