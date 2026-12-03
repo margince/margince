@@ -1504,13 +1504,9 @@ jobs:
   # times decide whether it may. Pull requests and dispatches only, like
   # repeat-changed-tests: the merge queue's entry is a tree this job judged.
   # Runner load: the run's concurrency group cancels a superseded pull request
-  # run, this job with it. 1,053 stories took 11m44s: 609 s of rendering, about
-  # 0.58 s a story, and 95 s of set-up. So twenty minutes renders about 1,900
-  # stories, about 1,800 at the all-in 0.67 s. Pull request runs since measured
-  # about 88 s plus 0.64 s a story (511 stories: 464 s). A diff reaching more than
-  # FE_UAT_MAX_STORIES stories skips with a note in the job summary: 1,200 stories
-  # take about 860 s, a quarter of the budget kept spare. The daily job shards
-  # the every-story render; a diff run is not cut into shards.
+  # run, this job with it. A run takes about 88 s of set-up plus 0.64 s a story,
+  # so 1,200 stories take about 14 minutes, which leaves the rest of the 20 for
+  # a slow runner. A diff reaching more skips its captures, with a note.
   story-plays:
     name: story-plays (advisory)
     timeout-minutes: 20

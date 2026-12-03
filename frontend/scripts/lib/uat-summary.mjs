@@ -37,7 +37,9 @@ export function summaryOf(manifest) {
   const lines = [
     `### Story plays: ${verdictOf(manifest, stories)}`,
     "",
-    `${reach.length} changed file(s) reach ${storyFiles} story file(s) and ${stories.length} stories: ${stories.length - threw} captured, ${threw} threw before a capture, ${withPlay} have a play.`,
+    manifest.skipped
+      ? `${reach.length} changed file(s) reach ${storyFiles} story file(s) and ${manifest.skipped.stories} stories: skipped, none captured.`
+      : `${reach.length} changed file(s) reach ${storyFiles} story file(s) and ${stories.length} stories: ${stories.length - threw} captured, ${threw} threw before a capture, ${withPlay} have a play.`,
     `Build ${seconds(manifest.seconds?.build)}, render ${seconds(manifest.seconds?.capture)} on ${manifest.workers ?? 0} worker(s).`,
   ];
   if (manifest.skipped) {

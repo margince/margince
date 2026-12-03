@@ -115,6 +115,18 @@ describe("summaryOf, a diff too wide", () => {
     expect(report).not.toContain("pass");
   });
 
+  it("opens with the reached count and no capture count", () => {
+    const report = summaryOf({
+      pass: true,
+      ...wide,
+      fanOut: { "frontend/src/a.tsx": ["frontend/src/a.stories.tsx"] },
+    });
+    expect(report).toContain(
+      "1 changed file(s) reach 1 story file(s) and 1500 stories: skipped, none captured.",
+    );
+    expect(report).not.toContain("0 captured");
+  });
+
   it("still fails on a story file the build did not register", () => {
     const report = summaryOf({
       pass: false,
