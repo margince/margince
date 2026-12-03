@@ -245,8 +245,10 @@ func TestACancelledPollIsNoAnswer(t *testing.T) {
 func TestTheAcknowledgedPartStaysBelowAWithheldUpdateWhateverTheBatchOrder(t *testing.T) {
 	r, _ := recoverer(&linkAPI{})
 	// Six unknown links, so the cap leaves bc-5 unasked; its update is numbered below the five before it.
-	batch := []json.RawMessage{businessMessage(4, "bc-0"), businessMessage(5, "bc-1"), businessMessage(6, "bc-2"),
-		businessMessage(7, "bc-3"), businessMessage(8, "bc-4"), businessMessage(3, "bc-5"), businessMessage(2, "bc-0")}
+	batch := []json.RawMessage{
+		businessMessage(4, "bc-0"), businessMessage(5, "bc-1"), businessMessage(6, "bc-2"),
+		businessMessage(7, "bc-3"), businessMessage(8, "bc-4"), businessMessage(3, "bc-5"), businessMessage(2, "bc-0"),
+	}
 
 	_, acknowledged, err := r.Recover(context.Background(), ids.NewV7(), "1:x", batch)
 	if err != nil {
