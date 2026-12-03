@@ -42,8 +42,8 @@ func ContactAuthor(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
 
 // Credit picks the words for a line that credits a claim, and whom they name.
 // A contact who wrote the claim's source (statedBy) is named as its speaker.
-// Any other claim is the record's note about the contacts it was filed for,
-// since the author may be a colleague, a sending system or nobody on record.
+// Any other claim is the record's note about the contacts it was filed for.
+// Its author may be a colleague, a sending system or nobody on record.
 func Credit(say langcopy.Spoken, statedBy, filedFor string, spoken, noted langcopy.Phrase) (string, string) {
 	if statedBy != "" {
 		return say.Say(spoken), statedBy
