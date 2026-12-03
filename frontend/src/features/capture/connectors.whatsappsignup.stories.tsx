@@ -56,5 +56,13 @@ function landing(answer: "ready" | "denied") {
 }
 
 export const PickNumber: Story = { render: () => landing("ready") };
+export const PickNumberDark: Story = {
+  ...PickNumber,
+  globals: { theme: "dark" },
+};
 
 export const LoginCancelled: Story = { render: () => landing("denied") };
+export const LoginCancelledDark: Story = {
+  ...LoginCancelled,
+  globals: { theme: "dark" },
+};
