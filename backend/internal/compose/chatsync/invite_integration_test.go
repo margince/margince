@@ -87,8 +87,8 @@ func TestANewChannelInvitesTheOwnerAndTheLinkerAndMakesTheOwnerAChannelOwner(t *
 	}
 }
 
-// When the chat leaves the member linking out, nothing is linked and the
-// refusal carries the chat's reason, so the member knows what to ask for.
+// When the chat leaves the member linking out, nothing is linked. The refusal
+// carries the chat's reason, so the member knows what to ask for.
 func TestTheLinkerOutsideTheAppAudienceIsRefusedAndNothingIsLinked(t *testing.T) {
 	for reason, want := range map[string]error{
 		"not_in_audience": chatlinks.ErrLinkerNotInAudience,

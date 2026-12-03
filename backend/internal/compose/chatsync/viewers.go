@@ -17,9 +17,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
-// Viewers is chatlinks.Viewers: each live human member, or each of only when
-// it names any, is judged by the read admission the record's own page passes
-// (auth.AdmitReaders), under that member's live grants. Members are judged a
+// Viewers is chatlinks.Viewers. Each live human member, or each of only, is
+// judged by the record page's read admission (auth.AdmitReaders) under that
+// member's live grants. Members are judged a
 // hundred to a statement, so a large team costs a few statements.
 func Viewers(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, only []ids.UUID) ([]chatlinks.Viewer, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id, u.email FROM app_user u
