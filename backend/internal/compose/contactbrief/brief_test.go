@@ -44,7 +44,7 @@ func inputFixture() Input {
 		Claims: []ClaimIn{{
 			Kind: "objection", Body: "One listed sub-processor blocks legal sign-off.",
 			Status: "open", Quote: "we cannot go ahead while the analytics vendor is on it",
-			SourceID: objectionID,
+			SourceID: objectionID, StatedBy: "Anna Weber",
 		}},
 		Recent: []ActIn{
 			{

@@ -13,6 +13,7 @@ import (
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -137,13 +138,13 @@ func TestTheAuthorIsTheContactRecordThatWroteIt(t *testing.T) {
 			Kind: kind, ContactId: &contact, DisplayName: new("Daniel Terwersche"),
 		}}
 	}
-	if id, name, ok := authorContact(voice(crmcontracts.ActivityAuthorKindContactRecord)); !ok || id != daniel || name != "Daniel Terwersche" {
+	if id, name, ok := contactbrief.ContactAuthor(voice(crmcontracts.ActivityAuthorKindContactRecord)); !ok || id != daniel || name != "Daniel Terwersche" {
 		t.Errorf("a contact's message is authored by %v %q %v, want Daniel", id, name, ok)
 	}
-	if _, _, ok := authorContact(voice(crmcontracts.ActivityAuthorKindMachine)); ok {
+	if _, _, ok := contactbrief.ContactAuthor(voice(crmcontracts.ActivityAuthorKindMachine)); ok {
 		t.Error("a sending system was taken as an author")
 	}
-	if _, _, ok := authorContact(nil); ok {
+	if _, _, ok := contactbrief.ContactAuthor(nil); ok {
 		t.Error("a message with no author was taken as authored")
 	}
 }

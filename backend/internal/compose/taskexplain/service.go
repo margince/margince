@@ -152,7 +152,10 @@ func (s *Service) assemble(ctx context.Context, taskID ids.ActivityID) (Input, e
 		view, err := s.view.AssembleScoped(ctx, contactID, contact360.AssembleOptions{WrittenByHumanOnly: true})
 		switch {
 		case err == nil:
-			relationship := contactbrief.FromView(view)
+			relationship, err := contactbrief.ReadInput(ctx, s.pool, view, s.now().UTC())
+			if err != nil {
+				return Input{}, err
+			}
 			in.Relationship = &relationship
 		case !unreadable(err):
 			return Input{}, err
