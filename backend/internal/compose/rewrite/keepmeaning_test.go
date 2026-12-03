@@ -90,6 +90,8 @@ func TestWarmerKeepsASentenceThatKeepsItsNamesAndPolarity(t *testing.T) {
 		{"a German adverb before a strong past", "Danach kam Anna.", "Anschließend kam Anna.", textlang.German},
 		{"an English indefinite opener under a German reader", "Someone will join the call.", "Somebody will join the call.", textlang.German},
 		{"a German adverb before bitte", "Jetzt bitte die Rechnung prüfen.", "Nun bitte die Rechnung prüfen.", textlang.German},
+		{"a noun opener before a present tense left out", "Budget covers the travel cost.", "It covers the travel cost.", textlang.English},
+		{"a noun opener before a present tense kept", "Budget covers the travel cost.", "Budget covers all of the travel cost.", textlang.English},
 		{"a list item opens with the word another sentence opens with", "- Call the office.\nCall me tomorrow.", "- Please call the office.\nCould you call me tomorrow?", textlang.English},
 	} {
 		if err := Check(warmerIn(tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
