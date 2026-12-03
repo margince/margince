@@ -73368,7 +73368,7 @@ type TelegramBusinessConnection struct {
 	// OwnerLabel The owner's name as Telegram last reported it. Display only, since a name is mutable and identifies nothing.
 	OwnerLabel string `json:"ownerLabel"`
 
-	// ReaderTeamId The team that reads a company account's messages. Null for a member's own account and before approval.
+	// ReaderTeamId The team that reads a company account's messages. Before approval, the team of the seat an earlier link of the account left, which the approval keeps. Null for a member's own account and for an account never approved.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
 
 	// SeatId The seat the account's messages file through. Its mail visibility is changed with `PATCH /channel-connections/telegram-business/{id}/visibility`. Null until an admin approves the link.

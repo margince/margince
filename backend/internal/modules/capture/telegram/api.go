@@ -95,6 +95,9 @@ type API interface {
 	// and nothing could tell the difference between that and a message still in
 	// flight.
 	SendFiles(ctx context.Context, token string, m OutboundChannelMessage) (messageID int64, err error)
+	// GetBusinessConnection reads one Business link of this bot by its id, to
+	// recover a link whose business_connection update this side never read.
+	GetBusinessConnection(ctx context.Context, token, id string) (BusinessConnection, error)
 }
 
 // apiBase is Telegram's Bot API origin. Overridable through NewAPI so the
