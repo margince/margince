@@ -22,6 +22,7 @@ const listed = (heading, items) =>
 // A run that reached no story passes, and says it judged nothing.
 const verdictOf = (manifest, stories) => {
   if (!manifest.pass) return "fail";
+  if (manifest.skipped) return "skipped, diff too wide";
   return stories.length === 0 ? "skipped, no story reached" : "pass";
 };
 
@@ -39,6 +40,13 @@ export function summaryOf(manifest) {
     `${reach.length} changed file(s) reach ${storyFiles} story file(s) and ${stories.length} stories: ${stories.length - threw} captured, ${threw} threw before a capture, ${withPlay} have a play.`,
     `Build ${seconds(manifest.seconds?.build)}, render ${seconds(manifest.seconds?.capture)} on ${manifest.workers ?? 0} worker(s).`,
   ];
+  if (manifest.skipped) {
+    const { stories: reached, limit } = manifest.skipped;
+    lines.push(
+      "",
+      `The diff reaches ${reached} stories, above the limit of ${limit} that fits this job's time. No play ran; the daily every-story job renders them.`,
+    );
+  }
   if (manifest.heldToDiff) {
     lines.push(
       "",
