@@ -1572,8 +1572,6 @@ export const en = {
   "reporting.archiveDone": "Report archived",
   "reporting.restore": "Restore report",
   "reporting.restoreDone": "Report restored",
-  "reporting.archivedRefused":
-    "This report is archived, so it takes no new snapshots or schedules.",
   "reporting.frequency": "Frequency",
   "reporting.weekly": "Weekly",
   "reporting.monthly": "Monthly",
@@ -3529,7 +3527,7 @@ export const en = {
   "share.access.readNote":
     "Can open and read this record, but not edit or send.",
   "share.access.writeNote":
-    "Can open, edit and add to this record, but not change ownership or sharing.",
+    "Can open, edit, add to and share this record, and change its owner.",
   "share.expiry": "Expiry",
   "share.expiry.none": "No expiry (until revoked)",
   "share.expiry.day": "Expires in 24 hours",
@@ -3862,6 +3860,10 @@ export const en = {
     "This seat is read-only, so the request was refused. Ask an administrator to upgrade the seat.",
   "common.versionSkew":
     "This record changed after you opened it. Reload it to see the change, then make yours again.",
+  "common.recordArchived":
+    "This record is archived and can no longer be changed.",
+  "common.recordArchived.restorable":
+    "This record is archived. Restore it before you change it.",
   "common.duplicate.email":
     "Another contact or lead already has this email address, so it was not saved here.",
   "common.heldByColleague": "A colleague already has this contact.",

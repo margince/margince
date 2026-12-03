@@ -53,7 +53,10 @@ const (
 
 // NewSnapshot is one frozen set of readings and the rows behind it.
 type NewSnapshot struct {
-	PipelineID            *ids.UUID
+	PipelineID *ids.UUID
+	// PipelineIsOnlyLive says PipelineID names the installation's only live
+	// pipeline. Its deals are then every pipeline's, and the call covers them.
+	PipelineIsOnlyLive    bool
 	PopulationFingerprint string
 	Period                Period
 	Scope                 Scope

@@ -37,7 +37,7 @@ var clauseLists = map[textlang.Lang]clauseWords{
 	textlang.German: {
 		joins:  wordSetOf("und", "aber", "dann", "sowie"),
 		weaker: regexp.MustCompile(`\b(?:soll|sollen|sollte|sollten|solltest|kann|können|könnte|könnten|darf|dürfen|dürfte)\b`),
-		lifts: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst|braucht|brauchst|brauchen)(?: \S+){0,2} nicht\b|\boptional\b|\bfreiwillig\b|` +
+		lifts: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst|braucht|brauchst|brauchen)(?: [^\s,;:.!?]+){0,2} nicht\b|\boptional\b|\bfreiwillig\b|` +
 			`\bnicht (?:nötig|notwendig|erforderlich|verpflichtet|zwingend)|\bkeine (?:pflicht|verpflichtung)\b|\bohne (?:verpflichtung|pflicht)\b`),
 	},
 	textlang.Vietnamese: {

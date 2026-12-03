@@ -68,9 +68,10 @@ func EnsureWritable(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 // puts something NEW on a record needs the record to still be live and not
 // merely visible.
 //
-// An archived record the caller can see answers apperrors.ErrArchived (409).
-// One the caller cannot see stays ErrNotFound, and so does an extension kind,
-// whose rows the extension's own store archives.
+// An archived record the caller may change answers Archived (409), and one the
+// caller may only read the 403 a live one gets. One the caller cannot see stays
+// ErrNotFound, and so does an extension kind, whose rows the extension's own
+// store archives.
 //
 // A path that STAGES a proposal and applies it later needs it most: the archive
 // lands inside that window, and the window is the ordinary case rather than a
@@ -380,8 +381,8 @@ func narrowedWriteArm(p principal.Principal, table, alias string, arg func(any) 
 	if !bool(capture) || !ownerPrivateTables[table] || UnboundedFor(p, table) {
 		return standing
 	}
-	// At row_scope=all this is the only arm, so a read seat's must name no grant
-	// either, for the reason ownerOrWriteGrant gives.
+	// At row_scope=all this is the only arm, so for a read seat it must name no
+	// grant either, for the reason ownerOrWriteGrant gives.
 	share := writeShare
 	if p.SeatType == principal.SeatRead {
 		share = noShare

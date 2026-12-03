@@ -3194,6 +3194,7 @@ paths:
       description: |
         Requires write access to the prospect and an active colleague with the same
         access. Accepted handoffs retain their original decision and attribution.
+        A handoff of an archived prospect is refused with `409 record_archived`.
       requestBody:
         required: true
         content:
@@ -17672,7 +17673,7 @@ paths:
       - Reports
       operationId: createReportingSchedule
       summary: Create reporting schedule
-      description: An archived report refuses with 409 and the code `report_archived`.
+      description: An archived report refuses with 409 and the code `record_archived`.
       responses:
         '201':
           description: Reporting result.
@@ -17763,7 +17764,7 @@ paths:
       - Reports
       operationId: freezeReportingEdition
       summary: Freeze reporting edition
-      description: An archived report refuses with 409 and the code `report_archived`.
+      description: An archived report refuses with 409 and the code `record_archived`.
       responses:
         '202':
           description: Reporting result.
@@ -43616,7 +43617,10 @@ components:
         application/problem+json:
           schema: { $ref: '#/components/schemas/Problem' }
     Conflict:
-      description: State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision, or `record_archived`, a change to an archived record).
+      description: >-
+        State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision,
+        or `record_archived`, a change to an archived record). A `record_archived` answer carries
+        `details.restorable`: true when the record's kind has a restore, false when it stays frozen.
       headers:
         Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
       content:
@@ -72662,9 +72666,12 @@ components:
             is not `this_quarter`, or its target interval is not the current
             fiscal quarter. `scope`: the forecast
             does not read this scope as one population. `pipeline`: only a
-            target for the whole scope exists, and it is not split across
-            pipelines. `manager_call_pipeline`: the landing is a manager call,
-            which covers every pipeline. `currency`: the target that would
+            target for the whole scope exists, it is not split across
+            pipelines, and the selection names one of several live pipelines.
+            `manager_call_pipeline`: the landing is a manager call, which
+            covers every pipeline, and the selection names one of several live
+            pipelines. With one live pipeline, naming it reads every pipeline,
+            so neither refusal applies. `currency`: the target that would
             apply, for this pipeline or else for every pipeline, was set in
             another currency than the base currency.
         supported_selection:

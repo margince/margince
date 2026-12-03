@@ -130,8 +130,6 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["fx_rate_past", "settings.rates.pastDate"],
   // A target month a published sales goal plan owns; the detail is English.
   ["plan_owned", "reporting.targetPlanOwned"],
-  // An archived report's refusal of a snapshot or schedule; the detail is English.
-  ["report_archived", "reporting.archivedRefused"],
   // A member's own profile that is not a LinkedIn profile.
   ["linkedin_profile_url_invalid", "common.linkedinProfileInvalid"],
 ]);
@@ -158,6 +156,15 @@ export function reportingIntervalCopy(
 ): MessageKey | undefined {
   if (problemCode(problem) !== "reporting_interval_invalid") return undefined;
   return intervalRefusalCopy(problemDetails(problem)?.reason);
+}
+
+// An archived record's refusal: the words ask for a restore only when the
+// record's kind has one, which the server says in details.restorable.
+export function archivedRecordCopy(problem: unknown): MessageKey | undefined {
+  if (problemCode(problem) !== "record_archived") return undefined;
+  return problemDetails(problem)?.restorable === true
+    ? "common.recordArchived.restorable"
+    : "common.recordArchived";
 }
 
 // The held refusal names no record; its words depend only on whether the

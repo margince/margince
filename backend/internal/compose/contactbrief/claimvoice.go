@@ -28,7 +28,7 @@ const ClaimNotedRule = `A claim without "stated_by" names no author: the record 
 
 // ClaimSpeakerRule tells a prompt that reads Input.Claims whom a claim may be
 // credited to.
-const ClaimSpeakerRule = `A claim carries "stated_by" only when a contact wrote the conversation it was read from, and names that writer, who may be someone other than this contact. The claim is still about this contact: a writer whose "stated_by_id" is not this contact's id is only who reported it, whatever the names say. ` + ClaimNotedRule
+const ClaimSpeakerRule = `A claim carries "stated_by" only when a contact wrote the conversation it was read from, and names that writer, who may be someone other than this contact. The claim is still about this contact: a writer whose "stated_by_id" is not this contact's id is only who reported it, whatever the names say. Such a claim is not this contact's own words: write that the writer reported it, and never that this contact said, promised or objected to it. ` + ClaimNotedRule
 
 // ContactAuthor is the contact record a voice names as a message's author.
 func ContactAuthor(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
