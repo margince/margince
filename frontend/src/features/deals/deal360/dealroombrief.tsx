@@ -146,14 +146,16 @@ function addressee(
   sentence: Sentence,
   addressOf: (participantId: string) => string | undefined,
 ): string | undefined {
-  const buyers = new Set(
-    sentence.evidence
-      .filter((evidence) => evidence.entity_type === "participant")
-      .map((evidence) => evidence.entity_id),
-  );
-  if (buyers.size !== 1) return undefined;
-  const [buyer] = buyers;
-  return addressOf(buyer);
+  const [buyer, ...others] = [
+    ...new Set(
+      sentence.evidence
+        .filter((evidence) => evidence.entity_type === "participant")
+        .map((evidence) => evidence.entity_id),
+    ),
+  ];
+  return buyer !== undefined && others.length === 0
+    ? addressOf(buyer)
+    : undefined;
 }
 
 // What a citation names, read from the queries the tab already holds. So the
