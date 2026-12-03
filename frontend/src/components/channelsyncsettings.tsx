@@ -250,8 +250,8 @@ function VerbositySetting({
   );
 }
 
-// A link that follows the whole channel may narrow to one of its
-// conversations, once. Dispact reads no single conversation.
+// A whole-channel link may narrow to one conversation, once, when it was made
+// through a chat that reads single conversations: the server's native_identity.
 function ConversationSetting({
   channel,
   recordType,
@@ -271,7 +271,7 @@ function ConversationSetting({
   const [open, setOpen] = useState(false);
   const [root, setRoot] = useState("");
   const chosen = Boolean(channel.root_id);
-  if (!chosen && channel.provider === "dispact") return null;
+  if (!chosen && !channel.native_identity) return null;
   const choosing = !chosen && canEdit;
   return (
     <SettingList>

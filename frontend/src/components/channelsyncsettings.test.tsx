@@ -142,6 +142,7 @@ function mountSlack(followed: string | undefined, answer?: () => Response) {
     ...channel,
     id: linkId,
     channel_slug: messengerContext.conversation.id,
+    native_identity: true,
     root_id: followed,
   };
   const patch = vi.fn(
@@ -234,6 +235,13 @@ it("shows a link that follows one conversation and offers no second choice", () 
 });
 
 it("offers no conversation choice on a chat that reads no single conversation", () => {
-  mount(preview, { ...channel, provider: "dispact" });
+  mount(preview, { ...channel, provider: "dispact", native_identity: false });
   expect(screen.queryByText(en["channelLink.conversation"])).toBeNull();
+});
+
+it("offers the conversation choice on a Dispact chat that reads single conversations", () => {
+  mount(preview, { ...channel, provider: "dispact", native_identity: true });
+  expect(
+    screen.getByRole("checkbox", { name: en["channelLink.followOne"] }),
+  ).not.toBeChecked();
 });

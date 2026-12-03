@@ -169,11 +169,12 @@ func (s *Store) SetSyncOptions(ctx context.Context, kind string, id ids.UUID, op
 	if err := options.validate(); err != nil {
 		return State{}, err
 	}
-	if err := s.checkChosenConversation(ctx, kind, id, options); err != nil {
+	checked, err := s.checkChosenConversation(ctx, kind, id, options)
+	if err != nil {
 		return State{}, err
 	}
 	var out State
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
 		ctx, err := s.FilingContextTx(ctx, tx)
 		if err != nil {
 			return err
@@ -194,6 +195,9 @@ func (s *Store) SetSyncOptions(ctx context.Context, kind string, id ids.UUID, op
 		if options.Root != nil {
 			if err := lockChannelAssociation(ctx, tx, before.ConnectionID, before.ChannelSlug); err != nil {
 				return err
+			}
+			if before.Version != checked {
+				return apperrors.ErrConflict
 			}
 		}
 		after, err := applySyncOptionsTx(ctx, tx, kind, id, before, options)

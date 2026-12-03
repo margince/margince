@@ -16,15 +16,21 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // threadBot is a Slack bot whose linked channel holds the named conversations.
+// meanwhile, when set, runs while the bot is being asked.
 type threadBot struct {
 	confirmationBot
-	roots map[string]bool
+	roots     map[string]bool
+	meanwhile func()
 }
 
 func (b threadBot) Thread(_ context.Context, _, root, _ string) (chatwire.ThreadPage, error) {
+	if b.meanwhile != nil {
+		b.meanwhile()
+	}
 	if !b.roots[root] {
 		return chatwire.ThreadPage{}, chatwire.ErrUnreachable
 	}
@@ -145,6 +151,42 @@ func TestAChoicePinnedToAReplacedLinkIsRefused(t *testing.T) {
 	_, err = e.store.SetSyncOptions(member, RecordDeal, e.deal, SyncOptions{Root: new("R1")})
 	if !errors.Is(err, apperrors.ErrInvalidArgument) {
 		t.Fatalf("a choice that names no link = %v, want ErrInvalidArgument", err)
+	}
+}
+
+func TestALinkThatChangesWhileTheChatIsAskedIsNotNarrowed(t *testing.T) {
+	for name, change := range map[string]func(*Store, context.Context, ids.UUID) error{
+		"channel gone":          (*Store).MarkChannelGone,
+		"identity needs review": (*Store).MarkIdentityNeedsReview,
+	} {
+		t.Run(name, func(t *testing.T) {
+			e, member, link := wholeSlackChannel(t)
+			chats, ok := e.store.chats.(slackChats)
+			if !ok {
+				t.Fatalf("the Slack fixture answers through %T", e.store.chats)
+			}
+			bot, ok := chats.session.Chat.(threadBot)
+			if !ok {
+				t.Fatalf("the Slack fixture's bot is %T", chats.session.Chat)
+			}
+			bot.meanwhile = func() {
+				if err := change(e.store, principal.WithCorrelationID(e.system(), ids.NewV7()), link.ID); err != nil {
+					t.Error(err)
+				}
+			}
+			chats.session.Chat = bot
+			e.store.chats = chats
+			_, err := e.store.SetSyncOptions(member, RecordDeal, e.deal, chooseConversation(link, "R1"))
+			if !errors.Is(err, apperrors.ErrConflict) {
+				t.Fatalf("a choice on a link that changed meanwhile = %v, want ErrConflict", err)
+			}
+			if n := e.count(t, `SELECT count(*) FROM chat_link WHERE id=$1 AND root_id IS NULL`, link.ID); n != 1 {
+				t.Error("a link that changed meanwhile was narrowed")
+			}
+			if n := e.count(t, `SELECT count(*) FROM chat_root WHERE link_id=$1`, link.ID); n != 2 {
+				t.Errorf("the refused choice left %d ledger rows, want both", n)
+			}
+		})
 	}
 }
 
