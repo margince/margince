@@ -35,7 +35,7 @@ var obligationLists = map[textlang.Lang]obligationWords{
 	},
 	textlang.German: {
 		must:    regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)\b|verpflichtet|erforderlich|zwingend`),
-		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst) nicht\b|\bnicht (?:verpflichtet|erforderlich|zwingend)`),
+		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)(?: \S+){0,2} nicht\b|\bnicht (?:verpflichtet|erforderlich|zwingend)`),
 		reader:  regexp.MustCompile(`\b(?:Sie|du|Du|ihr|Ihr)(?: \S+)? (?:müssen|musst|müsst)\b|\b(?:[Mm]üssen|[Mm]usst|[Mm]üsst) (?:Sie|du|ihr)\b`),
 		request: regexp.MustCompile(`(?i)\bbitte\b|\bdankbar\b|\?\s*$`),
 	},
@@ -77,9 +77,14 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 		return clauseWordsFor(lang).lifts.MatchString(strings.ToLower(clause)) || binding(lang, clause) != strings.ToLower(clause)
 	}
 	keeps := func(answer string) []string {
-		// A polite ask holds every clause it joins: "Could you sign it and return it?".
+		// A polite ask holds every clause it joins, "Could you sign it and return
+		// it?", up to a clause that lifts the must.
 		if toReader && list.request.MatchString(answer) {
-			return clausesOf(lang, answer)
+			asked := true
+			return boundClauses(lang, answer, func(clause string) bool {
+				asked = asked && !lifted(clause)
+				return asked || list.must.MatchString(binding(lang, clause))
+			}, lifted)
 		}
 		return boundClauses(lang, answer, func(clause string) bool {
 			return list.must.MatchString(binding(lang, clause)) || toReader && list.request.MatchString(clause)

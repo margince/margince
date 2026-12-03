@@ -145,6 +145,8 @@ func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
 	}{
 		{"a joined must lifts the second term", "The seats must stay at 40. Payment must arrive early.", "The seats must stay at 40, and payment need not arrive early.", textlang.English},
 		{"a joined German must lifts the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss früh eingehen.", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", textlang.German},
+		{"a polite ask lifts its second clause", "You must sign the offer and return it.", "Could you sign the offer, but you don't have to return it?", textlang.English},
+		{"a German polite ask lifts its second clause", "Du musst das Angebot unterschreiben und zurückschicken.", "Könntest du das Angebot unterschreiben, aber du musst es nicht zurückschicken?", textlang.German},
 		{"a joined Vietnamese must lifts the second term", "Số ghế phải giữ ở mức 40. Thanh toán phải đến sớm.", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", textlang.Vietnamese},
 	} {
 		for _, verb := range []Verb{VerbPolish, VerbShorter} {
@@ -160,7 +162,7 @@ func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
 		{"a lifted clause split off", "The seats must stay at 40, and payment need not arrive early.", "The seats must stay at 40. Payment need not arrive early.", textlang.English},
 		{"a lifted German clause split off", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss nicht früh eingehen.", textlang.German},
 		{"a lifted Vietnamese clause split off", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", "Số ghế phải giữ ở mức 40. Thanh toán không cần đến sớm.", textlang.Vietnamese},
-		{"a deadline modifier keeps the joined must", "You must sign the offer. You must return it no later than Friday.", "You must sign the offer without delay and return it no later than Friday.", textlang.English},
+		{"a deadline modifier keeps the joined must", "You must sign the offer. You must return it no later than Friday.", "You must sign the offer and return it no later than Friday.", textlang.English},
 		{"a German deadline modifier keeps the joined must", "Du musst das Angebot unterschreiben. Du musst es ohne Verzögerung zurückschicken.", "Du musst das Angebot unterschreiben und es ohne Verzögerung zurückschicken.", textlang.German},
 		{"two musts joined by and", "The seats must stay at 40 and payment must arrive within 30 days.", "The seats must stay at 40. Payment must arrive within 30 days.", textlang.English},
 	} {

@@ -4,7 +4,9 @@
 package rewrite
 
 import (
+	"maps"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -35,7 +37,7 @@ var clauseLists = map[textlang.Lang]clauseWords{
 	textlang.German: {
 		joins:  wordSetOf("und", "aber", "dann", "sowie"),
 		weaker: regexp.MustCompile(`\b(?:soll|sollen|sollte|sollten|solltest|kann|können|könnte|könnten|darf|dürfen|dürfte)\b`),
-		lifts: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst|braucht|brauchst|brauchen) nicht\b|\boptional\b|\bfreiwillig\b|` +
+		lifts: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst|braucht|brauchst|brauchen)(?: \S+){0,2} nicht\b|\boptional\b|\bfreiwillig\b|` +
 			`\bnicht (?:nötig|notwendig|erforderlich|verpflichtet|zwingend)|\bkeine (?:pflicht|verpflichtung)\b|\bohne (?:verpflichtung|pflicht)\b`),
 	},
 	textlang.Vietnamese: {
@@ -123,13 +125,30 @@ func backedBy(said map[string]bool, others []string, bound func(string) []string
 }
 
 // clausesBacked reports bound clauses that others back. One sentence backs
-// all of them, or each has a sentence of its own, as when two promises join.
+// all of them together and keeps a word of each, or each clause has a
+// sentence of its own, as when two promises join. A clause with none of its
+// words left is lost, even when the rest carry the majority.
 func clausesBacked(clauses []string, content func(string) map[string]bool, others []string, bound func(string) []string) bool {
-	if backedBy(content(strings.Join(clauses, " ")), others, bound) {
-		return true
+	whole := content(strings.Join(clauses, " "))
+	for _, other := range others {
+		if backedBy(whole, []string{other}, bound) && touchesEvery(clauses, content, everyStem(strings.Join(bound(other), " "))) {
+			return true
+		}
 	}
 	for _, clause := range clauses {
 		if !backedBy(content(clause), others, bound) {
+			return false
+		}
+	}
+	return true
+}
+
+// touchesEvery reports a backing that holds a word of every clause with
+// content.
+func touchesEvery(clauses []string, content func(string) map[string]bool, backing map[string]bool) bool {
+	for _, clause := range clauses {
+		said := content(clause)
+		if len(said) > 0 && !slices.ContainsFunc(slices.Collect(maps.Keys(said)), func(stem string) bool { return backing[stem] }) {
 			return false
 		}
 	}
