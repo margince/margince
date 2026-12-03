@@ -119,6 +119,8 @@ func TestAKeptSentenceGainsNoNameAndNoPromise(t *testing.T) {
 		{"a present statement becomes a promise", "We ship the goods on Friday.", "We shall ship the goods on Friday.", VerbFormal, textlang.English},
 		{"a German present becomes a promise", "Wir liefern am Freitag.", "Wir werden am Freitag liefern.", VerbFormal, textlang.German},
 		{"a German present becomes a promise with a ge- infinitive", "Wir genehmigen das.", "Wir werden das genehmigen.", VerbFormal, textlang.German},
+		{"a German present becomes a promise with a weak ge- infinitive", "Wir gehorchen.", "Wir werden gehorchen.", VerbFormal, textlang.German},
+		{"a German present becomes a promise with a strong ge- infinitive", "Wir geraten nicht in Verzug.", "Wir werden nicht in Verzug geraten.", VerbFormal, textlang.German},
 		{"a Vietnamese present becomes a promise", "Tôi gọi lại vào thứ Sáu.", "Tôi sẽ gọi lại vào thứ Sáu.", VerbFormal, textlang.Vietnamese},
 	} {
 		in := emailInput(tc.verb, tc.source)
@@ -139,6 +141,9 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		{"an ask becomes a will-question", "Send the signed offer.", "Will you send the signed offer?", VerbWarmer},
 		{"an ask becomes a will-question with a new word", "Please send the signed offer.", "Will you please send over the signed offer?", VerbWarmer},
 		{"a promise kept", "I'll call you on Friday.", "I will call you on Friday.", VerbFormal},
+		{"a promise with no content kept", "I will.", "I will.", VerbFormal},
+		{"a promise whose object pronoun changes", "I will call her.", "I will call them.", VerbPolish},
+		{"a promise whose possessive changes", "The choice will be his.", "The choice will be theirs.", VerbPolish},
 	} {
 		if err := Check(emailInput(tc.verb, tc.source), Reply{Body: tc.answer}); err != nil {
 			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)

@@ -106,13 +106,19 @@ func germanParticiple(word string) bool {
 		strings.HasPrefix(word, "ge") && strings.HasSuffix(word, "en") && len(word) > 6 && !germanGeInfinitives[word]
 }
 
+// germanGeInfinitives are the verbs whose stem starts with ge-. A weak one
+// forms its participle in -t; a strong one, such as gefallen, takes "sein" and
+// so has no "werden" passive.
 var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren", "gestalten", "gewinnen", "genießen",
-	"gehören", "gelingen", "gebrauchen")
+	"gehören", "gelingen", "gebrauchen", "gehorchen", "gestatten", "gefährden", "gewöhnen", "genügen", "gedenken",
+	"gestehen", "geschehen", "gelangen", "geleiten", "gebieten", "gefallen", "geraten", "gewichten", "gebären",
+	"gefrieren", "genesen", "geloben", "gebühren")
 
 // promisesUnbacked reports an answer sentence that promises while no source
 // sentence that promises holds more than half of its content stems, as claims
 // counts them. A pronoun is no content: "She will call you" does not reword
-// "She will ship the offer". A plain statement stays one: "We ship on Friday"
+// "She will ship the offer". So a promise left with no content, as "I will.",
+// is backed by any promise. A plain statement stays one: "We ship on Friday"
 // never becomes "We shall ship".
 func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	if promises(lang, answer) == 0 {
@@ -120,7 +126,7 @@ func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	}
 	said := stems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
 	maps.DeleteFunc(said, func(stem string, _ bool) bool {
-		return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem]
+		return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem] || promisePronouns[stem]
 	})
 	for _, sentence := range source {
 		if promises(lang, sentence) == 0 {
@@ -133,12 +139,18 @@ func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 				common++
 			}
 		}
-		if 2*common > len(said) {
+		if 2*common > len(said) || len(said) == 0 {
 			return false
 		}
 	}
 	return true
 }
+
+// promisePronouns are the object and possessive pronouns, as stems counts
+// them, which the opening pronoun sets leave out.
+var promisePronouns = stems("me us him her them my his its their mine ours yours hers theirs mich dich uns euch " +
+	"mir dir ihm ihn sich mein meine meinen meinem meiner dein deine deinen deinem deiner seine seinen seinem " +
+	"seiner unser unsere unseren unserem unserer euer eure euren eurem eurer")
 
 // aligned reports a verb whose answer is read sentence by sentence against the
 // rep's words. Polish and Shorter join and split sentences freely.
