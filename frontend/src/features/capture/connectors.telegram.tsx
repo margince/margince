@@ -65,6 +65,9 @@ type ChannelConnectionsResult = {
 export function useChannelConnections() {
   return useQuery({
     queryKey: ["channel-connections"],
+    // A worker can stop a bot at any time; its accounts show Paused only once
+    // this list sees the new status.
+    refetchInterval: 15000,
     queryFn: async (): Promise<ChannelConnectionsResult> => {
       const { data, error, response } = await api.GET("/channel-connections");
       if (
