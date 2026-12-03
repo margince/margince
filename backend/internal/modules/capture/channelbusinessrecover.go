@@ -46,9 +46,15 @@ func UnknownTelegramBusinessLinks(ctx context.Context, pool *pgxpool.Pool, bot i
 	return slices.DeleteFunc(slices.Clone(named), func(id string) bool { return slices.Contains(known, id) }), nil
 }
 
-// RecordTelegramBusinessConnectionTx applies a link Telegram reported when asked,
-// as its business_connection update would have. An enabled link waits for
-// approval, and nothing of the message that named it is stored.
-func RecordTelegramBusinessConnectionTx(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, bc telegram.BusinessConnection) error {
-	return recordTelegramBusinessConnection(ctx, tx, botConnection, bc)
+// RecordTelegramBusinessConnectionsTx applies the links Telegram reported when
+// asked, as their business_connection updates would have. It runs before the
+// batch, as those updates come before the messages they carry. An enabled link
+// waits for approval, and nothing of the message that named it is stored.
+func RecordTelegramBusinessConnectionsTx(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, links []telegram.BusinessConnection) error {
+	for _, bc := range links {
+		if err := recordTelegramBusinessConnection(ctx, tx, botConnection, bc); err != nil {
+			return err
+		}
+	}
+	return nil
 }

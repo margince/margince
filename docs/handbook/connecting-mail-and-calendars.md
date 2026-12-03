@@ -233,7 +233,7 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 
 | | Company bot | Telegram Business account |
 |---|---|---|
-| The customer writes to | the bot, for example @yourbot | a colleague's own Telegram account |
+| The customer writes to | the company bot | a colleague's own Telegram account |
 | You set up | a BotFather token, then **Connect Telegram bot** | the company bot first, then the owner links it in Telegram, then an administrator approves |
 | Who reads the messages | everyone who can see the contact | the team you choose (**Held**), or as the contact is shared (**Shared**) |
 | Replying | from Margince, once the contact wrote first | in the Telegram app only |
@@ -280,14 +280,14 @@ Also called: Telegram not syncing, bot stopped capturing.
 
 ### How do I link a Telegram Business account?
 To capture a company's Telegram Business account, connect the company's bot in Margince first. Then the account owner links the bot inside the Telegram app, and an administrator approves the account in Margince. The **Telegram Business** card appears on **Settings → Integrations** once the Telegram bot is connected. Only an administrator or operations user sees it.
-1. In Telegram, write to @BotFather and turn on Business Mode for the bot.
-2. In Margince, connect the bot as in "How do I connect the company's Telegram bot?".
-3. The account owner opens Telegram, then **Settings**, then **Edit**, then **Chat Automation**. Older Telegram apps show **Settings**, then **Telegram Business**, then **Chatbots**.
-4. The owner enters the bot's name from the **Telegram Business** card and chooses which chats the bot may see.
-5. In Margince, the account appears in the **Telegram Business** card as **Waiting for approval**. Press **Approve as company account**, choose the team that reads the account's messages, and confirm.
-6. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
+1. In Telegram, write to @BotFather and turn on Business Mode for the bot. Then connect the bot in Margince as shown above.
+2. The account owner opens Telegram, then **Settings**, then **Edit**, then **Chat Automation**. Older Telegram apps show **Settings**, then **Telegram Business**, then **Chatbots**.
+3. The owner enters the bot's name from the **Telegram Business** card and chooses which chats the bot may see.
+4. In Margince, the account appears in the **Telegram Business** card as **Waiting for approval**. Press **Approve as company account**, choose the team that reads the account's messages, and confirm. An account approved before starts with its earlier team.
+5. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
 Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
-A new account starts as **Held**: only the team you chose can read its messages. Check with the owner which chats they selected before you approve. Any change the owner makes under **Chat Automation** returns the account to **Waiting for approval**, and nothing is kept until you approve again. The card warns when the bot cannot ask colleagues who wrote a forward. A team is required the first time. An account approved before keeps its team: the row and the approval show that team, and **Change who reads** moves it later.
+
+A new account starts as **Held**: only the team you chose can read its messages. Check with the owner which chats they selected before you approve. Any change the owner makes under **Chat Automation** returns the account to **Waiting for approval**. The card warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** moves the account to another team later.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?

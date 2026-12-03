@@ -188,7 +188,9 @@ const (
 	// met with the retention job's two purge functions.
 	// Raised by 6 production lines for the Outlook mail connector builder, which
 	// the history folder case drives with a fake Graph API.
-	composeRootProductionLines = 233_903
+	// Raised by 10 for the Telegram poll worker, whose batch transaction records
+	// the business links compose/telegramlinks recovers before it opens.
+	composeRootProductionLines = 233_913
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

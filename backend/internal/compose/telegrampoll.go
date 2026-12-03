@@ -41,6 +41,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/telegramlinks"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -197,12 +198,11 @@ type telegramPollWorker struct {
 	api      telegram.API
 	inserter telegramEnqueuer
 	log      *slog.Logger
-	lookups  linkLookups
-	now      func() time.Time
+	links    *telegramlinks.Recoverer
 }
 
 func newTelegramPollWorker(pool *pgxpool.Pool, vault keyvault.Vault, api telegram.API, inserter telegramEnqueuer, log *slog.Logger) *telegramPollWorker {
-	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log, now: time.Now}
+	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log, links: telegramlinks.New(pool, api, log)}
 }
 
 // Work resolves the connection, long-polls it, and persists what came back.
@@ -263,7 +263,7 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// numbered, so every refusal is logged. Returning early on highest == 0 would
 	// drop such a batch silently, and it would arrive again on every poll —
 	// unacknowledgeable and invisible.
-	recovered, err := w.recoverUnknownLinks(wsCtx, target, string(token), batch)
+	recovered, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
 	if err != nil {
 		return jobs.FaultContext(ctx, err)
 	}
@@ -313,12 +313,8 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 			return nil
 		}
 		actorCtx := principal.WithCorrelationID(principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
-		// A link Telegram reported when asked applies before the batch, as the
-		// update announcing it would have come before the messages it carries.
-		for _, bc := range recovered {
-			if err := capture.RecordTelegramBusinessConnectionTx(actorCtx, tx, target.ID, bc); err != nil {
-				return err
-			}
+		if err := capture.RecordTelegramBusinessConnectionsTx(actorCtx, tx, target.ID, recovered); err != nil {
+			return err
 		}
 		keptByID := make(map[int64]telegramPolledUpdate, len(keep))
 		for _, update := range keep {
