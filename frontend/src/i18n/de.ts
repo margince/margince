@@ -4722,7 +4722,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.copyLabel": "Von Raum kopieren",
   "room.create.copySearch": "Räume nach Titel suchen",
   "room.create.copyHint":
-    "Optional. Übernimmt Titel, Begrüßungstext und Dokumente dieses Raums. Die Dokumente werden in die Dateien dieses Deals kopiert. Eingeladene Personen und Unterhaltungen werden nicht kopiert.",
+    "Optional. Übernimmt Titel, Begrüßungstext und Dokumente dieses Raums. Die Dokumente werden in die Dateien dieses Deals kopiert. Einladungen und Unterhaltungen werden nicht kopiert.",
   "room.create.copyClear": "Nicht kopieren",
   "room.create.copyTitleHint":
     "Leer lassen, um den Titel des kopierten Raums zu übernehmen, mit dem Namen dieses Deals statt des anderen.",

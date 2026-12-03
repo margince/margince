@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
@@ -150,6 +151,9 @@ func (s *Store) readRoomCopy(ctx context.Context, in CreateRoomInput) (roomCopy,
 // copiedTitle is the source's title with the source deal's name replaced by
 // the new deal's, where the title names it.
 func copiedTitle(ctx context.Context, tx pgx.Tx, source crmcontracts.DealRoom, deal ids.DealID) (string, error) {
+	if err := auth.Require(ctx, dealObject, principal.ActionRead); err != nil {
+		return "", err
+	}
 	var from, to string
 	if err := tx.QueryRow(ctx, `SELECT coalesce((SELECT name FROM deal WHERE id = $1), ''),
 		coalesce((SELECT name FROM deal WHERE id = $2), '')`,

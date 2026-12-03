@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-package compose
+// Package roomfilecopy lets a copied Deal Room copy its documents through the
+// activities file copy, which owns the attachment table and its bytes. The REST
+// handlers and the record tools both copy through it.
+package roomfilecopy
 
 import (
 	"context"
@@ -15,20 +18,26 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// roomFileCopies lets a copied Deal Room copy its documents through the
-// activities file copy, which owns the attachment table and its bytes. The REST
-// handlers and the record tools both copy through it.
-type roomFileCopies struct {
+// Copies is the dealrooms file copier over one workspace.
+type Copies struct {
 	db *database.DB
 	// blob is read at each copy, because the object store may be wired after
 	// the tool registry is built.
-	blob func() blobstore.Store
+	blob *blobstore.Store
 }
 
-var _ dealrooms.FileCopier = roomFileCopies{}
+// NewCopies builds the copier over the object store blob points at.
+func NewCopies(db *database.DB, blob *blobstore.Store) Copies {
+	return Copies{db: db, blob: blob}
+}
 
-func (c roomFileCopies) CopyFile(ctx context.Context, attachment ids.UUID) (dealrooms.CopiedFile, error) {
-	store := activities.NewStore(c.db).WithBlobstore(c.blob())
+var _ dealrooms.FileCopier = Copies{}
+
+// CopyFile stores a second copy of a file the caller may read.
+//
+//nolint:ireturn // dealrooms.FileCopier names the interface, because dealrooms may not import activities.
+func (c Copies) CopyFile(ctx context.Context, attachment ids.UUID) (dealrooms.CopiedFile, error) {
+	store := activities.NewStore(c.db).WithBlobstore(*c.blob)
 	copied, err := store.CopyFile(ctx, attachment)
 	if err != nil {
 		return nil, err

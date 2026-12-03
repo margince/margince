@@ -16,6 +16,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/roomfilecopy"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/ai"
@@ -142,8 +143,7 @@ func WithBlobstore(store blobstore.Store) Option {
 		s.blob = store
 		// A buyer's document download reads the same store the seller's
 		// attachment upload wrote to.
-		s.dealroomsHandlers = s.WithDocumentStore(store).
-			WithFileCopier(roomFileCopies{db: InstallationDB(pool), blob: func() blobstore.Store { return store }})
+		s.dealroomsHandlers = s.WithDocumentStore(store).WithFileCopier(roomfilecopy.NewCopies(InstallationDB(pool), &store))
 		// The purge destroys attachment BLOBS along with the rows that name
 		// them, so it is built here rather than at assembly: a role that stores
 		// no objects has no purge, which is honest — destroying the rows and

@@ -19,6 +19,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/storedobjects"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // FileCopy is a file's bytes stored again under a new key, before any row
@@ -29,6 +30,9 @@ type FileCopy struct {
 	file     AttachmentInput
 	checksum string
 	size     int64
+	// sourceType is the record type the source was filed on; reading its
+	// files is the authority that made the copy and may discard it.
+	sourceType string
 }
 
 // CopyFile stores a second copy of a live file the caller may read. The key is
@@ -48,7 +52,8 @@ func (s *Store) CopyFile(ctx context.Context, source ids.UUID) (FileCopy, error)
 }
 
 func copyOf(meta crmcontracts.Attachment) FileCopy {
-	c := FileCopy{file: AttachmentInput{Filename: meta.Filename, Title: meta.Title, Category: copiedCategory(meta.Category)}}
+	c := FileCopy{sourceType: string(meta.EntityType),
+		file: AttachmentInput{Filename: meta.Filename, Title: meta.Title, Category: copiedCategory(meta.Category)}}
 	if meta.ContentType != nil {
 		c.file.ContentType = *meta.ContentType
 	}
@@ -116,6 +121,9 @@ func FileCopyTx(ctx context.Context, tx pgx.Tx, c FileCopy, entityType string, e
 func (s *Store) DiscardFileCopy(ctx context.Context, c FileCopy) error {
 	if c.key == "" {
 		return nil
+	}
+	if err := requireParentOrHide(ctx, c.sourceType, principal.ActionRead); err != nil {
+		return err
 	}
 	var named bool
 	if err := s.tx(ctx, func(tx pgx.Tx) error {
