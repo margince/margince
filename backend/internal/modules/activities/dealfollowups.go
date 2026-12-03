@@ -27,18 +27,9 @@ func (s *Store) NextMeetingFollowUpsByDealTx(ctx context.Context, tx pgx.Tx, asO
 	if err != nil {
 		return nil, err
 	}
-	if ctx, err = auth.WithAttachTaskWork(ctx, tx, "contact", nil); err != nil {
-		return nil, err
-	}
-	query, args, err := meetingFollowUpsByDealStatement(ctx, asOf, days, dealIDs)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return nil, err
-	}
-	meetings, err := collectMeetingFollowUps(rows)
+	meetings, err := queryCountingHandedTasks(ctx, tx, func(ctx context.Context) (string, []any, error) {
+		return meetingFollowUpsByDealStatement(ctx, asOf, days, dealIDs)
+	})
 	if err != nil {
 		return nil, err
 	}

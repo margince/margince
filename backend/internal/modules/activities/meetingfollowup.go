@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/meetingoutcome"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -66,17 +67,54 @@ func (s *Store) readMeetingFollowUps(
 func (s *Store) queryMeetingFollowUps(
 	ctx context.Context, tx pgx.Tx, asOf time.Time, windowDays int, narrow narrowMeetings,
 ) ([]AwaitingReply, error) {
-	ctx, err := auth.WithAttachTaskWork(ctx, tx, "contact", nil)
-	if err != nil {
-		return nil, err
-	}
-	query, args, err := meetingFollowUpsStatement(ctx, asOf, windowDays, narrow, AwaitingReplyScanCap)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := tx.Query(ctx, query, args...)
+	meetings, err := queryCountingHandedTasks(ctx, tx, func(ctx context.Context) (string, []any, error) {
+		return meetingFollowUpsStatement(ctx, asOf, windowDays, narrow, AwaitingReplyScanCap)
+	})
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading meetings the reader owes a follow-up: %w", err)
+	}
+	return meetings, nil
+}
+
+// queryCountingHandedTasks runs a follow-up statement with the reader's own
+// attach right. It loads the task givers and runs again only when the statement
+// found a handed-over task on a contact, so most readers pay one statement.
+func queryCountingHandedTasks(
+	ctx context.Context, tx pgx.Tx, build func(context.Context) (string, []any, error),
+) ([]AwaitingReply, error) {
+	meetings, handed, err := queryOwedMeetings(ctx, tx, build)
+	if err != nil || !handed {
+		return meetings, err
+	}
+	withTasks, err := auth.WithAttachTaskWork(ctx, tx, "contact", nil)
+	if err != nil {
+		return nil, err
+	}
+	meetings, _, err = queryOwedMeetings(withTasks, tx, build)
+	return meetings, err
+}
+
+// queryOwedMeetings reads the statement build renders, and whether the reader
+// holds a handed-over task on a contact. The left join keeps that answer when
+// no meeting is owed.
+func queryOwedMeetings(
+	ctx context.Context, tx pgx.Tx, build func(context.Context) (string, []any, error),
+) ([]AwaitingReply, bool, error) {
+	query, args, err := build(ctx)
+	if err != nil {
+		return nil, false, err
+	}
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	handed, err := auth.HandedTaskSQL(ctx, "contact", arg)
+	if err != nil {
+		return nil, false, err
+	}
+	rows, err := tx.Query(ctx, `WITH owed_meeting(id, subject, occurred_at, recipients, company_id, deal_id, precision) AS MATERIALIZED (`+query+`)
+  SELECT handed.held, owed.id, owed.subject, owed.occurred_at, owed.recipients, owed.company_id, owed.deal_id, owed.precision
+    FROM (SELECT `+handed+`) handed(held) LEFT JOIN owed_meeting owed ON TRUE
+   ORDER BY owed.occurred_at DESC, owed.id DESC`, args...)
+	if err != nil {
+		return nil, false, err
 	}
 	return collectMeetingFollowUps(rows)
 }
@@ -296,18 +334,26 @@ func meetingNeedSQL() string {
 `
 }
 
-func collectMeetingFollowUps(rows pgx.Rows) ([]AwaitingReply, error) {
+func collectMeetingFollowUps(rows pgx.Rows) ([]AwaitingReply, bool, error) {
 	defer rows.Close()
 	var out []AwaitingReply
+	var handed bool
 	for rows.Next() {
+		var id, company, deal *ids.UUID
+		var subject, precision *string
+		var sentAt *time.Time
 		var r AwaitingReply
-		if err := rows.Scan(&r.ActivityID, &r.Subject, &r.SentAt, &r.Recipients, &r.CompanyID, &r.DealID, &r.Precision); err != nil {
-			return nil, fmt.Errorf("activities: reading a meeting the reader owes a follow-up: %w", err)
+		if err := rows.Scan(&handed, &id, &subject, &sentAt, &r.Recipients, &company, &deal, &precision); err != nil {
+			return nil, false, fmt.Errorf("activities: reading a meeting the reader owes a follow-up: %w", err)
 		}
+		if id == nil {
+			continue
+		}
+		r.ActivityID, r.Subject, r.SentAt, r.CompanyID, r.DealID, r.Precision = *id, *subject, *sentAt, *company, *deal, *precision
 		if len(r.Recipients) > 0 {
 			r.ContactID = r.Recipients[0]
 		}
 		out = append(out, r)
 	}
-	return out, rows.Err()
+	return out, handed, rows.Err()
 }
