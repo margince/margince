@@ -80,3 +80,51 @@ func TestADeferredItemsAuditCountsItsHold(t *testing.T) {
 		t.Errorf("after-image holds = %q, want 1", got)
 	}
 }
+
+func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	read, err := e.store.PendingFor(e.system(), link.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := func() {
+		t.Helper()
+		if err := e.store.RecordEvent(e.system(), Event{EventID: ids.NewV7(), EventType: "activity.updated",
+			ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal}}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	consume := func(unfiled []Item) int {
+		t.Helper()
+		if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, unfiled, MessageDetailBrief); err != nil {
+			t.Fatal(err)
+		}
+		pending, err := e.store.PendingFor(e.system(), link.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(pending.Items)
+	}
+	later()
+	if waiting := consume(read.Items); waiting != 1 {
+		t.Fatal("an item a newer event took over during the flush was consumed as unfiled")
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil {
+		t.Fatal(err)
+	}
+	if waiting := consume(read.Items); waiting != 0 {
+		t.Fatal("an unfiled item stayed pending")
+	}
+	later()
+	if got := lastItemAudit(t, e, item, "after", unfiledKey); got != "false" {
+		t.Fatalf("reopen audit after-image unfiled = %q, want false", got)
+	}
+	if waiting := consume(nil); waiting != 0 {
+		t.Fatal("a reopened item did not post")
+	}
+	later()
+	if pending, err := e.store.PendingFor(e.system(), link.ID); err != nil || len(pending.Items) != 0 {
+		t.Fatalf("an item whose line posted waits again: %+v %v", pending.Items, err)
+	}
+}

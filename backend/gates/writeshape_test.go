@@ -68,6 +68,7 @@ var auditOnlyWrites = gatekit.Waive(map[string]string{
 	"internal/modules/chatlinks:finishBotDelivery":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:acknowledgeDeliveryTx":          chatLinksAuditOnly,
 	"internal/modules/chatlinks:withdrawUncertainItems":         chatLinksAuditOnly,
+	"internal/modules/chatlinks:reopenUnfiled":                  chatLinksAuditOnly,
 	"internal/modules/chatlinks:writeReviewedCard":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:ReconfigureChannelWatch":        chatLinksAuditOnly,
 	"internal/modules/chatlinks:recoverRemovedWatch":            chatLinksAuditOnly,

@@ -52,9 +52,17 @@ type Event struct {
 	Companies  []ids.UUID
 }
 
+// unfiledKey marks an item a post consumed without its line, because its
+// activity was filed on another record when the flush read it.
+const unfiledKey = "unfiled"
+
+const unfiledItem = `detail @> '{"` + unfiledKey + `": true}'`
+
 // Item is one pending or posted event of a link.
 type Item struct {
-	ID            ids.UUID
+	ID ids.UUID
+	// EventID is the latest event that queued the item.
+	EventID       ids.UUID
 	EventType     string
 	ActivityID    *ids.UUID
 	Detail        map[string]any
@@ -83,8 +91,7 @@ func (s *Store) RecordEvent(ctx context.Context, ev Event) error {
 		}
 		for _, link := range links {
 			if !link.PostDisabled && admits(link.Verbosity, ev.Tier) {
-				if _, err := tx.Exec(ctx, `INSERT INTO chat_post_item(link_id,event_id,event_type,activity_id,detail,message_detail)
-                VALUES(@link,@event,@type,@activity,@detail,@mode) ON CONFLICT DO NOTHING`, pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail}); err != nil {
+				if err := recordItem(ctx, tx, link, ev, detail); err != nil {
 					return err
 				}
 			}
@@ -94,6 +101,56 @@ func (s *Store) RecordEvent(ctx context.Context, ev Event) error {
 		}
 		return nil
 	})
+}
+
+// recordItem adds one event to a link. An activity has one item per link, so a
+// later event of it takes the item over. A pending item waits under the newer
+// event. An item consumed while its activity was filed elsewhere waits again.
+// An item whose line a post carried never posts twice.
+func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []byte) error {
+	if ev.ActivityID != nil {
+		taken, err := takeActivityItem(ctx, tx, link.ID, *ev.ActivityID, ev.EventID)
+		if taken || err != nil {
+			return err
+		}
+	}
+	_, err := tx.Exec(ctx, `INSERT INTO chat_post_item(link_id,event_id,event_type,activity_id,detail,message_detail)
+		VALUES(@link,@event,@type,@activity,@detail,@mode) ON CONFLICT DO NOTHING`,
+		pgx.StrictNamedArgs{linkKey: link.ID, "event": ev.EventID, "type": ev.EventType, "activity": ev.ActivityID, "detail": detail, "mode": link.MessageDetail})
+	return err
+}
+
+// takeActivityItem hands the link's item of the activity to a later event, and
+// answers false when the link has none yet. The row lock orders it against a
+// flush consuming the item, and that flush then leaves an item it read under an
+// older event pending.
+func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity, event ids.UUID) (bool, error) {
+	var item ids.UUID
+	var pending, unfiled bool
+	err := tx.QueryRow(ctx, `SELECT id, posted_at IS NULL, withdrawn_at IS NULL AND `+unfiledItem+` FROM chat_post_item
+		WHERE link_id=$1 AND activity_id=$2 FOR UPDATE`, linkID, activity).Scan(&item, &pending, &unfiled)
+	switch {
+	case err == pgx.ErrNoRows:
+		return false, nil
+	case err != nil:
+		return false, err
+	case unfiled:
+		return true, reopenUnfiled(ctx, tx, item, event)
+	case pending:
+		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2 WHERE id=$1`, item, event)
+	}
+	return true, err
+}
+
+// reopenUnfiled puts an item a post consumed without its line back in the
+// queue. The event that found its activity filed on the record now holds it.
+func reopenUnfiled(ctx context.Context, tx pgx.Tx, item, event ids.UUID) error {
+	if _, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, posted_at=NULL, post_id=NULL, detail=detail-$3::text
+		WHERE id=$1 AND posted_at IS NOT NULL AND `+unfiledItem, item, event, unfiledKey); err != nil {
+		return err
+	}
+	_, err := storekit.Audit(ctx, tx, updateKey, "chat_post_item", item, map[string]any{unfiledKey: true}, map[string]any{unfiledKey: false})
+	return err
 }
 
 // linksTouching reads the active links of any of the records.
@@ -182,14 +239,14 @@ func rewritesOf(ctx context.Context, tx pgx.Tx, linkID ids.UUID) ([]Rewrite, err
 }
 
 func queryItems(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]Item, error) {
-	rows, err := tx.Query(ctx, `SELECT id, event_type, activity_id, detail, created_at, coalesce(message_detail,'legacy')
+	rows, err := tx.Query(ctx, `SELECT id, event_id, event_type, activity_id, detail, created_at, coalesce(message_detail,'legacy')
 		FROM chat_post_item WHERE `+where, args...)
 	if err != nil {
 		return nil, err
 	}
 	return pgx.CollectRows(rows, func(row pgx.CollectableRow) (Item, error) {
 		var it Item
-		err := row.Scan(&it.ID, &it.EventType, &it.ActivityID, &it.Detail, &it.CreatedAt, &it.MessageDetail)
+		err := row.Scan(&it.ID, &it.EventID, &it.EventType, &it.ActivityID, &it.Detail, &it.CreatedAt, &it.MessageDetail)
 		if holds, ok := it.Detail[holdsKey].(float64); ok {
 			it.Holds = int(holds)
 		}
@@ -201,13 +258,23 @@ func queryItems(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]It
 // message id. Withdrawn items are rewritten out of their post first, so only
 // items still pending are stamped. An item keeps its judgement, outcome
 // included, so a rewrite of its post shows the same line with no model call.
-func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, messageID string, items []ids.UUID, detail string) error {
+// An unfiled item is consumed with no message and marked, so filing its
+// activity back reopens it. One a newer event took over stays pending.
+func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, messageID string, items []ids.UUID, unfiled []Item, detail string) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
 	}
+	unfiledIDs, unfiledEvents := make([]ids.UUID, 0, len(unfiled)), make([]ids.UUID, 0, len(unfiled))
+	for _, item := range unfiled {
+		unfiledIDs, unfiledEvents = append(unfiledIDs, item.ID), append(unfiledEvents, item.EventID)
+	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,message_id=NULLIF(@message,''),posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL
- WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL`, pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items})
+		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET post_id=@post,posted_at=now(),message_detail=@detail,last_error=NULL,retry_at=NULL,
+ message_id=CASE WHEN id=ANY(@unfiled) THEN NULL ELSE NULLIF(@message,'') END,
+ detail=CASE WHEN id=ANY(@unfiled) THEN `+objectDetail+` || jsonb_build_object(@key::text, true) ELSE detail END
+ WHERE link_id=@link AND id=ANY(@items) AND posted_at IS NULL
+   AND NOT EXISTS (SELECT 1 FROM unnest(@unfiled::uuid[], @events::uuid[]) AS seen(id, event) WHERE seen.id=chat_post_item.id AND seen.event<>chat_post_item.event_id)`,
+			pgx.StrictNamedArgs{"post": postID, messageKey: messageID, "detail": detail, linkKey: linkID, "items": items, "unfiled": unfiledIDs, "events": unfiledEvents, keyKey: unfiledKey})
 		return err
 	})
 }
