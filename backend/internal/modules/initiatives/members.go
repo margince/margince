@@ -231,14 +231,23 @@ func dealRows(ctx context.Context, tx pgx.Tx, membership Membership, companies m
 	if err != nil {
 		return nil, err
 	}
-	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", "d.amount_minor_base", func(value any) int {
+	arg := func(value any) int {
 		args = append(args, value)
 		return len(args)
-	})
+	}
+	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", "d.amount_minor_base", arg)
 	if err != nil {
 		return nil, err
 	}
-	rows, err := tx.Query(ctx, `SELECT d.id, d.name, d.company_id, `+companyLabel+`, d.status, `+amount+`, d.created_at
+	// The company and its name answer to the deal's company mask, as the deal read does.
+	company, err := auth.MaskedColumnSQL(ctx, tx, "deal", "company_id", "d", "company_id", arg)
+	if err != nil {
+		return nil, err
+	}
+	if companyLabel, err = auth.MaskedExpressionSQL(ctx, tx, "deal", "company_id", "d", companyLabel, arg); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT d.id, d.name, `+company+`, `+companyLabel+`, d.status, `+amount+`, d.created_at
 		FROM deal d WHERE `+where+` ORDER BY d.created_at DESC`, args...)
 	if err != nil {
 		return nil, fmt.Errorf("read member deals: %w", err)

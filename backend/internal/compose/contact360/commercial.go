@@ -131,6 +131,16 @@ func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.Con
 	if err != nil {
 		return nil, err
 	}
+	// The currency answers to its own mask and to the amount's. Beside a visible
+	// amount, a masked currency is the fact the deal read withholds.
+	currencySQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "d", "currency", arg)
+	if err != nil {
+		return nil, err
+	}
+	currencySQL, err = auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", currencySQL, arg)
+	if err != nil {
+		return nil, err
+	}
 	stageName := labeltranslation.SQL(ctx, "s.name", "s.name_translations", arg)
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		WITH tie AS (
@@ -141,13 +151,13 @@ func (s *Service) relatedDeals(ctx context.Context, tx pgx.Tx, contactID ids.Con
 			SELECT DISTINCT ON (deal_id) deal_id, role, basis FROM tie
 			ORDER BY deal_id, basis, role NULLS LAST
 		)
-		SELECT d.id, b.role, b.basis, d.name, %[5]s, %[6]s, d.currency, d.expected_close_date
+		SELECT d.id, b.role, b.basis, d.name, %[5]s, %[6]s, %[10]s, d.expected_close_date
 		FROM best b
 		JOIN deal d ON d.id = b.deal_id AND d.status = 'open' AND d.archived_at IS NULL
 		LEFT JOIN stage s ON s.id = d.stage_id
 		WHERE (%[7]s) AND %[9]s
 		ORDER BY b.basis > 0, d.expected_close_date NULLS LAST, d.id
-		LIMIT %[8]d`, dealseat.CurrentSQL("r"), contactPos, edgeBound, shared, stageName, amountSQL, dealScope, relatedDealCap, onDeal), args...)
+		LIMIT %[8]d`, dealseat.CurrentSQL("r"), contactPos, edgeBound, shared, stageName, amountSQL, dealScope, relatedDealCap, onDeal, currencySQL), args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the related deals: %w", err)
 	}

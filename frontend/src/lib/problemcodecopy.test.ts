@@ -205,15 +205,20 @@ it.each([en, de, vi])(
   },
 );
 
-it.each([en, de, vi])("words the refusal of an archived report", (catalog) => {
-  expect(
-    problemMessage(
-      {
-        status: 409,
-        code: "report_archived",
-        detail: "an English API sentence",
-      },
-      (key) => catalog[key],
-    ),
-  ).toBe(catalog["reporting.archivedRefused"]);
-});
+it.each([en, de, vi])(
+  "words an archived record's refusal by whether its kind has a restore",
+  (catalog) => {
+    const refusal = (restorable: boolean) =>
+      problemMessage(
+        {
+          status: 409,
+          code: "record_archived",
+          detail: "an English API sentence",
+          details: { restorable },
+        },
+        (key) => catalog[key],
+      );
+    expect(refusal(true)).toBe(catalog["common.recordArchived.restorable"]);
+    expect(refusal(false)).toBe(catalog["common.recordArchived"]);
+  },
+);

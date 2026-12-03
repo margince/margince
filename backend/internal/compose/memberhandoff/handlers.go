@@ -59,12 +59,8 @@ func (h Handlers) ReassignHandoff(w http.ResponseWriter, r *http.Request, id crm
 		if err != nil {
 			return err
 		}
-		allowed, err := contacts.HandoffReassignableTx(r.Context(), tx, ids.UUID(id))
-		if err != nil {
+		if err := contacts.EnsureHandoffReassignableTx(r.Context(), tx, ids.UUID(id)); err != nil {
 			return err
-		}
-		if !allowed {
-			return apperrors.ErrPermissionDenied
 		}
 		if result.Version != body.Version {
 			return apperrors.ErrVersionSkew
