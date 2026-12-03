@@ -298,9 +298,21 @@ func TestAddADeadlineKeepsADeadlineWrittenInWords(t *testing.T) {
 		if err := Check(in, Reply{Body: tc.source}); err != nil {
 			t.Errorf("%q: the kept deadline in words was refused: %v", tc.source, err)
 		}
-		if err := Check(in, Reply{Body: tc.source + " Please answer by 2026-12-04."}); err == nil {
-			t.Errorf("%q: a second deadline beside the one in words was accepted", tc.source)
-		}
+	}
+}
+
+func TestAddADeadlineReadsWordsBesideADeadlineThatHasPassed(t *testing.T) {
+	in := emailInput(VerbDeadline, "The invoice was due on 2026-11-01. Please confirm it by Friday.")
+	in.Today = time.Date(2026, 12, 1, 9, 0, 0, 0, time.UTC)
+	if err := Check(in, Reply{Body: in.Body}); err != nil {
+		t.Errorf("the deadline in words beside a passed date was refused: %v", err)
+	}
+}
+
+func TestAddADeadlineMayStillAddOneBesideADurationTheTextOnlyReports(t *testing.T) {
+	in := emailInput(VerbDeadline, "We delivered within eleven days. Can you confirm receipt?")
+	if err := Check(in, Reply{Body: in.Body + " Please answer by 2026-12-04."}); err != nil {
+		t.Errorf("the deadline sentence beside a reported duration was refused: %v", err)
 	}
 }
 
