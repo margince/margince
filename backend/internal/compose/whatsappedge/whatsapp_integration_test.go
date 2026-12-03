@@ -428,8 +428,8 @@ func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
 	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("disconnecting twice got %v, want not found", err)
+	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); err != nil {
+		t.Errorf("disconnecting twice got %v, want the no-op the first answered", err)
 	}
 	after := batch(change(n.phoneID, msg("wamid.D2", "after")))
 	if rec := e.post(after, sign(n.secret, after)); rec.Code != http.StatusForbidden {

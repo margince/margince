@@ -5,12 +5,14 @@ package contacts
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
@@ -98,18 +100,28 @@ func (s *Store) ApplyLeadUpdate(ctx context.Context, id ids.LeadID, in UpdateLea
 func (s *Store) lockAndWriteLeadInTx(
 	ctx context.Context, tx pgx.Tx, id ids.LeadID, in UpdateLeadInput, active []fieldcatalog.Column,
 ) (recordEdit[crmcontracts.Lead], error) {
-	if err := auth.RefuseArchived(ctx, tx, "lead", id.UUID); err != nil {
-		return recordEdit[crmcontracts.Lead]{}, err
-	}
 	if err := ensureLeadUpdateAuthority(ctx, tx, id, in); err != nil {
-		return recordEdit[crmcontracts.Lead]{}, err
+		return recordEdit[crmcontracts.Lead]{}, archivedLeadOr(ctx, tx, id, err)
 	}
 	// The lock comes before the read, so the before image is what the write
 	// replaces. A recompute landing in between would otherwise move
 	// score_computed under a clear that already captured the old value.
 	lock, err := storekit.LockRow(ctx, tx, "lead", id.UUID, storekit.LiveOnly)
 	if err != nil {
-		return recordEdit[crmcontracts.Lead]{}, err
+		return recordEdit[crmcontracts.Lead]{}, archivedLeadOr(ctx, tx, id, err)
 	}
 	return s.writeLeadInTx(ctx, tx, lock, in, active)
+}
+
+// archivedLeadOr answers ErrArchived for a live-only miss on an archived lead
+// the caller can see, and refusal otherwise. It costs a write nothing unless
+// it was refused.
+func archivedLeadOr(ctx context.Context, tx pgx.Tx, id ids.LeadID, refusal error) error {
+	if !errors.Is(refusal, apperrors.ErrNotFound) {
+		return refusal
+	}
+	if err := auth.RefuseArchived(ctx, tx, "lead", id.UUID); errors.Is(err, apperrors.ErrArchived) {
+		return err
+	}
+	return refusal
 }
