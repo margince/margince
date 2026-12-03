@@ -13,6 +13,7 @@ import (
 	"crypto/sha256"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"time"
@@ -36,6 +37,10 @@ const (
 	// keyBytes is the AES-256 key the label derives.
 	keyBytes = 32
 )
+
+// ErrNoApp is an installation without a Meta app that names an Embedded Signup
+// configuration. The app lookup answers it, and a held login then has expired.
+var ErrNoApp = errors.New("whatsappsignup: no Meta app with an Embedded Signup configuration is stored")
 
 // Session keeps a finished login in a sealed cookie. The cookie names the
 // admin, the company, the Meta app and an expiry, and each is checked before
@@ -111,8 +116,11 @@ func (s *Session) Pending(r *http.Request) (whatsapp.SignupApp, capture.WhatsApp
 		return whatsapp.SignupApp{}, capture.WhatsAppGrant{}, capture.ErrWhatsAppSignupExpired
 	}
 	app, err := s.app(ctx)
-	if err != nil || app.ID != held.App {
+	if errors.Is(err, ErrNoApp) || err == nil && app.ID != held.App {
 		return whatsapp.SignupApp{}, capture.WhatsAppGrant{}, capture.ErrWhatsAppSignupExpired
+	}
+	if err != nil {
+		return whatsapp.SignupApp{}, capture.WhatsAppGrant{}, err
 	}
 	return app, held.Grant, nil
 }

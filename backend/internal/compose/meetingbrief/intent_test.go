@@ -534,6 +534,10 @@ func TestAColleaguesNoteReadsInEveryLanguage(t *testing.T) {
 			!strings.Contains(plan.Intent.Sentence.Text, "four engineers") {
 			t.Errorf("%s: intent = %+v, want the colleague's note naming nobody on the buyer's side", language, plan.Intent)
 		}
+		// Not scoped as the request, the note still reaches the question loop.
+		if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {
+			t.Errorf("%s: no question asks about the colleague's note: %+v", language, plan.Questions)
+		}
 	}
 }
 

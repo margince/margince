@@ -15,8 +15,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/company360"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
@@ -179,6 +181,51 @@ func TestAMeetingFollowUpOffersAContactThroughAHandedOverTask(t *testing.T) {
 
 	if got := w.followUpRecipients(assignee, t, meeting, asOf); !slices.Contains(got, w.contact) {
 		t.Errorf("the follow-up recipients %v leave out the contact the assignee's task lets them write to", got)
+	}
+}
+
+// rosterAttachFlag is the flag the company page's contact roster gives the
+// contact, which the mail started from that page reads.
+func (w workWorld) rosterAttachFlag(ctx context.Context, t *testing.T, company ids.UUID) bool {
+	t.Helper()
+	e := w.e
+	page := company360.NewService(e.Pool, e.Contacts, e.Deals, e.Projects, approvals.NewService(e.DB()), func() time.Time { return clocktest.Now(t) })
+	view, err := page.Assemble(ctx, ids.From[ids.CompanyKind](company))
+	if err != nil {
+		t.Fatalf("reading the company page: %v", err)
+	}
+	if view.Contacts == nil {
+		t.Fatalf("the company page left out its contacts band; omitted %v", view.SectionsOmitted)
+	}
+	for _, card := range view.Contacts.Data {
+		if ids.UUID(card.ContactId) == w.contact {
+			return card.Attachable
+		}
+	}
+	t.Fatalf("the roster leaves out the contact; it lists %d other(s)", len(view.Contacts.Data))
+	return false
+}
+
+// The roster loads the task givers only when a handed-over task exists. It
+// must still mark the contact that the assignee's task lets them write to.
+func TestTheCompanyRosterOffersAContactThroughAHandedOverTask(t *testing.T) {
+	w := newPrivateWorld(t)
+	e := w.e
+	company := e.SeedCompany(t, "Example Ltd", &e.Rep1)
+	e.WsExec(t, `INSERT INTO relationship (kind, contact_id, company_id, source, captured_by)
+		VALUES ('employment', $1, $2, 'seed', 'system')`, w.contact, company)
+	perms := assigneePerms
+	perms.Objects = maps.Clone(assigneePerms.Objects)
+	perms.Objects["relationship"] = principal.ObjectGrant{Read: true}
+	assignee := integration.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
+	if w.rosterAttachFlag(assignee, t, company) {
+		t.Fatal("the roster offers a note on a contact the reader sees only through a read share")
+	}
+
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+
+	if !w.rosterAttachFlag(assignee, t, company) {
+		t.Error("the roster offers no note on the contact the assignee's task lets them write to")
 	}
 }
 

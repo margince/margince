@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -115,24 +116,21 @@ var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren",
 	"gefrieren", "genesen", "geloben", "gebühren")
 
 // promisesUnbacked reports an answer sentence that promises while no source
-// sentence that promises holds more than half of its content stems, as claims
-// counts them. A pronoun is no content: "She will call you" does not reword
-// "She will ship the offer". So a promise left with no content, as "I will.",
-// is backed by any promise. A plain statement stays one: "We ship on Friday"
-// never becomes "We shall ship".
+// sentence that promises holds more than half of its content words. A pronoun
+// is no content: "She will call you" does not reword "She will ship the offer".
+// So a promise left with no content, as "I will.", is backed by any promise. A
+// plain statement stays one: "We ship on Friday" never becomes "We shall ship".
 func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	if promises(lang, answer) == 0 {
 		return false
 	}
-	said := stems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
-	maps.DeleteFunc(said, func(stem string, _ bool) bool {
-		return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem] || promisePronouns[stem]
-	})
+	said := everyStem(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
+	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) || stopWords[stem] })
 	for _, sentence := range source {
 		if promises(lang, sentence) == 0 {
 			continue
 		}
-		backing := stems(sentence)
+		backing := everyStem(sentence)
 		common := 0
 		for stem := range said {
 			if backing[stem] {
@@ -146,9 +144,26 @@ func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	return true
 }
 
-// promisePronouns are the object and possessive pronouns, as stems counts
+// everyStem is stems with the short words kept and the stop words dropped. A
+// promise is often all short words, as "I will do it.", and stems would leave
+// nothing of it to compare. A polite word such as "please" adds no content.
+func everyStem(text string) map[string]bool {
+	out := map[string]bool{}
+	for _, word := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if !stopWords[word] {
+			out[textcut.Runes(word, 5)] = true
+		}
+	}
+	return out
+}
+
+func pronounStem(stem string) bool {
+	return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem] || promisePronouns[stem]
+}
+
+// promisePronouns are the object and possessive pronouns, as everyStem counts
 // them, which the opening pronoun sets leave out.
-var promisePronouns = stems("me us him her them my his its their mine ours yours hers theirs mich dich uns euch " +
+var promisePronouns = everyStem("me us him her them my his its their mine ours yours hers theirs mich dich uns euch " +
 	"mir dir ihm ihn sich mein meine meinen meinem meiner dein deine deinen deinem deiner seine seinen seinem " +
 	"seiner unser unsere unseren unserem unserer euer eure euren eurem eurer")
 

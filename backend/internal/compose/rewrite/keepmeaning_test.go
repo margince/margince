@@ -142,7 +142,10 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		{"an ask becomes a will-question with a new word", "Please send the signed offer.", "Will you please send over the signed offer?", VerbWarmer},
 		{"a promise kept", "I'll call you on Friday.", "I will call you on Friday.", VerbFormal},
 		{"a promise with no content kept", "I will.", "I will.", VerbFormal},
+		{"a promise of short words kept", "I will do it.", "I will do it.", VerbPolish},
+		{"a promise of a short verb kept shorter", "I will go to Berlin.", "I will go.", VerbPolish},
 		{"a promise whose object pronoun changes", "I will call her.", "I will call them.", VerbPolish},
+		{"a promise that gains a polite word", "I will call.", "I will please call.", VerbPolish},
 		{"a promise whose possessive changes", "The choice will be his.", "The choice will be theirs.", VerbPolish},
 	} {
 		if err := Check(emailInput(tc.verb, tc.source), Reply{Body: tc.answer}); err != nil {
@@ -195,6 +198,7 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 		{"Shorter adds a German promise", germanShorter("Bitte senden Sie mir das Angebot, sobald Sie Zeit finden."), Reply{Body: "Bitte senden Sie das Angebot, ich werde anrufen."}},
 		{"Polish turns a present into a promise", emailInput(VerbPolish, "we ship the goods friday."), Reply{Body: "We will ship the goods on Friday."}},
 		{"Polish swaps a promise that shares only its subject", emailInput(VerbPolish, "She will ship the offer."), Reply{Body: "She will call you."}},
+		{"Polish swaps a promise for one whose verb is too short to count", emailInput(VerbPolish, "I will send the offer."), Reply{Body: "I will go."}},
 		{"Shorter swaps a promise that shares only its name", emailInput(VerbShorter, "Anna will ship the offer."), Reply{Body: "Anna will call you."}},
 		{"Polish adds a name to a note's subject", note(VerbPolish, "call re offer", "call about the offer."), Reply{Subject: "Call Mallory about the offer", Body: "Call about the offer."}},
 	} {

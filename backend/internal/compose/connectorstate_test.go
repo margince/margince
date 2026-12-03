@@ -188,7 +188,7 @@ func TestASignedStateCarriesTheWorkspaceAnOlderReplicaRequires(t *testing.T) {
 	}
 }
 
-func TestASignupStateKeepsItsKindAndRefusesAnotherFlow(t *testing.T) {
+func TestASignupStateKeepsItsKindAndExpires(t *testing.T) {
 	signer := newStateSigner([]byte(strings.Repeat("s", 32)))
 	now := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
 	signed := signer.sign(connectState{User: ids.NewV7(), Provider: whatsappSignupProvider, Nonce: "n", Coexistence: true}, now.Add(connectStateTTL))

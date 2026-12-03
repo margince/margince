@@ -131,12 +131,20 @@ func TestAColleaguesNoteNeverCreditsTheContactWithItsWords(t *testing.T) {
 // when the claim was filed for someone else in the room.
 func TestABuyersOwnClaimNamesTheContactWhoWroteIt(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
+		said := briefCopyFor(language)
 		for _, claim := range voicedClaims() {
 			claim.StatedBy = "Bea Writer"
+			toAsk := []string{
+				fmt.Sprintf(said.Say(objectiveWords.Answer), "Ana Roth", claim.Body),
+				fmt.Sprintf(said.Say(objectiveWords.Priority), "Ana Roth", claim.Body),
+			}
 			named := false
 			for _, line := range claimLines(claim, language) {
 				if notedByColleague(language, line) {
 					t.Errorf("%s %s/%s calls the buyer's own words a colleague's note: %q", language, claim.Kind, claim.Status, line)
+				}
+				if strings.Contains(line, "Ana Roth") && !slices.Contains(toAsk, line) {
+					t.Errorf("%s %s/%s credits the contact it was filed for, not its writer: %q", language, claim.Kind, claim.Status, line)
 				}
 				named = named || strings.Contains(line, "Bea Writer")
 			}

@@ -21,6 +21,8 @@ func TestAnEmailActionStandsOnlyOnARecommendationToALiveBuyer(t *testing.T) {
 		{name: "an assessment", nature: "assessment", action: "email", cites: `"participant","entity_id":"` + ievaID},
 		{name: "a recommendation citing no buyer", nature: "recommendation", action: "email", cites: `"thread","entity_id":"` + capID},
 		{name: "a verb the tab does not offer", nature: "recommendation", action: "call", cites: `"participant","entity_id":"` + ievaID},
+		{name: "a recommendation citing one buyer twice", nature: "recommendation", action: "email", cites: `"participant","entity_id":"` + ievaID + `"},{"entity_type":"participant","entity_id":"` + ievaID, want: "email"},
+		{name: "a recommendation citing two buyers", nature: "recommendation", action: "email", cites: `"participant","entity_id":"` + ievaID + `"},{"entity_type":"participant","entity_id":"` + lenaID},
 		{name: "a revoked buyer", nature: "recommendation", action: "email", cites: `"participant","entity_id":"` + revokedID, dropped: true},
 	}
 	for _, tc := range cases {

@@ -37,10 +37,6 @@ const (
 	whatsappSignupCSRF     = "whatsapp_signup_csrf"
 )
 
-// errWhatsAppSignupApp is an installation without a Meta app that names an
-// Embedded Signup configuration.
-var errWhatsAppSignupApp = errors.New("compose: no Meta app with an Embedded Signup configuration is stored")
-
 func (h messengerOAuthHandlers) whatsappSignupCallbackURL() string {
 	base := h.cfg.APIBaseURL
 	if base == "" {
@@ -52,14 +48,14 @@ func (h messengerOAuthHandlers) whatsappSignupCallbackURL() string {
 // whatsappSignupApp resolves the installation's Meta app for a signup.
 func (s *Server) whatsappSignupApp(ctx context.Context) (whatsapp.SignupApp, error) {
 	if !s.cfg.canSignState() || s.connectorAppHandlers.store == nil {
-		return whatsapp.SignupApp{}, errWhatsAppSignupApp
+		return whatsapp.SignupApp{}, whatsappsignup.ErrNoApp
 	}
 	app, ok, err := appCredentialsFrom(s.connectorAppHandlers.store, capture.AppProviderMeta)(ctx)
 	if err != nil {
 		return whatsapp.SignupApp{}, err
 	}
 	if !ok || app.ConfigID == "" {
-		return whatsapp.SignupApp{}, errWhatsAppSignupApp
+		return whatsapp.SignupApp{}, whatsappsignup.ErrNoApp
 	}
 	return whatsapp.SignupApp{ID: app.ClientID, Secret: app.ClientSecretRef, ConfigID: app.ConfigID}, nil
 }
@@ -100,8 +96,12 @@ func (s Server) StartWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	app, err := s.whatsappSignupApp(r.Context())
-	if err != nil {
+	if errors.Is(err, whatsappsignup.ErrNoApp) {
 		httperr.ServiceUnavailable(w, r, "Set up the Meta app with its Embedded Signup configuration id in Messaging providers before connecting WhatsApp this way.")
+		return
+	}
+	if err != nil {
+		writeConnectorAppFailure(w, r, err)
 		return
 	}
 	h := s.messengerOAuthHandlers

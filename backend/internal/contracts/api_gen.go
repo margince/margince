@@ -51848,10 +51848,11 @@ type DealRoomBriefEvidenceEntityType string
 
 // DealRoomBriefSentence defines model for DealRoomBriefSentence.
 type DealRoomBriefSentence struct {
-	// Action The verb a `recommendation` offers. `email` means the move is writing to the buyer
-	// the sentence cites as its first `participant` evidence: the tab offers a Draft email
-	// button addressed to that buyer, with the sentence as the instruction. Absent on every
-	// other sentence, and on a recommendation that cites no live participant.
+	// Action The verb a `recommendation` offers. `email` means the move is writing to the one buyer
+	// the sentence cites as `participant` evidence: the tab offers a Draft email button
+	// addressed to that buyer, with the sentence as the instruction. Absent on every other
+	// sentence, on a recommendation that cites no live participant, and on one that cites
+	// more than one.
 	Action   *DealRoomBriefSentenceAction `json:"action,omitempty"`
 	Evidence []DealRoomBriefEvidence      `json:"evidence"`
 
@@ -51861,10 +51862,11 @@ type DealRoomBriefSentence struct {
 	Text   string                      `json:"text"`
 }
 
-// DealRoomBriefSentenceAction The verb a `recommendation` offers. `email` means the move is writing to the buyer
-// the sentence cites as its first `participant` evidence: the tab offers a Draft email
-// button addressed to that buyer, with the sentence as the instruction. Absent on every
-// other sentence, and on a recommendation that cites no live participant.
+// DealRoomBriefSentenceAction The verb a `recommendation` offers. `email` means the move is writing to the one buyer
+// the sentence cites as `participant` evidence: the tab offers a Draft email button
+// addressed to that buyer, with the sentence as the instruction. Absent on every other
+// sentence, on a recommendation that cites no live participant, and on one that cites
+// more than one.
 type DealRoomBriefSentenceAction string
 
 // DealRoomBriefSentenceNature What kind of claim the sentence is. `fact` restates a record, `assessment` is a
