@@ -384,8 +384,8 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 
 ### Kept records: not how it works today
 
-- [evidence/extension-tier/README.md](evidence/extension-tier/README.md): the proof that the extension
-  tier worked, kept from 2026-08-28. The extension it shows is not in the tree today.
+- [evidence/extension-tier/README.md](evidence/extension-tier/README.md): proof that the extension tier worked, kept from 2026-08-28. Its extension is not in the tree today.
+- [evidence/messaging-account-health/README.md](evidence/messaging-account-health/README.md): a recording of the Telegram setup check and of what an account says when it stops.
 
 ## Reading order for a new developer
 
