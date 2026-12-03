@@ -61979,10 +61979,24 @@ export interface components {
             data: components["schemas"]["DealRoom"][];
             page: components["schemas"]["PageInfo"];
         };
+        /**
+         * @description With `source_room_id` the new room is a copy of that room: its title,
+         *     with the source deal's name replaced by this deal's name, its welcome
+         *     message, and each document the source hands its buyers, copied into this
+         *     deal's Files in the same group and order. A `title` or `welcome_message`
+         *     given here wins over the copied one. Participants, invitations, threads
+         *     and releases are never copied. Without a source, `title` is required.
+         */
         CreateDealRoomRequest: {
             /** Format: uuid */
             deal_id: string;
-            title: string;
+            /**
+             * Format: uuid
+             * @description A room on a deal the caller can read, to copy. A room the caller
+             *     cannot read answers 404.
+             */
+            source_room_id?: string;
+            title?: string;
             welcome_message?: string | null;
             /**
              * Format: uuid
@@ -106228,6 +106242,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description A copy was asked for, and the installation has no object store to copy files in. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             503: components["responses"]["RetryLater"];
         };
     };

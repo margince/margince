@@ -4719,6 +4719,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.titleHint":
     "Die Überschrift, die die Käuferseite sieht. Du kannst die Überschrift später ändern.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Von Raum kopieren",
+  "room.create.copySearch": "Räume nach Titel suchen",
+  "room.create.copyHint":
+    "Optional. Übernimmt Titel, Begrüßungstext und Dokumente dieses Raums. Die Dokumente werden in die Dateien dieses Deals kopiert. Eingeladene Personen und Unterhaltungen werden nicht kopiert.",
+  "room.create.copyClear": "Nicht kopieren",
+  "room.create.copyTitleHint":
+    "Leer lassen, um den Titel des kopierten Raums zu übernehmen, mit dem Namen dieses Deals statt des anderen.",
   "roompage.none":
     "Dieser Deal hat noch keinen Deal Room. Eröffne einen Deal Room auf der Deal-Seite.",
   "roompage.backToDeal": "← Zurück zum Deal",

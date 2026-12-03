@@ -4641,6 +4641,13 @@ export const en = {
   "room.create.titleHint":
     "The heading the buyer sees. You can change it later.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Copy from room",
+  "room.create.copySearch": "Search rooms by title",
+  "room.create.copyHint":
+    "Optional. Takes that room's title, welcome message and documents. The documents are copied into this deal's Files. Buyers and conversations are not copied.",
+  "room.create.copyClear": "Do not copy",
+  "room.create.copyTitleHint":
+    "Leave empty to take the copied room's title, with this deal's name in place of the other deal's.",
   "roompage.none":
     "This deal has no Deal Room yet. Open one from the deal page.",
   "roompage.backToDeal": "← Back to deal",

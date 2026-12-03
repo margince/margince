@@ -10,7 +10,7 @@
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DoorOpen, ExternalLink, Settings2 } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { ifMatch, requireVersion } from "../../../api/version";
@@ -30,6 +30,10 @@ import { ConfirmModal } from "../../../design-system/confirmmodal";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { QueryStates } from "../../../design-system/querystates";
+import {
+  RecordPicker,
+  type RecordPickerCandidate,
+} from "../../../design-system/recordpicker";
 import { useFieldFaults } from "../../../design-system/savepage";
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite, useCanWriteRecord } from "../../../lib/capability";
@@ -265,14 +269,20 @@ function OpenRoomCard({
   const mayCreate = useCanWrite("deal_room", "create");
   const queryClient = useQueryClient();
   const [creating, setCreating] = useState(false);
-  const [title, setTitle] = useState(
-    t("room.create.defaultTitle", { deal: dealName }),
-  );
+  const defaultTitle = t("room.create.defaultTitle", { deal: dealName });
+  const [title, setTitle] = useState(defaultTitle);
+  const [copyFrom, setCopyFrom] = useState<RecordPickerCandidate | null>(null);
+  const searchRooms = useRoomsToCopy(dealId);
   const create = useMutation({
     mutationFn: async (roomTitle: string) => {
       return unwrap(
         await api.POST("/deal-rooms", {
-          body: { deal_id: dealId, title: roomTitle, source: "manual" },
+          body: {
+            deal_id: dealId,
+            source: "manual",
+            ...(roomTitle ? { title: roomTitle } : {}),
+            ...(copyFrom ? { source_room_id: copyFrom.id } : {}),
+          },
         }),
         t,
       );
@@ -321,14 +331,50 @@ function OpenRoomCard({
         pending={create.isPending}
         error={create.isError ? problemMessageOf(create.error, t) : null}
         onConfirm={() => {
-          const blank = blankRequired(locale, { title: [titleLabel, title] });
+          // A copy may leave the title empty: it takes the source's.
+          const blank = copyFrom
+            ? new Map()
+            : blankRequired(locale, { title: [titleLabel, title] });
           if (!faults.show(blank)) create.mutate(title.trim());
         }}
       >
         <Field
+          label={t("room.create.copyLabel")}
+          hint={t("room.create.copyHint")}
+        >
+          {(control) => (
+            <RecordPicker
+              id={control.id}
+              aria-describedby={control["aria-describedby"]}
+              placeholder={t("room.create.copySearch")}
+              searchTargets={searchRooms}
+              selected={copyFrom}
+              disabled={create.isPending}
+              onPick={(room) => {
+                setCopyFrom(room);
+                setTitle("");
+                faults.edited("title");
+              }}
+            />
+          )}
+        </Field>
+        {copyFrom && (
+          <Button
+            variant="link"
+            onClick={() => {
+              setCopyFrom(null);
+              setTitle(defaultTitle);
+            }}
+          >
+            {t("room.create.copyClear")}
+          </Button>
+        )}
+        <Field
           label={titleLabel}
-          hint={t("room.create.titleHint")}
-          required
+          hint={t(
+            copyFrom ? "room.create.copyTitleHint" : "room.create.titleHint",
+          )}
+          required={!copyFrom}
           error={faults.of("title")}
         >
           {(control) => (
@@ -345,6 +391,27 @@ function OpenRoomCard({
         </Field>
       </ConfirmModal>
     </Panel>
+  );
+}
+
+// The rooms a reader may copy: those found by title, except this deal's own.
+function useRoomsToCopy(dealId: string) {
+  return useCallback(
+    async (q: string): Promise<RecordPickerCandidate[]> => {
+      const found = unwrap(
+        await api.GET("/search", {
+          params: { query: { q, types: ["deal_room"], limit: 10 } },
+        }),
+      );
+      return found.data
+        .filter((hit) => hit.type === "deal_room" && hit.deal_id !== dealId)
+        .map((hit) => ({
+          id: hit.id,
+          name: hit.title ?? "",
+          ...(hit.snippet ? { detail: hit.snippet } : {}),
+        }));
+    },
+    [dealId],
   );
 }
 

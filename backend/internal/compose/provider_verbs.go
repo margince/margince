@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/dealrooms"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -91,6 +92,13 @@ func (s *Server) deleteBlob(ctx context.Context, ref string) error {
 // rendering it retired, as the HTTP door's does.
 func (p *Provider) WithRetiredRendering(reclaim deals.RetiredRendering) *Provider {
 	p.deals = p.deals.WithRetiredRendering(reclaim)
+	return p
+}
+
+// WithRoomFileCopies lets a room created over this seam copy another room's
+// files, as the HTTP door's does.
+func (p *Provider) WithRoomFileCopies(files dealrooms.FileCopier) *Provider {
+	p.dealRooms = p.dealRooms.WithFileCopier(files)
 	return p
 }
 

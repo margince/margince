@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/httpserver"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -320,14 +321,17 @@ func viewDoorOf(served *Server) *viewDoor {
 }
 
 // withServerSeams wires the provider to what the serving process holds: list
-// membership while lists are on, and the object store an offer change reclaims.
+// membership while lists are on, and the object store an offer change reclaims
+// and a copied room copies its files in.
 func withServerSeams(provider *Provider, pool *pgxpool.Pool, features registryFeatures) *Provider {
 	if features.lists {
 		provider = provider.WithListMembers(NewCollectionsStore(pool).MemberFilter)
 	}
 	switch {
 	case features.served != nil:
-		provider = provider.WithRetiredRendering(features.served.deleteBlob)
+		served := features.served
+		provider = provider.WithRetiredRendering(served.deleteBlob).
+			WithRoomFileCopies(roomFileCopies{db: InstallationDB(pool), blob: func() blobstore.Store { return served.blob }})
 	case features.reclaim != nil:
 		provider = provider.WithRetiredRendering(features.reclaim)
 	}

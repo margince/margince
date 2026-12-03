@@ -31,6 +31,8 @@ type CreateRoomInput struct {
 	StewardUserID  *ids.UserID
 	ExpiresAt      *time.Time
 	Source         string
+	// SourceRoomID opens the room as a copy of another room (room_copy.go).
+	SourceRoomID *ids.DealRoomID
 }
 
 // UpdateRoomInput edits a room's working copy. Every field is optional; a nil
@@ -50,6 +52,9 @@ func (s *Store) CreateRoom(ctx context.Context, in CreateRoomInput) (crmcontract
 	by, err := storekit.CapturedBy(ctx)
 	if err != nil {
 		return crmcontracts.DealRoom{}, err
+	}
+	if in.SourceRoomID != nil {
+		return s.copyRoom(ctx, in, by)
 	}
 
 	var out crmcontracts.DealRoom
@@ -106,8 +111,11 @@ func createRoomTx(ctx context.Context, tx pgx.Tx, in CreateRoomInput, by string)
 		return crmcontracts.DealRoom{}, fmt.Errorf("insert deal room: %w", err)
 	}
 
-	auditID, err := storekit.Audit(ctx, tx, "create", roomObject, id.UUID, nil,
-		map[string]any{"deal_id": in.DealID.UUID, columnTitle: in.Title, "state": stateLive})
+	created := map[string]any{"deal_id": in.DealID.UUID, columnTitle: in.Title, "state": stateLive}
+	if in.SourceRoomID != nil {
+		created["copied_from_room_id"] = in.SourceRoomID.UUID
+	}
+	auditID, err := storekit.Audit(ctx, tx, "create", roomObject, id.UUID, nil, created)
 	if err != nil {
 		return crmcontracts.DealRoom{}, fmt.Errorf("audit deal room create: %w", err)
 	}

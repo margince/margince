@@ -49577,7 +49577,12 @@ type CreateDealRequestPartnerAttribution string
 // CreateDealRequestPriority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium" — new deals are born null and closing one preserves what it held.
 type CreateDealRequestPriority string
 
-// CreateDealRoomRequest defines model for CreateDealRoomRequest.
+// CreateDealRoomRequest With `source_room_id` the new room is a copy of that room: its title,
+// with the source deal's name replaced by this deal's name, its welcome
+// message, and each document the source hands its buyers, copied into this
+// deal's Files in the same group and order. A `title` or `welcome_message`
+// given here wins over the copied one. Participants, invitations, threads
+// and releases are never copied. Without a source, `title` is required.
 type CreateDealRoomRequest struct {
 	DealId openapi_types.UUID `json:"deal_id"`
 
@@ -49586,9 +49591,13 @@ type CreateDealRoomRequest struct {
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 	Source    string     `json:"source"`
 
+	// SourceRoomId A room on a deal the caller can read, to copy. A room the caller
+	// cannot read answers 404.
+	SourceRoomId *openapi_types.UUID `json:"source_room_id,omitempty"`
+
 	// StewardUserId Defaults to the deal's owner when omitted.
 	StewardUserId  *openapi_types.UUID `json:"steward_user_id,omitempty"`
-	Title          string              `json:"title" singleline:"true"`
+	Title          *string             `json:"title,omitempty" singleline:"true"`
 	WelcomeMessage *string             `json:"welcome_message,omitempty"`
 }
 
