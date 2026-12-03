@@ -80,8 +80,8 @@ The code works out `readiness` after it checks the sources. A plan whose
 `intent` is read only from what the buyer's side wrote, in
 `backend/internal/compose/meetingbrief/intent.go`. The buyer's side is a
 contact in the meeting. It also takes in each colleague who works now at the
-deal's company, or at the lead attendee's company when the deal names none
-(`backend/internal/compose/meetingbrief/buyerside.go`). A
+deal's company (`backend/internal/compose/meetingbrief/buyerside.go`). With no
+company on the deal, the company of the lead contact counts. A
 colleague of a contact from another company, someone who has left and a sending
 system are not.
 
@@ -99,15 +99,15 @@ question about what the meeting is for.
 
 ### A colleague's note
 
-A line names a contact as the one who said, asked, promised or objected to a
-captured claim only when someone on the buyer's side wrote the conversation the
-claim was read from (`readRoomClaims` in
-`backend/internal/compose/meetingbrief/buyerside.go`). That writer is the one
-named. A line built on any other claim says a colleague noted it, for example
+Each captured claim was read from one conversation. Someone on the buyer's side
+may have written it (`readRoomClaims` in
+`backend/internal/compose/meetingbrief/buyerside.go`). Only then may a line say
+a contact said, asked, promised or objected to the claim, and it names that
+writer. A line built on any other claim says a colleague noted it, for example
 "Your colleague noted that Ana Roth objected to the cure period". `voice` in
 `backend/internal/compose/meetingbrief/claimfold.go` picks the words for every
 such line in the sections and the plan. Both prompts read the same mark as
-`StatedBy` on each claim, and treat a claim without it as a colleague's note.
+`stated_by` on each claim, and treat a claim without it as a colleague's note.
 
 ### A list the model answered is kept as written
 

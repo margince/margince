@@ -302,11 +302,13 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 	for _, other := range f.OtherDeals {
 		otherDeals[other.Label] = &meetingbrief.FiledDeal{Name: other.Name, State: other.State}
 	}
-	wroteByAttendee := map[string]bool{}
+	writers := map[string]string{} // the one attendee wrote every inbound message
 	for _, message := range f.Messages {
 		id := ids.NewV7().String()
 		byLabel[message.Label] = id
-		wroteByAttendee[message.Label] = message.Direction == string(crmcontracts.ActivityDirectionInbound)
+		if message.Direction == string(crmcontracts.ActivityDirectionInbound) {
+			writers[message.Label] = f.Attendee
+		}
 		at := now.AddDate(0, 0, -message.DaysAgo)
 		in.History = append(in.History, meetingbrief.HistoryIn{
 			ID: id, Kind: "email", Subject: message.Subject,
@@ -333,16 +335,10 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 		in.LastTouchAt = &newest
 	}
 	for _, claim := range f.Claims {
-		folded := meetingbrief.ClaimIn{
-			ContactName: f.Attendee, Kind: claim.Kind, Body: claim.Body,
-			Status: "open", SourceID: byLabel[claim.FromLabel],
-		}
-		// The service names the room's contact who wrote the source; the one
-		// attendee wrote every inbound message here.
-		if wroteByAttendee[claim.FromLabel] {
-			folded.StatedBy = f.Attendee
-		}
-		in.Commitments = append(in.Commitments, folded)
+		in.Commitments = append(in.Commitments, meetingbrief.ClaimIn{
+			ContactName: f.Attendee, StatedBy: writers[claim.FromLabel], Kind: claim.Kind, Body: claim.Body,
+			Status: string(crmcontracts.ConversationClaimStatusOpen), SourceID: byLabel[claim.FromLabel],
+		})
 	}
 	return in, byLabel
 }

@@ -16,17 +16,32 @@ import (
 // built on one of them is the line that cites it.
 const noteID = "0198f000-0000-7000-8000-000000000009"
 
-// noteMarker is how each language says a colleague recorded the claim.
-var noteMarker = map[string]string{"en": "colleague", "de": "teammitglied", "vi": "đồng nghiệp"}
+const statusDone = string(crmcontracts.ConversationClaimStatusDone)
+
+// notedByColleague reports a line that says a colleague recorded the claim.
+func notedByColleague(language, line string) bool {
+	marker := "colleague"
+	switch language {
+	case "de":
+		marker = "teammitglied"
+	case "vi":
+		marker = "đồng nghiệp"
+	}
+	return strings.Contains(strings.ToLower(line), marker)
+}
 
 // voicedClaims are the claims whose lines say what the contact said, asked,
 // promised or objected to. A promise of ours and a decision name the contact
 // as the other party, not as a speaker, so they are not here.
 func voicedClaims() []ClaimIn {
 	shapes := []struct{ kind, status string }{
-		{kindObjection, statusOpen}, {kindObjection, string(crmcontracts.ConversationClaimStatusDone)},
-		{kindDecisionProcess, statusOpen}, {kindSuccessCriterion, statusOpen}, {kindPriority, statusOpen},
-		{kindCommitmentTheirs, statusOpen}, {kindCommitmentTheirs, string(crmcontracts.ConversationClaimStatusDone)},
+		{kindObjection, statusOpen},
+		{kindObjection, statusDone},
+		{kindDecisionProcess, statusOpen},
+		{kindSuccessCriterion, statusOpen},
+		{kindPriority, statusOpen},
+		{kindCommitmentTheirs, statusOpen},
+		{kindCommitmentTheirs, statusDone},
 		{kindOpenQuestion, statusOpen},
 	}
 	out := make([]ClaimIn, 0, len(shapes))
@@ -39,8 +54,8 @@ func voicedClaims() []ClaimIn {
 	return out
 }
 
-// claimLines is every line the brief and the plan write on one claim: each
-// line that cites its conversation. The brief runs twice, because a claim the
+// claimLines collects the lines the brief and the plan write on one claim, read
+// as the lines that cite its conversation. The brief runs twice, because a claim the
 // what-changed section takes is not read again by the goal or the talking
 // points.
 func claimLines(claim ClaimIn, language string) []string {
@@ -100,7 +115,7 @@ func TestAColleaguesNoteNeverCreditsTheContactWithItsWords(t *testing.T) {
 				t.Fatalf("%s %s/%s: no line cites the claim, so this test reads nothing", language, claim.Kind, claim.Status)
 			}
 			for _, line := range lines {
-				noted := strings.Contains(strings.ToLower(line), noteMarker[language])
+				noted := notedByColleague(language, line)
 				if strings.Contains(line, "Ana Roth") && !noted && !slices.Contains(toAsk, line) {
 					t.Errorf("%s %s/%s credits the contact with a colleague's note: %q", language, claim.Kind, claim.Status, line)
 				}
@@ -120,7 +135,7 @@ func TestABuyersOwnClaimNamesTheContactWhoWroteIt(t *testing.T) {
 			claim.StatedBy = "Bea Writer"
 			named := false
 			for _, line := range claimLines(claim, language) {
-				if strings.Contains(strings.ToLower(line), noteMarker[language]) {
+				if notedByColleague(language, line) {
 					t.Errorf("%s %s/%s calls the buyer's own words a colleague's note: %q", language, claim.Kind, claim.Status, line)
 				}
 				named = named || strings.Contains(line, "Bea Writer")

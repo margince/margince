@@ -217,7 +217,7 @@ type ClaimIn struct {
 	// StatedBy names the buyer-side contact who wrote the claim's source
 	// (readRoomClaims); empty when it is a colleague's note. The prompts read it
 	// through speakerRule.
-	StatedBy string `json:",omitempty"`
+	StatedBy string `json:"stated_by,omitempty"`
 }
 
 // ActIn is one recent conversation as the brief reads it. Every field here is
