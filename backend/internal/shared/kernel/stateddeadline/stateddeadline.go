@@ -78,8 +78,8 @@ var (
 )
 
 // AskedInWords reports text that asks for something by a day named in words,
-// as in "by Friday", or within a time, as in "within eleven days". It reads no
-// date, so a day already past counts too. Only a day named as past does not.
+// as in "by Friday". A time to answer within, as in "within eleven days", counts
+// too. It reads no date, so a day already past counts. A day named as past does not.
 func AskedInWords(text string) bool {
 	folded := specifics.Fold(text)
 	if withinIn.MatchString(folded) {
