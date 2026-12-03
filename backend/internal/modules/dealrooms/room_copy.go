@@ -3,9 +3,9 @@
 
 package dealrooms
 
-// A room opened as a copy of another room: its wording, and each document it
-// hands its buyers, copied as a new file into the new deal's Files. Who was
-// invited and what was said are never copied.
+// A room opened as a copy of another room. It takes the source's wording, and
+// each document the source hands its buyers as a new file in the new deal's
+// Files. Who was invited and what was said are never copied.
 
 import (
 	"context"
@@ -52,9 +52,8 @@ type roomCopy struct {
 }
 
 // copyRoom opens a room as a copy of in.SourceRoomID. The bytes are copied
-// before the room's transaction, as an upload's are, and a copy the
-// transaction did not file is discarded, so a failed copy leaves no room and no
-// file behind.
+// before the room's transaction, as an upload's are. A copy the transaction
+// did not file is discarded, so a failed copy leaves no room and no file.
 func (s *Store) copyRoom(ctx context.Context, in CreateRoomInput, by string) (crmcontracts.DealRoom, error) {
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		return crmcontracts.DealRoom{}, err
@@ -111,9 +110,9 @@ func (s *Store) copyRoom(ctx context.Context, in CreateRoomInput, by string) (cr
 	return out, err
 }
 
-// readRoomCopy reads the source room the caller may see, the documents it
-// hands its buyers that the caller may read, and the title and welcome the new
-// room takes. A title or welcome the caller gave wins.
+// readRoomCopy reads the source room the caller may see and the title and
+// welcome the new room takes. A title or welcome the caller gave wins. Of the
+// documents the source hands its buyers, it keeps those the caller may read.
 func (s *Store) readRoomCopy(ctx context.Context, in CreateRoomInput) (roomCopy, error) {
 	if err := requireRoomRead(ctx); err != nil {
 		return roomCopy{}, err

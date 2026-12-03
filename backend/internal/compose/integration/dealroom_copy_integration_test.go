@@ -5,9 +5,9 @@
 
 package integration
 
-// A Deal Room opened as a copy of another room on another deal: its wording
-// and documents come along, each document as a new file in the new deal's
-// Files, and nothing a buyer did in the source does.
+// A Deal Room copied from a room on another deal. Its wording and documents
+// come along, each document as a new file in the new deal's Files. Nothing a
+// buyer did in the source comes along.
 
 import (
 	"context"

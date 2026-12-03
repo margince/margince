@@ -31,8 +31,7 @@ type CreateRoomInput struct {
 	StewardUserID  *ids.UserID
 	ExpiresAt      *time.Time
 	Source         string
-	// SourceRoomID opens the room as a copy of another room (room_copy.go).
-	SourceRoomID *ids.DealRoomID
+	SourceRoomID   *ids.DealRoomID
 }
 
 // UpdateRoomInput edits a room's working copy. Every field is optional; a nil

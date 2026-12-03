@@ -321,8 +321,8 @@ func viewDoorOf(served *Server) *viewDoor {
 }
 
 // withServerSeams wires the provider to what the serving process holds: list
-// membership while lists are on, and the object store an offer change reclaims
-// and a copied room copies its files in.
+// membership while lists are on, and the object store. An offer change
+// reclaims a rendering in it, and a copied room copies its files into it.
 func withServerSeams(provider *Provider, pool *pgxpool.Pool, features registryFeatures) *Provider {
 	if features.lists {
 		provider = provider.WithListMembers(NewCollectionsStore(pool).MemberFilter)
