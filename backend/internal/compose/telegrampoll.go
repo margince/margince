@@ -392,7 +392,8 @@ func (w *telegramPollWorker) answerPollFailure(wsCtx context.Context, target cap
 func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target capture.ChannelPollTarget, token string, err error) error {
 	// Asked BEFORE the clear, because afterwards there is nothing left to ask:
 	// the answer would be "none" whichever cause was true.
-	registered, infoErr := w.api.WebhookRegistered(wsCtx, token)
+	webhook, infoErr := w.api.WebhookInfo(wsCtx, token)
+	registered := webhook.Registered
 	if infoErr != nil {
 		// Not fatal, and not guessed at either. Without this answer the two
 		// causes cannot be told apart, so the report below says so rather than

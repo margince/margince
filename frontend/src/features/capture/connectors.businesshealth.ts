@@ -12,9 +12,44 @@ type BusinessHealth = Readonly<{
   lastProcessedAt?: string | null;
   lastErrorClass?: string | null;
   canAskColleagues?: boolean | null;
+  readerTeamId?: string | null;
 }>;
 
-export function businessAccountState(account: BusinessHealth): {
+/** What a row knows beyond the account itself. `now` turns on the lag check;
+ *  `botStopped` says the Telegram bot that carries the account is not polling. */
+export type BusinessHealthContext = Readonly<{
+  now?: number;
+  botStopped?: boolean;
+}>;
+
+// The worker files a message within seconds. Two minutes leaves room for a
+// retry; ten minutes since anything was filed is no longer a slow batch.
+const FILING_GRACE_MS = 2 * 60_000;
+const FILING_LAG_MS = 10 * 60_000;
+
+/** Whether the newest received message waits unfiled past what a working
+ *  worker needs. Steady traffic hides a stopped worker until the next pause:
+ *  the account reports receipt and success times, never a queue age. */
+export function filingDelayed(
+  account: BusinessHealth,
+  now: number | undefined,
+): boolean {
+  if (now === undefined || !account.lastReceivedAt) return false;
+  const received = Date.parse(account.lastReceivedAt);
+  const processed = account.lastProcessedAt
+    ? Date.parse(account.lastProcessedAt)
+    : undefined;
+  if (processed !== undefined && processed >= received) return false;
+  return (
+    now - received > FILING_GRACE_MS &&
+    now - (processed ?? received) > FILING_LAG_MS
+  );
+}
+
+export function businessAccountState(
+  account: BusinessHealth,
+  context: BusinessHealthContext = {},
+): {
   tone: ProviderRowTone;
   label: MessageKey;
 } {
@@ -30,6 +65,10 @@ export function businessAccountState(account: BusinessHealth): {
     return { tone: "warning", label: "connectors.business.attention" };
   if (account.captureEnabled === false)
     return { tone: "default", label: "connectors.business.captureOff" };
+  if (context.botStopped)
+    return { tone: "warning", label: "connectors.tgbiz.statusPaused" };
+  if (filingDelayed(account, context.now))
+    return { tone: "warning", label: "connectors.business.delayed" };
   return {
     tone: "default",
     label: account.lastReceivedAt
@@ -38,27 +77,39 @@ export function businessAccountState(account: BusinessHealth): {
   };
 }
 
+// The one sentence that says what holds the account up, most urgent first.
+function progressExplanation(
+  account: BusinessHealth,
+  paused: boolean,
+  context: BusinessHealthContext,
+): MessageKey | undefined {
+  if (account.canAskColleagues === false)
+    return "connectors.tgbiz.replyPermissionMissing";
+  if (account.status === "pending_approval")
+    return account.readerTeamId
+      ? "connectors.tgbiz.approveAgain"
+      : "connectors.tgbiz.approveBeforeTest";
+  if (!paused && context.botStopped) return "connectors.tgbiz.botStopped";
+  if (account.status === "reauth_required")
+    return "connectors.business.reauthHelp";
+  if (account.lastErrorClass === "forbidden")
+    return "connectors.business.permissionHelp";
+  if (account.lastErrorClass) return "connectors.business.processingError";
+  if (paused) return undefined;
+  return filingDelayed(account, context.now)
+    ? "connectors.business.delayedHelp"
+    : "connectors.business.testSetup";
+}
+
 export function businessAccountProgress(
   account: BusinessHealth,
   t: ReturnType<typeof useT>,
   date: (instant: string) => string,
+  context: BusinessHealthContext = {},
 ): string {
   if (account.status === "disconnected") return t("connectors.tgbiz.offReason");
   const paused = account.captureEnabled === false;
-  let explanation: MessageKey | undefined;
-  if (account.canAskColleagues === false) {
-    explanation = "connectors.tgbiz.replyPermissionMissing";
-  } else if (account.status === "pending_approval") {
-    explanation = "connectors.tgbiz.approveBeforeTest";
-  } else if (account.status === "reauth_required") {
-    explanation = "connectors.business.reauthHelp";
-  } else if (account.lastErrorClass === "forbidden") {
-    explanation = "connectors.business.permissionHelp";
-  } else if (account.lastErrorClass) {
-    explanation = "connectors.business.processingError";
-  } else if (!paused) {
-    explanation = "connectors.business.testSetup";
-  }
+  const explanation = progressExplanation(account, paused, context);
   return [
     paused ? t("connectors.business.captureOffReason") : null,
     explanation ? t(explanation) : null,

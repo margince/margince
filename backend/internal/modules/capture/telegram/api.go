@@ -48,6 +48,9 @@ type OutboundChannelMessage struct {
 type Bot struct {
 	ID       int64
 	Username string
+	// CanConnectToBusiness is BotFather's Business Mode: without it no owner
+	// can link the bot to an account in Chat Automation.
+	CanConnectToBusiness bool
 }
 
 // API is the Telegram Bot API surface. Every call carries the bot token
@@ -62,17 +65,16 @@ type API interface {
 	// Telegram refuses getUpdates while a webhook exists, so clearing whatever a
 	// bot arrives carrying is what makes it pollable at all.
 	DeleteWebhook(ctx context.Context, token string) error
-	// WebhookRegistered reports whether this bot currently has a webhook, which
+	// WebhookInfo reports whether this bot currently has a webhook, which
 	// is the one question deleteWebhook cannot answer: it is idempotent and
 	// returns ok whether or not anything was there.
 	//
-	// Named for the question rather than for getWebhookInfo, because that is
-	// what the caller needs. Telegram refuses getUpdates for two different
-	// reasons — a registered webhook, or another consumer holding the same bot
-	// — and without this the two are indistinguishable after the fact: a clear
-	// followed by a successful poll reads as "the webhook was the cause" even
-	// when there was never a webhook and a rival simply went away.
-	WebhookRegistered(ctx context.Context, token string) (bool, error)
+	// Telegram refuses getUpdates for two different reasons — a registered
+	// webhook, or another consumer holding the same bot — and without this the
+	// two are indistinguishable after the fact: a clear followed by a successful
+	// poll reads as "the webhook was the cause" even when there was never a
+	// webhook and a rival simply went away.
+	WebhookInfo(ctx context.Context, token string) (WebhookInfo, error)
 	// GetUpdates long-polls for the next batch after offset, returning each
 	// update's raw JSON — the subject and normalize passes both read raw bytes
 	// — and the highest update_id in the batch (0 when the batch is empty).
@@ -137,8 +139,9 @@ func NewAPI(client *http.Client, base string) API {
 // GetMe identifies the bot the token belongs to.
 func (a *httpAPI) GetMe(ctx context.Context, token string) (Bot, error) {
 	var out struct {
-		ID       int64  `json:"id"`
-		Username string `json:"username"`
+		ID                   int64  `json:"id"`
+		Username             string `json:"username"`
+		CanConnectToBusiness bool   `json:"can_connect_to_business"`
 	}
 	if err := a.call(ctx, token, "getMe", nil, &out); err != nil {
 		return Bot{}, err
@@ -148,7 +151,7 @@ func (a *httpAPI) GetMe(ctx context.Context, token string) (Bot, error) {
 		// treating it as success would write a row keyed on "0".
 		return Bot{}, fmt.Errorf("getMe answered without a bot id: %w", ErrRequestRejected)
 	}
-	return Bot{ID: out.ID, Username: out.Username}, nil
+	return Bot{ID: out.ID, Username: out.Username, CanConnectToBusiness: out.CanConnectToBusiness}, nil
 }
 
 // longPollSlack is the headroom a long poll gets on top of the interval it asks

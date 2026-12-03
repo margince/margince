@@ -107,6 +107,16 @@ export const TelegramDark: Story = {
   render: telegramStory([salesBot]),
 };
 
+// A stopped bot says why on its row: another reader holds its updates, or
+// Telegram refused its token. Each names its own remedy.
+export const TelegramStoppedByAnotherReader: Story = {
+  render: telegramStory([{ ...salesBot, status: "error" }]),
+};
+
+export const TelegramTokenRefused: Story = {
+  render: telegramStory([{ ...salesBot, status: "reauth_required" }]),
+};
+
 // The read still in flight: the panel's own skeleton under its intro.
 export const TelegramLoading: Story = {
   render: routeStory(() => new Promise(() => {})),

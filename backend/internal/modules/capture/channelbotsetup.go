@@ -1,0 +1,63 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// TelegramBotSetup is what Telegram answered about a connected bot. A refused
+// token is a finding, not a failure, so the other fields are then zero.
+type TelegramBotSetup struct {
+	TokenAccepted bool
+	BotUsername   string
+	BusinessMode  bool
+	Webhook       telegram.WebhookInfo
+}
+
+// CheckTelegramBotSetup asks Telegram about a connected bot with its sealed
+// token. It clears no webhook and reads no updates: the poller owns both, and a
+// check that took a batch would take the customer's messages with it.
+func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (TelegramBotSetup, error) {
+	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
+		return TelegramBotSetup{}, err
+	}
+	if s.vault == nil || s.telegram == nil {
+		return TelegramBotSetup{}, ErrChannelWiringIncomplete
+	}
+	company, err := s.db.Workspace(ctx)
+	if err != nil {
+		return TelegramBotSetup{}, err
+	}
+	current, err := s.readChannelRow(ctx, id)
+	if err != nil {
+		return TelegramBotSetup{}, err
+	}
+	if current.Provider != ProviderTelegram {
+		return TelegramBotSetup{}, fmt.Errorf("only a Telegram bot has a setup check: %w", apperrors.ErrInvalidArgument)
+	}
+	token, err := s.vault.Get(ctx, ids.From[ids.WorkspaceKind](company.UUID), current.refs.token)
+	if err != nil {
+		return TelegramBotSetup{}, fmt.Errorf("capture: reading the sealed token of channel connection %s: %w", id, err)
+	}
+	bot, err := s.telegram.GetMe(ctx, string(token))
+	if errors.Is(err, telegram.ErrTokenRejected) {
+		return TelegramBotSetup{}, nil
+	}
+	if err != nil {
+		return TelegramBotSetup{}, err
+	}
+	webhook, err := s.telegram.WebhookInfo(ctx, string(token))
+	if err != nil {
+		return TelegramBotSetup{}, err
+	}
+	return TelegramBotSetup{TokenAccepted: true, BotUsername: bot.Username, BusinessMode: bot.CanConnectToBusiness, Webhook: webhook}, nil
+}

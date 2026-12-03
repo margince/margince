@@ -82,12 +82,12 @@ func (f *telegramPollFakeAPI) GetMe(context.Context, string) (telegram.Bot, erro
 	return f.bot, nil
 }
 
-// WebhookRegistered answers the same field DeleteWebhook clears, so a fixture
+// WebhookInfo answers the same field DeleteWebhook clears, so a fixture
 // cannot claim a webhook was cleared that this fake never had.
-func (f *telegramPollFakeAPI) WebhookRegistered(context.Context, string) (bool, error) {
+func (f *telegramPollFakeAPI) WebhookInfo(context.Context, string) (telegram.WebhookInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.webhookRegistered, nil
+	return telegram.WebhookInfo{Registered: f.webhookRegistered}, nil
 }
 
 func (f *telegramPollFakeAPI) DeleteWebhook(context.Context, string) error {

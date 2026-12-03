@@ -12,6 +12,7 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { statusLabel, statusTone } from "../../lib/connector-status";
 import {
@@ -23,6 +24,7 @@ import {
 import { useMe } from "../../lib/session";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import { channelConnectionsNotConfigured } from "./channelconfiguration";
+import { TelegramSetupDialog } from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
 // The workspace's messaging bots: one per provider for the whole company, read
@@ -30,6 +32,21 @@ import { BotConnectForm } from "./telegram-connect-form";
 // Integrations beside the other company wiring, not among a member's mailboxes.
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
+
+// Why a stopped Telegram bot stopped. The poller parks a bot as `error` only
+// when another reader holds its updates, and as `reauth_required` when
+// Telegram refuses its token; each cause has its own remedy.
+const TELEGRAM_STOP_REASON: Partial<
+  Readonly<Record<ChannelConnection["status"], MessageKey>>
+> = {
+  error: "connectors.telegramRivalReason",
+  reauth_required: "connectors.telegramTokenReason",
+};
+
+/** Whether a bot no longer polls, so nothing reaches its linked accounts. */
+export function botStopped(status: ChannelConnection["status"]): boolean {
+  return status in TELEGRAM_STOP_REASON;
+}
 
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {
   telegram: Send,
@@ -70,16 +87,22 @@ function BotConnectionRow({
   provider,
   connection,
   onEdit,
+  onCheck,
   onDisconnect,
 }: Readonly<{
   provider: BotProvider;
   connection: ChannelConnection;
   onEdit?: () => void;
+  onCheck?: () => void;
   onDisconnect?: () => void;
 }>) {
   const t = useT();
   const tone = statusTone(connection.status);
   const Mark = BOT_MARK[provider];
+  const reason =
+    provider === "telegram"
+      ? TELEGRAM_STOP_REASON[connection.status]
+      : undefined;
   return (
     // The wrapper names the row for its tests; the hairline between rows is
     // the list's, drawn between any two children.
@@ -89,13 +112,19 @@ function BotConnectionRow({
         name={t(BOT_COPY[provider].name)}
         account={`@${connection.channelLabel}`}
         facts={connection.address}
+        reason={reason && t(reason)}
         status={{
           tone: tone ?? "default",
           label: t(statusLabel(connection.status)),
         }}
         action={
-          onEdit || onDisconnect ? (
+          onEdit || onCheck || onDisconnect ? (
             <>
+              {onCheck && (
+                <Button aria-haspopup="dialog" onClick={onCheck}>
+                  {t("connectors.telegramSetup.check")}
+                </Button>
+              )}
               {onEdit && (
                 <Button aria-haspopup="dialog" onClick={onEdit}>
                   <RefreshCw aria-hidden /> {t("connectors.telegramEditToken")}
@@ -153,6 +182,7 @@ export function WorkspaceBotPanel({
   const [disconnecting, setDisconnecting] = useState<ChannelConnection | null>(
     null,
   );
+  const [checking, setChecking] = useState<ChannelConnection | null>(null);
 
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
@@ -243,6 +273,11 @@ export function WorkspaceBotPanel({
                   onEdit={
                     canEdit ? () => setEditingConnection(connection) : undefined
                   }
+                  onCheck={
+                    canEdit && provider === "telegram"
+                      ? () => setChecking(connection)
+                      : undefined
+                  }
                   onDisconnect={
                     canDisconnect
                       ? () => setDisconnecting(connection)
@@ -264,6 +299,13 @@ export function WorkspaceBotPanel({
         onClose={closeForms}
         onConnected={closeForms}
       />
+      {checking && (
+        <TelegramSetupDialog
+          connectionId={checking.id}
+          username={checking.channelLabel}
+          onClose={() => setChecking(null)}
+        />
+      )}
       <ConfirmModal
         open={disconnecting !== null}
         onClose={() => setDisconnecting(null)}

@@ -172,12 +172,12 @@ func (f *fakeTelegramAPI) DeleteWebhook(context.Context, string) error {
 	return nil
 }
 
-// WebhookRegistered: these bots arrive with none, which is the ordinary case.
+// WebhookInfo: these bots arrive with none, which is the ordinary case.
 // Recorded like every other call, so a suite asserting the provider sequence
 // sees the ask rather than only its consequence.
-func (f *fakeTelegramAPI) WebhookRegistered(context.Context, string) (bool, error) {
+func (f *fakeTelegramAPI) WebhookInfo(context.Context, string) (telegram.WebhookInfo, error) {
 	f.record("getWebhookInfo")
-	return false, nil
+	return telegram.WebhookInfo{}, nil
 }
 
 // GetUpdates answers the offset contract: everything still held at or above

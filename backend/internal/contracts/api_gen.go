@@ -73366,6 +73366,24 @@ type TechnicalEnrichStatus struct {
 	Lanes     []TechnicalEnrichLane `json:"lanes"`
 }
 
+// TelegramBotSetup What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again.
+type TelegramBotSetup struct {
+	// BotUsername The username Telegram reports for the token now.
+	BotUsername *string `json:"botUsername,omitempty"`
+
+	// BusinessMode BotFather's Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation.
+	BusinessMode *bool `json:"businessMode,omitempty"`
+
+	// PendingUpdates Updates Telegram holds that no reader has taken yet. A number that keeps growing means nothing reads the bot.
+	PendingUpdates *int `json:"pendingUpdates,omitempty" minimum:"0"`
+
+	// TokenAccepted Whether `getMe` accepted the sealed token. When false, the other fields are absent.
+	TokenAccepted bool `json:"tokenAccepted"`
+
+	// WebhookRegistered A webhook is set on the bot. Telegram then refuses polling; the poller clears it on its next refusal.
+	WebhookRegistered *bool `json:"webhookRegistered,omitempty"`
+}
+
 // TelegramBusinessConnection One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it.
 type TelegramBusinessConnection struct {
 	// AccountId The owner's Telegram user id, the key a repeated link keeps its row by.
@@ -105905,6 +105923,9 @@ type ServerInterface interface {
 	// Retry failed chat events whose originals are still retained.
 	// (POST /channel-connections/{id}/retry)
 	RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id)
+	// Ask Telegram about a connected bot, changing nothing.
+	// (GET /channel-connections/{id}/setup)
+	CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id Id)
 	// Take a signed notice of new talk in a linked Dispact channel (anonymous).
 	// (POST /channel-events/dispact)
 	ReceiveDispactChannelEvent(w http.ResponseWriter, r *http.Request)
@@ -110486,6 +110507,12 @@ func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.
 // Retry failed chat events whose originals are still retained.
 // (POST /channel-connections/{id}/retry)
 func (_ Unimplemented) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Ask Telegram about a connected bot, changing nothing.
+// (GET /channel-connections/{id}/setup)
+func (_ Unimplemented) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129356,6 +129383,38 @@ func (siw *ServerInterfaceWrapper) RetryChatConnectionEvents(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RetryChatConnectionEvents(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckTelegramBotSetup operation middleware
+func (siw *ServerInterfaceWrapper) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckTelegramBotSetup(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170586,6 +170645,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-connections/{id}/retry", wrapper.RetryChatConnectionEvents)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/{id}/setup", wrapper.CheckTelegramBotSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-events/dispact", wrapper.ReceiveDispactChannelEvent)

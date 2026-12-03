@@ -20,6 +20,7 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
@@ -285,7 +286,8 @@ function BusinessAccountRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const status = businessAccountState(account);
+  const health = { now: useNow(60_000) };
+  const status = businessAccountState(account, health);
   const [checking, setChecking] = useState(false);
   return (
     <ProviderRow
@@ -298,8 +300,11 @@ function BusinessAccountRow({
           labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
         ),
       })}
-      reason={businessAccountProgress(account, t, (instant) =>
-        formatDateTime(instant, locale, zone),
+      reason={businessAccountProgress(
+        account,
+        t,
+        (instant) => formatDateTime(instant, locale, zone),
+        health,
       )}
       action={
         onReaders ? (

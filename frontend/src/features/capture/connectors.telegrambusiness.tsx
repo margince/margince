@@ -16,6 +16,7 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDate, formatDateTime, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
@@ -26,7 +27,7 @@ import {
   businessAccountProgress,
   businessAccountState,
 } from "./connectors.businesshealth";
-import { useChannelConnections } from "./connectors.telegram";
+import { botStopped, useChannelConnections } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
   BusinessVisibilityDialog,
@@ -80,6 +81,7 @@ function readers(
 function BusinessRow({
   connection,
   teamName,
+  stopped,
   onApprove,
   onVisibility,
   onDisconnect,
@@ -87,6 +89,8 @@ function BusinessRow({
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
+  /** The bot that carries this account is not polling. */
+  stopped: boolean;
   onApprove?: () => void;
   onVisibility?: () => void;
   onDisconnect?: () => void;
@@ -95,7 +99,8 @@ function BusinessRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const status = businessAccountState(connection);
+  const health = { now: useNow(60_000), botStopped: stopped };
+  const status = businessAccountState(connection, health);
   const approve = connection.status === "pending_approval" && onApprove;
   const readBy = readers(connection, teamName, t);
   const changeReaders =
@@ -121,8 +126,11 @@ function BusinessRow({
             {readBy ? ` · ${readBy}` : null}
           </>
         }
-        reason={businessAccountProgress(connection, t, (instant) =>
-          formatDateTime(instant, locale, zone),
+        reason={businessAccountProgress(
+          connection,
+          t,
+          (instant) => formatDateTime(instant, locale, zone),
+          health,
         )}
         action={
           approve ? (
@@ -256,6 +264,7 @@ export function TelegramBusinessPanel() {
                 <BusinessRow
                   key={connection.id}
                   connection={connection}
+                  stopped={bot ? botStopped(bot.status) : false}
                   onRetry={
                     canApprove &&
                     connection.status === "connected" &&
