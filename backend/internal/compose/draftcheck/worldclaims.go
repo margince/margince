@@ -49,12 +49,9 @@ type Grounds struct {
 // IntentNamesMeeting reports whether the caller's intent says an encounter
 // already HAPPENED. The caller can know that; nothing else in the input can.
 //
-// Every language at once, because the intent is typed in whatever the rep
-// writes in, not the draft's language. A clause counts when it carries an
-// encounter frame and no negation in the frame's own part of the clause. The
-// frame keeps "propose a meeting" and "eine Entscheidung getroffen" out. The
-// negation keeps "we have not met yet" out; one after the frame, or before a
-// comma ahead of it, denies something else.
+// Every language at once, as the rep types the intent in any language. A
+// clause counts when its frame's part (frameSpan) holds no negation. So "we
+// have not met yet" is out, and "propose a meeting" has no frame.
 func IntentNamesMeeting(intent string) bool {
 	for _, clause := range clauses(strings.ToLower(intent)) {
 		for _, frames := range encounterFrame {
@@ -92,10 +89,9 @@ func metNobody(after string) bool {
 // "we met no one except you".
 var nobodyExceptions = []string{"except", "besides", "außer", "ausser", "ngoài", "trừ"}
 
-// namesNobody reports nobody starting within the first reach words,
-// punctuation aside, unless an exception follows it, which may lie past reach:
-// "we spoke to no one except you". A German object stands before its
-// participle: "wir haben uns mit niemandem getroffen".
+// namesNobody reports nobody starting within the first reach words, unless an
+// exception follows it. The exception may lie past reach: "we spoke to no one
+// except you". A German object stands before its participle.
 func namesNobody(words []string, reach int) bool {
 	bare := make([]string, len(words))
 	for i, word := range words {
@@ -178,9 +174,9 @@ func negated(clause string) bool {
 }
 
 // frameSpan reports whether clause holds every part of frame as whole words,
-// in order. The span starts after the last comma before the first part and
-// ends where the last part ends, so "wir haben niemandem geschrieben, danach
-// haben wir uns getroffen" leaves the writing out of the meeting.
+// in order. The span runs from the last comma before the first part to the
+// end of the last part. So "niemandem geschrieben, danach uns getroffen" keeps
+// the writing out of the meeting.
 func frameSpan(clause string, frame []string) (start, end int, found bool) {
 	for i, part := range frame {
 		at := wordIndex(clause[end:], part)
