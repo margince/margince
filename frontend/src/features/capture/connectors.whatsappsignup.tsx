@@ -5,14 +5,19 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
+import { Button } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates } from "../../design-system/querystates";
-import { useT } from "../../i18n";
-import { problemMessageOf } from "../../lib/problem";
+import { useFieldFaults } from "../../design-system/savepage";
+import { useLocale, useT } from "../../i18n";
+import { useCanWrite } from "../../lib/capability";
+import { useOAuthApp } from "../../lib/oauth-app";
+import { blankRequired, problemMessageOf } from "../../lib/problem";
 import { replaceDial, useUrlParams } from "../../lib/urlstate";
 import {
+  type BusinessProvider,
   completeWhatsAppSignup,
   listWhatsAppSignupNumbers,
   startWhatsAppSignup,
@@ -24,12 +29,31 @@ import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 export const SIGNUP_DIAL = "whatsapp_signup";
 
 type SignupKind = "standard" | "coexistence";
+type Team = components["schemas"]["Team"];
+
+/** Connect with Meta, shown for WhatsApp once the Meta app names its
+ *  Embedded Signup configuration. */
+export function WhatsAppSignupButton({
+  provider,
+}: Readonly<{ provider: BusinessProvider }>) {
+  const t = useT();
+  const metaApp = useOAuthApp("meta");
+  const [open, setOpen] = useState(false);
+  const ready = metaApp.data?.configured && metaApp.data.config_id;
+  if (provider !== "whatsapp" || !ready) return null;
+  return (
+    <>
+      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {t("connectors.whatsapp.signup")}
+      </Button>
+      {open && <WhatsAppSignupStart onClose={() => setOpen(false)} />}
+    </>
+  );
+}
 
 /** Asks whether the number stays in the WhatsApp Business app, then sends the
  *  browser to Meta's login, which returns to this page. */
-export function WhatsAppSignupStart({
-  onClose,
-}: Readonly<{ onClose: () => void }>) {
+function WhatsAppSignupStart({ onClose }: Readonly<{ onClose: () => void }>) {
   const t = useT();
   const [kind, setKind] = useState<SignupKind>("standard");
   const start = useMutation({
@@ -72,38 +96,39 @@ export function WhatsAppSignupStart({
   );
 }
 
-/** Where Meta's login returned to, or null when the page was opened plainly. */
-export function useSignupLanding(): string | null {
-  const [params] = useUrlParams();
-  return params.get(SIGNUP_DIAL) ?? null;
-}
-
-/** After Meta's login: the admin picks one of the numbers the business gave
- *  access to and the team that reads it. */
-export function WhatsAppSignupFinish({
-  landing,
+/** After Meta's login returned to this page: the admin picks one of the
+ *  numbers the business gave access to and the team that reads it. Renders
+ *  nothing when the page was opened plainly. */
+export function WhatsAppSignupLanding({
+  provider,
   teams,
   onDone,
 }: Readonly<{
-  landing: string;
-  teams: readonly components["schemas"]["Team"][];
+  provider: BusinessProvider;
+  teams: readonly Team[];
   onDone: () => void;
 }>) {
   const t = useT();
+  const canConnect = useCanWrite("channel_connection", "create");
+  const [params] = useUrlParams();
+  const landing = params.get(SIGNUP_DIAL);
+  if (provider !== "whatsapp" || !canConnect || !landing) return null;
   const close = () => {
     replaceDial(SIGNUP_DIAL, undefined);
     onDone();
   };
-  if (landing !== "ready")
-    return (
-      <ConfirmModal
-        open
-        intent="form"
-        onClose={close}
-        title={t("connectors.whatsapp.signupTitle")}
-        confirmLabel={t("common.close")}
-        onConfirm={close}
-      >
+  if (landing === "ready")
+    return <PickSignupNumber teams={teams} onClose={close} />;
+  return (
+    <ConfirmModal
+      open
+      intent="form"
+      onClose={close}
+      title={t("connectors.whatsapp.signupTitle")}
+      confirmLabel={t("common.close")}
+      onConfirm={close}
+    >
+      <div className="form-stack">
         <ErrorLine inline>
           {t(
             landing === "denied"
@@ -111,19 +136,17 @@ export function WhatsAppSignupFinish({
               : "connectors.whatsapp.signupFailed",
           )}
         </ErrorLine>
-      </ConfirmModal>
-    );
-  return <PickSignupNumber teams={teams} onClose={close} />;
+      </div>
+    </ConfirmModal>
+  );
 }
 
 function PickSignupNumber({
   teams,
   onClose,
-}: Readonly<{
-  teams: readonly components["schemas"]["Team"][];
-  onClose: () => void;
-}>) {
+}: Readonly<{ teams: readonly Team[]; onClose: () => void }>) {
   const t = useT();
+  const { locale } = useLocale();
   const numbers = useQuery({
     queryKey: ["whatsapp-signup-numbers"],
     queryFn: listWhatsAppSignupNumbers,
@@ -133,6 +156,7 @@ function PickSignupNumber({
   });
   const [picked, setPicked] = useState("");
   const [readerTeamId, setReaderTeamId] = useState("");
+  const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const [done, setDone] = useState<WhatsAppSetup | null>(null);
   const connect = useMutation({
     mutationFn: (choice: { picked: string; readerTeamId: string }) => {
@@ -155,9 +179,18 @@ function PickSignupNumber({
         confirmLabel={t("common.close")}
         onConfirm={onClose}
       >
-        <WhatsAppSetupFacts setup={done} />
+        <div className="form-stack">
+          <WhatsAppSetupFacts setup={done} />
+        </div>
       </ConfirmModal>
     );
+  const choices = (numbers.data ?? []).map(({ wabaId, number }) => ({
+    value: `${wabaId}/${number.id}`,
+    label: number.displayPhoneNumber,
+    description: [number.verifiedName, number.status]
+      .filter(Boolean)
+      .join(" · "),
+  }));
   return (
     <ConfirmModal
       open
@@ -165,10 +198,16 @@ function PickSignupNumber({
       onClose={onClose}
       title={t("connectors.whatsapp.signupPickTitle")}
       confirmLabel={t("connectors.whatsapp.signupConnect")}
-      confirmDisabled={picked === "" || readerTeamId === ""}
+      bodyRef={faultsRoot}
       pending={connect.isPending}
       error={connect.isError ? problemMessageOf(connect.error, t) : null}
-      onConfirm={() => connect.mutate({ picked, readerTeamId })}
+      onConfirm={() => {
+        const blank = blankRequired(locale, {
+          picked: [t("connectors.whatsapp.pickNumber"), picked],
+          readerTeamId: [t("sharedMailboxes.readerTeam"), readerTeamId],
+        });
+        if (!faults.show(blank)) connect.mutate({ picked, readerTeamId });
+      }}
     >
       <div className="form-stack">
         <p>{t("connectors.whatsapp.signupPickHelp")}</p>
@@ -176,28 +215,32 @@ function PickSignupNumber({
           query={numbers}
           pendingLabel={t("connectors.whatsapp.pickNumber")}
         >
-          {numbers.data?.length === 0 && (
+          {numbers.isSuccess && choices.length === 0 && (
             <p>{t("connectors.whatsapp.noNumbers")}</p>
           )}
-          {(numbers.data?.length ?? 0) > 0 && (
-            <ChoiceList
-              legend={t("connectors.whatsapp.pickNumber")}
-              value={picked}
-              onChange={setPicked}
-              choices={(numbers.data ?? []).map(({ wabaId, number }) => ({
-                value: `${wabaId}/${number.id}`,
-                label: number.displayPhoneNumber,
-                description: [number.verifiedName, number.status]
-                  .filter(Boolean)
-                  .join(" · "),
-              }))}
-            />
-          )}
         </QueryStates>
+        {choices.length > 0 && (
+          <ChoiceList
+            legend={t("connectors.whatsapp.pickNumber")}
+            value={picked}
+            onChange={(value) => {
+              setPicked(value);
+              faults.edited("picked");
+            }}
+            choices={choices}
+          />
+        )}
+        {faults.of("picked") && (
+          <ErrorLine inline>{faults.of("picked")}</ErrorLine>
+        )}
         <TeamPicker
           teams={teams}
           value={readerTeamId}
-          onChange={setReaderTeamId}
+          error={faults.of("readerTeamId")}
+          onChange={(id) => {
+            setReaderTeamId(id);
+            faults.edited("readerTeamId");
+          }}
         />
       </div>
     </ConfirmModal>

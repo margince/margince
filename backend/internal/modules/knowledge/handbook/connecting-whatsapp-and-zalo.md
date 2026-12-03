@@ -6,12 +6,12 @@ WhatsApp Business and Zalo OA accounts capture customer conversations in **Histo
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
-To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Connect with Meta** in the WhatsApp panel. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Facebook and pick the business and its number in Meta's window. Back in Margince, pick the number and its reader team and choose **Connect number**.
+To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Connect with Meta** in the WhatsApp panel. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
 
-Margince keeps Meta's token sealed, makes the number's two-step PIN itself and tells Meta to send the account's messages to this Margince. You type no ID, token or PIN, and there is no webhook to paste. If Meta refuses a step, nothing stays connected and the message says what to fix. The pick expires after ten minutes; start again from **Connect with Meta**.
+Margince keeps the Meta token sealed, makes the number's two-step PIN itself and tells Meta to send the account's messages to this Margince. You type no ID, token or PIN, and there is no webhook to paste. If Meta refuses a step, nothing stays connected and the message says what to fix. The pick expires after 10 minutes; start again from **Connect with Meta**.
 
 **Connect with Meta** shows once the **Meta app for WhatsApp** below the panel has its app ID, app secret and configuration ID. Whoever runs Margince sets up that one app; each business keeps its own WhatsApp account.
-Also called: WhatsApp Embedded Signup, connect WhatsApp with Facebook.
+Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->

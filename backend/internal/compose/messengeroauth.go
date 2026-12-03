@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose/chatsync"
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
+	"github.com/margince/margince/backend/internal/compose/whatsappsignup"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
@@ -43,7 +44,7 @@ type messengerOAuthHandlers struct {
 	historyProfile chatlinks.HistoryProfileReader
 	pool           *pgxpool.Pool
 	// whatsappSignup holds a finished WhatsApp login; nil until composed.
-	whatsappSignup *whatsappSignupSession
+	whatsappSignup *whatsappsignup.Session
 }
 
 // signer signs and verifies this flow's states, naming the live company.

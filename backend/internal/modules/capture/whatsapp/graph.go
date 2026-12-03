@@ -392,3 +392,23 @@ func (c *Client) SubscribedApps(ctx context.Context, caller Caller, wabaID strin
 func (c *Client) SubscribeApp(ctx context.Context, caller Caller, wabaID string) error {
 	return c.post(ctx, caller, c.graphURL(wabaID, "subscribed_apps"), nil)
 }
+
+// post sends one setup call and checks Meta's {"success": true}.
+func (c *Client) post(ctx context.Context, caller Caller, target string, body []byte) error {
+	raw, err := c.do(ctx, http.MethodPost, target+caller.query(url.Values{}), caller.Token, body, maxResponseBytes)
+	if err != nil {
+		return err
+	}
+	var result struct {
+		Success bool `json:"success"`
+	}
+	if err := json.Unmarshal(raw, &result); err != nil || !result.Success {
+		return fmt.Errorf("whatsapp: the answer did not confirm success: %w", ErrUnreachable)
+	}
+	return nil
+}
+
+// get reads one Graph answer, with token as the bearer when it is set.
+func (c *Client) get(ctx context.Context, target, token string) ([]byte, error) {
+	return c.do(ctx, http.MethodGet, target, token, nil, maxResponseBytes)
+}

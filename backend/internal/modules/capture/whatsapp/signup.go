@@ -12,7 +12,6 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/http"
 	"net/url"
 	"slices"
 )
@@ -56,7 +55,7 @@ func DialogURL(app SignupApp, redirectURI, state string, coexistence bool) strin
 // redirectURI must be the one the dialog was opened with.
 func (c *Client) ExchangeCode(ctx context.Context, app SignupApp, code, redirectURI string) (string, error) {
 	query := url.Values{"client_id": {app.ID}, "client_secret": {app.Secret}, "code": {code}, "redirect_uri": {redirectURI}}
-	raw, err := c.do(ctx, http.MethodGet, c.graphURL("oauth", "access_token")+"?"+query.Encode(), "", nil, maxResponseBytes)
+	raw, err := c.get(ctx, c.graphURL("oauth", "access_token")+"?"+query.Encode(), "")
 	if err != nil {
 		return "", err
 	}
@@ -73,7 +72,7 @@ func (c *Client) ExchangeCode(ctx context.Context, app SignupApp, code, redirect
 // It refuses a token issued for another app, or one Meta no longer holds valid.
 func (c *Client) GrantedAccounts(ctx context.Context, app SignupApp, token string) ([]string, error) {
 	query := url.Values{"input_token": {token}}
-	raw, err := c.do(ctx, http.MethodGet, c.graphURL("debug_token")+"?"+query.Encode(), app.ID+"|"+app.Secret, nil, maxResponseBytes)
+	raw, err := c.get(ctx, c.graphURL("debug_token")+"?"+query.Encode(), app.ID+"|"+app.Secret)
 	if err != nil {
 		return nil, err
 	}
@@ -128,19 +127,4 @@ func (c *Client) SubscribeAppTo(ctx context.Context, caller Caller, wabaID strin
 		return fmt.Errorf("whatsapp: encoding the subscription: %w", err)
 	}
 	return c.post(ctx, caller, c.graphURL(wabaID, "subscribed_apps"), body)
-}
-
-// post sends one setup call and checks Meta's {"success": true}.
-func (c *Client) post(ctx context.Context, caller Caller, target string, body []byte) error {
-	raw, err := c.do(ctx, http.MethodPost, target+caller.query(url.Values{}), caller.Token, body, maxResponseBytes)
-	if err != nil {
-		return err
-	}
-	var result struct {
-		Success bool `json:"success"`
-	}
-	if err := json.Unmarshal(raw, &result); err != nil || !result.Success {
-		return fmt.Errorf("whatsapp: the answer did not confirm success: %w", ErrUnreachable)
-	}
-	return nil
 }

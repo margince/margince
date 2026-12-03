@@ -173,7 +173,6 @@ function SetupForm({
   const [tenant, setTenant] = useState<string | undefined>(undefined);
   const [clientSecret, setClientSecret] = useState("");
   const [signingSecret, SigningSecret] = useState("");
-  const [configId, setConfigId] = useState<string | undefined>(undefined);
   const status = app.data;
   // The installation's own app refuses every value, so the form only explains.
   const state = status ? vendorAppState(status, provider, t) : undefined;
@@ -182,13 +181,13 @@ function SetupForm({
   const id =
     clientId ?? (state?.origin === "stored" ? (status?.client_id ?? "") : "");
   const directory = tenant ?? status?.tenant ?? "";
-  const signupConfig = configId ?? status?.config_id ?? "";
+  const signup = useSignupConfig(provider, status?.config_id);
   const ready =
     status !== undefined &&
     lockReason === undefined &&
     id.trim() !== "" &&
     clientSecret.trim() !== "" &&
-    (provider !== "meta" || signupConfig.trim() !== "");
+    !signup.missing;
   const locked = !canManage || save.isPending || lockReason !== undefined;
   // Held while the PUT is out too: a reload then still warns, and a refused
   // save keeps the draft claimed. The drawer itself will not close meanwhile.
@@ -197,7 +196,7 @@ function SetupForm({
     tenant !== undefined ||
     clientSecret !== "" ||
     signingSecret !== "" ||
-    configId !== undefined;
+    signup.dirty;
   useUnsavedGuard(dirty);
   // Cancel asks as Escape and the X do. A save closes without asking.
   const [asking, setAsking] = useState(false);
@@ -211,7 +210,7 @@ function SetupForm({
         ...(provider === "slack"
           ? { signingSecret: signingSecret.trim() }
           : {}),
-        ...(provider === "meta" ? { configId: signupConfig.trim() } : {}),
+        ...signup.sent,
         tenant: directory.trim(),
       },
       {
@@ -305,23 +304,7 @@ function SetupForm({
               )}
             </Field>
           )}
-          {provider === "meta" && (
-            <Field
-              label={t("oauthApp.configId")}
-              hint={t("oauthApp.configIdHint")}
-              required
-            >
-              {(control) => (
-                <TextInput
-                  {...control}
-                  value={signupConfig}
-                  autoComplete="off"
-                  disabled={locked}
-                  onChange={(event) => setConfigId(event.target.value)}
-                />
-              )}
-            </Field>
-          )}
+          <SignupConfigField signup={signup} disabled={locked} />
           {/* Google has no directories, and a field that silently does
                 nothing is worse than none. */}
           {provider === "microsoft" && (
@@ -402,6 +385,49 @@ export function RedirectAddressesDialog({
         <Button onClick={onClose}>{t("common.close")}</Button>
       </div>
     </Modal>
+  );
+}
+
+/** The Embedded Signup configuration id a Meta app needs, as a draft. */
+function useSignupConfig(provider: Vendor, stored: string | undefined) {
+  const [edited, setEdited] = useState<string | undefined>(undefined);
+  const value = edited ?? stored ?? "";
+  const needed = provider === "meta";
+  return {
+    needed,
+    value,
+    set: setEdited,
+    dirty: edited !== undefined,
+    missing: needed && value.trim() === "",
+    sent: needed ? { configId: value.trim() } : {},
+  };
+}
+
+function SignupConfigField({
+  signup,
+  disabled,
+}: Readonly<{
+  signup: ReturnType<typeof useSignupConfig>;
+  disabled: boolean;
+}>) {
+  const t = useT();
+  if (!signup.needed) return null;
+  return (
+    <Field
+      label={t("oauthApp.configId")}
+      hint={t("oauthApp.configIdHint")}
+      required
+    >
+      {(control) => (
+        <TextInput
+          {...control}
+          value={signup.value}
+          autoComplete="off"
+          disabled={disabled}
+          onChange={(event) => signup.set(event.target.value)}
+        />
+      )}
+    </Field>
   );
 }
 

@@ -13656,7 +13656,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signup": "Kết nối với Meta",
   "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
   "connectors.whatsapp.signupHelp":
-    "Bạn đăng nhập Facebook, chọn doanh nghiệp và số WhatsApp của doanh nghiệp, rồi quay lại đây. Sau đó Margince kết nối số. Bạn không phải nhập ID, token hay mã PIN.",
+    "Bạn đăng nhập Meta, chọn doanh nghiệp và số WhatsApp của doanh nghiệp, rồi quay lại đây. Sau đó Margince kết nối số. Bạn không phải nhập ID, token hay mã PIN.",
   "connectors.whatsapp.signupKind": "Số điện thoại",
   "connectors.whatsapp.signupStandard": "Một số cho Cloud API",
   "connectors.whatsapp.signupStandardHelp":
@@ -25619,21 +25619,21 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "oauthApp.drawer.meta.intro":
     "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình Embedded Signup tại đây.",
   "oauthApp.drawer.meta.value":
-    "Các doanh nghiệp kết nối số WhatsApp của mình với {company} qua ứng dụng này.",
+    "Các doanh nghiệp kết nối số WhatsApp của họ với {company} qua ứng dụng này.",
   "oauthApp.drawer.meta.redirects":
-    "Trong Facebook Login for Business, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
+    "Trong phần đăng nhập doanh nghiệp của ứng dụng Meta, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
   "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng doanh nghiệp Meta",
   "oauthApp.drawer.meta.step1Body":
-    "Thêm sản phẩm WhatsApp và Facebook Login for Business. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở Cài đặt ứng dụng → Cơ bản.",
+    "Thêm sản phẩm WhatsApp và sản phẩm đăng nhập doanh nghiệp của Facebook. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở Cài đặt ứng dụng → Cơ bản.",
   "oauthApp.drawer.meta.step1Link": "Mở Meta App Dashboard",
   "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình Embedded Signup",
   "oauthApp.drawer.meta.signupBody":
-    "Trong Facebook Login for Business → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình.",
+    "Trong phần đăng nhập doanh nghiệp → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình.",
   "oauthApp.drawer.meta.pasteBody":
     "Dán ID ứng dụng, mã bí mật ứng dụng và ID cấu hình. Mã bí mật được niêm phong sau khi lưu.",
   "oauthApp.configId": "ID cấu hình",
   "oauthApp.configIdHint":
-    "ID của cấu hình Embedded Signup trong Facebook Login for Business.",
+    "ID của cấu hình Embedded Signup trong phần đăng nhập doanh nghiệp của ứng dụng Meta.",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",
   "messenger.disconnect": "Ngắt kết nối tài khoản của tôi",
   "messenger.disconnectTitle": "Ngắt kết nối tài khoản nhắn tin này?",

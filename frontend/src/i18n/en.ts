@@ -13933,7 +13933,7 @@ export const en = {
   "connectors.whatsapp.signup": "Connect with Meta",
   "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",
   "connectors.whatsapp.signupHelp":
-    "You log in to Facebook, pick the business and its WhatsApp number, and come back here. Margince then connects the number. You type no ID, token or PIN.",
+    "You log in to Meta, pick the business and its WhatsApp number, and come back here. Margince then connects the number. You type no ID, token or PIN.",
   "connectors.whatsapp.signupKind": "The number",
   "connectors.whatsapp.signupStandard": "A number for the Cloud API",
   "connectors.whatsapp.signupStandardHelp":
@@ -13949,7 +13949,7 @@ export const en = {
   "connectors.whatsapp.signupConnect": "Connect number",
   "connectors.whatsapp.signupConnected": "WhatsApp number connected",
   "connectors.whatsapp.signupDenied":
-    "The Meta login was cancelled. Nothing was connected.",
+    "The Meta login was canceled. Nothing was connected.",
   "connectors.whatsapp.signupFailed":
     "Meta did not finish the signup, or it expired. Nothing was connected. Start Connect with Meta again.",
   "connectors.business.whatsapp": "WhatsApp Business",

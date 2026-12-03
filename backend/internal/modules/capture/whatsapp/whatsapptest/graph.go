@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 )
 
 // Version is the Graph version the fake serves.
@@ -179,8 +180,7 @@ func (g *Graph) subscribe(w http.ResponseWriter, r *http.Request, token Token, a
 		URI   string `json:"override_callback_uri"`
 		Token string `json:"verify_token"`
 	}
-	if r.ContentLength > 0 && json.NewDecoder(r.Body).Decode(&hook) != nil {
-		graphError(w, http.StatusBadRequest, 100, "Invalid parameter")
+	if r.ContentLength > 0 && !httperr.Decode(w, r, &hook) {
 		return
 	}
 	if hook.URI != "" {
@@ -246,7 +246,10 @@ func (g *Graph) register(w http.ResponseWriter, r *http.Request, token Token, ph
 		Product string `json:"messaging_product"`
 		PIN     string `json:"pin"`
 	}
-	if json.NewDecoder(r.Body).Decode(&body) != nil || body.Product != "whatsapp" || len(body.PIN) != 6 {
+	if !httperr.Decode(w, r, &body) {
+		return
+	}
+	if body.Product != "whatsapp" || len(body.PIN) != 6 {
 		graphError(w, http.StatusBadRequest, 100, "Invalid parameter")
 		return
 	}

@@ -238,9 +238,10 @@ simulated, with the delivery shapes the Graph API documents. They cover these ca
 - the number lookup over several pages, and one subscription for two numbers of one account;
 - a failed subscription and its retry, and a token that expired, lacks a permission or belongs to another business;
 - a check of a number connected by hand, and a failed check that leaves the number receiving;
-- Embedded Signup: the code exchange, a token of another app, a business that reaches only its own accounts, the
-  override address checked with the number's verify token, the sealed PIN, a Coexistence signup that registers
-  nothing, and a failed subscription, address check or registration that leaves no live number and can be retried;
+- Embedded Signup: the code exchange, a token of another app, and a business that reaches only its own accounts;
+- Embedded Signup: the override address checked with the number's verify token, the sealed PIN, and a Coexistence
+  signup that registers nothing;
+- Embedded Signup: a failed subscription, address check or registration that leaves no live number and can be retried;
 - two businesses whose numbers share one app secret, each item filing only under its own number and account;
 - the verify challenge, a bad signature, a secret that covers only its own numbers, and an unknown number;
 - one thread on one contact for a customer message and an echo, in either order;

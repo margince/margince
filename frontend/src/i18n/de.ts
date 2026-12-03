@@ -14038,7 +14038,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signup": "Mit Meta verbinden",
   "connectors.whatsapp.signupTitle": "WhatsApp mit Meta verbinden",
   "connectors.whatsapp.signupHelp":
-    "Sie melden sich bei Facebook an, wählen das Unternehmen und seine WhatsApp-Nummer und kommen hierher zurück. Margince verbindet dann die Nummer. Sie tippen keine ID, kein Token und keine PIN.",
+    "Du meldest dich bei Meta an, wählst das Unternehmen und seine WhatsApp-Nummer und kommst hierher zurück. Margince verbindet dann die Nummer. Du tippst keine ID, kein Token und keine PIN.",
   "connectors.whatsapp.signupKind": "Die Nummer",
   "connectors.whatsapp.signupStandard": "Eine Nummer für die Cloud API",
   "connectors.whatsapp.signupStandardHelp":
@@ -14050,13 +14050,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupContinue": "Weiter zu Meta",
   "connectors.whatsapp.signupPickTitle": "WhatsApp-Nummer wählen",
   "connectors.whatsapp.signupPickHelp":
-    "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wählen Sie eine und das Team, das ihre Nachrichten liest.",
+    "Auf diese Nummern hat das Unternehmen Margince Zugriff gegeben. Wähle eine und das Team, das ihre Nachrichten liest.",
   "connectors.whatsapp.signupConnect": "Nummer verbinden",
   "connectors.whatsapp.signupConnected": "WhatsApp-Nummer verbunden",
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starten Sie Mit Meta verbinden erneut.",
+    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starte Mit Meta verbinden erneut.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
@@ -26317,9 +26317,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.meta.sub":
     "Die eine Meta-App, bei der sich jedes Unternehmen mit Mit Meta verbinden anmeldet.",
   "oauthApp.meta.absent":
-    "Richten Sie die Meta-App ein, um WhatsApp mit Meta zu verbinden.",
-  "oauthApp.meta.redirectSub":
-    "Registrieren Sie genau diesen Callback bei Meta.",
+    "Richte die Meta-App ein, um WhatsApp mit Meta zu verbinden.",
+  "oauthApp.meta.redirectSub": "Registriere genau diesen Callback bei Meta.",
   "oauthApp.meta.clientIdPlaceholder": "Meta-App-ID",
   "oauthApp.meta.removeConfirmTitle": "Meta-App entfernen?",
   "oauthApp.meta.removeConfirmBody":
@@ -26329,26 +26328,26 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.meta.removeUsedBy":
     "Bereits verbundene Nummern behalten ihre eigene Kopie des Secrets und empfangen weiter.",
   "oauthApp.meta.removeOthers":
-    "Richten Sie die App erneut ein, bevor Sie Nummern mit Meta verbinden.",
+    "Richte die App erneut ein, bevor du Nummern mit Meta verbindest.",
   "oauthApp.meta.for": "Für Mit Meta verbinden bei WhatsApp.",
   "oauthApp.meta.setUp": "Meta-App einrichten",
   "oauthApp.unlock.whatsapp": "WhatsApp-Nummern",
   "oauthApp.drawer.meta.title": "Meta-App einrichten",
   "oauthApp.drawer.meta.intro":
-    "Registrieren Sie die App bei Meta und speichern Sie hier App-ID, App-Secret und die ID der Embedded-Signup-Konfiguration.",
+    "Registriere die App bei Meta und speichere hier App-ID, App-Secret und die ID der Embedded-Signup-Konfiguration.",
   "oauthApp.drawer.meta.value":
     "Unternehmen verbinden ihre eigenen WhatsApp-Nummern über diese App mit {company}.",
   "oauthApp.drawer.meta.redirects":
-    "Fügen Sie unter Facebook Login for Business jede Callback-Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
-  "oauthApp.drawer.meta.step1Title": "Meta-Business-App anlegen",
+    "Füge unter Facebook Login for Business jede Callback-Adresse unten zu „Valid OAuth Redirect URIs“ hinzu.",
+  "oauthApp.drawer.meta.step1Title": "Meta-Business-App erstellen",
   "oauthApp.drawer.meta.step1Body":
-    "Fügen Sie die Produkte WhatsApp und Facebook Login for Business hinzu. Notieren Sie App-ID und App-Secret unter App-Einstellungen → Allgemeines.",
+    "Füge die Produkte WhatsApp und Facebook Login for Business hinzu. Notiere App-ID und App-Secret unter App-Einstellungen → Allgemeines.",
   "oauthApp.drawer.meta.step1Link": "Meta App Dashboard öffnen",
-  "oauthApp.drawer.meta.signupTitle": "Embedded-Signup-Konfiguration anlegen",
+  "oauthApp.drawer.meta.signupTitle": "Embedded-Signup-Konfiguration erstellen",
   "oauthApp.drawer.meta.signupBody":
-    "Legen Sie unter Facebook Login for Business → Konfigurationen eine WhatsApp-Embedded-Signup-Konfiguration mit whatsapp_business_management und whatsapp_business_messaging an. Notieren Sie ihre Konfigurations-ID.",
+    "Erstelle unter Facebook Login for Business → Konfigurationen eine WhatsApp-Embedded-Signup-Konfiguration mit whatsapp_business_management und whatsapp_business_messaging. Notiere ihre Konfigurations-ID.",
   "oauthApp.drawer.meta.pasteBody":
-    "Fügen Sie App-ID, App-Secret und Konfigurations-ID ein. Das Secret wird nach dem Speichern versiegelt.",
+    "Füge App-ID, App-Secret und Konfigurations-ID ein. Das Secret wird nach dem Speichern versiegelt.",
   "oauthApp.configId": "Konfigurations-ID",
   "oauthApp.configIdHint":
     "Die ID der Embedded-Signup-Konfiguration in Facebook Login for Business.",

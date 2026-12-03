@@ -23,7 +23,6 @@ import { formatDateTime, formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
-import { useOAuthApp } from "../../lib/oauth-app";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import {
@@ -46,9 +45,8 @@ import {
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 import {
-  useSignupLanding,
-  WhatsAppSignupFinish,
-  WhatsAppSignupStart,
+  WhatsAppSignupButton,
+  WhatsAppSignupLanding,
 } from "./connectors.whatsappsignup";
 
 export function BusinessAccountsPanel({
@@ -72,14 +70,6 @@ export function BusinessAccountsPanel({
   const roster = useRoster("team", allowed);
   const teams = (roster.data ?? []).filter(isTeam);
   const [connecting, setConnecting] = useState(false);
-  const [signingUp, setSigningUp] = useState(false);
-  const landing = useSignupLanding();
-  const metaApp = useOAuthApp("meta");
-  // Embedded Signup needs the Meta app with its configuration id.
-  const signup =
-    provider === "whatsapp" &&
-    canConnect &&
-    Boolean(metaApp.data?.configured && metaApp.data.config_id);
   const retry = useMutation({
     mutationFn: async (id: string) =>
       unwrap(
@@ -117,11 +107,7 @@ export function BusinessAccountsPanel({
       actions={
         canConnect && query.isSuccess && !query.data.notConfigured ? (
           <>
-            {signup && (
-              <Button aria-haspopup="dialog" onClick={() => setSigningUp(true)}>
-                {t("connectors.whatsapp.signup")}
-              </Button>
-            )}
+            <WhatsAppSignupButton provider={provider} />
             <Button aria-haspopup="dialog" onClick={() => setConnecting(true)}>
               {t("connectors.business.connect")}
             </Button>
@@ -231,14 +217,11 @@ export function BusinessAccountsPanel({
           }}
         />
       )}
-      {signingUp && <WhatsAppSignupStart onClose={() => setSigningUp(false)} />}
-      {provider === "whatsapp" && canConnect && landing && (
-        <WhatsAppSignupFinish
-          landing={landing}
-          teams={teams}
-          onDone={refresh}
-        />
-      )}
+      <WhatsAppSignupLanding
+        provider={provider}
+        teams={teams}
+        onDone={refresh}
+      />
       {changing && (
         <BusinessReadersDialog
           teams={teams}
