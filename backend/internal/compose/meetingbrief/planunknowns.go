@@ -93,11 +93,11 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 // questionsFor is what to ask THEM.
 //
 // The buyer's request first, then their claims, then what the record does not
-// hold. A relationship meeting does not press the request into scoped work.
+// hold. Only a request scopesRequest admits is pressed into scoped work.
 func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaims) []Question {
 	said := in.words()
 	var out []Question
-	if relationshipRoom(typ) {
+	if !scopesRequest(intent, typ) {
 		intent = nil // the request is not scoped here, so its claim is asked as well
 	}
 	if intent != nil {

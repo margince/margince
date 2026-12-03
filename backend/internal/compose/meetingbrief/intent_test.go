@@ -154,7 +154,7 @@ func TestANamedPriorityIsTheRequestAndIsNotAskedTwice(t *testing.T) {
 	in := bookingInput(buyerMessage(capacity))
 	in.Commitments = []ClaimIn{{
 		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
-		Body: "Grow the delivery team by four engineers before the second quarter starts",
+		Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: "Daniel Terwersche",
 	}}
 	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
 	wired := wirePlan(DeterministicPlan(in, rankClaims(in)), in)
@@ -499,6 +499,17 @@ func TestAPriorityAColleagueRecordedIsTheirNote(t *testing.T) {
 	}
 	if buyerStated(in, plan.Intent, plan.Intent.Sentence.Evidence) {
 		t.Error("a colleague's note was accepted as the buyer's own words")
+	}
+	said := in.words()
+	for _, line := range []string{plan.Objective.Sentence.Text, plan.Opening.Text} {
+		if strings.Contains(line, said.Say(moveWords.Buyer)) || strings.Contains(line, "first piece of work") {
+			t.Errorf("plan line %q builds on the note as the buyer's request", line)
+		}
+	}
+	for _, question := range plan.Questions {
+		if question.Ask == said.Say(intentWords.AskFirst) || question.Ask == said.Say(intentWords.AskOwner) {
+			t.Errorf("question %q scopes a colleague's note as the buyer's request", question.Ask)
+		}
 	}
 
 	in = recorded("Daniel Terwersche")
