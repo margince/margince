@@ -72,7 +72,7 @@ type contactBriefMessage struct {
 	Withheld  bool                `json:"withheld"`
 }
 
-// contactBriefClaimRow is one thing this contact said, as the extractor read it.
+// contactBriefClaimRow is one claim the extractor read about this contact.
 type contactBriefClaimRow struct {
 	Kind      string `json:"kind"`
 	Body      string `json:"body"`
@@ -131,14 +131,37 @@ func contactBriefInput(f contactBriefFixture) (contactbrief.Input, map[string]st
 	if err != nil {
 		return in, nil, err
 	}
+	writers, err := contactBriefWriters(f.Messages)
+	if err != nil {
+		return in, nil, err
+	}
 	for _, claim := range f.Claims {
 		in.Claims = append(in.Claims, contactbrief.ClaimIn{
 			Kind: claim.Kind, Body: claim.Body,
 			Status: claim.Status, DueAt: claim.DueAt, Quote: claim.Quote,
-			SourceID: byLabel[claim.FromLabel],
+			SourceID: byLabel[claim.FromLabel], StatedBy: writers[claim.FromLabel],
 		})
 	}
 	return in, byLabel, nil
+}
+
+// contactBriefWriters names the contact who wrote each labelled message, read
+// through contactbrief.ContactAuthor as contactbrief.ReadInput reads it.
+func contactBriefWriters(messages []contactBriefMessage) (map[string]string, error) {
+	out := map[string]string{}
+	for _, message := range messages {
+		if message.Author == nil || message.Withheld {
+			continue
+		}
+		voice, err := message.Author.voice()
+		if err != nil {
+			return nil, fmt.Errorf("message %q: %w", message.Label, err)
+		}
+		if _, writer, ok := contactbrief.ContactAuthor(voice); ok {
+			out[message.Label] = writer
+		}
+	}
+	return out, nil
 }
 
 // foldFixtureMessages mints one id per labelled message and folds the timeline

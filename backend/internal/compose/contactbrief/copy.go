@@ -53,9 +53,11 @@ type briefPhrases struct {
 	RecordedRoleOnDeal phrase // role, deal
 	OnDealNoRole       phrase // deal
 
-	CaresPriority  phrase // priority
-	CaresObjection phrase // objection
-	CaresBoth      phrase // priority, objection
+	// The Noted forms word a claim a colleague recorded (Credit).
+	CaresPriority       phrase // who, priority
+	CaresPriorityNoted  phrase // who, priority
+	CaresObjection      phrase // who, objection
+	CaresObjectionNoted phrase // who, objection
 
 	WithheldMessage phrase
 
@@ -146,19 +148,24 @@ var floor = briefPhrases{
 	},
 
 	CaresPriority: phrase{
-		En: "They are focused on %s.",
-		De: "Im Mittelpunkt steht %s.",
-		Vi: "Họ đang tập trung vào %s.",
+		En: "%s is focused on %s.",
+		De: "Für %s steht %s im Mittelpunkt.",
+		Vi: "%s đang tập trung vào %s.",
+	},
+	CaresPriorityNoted: phrase{
+		En: "Your colleague noted that %s is focused on %s.",
+		De: "Laut Notiz eines Teammitglieds steht für %s %s im Mittelpunkt.",
+		Vi: "Theo ghi chú của đồng nghiệp, %s đang tập trung vào %s.",
 	},
 	CaresObjection: phrase{
-		En: "They have %s still unresolved.",
-		De: "Noch nicht geklärt ist %s.",
-		Vi: "Họ vẫn còn vướng mắc về %s.",
+		En: "%s has %s still unresolved.",
+		De: "Für %s ist %s noch nicht geklärt.",
+		Vi: "%s vẫn còn vướng mắc về %s.",
 	},
-	CaresBoth: phrase{
-		En: "They are focused on %s, with %s still unresolved.",
-		De: "Im Mittelpunkt steht %s. Noch nicht geklärt ist %s.",
-		Vi: "Họ đang tập trung vào %s, và vẫn còn vướng mắc về %s.",
+	CaresObjectionNoted: phrase{
+		En: "Your colleague noted that %s has %s still unresolved.",
+		De: "Laut Notiz eines Teammitglieds ist für %s %s noch nicht geklärt.",
+		Vi: "Theo ghi chú của đồng nghiệp, %s vẫn còn vướng mắc về %s.",
 	},
 
 	WithheldMessage: phrase{
