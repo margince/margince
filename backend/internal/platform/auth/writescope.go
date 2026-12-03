@@ -368,10 +368,10 @@ func writeAuthorityPredicateAs(p principal.Principal, table, alias string, arg f
 }
 
 // narrowedWriteArm is the owner, team or `write` grant arm, narrowed on an
-// owner-private table to rows the caller sees without a read-only share. That
-// narrowing holds even for a row_scope=all caller: a contact kept private to a
-// colleague and shown through a read share is theirs to read, not to change or
-// add to. The subject-rights path lifts capture privacy, and so this too.
+// owner-private table to rows the caller sees without a read-only share. The
+// narrowing holds for a row_scope=all caller too. A read share on a private
+// contact lets them read it, never change it or add to it. The subject-rights
+// path lifts capture privacy, and so this too.
 func narrowedWriteArm(p principal.Principal, table, alias string, arg func(any) int, capture capturePrivacy) string {
 	standing := truePredicate
 	if !Unbounded(p) {

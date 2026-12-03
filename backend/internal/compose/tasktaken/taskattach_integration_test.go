@@ -200,9 +200,9 @@ func (w workWorld) adminEdits(t *testing.T, contact ids.UUID) (edit error, flag 
 	return edit, read.Writable != nil && *read.Writable
 }
 
-// Field edits follow the same share narrowing as adding to a record: an
-// all-scope member who sees a colleague's private contact only through a read
-// share may read it, and change it only through a task from a member who may.
+// Field edits follow the same share narrowing as adding to a record. An
+// all-scope member who sees a private contact only through a read share may
+// read it. They change it only through a task from a member who may.
 func TestAnAllScopeMemberWithAReadShareEditsAPrivateContactOnlyThroughATask(t *testing.T) {
 	w := newPrivateWorld(t)
 	e := w.e

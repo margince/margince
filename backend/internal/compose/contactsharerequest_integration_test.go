@@ -169,6 +169,7 @@ func TestADeclinedShareRequestIsNotFiledAgain(t *testing.T) {
 
 func TestAnAcceptedShareRequestLetsTheColleagueEditTheContact(t *testing.T) {
 	e, held := heldByRep1(t)
+	e.GrantRoleToEach(t, "rep", e.Rep2)
 	createAsRep2(t, e)
 
 	decideAsRep1(t, e, openShareRequest(t, e, held), true)
