@@ -231,3 +231,26 @@ func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
 	}
 	kept("reopened", "fp")
 }
+
+// An ended sync counts the messages the chat holds. A post that carried no line
+// left none, so it is not counted.
+func TestAnEndedSyncCountsOnlyPostsThatLeftAMessage(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, nil, MessageDetailBrief); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.Unlink(e.seat(e.rep), RecordDeal, e.deal); err != nil {
+		t.Fatal(err)
+	}
+	state, err := e.store.GetState(e.seat(e.rep), RecordDeal, e.deal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.LastSync == nil {
+		t.Fatal("the unlinked record reports no ended sync")
+	}
+	if state.LastSync.RetainedMessages != 0 {
+		t.Errorf("retained messages = %d, want 0: the post left nothing in the chat", state.LastSync.RetainedMessages)
+	}
+}

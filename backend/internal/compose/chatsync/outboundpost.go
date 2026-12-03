@@ -41,7 +41,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 		return nil
 	}
 	if len(prepared.text) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, prepared.carried[0], "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, firstFiled(pending.Items, prepared.unfiled), "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
 	}
 	delivered, unfiled := prepared.delivered()
 	postID := delivered[0]
