@@ -78,3 +78,43 @@ func TestADealFilterOnCompanyIndustryIsWithheldFromAReaderWhoseRoleMasksTheDeals
 		t.Errorf("the unmasked reader's members = %v, want the one deal", got)
 	}
 }
+
+func TestANegatedCompanyFilterDoesNotAnswerForACapturePrivateCompany(t *testing.T) {
+	f := setupFixture(t)
+	pipeline, open, _ := integration.DealFixture(t, f.e)
+	pharma, software := "pharma_biotech", "software"
+
+	visible := f.dealForCustomer(t, "Open account", pipeline, open, new(f.customerCompany(t, "Open Pharma", &pharma)))
+	colleagues := f.customerCompany(t, "Quiet Pharma", &pharma)
+	f.dealForCustomer(t, "Colleague's private account", pipeline, open, &colleagues)
+	f.e.MakeCapturePrivate(t, "company", colleagues.UUID, f.e.Rep3)
+	f.dealForCustomer(t, "No company", pipeline, open, nil)
+
+	reader := f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, integration.AccountRepPerms)
+	for name, want := range map[string]int{"is not software": 2, "has no industry": 1} {
+		definition := map[string]any{"field": "company_industry", "op": "neq", "value": software}
+		if name == "has no industry" {
+			definition = map[string]any{"field": "company_industry", "op": "exists", "value": false}
+		}
+		list, err := f.lists.CreateList(f.ctx, collectionsmod.CreateListInput{
+			Name: name, EntityType: "deal", ListType: "dynamic", Definition: definition,
+		})
+		if err != nil {
+			t.Fatalf("create list %q: %v", name, err)
+		}
+		rows, _, err := f.lists.ListMembers(reader, list.ID, 50, "")
+		if err != nil {
+			t.Fatalf("list members of %q: %v", name, err)
+		}
+		got := make(map[ids.UUID]bool, len(rows))
+		for _, row := range rows {
+			got[row.EntityID] = true
+		}
+		if name == "is not software" && !got[visible] {
+			t.Errorf("%q members = %v, want the deal on the open company", name, got)
+		}
+		if len(rows) != want {
+			t.Errorf("%q members = %v, want %d: the colleague's private company's deal is left out", name, got, want)
+		}
+	}
+}

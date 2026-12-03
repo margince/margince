@@ -233,6 +233,7 @@ func bindCustomerScope(ctx context.Context, resource string, fields map[string]s
 		if !auth.ReadGranted(ctx, "company") {
 			field.Withheld = true
 		} else {
+			field.HiddenLinkRefutes = true
 			field.LinkScope = func(arg func(any) int) (string, error) {
 				return storekit.LinkedCompanyScope(ctx, "o", arg)
 			}
