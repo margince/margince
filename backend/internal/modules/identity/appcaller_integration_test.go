@@ -11,6 +11,8 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -300,5 +302,59 @@ func TestTwoAreaChangesOnOneBindingDoNotDeadlock(t *testing.T) {
 				t.Fatalf("an area change failed beside another on the same binding: %v", err)
 			}
 		}
+	}
+}
+
+// A renewal that mints while a member limits the expiring passport is either
+// seen by the limit or sees it: the replacement never keeps the old areas.
+func TestALimitRacingARenewalReachesTheReplacement(t *testing.T) {
+	e := setupRevocationEnv(t, "app-caller-renewal-race")
+	caller := e.appCaller("u-renew-race", e.member.Email)
+	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), caller)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(),
+		`UPDATE passport SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE id = $1`,
+		first.PassportID); err != nil {
+		t.Fatal(err)
+	}
+	minted, release := make(chan ids.PassportID, 1), make(chan struct{})
+	renewal := make(chan error, 1)
+	go func() {
+		renewal <- e.svc.db.Tx(e.appCtx(), func(tx pgx.Tx) error {
+			if err := lockAuthorization(e.appCtx(), tx); err != nil {
+				return err
+			}
+			expired, _, err := newestAppBinding(e.appCtx(), tx, caller)
+			if err != nil {
+				return err
+			}
+			id, err := mintAppPassport(e.appCtx(), tx, caller, expired, true)
+			minted <- id
+			<-release
+			return err
+		})
+	}()
+	replacement := <-minted
+	limited := make(chan error, 1)
+	go func() {
+		limit := principal.WorkAreas{Limited: true, Chosen: []string{"business"}}
+		limited <- e.svc.SetPassportAreas(e.wsCtx(e.member), e.member, first.PassportID, limit)
+	}()
+	waitForALockWaiter(t, e)
+	close(release)
+	if err := <-renewal; err != nil {
+		t.Fatalf("renewing: %v", err)
+	}
+	if err := <-limited; err != nil {
+		t.Fatalf("limiting: %v", err)
+	}
+	var areas []string
+	if err := e.owner.QueryRow(context.Background(), `SELECT work_areas FROM passport WHERE id = $1`, replacement).Scan(&areas); err != nil {
+		t.Fatal(err)
+	}
+	if len(areas) != 1 || areas[0] != "business" {
+		t.Errorf("the replacement minted during the limit reaches %v, want only business", areas)
 	}
 }

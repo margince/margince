@@ -215,8 +215,13 @@ func (s *Service) SetPassportAreas(ctx context.Context, id Identity, passportID 
 // it held. A chat app's passport also writes every live passport of its
 // binding, since a renewal may have minted the one the app calls with. The
 // binding's rows are locked in id order, so two changes to one binding cannot
-// deadlock, and each other passport written gets its own audit row.
+// deadlock, and each other passport written gets its own audit row. The
+// authorization lock comes first, as a renewal's does, so no passport is minted
+// between the read of the binding and the write.
 func setOwnPassportAreasTx(ctx context.Context, tx pgx.Tx, passportID ids.PassportID, column []string) ([]string, error) {
+	if err := lockAuthorization(ctx, tx); err != nil {
+		return nil, err
+	}
 	var issuer, subject *string
 	var member ids.UserID
 	if err := tx.QueryRow(ctx, `SELECT app_issuer, app_subject, on_behalf_of FROM passport WHERE id = $1`,
