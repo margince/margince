@@ -46,7 +46,7 @@ func wholeSlackChannel(t *testing.T) (*linkEnv, context.Context, Link) {
 	if !ok {
 		t.Fatalf("the Slack fixture answers through %T", e.store.chats)
 	}
-	chats.session.Chat = threadBot{confirmationBot: confirmationBot{fakeChat: e.chat}, roots: map[string]bool{"R1": true, "R2": true}}
+	chats.session.Chat = threadBot{fakeChat: e.chat, roots: map[string]bool{"R1": true, "R2": true}}
 	e.store.chats = chats
 	member := e.editor()
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
