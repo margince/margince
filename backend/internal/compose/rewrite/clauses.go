@@ -124,9 +124,9 @@ func backedBy(said map[string]bool, others []string, bound func(string) []string
 	return false
 }
 
-// clausesBacked reports bound clauses that others back. One sentence backs
-// all of them together and keeps a word of each, or each clause has a
-// sentence of its own, as when two promises join. A clause with none of its
+// clausesBacked reports bound clauses that others back. Either one sentence
+// backs them together and keeps a word of each. Or each clause has a sentence
+// of its own, as when two promises join. A clause with none of its
 // words left is lost, even when the rest carry the majority.
 func clausesBacked(clauses []string, content func(string) map[string]bool, others []string, bound func(string) []string) bool {
 	whole := content(strings.Join(clauses, " "))
