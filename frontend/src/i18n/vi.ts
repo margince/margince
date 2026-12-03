@@ -12500,7 +12500,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.openDispute": "Ghi nhận khiếu nại",
   "privacy.closeDispute": "Đóng khiếu nại",
   "privacy.movedOn":
-    "Một thành viên khác đã quyết định yêu cầu này trước. Xem lại trạng thái hiện tại.",
+    "Một thành viên khác đã thay đổi yêu cầu này trước. Xem lại trạng thái hiện tại.",
   "privacy.inProgress": "Đang xử lý",
   "privacy.fulfil": "Đáp ứng",
   "privacy.reject": "Từ chối",

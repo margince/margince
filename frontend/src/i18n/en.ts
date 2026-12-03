@@ -12767,7 +12767,7 @@ export const en = {
   "privacy.openDispute": "Record a complaint",
   "privacy.closeDispute": "Close the complaint",
   "privacy.movedOn":
-    "Someone else decided this request first. Review its current state.",
+    "Someone else changed this request first. Review its current state.",
   "privacy.inProgress": "In progress",
   "privacy.fulfil": "Fulfill",
   "privacy.reject": "Reject",
