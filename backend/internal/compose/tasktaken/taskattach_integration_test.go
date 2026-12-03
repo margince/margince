@@ -8,13 +8,17 @@ package tasktaken_test
 import (
 	"context"
 	"errors"
+	"maps"
+	"slices"
 	"testing"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -116,5 +120,62 @@ func TestATaskNeverShowsTheAssigneeAContactTheyCannotSee(t *testing.T) {
 	}
 	if w.attachFlag(assignee, t) {
 		t.Error("the contact offers a note to a member who cannot see it")
+	}
+}
+
+// heldMeetingWith writes a meeting host held with contact three days ago, with
+// contact working at a customer, so the follow-up lane owes it.
+func (w workWorld) heldMeetingWith(t *testing.T, host ids.UUID, asOf time.Time) ids.UUID {
+	t.Helper()
+	meeting, company := ids.NewV7(), ids.NewV7()
+	w.e.WsExec(t, `INSERT INTO company (id, display_name, status, source, captured_by)
+		VALUES ($1, 'Example Ltd', 'customer', 'seed', 'system')`, company)
+	w.e.WsExec(t, `INSERT INTO relationship (kind, contact_id, company_id, source, captured_by)
+		VALUES ('employment', $1, $2, 'seed', 'system')`, w.contact, company)
+	w.e.WsExec(t, `INSERT INTO activity (id, kind, subject, occurred_at, duration_seconds, meeting_status, host_user_id, source, captured_by)
+		VALUES ($1, 'meeting', 'Discovery workshop', $3, 3600, 'held', $2, 'seed', 'system')`, meeting, host, asOf.Add(-72*time.Hour))
+	w.e.WsExec(t, `INSERT INTO activity_link (activity_id, entity_type, contact_id) VALUES ($1, 'contact', $2)`, meeting, w.contact)
+	return meeting
+}
+
+// followUpRecipients is who the meeting's follow-up is offered to, as the
+// Worklist reads it for the caller. It fails when the meeting is not owed.
+func (w workWorld) followUpRecipients(ctx context.Context, t *testing.T, meeting ids.UUID, asOf time.Time) []ids.UUID {
+	t.Helper()
+	owed, err := w.e.Activities.MeetingsAwaitingFollowUp(ctx, asOf)
+	if err != nil {
+		t.Fatalf("reading the meetings owed a follow-up: %v", err)
+	}
+	for _, row := range owed {
+		if row.ActivityID == meeting {
+			return row.Recipients
+		}
+	}
+	t.Fatalf("the meeting is not owed a follow-up; %d other meeting(s) are", len(owed))
+	return nil
+}
+
+// The follow-up read loads the task givers only when a handed-over task exists.
+// It must still offer the contact that the assignee's task lets them write to.
+func TestAMeetingFollowUpOffersAContactThroughAHandedOverTask(t *testing.T) {
+	w := newPrivateWorld(t)
+	e := w.e
+	asOf := clocktest.Now(t)
+	meeting := w.heldMeetingWith(t, e.Rep2, asOf)
+	// The lane names a customer by the contact's employer, so the reader reads
+	// companies and relationships too.
+	perms := workPerms
+	perms.Objects = maps.Clone(workPerms.Objects)
+	perms.Objects["company"] = principal.ObjectGrant{Read: true}
+	perms.Objects["relationship"] = principal.ObjectGrant{Read: true}
+	assignee := integration.OnSeat(e.As(e.Rep2, nil, perms), principal.SeatFull)
+	if got := w.followUpRecipients(assignee, t, meeting, asOf); slices.Contains(got, w.contact) {
+		t.Fatalf("the follow-up offers a contact the reader sees only through a read share: %v", got)
+	}
+
+	w.fileTask(t, e.Rep3, e.Rep2, w.contact)
+
+	if got := w.followUpRecipients(assignee, t, meeting, asOf); !slices.Contains(got, w.contact) {
+		t.Errorf("the follow-up recipients %v leave out the contact the assignee's task lets them write to", got)
 	}
 }
