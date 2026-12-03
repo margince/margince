@@ -57,6 +57,16 @@ func TestAnOwnerAppointmentTheChatCannotAnswerDoesNotFailTheLink(t *testing.T) {
 	}
 }
 
+func TestADispactWithoutTheOwnersRouteSkipsTheAppointment(t *testing.T) {
+	srv := httptest.NewServer(http.NotFoundHandler())
+	t.Cleanup(srv.Close)
+
+	got := appointOwner(context.Background(), dispact.New(srv.Client(), srv.URL, "gwapp_test"), "acme", "owner@chat.test", ownerIn)
+	if got != OwnerSkipped {
+		t.Fatalf("a Dispact with no owners route = %q, want skipped", got)
+	}
+}
+
 // chatWithoutOwners is a chat that has no channel owners to appoint, as Slack
 // and Teams are to Margince.
 type chatWithoutOwners struct{ Chat }
@@ -67,5 +77,12 @@ func TestNoOwnerIsAppointedWithoutAnOwnerOrAChatThatHasOwners(t *testing.T) {
 	}
 	if got := appointOwner(context.Background(), fakeChatClient(t), "acme", "", ownerIn); got != OwnerSkipped {
 		t.Errorf("a record with no owner = %q, want skipped", got)
+	}
+}
+
+func TestTheInvitesReachTheWireWithTheOwnersOutcome(t *testing.T) {
+	out := wireState(State{State: StateLinked, Invites: &Invites{Owner: OwnerRefused, Invited: 1, NotInAudience: 1}})
+	if out.Invites == nil || out.Invites.Owner != "refused" || out.Invites.NotInAudience != 1 || out.Invites.SkippedOverCap != 0 {
+		t.Fatalf("invites on the wire = %+v, want the owner refused and one outside the audience", out.Invites)
 	}
 }

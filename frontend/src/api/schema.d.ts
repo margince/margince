@@ -90447,7 +90447,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat's admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). The channel stays in the chat, and a retry takes the same one. */
+            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat's admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). A member who may not open the record, or has no email, is refused before any channel is made. Otherwise the channel stays in the chat; on Dispact a retry takes the same one. */
             409: {
                 headers: {
                     [name: string]: unknown;

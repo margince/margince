@@ -173,6 +173,12 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 		req.participant = &grant
 		participant = client
 	}
+	var guests invitation
+	if req.Mode == ModeCreate {
+		if guests, err = s.invitees(ctx, kind, id, facts); err != nil {
+			return State{}, err
+		}
+	}
 	channel, err := resolveChannel(ctx, session.Chat, kind, id, facts.name, req)
 	if err != nil {
 		return State{}, err
@@ -188,7 +194,7 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 	}
 	var invites *Invites
 	if req.Mode == ModeCreate {
-		invites, err = s.invite(ctx, session.Chat, channel.Slug, kind, id, facts)
+		invites, err = invite(ctx, session.Chat, channel.Slug, guests)
 		if err != nil {
 			return State{}, err
 		}
@@ -429,37 +435,61 @@ func ChatFailure(err error) error {
 	return fmt.Errorf("%w: %w", ErrChatUnreachable, err)
 }
 
-// invite opens a new channel to the record's owner and the member linking,
-// each only if they may open the record. The member linking must get in: a
-// channel they cannot read is refused with the chat's reason. An owner the
-// chat leaves out is counted, and then made an owner of the channel.
-func (s *Store) invite(ctx context.Context, chat Chat, slug, kind string, id ids.UUID, facts recordFacts) (*Invites, error) {
+// invitation is who a new channel is opened to, by the addresses the chat
+// knows them by. owner is "" for a record with no owner who may open it.
+type invitation struct{ owner, linker string }
+
+// invitees finds the record's owner and the member linking among the members
+// who may open the record. It runs before the channel is made, so a member the
+// chat could never add is refused without leaving a channel behind.
+func (s *Store) invitees(ctx context.Context, kind string, id ids.UUID, facts recordFacts) (invitation, error) {
+	members := []ids.UUID{facts.actor}
+	if facts.owner != nil && *facts.owner != facts.actor {
+		members = append(members, *facts.owner)
+	}
 	var viewers []Viewer
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		viewers, err = s.viewers(ctx, tx, kind, id)
+		viewers, err = s.viewers(ctx, tx, kind, id, members)
 		return err
 	})
 	if err != nil {
-		return nil, err
+		return invitation{}, err
 	}
-	owner, linker := invitees(viewers, facts.owner, facts.actor)
-	if linker == "" {
-		return nil, ErrLinkerNotInChat
+	var guests invitation
+	for _, v := range viewers {
+		email := correspondence.Fold(v.Email)
+		if facts.owner != nil && v.ID == *facts.owner {
+			guests.owner = email
+		}
+		if v.ID == facts.actor {
+			guests.linker = email
+		}
 	}
-	emails := []string{linker}
-	if owner != "" && owner != linker {
-		emails = []string{owner, linker}
+	if guests.linker == "" {
+		return invitation{}, ErrLinkerNotInChat
+	}
+	return guests, nil
+}
+
+// invite opens a new channel to the record's owner and the member linking.
+// The member linking must get in: a channel they cannot read is refused with
+// the chat's reason. An owner the chat leaves out is counted, and is not made
+// an owner of the channel.
+func invite(ctx context.Context, chat Chat, slug string, guests invitation) (*Invites, error) {
+	emails := []string{guests.linker}
+	if guests.owner != "" && guests.owner != guests.linker {
+		emails = []string{guests.owner, guests.linker}
 	}
 	result, err := chat.AddMembers(ctx, slug, emails)
 	if err != nil {
 		return nil, ChatFailure(err)
 	}
-	if err := linkerRefusal(result.Of(linker)); err != nil {
+	if err := linkerRefusal(result.Of(guests.linker)); err != nil {
 		return nil, err
 	}
 	return &Invites{
-		Owner:   appointOwner(ctx, chat, slug, owner, result),
+		Owner:   appointOwner(ctx, chat, slug, guests.owner, result),
 		Invited: len(result.Added) + len(result.AlreadyMember), NotInChat: len(result.NotInChat),
 		NotInAudience: len(result.NotInAudience), NotAdded: len(result.NotAdded),
 	}, nil
@@ -479,8 +509,8 @@ func linkerRefusal(refusal chatwire.Refusal) error {
 }
 
 // appointOwner makes the record's owner an owner of the channel, next to the
-// bot, where the chat has channel owners. A refusal leaves the channel linked:
-// the owner can still read it, and an admin can promote them by hand.
+// bot, where the chat has channel owners. A refusal leaves the channel linked,
+// with the owner a member or left out, as the invite reported.
 func appointOwner(ctx context.Context, chat Chat, slug, owner string, invited chatwire.MemberResult) string {
 	appointer, ok := chat.(OwnerAppointer)
 	if owner == "" || !ok {
@@ -490,6 +520,9 @@ func appointOwner(ctx context.Context, chat Chat, slug, owner string, invited ch
 		return OwnerRefused
 	}
 	result, err := appointer.AppointOwners(ctx, slug, []string{owner})
+	if errors.Is(err, messaging.ErrUnsupported) {
+		return OwnerSkipped
+	}
 	if err != nil {
 		slog.WarnContext(ctx, "chat links: making the record owner a channel owner failed", "error", err)
 		return OwnerRefused
@@ -498,20 +531,4 @@ func appointOwner(ctx context.Context, chat Chat, slug, owner string, invited ch
 		return OwnerRefused
 	}
 	return OwnerAppointed
-}
-
-// invitees finds the emails of the record's owner and of the member linking
-// among the members who may open the record. Either is "" when they are not
-// among them or have no email.
-func invitees(viewers []Viewer, owner *ids.UUID, actor ids.UUID) (ownerEmail, linkerEmail string) {
-	for _, v := range viewers {
-		email := correspondence.Fold(v.Email)
-		if owner != nil && v.ID == *owner {
-			ownerEmail = email
-		}
-		if v.ID == actor {
-			linkerEmail = email
-		}
-	}
-	return ownerEmail, linkerEmail
 }

@@ -12,6 +12,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -64,11 +65,14 @@ type Server struct {
 	posts        []Post
 	invited      []string
 	owners       []string
-	// refused names the addresses the chat leaves out, by reason code.
-	refused map[string]string
-	updates map[string]string
-	reads   map[string]int
-	nextSeq int64
+	// refused names the addresses the chat leaves out, by reason code, and
+	// unpromoted those it adds but will not make owners.
+	refused, unpromoted map[string]string
+	// joined and owned are each channel's members and owners, by address.
+	joined, owned map[string]map[string]bool
+	updates       map[string]string
+	reads         map[string]int
+	nextSeq       int64
 	// native answers as Dispact's native mode does; see Native.
 	native  bool
 	members []Member
@@ -89,7 +93,8 @@ func New(teamID string) *Server {
 	return &Server{
 		teamID: teamID, channels: map[string]channel{}, keys: map[string]string{},
 		history: map[string][]Message{}, updates: map[string]string{}, reads: map[string]int{},
-		refused: map[string]string{},
+		refused: map[string]string{}, unpromoted: map[string]string{},
+		joined: map[string]map[string]bool{}, owned: map[string]map[string]bool{},
 	}
 }
 
@@ -99,6 +104,30 @@ func (s *Server) Refuse(email, reason string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.refused[email] = reason
+}
+
+// RefuseOwner makes the chat add email to channels but never make it an
+// owner, under Dispact's reason code, such as promote_failed.
+func (s *Server) RefuseOwner(email, reason string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.unpromoted[email] = reason
+}
+
+// Allow takes back every refusal of email, as an admin who widens the app's
+// audience does.
+func (s *Server) Allow(email string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	delete(s.refused, email)
+	delete(s.unpromoted, email)
+}
+
+// Created is how many channels the bot made under an external key.
+func (s *Server) Created() int {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return len(s.keys)
 }
 
 // Owners are the emails the bot made channel owners, in order.
@@ -307,35 +336,56 @@ func (s *Server) routeChannel(method, path string, query url.Values, body map[st
 	case s.native && method == http.MethodGet:
 		return s.routeNativeChannel(slug, rest)
 	case method == http.MethodPost && rest == fieldMembers:
-		added, failed := s.admit(body, &s.invited)
-		return map[string]any{"ok": true, "added": added, "already_member": []string{}, "failed": failed}
+		added, already, failed := s.admit(body, s.refused, s.joinedTo(slug), &s.invited)
+		return map[string]any{"ok": true, "added": added, "already_member": already, "failed": failed}
 	case method == http.MethodPost && rest == "owners":
-		promoted, failed := s.admit(body, &s.owners)
-		return map[string]any{"ok": true, fieldChannel: slug, "promoted": promoted, "already_owner": []string{}, "failed": failed}
+		promoted, already, failed := s.admit(body, s.unpromotedOrRefused(), s.ownedIn(slug), &s.owners)
+		return map[string]any{"ok": true, fieldChannel: slug, "promoted": promoted, "already_owner": already, "failed": failed}
 	}
 	return refuse("unknown_method")
 }
 
-// admit takes each requested email into into, or answers it as failed with
-// the reason Refuse gave it.
+// admit adds each requested email to set and to log, answers one already in
+// set as already there, and one in refused as failed with its reason.
 //
 //craft:ignore naked-any body is the request's JSON, and failed its answer's
-func (s *Server) admit(body map[string]any, into *[]string) (admitted []string, failed []map[string]any) {
+func (s *Server) admit(body map[string]any, refused map[string]string, set map[string]bool, log *[]string) (added, already []string, failed []map[string]any) {
 	emails, _ := body["emails"].([]any) //craft:ignore unchecked-type-assertion no emails adds no one
-	admitted, failed = []string{}, []map[string]any{}
+	added, already, failed = []string{}, []string{}, []map[string]any{}
 	for _, email := range emails {
 		address, ok := email.(string)
-		if !ok {
-			continue
+		switch {
+		case !ok:
+		case refused[address] != "":
+			failed = append(failed, map[string]any{"email": address, "reason": refused[address]})
+		case set[address]:
+			already = append(already, address)
+		default:
+			set[address] = true
+			*log = append(*log, address)
+			added = append(added, address)
 		}
-		if reason, refused := s.refused[address]; refused {
-			failed = append(failed, map[string]any{"email": address, "reason": reason})
-			continue
-		}
-		*into = append(*into, address)
-		admitted = append(admitted, address)
 	}
-	return admitted, failed
+	return added, already, failed
+}
+
+func (s *Server) joinedTo(slug string) map[string]bool { return setOf(s.joined, slug) }
+
+func (s *Server) ownedIn(slug string) map[string]bool { return setOf(s.owned, slug) }
+
+func setOf(sets map[string]map[string]bool, slug string) map[string]bool {
+	if sets[slug] == nil {
+		sets[slug] = map[string]bool{}
+	}
+	return sets[slug]
+}
+
+// unpromotedOrRefused is every reason an owner appointment fails: an address
+// refused outright, or one only its promotion is refused to.
+func (s *Server) unpromotedOrRefused() map[string]string {
+	out := maps.Clone(s.refused)
+	maps.Copy(out, s.unpromoted)
+	return out
 }
 
 //craft:ignore naked-any the answer is Dispact's refusal envelope

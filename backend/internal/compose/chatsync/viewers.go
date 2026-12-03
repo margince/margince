@@ -17,13 +17,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
-// Viewers is chatlinks.Viewers: each live human member is judged by the read
-// admission the record's own page passes (auth.AdmitReaders), under that
-// member's live grants. Members are read once and judged a hundred to a
-// statement, so a large team costs a few statements, not one per member.
-func Viewers(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) ([]chatlinks.Viewer, error) {
+// Viewers is chatlinks.Viewers: each live human member, or each of only when
+// it names any, is judged by the read admission the record's own page passes
+// (auth.AdmitReaders), under that member's live grants. Members are judged a
+// hundred to a statement, so a large team costs a few statements.
+func Viewers(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, only []ids.UUID) ([]chatlinks.Viewer, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id, u.email FROM app_user u
-		WHERE `+workforce.LiveMemberSQL("u")+` AND NOT u.is_agent ORDER BY u.id`)
+		WHERE `+workforce.LiveMemberSQL("u")+` AND NOT u.is_agent
+		AND (coalesce(cardinality($1::uuid[]), 0) = 0 OR u.id = ANY($1)) ORDER BY u.id`, only)
 	if err != nil {
 		return nil, fmt.Errorf("chat links: reading the members: %w", err)
 	}

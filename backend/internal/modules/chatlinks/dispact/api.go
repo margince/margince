@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -17,6 +18,7 @@ import (
 	"strings"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
+	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/outbound"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -148,15 +150,21 @@ func (c *Client) AddMembers(ctx context.Context, slug string, emails []string) (
 
 // AppointOwners makes the members with these emails owners of a channel the
 // bot owns, adding first one who is not in it. Added are the members made
-// owners now, AlreadyMember those who were owners before.
+// owners now, AlreadyMember those who were owners before. A Dispact that
+// serves no owners route answers messaging.ErrUnsupported.
 func (c *Client) AppointOwners(ctx context.Context, slug string, emails []string) (MemberResult, error) {
 	var out struct {
 		Promoted     []string        `json:"promoted"`
 		AlreadyOwner []string        `json:"already_owner"`
 		Failed       []memberFailure `json:"failed"`
 	}
-	if err := c.call(ctx, http.MethodPost, "/api/bot/channels/"+url.PathEscape(slug)+"/owners",
-		map[string]any{"emails": emails}, &out); err != nil {
+	err := c.call(ctx, http.MethodPost, "/api/bot/channels/"+url.PathEscape(slug)+"/owners",
+		map[string]any{"emails": emails}, &out)
+	var status *StatusError
+	if errors.As(err, &status) && status.Status == http.StatusNotFound {
+		return MemberResult{}, fmt.Errorf("dispact: no owners route: %w", messaging.ErrUnsupported)
+	}
+	if err != nil {
 		return MemberResult{}, err
 	}
 	return refusedAs(ctx, "owners", MemberResult{Added: out.Promoted, AlreadyMember: out.AlreadyOwner}, out.Failed), nil

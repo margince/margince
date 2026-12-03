@@ -9,7 +9,6 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestAChannelIsNamedBySlugHashOrLink(t *testing.T) {
@@ -63,29 +62,6 @@ func TestEachLevelAdmitsItsTiers(t *testing.T) {
 				t.Errorf("%s admits %s = %v, want %v", level, tier, admits(level, tier), admitted[tier])
 			}
 		}
-	}
-}
-
-func TestANewChannelInvitesOnlyTheOwnerAndTheLinkerAmongWhoMayOpenTheRecord(t *testing.T) {
-	owner, linker := ids.NewV7(), ids.NewV7()
-	viewers := []Viewer{
-		{ID: ids.NewV7(), Email: "teammate@chat.test"},
-		{ID: linker, Email: "Linker@chat.test"},
-		{ID: owner, Email: "owner@chat.test"},
-	}
-
-	ownerEmail, linkerEmail := invitees(viewers, &owner, linker)
-	if ownerEmail != "owner@chat.test" || linkerEmail != "linker@chat.test" {
-		t.Fatalf("invitees = %q, %q; want the owner and the linker, folded", ownerEmail, linkerEmail)
-	}
-
-	ownerEmail, linkerEmail = invitees(viewers[:2], &owner, linker)
-	if ownerEmail != "" || linkerEmail != "linker@chat.test" {
-		t.Errorf("an owner who may not open the record gave %q, %q; want no owner", ownerEmail, linkerEmail)
-	}
-	ownerEmail, _ = invitees(viewers, nil, linker)
-	if ownerEmail != "" {
-		t.Errorf("a record with no owner gave owner %q, want none", ownerEmail)
 	}
 }
 

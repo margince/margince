@@ -61,6 +61,20 @@ func TestTheLaneFixtureServesANativeDispactTheAdminCanUse(t *testing.T) {
 	}
 }
 
+func TestAFixtureRefusesTheAddressesItNames(t *testing.T) {
+	chat, err := load([]byte(`{"team":"t","members":[{"id":"U-1","email":"a@x","token":"pat"}],` +
+		`"channels":[{"slug":"room","kind":"private"}],"refused":{"b@x":"not_in_audience"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(chat)
+	t.Cleanup(server.Close)
+	result, err := dispact.New(server.Client(), server.URL, "gwapp_e2e").AddMembers(context.Background(), "room", []string{"a@x", "b@x"})
+	if err != nil || len(result.Added) != 1 || len(result.NotInAudience) != 1 {
+		t.Fatalf("members = %+v, %v; want a added and b outside the audience", result, err)
+	}
+}
+
 func TestAFixtureWithAnUnknownChannelKindIsRefused(t *testing.T) {
 	bad := []byte(`{"team":"t","members":[{"id":"U","token":"pat_u"}],"channels":[{"slug":"x","kind":"secret"}]}`)
 	if _, err := load(bad); err == nil {

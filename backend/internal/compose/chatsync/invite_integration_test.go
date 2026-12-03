@@ -150,3 +150,81 @@ func TestTheOwnerLinkingTheirOwnDealIsInvitedOnce(t *testing.T) {
 		t.Fatalf("invited %v with owner %q, want the owner once and appointed", got, state.Invites.Owner)
 	}
 }
+
+// A member refused once creates the channel again after an admin lets the app
+// reach them. The retry takes the channel made the first time, where the owner
+// already is.
+func TestARetryAfterTheAudienceIsWidenedTakesTheSameChannel(t *testing.T) {
+	e, _, ctx := inviteEnv(t)
+	e.chat.Refuse("linker@chat.test", "not_in_audience")
+	if _, err := e.createChannel(ctx); !errors.Is(err, chatlinks.ErrLinkerNotInAudience) {
+		t.Fatalf("first create = %v, want the audience refusal", err)
+	}
+	e.chat.Allow("linker@chat.test")
+
+	state, err := e.createChannel(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if e.chat.Created() != 1 || state.Invites.Invited != 2 || state.Invites.Owner != chatlinks.OwnerAppointed {
+		t.Fatalf("%d channels made, invites %+v; want the first channel, both members in and the owner appointed", e.chat.Created(), state.Invites)
+	}
+	if got := e.chat.Invited(); !slices.Equal(got, []string{"rep@chat.test", "linker@chat.test"}) {
+		t.Errorf("invited %v, want the owner once and then the linker", got)
+	}
+}
+
+// A member who may not open the deal is refused before any channel is made.
+func TestALinkerWhoMayNotOpenTheDealIsRefusedBeforeAChannelIsMade(t *testing.T) {
+	e, _, _ := inviteEnv(t)
+	outsider := ids.NewV7()
+	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'stranger@chat.test', 'Sam Stranger')`, outsider)
+	ctx := principal.WithCorrelationID(principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + outsider.String(), UserID: outsider,
+		Permissions: principal.Permissions{
+			RowScope: principal.RowScopeAll,
+			Objects:  map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}},
+		},
+	}), ids.NewV7())
+
+	if _, err := e.createChannel(ctx); !errors.Is(err, chatlinks.ErrLinkerNotInChat) {
+		t.Fatalf("create = %v, want the linker refused", err)
+	}
+	if e.chat.Created() != 0 || len(e.chat.Invited()) != 0 {
+		t.Fatalf("%d channels made and %v invited, want none", e.chat.Created(), e.chat.Invited())
+	}
+}
+
+// An agent working on a member's passport opens the channel to that member.
+func TestAnAgentCreatesTheChannelForTheMemberItActsFor(t *testing.T) {
+	e, linker, _ := inviteEnv(t)
+	ctx := principal.WithCorrelationID(principal.WithActor(context.Background(), principal.Principal{
+		Type: principal.PrincipalAgent, ID: "agent:" + linker.String(), UserID: linker, OnBehalfOf: linker, PassportID: ids.NewV7(),
+		Permissions: principal.Permissions{
+			RowScope: principal.RowScopeAll,
+			Objects:  map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}},
+		},
+	}), ids.NewV7())
+
+	if _, err := e.createChannel(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := e.chat.Invited(); !slices.Equal(got, []string{"rep@chat.test", "linker@chat.test"}) {
+		t.Fatalf("invited %v, want the owner and the member the agent acts for", got)
+	}
+}
+
+// The chat adds the owner but will not make them an owner: the channel links,
+// and the answer says so.
+func TestAnOwnerTheChatWillNotPromoteLeavesTheChannelLinked(t *testing.T) {
+	e, _, ctx := inviteEnv(t)
+	e.chat.RefuseOwner("rep@chat.test", "promote_failed")
+
+	state, err := e.createChannel(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if state.Invites.Invited != 2 || state.Invites.Owner != chatlinks.OwnerRefused || len(e.chat.Owners()) != 0 {
+		t.Fatalf("invites %+v with owners %v, want both members in and the owner not appointed", state.Invites, e.chat.Owners())
+	}
+}
