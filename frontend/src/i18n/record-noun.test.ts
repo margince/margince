@@ -876,6 +876,7 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     // "người chịu trách nhiệm" names the colleague who owns a record or list:
     // a seat holder, kept apart from "phụ trách", the responsibility roles.
     "dealSuggestion.field.owner",
+    "channelLink.ownerRefused",
     "systemJob.assign_owner_release",
     "history.field.owner_id",
     "reporting.initiativeOwner",

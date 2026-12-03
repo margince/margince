@@ -14228,9 +14228,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.notAdded_other":
     "{count} eingeladene Mitglieder wurden nicht hinzugefügt. Ein Chat-Admin kann die Berechtigungen der App prüfen und sie im Chat hinzufügen.",
   "channelLink.notInAudience_one":
-    "{count} eingeladenes Mitglied ist nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt es unter Apps, Margince, Zielgruppe hinzu.",
+    "{count} eingeladenes Mitglied ist nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt es unter Apps, Margince, Zielgruppe hinzu und danach dem Kanal.",
   "channelLink.notInAudience_other":
-    "{count} eingeladene Mitglieder sind nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt sie unter Apps, Margince, Zielgruppe hinzu.",
+    "{count} eingeladene Mitglieder sind nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt sie unter Apps, Margince, Zielgruppe hinzu und danach dem Kanal.",
   "channelLink.ownerRefused":
     "Wer für den Datensatz verantwortlich ist, erhielt keine Verwaltungsrechte für den Kanal. Ein Chat-Admin kann sie vergeben.",
   "channelLink.paused": "Kanal pausiert",

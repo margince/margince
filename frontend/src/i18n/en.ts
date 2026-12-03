@@ -14121,9 +14121,9 @@ export const en = {
   "channelLink.notAdded_other":
     "{count} invited members were not added. A chat admin can check the app’s permissions and add them in the chat.",
   "channelLink.notInAudience_one":
-    "{count} invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience.",
+    "{count} invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
   "channelLink.notInAudience_other":
-    "{count} invited members are outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience.",
+    "{count} invited members are outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
   "channelLink.ownerRefused":
     "The record’s owner could not be made an owner of the channel. A chat admin can make them one.",
   "channelLink.paused": "Channel paused",

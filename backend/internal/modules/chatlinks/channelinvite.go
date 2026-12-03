@@ -12,6 +12,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -64,7 +65,9 @@ func (s *Store) invitees(ctx context.Context, kind string, id ids.UUID, facts re
 		}
 	}
 	if guests.linker == "" {
-		return invitation{}, ErrLinkerNotInChat
+		// The member's own live grants may not open the record, even where the
+		// request's principal could: a chat account would not help them.
+		return invitation{}, apperrors.ErrPermissionDenied
 	}
 	return guests, nil
 }

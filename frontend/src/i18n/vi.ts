@@ -13841,9 +13841,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.notAdded_other":
     "{count} thành viên được mời không được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng và thêm họ trong chat.",
   "channelLink.notInAudience_one":
-    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience.",
+    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience, rồi thêm họ vào kênh.",
   "channelLink.notInAudience_other":
-    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience.",
+    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience, rồi thêm họ vào kênh.",
   "channelLink.ownerRefused":
     "Không thể đặt người chịu trách nhiệm của hồ sơ làm chủ kênh. Quản trị viên chat có thể làm việc này.",
   "channelLink.paused": "Kênh đang tạm dừng",

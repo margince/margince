@@ -13,6 +13,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -187,8 +188,8 @@ func TestALinkerWhoMayNotOpenTheDealIsRefusedBeforeAChannelIsMade(t *testing.T) 
 		},
 	}), ids.NewV7())
 
-	if _, err := e.createChannel(ctx); !errors.Is(err, chatlinks.ErrLinkerNotInChat) {
-		t.Fatalf("create = %v, want the linker refused", err)
+	if _, err := e.createChannel(ctx); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("create = %v, want the linker refused for record access, not a chat account", err)
 	}
 	if e.chat.Created() != 0 || len(e.chat.Invited()) != 0 {
 		t.Fatalf("%d channels made and %v invited, want none", e.chat.Created(), e.chat.Invited())
