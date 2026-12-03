@@ -21,7 +21,7 @@ func TestARoomTitleOverItsLimitIsRefusedAtTheField(t *testing.T) {
 	long := strings.Repeat("t", values.TextLabelCharacters+1)
 
 	_, createErr := createInput(crmcontracts.CreateDealRoomRequest{
-		DealId: openapi_types.UUID{1}, Title: long, Source: "manual",
+		DealId: openapi_types.UUID{1}, Title: &long, Source: "manual",
 	})
 	_, updateErr := updateInput(crmcontracts.UpdateDealRoomRequest{Title: &long}, nil, nil)
 

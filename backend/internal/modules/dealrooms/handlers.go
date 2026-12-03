@@ -53,6 +53,12 @@ func (h Handlers) WithDocumentStore(store blobstore.Store) Handlers {
 	return h
 }
 
+// WithFileCopier binds what copies a source room's documents into a new room.
+func (h Handlers) WithFileCopier(files FileCopier) Handlers {
+	h.store = h.store.WithFileCopier(files)
+	return h
+}
+
 // NewHandlers builds the Deal Room handler set.
 func NewHandlers(db *database.DB) Handlers {
 	store := NewStore(db)
