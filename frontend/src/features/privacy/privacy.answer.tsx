@@ -39,8 +39,9 @@ export type ClosingDraft = Readonly<{
   // The answer this drawer is about to save. Its own save coming back is no
   // colleague's answer, even when the officer typed on meanwhile.
   sending: (resolution: string) => void;
-  // The server refused that save for good, so a matching answer is a colleague's.
-  refused: () => void;
+  // The save of this answer is known not to have landed: refused for good, or
+  // never sent. Only the marker that save set is cleared.
+  refused: (resolution: string) => void;
 }>;
 
 // The answer box rests on the answer the server holds and on whether the subject
@@ -87,7 +88,8 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
       const text = resolution.trim();
       if (text !== "" && text !== held.trim()) setSent(text);
     },
-    refused: () => setSent(null),
+    refused: (resolution) =>
+      setSent((current) => (current === resolution.trim() ? null : current)),
   };
 }
 

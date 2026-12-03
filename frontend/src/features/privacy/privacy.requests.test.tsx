@@ -19,6 +19,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider, useT } from "../../i18n";
 import { en } from "../../i18n/en";
+import { ConnectivityError } from "../../lib/connectivity";
 import { meFixture } from "../../testing/mefixture";
 import { RequestsPanel } from "../settings/settings.privacy";
 import { answerText } from "./privacy.answer";
@@ -737,6 +738,21 @@ describe("a colleague's answer saved while a draft is open", () => {
       () => json({ title: "Server error", status: 500 }, 500),
     ],
     ["lost on the way", false, () => Promise.reject(new TypeError("network"))],
+    [
+      "never sent from an offline device",
+      true,
+      () =>
+        Promise.reject(
+          new ConnectivityError(
+            "offline",
+            new Request("http://t/data-subject-requests/x", {
+              method: "PATCH",
+            }),
+            new TypeError("offline"),
+            true,
+          ),
+        ),
+    ],
   ] as const)(
     "after a save %s, a colleague's same answer raises the notice: %s",
     async (_, notice, answerPatch) => {
@@ -760,6 +776,34 @@ describe("a colleague's answer saved while a draft is open", () => {
       }
     },
   );
+
+  // A refused save that sent no answer clears no marker. An earlier save whose
+  // outcome is unknown keeps its marker, so its answer coming back is ours.
+  //
+  // Mutation: clear the marker on any refusal and the notice names a colleague.
+  it("keeps an earlier unknown save's marker when a later save is refused", async () => {
+    const patched: Patched[] = [];
+    const answers = [
+      () => Promise.reject(new TypeError("network")),
+      () => json({ title: "Forbidden", status: 403 }, 403),
+    ];
+    stub(undefined, patched, () =>
+      (answers[patched.length - 1] ?? answers[1])(),
+    );
+    const refresh = renderRefreshing();
+    const user = await typeOver("Mine.");
+    await user.click(await moveOn());
+    await waitFor(() => expect(patched).toHaveLength(1));
+    await user.clear(await answerBox());
+    await user.click(await moveOn());
+    await waitFor(() => expect(patched).toHaveLength(2));
+    await user.type(await answerBox(), "Mine. More.");
+
+    refresh({ ...ANSWERED, resolution: "Mine." });
+
+    expect(await answerBox()).toHaveValue("Mine. More.");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
 
   // A move with an empty answer saves no answer, so a colleague who then clears
   // theirs is no save of this drawer's.

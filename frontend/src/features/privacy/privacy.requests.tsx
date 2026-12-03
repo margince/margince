@@ -25,6 +25,7 @@ import { formatDate } from "../../format/format";
 import { ruleText } from "../../format/jurisdiction";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { ConnectivityError } from "../../lib/connectivity";
 import { useMemberName } from "../../lib/membernames";
 import {
   closingBody,
@@ -270,14 +271,21 @@ export function DsrDetail({
       onFulfilErasure(dsr, closing);
       return;
     }
-    answer.sending(closing.resolution);
+    const attempted = closing.resolution;
+    answer.sending(attempted);
     patch.mutate(
       { id: dsr.id, body: closingBody(next, closing, dsr.kind) },
       {
         onError: (error) => {
-          // A refusal for good is a known outcome; a 5xx or a lost connection
-          // may follow a save that committed.
-          if (refusedForGood(error)) answer.refused();
+          // A refusal for good, or a request that left an offline device, did
+          // not save. A 5xx or a connection cut in flight may follow a save that
+          // committed, so its marker stays.
+          if (
+            refusedForGood(error) ||
+            (error instanceof ConnectivityError && error.unsent)
+          ) {
+            answer.refused(attempted);
+          }
           faults.show(email.refused(error).byField);
         },
       },
