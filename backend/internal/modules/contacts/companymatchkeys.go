@@ -15,17 +15,15 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// CompanyMatchKeys answers the strings one of which a name or domain must
-// contain, once folded and stripped of its word separators, for DedupeCompany
-// to answer this company for it. A caller narrows a large set of names to the
-// ones that may select the company, and asks DedupeCompany of those alone.
+// CompanyMatchKeys answers the keys of a company. DedupeCompany answers the
+// company for a name and domain only when their folded, squashed text contains
+// one of the keys. A caller narrows many names to the ones that carry a key.
 //
-// Each lane of the ladder needs one key. The domain lanes need a held domain,
-// whole or under a subdomain, and the name that spells a domain spells one too.
-// The name lane files a pair only when the two names are one brand
-// (keepCorroborated), and a candidate brings no address or number to share; so
-// the candidate's squashed name equals the company's, and its whole name
-// contains it. An archived company answers no keys, because no lane returns it.
+// The domain lanes need a held domain, whole or under a subdomain. A name that
+// spells a domain contains it too. The name lane files a pair only when the
+// two names are one brand (keepCorroborated). A candidate brings no address or
+// number, so only that rule can pass, and then its name contains the brand.
+// An archived company answers no keys, because no lane returns it.
 func CompanyMatchKeys(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]string, error) {
 	var display, legal string
 	var domains []string

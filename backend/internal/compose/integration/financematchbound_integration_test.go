@@ -44,8 +44,8 @@ func (p paddedBooksSource) Customers(ctx context.Context) ([]finance.SourceCusto
 	return out, nil
 }
 
-// A company's suggestions read only the customers that carry one of its keys,
-// so a directory grown by customers that match nothing costs no statement more.
+// A company's suggestions read only the customers that carry one of its keys.
+// So customers that match nothing cost no statement more.
 func TestACompanysSuggestionsCostTheSameWhateverTheDirectorySize(t *testing.T) {
 	f := setupMatchFixtureOf(t, paddedBooksSource{})
 	statements := func() int64 {

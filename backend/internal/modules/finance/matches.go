@@ -213,11 +213,11 @@ const unlinkedSQL = `NOT EXISTS (SELECT 1 FROM finance_customer_link l
 		                      AND l.external_customer_id = c.external_customer_id
 		                      AND l.archived_at IS NULL)`
 
-// matchKeySQL folds a name or domain for a match key comparison: compatibility
-// forms composed as the CJK matcher composes them, lower case with one sigma,
-// no accents, no spaces or punctuation. Both sides of the comparison are folded
-// by it. idx_finance_external_customer_match_key holds it over
-// directoryMatchText, so a key is found by its trigrams.
+// matchKeySQL folds a name or domain for a match key comparison. It composes
+// compatibility forms as the CJK matcher does. It lowers the case, folds the
+// final sigma, and drops accents, spaces and punctuation. Both sides of the
+// comparison are folded by it. idx_finance_external_customer_match_key holds
+// it over directoryMatchText, so a key is found by its trigrams.
 func matchKeySQL(expr string) string {
 	return `regexp_replace(replace(f_unaccent(lower(normalize(` + expr + `, NFKC))), 'ς', 'σ'), '[^[:alnum:]]+', '', 'g')`
 }
@@ -310,7 +310,7 @@ func visibleCompanies(
 
 // CompanyMatches answers the settings page's suggestions whose company is this
 // one, and none when the caller may not write it. The matcher's keys narrow
-// the unlinked directory to the entries that may select this company, and the
+// the unlinked directory to the entries that may select this company. The
 // matcher decides each of those as the settings page does.
 func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]crmcontracts.FinanceCustomerMatch, error) {
 	if err := requireMatchReader(ctx); err != nil {
@@ -354,8 +354,8 @@ func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]
 	return out, err
 }
 
-// matchTx bounds every statement of a suggestion read: a member waits on it,
-// and the matcher runs several statements for each entry it is asked about.
+// matchTx bounds every statement of a suggestion read, because a member waits
+// on it. The matcher runs several statements for each entry it is asked about.
 func (s *Store) matchTx(ctx context.Context, fn func(pgx.Tx) error) error {
 	return s.db.Bounded(database.CallerPredicateBudget).Tx(ctx, fn)
 }
