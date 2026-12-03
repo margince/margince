@@ -18,20 +18,26 @@ type clauseWords struct {
 	// weaker is a modal that binds less than a promise or a must. A clause
 	// that names one does not take the binding of the clause before it.
 	weaker *regexp.Regexp
+	// lifts negates or lifts a must. A clause that names one does not take the
+	// must of the clause before it: "payment need not arrive early".
+	lifts *regexp.Regexp
 }
 
 var clauseLists = map[textlang.Lang]clauseWords{
 	textlang.English: {
 		joins:  wordSetOf("and", "but", "then"),
 		weaker: regexp.MustCompile(`\b(?:should|may|might|can|could|would|ought)\b`),
+		lifts:  regexp.MustCompile(`\b(?:not|no|never|optional|without)\b|n['’]t\b`),
 	},
 	textlang.German: {
 		joins:  wordSetOf("und", "aber", "dann", "sowie"),
 		weaker: regexp.MustCompile(`\b(?:soll|sollen|sollte|sollten|solltest|kann|können|könnte|könnten|darf|dürfen|dürfte)\b`),
+		lifts:  regexp.MustCompile(`\b(?:nicht|kein|keine|keinen|keinem|keiner|nie|niemals|optional|freiwillig|ohne)\b`),
 	},
 	textlang.Vietnamese: {
 		joins:  wordSetOf("và", "nhưng", "rồi"),
 		weaker: regexp.MustCompile(`(?:^|\P{L})(?:nên|có thể)(?:\P{L}|$)`),
+		lifts:  regexp.MustCompile(`(?:^|\P{L})(?:không|chẳng|chưa|đừng|tùy chọn)(?:\P{L}|$)`),
 	},
 }
 
@@ -70,15 +76,17 @@ func clausesOf(lang textlang.Lang, sentence string) []string {
 }
 
 // boundClauses are the clauses of sentence that binds holds, or that follow
-// one it holds and name no weaker modal. "I will send it and call you"
-// promises both; in "the seats must stay at 40, and payment should arrive"
-// only the seats are bound.
-func boundClauses(lang textlang.Lang, sentence string, binds func(string) bool) []string {
+// one it holds and name no weaker modal and nothing ends holds. "I will send
+// it and call you" promises both; in "the seats must stay at 40, and payment
+// should arrive" only the seats are bound. ends is nil where nothing but a
+// weaker modal ends the binding.
+func boundClauses(lang textlang.Lang, sentence string, binds, ends func(string) bool) []string {
 	weaker := clauseWordsFor(lang).weaker
 	var out []string
 	held := false
 	for _, clause := range clausesOf(lang, sentence) {
-		held = binds(clause) || held && !weaker.MatchString(strings.ToLower(clause))
+		inherits := held && !weaker.MatchString(strings.ToLower(clause)) && (ends == nil || !ends(clause))
+		held = binds(clause) || inherits
 		if held {
 			out = append(out, clause)
 		}

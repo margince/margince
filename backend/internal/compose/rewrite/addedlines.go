@@ -143,7 +143,8 @@ var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren",
 // promiseClauses are the clauses of a sentence that promise (boundClauses).
 func promiseClauses(lang textlang.Lang) func(string) []string {
 	return func(sentence string) []string {
-		return boundClauses(lang, sentence, func(clause string) bool { return promises(lang, clause) > 0 })
+		// A negated continuation stays promised: "I will send it and not charge you".
+		return boundClauses(lang, sentence, func(clause string) bool { return promises(lang, clause) > 0 }, nil)
 	}
 }
 

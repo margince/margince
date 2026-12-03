@@ -72,12 +72,16 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 		return false
 	}
 	toReader := list.reader.MatchString(source)
+	// A clause that lifts a must, or holds one binding just stripped, ends it.
+	lifted := func(clause string) bool {
+		return clauseWordsFor(lang).lifts.MatchString(strings.ToLower(clause)) || binding(lang, clause) != strings.ToLower(clause)
+	}
 	keeps := func(answer string) []string {
 		return boundClauses(lang, answer, func(clause string) bool {
 			return list.must.MatchString(binding(lang, clause)) || toReader && list.request.MatchString(clause)
-		})
+		}, lifted)
 	}
-	musts := boundClauses(lang, source, func(clause string) bool { return list.must.MatchString(binding(lang, clause)) })
+	musts := boundClauses(lang, source, func(clause string) bool { return list.must.MatchString(binding(lang, clause)) }, lifted)
 	content := func(text string) map[string]bool {
 		return contentStems(list.must.ReplaceAllString(binding(lang, text), " "))
 	}

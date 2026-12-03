@@ -141,3 +141,42 @@ func TestARewriteKeepsEachCommitmentWithItsOwnTerms(t *testing.T) {
 		}
 	}
 }
+
+// A clause that lifts or negates does not take the must of the clause before
+// it, on either side.
+func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"a joined must lifts the second term", "The seats must stay at 40. Payment must arrive early.",
+			"The seats must stay at 40, and payment need not arrive early.", textlang.English},
+		{"a joined German must lifts the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss früh eingehen.",
+			"Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", textlang.German},
+		{"a joined Vietnamese must lifts the second term", "Số ghế phải giữ ở mức 40. Thanh toán phải đến sớm.",
+			"Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", textlang.Vietnamese},
+	} {
+		for _, verb := range []Verb{VerbPolish, VerbShorter} {
+			if err := Check(inLanguage(verb, tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
+				t.Errorf("%s: %s accepted %q", tc.name, verb, tc.answer)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"a lifted clause split off", "The seats must stay at 40, and payment need not arrive early.",
+			"The seats must stay at 40. Payment need not arrive early.", textlang.English},
+		{"a lifted German clause split off", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.",
+			"Die Plätze müssen bei 40 bleiben. Die Zahlung muss nicht früh eingehen.", textlang.German},
+		{"a lifted Vietnamese clause split off", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.",
+			"Số ghế phải giữ ở mức 40. Thanh toán không cần đến sớm.", textlang.Vietnamese},
+		{"two musts joined by and", "The seats must stay at 40 and payment must arrive within 30 days.",
+			"The seats must stay at 40. Payment must arrive within 30 days.", textlang.English},
+	} {
+		if err := Check(inLanguage(VerbPolish, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
+			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)
+		}
+	}
+}
