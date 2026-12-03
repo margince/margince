@@ -69,7 +69,12 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 		return false
 	}
 	if refused.cause != nil {
-		slog.WarnContext(r.Context(), "whatsapp setup refused", "code", refused.Code, "err", refused.cause)
+		attrs := []any{"code", refused.Code, "err", refused.cause}
+		// GraphError's Error names only the codes; Meta's reason is its Message.
+		if graph, isGraph := errors.AsType[*whatsapp.GraphError](refused.cause); isGraph {
+			attrs = append(attrs, "meta_message", graph.Message)
+		}
+		slog.WarnContext(r.Context(), "whatsapp setup refused", attrs...)
 	}
 	unprocessable := http.StatusUnprocessableEntity
 	switch refused.Code {
