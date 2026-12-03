@@ -11,6 +11,7 @@ import { meFixture } from "../../testing/mefixture";
 import { BusinessAccountsPanel } from "./connectors.business";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
+const support = { id: "018f3a1b-0000-7000-8000-0000000000e2", name: "Support" };
 const number = {
   id: "p1",
   displayPhoneNumber: "+49 30 1",
@@ -18,7 +19,9 @@ const number = {
 };
 const dialog = "https://meta.example/dialog/oauth?state=signed";
 
-function mount(options: { configId?: string; landing?: string } = {}) {
+function mount(
+  options: { configId?: string; landing?: string; seatTeam?: string } = {},
+) {
   globalThis.location.hash = options.landing
     ? `#/settings/integrations/telegram?whatsapp_signup=${options.landing}`
     : "#/settings/integrations/telegram";
@@ -43,7 +46,8 @@ function mount(options: { configId?: string; landing?: string } = {}) {
             },
           }),
         );
-      if (path.endsWith("/teams")) return json({ data: [team], page: {} });
+      if (path.endsWith("/teams"))
+        return json({ data: [team, support], page: {} });
       if (path.endsWith("/oauth-apps/meta"))
         return json({
           provider: "meta",
@@ -56,8 +60,19 @@ function mount(options: { configId?: string; landing?: string } = {}) {
       if (path.endsWith("/signup/numbers"))
         return json({ data: [{ wabaId: "w1", number }] });
       if (request.method === "GET") return json({ data: [] });
-      writes.push({ path, body: await request.json() });
+      const body = (await request.json()) as { readerTeamId?: string };
+      writes.push({ path, body });
       if (path.endsWith("/signup")) return json({ authorize_url: dialog });
+      if (options.seatTeam && body.readerTeamId !== options.seatTeam)
+        return json(
+          {
+            status: 409,
+            code: "chat_account_readers_differ",
+            title: "Conflict",
+            details: { reader_team_id: options.seatTeam },
+          },
+          409,
+        );
       return json(
         {
           connection: { id: "c1" },
@@ -149,6 +164,38 @@ describe("connecting WhatsApp with Meta", () => {
         path: "/v1/channel-connections/whatsapp/signup/connect",
         body: { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
       },
+    ]);
+  });
+
+  it("picks the team that already reads the number again and connects with it", async () => {
+    const writes = mount({
+      configId: "cfg",
+      landing: "ready",
+      seatTeam: support.id,
+    });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+    await pickOption(
+      user,
+      screen.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
+      "Sales desk",
+    );
+    const connect = screen.getByRole("button", {
+      name: en["connectors.whatsapp.signupConnect"],
+    });
+    await user.click(connect);
+    expect(
+      await screen.findByText(
+        /^Support already reads this account, so the team is set back to it/,
+      ),
+    ).toBeVisible();
+    await user.click(connect);
+    expect(
+      await screen.findByText(en["connectors.whatsapp.subscribedNow"]),
+    ).toBeVisible();
+    expect(writes.map((write) => write.body)).toEqual([
+      { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
+      { wabaId: "w1", phoneNumberId: "p1", readerTeamId: support.id },
     ]);
   });
 

@@ -13,6 +13,8 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
   blankRequired,
+  problemCodeOf,
+  problemDetailsOf,
   problemFieldErrorsOf,
   problemMessageOf,
   problemStatus,
@@ -28,15 +30,43 @@ const HINTS: Record<Visibility, MessageKey> = {
   shared: "connectors.tgbiz.visibilitySharedHint",
 };
 
-// A 409 is either the owner switching the link off while the dialog was open
-// or a team other than the seat's. The server gives no code to tell them
-// apart, so one line names both.
+// The team that already reads a chat account whose connect or approval named
+// another team. The account keeps its seat, and the seat keeps its readers.
+export function seatTeamOf(error: unknown): string | null {
+  if (problemCodeOf(error) !== "chat_account_readers_differ") {
+    return null;
+  }
+  const team = problemDetailsOf(error)?.reader_team_id;
+  return typeof team === "string" && team !== "" ? team : null;
+}
+
+export function readersDifferMessage(
+  error: unknown,
+  teams: readonly Team[],
+  t: ReturnType<typeof useT>,
+): string | null {
+  const seated = seatTeamOf(error);
+  if (!seated) {
+    return null;
+  }
+  const team =
+    teams.find((candidate) => candidate.id === seated)?.name ??
+    t("sharedMailboxes.unknownTeam");
+  return t("connectors.business.readersDiffer", { team });
+}
+
+// Any other 409 is the owner switching the link off while the dialog was open.
 function approveError(
   error: unknown,
+  teams: readonly Team[],
   t: ReturnType<typeof useT>,
 ): string | null {
   if (!error) {
     return null;
+  }
+  const readers = readersDifferMessage(error, teams, t);
+  if (readers) {
+    return readers;
   }
   if (
     problemFieldErrorsOf(error).some(
@@ -79,7 +109,10 @@ export function ApproveBusinessDialog({
       ),
     onSuccess: onDone,
     onError: (error) => {
-      if (problemStatus(error) === 409) {
+      const seated = seatTeamOf(error);
+      if (seated) {
+        setTeam(seated);
+      } else if (problemStatus(error) === 409) {
         onSwitchedOff();
       }
     },
@@ -95,7 +128,7 @@ export function ApproveBusinessDialog({
       confirmLabel={t("connectors.tgbiz.approve")}
       bodyRef={faultsRoot}
       pending={approve.isPending}
-      error={approveError(approve.error, t)}
+      error={approveError(approve.error, teams, t)}
       onConfirm={() => {
         const blank = blankRequired(locale, {
           readerTeamId: [t("sharedMailboxes.readerTeam"), team],
