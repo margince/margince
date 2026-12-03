@@ -11,6 +11,7 @@ import (
 	"encoding/json"
 	"errors"
 	"log/slog"
+	"math"
 	"slices"
 	"sync"
 	"time"
@@ -45,7 +46,7 @@ type Recoverer struct {
 // Recover runs before the batch's transaction opens, so a slow answer holds no
 // lock. A refused ask is logged, and its messages stay refused. A throttle, an
 // outage or a cancelled poll is no answer, so it is returned and the batch comes
-// back. The batch it returns ends before the first link the cap left unasked.
+// back. The batch it returns stops below every link the cap left unasked.
 func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, batch []json.RawMessage) (
 	[]telegram.BusinessConnection, []json.RawMessage, error,
 ) {
@@ -94,17 +95,24 @@ func noAnswer(ctx context.Context, err error) bool {
 	return limited || errors.Is(err, telegram.ErrUnreachable) || (err != nil && ctx.Err() != nil)
 }
 
-// batchBefore is batch up to the first update that names one of links.
+// batchBefore keeps the updates numbered below every update that names one of
+// links. The poll acknowledges the highest number it keeps, so a kept update
+// numbered above a withheld one would acknowledge it, whatever the batch order.
 func batchBefore(batch []json.RawMessage, links []string) []json.RawMessage {
 	if len(links) == 0 {
 		return batch
 	}
-	for i, raw := range batch {
-		if id, _, business, err := telegram.BusinessDeliveryOf(raw); err == nil && business && slices.Contains(links, id) {
-			return batch[:i]
+	first := int64(math.MaxInt64)
+	for _, raw := range batch {
+		link, _, business, err := telegram.BusinessDeliveryOf(raw)
+		if number, numbered := telegram.UpdateIDOf(raw); numbered && err == nil && business && slices.Contains(links, link) {
+			first = min(first, number)
 		}
 	}
-	return batch
+	return slices.DeleteFunc(slices.Clone(batch), func(raw json.RawMessage) bool {
+		number, numbered := telegram.UpdateIDOf(raw)
+		return numbered && number >= first
+	})
 }
 
 // New asks api about the links a batch names that pool holds no row for.

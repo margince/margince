@@ -222,8 +222,8 @@ func TestAnOutageIsNoAnswerAndTheLinkIsAskedAgainOnTheNextPoll(t *testing.T) {
 	bot := ids.NewV7()
 	batch := []json.RawMessage{businessMessage(1, "bc-1")}
 
-	if _, _, err := r.Recover(context.Background(), bot, "1:x", batch); !errors.Is(err, telegram.ErrUnreachable) {
-		t.Fatalf("Recover = %v, want the outage so the batch comes back", err)
+	if _, acknowledged, err := r.Recover(context.Background(), bot, "1:x", batch); !errors.Is(err, telegram.ErrUnreachable) || len(acknowledged) != 0 {
+		t.Fatalf("Recover = %d updates, %v; want none and the outage, so the batch comes back", len(acknowledged), err)
 	}
 	api.down = ""
 	found, _, err := r.Recover(context.Background(), bot, "1:x", batch)
@@ -237,7 +237,25 @@ func TestACancelledPollIsNoAnswer(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	if _, _, err := r.Recover(ctx, ids.NewV7(), "1:x", []json.RawMessage{businessMessage(1, "bc-1")}); !errors.Is(err, context.Canceled) {
-		t.Errorf("Recover = %v, want the cancellation so the batch comes back", err)
+	if _, acknowledged, err := r.Recover(ctx, ids.NewV7(), "1:x", []json.RawMessage{businessMessage(1, "bc-1")}); !errors.Is(err, context.Canceled) || len(acknowledged) != 0 {
+		t.Errorf("Recover = %d updates, %v; want none and the cancellation, so the batch comes back", len(acknowledged), err)
+	}
+}
+
+func TestTheAcknowledgedPartStaysBelowAWithheldUpdateWhateverTheBatchOrder(t *testing.T) {
+	r, _ := recoverer(&linkAPI{})
+	// Six unknown links, so the cap leaves bc-5 unasked; its update is numbered below the five before it.
+	batch := []json.RawMessage{businessMessage(4, "bc-0"), businessMessage(5, "bc-1"), businessMessage(6, "bc-2"),
+		businessMessage(7, "bc-3"), businessMessage(8, "bc-4"), businessMessage(3, "bc-5"), businessMessage(2, "bc-0")}
+
+	_, acknowledged, err := r.Recover(context.Background(), ids.NewV7(), "1:x", batch)
+	if err != nil {
+		t.Fatalf("Recover: %v", err)
+	}
+	if highest := telegram.HighestUpdateID(acknowledged); highest >= 3 {
+		t.Errorf("acknowledged up to update %d, want below update 3, which names the link left unasked", highest)
+	}
+	if len(acknowledged) != 1 {
+		t.Errorf("acknowledged %d updates, want only update 2", len(acknowledged))
 	}
 }
