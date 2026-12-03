@@ -6,8 +6,9 @@ package meetingbrief
 // What the buyer said they want, read from their own words.
 //
 // Only the buyer's side can state it (buyerSide), matched by contact id. Our own
-// messages never do, whatever the text says. Nor does a note from one of our
-// colleagues, a referrer's coworker at another company, or an invitation or its reply.
+// messages never do, whatever the text says. Nor does a referrer's coworker at
+// another company, or an invitation or its reply. A priority one of our
+// colleagues recorded is shown as their note, never as the buyer's words.
 
 import (
 	"fmt"
@@ -29,6 +30,9 @@ type Intent struct {
 	Author string
 	// claimBody is the claim the request was read from, empty for a message.
 	claimBody string
+	// colleagueNoted marks a priority one of our colleagues recorded, not the
+	// buyer's own words, so no other sentence may cite it as the buyer's.
+	colleagueNoted bool
 }
 
 const (
@@ -53,15 +57,20 @@ func statedIntentFor(in Input, ranked *rankedClaims) *Intent {
 			onAnotherDeal(in, claim.SourceID) {
 			continue
 		}
-		return &Intent{
+		intent := &Intent{
 			Sentence: Sentence{
-				Text:     fmt.Sprintf(said.Say(intentWords.Claim), said.whom(claim), quote),
+				Text:     fmt.Sprintf(said.Say(intentWords.Noted), quote),
 				Nature:   natureFact,
 				Evidence: []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
 			},
-			Author:    claim.ContactName,
-			claimBody: claim.Body,
+			colleagueNoted: true,
+			claimBody:      claim.Body,
 		}
+		if claim.StatedBy != "" {
+			intent.Sentence.Text = fmt.Sprintf(said.Say(intentWords.Claim), claim.StatedBy, quote)
+			intent.Author, intent.colleagueNoted = claim.StatedBy, false
+		}
+		return intent
 	}
 	for _, excerpt := range slices.Backward(in.Excerpts) {
 		if !buyerWrote(in, excerpt) {
@@ -103,10 +112,10 @@ func recentForIntent(in Input, at time.Time) bool {
 	return !started.Before(in.Now) || !at.After(started)
 }
 
+// onAnotherDeal reports a conversation filed under a deal that is not this
+// brief's. A meeting with no deal has no deal of its own, so every filed one is
+// another deal's (fileUnderDeal).
 func onAnotherDeal(in Input, activityID string) bool {
-	if in.Deal == nil {
-		return false
-	}
 	for _, row := range in.History {
 		if row.ID == activityID {
 			return row.OtherDeal != nil
@@ -122,7 +131,7 @@ func buyerStated(in Input, floor *Intent, cited []Evidence) bool {
 		return false
 	}
 	for _, one := range cited {
-		if floor != nil && one == floor.Sentence.Evidence[0] {
+		if floor != nil && !floor.colleagueNoted && one == floor.Sentence.Evidence[0] {
 			continue
 		}
 		if !buyerSideWrote(in, one) {

@@ -28,7 +28,8 @@ func ownerDSN(t *testing.T) string {
 	return dsn
 }
 
-// The buyer's side is the room plus the lead attendee's colleagues. Only
+// The buyer's side is the room plus the colleagues at the deal's company, else
+// at the lead attendee's. Only
 // current colleagues the reader may see count, however many the company has.
 func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	ctx := context.Background()
@@ -122,6 +123,21 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 		if got[c.contact] != c.want {
 			t.Errorf("%s speaks for the buyer = %v, want %v", name, got[c.contact], c.want)
 		}
+	}
+	// The deal names the buyer's company, so the advisor's coworkers stay out
+	// even when the advisor leads the room.
+	onDeal := meeting{
+		Room:      []ids.UUID{advisor, daniel},
+		Attendees: []attendeeRow{{ContactID: advisor}, {ContactID: daniel}},
+		Deal:      &dealRow{CompanyID: &newgen},
+	}
+	dealSide, err := s.buyerSide(as(principal.RowScopeAll), tx, onDeal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !dealSide[nabil] || dealSide[advisorsCoworker] {
+		t.Errorf("with the deal at newgen, Nabil speaks = %v and the advisor's coworker = %v; want true and false",
+			dealSide[nabil], dealSide[advisorsCoworker])
 	}
 	own, err := s.buyerSide(as(principal.RowScopeOwn), tx, room)
 	if err != nil {
