@@ -116,6 +116,8 @@ func TestADeadlineInWordsIsAsked(t *testing.T) {
 		"Vui lòng trả lời trước thứ Sáu.",
 		"Anh gửi lại trong vòng ba ngày nhé.",
 		"Vui lòng xác nhận trước cuối tháng.",
+		"Please answer by March.",
+		"Bitte antworten Sie bis Ende März.",
 	} {
 		if !AskedInWords(text) {
 			t.Errorf("AskedInWords(%q) = false; want the deadline it names", text)
@@ -131,6 +133,7 @@ func TestADayWithoutADeadlineWordOrInThePastAsksNothing(t *testing.T) {
 		"Wir haben uns letzte Woche gesehen.",
 		"Chúng tôi đã gặp nhau tuần trước.",
 		"Please reply by email.",
+		"We met last March.",
 		"",
 	} {
 		if AskedInWords(text) {

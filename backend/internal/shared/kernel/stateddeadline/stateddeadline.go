@@ -71,7 +71,11 @@ var (
 	leadIns = `(?:(?:the|this|next|coming|end|of|close|at|on|latest|zum|zur|dem|den|der|am|ende|spatestens|nachste[nmrs]?|kommende[nmrs]?|cuoi|ngay|vao)\s+){0,4}`
 	dayEnds = `eod|cob|close\s+of\s+business|morgen|monatsende|wochenende|jahresende|` +
 		`(?:end|ende|cuoi)\s+(?:of\s+)?(?:the\s+|this\s+|der\s+|des\s+|dieser\s+)?(?:day|week|month|quarter|year|tages|woche|monats|quartals|jahres|ngay|tuan|thang|quy|nam)`
-	byDay    = regexp.MustCompile(`\b` + byWords + `(?:\s*[:\-–]\s*|\s+)` + leadIns + `(?:` + specifics.DayWords + `|` + dayEnds + `)\b`)
+	// monthNames are whole month names, folded. "May" is left out: "by may" is
+	// more often a modal than a month.
+	monthNames = `january|february|march|april|june|july|august|september|october|november|december|` +
+		`januar|janner|februar|marz|maerz|mai|juni|juli|oktober|dezember`
+	byDay    = regexp.MustCompile(`\b` + byWords + `(?:\s*[:\-–]\s*|\s+)` + leadIns + `(?:` + specifics.DayWords + `|` + dayEnds + `|` + monthNames + `)\b`)
 	withinIn = regexp.MustCompile(`\b(?:within|innerhalb(?:\s+von)?|binnen|trong\s+vong|trong\s+khoang)\s+(?:\S+\s+){0,3}?` +
 		`(?:days?|weeks?|hours?|months?|tage?n?|wochen?|stunden?|monaten?|werktage?n?|ngay|tuan|gio|thang)\b`)
 	pastDay = regexp.MustCompile(`\b(?:yesterday|last\s+\w+|gestern|vorige[nmrs]?\s+\w+|letzte[nmrs]?\s+\w+|hom\s+qua|(?:tuan|thang)\s+truoc)$`)
