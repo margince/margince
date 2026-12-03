@@ -309,7 +309,7 @@ Find what the **Telegram Business** card shows in the table below.
 | No account on the card | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
 | **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see. Messages are not kept until you approve it again | Approve the account again |
 | **Paused** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. The account starts again by itself |
-| **Delayed** | Messages arrive but nothing has been filed for ten minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
+| **Delayed** | Messages arrive but nothing has been filed for 10 minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
 | No reply box on a business chat | Margince only reads these chats | Reply in the Telegram app |

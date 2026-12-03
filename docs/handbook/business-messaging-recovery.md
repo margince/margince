@@ -18,7 +18,8 @@ Also called: connected but no WhatsApp messages, Zalo not receiving.
 Also called: capture health, last event processed.
 
 ### Why does an account say Delayed?
-**Delayed** means the newest message arrived more than two minutes ago and nothing has been filed for more than ten minutes. Check **System health** that the background worker runs. Received messages wait until it does.
+**Delayed** means the newest message arrived more than two minutes ago and nothing has been filed for more than 10 minutes. Check **System health** that the background worker runs. Received messages wait until it does.
+
 A Telegram Business account shows **Paused** instead when the company's Telegram bot has stopped. The bot's row says why it stopped. Fix the bot and the account starts again by itself.
 Also called: messages not filed, capture is late, Telegram Business paused.
 
@@ -46,5 +47,7 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 <!-- opens: settings/integrations -->
 To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on.
 
-Telegram refuses Margince while a webhook is set. Margince clears it on its next refused poll; if it comes back, another program sets it. A number of waiting updates that keeps growing means nothing reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
+Telegram refuses Margince while a webhook is set. Margince clears it the next time Telegram refuses it. If it comes back, another program sets it.
+
+If more updates wait each time you check, nothing reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
 Also called: test the Telegram bot, Telegram bot health, Business Mode check.
