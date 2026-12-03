@@ -130,18 +130,32 @@ func nameStems(lang textlang.Lang, sentence, text, both string, presentTense boo
 		isName := false
 		switch {
 		case i == 0:
-			isName = writtenInsideASentence(lower, text) || startsWithName(lang, raw, words) ||
-				(actsAfterOpening(lang, lower, words) || presentTense && englishActsNow(lang, lower, words)) && !writtenInLowerCase(lower, both)
+			stem := withoutPossessive(lower)
+			isName = !opensWithoutName(lang, stem) && (writtenInsideASentence(stem, text) || startsWithName(raw, words) ||
+				(actsAfterOpening(lang, stem, words) || presentTense && englishActsNow(lang, stem, words)) && !writtenInLowerCase(stem, both))
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
 		default:
 			isName = true
 		}
 		if isName {
-			names[strings.TrimSuffix(strings.TrimSuffix(lower, "'s"), "\u2019s")] = true
+			names[withoutPossessive(lower)] = true
 		}
 	}
 	return names
+}
+
+func withoutPossessive(lower string) string {
+	return strings.TrimSuffix(strings.TrimSuffix(lower, "'s"), "\u2019s")
+}
+
+// opensWithoutName reports a first word that names nobody whatever follows
+// it: "Someone's car", "Gestern ist Anna gekommen", "Der hat angerufen".
+// Vietnamese skips the English and German tables, as "An" and "My" are
+// Vietnamese names.
+func opensWithoutName(lang textlang.Lang, stem string) bool {
+	return pronouns[stem] || discourseOpeners[stem] || lang != textlang.Vietnamese &&
+		(englishOpeners[stem] || germanAdverbs[stem] || germanDeterminers[stem] || germanPronouns[stem])
 }
 
 // withoutMarkup drops a list marker and the marks before the first word, so
@@ -179,8 +193,7 @@ func inventedName(lang textlang.Lang, source, answer string) string {
 // follows, as in "Mallory sends". An opener with a noun ending, as in
 // "Delivery takes", is none.
 func englishActsNow(lang textlang.Lang, opener string, words []string) bool {
-	if lang != textlang.English || len(words) < 2 || !unicode.IsUpper([]rune(words[0])[0]) ||
-		pronouns[opener] || englishOpeners[opener] || discourseOpeners[opener] || speakerI(opener) {
+	if lang != textlang.English || len(words) < 2 || !unicode.IsUpper([]rune(words[0])[0]) {
 		return false
 	}
 	next := words[1]
@@ -241,7 +254,7 @@ func writtenInsideASentence(lower, text string) bool {
 	for _, sentence := range sentencesOf(text) {
 		for i, raw := range strings.Fields(withoutMarkup(sentence)) {
 			word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
-			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) && strings.ToLower(word) == lower {
+			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) && withoutPossessive(strings.ToLower(word)) == lower {
 				return true
 			}
 		}
@@ -253,7 +266,7 @@ func writtenInsideASentence(lower, text string) bool {
 // is: "Anna joined", "Anna meldete sich", "Lan đã gọi". Only forms a language
 // marks are seen, so "Lan gọi" without a marker is not.
 func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
-	if len(words) < 2 || pronouns[lower] {
+	if len(words) < 2 {
 		return false
 	}
 	next := strings.TrimFunc(words[1], func(r rune) bool { return !unicode.IsLetter(r) })
@@ -262,7 +275,7 @@ func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
 	}
 	switch lang {
 	case textlang.English:
-		return !englishOpeners[lower] && (len(next) > 3 && strings.HasSuffix(next, "ed") || englishIrregularPast[next])
+		return len(next) > 3 && strings.HasSuffix(next, "ed") || englishIrregularPast[next]
 	case textlang.German:
 		return germanActsInPast(lower, next)
 	case textlang.Vietnamese:
@@ -272,11 +285,10 @@ func actsAfterOpening(lang textlang.Lang, lower string, words []string) bool {
 }
 
 // germanActsInPast reports a German opener that a past form follows, and that
-// is no article, pronoun, adverb or noun by its ending.
+// is no noun by its ending.
 func germanActsInPast(lower, next string) bool {
 	weakPast := len(next) > 3 && strings.HasSuffix(next, "te") && next != "bitte"
-	return (weakPast || germanStrongPast[next]) && !germanDeterminers[lower] && !germanPronouns[lower] &&
-		!germanAdverbs[lower] && !hasGermanNounEnding(lower)
+	return (weakPast || germanStrongPast[next]) && !hasGermanNounEnding(lower)
 }
 
 // writtenInLowerCase reports the word written all in lower case in text.
@@ -291,13 +303,7 @@ func writtenInLowerCase(lower, text string) bool {
 
 // startsWithName reports an opening word that a helper verb, "and" or a
 // possessive follows. A comma after it counts too, as in "Anna, please".
-// Every language but Vietnamese skips them: "An" and "My" are Vietnamese
-// names, and short English text may be read under another reader language.
-func startsWithName(lang textlang.Lang, raw string, words []string) bool {
-	lower := strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))
-	if pronouns[lower] || discourseOpeners[lower] || lang != textlang.Vietnamese && englishOpeners[lower] {
-		return false
-	}
+func startsWithName(raw string, words []string) bool {
 	if strings.HasSuffix(raw, ",") || strings.HasSuffix(raw, "'s") || strings.HasSuffix(raw, "\u2019s") {
 		return true
 	}

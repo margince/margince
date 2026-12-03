@@ -51,15 +51,20 @@ type Grounds struct {
 //
 // Every language at once, because the intent is typed in whatever the rep
 // writes in, not the draft's language. A clause counts when it carries an
-// encounter frame and no negation up to the frame's end. The frame keeps
-// "propose a meeting" and "eine Entscheidung getroffen" out. The negation keeps
-// "we have not met yet" out; one after the frame denies something else.
+// encounter frame and no negation in the frame's own part of the clause. The
+// frame keeps "propose a meeting" and "eine Entscheidung getroffen" out. The
+// negation keeps "we have not met yet" out; one after the frame, or before a
+// comma ahead of it, denies something else.
 func IntentNamesMeeting(intent string) bool {
 	for _, clause := range clauses(strings.ToLower(intent)) {
 		for _, frames := range encounterFrame {
 			for _, frame := range frames {
-				if end, found := frameEnd(clause, frame); found && !negated(clause[:end]) &&
-					!namesNobody(strings.Fields(clause[:end])) && !metNobody(clause[end:]) {
+				start, end, found := frameSpan(clause, frame)
+				if !found {
+					continue
+				}
+				span := strings.Fields(clause[start:end])
+				if !negated(clause[start:end]) && !namesNobody(span, len(span)) && !metNobody(clause[end:]) {
 					return true
 				}
 			}
@@ -80,28 +85,33 @@ const objectReach = 3
 // negation follows the frame; "we met yesterday, nobody called" names one.
 func metNobody(after string) bool {
 	object, _, _ := strings.Cut(after, ",")
-	words := strings.Fields(object)
-	return namesNobody(words[:min(len(words), objectReach)])
+	return namesNobody(strings.Fields(object), objectReach)
 }
 
 // nobodyExceptions follow a nobody object and name who was met after all:
 // "we met no one except you".
 var nobodyExceptions = []string{"except", "besides", "außer", "ausser", "ngoài", "trừ"}
 
-// namesNobody reports nobody among words, punctuation aside, unless an
-// exception follows it. A German object stands before its participle: "wir
-// haben uns mit niemandem getroffen".
-func namesNobody(words []string) bool {
+// namesNobody reports nobody starting within the first reach words,
+// punctuation aside, unless an exception follows it, which may lie past reach:
+// "we spoke to no one except you". A German object stands before its
+// participle: "wir haben uns mit niemandem getroffen".
+func namesNobody(words []string, reach int) bool {
 	bare := make([]string, len(words))
 	for i, word := range words {
 		bare[i] = strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) })
 	}
-	near := " " + strings.Join(bare, " ") + " "
-	return slices.ContainsFunc(nobodyObjects, func(object string) bool {
-		_, rest, found := strings.Cut(near, " "+object+" ")
-		next, _, _ := strings.Cut(rest, " ")
-		return found && !slices.Contains(nobodyExceptions, next)
-	})
+	for at := range min(len(bare), reach) {
+		for _, object := range nobodyObjects {
+			parts := strings.Fields(object)
+			after := at + len(parts)
+			if after <= len(bare) && slices.Equal(bare[at:after], parts) &&
+				(after == len(bare) || !slices.Contains(nobodyExceptions, bare[after])) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // encounterFrame are the ways an intent says the rep and the recipient have
@@ -167,18 +177,22 @@ func negated(clause string) bool {
 	return specifics.Negations(clause, textlang.Unknown) > 0
 }
 
-// frameEnd reports whether clause holds every part of frame as whole words, in
-// order, and the byte offset where the last part ends.
-func frameEnd(clause string, frame []string) (int, bool) {
-	end := 0
-	for _, part := range frame {
-		i := wordIndex(clause[end:], part)
-		if i < 0 {
-			return 0, false
+// frameSpan reports whether clause holds every part of frame as whole words,
+// in order. The span starts after the last comma before the first part and
+// ends where the last part ends, so "wir haben niemandem geschrieben, danach
+// haben wir uns getroffen" leaves the writing out of the meeting.
+func frameSpan(clause string, frame []string) (start, end int, found bool) {
+	for i, part := range frame {
+		at := wordIndex(clause[end:], part)
+		if at < 0 {
+			return 0, 0, false
 		}
-		end += i + len(part)
+		if i == 0 {
+			start = strings.LastIndex(clause[:end+at], ",") + 1
+		}
+		end += at + len(part)
 	}
-	return end, true
+	return start, end, true
 }
 
 // inventedConversation is the claim that a conversation took place, where
