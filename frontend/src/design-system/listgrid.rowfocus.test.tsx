@@ -13,7 +13,11 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
-import { forgetListAddresses, neighbourRecord } from "../lib/listreturn";
+import {
+  forgetListAddresses,
+  neighbourRecord,
+  rememberListAddress,
+} from "../lib/listreturn";
 import {
   setSingleKeyShortcutsOn,
   useShortcutDispatcher,
@@ -112,7 +116,10 @@ describe("a list's rows from the keyboard", () => {
     await user.keyboard("j");
     expect(rowOf("Row 01")).not.toHaveFocus();
 
-    act(() => (document.activeElement as HTMLElement).blur());
+    const field = document.activeElement;
+    act(() => {
+      if (field instanceof HTMLElement) field.blur();
+    });
     await user.keyboard("j");
     expect(rowOf("Row 01")).toHaveFocus();
   });
@@ -184,6 +191,8 @@ describe("a list's rows from the keyboard", () => {
   it("keeps the focused row's place while the rows refresh, and falls back to the first once it leaves", async () => {
     const user = userEvent.setup();
     const all = testRows(4);
+    const picked = (...places: number[]) =>
+      places.flatMap((at) => all.slice(at, at + 1));
     const view = rtlRender(<Rows rows={all} />, {
       wrapper: ({ children }: { children: ReactNode }) => (
         <LocaleProvider initial="en">{children}</LocaleProvider>
@@ -192,15 +201,18 @@ describe("a list's rows from the keyboard", () => {
     act(() => rowOf("Row 03").focus());
     await user.keyboard("{ArrowUp}");
 
-    view.rerender(<Rows rows={[all[3], all[1], all[0]] as Row[]} />);
+    view.rerender(<Rows rows={picked(3, 1, 0)} />);
     expect(rowOf("Row 02")).toHaveAttribute("tabindex", "0");
 
-    view.rerender(<Rows rows={[all[0], all[3]] as Row[]} />);
+    view.rerender(<Rows rows={picked(0, 3)} />);
     expect(rowOf("Row 01")).toHaveAttribute("tabindex", "0");
   });
 
   it("notes the order it drew, for a record opened from it", () => {
+    globalThis.location.hash = "#/deals";
+    rememberListAddress(globalThis.location.hash);
     render(<Rows />);
+    rememberListAddress("#/deals/r2");
 
     expect(neighbourRecord({ screen: "deals", id: "r2" }, 1)).toEqual({
       screen: "deals",

@@ -15,8 +15,9 @@ import {
   isOnRecord,
   leaveRecord,
   leftRecord,
-  neighbourRecord,
   rememberListAddress,
+  stepToRecord,
+  useNeighbourRecord,
 } from "../lib/listreturn";
 import {
   navigateReplacing,
@@ -73,18 +74,21 @@ function goBack(onScreen: Route, bar: string, shown: string): void {
   );
 }
 
-/** J and K on a record: the next and previous record of the list it came
- *  from. Replacing the address keeps Back leading to that list. */
+/** J and K on a record opened from a list: its next and previous record there.
+ *  Bound only while that neighbour exists, so J otherwise reaches a list on the page. */
 function useRecordSteps(route: Route): void {
-  const onRecord = Boolean(recordKindOf(route) && route.id);
-  const step = (by: 1 | -1) => {
-    const neighbour = neighbourRecord(route, by);
-    if (neighbour) {
-      navigateReplacing(neighbour);
-    }
-  };
-  useShortcutHandler("record.next", () => step(1), onRecord);
-  useShortcutHandler("record.previous", () => step(-1), onRecord);
+  const next = useNeighbourRecord(route, 1);
+  const previous = useNeighbourRecord(route, -1);
+  useShortcutHandler(
+    "record.next",
+    () => next && stepToRecord(next),
+    next !== undefined,
+  );
+  useShortcutHandler(
+    "record.previous",
+    () => previous && stepToRecord(previous),
+    previous !== undefined,
+  );
 }
 
 /**

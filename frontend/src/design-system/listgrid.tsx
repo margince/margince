@@ -9,6 +9,7 @@ import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useT } from "../i18n";
 import { opensRow } from "../lib/linkclick";
 import { rememberListOrder } from "../lib/listreturn";
+import { useHash } from "../lib/router";
 import { AppLink } from "./applink";
 import { Checkbox, type useScrollRegion } from "./atoms";
 import type { ListColumn, ListSelection } from "./listcolumn";
@@ -256,11 +257,12 @@ export function GridBody<Row>({
     fromPage: true,
   });
   // A record opened from these rows steps to its neighbour in this order.
+  const address = useHash();
   useEffect(() => {
-    if (!pending && rowHref) {
-      rememberListOrder(pageRows.map(rowHref));
+    if (!pending) {
+      rememberListOrder(address, rowHref ? pageRows.map(rowHref) : []);
     }
-  }, [pending, pageRows, rowHref]);
+  }, [pending, pageRows, rowHref, address]);
   return (
     <>
       {pending &&

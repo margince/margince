@@ -1,5 +1,7 @@
+import { useSyncExternalStore } from "react";
 import { stepBackOutOf, steppedBackOutOf } from "./historydepth";
 import {
+  navigateReplacing,
   parseHash,
   type Route,
   routeHash,
@@ -17,16 +19,38 @@ import {
 // included. Memory, not storage: after a reload the parent is the plain list.
 const lastListAddress = new Map<Screen, string>();
 
-const lastListOrder = new Map<Screen, readonly string[]>();
+type Walk = Readonly<{ screen: Screen; ids: readonly string[] }>;
+
+let drawn:
+  | Readonly<{ address: string; ids: ReadonlyMap<Screen, readonly string[]> }>
+  | undefined;
+let standing: Readonly<{ address: string; route: Route }> | undefined;
+let stepping: string | undefined;
+let walk: Walk | undefined;
+let walkVersion = 0;
+const walkWatchers = new Set<() => void>();
+
+function setWalk(next: Walk | undefined): void {
+  if (next === walk) {
+    return;
+  }
+  walk = next;
+  walkVersion += 1;
+  for (const watcher of walkWatchers) {
+    watcher();
+  }
+}
 
 /**
- * Note the address the reader is at, if it is a list.
+ * Note the address the reader is at. A list's is the way back to it, and a
+ * record opened from that list walks the order it drew.
  *
  * The Ask dialog's dials are dropped. They stand over whatever list is open,
  * and a way back must not reopen a question the reader closed.
  */
 export function rememberListAddress(hash: string): void {
   const route = parseHash(hash);
+  enterAddress(route, hash);
   if (route.id !== undefined) {
     return;
   }
@@ -47,33 +71,90 @@ export function rememberListAddress(hash: string): void {
  */
 export function forgetListAddresses(): void {
   lastListAddress.clear();
-  lastListOrder.clear();
+  drawn = undefined;
+  standing = undefined;
+  setWalk(undefined);
 }
 
-/** Note the records a list drew, by their addresses, in the order it drew them. */
-export function rememberListOrder(hrefs: readonly string[]): void {
-  const drawn = new Map<Screen, string[]>();
+/** Note the records a list screen drew at `address`, in the order it drew
+ *  them. A list drawn on a record page starts no walk. */
+export function rememberListOrder(
+  address: string,
+  hrefs: readonly string[],
+): void {
+  if (parseHash(address).id !== undefined) {
+    return;
+  }
+  const ids = new Map<Screen, string[]>();
   for (const href of hrefs) {
     const { screen, id } = parseHash(href);
     if (id !== undefined) {
-      drawn.set(screen, [...(drawn.get(screen) ?? []), id]);
+      ids.set(screen, [...(ids.get(screen) ?? []), id]);
     }
   }
-  for (const [screen, ids] of drawn) {
-    lastListOrder.set(screen, ids);
-  }
+  drawn = { address, ids };
 }
 
-/** The record `step` away from `record` in the list that last drew it: none
- *  past either end, or for a record no list drew. */
+/**
+ * The walk a record arrives with. Only a record opened from the list the
+ * reader stood on starts one; a step or another tab of a walked record keeps it.
+ */
+function walkOnto(route: Route, from: typeof standing): Walk | undefined {
+  const id = route.id;
+  if (id === undefined || from === undefined) {
+    return undefined;
+  }
+  const before = from.route;
+  if (before.id !== undefined) {
+    const keeps =
+      walk?.screen === route.screen &&
+      (before.id === id || stepping === id) &&
+      walk.ids.includes(id);
+    return keeps ? walk : undefined;
+  }
+  const ids =
+    drawn?.address === from.address ? drawn.ids.get(route.screen) : undefined;
+  return ids?.includes(id) ? { screen: route.screen, ids } : undefined;
+}
+
+function enterAddress(route: Route, hash: string): void {
+  setWalk(walkOnto(route, standing));
+  standing = { address: hash, route };
+  stepping = undefined;
+}
+
+/** The record `step` away from `record` in the list it was opened from: none
+ *  past either end, or for a record opened any other way. */
 export function neighbourRecord(
   record: Route,
   step: 1 | -1,
 ): Route | undefined {
-  const ids = lastListOrder.get(record.screen) ?? [];
+  const ids = walk?.screen === record.screen ? walk.ids : [];
   const at = record.id === undefined ? -1 : ids.indexOf(record.id);
   const id = at < 0 ? undefined : ids[at + step];
   return id === undefined ? undefined : { screen: record.screen, id };
+}
+
+/** `neighbourRecord`, read again whenever the reader's walk changes. */
+export function useNeighbourRecord(
+  record: Route,
+  step: 1 | -1,
+): Route | undefined {
+  useSyncExternalStore(watchWalk, () => walkVersion);
+  return neighbourRecord(record, step);
+}
+
+function watchWalk(watcher: () => void): () => void {
+  walkWatchers.add(watcher);
+  return () => {
+    walkWatchers.delete(watcher);
+  };
+}
+
+/** Go to a neighbour in place, so Back still leads to the list. */
+export function stepToRecord(record: Route): void {
+  stepping = record.id;
+  navigateReplacing(record);
 }
 
 /** The list a record of `screen` leads back to, narrowed as the reader left it. */

@@ -6,15 +6,20 @@ import {
   act,
   cleanup,
   fireEvent,
+  renderHook,
   screen,
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
-import { forgetListAddresses, rememberListOrder } from "../lib/listreturn";
+import {
+  forgetListAddresses,
+  rememberListAddress,
+  rememberListOrder,
+} from "../lib/listreturn";
 import type { Route } from "../lib/router";
-import { pressShortcut } from "../lib/shortcuts";
+import { createShortcutDispatcher, useShortcutHandler } from "../lib/shortcuts";
 import {
   ignoreSearch,
   newClient,
@@ -152,28 +157,45 @@ describe("Top bar's lead", () => {
   });
 });
 
-// J and K on a record walk the list it came from, in place, so Back still
-// leads to that list.
 describe("Top bar's record steps", () => {
-  const press = (key: "j" | "k") =>
-    act(() => pressShortcut(key === "j" ? "record.next" : "record.previous"));
+  const dispatcher = createShortcutDispatcher({ singleKeysOn: () => true });
+  const press = (key: string) =>
+    act(() =>
+      dispatcher.onKeyDown(
+        new KeyboardEvent("keydown", {
+          key,
+          code: `Key${key.toUpperCase()}`,
+          cancelable: true,
+        }),
+      ),
+    );
+  const openFromList = (ids: readonly string[], id: string) => {
+    rememberListAddress("#/contacts");
+    rememberListOrder(
+      "#/contacts",
+      ids.map((one) => `#/contacts/${one}`),
+    );
+    window.location.hash = `#/contacts/${id}`;
+  };
 
   afterEach(forgetListAddresses);
 
-  it("replaces the record with its neighbour in the list's order", () => {
-    rememberListOrder(["#/contacts/p-1", "#/contacts/p-2", "#/contacts/p-3"]);
-    window.location.hash = "#/contacts/p-2";
+  it("replaces a record opened from a list with its neighbour there", () => {
+    openFromList(["p-1", "p-2", "p-3"], "p-2");
     renderTopBar({ screen: "contacts", id: "p-2" });
     const before = window.history.length;
 
     press("j");
+
     expect(window.location.hash).toBe("#/contacts/p-3");
     expect(window.history.length).toBe(before);
   });
 
-  it("does nothing past the list's end, or on a record no list drew", () => {
-    rememberListOrder(["#/contacts/p-1", "#/contacts/p-2"]);
-    window.location.hash = "#/contacts/p-2";
+  it("leaves J to a list on the page past the end, or on a record opened from no list", () => {
+    const rows = vi.fn();
+    renderHook(() => useShortcutHandler("list.down", rows));
+
+    openFromList(["p-1", "p-2"], "p-2");
     const view = renderTopBar({ screen: "contacts", id: "p-2" });
     press("j");
     expect(window.location.hash).toBe("#/contacts/p-2");
@@ -181,7 +203,9 @@ describe("Top bar's record steps", () => {
 
     window.location.hash = "#/contacts/p-9";
     renderTopBar({ screen: "contacts", id: "p-9" });
-    press("k");
+    press("j");
+
     expect(window.location.hash).toBe("#/contacts/p-9");
+    expect(rows).toHaveBeenCalledTimes(2);
   });
 });
