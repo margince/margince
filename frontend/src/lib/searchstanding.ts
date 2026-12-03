@@ -181,13 +181,14 @@ function describeActivity(
     activity.kind === "task" && activity.is_done === false
       ? activity.due_at
       : undefined;
+  const dayZone = taskDueZone(activity.due_has_time, zone, companyZone);
   const day = due
     ? t("co.next.due", {
         when: formatDueCompact(
           due,
           activity.due_has_time,
           locale,
-          zone,
+          dayZone,
           activity.due_intent,
           now,
         ),
@@ -199,7 +200,6 @@ function describeActivity(
         zone,
         now,
       );
-  const dayZone = taskDueZone(activity.due_has_time, zone, companyZone);
   const late =
     due &&
     latePromise(

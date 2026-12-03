@@ -11,10 +11,12 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
+import { taskDueZone } from "../../format/calendarday";
 import { formatDue } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { activityFollowUpsKey } from "../../lib/activitykeys";
 import { useCanWrite } from "../../lib/capability";
+import { useCompanyZone } from "../../lib/companyzone";
 import { problemCodeOf, unwrap } from "../../lib/problem";
 import { displayedSubject } from "../../lib/systemdisplay";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -127,7 +129,11 @@ function FollowUpRow({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
+  const zone = taskDueZone(
+    task.due_has_time,
+    useViewerZone(),
+    useCompanyZone(),
+  );
   return (
     <Stack gap="1">
       <Row justify="between">

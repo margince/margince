@@ -350,35 +350,31 @@ export function timelineEvents(
         kind: "ahead",
       }),
     );
-  const tasks = activities.flatMap((row): TimelineEvent[] =>
-    row.kind === "task" && !row.is_done && row.due_at
-      ? [
-          {
-            key: row.id,
-            at: row.due_at,
-            title: titleOf(row),
-            sub: formatDueCompact(
-              row.due_at,
-              row.due_has_time,
-              locale,
-              zone,
-              row.due_intent,
-            ),
-            kind:
-              Date.parse(
-                taskDueOnDay(
-                  row.due_at,
-                  row.due_has_time,
-                  row.due_intent,
-                  taskDueZone(row.due_has_time, zone, companyZone),
-                ),
-              ) < now
-                ? "late"
-                : "ahead",
-          },
-        ]
-      : [],
-  );
+  const tasks = activities.flatMap((row): TimelineEvent[] => {
+    if (row.kind !== "task" || row.is_done || !row.due_at) return [];
+    const dueZone = taskDueZone(row.due_has_time, zone, companyZone);
+    const dueOn = taskDueOnDay(
+      row.due_at,
+      row.due_has_time,
+      row.due_intent,
+      dueZone,
+    );
+    return [
+      {
+        key: row.id,
+        at: row.due_at,
+        title: titleOf(row),
+        sub: formatDueCompact(
+          row.due_at,
+          row.due_has_time,
+          locale,
+          dueZone,
+          row.due_intent,
+        ),
+        kind: Date.parse(dueOn) < now ? "late" : "ahead",
+      },
+    ];
+  });
   return [
     ...held,
     ...lastWord(lastInbound, dayOf, t),

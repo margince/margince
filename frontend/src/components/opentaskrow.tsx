@@ -97,7 +97,11 @@ export function OpenTaskRow({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
+  const zone = taskDueZone(
+    task.due_has_time,
+    useViewerZone(),
+    useCompanyZone(),
+  );
   const holder = useTaskHolder(task.assignee_id, task.assignee_name);
   const sub = taskLine([
     holder,

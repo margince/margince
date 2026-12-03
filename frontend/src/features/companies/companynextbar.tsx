@@ -202,7 +202,7 @@ export function CompanyNextBar({
                 task.due_at,
                 task.due_has_time,
                 locale,
-                zone,
+                taskDueZone(task.due_has_time, zone, companyZone),
                 task.due_intent,
               ),
             })

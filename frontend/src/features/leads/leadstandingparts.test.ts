@@ -408,6 +408,31 @@ describe("leadNext for a next task with only a date", () => {
   });
 });
 
+describe("leadNext for a next task with only a date and no chosen clock", () => {
+  it("names the company's day it is due, the day it is late by", () => {
+    // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+    const next = leadNext(
+      lead({
+        status: "contacted",
+        next_task_subject: "Call back",
+        next_task_due_at: "2026-12-03T22:59:59Z",
+        next_task_due_has_time: false,
+        open_task_count: 1,
+      }),
+      {
+        ...ctx,
+        zone: "Asia/Ho_Chi_Minh",
+        record: "Europe/Berlin",
+        asOf: "2026-12-04T00:30:00Z",
+      },
+    );
+    expect(next).toMatchObject({
+      sub: `co.next.due:{"when":"3 Dec"}`,
+      late: { label: "co.next.overdue", tone: "danger" },
+    });
+  });
+});
+
 describe("leadNext", () => {
   it("asks to qualify an engaged lead with evidence and an address", () => {
     const next = leadNext(

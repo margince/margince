@@ -9,8 +9,10 @@ import { ChipFace, chipClass } from "../design-system/chipface";
 import { Popover } from "../design-system/popover";
 import { provenanceOf } from "../design-system/provenanceof";
 import { Chip } from "../design-system/readings";
+import { taskDueZone } from "../format/calendarday";
 import { formatDue } from "../format/format";
 import { useLocale, useT } from "../i18n";
+import { useCompanyZone } from "../lib/companyzone";
 import { taskTypeOf } from "../lib/tasktype";
 import { useViewerZone } from "../lib/viewerzone";
 import { mostSpecificFirst, RecordLinkChips } from "./recordlinks";
@@ -39,16 +41,20 @@ export function TaskDetailMeta({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const readerZone = useViewerZone();
-  // The record's own clock: a deadline is a fact colleagues read back, so its
-  // day cannot depend on where the reader sits.
+  // A date-only deadline is a fact colleagues read back, so its day is the
+  // company's and cannot depend on where the reader sits.
+  const dueZone = taskDueZone(
+    task.due_has_time,
+    useViewerZone(),
+    useCompanyZone(),
+  );
   const due = task.due_at
     ? t("co.next.due", {
         when: formatDue(
           task.due_at,
           task.due_has_time,
           locale,
-          readerZone,
+          dueZone,
           task.due_intent,
         ),
       })
