@@ -193,7 +193,7 @@ func (h Handlers) Middleware(next http.Handler) http.Handler {
 			// Sign-in stays open while locked, so a seat can reach the screen that
 			// says so. A chat notice only records a channel that is gone, and its
 			// pull waits for the paused worker. The anonymous booking surface is
-			// work, and stops.
+			// work, and stops; a recipient's preference centre is owed and stays.
 			if strings.HasPrefix(r.URL.Path, publicBookingPrefix) {
 				if err := h.refuseWhenLocked(ctx, r); err != nil {
 					httperr.Write(w, r, err)

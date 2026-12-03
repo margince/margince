@@ -18,7 +18,8 @@ func lockedBy(err error) Handlers {
 }
 
 // A locked installation refuses every change with the lock's own reason. The
-// few left open let a seat sign in, end the lock, or answer for the data it holds.
+// few left open let a seat sign in, end the lock, answer for the data it holds,
+// or let a recipient withdraw from mail.
 func TestALockedInstallationRefusesEveryChangeButTheOnesThatEndOrSurviveIt(t *testing.T) {
 	cases := []struct {
 		method, path string
@@ -28,6 +29,9 @@ func TestALockedInstallationRefusesEveryChangeButTheOnesThatEndOrSurviveIt(t *te
 		{http.MethodPatch, "/v1/deals/0190a000-0000-7000-8000-000000000001", true},
 		{http.MethodDelete, "/v1/companies/0190a000-0000-7000-8000-000000000001", true},
 		{http.MethodPost, "/v1/public/bookings", true},
+		{http.MethodPost, "/v1/public/preferences/stands-in-for-a-token/unsubscribe", false},
+		{http.MethodPost, "/v1/public/preferences/stands-in-for-a-token/stop", false},
+		{http.MethodPut, "/v1/public/preferences/stands-in-for-a-token", false},
 		{http.MethodGet, "/v1/contacts", false},
 		{http.MethodGet, "/v1/me", false},
 		{http.MethodPost, changePasswordPath, false},
