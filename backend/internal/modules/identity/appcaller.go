@@ -50,6 +50,7 @@ type appBinding struct {
 	onBehalfOf ids.UserID
 	revoked    bool
 	expired    bool
+	areas      principal.WorkAreas
 }
 
 // agentAppCallerPredicate finds the passport by its id, and only while the
@@ -100,11 +101,12 @@ func (s *Service) AuthenticateAppCaller(ctx context.Context, c AppCaller) (Agent
 func newestAppBinding(ctx context.Context, tx pgx.Tx, c AppCaller) (appBinding, bool, error) {
 	var b appBinding
 	var revokedAt *time.Time
+	var areas []string
 	err := tx.QueryRow(ctx, `
-		SELECT id, on_behalf_of, revoked_at, expires_at <= now() FROM passport
+		SELECT id, on_behalf_of, revoked_at, expires_at <= now(), work_areas FROM passport
 		 WHERE app_issuer = $1 AND app_subject = $2
 		 ORDER BY created_at DESC, id DESC LIMIT 1`, c.Issuer, c.Subject).
-		Scan(&b.id, &b.onBehalfOf, &revokedAt, &b.expired)
+		Scan(&b.id, &b.onBehalfOf, &revokedAt, &b.expired, &areas)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return appBinding{}, false, nil
 	}
@@ -112,12 +114,14 @@ func newestAppBinding(ctx context.Context, tx pgx.Tx, c AppCaller) (appBinding, 
 		return appBinding{}, false, fmt.Errorf("identity: reading an app caller's passport: %w", err)
 	}
 	b.revoked = revokedAt != nil
+	b.areas = areasFromColumn(areas)
 	return b, true, nil
 }
 
 // mintAppPassport mints the passport for the member whose login is the vouched
 // address. Renewing an expired passport keeps the member it was minted for, so
-// an address that moved to someone else is refused rather than rebound.
+// an address that moved to someone else is refused rather than rebound, and the
+// work areas the member limited it to, as an OAuth grant keeps its own.
 func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBinding, renewing bool) (ids.PassportID, error) {
 	var member Identity
 	err := tx.QueryRow(ctx,
@@ -135,9 +139,11 @@ func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBin
 		return ids.PassportID{}, apperrors.ErrNotFound
 	}
 	ttl := maxPassportTTL
-	issued, err := mintPassport(ctx, tx, member, IssuePassportInput{
-		Label: &c.Label, Scopes: appPassportScopes, TTL: &ttl, App: &c,
-	}, nil)
+	in := IssuePassportInput{Label: &c.Label, Scopes: appPassportScopes, TTL: &ttl, App: &c}
+	if renewing {
+		in.Areas = expired.areas
+	}
+	issued, err := mintPassport(ctx, tx, member, in, nil)
 	if err != nil {
 		return ids.PassportID{}, err
 	}
