@@ -52,7 +52,8 @@ func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase)
 	t.Helper()
 	askedFields := []string{"Intent", "Funding", "Approvers", "Changed", "ChangedNoted"}
 	noteFields := []string{
-		"Answer", "Progress", "Prepare", "Objection", "Evidence", "PromiseOpen", "RaisedOpen", "Named", "NamedNoted",
+		"Answer", "Progress", "Prepare", "Objection", "ObjectionNoted", "Evidence", "PromiseOpen", "RaisedOpen",
+		"RaisedOpenNoted", "Named", "NamedNoted",
 		"ListenPriority", "WhyIntent", "WhyDecision", "WhyDeal", "ListenProblem", "ListenRoles", "ListenContact",
 	}
 	asked, notes = map[string]langcopy.Phrase{}, map[string]langcopy.Phrase{}

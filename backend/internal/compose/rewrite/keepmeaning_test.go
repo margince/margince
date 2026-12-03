@@ -142,7 +142,11 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		{"an ask becomes a will-question with a new word", "Please send the signed offer.", "Will you please send over the signed offer?", VerbWarmer},
 		{"a promise kept", "I'll call you on Friday.", "I will call you on Friday.", VerbFormal},
 		{"a promise with no content kept", "I will.", "I will.", VerbFormal},
+		{"a promise of short words kept", "I will do it.", "I will do it.", VerbPolish},
+		{"a promise of a short verb kept shorter", "I will go to Berlin.", "I will go.", VerbPolish},
 		{"a promise whose object pronoun changes", "I will call her.", "I will call them.", VerbPolish},
+		{"a promise that gains a polite word", "I will call.", "I will please call.", VerbPolish},
+		{"a promise that gains its recipient", "I will send it.", "I will send it to you.", VerbPolish},
 		{"a promise whose possessive changes", "The choice will be his.", "The choice will be theirs.", VerbPolish},
 	} {
 		if err := Check(emailInput(tc.verb, tc.source), Reply{Body: tc.answer}); err != nil {
@@ -197,6 +201,13 @@ func TestPolishAndShorterAddNoNameAndNoPromise(t *testing.T) {
 		{"Polish swaps a promise that shares only its subject", emailInput(VerbPolish, "She will ship the offer."), Reply{Body: "She will call you."}},
 		{"Polish swaps a promise for one whose verb is too short to count", emailInput(VerbPolish, "I will send the offer."), Reply{Body: "I will go."}},
 		{"Shorter swaps a promise that shares only its name", emailInput(VerbShorter, "Anna will ship the offer."), Reply{Body: "Anna will call you."}},
+		{"Polish changes the day a promise keeps its preposition for", emailInput(VerbPolish, "I will call on Friday."), Reply{Body: "I will call on Monday."}},
+		{"Shorter changes the way a promise keeps its preposition for", emailInput(VerbShorter, "I will send it to you by mail."), Reply{Body: "I will send it by fax."}},
+		{"Polish changes the day of a German promise", germanPolish("Ich werde am Freitag anrufen."), Reply{Body: "Ich werde am Montag anrufen."}},
+		{"Polish swaps a promise that shares only a helper and a preposition", emailInput(VerbPolish, "I will be on leave."), Reply{Body: "I will be on call."}},
+		{"Polish swaps a promise that shares a day and a helper", emailInput(VerbPolish, "I will be on leave tomorrow."), Reply{Body: "I will be on call tomorrow."}},
+		{"Polish swaps a promise for one of helpers alone", emailInput(VerbPolish, "I will send the offer."), Reply{Body: "I will be there."}},
+		{"Polish swaps a German promise that shares a day and a helper", germanPolish("Ich werde morgen im Urlaub sein."), Reply{Body: "Ich werde morgen im Dienst sein."}},
 		{"Polish adds a name to a note's subject", note(VerbPolish, "call re offer", "call about the offer."), Reply{Subject: "Call Mallory about the offer", Body: "Call about the offer."}},
 	} {
 		if err := Check(tc.in, tc.reply); err == nil {

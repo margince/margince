@@ -179,27 +179,39 @@ func readableKey(key string) string {
 	return strings.ReplaceAll(key, "_", " ")
 }
 
-// caresAboutLine names what this contact has explicitly said matters, citing the
-// conversation it was said in rather than the derived claim row — the reader
-// checks a sentence against what was actually written.
+// caresAboutLine names what matters to this contact and what they still
+// object to. It cites the conversation each was read from, not the claim row,
+// so the reader can check it against what was written. The claim is filed for
+// this contact, so each part names them. A part says they said it only when
+// they wrote that conversation, and names another contact who wrote it as the
+// one who reported it.
 func caresAboutLine(in Input, say spoken) (string, []Evidence, bool) {
-	priorities := claimsOfKind(in, string(crmcontracts.ConversationClaimKindPriority))
-	objections := claimsOfKind(in, string(crmcontracts.ConversationClaimKindObjection))
-	switch {
-	case len(priorities) > 0 && len(objections) > 0:
-		return fmt.Sprintf(say.Say(floor.CaresBoth), priorities[0].Body, objections[0].Body), []Evidence{
-			{EntityType: citeActivity, EntityID: priorities[0].SourceID},
-			{EntityType: citeActivity, EntityID: objections[0].SourceID},
-		}, true
-	case len(priorities) > 0:
-		return fmt.Sprintf(say.Say(floor.CaresPriority), priorities[0].Body),
-			[]Evidence{{EntityType: citeActivity, EntityID: priorities[0].SourceID}}, true
-	case len(objections) > 0:
-		return fmt.Sprintf(say.Say(floor.CaresObjection), objections[0].Body),
-			[]Evidence{{EntityType: citeActivity, EntityID: objections[0].SourceID}}, true
-	default:
-		return "", nil, false
+	var parts []string
+	var evidence []Evidence
+	for _, kind := range []struct {
+		claim                   crmcontracts.ConversationClaimKind
+		spoken, reported, noted phrase
+	}{
+		{crmcontracts.ConversationClaimKindPriority, floor.CaresPriority, floor.CaresPriorityReported, floor.CaresPriorityNoted},
+		{crmcontracts.ConversationClaimKindObjection, floor.CaresObjection, floor.CaresObjectionReported, floor.CaresObjectionNoted},
+	} {
+		found := claimsOfKind(in, string(kind.claim))
+		if len(found) == 0 {
+			continue
+		}
+		claim := found[0]
+		line := fmt.Sprintf(say.Say(kind.noted), in.Name, claim.Body)
+		switch {
+		case claim.StatedBy == "":
+		case claim.StatedByID == in.ID:
+			line = fmt.Sprintf(say.Say(kind.spoken), in.Name, claim.Body)
+		default:
+			line = fmt.Sprintf(say.Say(kind.reported), claim.StatedBy, in.Name, claim.Body)
+		}
+		parts = append(parts, line)
+		evidence = append(evidence, Evidence{EntityType: citeActivity, EntityID: claim.SourceID})
 	}
+	return strings.Join(parts, " "), evidence, len(parts) > 0
 }
 
 func claimsOfKind(in Input, kind string) []ClaimIn {

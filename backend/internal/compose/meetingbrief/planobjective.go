@@ -182,11 +182,12 @@ func topRiskFor(in Input, ranked *rankedClaims) *Risk {
 func responseFor(claim ClaimIn, in Input) Response {
 	said := in.words()
 	if claim.Kind == kindObjection {
+		acknowledge, _ := said.voice(claim, objectiveWords.Acknowledge, objectiveWords.AcknowledgeNoted)
+		avoid, _ := said.voice(claim, objectiveWords.AvoidArgument, objectiveWords.AvoidArgumentNoted)
 		return Response{
-			Say: fmt.Sprintf(
-				said.Say(objectiveWords.Acknowledge), claim.Body),
+			Say:   fmt.Sprintf(acknowledge, claim.Body),
 			Show:  said.Say(objectiveWords.ShowAnswer),
-			Avoid: said.Say(objectiveWords.AvoidArgument),
+			Avoid: avoid,
 		}
 	}
 	return Response{
@@ -199,10 +200,11 @@ func responseFor(claim ClaimIn, in Input) Response {
 }
 
 // scopesRequest reports whether the plan turns the request into work: only the
-// buyer's own words, and never in a relationship meeting. A colleague's note
-// is shown, and the lines built on a request would credit the buyer with it.
+// buyer's own words, and never in a relationship meeting. A note with no
+// buyer-side author is shown, and the lines built on a request would credit
+// the buyer with it.
 func scopesRequest(intent *Intent, typ MeetingType) bool {
-	return intent != nil && !intent.colleagueNoted && !relationshipRoom(typ)
+	return intent != nil && !intent.recordNoted && !relationshipRoom(typ)
 }
 
 // relationshipRoom is a meeting that keeps a relationship warm, where turning

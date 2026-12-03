@@ -181,46 +181,15 @@ func openAssignedTaskSQL(alias, assignees string) string {
 		alias, assignees)
 }
 
-// giverAuthority is what a giver may change under their own authority. Their
-// seat must write, their role must update the record type, and the row must be
-// theirs by owner, team or share. A right held through a task is left out, so a
-// task never passes on what another task gave.
+// giverAuthority is what a giver may change under their own authority, as
+// ensureWriteAuthority asks it. Their seat must write, and their role must update
+// the record type. A right held through a task is left out, so a task never
+// passes on what another task gave.
 func giverAuthority(g principal.Principal, table, alias string, arg func(any) int) string {
 	if g.Type != principal.PrincipalHuman || !g.SeatType.CanMutate() || !g.Permissions.Allows(table, principal.ActionUpdate) {
 		return sqlNoRow
 	}
-	if Unbounded(g) {
-		return truePredicate
-	}
 	return writeAuthorityPredicateAs(g, table, alias, arg)
-}
-
-// taskReach selects which of a giver's rights an open task passes on. One is
-// the right to edit the row, the other the narrower right to add to it.
-type taskReach bool
-
-const (
-	reachEdit   taskReach = false
-	reachAttach taskReach = true
-)
-
-func (r taskReach) authority(g principal.Principal, table, alias string, arg func(any) int) string {
-	if r == reachAttach {
-		return giverAttachAuthority(g, table, alias, arg)
-	}
-	return giverAuthority(g, table, alias, arg)
-}
-
-// giverAttachAuthority is giverAuthority for adding to the row, as
-// EnsureAttachTarget asks it. The giver must also see the row without a
-// read-only share. So a contact kept private to its owner passes on only
-// through a write share.
-func giverAttachAuthority(g principal.Principal, table, alias string, arg func(any) int) string {
-	own := giverAuthority(g, table, alias, arg)
-	if own == sqlNoRow || UnboundedFor(g, table) {
-		return own
-	}
-	return "(" + own + " AND " + predicateFor(g, table, arg, withCapturePrivacy, asClassified, writeShare)(alias) + ")"
 }
 
 // stampedTaskSQL holds for the row aliased alias when an open task assigned to
@@ -248,10 +217,9 @@ func (w workGivers) reaches(table string) bool {
 	return false
 }
 
-// arm holds when the caller has an open task whose giver holds reach over the
-// row aliased alias. It is empty when no such task can exist for the record
-// type.
-func (w workGivers) arm(table, alias string, arg func(any) int, reach taskReach) string {
+// arm holds when the caller has an open task whose giver may change the row
+// aliased alias. It is empty when no such task can exist for the record type.
+func (w workGivers) arm(table, alias string, arg func(any) int) string {
 	column, linked := taskLinkColumns[table]
 	if !linked || len(w.givers) == 0 {
 		return ""
@@ -263,7 +231,7 @@ func (w workGivers) arm(table, alias string, arg func(any) int, reach taskReach)
 	slices.SortFunc(order, func(a, b ids.UUID) int { return strings.Compare(a.String(), b.String()) })
 	var parts []string
 	for _, id := range order {
-		if own := reach.authority(w.givers[id], table, alias, arg); own != sqlNoRow {
+		if own := giverAuthority(w.givers[id], table, alias, arg); own != sqlNoRow {
 			parts = append(parts, fmt.Sprintf(`(tgl.work_given_by = $%d AND %s)`, arg(id), own))
 		}
 	}
@@ -276,14 +244,14 @@ func (w workGivers) arm(table, alias string, arg func(any) int, reach taskReach)
 		column, alias, openAssignedTaskSQL("tga", memberIdentitySQL(arg(w.caller.UserID))), strings.Join(parts, " OR "))
 }
 
-// withTaskWork adds the right an open task brings to a clause over the named
-// rows of table. reach says which of the giver's rights the task passes on.
-func withTaskWork(ctx context.Context, tx pgx.Tx, p principal.Principal, table, standing string, rowIDs []ids.UUID, arg func(any) int, reach taskReach) (string, error) {
+// withTaskWork adds the right an open task brings to a write clause over the
+// named rows of table. The caller has marked the write as work on content.
+func withTaskWork(ctx context.Context, tx pgx.Tx, p principal.Principal, table, standing string, rowIDs []ids.UUID, arg func(any) int) (string, error) {
 	givers, err := loadWorkGivers(ctx, tx, p, table, rowIDs)
 	if err != nil {
 		return "", err
 	}
-	if arm := givers.arm(table, table, arg, reach); arm != "" {
+	if arm := givers.arm(table, table, arg); arm != "" {
 		return "(" + standing + " OR " + arm + ")", nil
 	}
 	return standing, nil

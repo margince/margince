@@ -9,29 +9,19 @@ package meetingbrief
 
 import (
 	"context"
-	"strings"
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// authorContact is the contact record a voice names as a message's author.
-func authorContact(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
-	if voice == nil || voice.Author == nil || voice.Author.ContactId == nil ||
-		voice.Author.Kind != crmcontracts.ActivityAuthorKindContactRecord || voice.Author.DisplayName == nil {
-		return ids.Nil, "", false
-	}
-	name := strings.TrimSpace(*voice.Author.DisplayName)
-	return ids.UUID(*voice.Author.ContactId), name, name != ""
-}
-
 // buyerAuthor names the buyer-side contact who wrote a conversation, or "" when
 // a colleague, a sending system or nobody known wrote it.
 func buyerAuthor(voice *crmcontracts.ActivityVoice, speaks map[ids.UUID]bool) string {
-	if contact, name, ok := authorContact(voice); ok && speaks[contact] {
+	if contact, name, ok := contactbrief.ContactAuthor(voice); ok && speaks[contact] {
 		return name
 	}
 	return ""
