@@ -128,8 +128,7 @@ const takenDetail = `(CASE WHEN jsonb_typeof($4::jsonb)='object' THEN $4::jsonb 
 
 // takeActivityItem hands the link's item of the activity to a later event, with
 // its type and detail. It answers false when the link has none yet. Event ids
-// are minted in time order (UUIDv7), so an older event replayed after a newer
-// one leaves the newer one's type and detail in place.
+// are UUIDv7, minted in time order. An older event replayed late changes nothing.
 // The row lock orders it against a flush consuming the item, and that flush
 // then leaves an item it read under an older event pending.
 func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID, ev Event, detail []byte) (bool, error) {
