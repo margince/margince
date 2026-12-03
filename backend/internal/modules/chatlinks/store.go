@@ -92,10 +92,10 @@ type Viewer struct {
 	Email string
 }
 
-// Viewers names, in tx, every live human member who may open the record under
-// their own rights. compose implements it over the members' live grants and
-// the row gate, which this package cannot reach.
-type Viewers func(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) ([]Viewer, error)
+// Viewers names, in tx, the live human members who may open the record under
+// their own rights. A non-empty only narrows it to those members. compose implements it over the members' live grants and the row gate,
+// which this package cannot reach.
+type Viewers func(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, only []ids.UUID) ([]Viewer, error)
 
 // Store manages record conversations, participant consent and the shared messaging service.
 type Store struct {

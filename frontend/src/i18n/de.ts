@@ -3638,7 +3638,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "share.access.readNote":
     "Kann diesen Datensatz öffnen und lesen, aber nicht bearbeiten oder senden.",
   "share.access.writeNote":
-    "Kann diesen Datensatz öffnen, bearbeiten und ergänzen, aber weder die Verantwortung noch das Teilen ändern.",
+    "Kann diesen Datensatz öffnen, bearbeiten, ergänzen und teilen und die Verantwortung ändern.",
   "share.expiry": "Ablauf",
   "share.expiry.none": "Kein Ablauf (bis zum Widerruf)",
   "share.expiry.day": "Läuft in 24 Stunden ab",
@@ -14117,14 +14117,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Verknüpfe ein Telegram-Business-Konto des Unternehmens mit dem Bot. Kundennachrichten und die Antworten aus diesem Konto erscheinen dann im Verlauf des jeweiligen Kontakts. Das Team antwortet weiter in Telegram. Anhänge erscheinen als Platzhalter; ihre Dateien werden nicht heruntergeladen.",
   "connectors.tgbiz.stepsTitle": "So wird ein Konto verknüpft:",
   "connectors.tgbiz.step1":
-    "Prüfe, ob der Business-Modus des Bots in BotFather aktiviert ist. Öffne dann Telegram, Einstellungen, Telegram Business, Chatbots.",
+    "Prüfe, ob der Business-Modus des Bots in BotFather aktiviert ist. Öffne dann Telegram, Einstellungen, Bearbeiten, Chat-Automatisierung (in älteren Apps: Einstellungen, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Gibt @{username} ein und wählt, welche Chats der Bot sehen darf.",
   "connectors.tgbiz.step3":
     "Das Konto erscheint dann hier als Wartet auf Freigabe. Vor der Freigabe empfangene Nachrichten werden verworfen und können später nicht importiert werden.",
   "connectors.tgbiz.emptyTitle": "Kein Business-Konto verknüpft",
   "connectors.tgbiz.emptyNote":
-    "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier.",
+    "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
@@ -14149,7 +14149,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht ist so geteilt wie der Kontakt, bei dem sie abgelegt ist.",
   "connectors.tgbiz.visibilityConfirm": "Zugriff ändern",
   "connectors.tgbiz.approveConflict":
-    "Dieses Konto lässt sich nicht freigeben. Entweder wurde die Verknüpfung in Telegram ausgeschaltet (der Bot muss erneut verknüpft werden), oder das Team weicht von dem ab, das das Konto schon liest. Die Liste ist neu geladen.",
+    "Die Verknüpfung wurde in Telegram ausgeschaltet, daher lässt sich das Konto nicht freigeben. Der Bot muss erneut verknüpft werden. Die Liste ist neu geladen.",
+  "connectors.business.readersDiffer":
+    "{team} liest dieses Konto bereits. Deshalb wurde dieses Team wieder ausgewählt. Um das Konto einem anderen Team zuzuweisen, nutze nach dem Verbinden „Leserkreis ändern“.",
   "connectors.tgbiz.disconnectTitle": "Konto von {owner} trennen?",
   "connectors.tgbiz.disconnectBody":
     "Margince erfasst nichts mehr aus diesem Konto. Was bereits erfasst wurde, bleibt im CRM. Wird der Bot erneut verknüpft, wartet das Konto auf Freigabe.",
@@ -14224,9 +14226,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.notInChat_other":
     "{count} eingeladene Mitglieder haben kein Chat-Konto.",
   "channelLink.notAdded_one":
-    "{count} eingeladenes Mitglied wurde nicht hinzugefügt. Prüfe die Zielgruppe der App in Dispact.",
+    "{count} eingeladenes Mitglied wurde nicht hinzugefügt. Ein Chat-Admin kann die Berechtigungen der App prüfen und es im Chat hinzufügen.",
   "channelLink.notAdded_other":
-    "{count} eingeladene Mitglieder wurden nicht hinzugefügt. Prüfe die Zielgruppe der App in Dispact.",
+    "{count} eingeladene Mitglieder wurden nicht hinzugefügt. Ein Chat-Admin kann die Berechtigungen der App prüfen und sie im Chat hinzufügen.",
+  "channelLink.notInAudience_one":
+    "{count} eingeladenes Mitglied ist nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt es unter Apps, Margince, Zielgruppe hinzu und danach dem Kanal.",
+  "channelLink.notInAudience_other":
+    "{count} eingeladene Mitglieder sind nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt sie unter Apps, Margince, Zielgruppe hinzu und danach dem Kanal.",
+  "channelLink.ownerRefused":
+    "Wer für den Datensatz verantwortlich ist, erhielt keine Verwaltungsrechte für den Kanal. Ein Chat-Admin kann sie vergeben.",
   "channelLink.paused": "Kanal pausiert",
   "channelLink.pausedBody":
     "Der Kanal wurde archiviert, oder der Bot hat den Zugriff verloren. Es wird nichts gepostet, bis du ihn trennst und einen anderen Kanal verknüpfst.",
@@ -14253,6 +14261,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Datensatz hat schon einen Kanal.",
   "channelLink.refused.providerUnreachable":
     "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
+  "channelLink.refused.memberNotInChat":
+    "Du konntest nicht zum Kanal hinzugefügt werden, da der Chat kein aktives Konto unter deiner Margince-E-Mail hat. Ein Chat-Admin kann dein Konto erstellen oder reaktivieren. Versuche es danach noch einmal.",
+  "channelLink.refused.memberNotInAppAudience":
+    "Die Margince-App im Chat kann dich nicht zu Kanälen hinzufügen. Ein Chat-Admin kann dich unter Apps, Margince, Zielgruppe hinzufügen. Versuche es danach noch einmal.",
+  "channelLink.refused.memberNotAdded":
+    "Der Chat hat dich nicht zum Kanal hinzugefügt. Ein Chat-Admin kann prüfen, ob die Margince-App Kanalmitglieder hinzufügen darf. Versuche es danach noch einmal.",
 
   // Die Consumer-Mail-Liste des Workspace (CAP-PARAM-5).
   "consumerMail.title": "Freemail-Domains",

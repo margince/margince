@@ -95,6 +95,9 @@ type API interface {
 	// and nothing could tell the difference between that and a message still in
 	// flight.
 	SendFiles(ctx context.Context, token string, m OutboundChannelMessage) (messageID int64, err error)
+	// GetBusinessConnection reads one Business link of this bot by its id, to
+	// recover a link whose business_connection update this side never read.
+	GetBusinessConnection(ctx context.Context, token, id string) (BusinessConnection, error)
 }
 
 // apiBase is Telegram's Bot API origin. Overridable through NewAPI so the
@@ -211,7 +214,7 @@ func (a *httpAPI) GetUpdates(ctx context.Context, token string, offset int64, ti
 	if err := a.callWith(pollCtx, a.clientWithBudget(budget), token, "getUpdates", body, &batch); err != nil {
 		return nil, 0, err
 	}
-	return batch, highestUpdateID(batch), nil
+	return batch, HighestUpdateID(batch), nil
 }
 
 // UpdateIDOf reads one update's Telegram-assigned sequence number, decoding
@@ -232,7 +235,7 @@ func UpdateIDOf(update []byte) (int64, bool) {
 	return env.UpdateID, env.UpdateID > 0
 }
 
-// highestUpdateID reads the acknowledgement number out of a batch.
+// HighestUpdateID reads the acknowledgement number out of a batch.
 //
 // An envelope this side cannot number contributes nothing: acknowledging a
 // number nobody read would be a guess, and the caller refuses that update on its
@@ -240,7 +243,7 @@ func UpdateIDOf(update []byte) (int64, bool) {
 // update is re-delivered until something in the batch numbers above it — because
 // the alternative, inventing a number, tells Telegram to forget an update this
 // installation never saw.
-func highestUpdateID(batch []json.RawMessage) int64 {
+func HighestUpdateID(batch []json.RawMessage) int64 {
 	var highest int64
 	for _, raw := range batch {
 		if id, ok := UpdateIDOf(raw); ok {

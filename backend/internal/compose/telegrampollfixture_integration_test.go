@@ -50,6 +50,7 @@ import (
 // between the polls that write it, and onGetUpdates lets a lifecycle change commit
 // from another call frame while a poll is still in flight.
 type telegramPollFakeAPI struct {
+	telegram.API
 	mu  sync.Mutex
 	bot telegram.Bot
 	// held is every update Telegram has not yet been told to forget.
@@ -129,7 +130,7 @@ func (f *telegramPollFakeAPI) GetUpdates(_ context.Context, _ string, offset int
 	if failWith != nil {
 		return nil, 0, failWith
 	}
-	return batch, telegramHighestUpdateID(batch), nil
+	return batch, telegram.HighestUpdateID(batch), nil
 }
 
 func (f *telegramPollFakeAPI) SendMessage(context.Context, string, telegram.OutboundChannelMessage) (int64, error) {
@@ -145,20 +146,6 @@ func (f *telegramPollFakeAPI) polls() []int64 {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return append([]int64(nil), f.getUpdatesCall...)
-}
-
-// telegramHighestUpdateID mirrors what the real client reports: the highest
-// number in the batch, 0 for an empty one. It is derived from the fixture's own
-// bytes rather than declared alongside them, so a batch cannot be scripted with an
-// acknowledgement number its updates do not carry.
-func telegramHighestUpdateID(batch []json.RawMessage) int64 {
-	var highest int64
-	for _, raw := range batch {
-		if id, ok := telegram.UpdateIDOf(raw); ok {
-			highest = max(highest, id)
-		}
-	}
-	return highest
 }
 
 // telegramAdminContext binds the principal Connect needs: a human on a full seat

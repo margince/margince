@@ -106,9 +106,11 @@ func Admitted(refusal error) (bool, error) {
 }
 
 // AdmitChangers answers EnsureChangeable for each principal. The row halves are
-// EnsureWritableLive's: visible, then live, then the write arm, which an
-// unbounded principal or a table no share can name skips. An archived row the
-// principal can see is apperrors.ErrArchived, one it cannot see ErrNotFound.
+// EnsureWritableLive's: visible, then live, then the write arm. Only an
+// unshareable table, writesEveryRow or admittedCaseMemberFor skips that arm. An
+// all-scope principal still owes it on a capture-private contact or company.
+// An archived row the principal can see is apperrors.ErrArchived, one it
+// cannot see ErrNotFound.
 func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps []principal.Principal) ([]error, error) {
 	if !ownerScopedTables[table] {
 		return nil, fmt.Errorf("auth: %q is not a row-scoped table", table)

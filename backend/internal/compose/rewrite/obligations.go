@@ -27,14 +27,15 @@ type obligationWords struct {
 
 var obligationLists = map[textlang.Lang]obligationWords{
 	textlang.English: {
-		must:    regexp.MustCompile(`\b(?:must|mustn['’]t|ha(?:ve|s) to|needs? to|(?:is|are|be) required|obliged|obligated|mandatory)\b`),
-		notMust: regexp.MustCompile(`\bmust(?: have|['’]ve)\b|\b(?:do|does|did)(?: not|n['’]t) (?:have|need) to\b|\bneedn['’]t\b`),
+		must: regexp.MustCompile(`\b(?:must|mustn['’]t|ha(?:ve|s) to|needs? to|(?:is|are|be) required|obliged|obligated|mandatory)\b`),
+		notMust: regexp.MustCompile(`\bmust(?: have|['’]ve)\b|\b(?:do|does|did)(?: not|n['’]t) (?:have|need) to\b|\bneedn['’]t\b|` +
+			`\bnot (?:obliged|obligated|required|mandatory)\b`),
 		reader:  regexp.MustCompile(`(?i)\byou(?:['’]ll| will)?(?: \w+)? (?:must|ha(?:ve|s) to|need to|are required)\b|\bmust you\b`),
 		request: regexp.MustCompile(`(?i)\b(?:please|kindly|appreciate)\b|\?\s*$`),
 	},
 	textlang.German: {
 		must:    regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)\b|verpflichtet|erforderlich|zwingend`),
-		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst) nicht\b`),
+		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)(?: [^\s,;:.!?]+){0,2} nicht\b|\bnicht (?:verpflichtet|erforderlich|zwingend)`),
 		reader:  regexp.MustCompile(`\b(?:Sie|du|Du|ihr|Ihr)(?: \S+)? (?:müssen|musst|müsst)\b|\b(?:[Mm]üssen|[Mm]usst|[Mm]üsst) (?:Sie|du|ihr)\b`),
 		request: regexp.MustCompile(`(?i)\bbitte\b|\bdankbar\b|\?\s*$`),
 	},
@@ -59,9 +60,10 @@ func binding(lang textlang.Lang, sentence string) string {
 	return obligationsFor(lang).notMust.ReplaceAllString(strings.ToLower(sentence), " ")
 }
 
-// obligationLost reports a source sentence with a "must" that no sentence of
-// answers keeps, as promiseDropped counts content. A "must" addressed to the
-// reader may become a polite ask: "You must sign" becomes "Could you sign?".
+// obligationLost reports a source sentence whose bound "must" clauses the
+// answers do not keep in bound clauses of their own, as clausesBacked reads
+// it. A "must" addressed to the reader may become a polite ask: "You must
+// sign" becomes "Could you sign?".
 // It may not become a permission or a piece of advice: "You may sign".
 func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 	list := obligationsFor(lang)
@@ -70,9 +72,32 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 		return false
 	}
 	toReader := list.reader.MatchString(source)
-	return !backedBy(contentStems(list.must.ReplaceAllString(lowered, " ")), answers, func(answer string) bool {
-		return list.must.MatchString(binding(lang, answer)) || toReader && list.request.MatchString(answer)
-	})
+	// A clause that lifts a must, or holds one binding just stripped, ends it.
+	lifted := func(clause string) bool {
+		return clauseWordsFor(lang).lifts.MatchString(strings.ToLower(clause)) || binding(lang, clause) != strings.ToLower(clause)
+	}
+	keeps := func(answer string) []string {
+		// A polite ask holds every clause it joins, "Could you sign it and return
+		// it?", up to a clause that lifts the must.
+		if toReader && list.request.MatchString(answer) {
+			asked, opening := true, true
+			weaker := clauseWordsFor(lang).weaker
+			return boundClauses(lang, answer, func(clause string) bool {
+				// The opening clause carries the ask's own "could"; a later weaker modal ends the ask.
+				asked = asked && !lifted(clause) && (opening || !weaker.MatchString(strings.ToLower(clause)))
+				opening = false
+				return asked || list.must.MatchString(binding(lang, clause))
+			}, lifted)
+		}
+		return boundClauses(lang, answer, func(clause string) bool {
+			return list.must.MatchString(binding(lang, clause)) || toReader && list.request.MatchString(clause)
+		}, lifted)
+	}
+	musts := boundClauses(lang, source, func(clause string) bool { return list.must.MatchString(binding(lang, clause)) }, lifted)
+	content := func(text string) map[string]bool {
+		return contentStems(list.must.ReplaceAllString(binding(lang, text), " "))
+	}
+	return len(musts) > 0 && !clausesBacked(musts, content, answers, keeps)
 }
 
 // commitmentLost reports a source sentence whose promise or obligation no

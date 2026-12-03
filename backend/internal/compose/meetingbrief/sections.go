@@ -293,9 +293,9 @@ func (said briefCopy) commitmentLine(claim ClaimIn) string {
 		}
 		phrase, who = said.Say(ours), said.whom(claim)
 	case kindCommitmentTheirs:
-		phrase, who = said.voice(claim, headerWords.Theirs, headerWords.TheirsNoted)
+		phrase, who = said.debtor(claim, headerWords.Theirs, headerWords.TheirsNoted)
 		if claim.Status != statusOpen {
-			phrase, who = said.voice(claim, headerWords.PromisedTheirs, headerWords.PromisedTheirsNoted)
+			phrase, who = said.debtor(claim, headerWords.PromisedTheirs, headerWords.PromisedTheirsNoted)
 		}
 	default:
 		phrase, who = said.voice(claim, headerWords.Asked, headerWords.AskedNoted)
@@ -432,7 +432,7 @@ func (said briefCopy) talkingPointLine(claim ClaimIn) string {
 	case claim.Kind == kindSuccessCriterion:
 		phrase, who = said.voice(claim, sectionWords.Success, sectionWords.SuccessNoted)
 	case claim.Kind == kindCommitmentTheirs:
-		phrase, who = said.voice(claim, sectionWords.TheirPromise, sectionWords.TheirPromiseNoted)
+		phrase, who = said.debtor(claim, sectionWords.TheirPromise, sectionWords.TheirPromiseNoted)
 	default:
 		phrase, who = said.voice(claim, sectionWords.Priority, sectionWords.PriorityNoted)
 	}

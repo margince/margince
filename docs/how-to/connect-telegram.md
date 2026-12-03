@@ -219,11 +219,16 @@ the handbook page. This section is for the operator.
 - The poller asks Telegram for the business updates that `AllowedUpdates` lists
   (`backend/internal/modules/capture/telegram/subject.go`). No webhook and no extra credential is needed.
 - The link of the owner comes in as a `business_connection` update. It makes a `channel_connection` row with
-  `provider = telegram_business` and the status `pending_approval`. Nothing the account says is stored until an
-  admin approves the row.
-- `POST /v1/channel-connections/telegram-business/{id}/approve` approves it and makes the team seat of the account.
-  The first approval needs `readerTeamId`, or the answer is `422` with `reader_team_required`. The seat starts
-  `held`. A `409` means the owner switched the link off in Telegram.
+  `provider = telegram_business` and the status `pending_approval`. No message of the account is stored before approval.
+- A message can name a link the poller never read: Telegram dropped the update, another program read it, or the bot was
+  connected again. The poller then asks `getBusinessConnection`, for at most five links per batch and each once in 10
+  minutes (`backend/internal/compose/telegramlinks`). A batch stops before a link not asked yet. That part and an outage
+  return on the next poll. A link switched on waits for approval; a message of one switched off is lost.
+- `POST /v1/channel-connections/telegram-business/{id}/approve` approves it and makes the team seat of the account. The
+  first approval needs `readerTeamId`, or the answer is `422` with `reader_team_required`. The seat starts `held`. A
+  `409` has two causes: the owner switched the link off in Telegram, or the approval names another team. For the second
+  the code is `chat_account_readers_differ`, and `details.reader_team_id` names the team reading the account. If the
+  account was approved before, its link lists the seat's team in `readerTeamId`, and an approval without one keeps it.
 - `PATCH /v1/channel-connections/telegram-business/{id}/visibility` with `mail_visibility: shared` and
   `confirm: true` makes the next message follow the sharing of its contact. It needs the workspace setting
   `capture.shared_posture_allowed`. Messages filed before the change keep their audience.
@@ -249,6 +254,7 @@ a fake. They cover these cases:
 - one thread on one contact, and a reply that comes in before the customer message;
 - a refused reply, edits, and deletes;
 - links that are off, and a link switched off between the poll and the filing;
+- a message on a link the poller never read, and a bot disconnected and connected again;
 - two accounts that use the same chat and message ids;
 - a job that fails in the middle of its work, and then runs again in several workers at once.
 
@@ -261,7 +267,9 @@ These need a live Telegram Business account and a bot before you trust them:
 
 ## Prepare a Business account
 
-Before the account owner links the bot, enable its Business Mode in BotFather. Telegram calls the current bot
+Before the account owner links the bot, enable its Business Mode in BotFather and connect the bot in Margince.
+The owner links it under **Settings**, **Edit**, **Chat Automation** in the Telegram app, or under **Settings**,
+**Telegram Business**, **Chatbots** in an older app. Telegram calls the current bot
 capability **Secretary Mode** in its [bot features](https://core.telegram.org/bots/features#business-bots).
 Follow the current [connected business bot rules](https://core.telegram.org/api/bots/connected-business-bots)
 instead of using the rules for another Telegram Business feature.

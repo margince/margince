@@ -15,8 +15,11 @@ import (
 // fixture is the chat the lane's cases find: one team, its members, and its
 // channels with their talk so far.
 type fixture struct {
-	Team     string               `json:"team"`
-	Members  []dispacttest.Member `json:"members"`
+	Team    string               `json:"team"`
+	Members []dispacttest.Member `json:"members"`
+	// Refused names the addresses the chat leaves out of channels, by Dispact's
+	// reason code, such as not_in_audience.
+	Refused  map[string]string `json:"refused"`
 	Channels []struct {
 		Slug     string `json:"slug"`
 		Kind     string `json:"kind"`
@@ -65,6 +68,9 @@ func load(raw []byte) (*dispacttest.Server, error) {
 			})
 		}
 		chat.Seed(ch.Slug, history...)
+	}
+	for email, reason := range f.Refused {
+		chat.Refuse(email, reason)
 	}
 	chat.Native(f.Members...)
 	return chat, nil

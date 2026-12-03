@@ -3524,7 +3524,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "share.access.readNote":
     "Có thể mở và đọc hồ sơ này, nhưng không thể sửa hay gửi.",
   "share.access.writeNote":
-    "Có thể mở, sửa và bổ sung hồ sơ này, nhưng không thể đổi người chịu trách nhiệm hay chia sẻ.",
+    "Có thể mở, sửa, bổ sung và chia sẻ hồ sơ này, và đổi người chịu trách nhiệm.",
   "share.expiry": "Thời hạn",
   "share.expiry.none": "Không hết hạn (đến khi thu hồi)",
   "share.expiry.day": "Hết hạn sau 24 giờ",
@@ -13734,14 +13734,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram. Tệp đính kèm chỉ hiển thị dưới dạng ký hiệu; tệp không được tải xuống.",
   "connectors.tgbiz.stepsTitle": "Để liên kết tài khoản, chủ tài khoản:",
   "connectors.tgbiz.step1":
-    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Telegram Business, Chatbots.",
+    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Chỉnh sửa, Chat Automation (ứng dụng cũ: Cài đặt, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Nhập @{username} và chọn các cuộc trò chuyện bot được xem.",
   "connectors.tgbiz.step3":
     "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
   "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
   "connectors.tgbiz.emptyNote":
-    "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây.",
+    "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây. Tài khoản đã liên kết trước khi kết nối bot sẽ xuất hiện sau khi tài khoản đó gửi thêm tin nhắn. Tin nhắn trước khi được duyệt không được lưu.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
@@ -13764,7 +13764,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn theo chế độ chia sẻ của liên hệ mà nó được gắn vào.",
   "connectors.tgbiz.visibilityConfirm": "Đổi quyền truy cập",
   "connectors.tgbiz.approveConflict":
-    "Không thể phê duyệt tài khoản này. Hoặc chủ tài khoản đã tắt liên kết trong Telegram (hãy nhờ họ liên kết lại bot), hoặc nhóm này khác với nhóm đang đọc tài khoản. Danh sách đã được tải lại.",
+    "Chủ tài khoản đã tắt liên kết trong Telegram nên không thể phê duyệt. Hãy nhờ họ liên kết lại bot. Danh sách đã được tải lại.",
+  "connectors.business.readersDiffer":
+    "{team} đang đọc tài khoản này nên nhóm đã được đặt lại thành nhóm đó. Để chuyển tài khoản cho nhóm khác, hãy dùng Đổi nhóm đọc sau khi kết nối.",
   "connectors.tgbiz.disconnectTitle": "Ngắt kết nối tài khoản của {owner}?",
   "connectors.tgbiz.disconnectBody":
     "Margince ngừng ghi nhận từ tài khoản này. Những gì đã ghi nhận vẫn nằm trong CRM. Nếu chủ tài khoản liên kết lại bot, tài khoản sẽ chờ phê duyệt.",
@@ -13837,9 +13839,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.notInChat_other":
     "{count} thành viên được mời chưa có tài khoản chat.",
   "channelLink.notAdded_one":
-    "{count} thành viên được mời chưa được thêm vào. Kiểm tra phạm vi truy cập của ứng dụng trong Dispact.",
+    "{count} thành viên được mời không được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng và thêm họ trong chat.",
   "channelLink.notAdded_other":
-    "{count} thành viên được mời chưa được thêm vào. Kiểm tra phạm vi truy cập của ứng dụng trong Dispact.",
+    "{count} thành viên được mời không được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng và thêm họ trong chat.",
+  "channelLink.notInAudience_one":
+    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience, rồi thêm họ vào kênh.",
+  "channelLink.notInAudience_other":
+    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience, rồi thêm họ vào kênh.",
+  "channelLink.ownerRefused":
+    "Không thể đặt người chịu trách nhiệm của hồ sơ làm chủ kênh. Quản trị viên chat có thể làm việc này.",
   "channelLink.paused": "Kênh đang tạm dừng",
   "channelLink.pausedBody":
     "Kênh đã được chuyển vào kho lưu trữ, hoặc bot đã mất quyền truy cập. Margince không đăng gì cho đến khi bạn hủy liên kết và liên kết kênh khác.",
@@ -13865,6 +13873,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.recordAlreadyLinked": "Hồ sơ này đã có kênh.",
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
+  "channelLink.refused.memberNotInChat":
+    "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn không được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
+  "channelLink.refused.memberNotInAppAudience":
+    "Ứng dụng Margince trong chat không thể thêm bạn vào kênh. Liên hệ quản trị viên chat để được thêm vào phạm vi truy cập của ứng dụng tại Apps, Margince, Audience, rồi thử lại.",
+  "channelLink.refused.memberNotAdded":
+    "Chat không thêm bạn vào kênh. Liên hệ quản trị viên chat để kiểm tra ứng dụng Margince có quyền thêm thành viên kênh, rồi thử lại.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because

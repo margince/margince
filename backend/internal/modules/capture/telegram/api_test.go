@@ -395,3 +395,38 @@ func TestValidateTokenRefusesWhatCannotBeABotToken(t *testing.T) {
 		t.Errorf("ValidateToken refused a well-formed token (surrounding whitespace is a paste artefact, not an error): %v", err)
 	}
 }
+
+func TestGetBusinessConnectionReadsTheLinkTheMessageNamed(t *testing.T) {
+	api, rec := serve(t, http.StatusOK, `{"ok":true,"result":{"id":"bc-1","user":{"id":880301,"first_name":"Lan"},`+
+		`"user_chat_id":880301,"date":1764720000,"rights":{"can_reply":true},"is_enabled":true}}`)
+
+	bc, err := api.GetBusinessConnection(context.Background(), "1:x", "bc-1")
+	if err != nil {
+		t.Fatalf("GetBusinessConnection: %v", err)
+	}
+	if bc.ID != "bc-1" || bc.OwnerID != "880301" || bc.OwnerLabel != "Lan" || !bc.Enabled || bc.CanReply == nil || !*bc.CanReply {
+		t.Errorf("link %+v, want bc-1 owned by 880301 (Lan), enabled, allowed to reply", bc)
+	}
+	if got := rec.lastPath(t); !strings.HasSuffix(got, "/getBusinessConnection") {
+		t.Errorf("request path %q, want getBusinessConnection", got)
+	}
+	if got := rec.lastBody(t); !strings.Contains(got, `"business_connection_id":"bc-1"`) {
+		t.Errorf("request body %q does not name the link", got)
+	}
+}
+
+func TestGetBusinessConnectionRefusesALinkWithoutAnOwner(t *testing.T) {
+	api, _ := serve(t, http.StatusOK, `{"ok":true,"result":{"id":"bc-1","is_enabled":true}}`)
+
+	if _, err := api.GetBusinessConnection(context.Background(), "1:x", "bc-1"); err == nil {
+		t.Fatal("GetBusinessConnection accepted a link that names no owner")
+	}
+}
+
+func TestGetBusinessConnectionPassesTheProvidersRefusalOn(t *testing.T) {
+	api, _ := serve(t, http.StatusBadRequest, `{"ok":false,"error_code":400,"description":"Bad Request: business connection not found"}`)
+
+	if _, err := api.GetBusinessConnection(context.Background(), "1:x", "bc-gone"); !errors.Is(err, ErrRequestRejected) {
+		t.Fatalf("GetBusinessConnection on a 400: got %v, want ErrRequestRejected", err)
+	}
+}

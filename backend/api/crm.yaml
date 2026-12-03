@@ -18426,7 +18426,8 @@ paths:
         optional when the account comes back to a seat it already had. A member's own account
         takes no team and starts `classified`. Approving a link that is already `connected` changes
         nothing except that it makes a missing seat. A `409` means the owner switched the link off
-        in Telegram, or `readerTeamId` names another team than the seat already has.
+        in Telegram. A `409 chat_account_readers_differ` means `readerTeamId` names another team than
+        the seat already has; `details.reader_team_id` is that team, and the list already shows it.
       requestBody:
         required: false
         content:
@@ -18533,7 +18534,9 @@ paths:
         The access token and app secret are never returned.
 
         One live connection exists per phone number: connecting a number that is already
-        connected is a `409`.
+        connected is a `409`. A number that comes back to a seat it already
+        had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+        `details.reader_team_id` is the team that reads it.
       requestBody:
         required: true
         content:
@@ -18951,7 +18954,9 @@ paths:
         token pair before the access token expires.
 
         One live connection exists per Official Account: connecting one that is already connected
-        is a `409`.
+        is a `409`. An account that comes back to a seat it already
+        had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+        `details.reader_team_id` is the team that reads it.
       requestBody:
         required: true
         content:
@@ -20038,9 +20043,11 @@ paths:
       x-mcp-tool: { verb: link_channel, router: send_outbound, action: link_channel, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       summary: Link a company, deal or project to an authorized work channel.
       description: |
-        `create` makes a private channel named after the record and invites every live member who may
-        open the record, the record's owner and the member linking it first, at most 50. A member with
-        no chat account is counted in `not_in_chat`, and members over the 50 in `skipped_over_cap`.
+        `create` makes a private channel named after the record and invites the record's owner and the
+        member linking it, each only if they may open the record. Where the chat has channel owners, the
+        record's owner is made one next to the bot (`invites.owner`). The member linking must get in: when
+        the chat leaves them out, nothing is linked and the 409 names the reason. An owner the chat leaves
+        out is counted in `not_in_chat`, `not_in_audience` or `not_added`.
         `existing` takes a private channel the bot is already in, named by its slug or its link, and
         changes nobody's membership.
 
@@ -20068,7 +20075,7 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
         '409':
-          description: 'No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`).'
+          description: 'No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat''s admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). A member linking who may not open the record under their own grants is refused with 403 before any channel is made. An owner whom record access leaves out, or who has no email, is reported as `owner: skipped`; an owner the chat refuses, including one outside the app audience, is reported as `owner: refused`. Otherwise the channel stays in the chat; on Dispact a retry takes the same one.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -50992,7 +50999,7 @@ components:
           type: [string, 'null']
           format: uuid
           description: The seat the account's messages file through. Its mail visibility is changed with `PATCH /channel-connections/telegram-business/{id}/visibility`. Null until an admin approves the link.
-        readerTeamId: { type: [string, 'null'], format: uuid, description: The team that reads a company account's messages. Null for a member's own account and before approval. }
+        readerTeamId: { type: [string, 'null'], format: uuid, description: "The team that reads a company account's messages. Before approval, the team of the seat an earlier link of the account left, which the approval keeps. Null for a member's own account and for an account never approved." }
         mailVisibility:
           type: [string, 'null']
           enum: [held, shared, classified, null]
@@ -51773,13 +51780,23 @@ components:
     ChannelInvites:
       type: object
       additionalProperties: false
-      required: [invited, not_in_chat, not_added, skipped_over_cap]
-      description: Who a newly created channel was opened to.
+      required: [invited, not_in_chat, not_in_audience, not_added, skipped_over_cap, owner]
+      description: Who a newly created channel was opened to, and whether the record's owner was made an owner of it.
       properties:
         invited: { type: integer, description: 'Members added to the channel, or already in it.' }
         not_in_chat: { type: integer, description: Members invited who have no active chat account. }
-        not_added: { type: integer, description: 'Members the chat would not add: outside the app''s audience, or the add failed.' }
-        skipped_over_cap: { type: integer, description: Members left out because a new channel invites at most 50. }
+        not_in_audience: { type: integer, description: 'Members the chat would not add because its admin has not opened the app to them.' }
+        not_added: { type: integer, description: 'Members the chat would not add for another reason: a permission the app lacks, or the add failed.' }
+        skipped_over_cap:
+          type: integer
+          deprecated: true
+          x-deprecated-reason: A new channel invites only the record's owner and the member linking it, so no cap applies.
+          description: Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
+        owner:
+          type: string
+          enum: [appointed, refused, skipped]
+          x-extensible-enum: true
+          description: '`appointed`: the record''s owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.'
     DispactAppManifest:
       type: object
       additionalProperties: false

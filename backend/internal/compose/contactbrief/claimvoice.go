@@ -4,7 +4,7 @@
 package contactbrief
 
 // Who a captured claim is credited to. A claim is filed for a contact, but a
-// colleague's call note filed for them is not their words. The contact brief
+// note filed for them that no contact wrote is not their words. The contact brief
 // and the meeting brief both word their lines through Credit.
 
 import (
@@ -24,11 +24,11 @@ import (
 )
 
 // ClaimNotedRule tells a brief prompt how to word a claim with no stated_by.
-const ClaimNotedRule = `A claim without "stated_by" is a note a colleague of the reader recorded: never write that a contact said, named, asked, promised or objected to it. Write that a colleague noted it.`
+const ClaimNotedRule = `A claim without "stated_by" names no author: the record holds it and does not say who wrote it. Never write that a contact said, named, asked, promised or objected to it, and never name a colleague or anyone else as its author. Write that the record notes it.`
 
 // ClaimSpeakerRule tells a prompt that reads Input.Claims whom a claim may be
 // credited to.
-const ClaimSpeakerRule = `A claim carries "stated_by" only when a contact wrote the conversation it was read from, and names that writer, who may be someone other than this contact. ` + ClaimNotedRule
+const ClaimSpeakerRule = `A claim carries "stated_by" only when a contact wrote the conversation it was read from, and names that writer, who may be someone other than this contact. The claim is still about this contact: a writer whose "stated_by_id" is not this contact's id is only who reported it, whatever the names say. Such a claim is not this contact's own words: write that the writer reported it, and never that this contact said, promised or objected to it. ` + ClaimNotedRule
 
 // ContactAuthor is the contact record a voice names as a message's author.
 func ContactAuthor(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
@@ -42,7 +42,8 @@ func ContactAuthor(voice *crmcontracts.ActivityVoice) (ids.UUID, string, bool) {
 
 // Credit picks the words for a line that credits a claim, and whom they name.
 // A contact who wrote the claim's source (statedBy) is named as its speaker.
-// Any other claim is a colleague's note about the contacts it was filed for.
+// Any other claim is the record's note about the contacts it was filed for.
+// Its author may be a colleague, a sending system or nobody on record.
 func Credit(say langcopy.Spoken, statedBy, filedFor string, spoken, noted langcopy.Phrase) (string, string) {
 	if statedBy != "" {
 		return say.Say(spoken), statedBy
@@ -72,8 +73,8 @@ func ReadInput(ctx context.Context, pool *pgxpool.Pool, view crmcontracts.Contac
 			return err
 		}
 		for i, source := range sources {
-			if _, name, ok := ContactAuthor(voices[source]); ok {
-				in.Claims[i].StatedBy = name
+			if id, name, ok := ContactAuthor(voices[source]); ok {
+				in.Claims[i].StatedBy, in.Claims[i].StatedByID = name, id.String()
 			}
 		}
 		return nil

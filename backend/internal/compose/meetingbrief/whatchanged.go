@@ -159,7 +159,7 @@ func (said briefCopy) changedClaimLine(claim ClaimIn) string {
 	case kindCommitmentOurs:
 		phrase, who = said.Say(changedWords.Ours), said.whom(claim)
 	case kindCommitmentTheirs:
-		phrase, who = said.voice(claim, changedWords.Theirs, changedWords.TheirsNoted)
+		phrase, who = said.debtor(claim, changedWords.Theirs, changedWords.TheirsNoted)
 	case kindObjection:
 		phrase, who = said.voice(claim, changedWords.Objection, changedWords.ObjectionNoted)
 	case kindDecision:

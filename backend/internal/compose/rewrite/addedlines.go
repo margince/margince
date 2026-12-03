@@ -40,6 +40,10 @@ type languageWords struct {
 	// asks is a helper that opens a question, as in "Will you send it?". It
 	// asks the reader and promises nothing. nil where word order cannot tell.
 	asks *regexp.Regexp
+	// functions are the prepositions, articles, conjunctions and helper verbs.
+	// A changed day keeps its "on" and a changed duty its "be", so they back no
+	// promise.
+	functions map[string]bool
 }
 
 var wordLists = map[textlang.Lang]languageWords{
@@ -48,17 +52,24 @@ var wordLists = map[textlang.Lang]languageWords{
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
 		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
 		asks:      regexp.MustCompile(`\b(?:will|shall|won't|won’t)\s+(?:you|we|they|he|she|it|i)\b`),
+		functions: wordSetOf("a", "an", "as", "at", "by", "from", "if", "in", "into", "of", "on", "onto", "or", "per", "to", "via",
+			"am", "is", "be", "been", "being", "were", "has", "had"),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
 		softeners: regexp.MustCompile(`wenn es passt|bei gelegenheit|wenn du zeit hast|wenn sie zeit haben|ohne eile|wenn möglich`),
 		force:     regexp.MustCompile(`abmeld|austrag|widerruf|einwilligung|dsgvo|nicht kontaktieren|\bstopp\b|sofort|umgehend|dringend|\bfrist\b|spätestens|unverzüglich`),
+		functions: wordSetOf("am", "an", "auf", "aus", "bei", "beim", "bis", "dem", "den", "des", "ein", "einem", "einen",
+			"einer", "eines", "im", "in", "ins", "nach", "oder", "um", "vom", "von", "zu", "zum", "zur",
+			"sein", "bin", "bist", "sind", "seid", "habe", "hast", "hat", "haben", "habt"),
 	},
 	textlang.Vietnamese: {
 		// \b knows only ASCII letters, so it never closes after the ẽ of "sẽ".
 		promise:   regexp.MustCompile(`(?:^|\P{L})sẽ(?:\P{L}|$)|\bhứa\b|đảm bảo|cam kết`),
 		softeners: regexp.MustCompile(`khi tiện|khi rảnh|không vội|khi nào`),
 		force:     regexp.MustCompile(`hủy đăng ký|huỷ đăng ký|ngừng|rút lại|ngay lập tức|\bgấp\b|khẩn|hạn chót|chậm nhất|\bxóa\b|\bxoá\b`),
+		// "vào", "ở", "đến" and "tới" are verbs as well, so they stay content.
+		functions: wordSetOf("các", "hoặc", "lúc", "những", "tại", "trong", "từ", "và", "với", "là", "đang"),
 	},
 }
 
@@ -74,8 +85,17 @@ func promises(lang textlang.Lang, text string) int {
 }
 
 // promiseContent is a sentence's content stems without its promise words.
+// Its function words go too, as the "on" of a changed day, unless they are all
+// it holds: "I will be there." is still read with "be".
 func promiseContent(lang textlang.Lang, sentence string) map[string]bool {
-	return contentStems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, sentence), " "))
+	words := wordsFor(lang)
+	said := contentStems(words.promise.ReplaceAllString(withoutNonPromises(lang, sentence), " "))
+	content := maps.Clone(said)
+	maps.DeleteFunc(content, func(stem string, _ bool) bool { return words.functions[stem] })
+	if len(content) > 0 {
+		return content
+	}
+	return said
 }
 
 // germanBecome is a form of "werden" and the rest of its clause.
@@ -120,37 +140,58 @@ var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren",
 	"gestehen", "geschehen", "gelangen", "geleiten", "gebieten", "gefallen", "geraten", "gewichten", "gebären",
 	"gefrieren", "genesen", "geloben", "gebühren")
 
-// promisesUnbacked reports an answer sentence that promises while the
-// promises of source hold no more than half of its content words. A promise
-// left with no content, as "I will.", is backed by any promise. A plain
-// statement stays one: "We ship on Friday" never becomes "We shall ship".
-func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
-	if promises(lang, answer) == 0 {
-		return false
+// promiseClauses are the clauses of a sentence that promise (boundClauses).
+func promiseClauses(lang textlang.Lang) func(string) []string {
+	return func(sentence string) []string {
+		// A negated continuation stays promised: "I will send it and not charge you".
+		return boundClauses(lang, sentence, func(clause string) bool { return promises(lang, clause) > 0 }, nil)
 	}
-	return !backedBy(promiseContent(lang, answer), source, func(sentence string) bool { return promises(lang, sentence) > 0 })
 }
 
-// promiseDropped reports a source sentence whose promise the answers lose:
-// "I will send it" never becomes "I send it". The answers' promises keep it
-// when they hold more than half of its content words. One answer promise
-// with content also keeps it as a shorter form, when the source holds most
-// of its words.
-// A plan counts as a promise both ways.
+// promisesUnbacked reports an answer sentence whose promised clauses the
+// promises of source do not back by their content (clausesBacked,
+// promiseContent). So "on Monday" does
+// not reword "on Friday", and a promise left with no content, as "I will.", is
+// backed by any promise. A plain statement stays one: "We ship on Friday"
+// never becomes "We shall ship".
+func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
+	bound := promiseClauses(lang)
+	clauses := bound(answer)
+	return len(clauses) > 0 && !clausesBacked(clauses, func(text string) map[string]bool { return promiseContent(lang, text) }, source, bound)
+}
+
+// promiseDropped reports a source sentence whose promised clauses the answers
+// lose: "I will send it" never becomes "I send it". The answers' promises keep
+// them as clausesBacked reads it. An answer
+// promise with content also keeps it as a shorter form, when the clause holds
+// most of its words. A plan counts as a promise both ways.
 func promiseDropped(lang textlang.Lang, source string, answers []string) bool {
-	if promises(lang, source) == 0 {
+	bound := promiseClauses(lang)
+	clauses := bound(source)
+	content := func(text string) map[string]bool { return promiseContent(lang, text) }
+	if len(clauses) == 0 || clausesBacked(clauses, content, answers, bound) {
 		return false
 	}
-	promising := func(sentence string) bool { return promises(lang, sentence) > 0 }
-	if backedBy(promiseContent(lang, source), answers, promising) {
-		return false
-	}
-	for _, answer := range answers {
-		if promising(answer) && len(promiseContent(lang, answer)) > 0 && !promisesUnbacked(lang, answer, []string{source}) {
-			return false
+	for _, clause := range clauses {
+		if !backedBy(content(clause), answers, bound) && !shortenedIn(lang, clause, answers) {
+			return true
 		}
 	}
-	return true
+	return false
+}
+
+// shortenedIn reports an answer promise with content that the promised clause
+// backs on its own, as "I will go." shortens "I will go to Berlin.".
+func shortenedIn(lang textlang.Lang, clause string, answers []string) bool {
+	for _, answer := range answers {
+		for _, kept := range promiseClauses(lang)(answer) {
+			content := promiseContent(lang, kept)
+			if len(content) > 0 && backedBy(content, []string{clause}, asBound) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // contentStems are a text's stems as everyStem keeps them, without its
@@ -159,26 +200,6 @@ func contentStems(text string) map[string]bool {
 	said := everyStem(text)
 	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) })
 	return said
-}
-
-// backedBy reports a claim the binding sentences of others back. Between them
-// they hold more than half of its content stems, so a promise split over two
-// sentences is kept. An empty claim is backed by any sentence that binds.
-func backedBy(said map[string]bool, others []string, binds func(string) bool) bool {
-	backing, bound := map[string]bool{}, false
-	for _, sentence := range others {
-		if binds(sentence) {
-			bound = true
-			maps.Copy(backing, everyStem(sentence))
-		}
-	}
-	common := 0
-	for stem := range said {
-		if backing[stem] {
-			common++
-		}
-	}
-	return bound && (2*common > len(said) || len(said) == 0)
 }
 
 // everyStem is stems with the short words kept and the stop words dropped. A

@@ -207,7 +207,7 @@ func citesRow(rows []crmcontracts.Activity, id ids.UUID) bool {
 
 // The contact brief credits a claim to the contact only when the contact wrote
 // the conversation it was read from. A claim read from a colleague's note says
-// a colleague noted it.
+// the record notes it, since no contact wrote it.
 func TestTheContactBriefCreditsOnlyTheContactsOwnWords(t *testing.T) {
 	f := newRelationshipFixture(t)
 	ctx := f.e.Admin()
@@ -243,7 +243,7 @@ func TestTheContactBriefCreditsOnlyTheContactsOwnWords(t *testing.T) {
 	prose := briefProse(brief.Sentences)
 	for _, want := range []string{
 		"Anna Client is focused on go-live before the fourth quarter.",
-		"Your colleague noted that Anna Client has the analytics vendor on the sub-processor list still unresolved.",
+		"The record notes that Anna Client has the analytics vendor on the sub-processor list still unresolved.",
 	} {
 		if !strings.Contains(prose, want) {
 			t.Errorf("the contact brief does not say %q:\n%s", want, prose)

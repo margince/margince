@@ -82,9 +82,17 @@ func (said briefCopy) whom(claim ClaimIn) string {
 
 // voice picks a line that credits a contact with words. A buyer-side contact
 // who wrote the claim's source is named as its speaker (StatedBy). Any other
-// claim is a colleague's note about the contacts it was filed for.
+// claim is the record's note about the contacts it was filed for, with no author.
 func (said briefCopy) voice(claim ClaimIn, spoken, noted langcopy.Phrase) (string, string) {
 	return contactbrief.Credit(said.Spoken, claim.StatedBy, said.whom(claim), spoken, noted)
+}
+
+// debtor is voice for a promise of theirs. It always names the contacts the
+// promise was filed for as the ones who owe it. A buyer who writes that a
+// colleague of theirs will send something reports that colleague's promise.
+func (said briefCopy) debtor(claim ClaimIn, spoken, noted langcopy.Phrase) (string, string) {
+	phrase, _ := said.voice(claim, spoken, noted)
+	return phrase, said.whom(claim)
 }
 
 // notCurrentPromise is an open promise the claims read marks as not current

@@ -48,6 +48,8 @@ func TestARewriteMaySoftenAMustAddressedToTheReader(t *testing.T) {
 	}{
 		{"a question", "You must sign the offer.", "Could you sign the offer?", VerbWarmer, textlang.English},
 		{"a polite ask", "You must sign the offer.", "Kindly sign the offer.", VerbFormal, textlang.English},
+		{"a joined question", "You must sign the offer and return it.", "Could you sign the offer and return it?", VerbWarmer, textlang.English},
+		{"a joined German question", "Du musst das Angebot unterschreiben und zurückschicken.", "Könntest du das Angebot unterschreiben und zurückschicken?", VerbWarmer, textlang.German},
 		{"a term to the reader as a question", "You must pay within 30 days.", "Could you pay within 30 days?", VerbWarmer, textlang.English},
 		{"a must kept in other words", "The seats must stay at 40.", "The seats have to stay at 40.", VerbFormal, textlang.English},
 		{"a guess is no must", "You must have seen the offer.", "You have probably seen the offer.", VerbWarmer, textlang.English},
@@ -95,5 +97,99 @@ func TestARewriteKeepsEveryPromiseTheRepMade(t *testing.T) {
 		if err := Check(emailInput(tc.verb, tc.source), Reply{Body: tc.answer}); err != nil {
 			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)
 		}
+	}
+}
+
+// Each promise or must is read against one sentence of the other side. Two
+// promises cannot trade their days, and a weakened must cannot borrow the
+// modal of another.
+func TestARewriteKeepsEachCommitmentWithItsOwnTerms(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"two promises trade their days", "I will call on Monday. I will ship on Friday.", "I will call on Friday. I will ship on Monday.", textlang.English},
+		{"two German promises trade their days", "Ich werde am Montag anrufen. Ich werde am Freitag liefern.", "Ich werde am Freitag anrufen. Ich werde am Montag liefern.", textlang.German},
+		{"a joined must weakens the second term", "The seats must stay at 40. Payment must arrive within 30 days.", "The seats must stay at 40, and payment should arrive within 30 days.", textlang.English},
+		{"a joined German must weakens the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss in 30 Tagen eingehen.", "Die Plätze müssen bei 40 bleiben, und die Zahlung sollte in 30 Tagen eingehen.", textlang.German},
+	} {
+		for _, verb := range []Verb{VerbPolish, VerbShorter} {
+			if err := Check(inLanguage(verb, tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
+				t.Errorf("%s: %s accepted %q", tc.name, verb, tc.answer)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name, source, answer string
+		verb                 Verb
+		lang                 textlang.Lang
+	}{
+		{"two musts joined, both kept", "The seats must stay at 40. Payment must arrive within 30 days.", "The seats must stay at 40, and payment must arrive within 30 days.", VerbPolish, textlang.English},
+		{"two German musts joined, both kept", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss in 30 Tagen eingehen.", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss in 30 Tagen eingehen.", VerbPolish, textlang.German},
+		{"two objects reordered in one promise", "I will send the offer and the contract.", "I will send the contract and the offer.", VerbPolish, textlang.English},
+		{"a lifted obligation reworded", "You are not obliged to sign.", "You do not have to sign.", VerbWarmer, textlang.English},
+		{"a lifted German obligation reworded", "Du bist nicht verpflichtet, das Angebot zu unterschreiben.", "Du musst das Angebot nicht unterschreiben.", VerbWarmer, textlang.German},
+	} {
+		if err := Check(inLanguage(tc.verb, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
+			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)
+		}
+	}
+}
+
+// A clause that lifts or negates does not take the must of the clause before
+// it, on either side.
+func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"a joined must lifts the second term", "The seats must stay at 40. Payment must arrive early.", "The seats must stay at 40, and payment need not arrive early.", textlang.English},
+		{"a joined German must lifts the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss früh eingehen.", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", textlang.German},
+		{"a polite ask lifts its second clause", "You must sign the offer and return it.", "Could you sign the offer, but you don't have to return it?", textlang.English},
+		{"a German polite ask lifts its second clause", "Du musst das Angebot unterschreiben und zurückschicken.", "Könntest du das Angebot unterschreiben, aber du musst es nicht zurückschicken?", textlang.German},
+		{"a joined Vietnamese must lifts the second term", "Số ghế phải giữ ở mức 40. Thanh toán phải đến sớm.", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", textlang.Vietnamese},
+	} {
+		for _, verb := range []Verb{VerbPolish, VerbShorter} {
+			if err := Check(inLanguage(verb, tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
+				t.Errorf("%s: %s accepted %q", tc.name, verb, tc.answer)
+			}
+		}
+	}
+	for _, tc := range []struct {
+		name, source, answer string
+		lang                 textlang.Lang
+	}{
+		{"a lifted clause split off", "The seats must stay at 40, and payment need not arrive early.", "The seats must stay at 40. Payment need not arrive early.", textlang.English},
+		{"a lifted German clause split off", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss nicht früh eingehen.", textlang.German},
+		{"a lifted Vietnamese clause split off", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", "Số ghế phải giữ ở mức 40. Thanh toán không cần đến sớm.", textlang.Vietnamese},
+		{"a deadline modifier keeps the joined must", "You must sign the offer. You must return it no later than Friday.", "You must sign the offer and return it no later than Friday.", textlang.English},
+		{"a German deadline modifier keeps the joined must", "Du musst das Angebot unterschreiben. Du musst es ohne Verzögerung zurückschicken.", "Du musst das Angebot unterschreiben und es ohne Verzögerung zurückschicken.", textlang.German},
+		{"two musts joined by and", "The seats must stay at 40 and payment must arrive within 30 days.", "The seats must stay at 40. Payment must arrive within 30 days.", textlang.English},
+	} {
+		if err := Check(inLanguage(VerbPolish, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
+			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)
+		}
+	}
+}
+
+// A "nicht" after a comma negates its own clause and leaves the must before it.
+func TestAGermanNichtAfterACommaKeepsTheMustBeforeIt(t *testing.T) {
+	source := "Du musst es ausfüllen, nicht nur ansehen."
+	if err := Check(inLanguage(VerbPolish, textlang.German, source), Reply{Body: "Du solltest es ausfüllen, nicht nur ansehen."}); err == nil {
+		t.Error("a must weakened to sollte was accepted")
+	}
+	if err := Check(inLanguage(VerbPolish, textlang.German, source), Reply{Body: "Du musst es ausfüllen und nicht nur ansehen."}); err != nil {
+		t.Errorf("a kept must was refused: %v", err)
+	}
+}
+
+// A polite ask holds the clauses it joins only until one names a weaker modal.
+func TestAPoliteAskEndsAtAWeakerModal(t *testing.T) {
+	source := "You must sign the offer and return it."
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer, and you may return it?"}); err == nil {
+		t.Error("a second must weakened to may inside a polite ask was accepted")
+	}
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer and return it?"}); err != nil {
+		t.Errorf("a polite ask that keeps both clauses was refused: %v", err)
 	}
 }

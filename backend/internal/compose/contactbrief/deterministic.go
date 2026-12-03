@@ -181,25 +181,34 @@ func readableKey(key string) string {
 
 // caresAboutLine names what matters to this contact and what they still
 // object to. It cites the conversation each was read from, not the claim row,
-// so the reader can check it against what was written. Each part credits a
-// contact only when a contact wrote that conversation.
+// so the reader can check it against what was written. The claim is filed for
+// this contact, so each part names them. A part says they said it only when
+// they wrote that conversation, and names another contact who wrote it as the
+// one who reported it.
 func caresAboutLine(in Input, say spoken) (string, []Evidence, bool) {
 	var parts []string
 	var evidence []Evidence
 	for _, kind := range []struct {
-		claim         crmcontracts.ConversationClaimKind
-		spoken, noted phrase
+		claim                   crmcontracts.ConversationClaimKind
+		spoken, reported, noted phrase
 	}{
-		{crmcontracts.ConversationClaimKindPriority, floor.CaresPriority, floor.CaresPriorityNoted},
-		{crmcontracts.ConversationClaimKindObjection, floor.CaresObjection, floor.CaresObjectionNoted},
+		{crmcontracts.ConversationClaimKindPriority, floor.CaresPriority, floor.CaresPriorityReported, floor.CaresPriorityNoted},
+		{crmcontracts.ConversationClaimKindObjection, floor.CaresObjection, floor.CaresObjectionReported, floor.CaresObjectionNoted},
 	} {
 		found := claimsOfKind(in, string(kind.claim))
 		if len(found) == 0 {
 			continue
 		}
 		claim := found[0]
-		words, who := Credit(say, claim.StatedBy, in.Name, kind.spoken, kind.noted)
-		parts = append(parts, fmt.Sprintf(words, who, claim.Body))
+		line := fmt.Sprintf(say.Say(kind.noted), in.Name, claim.Body)
+		switch {
+		case claim.StatedBy == "":
+		case claim.StatedByID == in.ID:
+			line = fmt.Sprintf(say.Say(kind.spoken), in.Name, claim.Body)
+		default:
+			line = fmt.Sprintf(say.Say(kind.reported), claim.StatedBy, in.Name, claim.Body)
+		}
+		parts = append(parts, line)
 		evidence = append(evidence, Evidence{EntityType: citeActivity, EntityID: claim.SourceID})
 	}
 	return strings.Join(parts, " "), evidence, len(parts) > 0

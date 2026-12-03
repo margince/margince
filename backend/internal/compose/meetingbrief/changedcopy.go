@@ -38,14 +38,14 @@ var changedWords = struct {
 	Unchanged:      langcopy.Phrase{En: "Nothing captured has changed since.", De: "Seitdem wurde keine Änderung erfasst.", Vi: "Không có thay đổi nào được ghi nhận kể từ đó."},
 	Ours:           langcopy.Phrase{En: "Since then we promised %s: %s", De: "Seitdem haben wir %s zugesagt: %s", Vi: "Kể từ đó, chúng ta đã hứa với %s: %s"},
 	Theirs:         langcopy.Phrase{En: "Since then %s promised: %s", De: "Seitdem hat %s zugesagt: %s", Vi: "Kể từ đó, %s đã hứa: %s"},
-	TheirsNoted:    langcopy.Phrase{En: "Since then your colleague noted that %s promised: %s", De: "Seitdem hat ein Teammitglied notiert, dass %s zugesagt hat: %s", Vi: "Kể từ đó, đồng nghiệp của bạn đã ghi chú rằng %s đã hứa: %s"},
+	TheirsNoted:    langcopy.Phrase{En: "Since then, the record notes that %s promised: %s", De: "Seitdem ist in den Unterlagen notiert, dass %s zugesagt hat: %s", Vi: "Kể từ đó, hồ sơ ghi nhận %s đã hứa: %s"},
 	Objection:      langcopy.Phrase{En: "Since then %s objected: %s", De: "Seitdem hat %s eingewandt: %s", Vi: "Kể từ đó, %s đã phản đối: %s"},
-	ObjectionNoted: langcopy.Phrase{En: "Since then your colleague noted that %s objected: %s", De: "Seitdem hat ein Teammitglied einen Einwand von %s notiert: %s", Vi: "Kể từ đó, đồng nghiệp của bạn đã ghi chú rằng %s phản đối: %s"},
+	ObjectionNoted: langcopy.Phrase{En: "Since then, the record notes that %s objected: %s", De: "Seitdem ist in den Unterlagen ein Einwand von %s notiert: %s", Vi: "Kể từ đó, hồ sơ ghi nhận %s phản đối: %s"},
 	Agreed:         langcopy.Phrase{En: "Since then it was agreed with %s: %s", De: "Seitdem wurde mit %s vereinbart: %s", Vi: "Kể từ đó, đã thống nhất với %s: %s"},
 	Asked:          langcopy.Phrase{En: "Since then %s asked: %s", De: "Seitdem hat %s gefragt: %s", Vi: "Kể từ đó, %s đã hỏi: %s"},
-	AskedNoted:     langcopy.Phrase{En: "Since then your colleague noted that %s asked: %s", De: "Seitdem hat ein Teammitglied eine Frage von %s notiert: %s", Vi: "Kể từ đó, đồng nghiệp của bạn đã ghi chú rằng %s đã hỏi: %s"},
+	AskedNoted:     langcopy.Phrase{En: "Since then, the record notes that %s asked: %s", De: "Seitdem ist in den Unterlagen eine Frage von %s notiert: %s", Vi: "Kể từ đó, hồ sơ ghi nhận %s đã hỏi: %s"},
 	Said:           langcopy.Phrase{En: "Since then %s said: %s", De: "Seitdem hat %s gesagt: %s", Vi: "Kể từ đó, %s đã nói: %s"},
-	SaidNoted:      langcopy.Phrase{En: "Since then your colleague noted about %s: %s", De: "Seitdem hat ein Teammitglied zu %s notiert: %s", Vi: "Kể từ đó, đồng nghiệp của bạn đã ghi chú về %s: %s"},
+	SaidNoted:      langcopy.Phrase{En: "Since then, the record has a note about %s: %s", De: "Seitdem ist in den Unterlagen zu %s notiert: %s", Vi: "Kể từ đó, hồ sơ có ghi chú về %s: %s"},
 }
 
 func (said briefCopy) lastDealtLine(now time.Time, at Occurred, loc *time.Location) string {

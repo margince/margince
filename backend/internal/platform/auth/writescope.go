@@ -380,7 +380,13 @@ func narrowedWriteArm(p principal.Principal, table, alias string, arg func(any) 
 	if !bool(capture) || !ownerPrivateTables[table] || UnboundedFor(p, table) {
 		return standing
 	}
-	seen := predicateFor(p, table, arg, withCapturePrivacy, asClassified, writeShare)(alias)
+	// At row_scope=all this is the only arm, so for a read seat it must name no
+	// grant either, for the reason ownerOrWriteGrant gives.
+	share := writeShare
+	if p.SeatType == principal.SeatRead {
+		share = noShare
+	}
+	seen := predicateFor(p, table, arg, withCapturePrivacy, asClassified, share)(alias)
 	if standing == truePredicate {
 		return seen
 	}

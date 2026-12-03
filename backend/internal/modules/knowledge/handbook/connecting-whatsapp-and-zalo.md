@@ -41,7 +41,7 @@ Also called: who sees WhatsApp chats, Zalo privacy, held messages.
 
 ### How do I change the reader team?
 <!-- opens: settings/integrations -->
-To change a business account's reader team, open **Settings → Integrations**, find the account and press **Change who reads**. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover.
+To change a business account's reader team, open **Settings → Integrations**, find the account and press **Change who reads**. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover. An account you connect again keeps the team that read it before: if you choose another, the dialog names that team and selects it again.
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?

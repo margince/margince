@@ -57,7 +57,7 @@ var unstyledLanguageTables = map[string]map[string]string{
 	"internal/compose/company360": {"introTable": memberDraft},
 	"internal/compose/network":    {"noteTable": memberDraft},
 	"internal/modules/signals":    {"introTable": memberDraft},
-	"internal/compose/rewrite":    {"wordLists": rewriteMatcher, "obligationLists": rewriteMatcher},
+	"internal/compose/rewrite":    {"wordLists": rewriteMatcher, "obligationLists": rewriteMatcher, "clauseLists": rewriteMatcher},
 }
 
 const (

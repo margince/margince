@@ -41,6 +41,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
+	"github.com/margince/margince/backend/internal/compose/telegramlinks"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -197,10 +198,11 @@ type telegramPollWorker struct {
 	api      telegram.API
 	inserter telegramEnqueuer
 	log      *slog.Logger
+	links    *telegramlinks.Recoverer
 }
 
 func newTelegramPollWorker(pool *pgxpool.Pool, vault keyvault.Vault, api telegram.API, inserter telegramEnqueuer, log *slog.Logger) *telegramPollWorker {
-	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log}
+	return &telegramPollWorker{pool: pool, vault: vault, api: api, inserter: inserter, log: log, links: telegramlinks.New(pool, api, log)}
 }
 
 // Work resolves the connection, long-polls it, and persists what came back.
@@ -247,7 +249,7 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_poll: unsealing the bot token for connection %s: %w", connID, err))
 	}
 
-	batch, highest, err := w.api.GetUpdates(ctx, string(token),
+	batch, _, err := w.api.GetUpdates(ctx, string(token),
 		target.PollOffset, telegramPollTimeoutSeconds, telegram.AllowedUpdates())
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
@@ -261,7 +263,11 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// numbered, so every refusal is logged. Returning early on highest == 0 would
 	// drop such a batch silently, and it would arrive again on every poll —
 	// unacknowledgeable and invisible.
-	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest))
+	recovered, batch, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
+	if err != nil {
+		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
+	}
+	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, telegram.HighestUpdateID(batch), recovered))
 }
 
 // persist commits the batch and the new cursor in ONE transaction.
@@ -277,7 +283,9 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 //
 // The refusals are classified BEFORE the transaction opens (classifyTelegramBatch)
 // and logged here, so nothing a refused update names ever reaches a row.
-func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.ChannelPollTarget, batch []json.RawMessage, highest int64) error {
+func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.ChannelPollTarget, batch []json.RawMessage, highest int64,
+	recovered []telegram.BusinessConnection,
+) error {
 	keep, refused := classifyTelegramBatch(batch)
 	for _, r := range refused {
 		// This log line is the ONLY trace a refused update leaves, deliberately:
@@ -305,6 +313,9 @@ func (w *telegramPollWorker) persist(wsCtx context.Context, target capture.Chann
 			return nil
 		}
 		actorCtx := principal.WithCorrelationID(principal.WithActor(wsCtx, telegramChannelPrincipal()), ids.NewV7())
+		if err := capture.RecordTelegramBusinessConnectionsTx(actorCtx, tx, target.ID, recovered); err != nil {
+			return err
+		}
 		keptByID := make(map[int64]telegramPolledUpdate, len(keep))
 		for _, update := range keep {
 			keptByID[update.updateID] = update

@@ -63,9 +63,15 @@ type Server struct {
 	everyChannel bool
 	posts        []Post
 	invited      []string
-	updates      map[string]string
-	reads        map[string]int
-	nextSeq      int64
+	owners       []string
+	// refused names the addresses the chat leaves out, by reason code, and
+	// unpromoted those it adds but will not make owners.
+	refused, unpromoted map[string]string
+	// joined and owned are each channel's members and owners, by address.
+	joined, owned map[string]map[string]bool
+	updates       map[string]string
+	reads         map[string]int
+	nextSeq       int64
 	// native answers as Dispact's native mode does; see Native.
 	native  bool
 	members []Member
@@ -86,6 +92,8 @@ func New(teamID string) *Server {
 	return &Server{
 		teamID: teamID, channels: map[string]channel{}, keys: map[string]string{},
 		history: map[string][]Message{}, updates: map[string]string{}, reads: map[string]int{},
+		refused: map[string]string{}, unpromoted: map[string]string{},
+		joined: map[string]map[string]bool{}, owned: map[string]map[string]bool{},
 	}
 }
 
@@ -196,6 +204,7 @@ const (
 	fieldHasMore       = "has_more"
 	fieldName          = "name"
 	fieldIsActive      = "is_active"
+	fieldEmail         = "email"
 	fieldNextCursor    = "next_cursor"
 	// fieldResponseMetadata holds a page's cursor, under Slack's name.
 	fieldResponseMetadata = "response_metadata"
@@ -288,13 +297,11 @@ func (s *Server) routeChannel(method, path string, query url.Values, body map[st
 	case s.native && method == http.MethodGet:
 		return s.routeNativeChannel(slug, rest)
 	case method == http.MethodPost && rest == fieldMembers:
-		emails, _ := body["emails"].([]any) //craft:ignore unchecked-type-assertion no emails adds no one
-		for _, email := range emails {
-			if address, ok := email.(string); ok {
-				s.invited = append(s.invited, address)
-			}
-		}
-		return map[string]any{"ok": true, "added": emails, "already_member": []string{}, "failed": []any{}}
+		added, already, failed := s.admit(body, s.refused, s.joinedTo(slug), &s.invited)
+		return map[string]any{"ok": true, "added": added, "already_member": already, "failed": failed}
+	case method == http.MethodPost && rest == "owners":
+		promoted, already, failed := s.admit(body, s.unpromotable(slug, body), s.ownedIn(slug), &s.owners)
+		return map[string]any{"ok": true, fieldChannel: slug, "promoted": promoted, "already_owner": already, "failed": failed}
 	}
 	return refuse("unknown_method")
 }
