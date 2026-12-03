@@ -180,9 +180,9 @@ func readableKey(key string) string {
 }
 
 // caresAboutLine names what matters to this contact and what they still
-// object to, citing the conversation each was read from rather than the
-// derived claim row: the reader checks a sentence against what was written.
-// Each part credits the contact only when a contact wrote that conversation.
+// object to. It cites the conversation each was read from, not the claim row,
+// so the reader can check it against what was written. Each part credits a
+// contact only when a contact wrote that conversation.
 func caresAboutLine(in Input, say spoken) (string, []Evidence, bool) {
 	var parts []string
 	var evidence []Evidence
