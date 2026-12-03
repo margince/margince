@@ -1,7 +1,9 @@
 import { useState } from "react";
-import { Badge, Button } from "../../../design-system/atoms";
+import { Button } from "../../../design-system/atoms";
 import { Panel, PanelBody } from "../../../design-system/panel";
+import { StatusBadge } from "../../../design-system/statusbadge";
 import { SurfaceState } from "../../../design-system/surfacestate";
+import { dealOutcomeKind } from "../../../format/dealstatus";
 import { formatDate } from "../../../format/format";
 import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
@@ -145,13 +147,14 @@ function ReviewCard({
   return (
     <div className="outcome-review">
       <div className="outcome-review-head">
-        <Badge tone={review.outcome === "won" ? "success" : "danger"}>
-          {t(
+        <StatusBadge
+          kind={dealOutcomeKind(review.outcome)}
+          label={t(
             review.outcome === "won"
               ? "outcomeReview.outcomeWon"
               : "outcomeReview.outcomeLost",
           )}
-        </Badge>
+        />
         <span className="t-caption">
           {formatDate(review.created_at, locale, readerZone)}
         </span>

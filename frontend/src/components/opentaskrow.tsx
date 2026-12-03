@@ -3,8 +3,8 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../api/schema";
-import { Badge } from "../design-system/atoms";
 import { OverviewRow } from "../design-system/overviewcard";
+import { StatusBadge } from "../design-system/statusbadge";
 import { taskDueOnDay } from "../format/calendarday";
 import { formatNumber } from "../format/format";
 import { formatDueCompact } from "../format/format.dates";
@@ -157,23 +157,27 @@ export function TaskStandingMark({
   switch (standing.kind) {
     case "late":
       return (
-        <Badge tone="danger">
-          {standing.days === undefined
-            ? t("co.next.overdue")
-            : plural("co.next.daysLate", standing.days, {
-                days: formatNumber(standing.days, locale),
-              })}
-        </Badge>
+        <StatusBadge
+          kind="failure"
+          label={
+            standing.days === undefined
+              ? t("co.next.overdue")
+              : plural("co.next.daysLate", standing.days, {
+                  days: formatNumber(standing.days, locale),
+                })
+          }
+        />
       );
     case "today":
-      return <Badge tone="warning">{t("co.next.dueToday")}</Badge>;
+      return <StatusBadge kind="attention" label={t("co.next.dueToday")} />;
     case "soon":
       return (
-        <Badge tone="warning">
-          {plural("co.next.inDays", standing.days, {
+        <StatusBadge
+          kind="attention"
+          label={plural("co.next.inDays", standing.days, {
             days: formatNumber(standing.days, locale),
           })}
-        </Badge>
+        />
       );
     case "later":
       return null;

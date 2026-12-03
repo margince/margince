@@ -91,6 +91,19 @@ export const SoonOnTheReadersClock: Story = {
   },
 };
 
+/** The company's day has turned, so a task due on it is due today. */
+export const DueToday: Story = {
+  args: {
+    asOf: AS_OF,
+    task: {
+      ...task,
+      subject: "Sign the order form",
+      due_at: "2026-12-04T22:59:59Z",
+      overdue: false,
+    },
+  },
+};
+
 export const NoDate: Story = {
   args: {
     asOf: AS_OF,

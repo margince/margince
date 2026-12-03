@@ -37,7 +37,8 @@ const EXAMPLES: Readonly<Record<StatusKind, readonly string[]>> = {
 const docs = (story: string) => ({ docs: { description: { story } } });
 
 export const AllKinds: Story = {
-  parameters: docs(`A status is always this badge, in one of four kinds.
+  parameters: docs(`A status is always this badge, in one of four kinds, set in
+the bold type of \`Badge job="status"\`.
 - **done** (green): it worked, nothing to do.
 - **neutral** (grey): waiting, invited, deactivated, and results like Lost or
   Rejected. A result is not a failure.

@@ -55,6 +55,15 @@ describe("an open task row for a task with only a date", () => {
     expect(screen.getByText("1 day late")).toBeTruthy();
   });
 
+  it("marks a late task as a failure and one due today for attention", () => {
+    drawRow(DUE_THIRD_IN_BERLIN);
+    drawRow({ ...DUE_THIRD_IN_BERLIN, due_at: "2026-12-04T22:59:59Z" });
+    const badgeOf = (label: string) =>
+      screen.getByText(label).closest(".badge")?.className;
+    expect(badgeOf("1 day late")).toBe("badge badge-danger badge-status");
+    expect(badgeOf("Due today")).toBe("badge badge-warning badge-status");
+  });
+
   it("names no zone for a day picked on the reader's own clock", () => {
     drawRow({
       ...DUE_THIRD_IN_BERLIN,
