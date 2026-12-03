@@ -77,27 +77,28 @@ func TestAnAssigneeWithAReadShareAddsThroughATaskFromAWriter(t *testing.T) {
 }
 
 // An all-scope member changes every row, but sees the private contact only
-// through a read share. So they cannot add to it, and cannot pass that on.
-func TestAGiverWhoSeesAPrivateContactThroughAReadShareGrantsNothing(t *testing.T) {
+// through a read share. So they may edit it and cannot add to it, and a task
+// they hand over passes on exactly that.
+func TestAGiverWhoSeesAPrivateContactThroughAReadSharePassesOnEditsButNoNotes(t *testing.T) {
 	w := newPrivateWorld(t)
 	e := w.e
 	w.shareRead(t, e.AdminUser)
+	e.MoveToRole(t, e.AdminUser, "admin")
 	admin := integration.OnSeat(e.As(e.AdminUser, nil, integration.AdminPerms), principal.SeatFull)
 	task := w.fileTask(t, e.Rep1, e.Rep1, w.contact)
 	if err := w.writeNote(admin, w.contact); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("the giver's own note through a read share: %v, want a permission refusal", err)
 	}
+	w.requireWritable(admin, t, "the giver's own edit through a read share", true)
 
 	if _, err := e.Activities.UpdateActivity(admin, task, activities.UpdateActivityInput{AssigneeID: new(ids.From[ids.UserKind](e.Rep2))}); err != nil {
 		t.Fatalf("handing the task over: %v", err)
 	}
 
-	if got := e.WsCount(t, `SELECT count(*) FROM activity_link WHERE contact_id = $1 AND work_given_by IS NOT NULL`, w.contact); got != 0 {
-		t.Errorf("%d links carry a giver who may not add to the contact, want 0", got)
-	}
 	assignee := asSeat(e, e.Rep2)
+	w.requireWritable(assignee, t, "the assignee's edit through a task from a giver who may edit", true)
 	if err := w.writeNote(assignee, w.contact); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Errorf("the assignee's note through a task from a reader: %v, want a permission refusal", err)
+		t.Errorf("the assignee's note through a task from a giver who may not add: %v, want a permission refusal", err)
 	}
 	if w.attachFlag(assignee, t) {
 		t.Error("the contact offers a note the server refuses")

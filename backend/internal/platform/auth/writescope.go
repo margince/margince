@@ -330,7 +330,7 @@ func ensureAuthority(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, 
 	clause := writeAuthorityPredicate(p, table, arg)
 	if viaTask {
 		var err error
-		if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg); err != nil {
+		if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg, giverAuthority); err != nil {
 			return err
 		}
 	}

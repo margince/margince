@@ -72,8 +72,8 @@ func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 }
 
 // seenForAttach answers whether the row stays visible once a read-only share no
-// longer counts, or an open task's giver could add to it. giverAuthority holds
-// the giver to this same narrowing, so the task passes on no more than that.
+// longer counts, or an open task's giver could add to it. giverAttachAuthority
+// holds the giver to this same narrowing, so the task passes on no more than that.
 func seenForAttach(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
@@ -86,7 +86,7 @@ func seenForAttach(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (b
 	if err != nil {
 		return false, err
 	}
-	if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg); err != nil {
+	if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg, giverAttachAuthority); err != nil {
 		return false, err
 	}
 	var visible bool
@@ -161,7 +161,7 @@ func WithAttachTaskWork(ctx context.Context, tx pgx.Tx, table string, rowIDs []i
 }
 
 // addAttachTaskWork adds the loaded tasks to the standing attach clause. The
-// task arm stands in for both of its halves, because giverAuthority holds the
+// task arm stands in for both of its halves, because giverAttachAuthority holds the
 // giver to both. Seeing the row stays the caller's own question.
 func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, arg func(any) int) (string, error) {
 	givers, loaded := ctx.Value(attachGiversKey{table}).(workGivers)
@@ -172,7 +172,7 @@ func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, 
 	if err != nil || p.UserID != givers.caller.UserID {
 		return standing, err
 	}
-	tasked := givers.arm(table, row, arg)
+	tasked := givers.arm(table, row, arg, giverAttachAuthority)
 	visible, err := ScopeClauseFor(ctx, table, alias, arg)
 	if err != nil || tasked == "" {
 		return standing, err

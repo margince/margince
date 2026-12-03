@@ -132,7 +132,7 @@ func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps
 		if !Unbounded(p) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
 			standing := writeAuthorityPredicate(p, table, st.arg)
 			if taskWorkAdmitted(ctx) {
-				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg); err != nil {
+				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg, giverAuthority); err != nil {
 					return nil, err
 				}
 			}
