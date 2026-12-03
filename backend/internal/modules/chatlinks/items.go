@@ -145,11 +145,15 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity, event id
 // reopenUnfiled puts an item a post consumed without its line back in the
 // queue. The event that found its activity filed on the record now holds it.
 func reopenUnfiled(ctx context.Context, tx pgx.Tx, item, event ids.UUID) error {
-	if _, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, posted_at=NULL, post_id=NULL, detail=detail-$3::text
-		WHERE id=$1 AND posted_at IS NOT NULL AND `+unfiledItem, item, event, unfiledKey); err != nil {
+	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, posted_at=NULL, post_id=NULL, detail=detail-$3::text
+		WHERE id=$1 AND posted_at IS NOT NULL AND `+unfiledItem, item, event, unfiledKey)
+	if err != nil {
 		return err
 	}
-	_, err := storekit.Audit(ctx, tx, updateKey, "chat_post_item", item, map[string]any{unfiledKey: true}, map[string]any{unfiledKey: false})
+	if tag.RowsAffected() == 0 {
+		return nil
+	}
+	_, err = storekit.Audit(ctx, tx, updateKey, "chat_post_item", item, map[string]any{unfiledKey: true}, map[string]any{unfiledKey: false})
 	return err
 }
 
