@@ -16388,13 +16388,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "license.holder.contact": "Liên hệ",
   "license.holder.installation": "Bản cài đặt",
   "license.holder.validUntil": "Có hiệu lực đến",
-  "license.holder.expiredOn": "Hết hạn vào",
   "license.holder.id": "Mã giấy phép",
-  "license.grace.title": "Giấy phép này đã hết hạn",
-  "license.grace.body":
-    "Giấy phép đã hết hạn vào {expiry}, nên Margince bị khóa cho đến khi có giấy phép hợp lệ.",
-  "license.grace.bodyUntil":
-    "Giấy phép đã hết hạn vào {expiry}, nên Margince bị khóa cho đến khi có giấy phép hợp lệ. Thời gian ân hạn của giấy phép kết thúc vào {graceUntil}.",
   "license.renewal.title": "Giấy phép cần gia hạn",
   "license.renewal.body":
     "Giấy phép hết hạn vào {expiry}. Không có gì thay đổi trước ngày đó.",
@@ -17506,11 +17500,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "common.licenseLapsed":
     "Giấy phép của bản cài đặt này đã hết hạn hoặc bị từ chối, nên thay đổi này chưa được lưu. Hãy thực hiện lại khi đã có giấy phép hợp lệ. Dữ liệu của bạn vẫn được giữ nguyên.",
   "licensebanner.link": "Mở {tab}",
-  "licensebanner.grace.title": "Giấy phép đã hết hạn",
-  "licensebanner.grace.body":
-    "Giấy phép của bản cài đặt này đã hết hạn, nên Margince bị khóa cho đến khi có giấy phép hợp lệ.",
-  "licensebanner.grace.bodyUntil":
-    "Giấy phép của bản cài đặt này đã hết hạn, nên Margince bị khóa cho đến khi có giấy phép hợp lệ. Thời gian ân hạn của giấy phép kết thúc vào {graceUntil}.",
 
   "aicalls.title": "Dấu vết lượt gọi AI",
   "aicalls.withheld":

@@ -6,9 +6,8 @@ import { TrialNotice } from "../components/trialcontact";
 import { AppLink } from "../design-system/applink";
 import { Callout } from "../design-system/callout";
 import { calendarDay } from "../format/calendarday";
-import { formatDate } from "../format/format";
 import { useNow } from "../format/now";
-import { type Locale, type Translator, useLocale, useT } from "../i18n";
+import { useT } from "../i18n";
 import { useCan } from "../lib/capability";
 import {
   type LicensePosture,
@@ -25,27 +24,9 @@ import { useViewerZone } from "../lib/viewerzone";
 
 const COPY = {
   refused: { title: "shell.license.refused", body: "licensebanner.body" },
-  grace: {
-    title: "licensebanner.grace.title",
-    body: "licensebanner.grace.body",
-  },
 } as const;
 
-/** The grace notice names its end only when the server reports one. */
-function graceBody(
-  t: Translator,
-  graceUntil: string | undefined,
-  locale: Locale,
-  zone: string,
-): string {
-  return graceUntil
-    ? t("licensebanner.grace.bodyUntil", {
-        graceUntil: formatDate(graceUntil, locale, zone),
-      })
-    : t("licensebanner.grace.body");
-}
-
-// A refused or expired licence is a standing condition, not agent work. So it
+// A refused licence is a standing condition, not agent work. So it
 // stands in the shell's chrome and not on the rail's live line. Not `none`:
 // every dev and demo stack has no licence, and a notice on all of them is noise.
 //
@@ -54,9 +35,8 @@ function graceBody(
 // last one.
 export function LicenseBanner() {
   const t = useT();
-  const { locale } = useLocale();
   const notice = licenseNoticeOf(useTrialStanding(), useLicensePosture());
-  const entitlement = useLicenseEntitlement(notice !== null);
+  const entitlement = useLicenseEntitlement(notice?.kind === "trial");
   const zone = useViewerZone();
   const today = calendarDay(new Date(useNow(60_000)), zone);
   const [hiddenOn, setHiddenOn] = useState(() =>
@@ -100,9 +80,7 @@ export function LicenseBanner() {
           </AppLink>
         }
       >
-        {notice.kind === "grace"
-          ? graceBody(t, entitlement.data?.license?.grace_until, locale, zone)
-          : t(copy.body)}
+        {t(copy.body)}
       </Callout>
     </div>
   );
@@ -120,9 +98,7 @@ function licenseNoticeOf(
   if (trial) {
     return trial.closing ? { kind: "trial", trial } : null;
   }
-  return posture === "refused" || posture === "grace"
-    ? { kind: posture }
-    : null;
+  return posture === "refused" ? { kind: posture } : null;
 }
 
 /** The license notice at `now`, with no timer of its own; undefined until the

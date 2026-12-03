@@ -16724,13 +16724,7 @@ export const en = {
   "license.holder.contact": "Contact",
   "license.holder.installation": "Installation",
   "license.holder.validUntil": "Valid until",
-  "license.holder.expiredOn": "Expired on",
   "license.holder.id": "License ID",
-  "license.grace.title": "This license expired",
-  "license.grace.body":
-    "The license expired on {expiry}, so Margince is locked until a valid license is set up.",
-  "license.grace.bodyUntil":
-    "The license expired on {expiry}, so Margince is locked until a valid license is set up. Its grace period ends on {graceUntil}.",
   "license.renewal.title": "License needs renewal",
   "license.renewal.body":
     "The license expires on {expiry}. Nothing changes before that date.",
@@ -17833,11 +17827,6 @@ export const en = {
   "common.licenseLapsed":
     "This installation’s license has expired or was refused, so this change was not saved. Make it again once there is a valid license. Your data stays as it is.",
   "licensebanner.link": "Open {tab}",
-  "licensebanner.grace.title": "License expired",
-  "licensebanner.grace.body":
-    "This installation’s license has expired, so Margince is locked until a valid license is set up.",
-  "licensebanner.grace.bodyUntil":
-    "This installation’s license has expired, so Margince is locked until a valid license is set up. Its grace period ends on {graceUntil}.",
 
   "aicalls.title": "AI call trace",
   "aicalls.withheld":

@@ -61,21 +61,6 @@ export const RenewalDue: Story = {
   render: story({ ...HOLDER, renewal_due: true }),
 };
 
-// Past expiry, still accepted. The one state that interrupts, because the
-// installation will stop working. The renewal warning stands down for it: two
-// notices about one date is one notice too many.
-export const InGrace: Story = {
-  render: story({ ...HOLDER, in_grace: true, renewal_due: true }),
-};
-
-// The grace notice in dark. A danger callout above a plain definition list is
-// the pairing dark compresses — the tinted panel and the card under it are two
-// mixes of the same canonical token.
-export const InGraceDark: Story = {
-  globals: { theme: "dark" },
-  render: story({ ...HOLDER, in_grace: true, renewal_due: true }),
-};
-
 // At 390px, where the two-column list has to fold. The license id is the row
 // that decides it: it does not break at a space, so this story is what shows
 // whether it wraps or pushes the column.

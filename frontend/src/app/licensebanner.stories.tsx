@@ -16,15 +16,6 @@ type LicenseHolder = components["schemas"]["LicenseHolder"];
 
 const LICENSE_READER: GrantSpec = { license: ["read"] };
 
-const IN_GRACE: LicenseHolder = {
-  id: "lic-1",
-  subject: "acme-prod",
-  expiry: "2026-07-01T00:00:00Z",
-  grace_until: "2026-09-29T00:00:00Z",
-  in_grace: true,
-  renewal_due: true,
-};
-
 const DAY = 86_400_000;
 
 // A trial that ends `days` from whenever the story is opened, so it reads the
@@ -73,9 +64,6 @@ export default meta;
 type Story = StoryObj<typeof LicenseBanner>;
 
 export const Refused: Story = { render: story("rejected") };
-export const InGrace: Story = {
-  render: story("valid", LICENSE_READER, IN_GRACE),
-};
 
 // A production installation with no licence runs on its trial. While more than
 // a week is left the orb's ring carries it, and this draws nothing. In the last

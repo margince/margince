@@ -9,8 +9,6 @@ import {
 } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { formatDate } from "../../format/format";
-import { browserZone } from "../../format/timezone";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
@@ -39,7 +37,6 @@ type Entitlement = {
     id: string;
     subject: string;
     expiry: string;
-    grace_until?: string;
     in_grace: boolean;
     renewal_due: boolean;
     company?: string;
@@ -513,62 +510,6 @@ describe("the licensee", () => {
     ).toBeTruthy();
     // Amber, not an alert: nothing has gone wrong yet.
     expect(screen.queryByRole("alert")).toBeNull();
-  });
-
-  // Past expiry and still accepted. Stated in the danger family and NOT
-  // announced: the expiry is true as the tab renders, so the one interruption
-  // on this screen stays with the seat breach an admin has to act on.
-  it("says an expired license locks the installation, without interrupting", async () => {
-    vi.stubGlobal(
-      "fetch",
-      backendFor({
-        state: "valid",
-        seats_used: 9,
-        seats_granted: 10,
-        over_limit: false,
-        checked_at: checkedAt,
-        license: { ...HOLDER, in_grace: true, renewal_due: true },
-      }),
-    );
-    render(<LicenseCard />);
-
-    expect(
-      await waitFor(() => screen.getByText(en["license.grace.title"])),
-    ).toBeTruthy();
-    expect(screen.getByText(/Margince is locked/)).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
-    // One notice, not two: the expiry supersedes the renewal warning.
-    expect(screen.queryByText(en["license.renewal.title"])).toBeNull();
-  });
-
-  it("names the day the grace period of an expired license ends", async () => {
-    const graceUntil = "2027-11-12T12:00:00Z";
-    vi.stubGlobal(
-      "fetch",
-      backendFor({
-        state: "valid",
-        seats_used: 9,
-        seats_granted: 10,
-        over_limit: false,
-        checked_at: checkedAt,
-        license: {
-          ...HOLDER,
-          expiry: "2027-08-14T12:00:00Z",
-          grace_until: graceUntil,
-          in_grace: true,
-          renewal_due: true,
-        },
-      }),
-    );
-    render(<LicenseCard />);
-
-    const body = en["license.grace.bodyUntil"]
-      .replace(
-        "{expiry}",
-        formatDate("2027-08-14T12:00:00Z", "en", browserZone()),
-      )
-      .replace("{graceUntil}", formatDate(graceUntil, "en", browserZone()));
-    expect(await waitFor(() => screen.getByText(body))).toBeTruthy();
   });
 
   it("shows no licensee card for an unlicensed installation", async () => {
