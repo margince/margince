@@ -115,11 +115,18 @@ func withWonAgainstTarget(out *crmcontracts.ReportingTargetComparison, ops Forec
 	return withStatus(out, crmcontracts.ReportingTargetComparisonStatusFxMissing)
 }
 
-// chosenOnlyLivePipeline answers whether the selection names the
+// NamesOnlyLivePipeline answers whether the selection names the
 // installation's one live pipeline, which makes it the same records as every
 // pipeline.
-func chosenOnlyLivePipeline(frame crmcontracts.ReportingContext) bool {
+func NamesOnlyLivePipeline(frame crmcontracts.ReportingContext) bool {
 	return frame.PipelineId != nil && frame.OnlyLivePipeline != nil && *frame.PipelineId == *frame.OnlyLivePipeline
+}
+
+// OneOfSeveralPipelines answers whether the selection reads fewer deals than
+// every pipeline holds. A figure that covers every pipeline, such as the
+// manager's call, is refused for it.
+func OneOfSeveralPipelines(frame crmcontracts.ReportingContext) bool {
+	return frame.PipelineId != nil && !NamesOnlyLivePipeline(frame)
 }
 
 // heldTarget is the target the landing stands against: the one for this
@@ -136,7 +143,7 @@ func heldTarget(out *crmcontracts.ReportingTargetComparison, evaluation crmcontr
 	case (ok && target.Unit != frame.Currency) || (!ok && whole.Unit != frame.Currency):
 		// No selection changes a target's currency; it is set again.
 		return target, incompatible(out, crmcontracts.ReportingTargetComparisonIncompatibilityCurrency, nil)
-	case !ok && chosenOnlyLivePipeline(frame):
+	case !ok && NamesOnlyLivePipeline(frame):
 		// With one live pipeline the whole-installation target is this pipeline's.
 		return whole, nil
 	case !ok:

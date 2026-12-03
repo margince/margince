@@ -16,6 +16,7 @@ import {
   problemRequestId,
 } from "./problembody";
 import {
+  archivedRecordCopy,
   heldByColleagueCopy,
   legalReviewRefusalCopy,
   PROBLEM_CODE_COPY,
@@ -47,6 +48,7 @@ function problemDetail(
   labels?: FieldLabels,
 ): string | null {
   const copyKey =
+    archivedRecordCopy(problem) ??
     heldByColleagueCopy(problem) ??
     roleCannotCaptureCopy(problem) ??
     legalReviewRefusalCopy(problem) ??
