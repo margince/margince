@@ -274,14 +274,20 @@ function OpenRoomCard({
   const [copyFrom, setCopyFrom] = useState<RecordPickerCandidate | null>(null);
   const searchRooms = useRoomsToCopy(dealId);
   const create = useMutation({
-    mutationFn: async (roomTitle: string) => {
+    mutationFn: async ({
+      roomTitle,
+      sourceRoomId,
+    }: {
+      roomTitle: string;
+      sourceRoomId: string | undefined;
+    }) => {
       return unwrap(
         await api.POST("/deal-rooms", {
           body: {
             deal_id: dealId,
             source: "manual",
             ...(roomTitle ? { title: roomTitle } : {}),
-            ...(copyFrom ? { source_room_id: copyFrom.id } : {}),
+            ...(sourceRoomId ? { source_room_id: sourceRoomId } : {}),
           },
         }),
         t,
@@ -335,7 +341,11 @@ function OpenRoomCard({
           const blank = copyFrom
             ? new Map()
             : blankRequired(locale, { title: [titleLabel, title] });
-          if (!faults.show(blank)) create.mutate(title.trim());
+          if (!faults.show(blank))
+            create.mutate({
+              roomTitle: title.trim(),
+              sourceRoomId: copyFrom?.id,
+            });
         }}
       >
         <Field

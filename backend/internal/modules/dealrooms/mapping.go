@@ -19,6 +19,9 @@ import (
 // createInput maps the create request onto the store's input, refusing what the
 // store should never have to re-check.
 func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error) {
+	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
+		return CreateRoomInput{}, err
+	}
 	title := ""
 	if req.Title != nil {
 		title = *req.Title
@@ -35,9 +38,6 @@ func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error
 	}
 	req.Source = source
 	if err := provenance.RefuseSource(req.Source); err != nil {
-		return CreateRoomInput{}, err
-	}
-	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
 		return CreateRoomInput{}, err
 	}
 	in := CreateRoomInput{
