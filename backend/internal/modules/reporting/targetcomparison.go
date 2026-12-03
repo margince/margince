@@ -117,10 +117,16 @@ func withWonAgainstTarget(out *crmcontracts.ReportingTargetComparison, ops Forec
 
 // NamesOnlyLivePipeline answers whether the selection names the
 // installation's one live pipeline, which makes it the same records as every
-// pipeline. Every reading that treats one pipeline apart from all of them, such
-// as the forecast's call, asks this first.
+// pipeline.
 func NamesOnlyLivePipeline(frame crmcontracts.ReportingContext) bool {
 	return frame.PipelineId != nil && frame.OnlyLivePipeline != nil && *frame.PipelineId == *frame.OnlyLivePipeline
+}
+
+// OneOfSeveralPipelines answers whether the selection reads fewer deals than
+// every pipeline holds. A figure that covers every pipeline, such as the
+// manager's call, is refused for it.
+func OneOfSeveralPipelines(frame crmcontracts.ReportingContext) bool {
+	return frame.PipelineId != nil && !NamesOnlyLivePipeline(frame)
 }
 
 // heldTarget is the target the landing stands against: the one for this

@@ -43,9 +43,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	// The only live pipeline is every pipeline, so the call covers it too.
-	onePipeline := frame.PipelineId != nil && !reporting.NamesOnlyLivePipeline(frame)
-	record, seen, err := forecastCallRecord(ctx, tx, e.forecast, period, assembly.Scope, onePipeline)
+	record, seen, err := forecastCallRecord(ctx, tx, e.forecast, period, assembly.Scope, reporting.OneOfSeveralPipelines(frame))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -68,7 +66,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 	}
 	// A reader with no capture, such as the weekly digest, compares nothing.
 	if e.compared != nil {
-		operands := forecastOperands(period, readings, landing, onePipeline && measure == forecasting.MeasureManagerCall)
+		operands := forecastOperands(period, readings, landing, reporting.OneOfSeveralPipelines(frame) && measure == forecasting.MeasureManagerCall)
 		if err := guardForecastOperands(ctx, tx, period, scope, frame, readings, operands); err != nil {
 			return nil, crmcontracts.ReportingCoverage{}, err
 		}
@@ -222,13 +220,8 @@ func forecastRangeFacts(frame crmcontracts.ReportingContext, out []reporting.Fac
 			return nil, errors.New("forecast exceeds exact reporting range")
 		}
 		value := float64(end.amount)
-		out = append(out, reporting.Fact{
-			Metric: reportingForecastLanding, ContextID: end.context, SourceType: reportingForecastProjection,
-			Money: new(end.amount),
-			Row: crmcontracts.ReportingEvidenceRow{
-				Key: end.context, Label: reporting.ExplanationCopy(frame).Say(reportingForecastLabels[end.context]), Value: &value,
-			},
-		})
+		row := crmcontracts.ReportingEvidenceRow{Key: end.context, Label: reporting.ExplanationCopy(frame).Say(reportingForecastLabels[end.context]), Value: &value}
+		out = append(out, reporting.Fact{Metric: reportingForecastLanding, ContextID: end.context, SourceType: reportingForecastProjection, Money: new(end.amount), Row: row})
 	}
 	return out, nil
 }
