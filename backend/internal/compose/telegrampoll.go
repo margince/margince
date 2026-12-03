@@ -249,7 +249,7 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 		return jobs.FaultContext(ctx, fmt.Errorf("telegram_poll: unsealing the bot token for connection %s: %w", connID, err))
 	}
 
-	batch, highest, err := w.api.GetUpdates(ctx, string(token),
+	batch, _, err := w.api.GetUpdates(ctx, string(token),
 		target.PollOffset, telegramPollTimeoutSeconds, telegram.AllowedUpdates())
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
@@ -263,14 +263,11 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	// numbered, so every refusal is logged. Returning early on highest == 0 would
 	// drop such a batch silently, and it would arrive again on every poll —
 	// unacknowledgeable and invisible.
-	recovered, acknowledged, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
+	recovered, batch, err := w.links.Recover(wsCtx, target.ID, string(token), batch)
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
 	}
-	if len(acknowledged) < len(batch) {
-		batch, highest = acknowledged, telegram.HighestUpdateID(acknowledged)
-	}
-	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, highest, recovered))
+	return jobs.FaultContext(ctx, w.persist(wsCtx, target, batch, telegram.HighestUpdateID(batch), recovered))
 }
 
 // persist commits the batch and the new cursor in ONE transaction.
