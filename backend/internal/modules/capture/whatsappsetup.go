@@ -107,7 +107,7 @@ func (s *ChannelStore) LookupWhatsAppNumbers(ctx context.Context, wabaID, token 
 // does. The display number is Meta's. A refusal leaves nothing written in
 // Margince, and a retry finds the subscription the first attempt made.
 func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest) (WhatsAppConnection, string, WhatsAppSetup, error) {
-	if err := s.readyForWhatsAppSetup(ctx, principal.ActionCreate); err != nil {
+	if err := s.readyToSubscribe(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	if err := s.refuseBeforeMeta(ctx, req); err != nil {
@@ -128,7 +128,7 @@ func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req Connect
 // token, and subscribes the app when the subscription is missing. The
 // connection itself is not changed, whatever Meta answers.
 func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID) (WhatsAppConnection, WhatsAppSetup, error) {
-	if err := s.readyForWhatsAppSetup(ctx, principal.ActionUpdate); err != nil {
+	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
 	conn, token, err := s.unsealWhatsApp(ctx, id, whatsappAccessTokenRef)
@@ -175,6 +175,16 @@ func (s *ChannelStore) readyForWhatsAppSetup(ctx context.Context, action princip
 	}
 	if s.whatsappGraph == nil {
 		return ErrChannelWiringIncomplete
+	}
+	return nil
+}
+
+// readyToSubscribe is readyForWhatsAppSetup for a path that may subscribe the
+// app on Meta. It needs the credential store first, as nothing could be sealed
+// after the subscription without one. The number lookup stores nothing.
+func (s *ChannelStore) readyToSubscribe(ctx context.Context, action principal.Action) error {
+	if err := s.readyForWhatsAppSetup(ctx, action); err != nil {
+		return err
 	}
 	if s.vault == nil {
 		return fmt.Errorf("configure a credential store for this installation, so the secrets can be sealed: %w", ErrChannelWiringIncomplete)

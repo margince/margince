@@ -258,3 +258,14 @@ func TestAConnectWithoutACredentialStoreReachesMetaNever(t *testing.T) {
 		t.Errorf("the refused connect made %d subscription calls on Meta, want none", calls)
 	}
 }
+
+// The number lookup stores nothing, so it answers without a credential store.
+func TestANumberLookupNeedsNoCredentialStore(t *testing.T) {
+	e := setup(t)
+	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
+	withGraph(t, e)
+
+	if numbers, err := e.store.LookupWhatsAppNumbers(e.admin, "w1", "tok"); err != nil || len(numbers) != 3 {
+		t.Errorf("a lookup with no credential store got %v, %v; want the account's three numbers", numbers, err)
+	}
+}
