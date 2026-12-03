@@ -82,9 +82,8 @@ const ZONES: readonly SelectOption[] = [
   "Europe/Zurich",
 ].map((zone) => ({ value: zone, label: zone }));
 
-// A roster: one short label and the long ones a real workspace carries. The
-// point of the set is the DISTANCE between the two, which is what a list sized
-// to its trigger destroys.
+// A roster: one short label and the long ones a real workspace carries. A
+// narrow trigger shows one name; its list has to show them all.
 const CONTACTS: readonly SelectOption[] = [
   { value: "mine", label: "Mine" },
   { value: "kr", label: "Dr. Katharina Reinhardt-Vogel" },
@@ -166,15 +165,12 @@ export const WithPlaceholder: Story = {
 };
 
 /**
- * A SHORT TRIGGER OVER LONG OPTIONS, which is the case the list's own width
- * exists for. "Mine" is the chosen value, so the closed face is narrow; every
- * option behind it is a full name. Sized to the trigger, the list read
- * "Dr. Kathari…" for all of them and the reader could not tell one colleague
- * from another in the one place the control is asked to.
+ * A short trigger over long options. "Mine" is the chosen value, so the closed
+ * face is narrow; every option behind it is a full name.
  *
- * Open it: the face stays narrow — a trigger that grew with its value would
- * move whatever sits beside it — and the list stands out past the trigger to
- * the width its longest label needs, capped at 24rem.
+ * Open it: the face stays narrow, since a trigger that grew with its value
+ * would move whatever sits beside it. The list starts at the trigger's left
+ * edge and stands at the menu floor, wide enough to tell the names apart.
  */
 export const ShortTriggerLongOptions: Story = {
   render: () => (
@@ -185,12 +181,11 @@ export const ShortTriggerLongOptions: Story = {
 };
 
 /**
- * The same list on a control at the TRAILING EDGE of the page, which is where
- * the Worklist's own dial sits. The list may not run off the screen to reach
- * its content width, so the cap is the room measured from its leading edge
- * rather than a fraction of the viewport.
+ * The same list on a control at the trailing edge of the page, where the
+ * Worklist's own dial sits. There is no room for the floor to the right, so
+ * the list grows leftward from the trigger's right edge.
  */
-export const ContentSizedAtTheEdge: Story = {
+export const GrowsLeftAtTheEdge: Story = {
   render: () => (
     <div style={{ display: "flex", justifyContent: "flex-end" }}>
       <div style={{ ...column, maxWidth: "9rem" }}>
@@ -198,6 +193,89 @@ export const ContentSizedAtTheEdge: Story = {
       </div>
     </div>
   ),
+};
+
+// Names longer than a phone's field, as a team chat's channels run.
+const CONVERSATIONS: readonly SelectOption[] = [
+  { value: "general", label: "#general" },
+  {
+    value: "escalations",
+    label: "#customer-success-escalations-europe-and-asia-pacific",
+  },
+  {
+    value: "renewals",
+    label: "#renewals-and-expansion-north-america-enterprise",
+  },
+];
+
+/**
+ * A phone, with a field as wide as the page over names longer than it, and
+ * two triggers too narrow to hold a name. The wide list keeps its trigger's
+ * edges and wraps the long names. A narrow one takes the menu floor from its
+ * trigger's left edge, or from its right edge at the end of the row.
+ */
+export const AtPhoneWidth: Story = {
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+  render: () => (
+    <div style={{ ...column, maxWidth: "none", padding: "var(--padCard)" }}>
+      <Demo label="Conversation" options={CONVERSATIONS} start="general" />
+      <div style={{ maxWidth: "9rem" }}>
+        <Demo label="Viewing" options={CONTACTS} start="mine" />
+      </div>
+      <div style={{ alignSelf: "flex-end", inlineSize: "9rem" }}>
+        <Demo label="Owner" options={CONTACTS} start="mine" />
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, the list hangs from its trigger's edges one gap below
+    const canvas = within(canvasElement);
+    const page = within(canvasElement.ownerDocument.body);
+    const tokens = getComputedStyle(canvasElement);
+    const gap = Number.parseFloat(tokens.getPropertyValue("--space-1"));
+    const floor = Number.parseFloat(
+      tokens.getPropertyValue("--menuMinInlineSize"),
+    );
+    const viewEnd = document.documentElement.clientWidth - 8;
+    const open = async (name: string) => {
+      const trigger = canvas.getByRole("combobox", { name });
+      await userEvent.click(trigger);
+      const list = await page.findByRole("listbox");
+      const cut = [...list.querySelectorAll(".select-option-label")].filter(
+        (label) => label.scrollWidth > label.clientWidth,
+      );
+      const box = {
+        trigger: trigger.getBoundingClientRect(),
+        list: list.getBoundingClientRect(),
+        cut: cut.length,
+      };
+      await expect(box.list.top - box.trigger.bottom).toBeCloseTo(gap, 0);
+      await expect(box.list.left).toBeGreaterThanOrEqual(0);
+      await expect(box.list.right).toBeLessThanOrEqual(viewEnd);
+      await expect(box.cut).toBe(0);
+      return box;
+    };
+    const close = async () => {
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => expect(page.queryByRole("listbox")).toBeNull());
+    };
+
+    const wide = await open("Conversation");
+    await expect(wide.list.left).toBeCloseTo(wide.trigger.left, 0);
+    await expect(wide.list.right).toBeCloseTo(wide.trigger.right, 0);
+    await close();
+
+    const narrow = await open("Viewing");
+    await expect(narrow.list.left).toBeCloseTo(narrow.trigger.left, 0);
+    await expect(narrow.list.width).toBeCloseTo(floor, 0);
+    await close();
+
+    const atTheEnd = await open("Owner");
+    await expect(atTheEnd.list.right).toBeCloseTo(atTheEnd.trigger.right, 0);
+    await expect(atTheEnd.list.width).toBeCloseTo(floor, 0);
+  },
 };
 
 /** A list past the popup's height cap, which then scrolls inside its own box. */
@@ -435,6 +513,48 @@ export const Compact: Story = {
 export const CompactDark: Story = {
   globals: { theme: "dark" },
   render: () => <CardHeadFilter />,
+};
+
+function BusyPickers() {
+  const [deal, setDeal] = useState("proposal");
+  return (
+    <div style={column}>
+      <div style={{ inlineSize: "12rem" }}>
+        <Select
+          appearance="compact"
+          aria-label="Deal"
+          aria-busy
+          options={STAGES}
+          value={deal}
+          onChange={setDeal}
+        />
+      </div>
+      <Field label="Stage">
+        {(control) => (
+          <Select
+            {...control}
+            aria-busy
+            options={STAGES}
+            value={deal}
+            onChange={setDeal}
+          />
+        )}
+      </Field>
+    </div>
+  );
+}
+
+/**
+ * A pick whose write has not answered. The compact and field faces turn the
+ * busy mark where the chevron was, and still open for another pick.
+ */
+export const Busy: Story = {
+  render: () => <BusyPickers />,
+};
+
+export const BusyDark: Story = {
+  globals: { theme: "dark" },
+  render: () => <BusyPickers />,
 };
 
 // The page size on a phone. The face says the number, and the list and the

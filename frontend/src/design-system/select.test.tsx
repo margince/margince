@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { act, cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { declaredValues, rulesOf } from "../../scripts/lib/css-rules";
 import { stable } from "../format/collate";
 import { steppedClock } from "../testing/steppedclock";
@@ -401,21 +401,90 @@ describe("the popup", () => {
     expect(box?.dataset.above).toBe("true");
     expect(box?.style.bottom).not.toBe("");
     expect(box?.style.top).toBe("");
-    // The trigger's width is the list's FLOOR, not its width: the two read as
-    // one control, and the list may still stand out past a short trigger to
-    // show the options behind it whole (select.css caps how far).
+    // The trigger's width is the list's least width; select.css widens it to
+    // the menu floor only under a narrower trigger.
     expect(box?.style.minWidth).toBe("200px");
     expect(box?.style.width).toBe("");
   });
 
-  // THE ROOM THE LIST MAY GROW INTO, measured rather than guessed.
-  //
-  // A list sized by its own content can be wider than the trigger it hangs off,
-  // and by the time it renders its leading edge is already fixed — so the cap
-  // in select.css needs the distance from that edge to the viewport's own
-  // margin. Left to a viewport fraction, a control at the trailing end of a
-  // header (the Worklist's whose-day dial) drew a list that ran off the screen
-  // with its last options unreachable.
+  // A trigger inside the viewport's margin keeps its list under it: a list
+  // nudged inward would part from its trigger's edges.
+  it("starts the list at the trigger's left edge, even beside the viewport's edge", async () => {
+    const user = userEvent.setup();
+    const { trigger } = renderSelect();
+    const left = globalThis.innerWidth - 200 - 2;
+    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
+      rectAt(left, 40, 200, 34),
+    );
+
+    await user.click(trigger);
+
+    const box = screen.getByRole("listbox");
+    expect(box.style.left).toBe(`${left}px`);
+    expect(box.style.minWidth).toBe("200px");
+  });
+
+  // A trigger cut by the viewport's left edge, as in a table scrolled sideways.
+  // The list gives way to the viewport rather than hang off it.
+  it("keeps the list inside the viewport for a trigger partly outside it", async () => {
+    const user = userEvent.setup();
+    const { trigger } = renderSelect();
+    vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
+      rectAt(-60, 40, 200, 34),
+    );
+
+    await user.click(trigger);
+
+    expect(screen.getByRole("listbox").style.left).toBe("0px");
+  });
+
+  describe("under a trigger narrower than the menu floor", () => {
+    // The floor as tokens.css declares it, which the suite does not load.
+    const floor = document.createElement("style");
+    floor.textContent = ":root { --menuMinInlineSize: 250px; }";
+    beforeEach(() => {
+      document.head.append(floor);
+    });
+    afterEach(() => {
+      floor.remove();
+    });
+
+    it("grows leftward from the trigger's right edge when the room to the right runs out", async () => {
+      const user = userEvent.setup();
+      const { trigger } = renderSelect();
+      const right = 20;
+      const left = globalThis.innerWidth - right - 80;
+      vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
+        rectAt(left, 40, 80, 34),
+      );
+
+      await user.click(trigger);
+
+      const box = screen.getByRole("listbox");
+      expect(box.style.left).toBe("");
+      expect(box.style.right).toBe(`${right}px`);
+      expect(box.style.getPropertyValue("--popupRoom")).toBe(
+        `${globalThis.innerWidth - right - 8}px`,
+      );
+    });
+
+    it("keeps the trigger's left edge where the floor fits to the right", async () => {
+      const user = userEvent.setup();
+      const { trigger } = renderSelect();
+      vi.spyOn(trigger, "getBoundingClientRect").mockReturnValue(
+        rectAt(40, 40, 80, 34),
+      );
+
+      await user.click(trigger);
+
+      const box = screen.getByRole("listbox");
+      expect(box.style.left).toBe("40px");
+      expect(box.style.right).toBe("");
+    });
+  });
+
+  // The room a list may widen into past a narrow trigger, from its left edge
+  // to the viewport's margin. A control at a header's trailing end stays on screen.
   it("hands the stylesheet the room left beside the popup", async () => {
     const user = userEvent.setup();
     const { trigger } = renderSelect();
@@ -514,6 +583,26 @@ describe("the popup", () => {
       globalThis.dispatchEvent(new Event("scroll"));
     });
     expect(listbox.style.top).toBe("238px");
+  });
+});
+
+describe("a pick whose write is out", () => {
+  it.each(["field", "compact"] as const)(
+    "turns the busy mark on the %s face and still opens",
+    async (appearance) => {
+      const user = userEvent.setup();
+      const { trigger } = renderSelect({ appearance, "aria-busy": true });
+
+      expect(trigger.querySelector(".busy-mark")).not.toBeNull();
+      await user.click(trigger);
+      expect(screen.getByRole("listbox")).toBeTruthy();
+    },
+  );
+
+  it("leaves the mark to the control that started the write when disabled", () => {
+    const { trigger } = renderSelect({ "aria-busy": true, disabled: true });
+
+    expect(trigger.querySelector(".busy-mark")).toBeNull();
   });
 });
 
