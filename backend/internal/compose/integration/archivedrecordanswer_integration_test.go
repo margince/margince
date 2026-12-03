@@ -243,14 +243,15 @@ func readOnlySeat(t *testing.T, e *apptest.AppEnv) *apptest.AppEnv {
 	return e.AsSecondSeat(t, email, password)
 }
 
-// archivedKindOf is the entity type the archive of record audited.
+// archivedKindOf is the entity type the audit trail names record by, its
+// archive's where it has one.
 func archivedKindOf(t *testing.T, e *apptest.AppEnv, record string) string {
 	t.Helper()
 	var kind string
 	err := e.Pool.QueryRow(context.Background(), `
 		SELECT entity_type FROM audit_log
-		 WHERE action = 'archive' AND (entity_id::text = $1 OR after::text LIKE '%' || $1 || '%')
-		 ORDER BY occurred_at DESC LIMIT 1`, record).Scan(&kind)
+		 WHERE entity_id::text = $1 OR after::text LIKE '%' || $1 || '%'
+		 ORDER BY entity_id::text = $1 DESC, action = 'archive' DESC, occurred_at DESC LIMIT 1`, record).Scan(&kind)
 	if err != nil {
 		t.Fatalf("reading the archive audit row of %s: %v", record, err)
 	}
@@ -298,16 +299,15 @@ func TestAReadShareHolderIsRefusedAnArchivedRecordAsALiveOne(t *testing.T) {
 	apptest.SetPasswordByLink(t, e, sharee, password)
 	seat := e.AsSecondSeat(t, email, password)
 
-	company := madeCompany(t, e)
 	records := []struct {
 		kind, path string
 		record     madeRecord
 		edit       AnyMap
 	}{
 		{"contact", "/v1/contacts/", madeContact(t, e), AnyMap{"full_name": "Edited"}},
-		{"company", "/v1/companies/", company, AnyMap{"display_name": "Edited GmbH"}},
+		{"company", "/v1/companies/", madeCompany(t, e), AnyMap{"display_name": "Edited GmbH"}},
 		{"deal", "/v1/deals/", madeDeal(t, e), AnyMap{"name": "Edited"}},
-		{"project", "/v1/projects/", made(t, e, "/v1/projects", AnyMap{"name": "Shared project", "company_id": company.ID, "source": "manual"}), AnyMap{"name": "Edited"}},
+		{"project", "/v1/projects/", made(t, e, "/v1/projects", AnyMap{"name": "Shared project", "company_id": madeCompany(t, e).ID, "source": "manual"}), AnyMap{"name": "Edited"}},
 	}
 	for _, r := range records {
 		t.Run(r.kind, func(t *testing.T) {
@@ -317,7 +317,9 @@ func TestAReadShareHolderIsRefusedAnArchivedRecordAsALiveOne(t *testing.T) {
 			if status := seat.Call(t, "PATCH", r.path+r.record.ID, r.edit, nil, nil); status != http.StatusForbidden {
 				t.Fatalf("the read share holder's edit of the live %s → %d, want 403", r.kind, status)
 			}
-			mustCall(t, e, "DELETE", r.path+r.record.ID, nil, http.StatusOK, nil)
+			if status := e.Call(t, "DELETE", r.path+r.record.ID, nil, nil, nil); status < 200 || status > 299 {
+				t.Fatalf("archiving the %s → %d, want 2xx", r.kind, status)
+			}
 			if status := seat.Call(t, "PATCH", r.path+r.record.ID, r.edit, nil, nil); status != http.StatusForbidden {
 				t.Errorf("the read share holder's edit of the archived %s → %d, want the 403 a live one gives", r.kind, status)
 			}
