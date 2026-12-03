@@ -319,11 +319,11 @@ var segmentEngines = map[string]storekit.Query{
 			// and survives on the company engine only so segments already
 			// written against it keep evaluating — a NEW way to name it would be
 			// a fresh dependency on a column that is going away.
-			"company_industry":  customerField("industry", storekit.FieldPicklist, industryValues...),
-			"company_size_band": customerField("size_band", storekit.FieldPicklist, sizeBandValues...),
-			"company_status":    customerField(companyStatusColumn, storekit.FieldPicklist, lifecycleValues...),
-			"company_lifecycle": customerField(companyStatusColumn, storekit.FieldPicklist),
-			"company_country":   customerField("address_country", storekit.FieldText),
+			companyIndustryField:  customerField("industry", storekit.FieldPicklist, industryValues...),
+			companySizeBandField:  customerField("size_band", storekit.FieldPicklist, sizeBandValues...),
+			companyStatusField:    customerField(companyStatusColumn, storekit.FieldPicklist, lifecycleValues...),
+			companyLifecycleField: customerField(companyStatusColumn, storekit.FieldPicklist),
+			companyCountryField:   customerField("address_country", storekit.FieldText),
 			// The products a deal sells, from its accepted offer or set by hand.
 			"product_id": productLinkField("EXISTS (SELECT 1 FROM deal_product dp WHERE dp.deal_id = t.id AND %s)"),
 		}),
@@ -339,10 +339,10 @@ var segmentEngines = map[string]storekit.Query{
 			tagFilterField:          tagLinkFor("lead"),
 			// The industry a rep typed on the lead, and the linked company's own
 			// facts, so one rule names a market on leads and deals alike.
-			"industry":         {Expr: "t.industry", Type: storekit.FieldPicklist, Options: industryValues},
-			"company_industry": customerField("industry", storekit.FieldPicklist, industryValues...),
-			"company_country":  customerField("address_country", storekit.FieldText),
-			"product_id":       {Expr: "t.product_id", Type: storekit.FieldID, References: storekit.RefProduct},
+			"industry":           {Expr: "t.industry", Type: storekit.FieldPicklist, Options: industryValues},
+			companyIndustryField: customerField("industry", storekit.FieldPicklist, industryValues...),
+			companyCountryField:  customerField("address_country", storekit.FieldText),
+			"product_id":         {Expr: "t.product_id", Type: storekit.FieldID, References: storekit.RefProduct},
 		}),
 	},
 	projectEntity: {
@@ -386,7 +386,7 @@ const statusExpr = "t." + companyStatusColumn
 var retiredCoreFields = map[string]map[string]bool{
 	// classification was retired from the company record; lifecycle is status under its old name.
 	typeCompany: {"classification": true, "lifecycle": true},
-	typeDeal:    {"company_lifecycle": true},
+	typeDeal:    {companyLifecycleField: true},
 }
 
 // SegmentEngine returns the ONE predicate engine for a filterable resource: the
