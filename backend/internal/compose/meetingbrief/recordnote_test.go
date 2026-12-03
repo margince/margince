@@ -90,11 +90,11 @@ func claimLines(claim ClaimIn, language string) []string {
 	return lines
 }
 
-// A claim no buyer-side contact is known to have wrote may come from a
-// colleague, a sending system or nobody on record. Every line on it that names
-// the contact says the record notes it, no line names a colleague as its
-// author, and no line quotes it back as the contact's words. The objective may
-// still name the contact as the one to ask, which credits them with nothing.
+// A claim with no known buyer-side author may come from a colleague, a sending
+// system or nobody on record. Every line on it that names the contact says the
+// record notes it. No line names a colleague as its author or quotes it back
+// as the contact's words. The objective may still name the contact as the one
+// to ask, which credits them with nothing.
 func TestANoteWithNoBuyerAuthorNeverCreditsTheContactWithItsWords(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
 		said := briefCopyFor(language)

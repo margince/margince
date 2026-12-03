@@ -161,9 +161,9 @@ func TestEveryGrantIsProbedBeforeItIsGranted(t *testing.T) {
 		t.Errorf("an unbounded caller sharing a deal → %v, want allowed without a probe", err)
 	}
 
-	// On a capture-private table the same caller still faces the row: an admin
-	// may not grant, or change, a colleague's private contact without seeing it
-	// through more than a read share.
+	// On a capture-private table the same caller still faces the row. An admin
+	// who sees a colleague's private contact only through a read share may not
+	// grant or change it.
 	for _, table := range []string{"contact", "company"} {
 		for name, probe := range map[string]func(context.Context, pgx.Tx, string, ids.UUID) error{
 			"EnsureCanGrant": EnsureCanGrant, "ensureWriteAuthority": ensureWriteAuthority,
