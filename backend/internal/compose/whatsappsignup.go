@@ -4,9 +4,9 @@
 package compose
 
 // WhatsApp Embedded Signup through a full-page redirect to Meta's login dialog.
-// The signed state names the admin, expires with connectStateTTL, and matches a
-// nonce cookie the callback clears, so it works once and only in the browser
-// that started it. The callback holds the business's token, sealed, in a cookie
+// The signed state names the admin and expires with connectStateTTL. It must
+// match a nonce cookie the callback clears, so it works once and only in the
+// browser that started it. The callback holds the business's token, sealed, in a cookie
 // bound to the admin and the company until the admin picks a number. Nothing is
 // written to the database before that pick.
 

@@ -135,8 +135,8 @@ func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req Connect
 // CheckWhatsAppSetup runs the same check for a live connection with its sealed
 // token, and subscribes the app when the subscription is missing. The new
 // subscription sends the account's events to webhookURL, checked with the
-// connection's verify token, because a shared app's own callback address may be
-// another installation's. The connection itself is not changed, whatever Meta
+// connection's verify token. A shared app's own callback address may be another
+// installation's. The connection itself is not changed, whatever Meta
 // answers.
 func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
 	if err := s.readyForWhatsAppSetup(ctx, principal.ActionUpdate); err != nil {

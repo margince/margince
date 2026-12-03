@@ -175,10 +175,10 @@ func (s *ChannelStore) finishWhatsAppSignup(ctx context.Context, caller whatsapp
 	return nil
 }
 
-// registrationPIN makes the PIN a number is registered with, or none when it is
-// not registered here: a Coexistence number stays in the WhatsApp Business app,
-// and a number Meta lists on the Cloud API is registered already, maybe with a
-// PIN a disconnect destroyed.
+// registrationPIN makes the PIN a number is registered with, or none when
+// Margince does not register it. A Coexistence number stays in the WhatsApp
+// Business app. A number Meta lists on the Cloud API is registered already,
+// maybe with a PIN that a disconnect destroyed.
 func registrationPIN(grant WhatsAppGrant, number whatsapp.PhoneNumber) (string, error) {
 	if grant.Coexistence || number.PlatformType == cloudAPIPlatform {
 		return "", nil

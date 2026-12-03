@@ -5,8 +5,8 @@ package whatsapp
 
 // The Graph calls of Embedded Signup. The admin logs in to Meta through a
 // full-page redirect. Margince trades the code it gets back for the business's
-// token, reads which accounts the token may manage, then registers the number
-// and subscribes the shared app with this installation's webhook address.
+// token and reads which accounts the token may manage. Then it subscribes the
+// shared app with this installation's webhook address and registers the number.
 
 import (
 	"context"
