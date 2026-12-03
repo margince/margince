@@ -4644,10 +4644,12 @@ export const en = {
   "room.create.copyLabel": "Copy from room",
   "room.create.copySearch": "Search rooms by title",
   "room.create.copyHint":
-    "Optional. Takes that room’s title, welcome message and documents. The documents are copied into this deal’s Files. Buyers and conversations are not copied.",
+    "Optional. Takes that room’s title, welcome message and the documents its buyers see, copied into this deal’s Files. Text is copied as written and can name the other customer, so check it before buyers join. Buyers and conversations are not copied.",
   "room.create.copyClear": "Do not copy",
   "room.create.copyTitleHint":
-    "Leave empty to take the copied room’s title, with this deal’s name in place of the other deal’s.",
+    "Leave empty to take the copied room’s title. Where it holds the other deal’s name, this deal’s name takes its place.",
+  "room.create.copyWelcomeHint":
+    "The copied room’s welcome, as written. Change it if it names the other customer.",
   "roompage.none":
     "This deal has no Deal Room yet. Open one from the deal page.",
   "roompage.backToDeal": "← Back to deal",

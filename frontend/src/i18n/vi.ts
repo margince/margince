@@ -4576,10 +4576,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "room.create.copyLabel": "Sao chép từ Deal Room",
   "room.create.copySearch": "Tìm Deal Room theo tiêu đề",
   "room.create.copyHint":
-    "Không bắt buộc. Lấy tiêu đề, lời chào và tài liệu của Deal Room đó. Tài liệu được sao chép vào mục Tệp của deal này. Lời mời và các cuộc trao đổi không được sao chép.",
+    "Không bắt buộc. Lấy tiêu đề, lời chào và các tài liệu người mua của Deal Room đó nhìn thấy, sao chép vào mục Tệp của deal này. Văn bản được giữ nguyên và có thể nêu tên khách hàng kia, hãy kiểm tra trước khi người mua vào. Người mua và các cuộc trao đổi không được sao chép.",
   "room.create.copyClear": "Không sao chép",
   "room.create.copyTitleHint":
-    "Để trống để lấy tiêu đề của Deal Room được sao chép, với tên deal này thay cho tên deal kia.",
+    "Để trống để lấy tiêu đề của Deal Room được sao chép. Nếu tiêu đề có tên deal kia, tên deal này sẽ thay vào.",
+  "room.create.copyWelcomeHint":
+    "Lời chào của Deal Room được sao chép, giữ nguyên. Hãy sửa nếu lời chào nêu tên khách hàng kia.",
   "roompage.none":
     "Deal này chưa có Deal Room. Bấm “Mở Deal Room” trên trang deal để tạo.",
   "roompage.backToDeal": "← Quay lại deal",

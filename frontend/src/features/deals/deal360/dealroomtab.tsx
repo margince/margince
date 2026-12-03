@@ -272,14 +272,19 @@ function OpenRoomCard({
   const defaultTitle = t("room.create.defaultTitle", { deal: dealName });
   const [title, setTitle] = useState(defaultTitle);
   const [copyFrom, setCopyFrom] = useState<RecordPickerCandidate | null>(null);
+  // The copied room's welcome, read once a room is picked, so the rep sees and
+  // may change it before it reaches this deal's buyers. null until read.
+  const [welcome, setWelcome] = useState<string | null>(null);
   const searchRooms = useRoomsToCopy(dealId);
   const create = useMutation({
     mutationFn: async ({
       roomTitle,
       sourceRoomId,
+      welcomeMessage,
     }: {
       roomTitle: string;
       sourceRoomId: string | undefined;
+      welcomeMessage: string | null;
     }) => {
       return unwrap(
         await api.POST("/deal-rooms", {
@@ -288,6 +293,9 @@ function OpenRoomCard({
             source: "manual",
             ...(roomTitle ? { title: roomTitle } : {}),
             ...(sourceRoomId ? { source_room_id: sourceRoomId } : {}),
+            ...(sourceRoomId && welcomeMessage !== null
+              ? { welcome_message: welcomeMessage.trim() || null }
+              : {}),
           },
         }),
         t,
@@ -345,6 +353,7 @@ function OpenRoomCard({
             create.mutate({
               roomTitle: title.trim(),
               sourceRoomId: copyFrom?.id,
+              welcomeMessage: welcome,
             });
         }}
       >
@@ -363,7 +372,9 @@ function OpenRoomCard({
               onPick={(room) => {
                 setCopyFrom(room);
                 setTitle("");
+                setWelcome(null);
                 faults.edited("title");
+                void readWelcome(room.id).then(setWelcome);
               }}
             />
           )}
@@ -373,6 +384,7 @@ function OpenRoomCard({
             variant="link"
             onClick={() => {
               setCopyFrom(null);
+              setWelcome(null);
               setTitle(defaultTitle);
             }}
           >
@@ -399,27 +411,70 @@ function OpenRoomCard({
             />
           )}
         </Field>
+        {copyFrom && welcome !== null && (
+          <Field
+            label={t("roompage.text.welcomeLabel")}
+            hint={t("room.create.copyWelcomeHint")}
+          >
+            {(control) => (
+              <Textarea
+                {...control}
+                value={welcome}
+                onChange={(e) => setWelcome(e.target.value)}
+              />
+            )}
+          </Field>
+        )}
       </ConfirmModal>
     </Panel>
   );
 }
 
+// readWelcome is the picked room's welcome message, "" for none. A room that
+// cannot be read leaves the welcome to the server's copy.
+async function readWelcome(roomId: string): Promise<string | null> {
+  const { data } = await api.GET("/deal-rooms/{id}", {
+    params: { path: { id: roomId } },
+  });
+  return data ? (data.welcome_message ?? "") : null;
+}
+
+// How many rooms the picker offers, and how many pages it reads to find them.
+const ROOMS_TO_COPY = 10;
+const ROOM_PAGES = 5;
+
 // The rooms a reader may copy: those found by title, except this deal's own.
+// The search cannot leave a deal out, so pages are read until enough remain.
 function useRoomsToCopy(dealId: string) {
   return useCallback(
     async (q: string): Promise<RecordPickerCandidate[]> => {
-      const found = unwrap(
-        await api.GET("/search", {
-          params: { query: { q, types: ["deal_room"], limit: 10 } },
-        }),
-      );
-      return found.data
-        .filter((hit) => hit.type === "deal_room" && hit.deal_id !== dealId)
-        .map((hit) => ({
-          id: hit.id,
-          name: hit.title ?? "",
-          ...(hit.snippet ? { detail: hit.snippet } : {}),
-        }));
+      const rooms: RecordPickerCandidate[] = [];
+      let cursor: string | undefined;
+      for (
+        let page = 0;
+        page < ROOM_PAGES && rooms.length < ROOMS_TO_COPY;
+        page++
+      ) {
+        const found = unwrap(
+          await api.GET("/search", {
+            params: {
+              query: { q, types: ["deal_room"], limit: ROOMS_TO_COPY, cursor },
+            },
+          }),
+        );
+        for (const hit of found.data) {
+          if (hit.type === "deal_room" && hit.deal_id !== dealId) {
+            rooms.push({
+              id: hit.id,
+              name: hit.title ?? "",
+              ...(hit.snippet ? { detail: hit.snippet } : {}),
+            });
+          }
+        }
+        if (!found.page.has_more || !found.page.next_cursor) break;
+        cursor = found.page.next_cursor;
+      }
+      return rooms.slice(0, ROOMS_TO_COPY);
     },
     [dealId],
   );
