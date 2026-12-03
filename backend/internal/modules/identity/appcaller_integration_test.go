@@ -269,8 +269,8 @@ func TestLimitingARenewedAppPassportReachesItsReplacement(t *testing.T) {
 	}
 }
 
-// Two members' screens changing the old and the new passport of one binding at
-// once both land: the binding is locked in one order, so neither deadlocks.
+// Two area changes on the old and the new passport of one binding both land.
+// The binding is locked in one order, so neither deadlocks.
 func TestTwoAreaChangesOnOneBindingDoNotDeadlock(t *testing.T) {
 	e := setupRevocationEnv(t, "app-caller-area-race")
 	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-race", e.member.Email))
@@ -305,8 +305,8 @@ func TestTwoAreaChangesOnOneBindingDoNotDeadlock(t *testing.T) {
 	}
 }
 
-// A renewal that mints while a member limits the expiring passport is either
-// seen by the limit or sees it: the replacement never keeps the old areas.
+// A renewal minting while a member limits the expiring passport cannot slip
+// past the limit. The replacement never keeps the old areas.
 func TestALimitRacingARenewalReachesTheReplacement(t *testing.T) {
 	e := setupRevocationEnv(t, "app-caller-renewal-race")
 	caller := e.appCaller("u-renew-race", e.member.Email)

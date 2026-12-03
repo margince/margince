@@ -16,8 +16,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// A role that masks the deal's company, or may not read companies, reads an
-// initiative's deal members without that company: no name, and no count of it.
+// A role that masks the deal's company, or may not read companies, gets no
+// company on an initiative's deal members. It sees no name and no count.
 func TestAnInitiativeMemberHidesTheCompanyTheDealReadMasks(t *testing.T) {
 	w := seedManufacturingDeals(t)
 	draft, err := w.store.Create(w.manager(), initiatives.Definition{Name: "Portal push", Objective: "qualified_opportunities_created", Deadline: clocktest.Now(t).UTC().AddDate(0, 3, 0)})
