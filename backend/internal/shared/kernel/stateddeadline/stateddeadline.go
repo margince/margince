@@ -77,10 +77,9 @@ var (
 	pastDay = regexp.MustCompile(`\b(?:yesterday|last\s+\w+|gestern|vorige[nmrs]?\s+\w+|letzte[nmrs]?\s+\w+|hom\s+qua|(?:tuan|thang)\s+truoc)$`)
 )
 
-// AskedInWords reports text that asks for something by a day it names in
-// words, as in "by Friday" or "bis Ende nächster Woche", or within a time, as
-// in "within eleven days". It reads no date, so a day already past counts too;
-// only a day named as past, such as "yesterday", does not.
+// AskedInWords reports text that asks for something by a day named in words,
+// as in "by Friday", or within a time, as in "within eleven days". It reads no
+// date, so a day already past counts too. Only a day named as past does not.
 func AskedInWords(text string) bool {
 	folded := specifics.Fold(text)
 	if withinIn.MatchString(folded) {

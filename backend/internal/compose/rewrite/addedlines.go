@@ -10,13 +10,11 @@ import (
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 	"unicode"
 
 	"github.com/margince/margince/backend/internal/compose/readerrendering"
 	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
-	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
 	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -372,35 +370,6 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		return one
 	}
 	return none
-}
-
-// held is how firmly a draft already asks for an answer by some time.
-type held int
-
-const (
-	heldNone held = iota
-	// heldInWords may be a duration the text only reports, as in "we delivered
-	// within eleven days", so the answer may keep it alone or add the sentence.
-	heldInWords
-	heldDated
-)
-
-// deadlineHeld reads whether a draft already asks for an answer by a day that
-// has not passed, or by a day or within a time it names in words. Only a day
-// after a deadline word counts, so a meeting date or a past deadline leaves
-// room for the added sentence.
-func deadlineHeld(today time.Time, source string) held {
-	sent := stateddeadline.Day{}
-	if !today.IsZero() {
-		sent = stateddeadline.SentDay(today, today.Location())
-	}
-	if due, named := stateddeadline.In(source, sent); named && (today.IsZero() || due.String() >= sent.String()) {
-		return heldDated
-	}
-	if stateddeadline.AskedInWords(source) {
-		return heldInWords
-	}
-	return heldNone
 }
 
 func without(sentences []string, removed []int) []string {
