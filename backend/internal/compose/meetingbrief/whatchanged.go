@@ -154,20 +154,22 @@ func whatChangedSection(in Input, ranked *rankedClaims) []Sentence {
 const whatChangedCap = 5
 
 func (said briefCopy) changedClaimLine(claim ClaimIn) string {
+	var phrase, who string
 	switch claim.Kind {
 	case kindCommitmentOurs:
-		return fmt.Sprintf(said.Say(changedWords.Ours), said.whom(claim), claim.Body)
+		phrase, who = said.Say(changedWords.Ours), said.whom(claim)
 	case kindCommitmentTheirs:
-		return fmt.Sprintf(said.Say(changedWords.Theirs), said.whom(claim), claim.Body)
+		phrase, who = said.voice(claim, changedWords.Theirs, changedWords.TheirsNoted)
 	case kindObjection:
-		return fmt.Sprintf(said.Say(changedWords.Objection), said.whom(claim), claim.Body)
+		phrase, who = said.voice(claim, changedWords.Objection, changedWords.ObjectionNoted)
 	case kindDecision:
-		return fmt.Sprintf(said.Say(changedWords.Agreed), said.whom(claim), claim.Body)
+		phrase, who = said.Say(changedWords.Agreed), said.whom(claim)
 	case kindOpenQuestion:
-		return fmt.Sprintf(said.Say(changedWords.Asked), said.whom(claim), claim.Body)
+		phrase, who = said.voice(claim, changedWords.Asked, changedWords.AskedNoted)
 	default:
-		return fmt.Sprintf(said.Say(changedWords.Said), said.whom(claim), claim.Body)
+		phrase, who = said.voice(claim, changedWords.Said, changedWords.SaidNoted)
 	}
+	return fmt.Sprintf(phrase, who, claim.Body)
 }
 
 // readSinceLastSpoke reads when the caller last spoke with this room and what

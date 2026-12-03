@@ -79,6 +79,16 @@ func (said briefCopy) whom(claim ClaimIn) string {
 	return fmt.Sprintf(said.Say(claimWords.And), strings.Join(names[:last], ", "), names[last])
 }
 
+// voice picks a line that credits a contact with words. A buyer-side contact
+// who wrote the claim's source is named as its speaker (StatedBy). Any other
+// claim is a colleague's note about the contacts it was filed for.
+func (said briefCopy) voice(claim ClaimIn, spoken, noted langcopy.Phrase) (string, string) {
+	if claim.StatedBy != "" {
+		return said.Say(spoken), claim.StatedBy
+	}
+	return said.Say(noted), said.whom(claim)
+}
+
 // notCurrentPromise is an open promise the claims read marks as not current
 // (needs_review folds in the commitment admission). The commitments card, the
 // worklist and the project rollup list only current promises. A prep must not

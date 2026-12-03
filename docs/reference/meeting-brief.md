@@ -80,8 +80,8 @@ The code works out `readiness` after it checks the sources. A plan whose
 `intent` is read only from what the buyer's side wrote, in
 `backend/internal/compose/meetingbrief/intent.go`. The buyer's side is a
 contact in the meeting. It also takes in each colleague who works now at the
-company of the contact in the meeting who comes first by name
-(`backend/internal/compose/meetingbrief/buyerside.go`). A
+deal's company (`backend/internal/compose/meetingbrief/buyerside.go`). With no
+company on the deal, the company of the lead contact counts. A
 colleague of a contact from another company, someone who has left and a sending
 system are not.
 
@@ -96,6 +96,18 @@ a message the buyer's side wrote, or the record the code read the request
 from. Otherwise the code's own `intent` stays. The model is shown each
 message without its quoted thread. With a stated request, the plan drops the
 question about what the meeting is for.
+
+### A colleague's note
+
+Each captured claim was read from one conversation. Someone on the buyer's side
+may have written it (`readRoomClaims` in
+`backend/internal/compose/meetingbrief/buyerside.go`). Only then may a line say
+a contact said, asked, promised or objected to the claim, and it names that
+writer. A line built on any other claim says a colleague noted it, for example
+"Your colleague noted that Ana Roth objected to the cure period". `voice` in
+`backend/internal/compose/meetingbrief/claimfold.go` picks the words for every
+such line in the sections and the plan. Both prompts read the same mark as
+`stated_by` on each claim, and treat a claim without it as a colleague's note.
 
 ### A list the model answered is kept as written
 

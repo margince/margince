@@ -215,8 +215,9 @@ type ClaimIn struct {
 	// OccurredAt is when the claim was made, for ranking the newer first.
 	OccurredAt *Occurred
 	// StatedBy names the buyer-side contact who wrote the claim's source
-	// (readRoomClaims); empty when it is no one's own words.
-	StatedBy string `json:"-"`
+	// (readRoomClaims); empty when it is a colleague's note. The prompts read it
+	// through speakerRule.
+	StatedBy string `json:"stated_by,omitempty"`
 }
 
 // ActIn is one recent conversation as the brief reads it. Every field here is

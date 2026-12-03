@@ -204,7 +204,8 @@ func goalSection(in Input, ranked *rankedClaims) []Sentence {
 func (said briefCopy) goalLine(ask ClaimIn, now time.Time) string {
 	switch ask.Kind {
 	case kindOpenQuestion:
-		return fmt.Sprintf(said.Say(sectionWords.AnswerQuestion), said.whom(ask), ask.Body)
+		phrase, who := said.voice(ask, sectionWords.AnswerQuestion, sectionWords.AnswerQuestionNoted)
+		return fmt.Sprintf(phrase, who, ask.Body)
 	case kindDecision:
 		return fmt.Sprintf(said.Say(sectionWords.GetDecision), said.whom(ask), ask.Body)
 	default:
@@ -283,20 +284,23 @@ func (said briefCopy) commitmentsSection(ranked *rankedClaims) []Sentence {
 }
 
 func (said briefCopy) commitmentLine(claim ClaimIn) string {
-	phrase := headerWords.Asked
+	var phrase, who string
 	switch claim.Kind {
 	case kindCommitmentOurs:
-		phrase = headerWords.Ours
+		ours := headerWords.Ours
 		if claim.Status != statusOpen {
-			phrase = headerWords.PromisedOurs
+			ours = headerWords.PromisedOurs
 		}
+		phrase, who = said.Say(ours), said.whom(claim)
 	case kindCommitmentTheirs:
-		phrase = headerWords.Theirs
+		phrase, who = said.voice(claim, headerWords.Theirs, headerWords.TheirsNoted)
 		if claim.Status != statusOpen {
-			phrase = headerWords.PromisedTheirs
+			phrase, who = said.voice(claim, headerWords.PromisedTheirs, headerWords.PromisedTheirsNoted)
 		}
+	default:
+		phrase, who = said.voice(claim, headerWords.Asked, headerWords.AskedNoted)
 	}
-	line := fmt.Sprintf(said.Say(phrase), said.whom(claim), claim.Body)
+	line := fmt.Sprintf(phrase, who, claim.Body)
 	if claim.DueAt != nil {
 		line += fmt.Sprintf(said.Say(headerWords.Due), said.dates.Day(*claim.DueAt))
 	}
@@ -381,7 +385,8 @@ func (said briefCopy) dealStateLine(claim ClaimIn) string {
 // spec forbids.
 func (said briefCopy) riskLine(claim ClaimIn, now time.Time) (string, bool) {
 	if claim.Kind == kindObjection && claim.Status == statusOpen {
-		return fmt.Sprintf(said.Say(sectionWords.OpenObjection), said.whom(claim), claim.Body), true
+		phrase, who := said.voice(claim, sectionWords.OpenObjection, sectionWords.OpenObjectionNoted)
+		return fmt.Sprintf(phrase, who, claim.Body), true
 	}
 	overdue := claim.Kind == kindCommitmentOurs &&
 		claim.Status == statusOpen &&
@@ -416,21 +421,22 @@ func (said briefCopy) talkingPointLine(claim ClaimIn) string {
 	if claim.Kind == kindCommitmentTheirs && claim.Status != statusOpen {
 		return ""
 	}
-	switch claim.Kind {
-	case kindObjection:
-		if claim.Status == statusOpen {
-			return fmt.Sprintf(said.Say(sectionWords.AnswerObjection), said.whom(claim), claim.Body)
-		}
-		return fmt.Sprintf(said.Say(sectionWords.CheckObjection), said.whom(claim), claim.Body)
-	case kindDecisionProcess:
-		return fmt.Sprintf(said.Say(sectionWords.DecisionProcess), said.whom(claim), claim.Body)
-	case kindSuccessCriterion:
-		return fmt.Sprintf(said.Say(sectionWords.Success), said.whom(claim), claim.Body)
-	case kindCommitmentTheirs:
-		return fmt.Sprintf(said.Say(sectionWords.TheirPromise), said.whom(claim), claim.Body)
+	var phrase, who string
+	switch {
+	case claim.Kind == kindObjection && claim.Status == statusOpen:
+		phrase, who = said.voice(claim, sectionWords.AnswerObjection, sectionWords.AnswerObjectionNoted)
+	case claim.Kind == kindObjection:
+		phrase, who = said.voice(claim, sectionWords.CheckObjection, sectionWords.CheckObjectionNoted)
+	case claim.Kind == kindDecisionProcess:
+		phrase, who = said.voice(claim, sectionWords.DecisionProcess, sectionWords.DecisionProcessNoted)
+	case claim.Kind == kindSuccessCriterion:
+		phrase, who = said.voice(claim, sectionWords.Success, sectionWords.SuccessNoted)
+	case claim.Kind == kindCommitmentTheirs:
+		phrase, who = said.voice(claim, sectionWords.TheirPromise, sectionWords.TheirPromiseNoted)
 	default:
-		return fmt.Sprintf(said.Say(sectionWords.Priority), said.whom(claim), claim.Body)
+		phrase, who = said.voice(claim, sectionWords.Priority, sectionWords.PriorityNoted)
 	}
+	return fmt.Sprintf(phrase, who, claim.Body)
 }
 
 // companyContextSection recalls earlier meetings with this room; no history
