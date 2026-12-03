@@ -86,7 +86,7 @@ func seenForAttach(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (b
 	if err != nil {
 		return false, err
 	}
-	if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg, giverAttachAuthority); err != nil {
+	if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg, reachAttach); err != nil {
 		return false, err
 	}
 	var visible bool
@@ -172,7 +172,7 @@ func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, 
 	if err != nil || p.UserID != givers.caller.UserID {
 		return standing, err
 	}
-	tasked := givers.arm(table, row, arg, giverAttachAuthority)
+	tasked := givers.arm(table, row, arg, reachAttach)
 	visible, err := ScopeClauseFor(ctx, table, alias, arg)
 	if err != nil || tasked == "" {
 		return standing, err

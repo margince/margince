@@ -165,6 +165,22 @@ func giverAuthority(g principal.Principal, table, alias string, arg func(any) in
 	return writeAuthorityPredicateAs(g, table, alias, arg)
 }
 
+// taskReach selects which of a giver's rights an open task passes on: the
+// right to edit the row, or the narrower right to add to it.
+type taskReach bool
+
+const (
+	reachEdit   taskReach = false
+	reachAttach taskReach = true
+)
+
+func (r taskReach) authority(g principal.Principal, table, alias string, arg func(any) int) string {
+	if r == reachAttach {
+		return giverAttachAuthority(g, table, alias, arg)
+	}
+	return giverAuthority(g, table, alias, arg)
+}
+
 // giverAttachAuthority is giverAuthority for adding to the row, as
 // EnsureAttachTarget asks it. The giver must also see the row without a
 // read-only share, so a contact kept private to its owner is passed on only by
@@ -205,10 +221,10 @@ func (w workGivers) reaches(table string) bool {
 	return false
 }
 
-// arm holds when the caller has an open task whose giver holds authority over
-// the row aliased alias. It is empty when no such task can exist for the record
+// arm holds when the caller has an open task whose giver holds reach over the
+// row aliased alias. It is empty when no such task can exist for the record
 // type.
-func (w workGivers) arm(table, alias string, arg func(any) int, authority writeAuthority) string {
+func (w workGivers) arm(table, alias string, arg func(any) int, reach taskReach) string {
 	column, linked := taskLinkColumns[table]
 	if !linked || len(w.givers) == 0 {
 		return ""
@@ -220,7 +236,7 @@ func (w workGivers) arm(table, alias string, arg func(any) int, authority writeA
 	slices.SortFunc(order, func(a, b ids.UUID) int { return strings.Compare(a.String(), b.String()) })
 	var parts []string
 	for _, id := range order {
-		if own := authority(w.givers[id], table, alias, arg); own != sqlNoRow {
+		if own := reach.authority(w.givers[id], table, alias, arg); own != sqlNoRow {
 			parts = append(parts, fmt.Sprintf(`(tgl.work_given_by = $%d AND %s)`, arg(id), own))
 		}
 	}
@@ -234,13 +250,13 @@ func (w workGivers) arm(table, alias string, arg func(any) int, authority writeA
 }
 
 // withTaskWork adds the right an open task brings to a clause over the named
-// rows of table, as authority states the giver's own.
-func withTaskWork(ctx context.Context, tx pgx.Tx, p principal.Principal, table, standing string, rowIDs []ids.UUID, arg func(any) int, authority writeAuthority) (string, error) {
+// rows of table, as far as reach passes on the giver's own.
+func withTaskWork(ctx context.Context, tx pgx.Tx, p principal.Principal, table, standing string, rowIDs []ids.UUID, arg func(any) int, reach taskReach) (string, error) {
 	givers, err := loadWorkGivers(ctx, tx, p, table, rowIDs)
 	if err != nil {
 		return "", err
 	}
-	if arm := givers.arm(table, table, arg, authority); arm != "" {
+	if arm := givers.arm(table, table, arg, reach); arm != "" {
 		return "(" + standing + " OR " + arm + ")", nil
 	}
 	return standing, nil
