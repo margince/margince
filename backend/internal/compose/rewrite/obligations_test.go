@@ -193,3 +193,20 @@ func TestAPoliteAskEndsAtAWeakerModal(t *testing.T) {
 		t.Errorf("a polite ask that keeps both clauses was refused: %v", err)
 	}
 }
+
+// A polite ask opened by "Please," or asked twice keeps every clause it joins.
+func TestAPoliteAskKeepsItsClausesAfterPleaseOrAskedTwice(t *testing.T) {
+	for _, tc := range []struct {
+		answer string
+		lang   textlang.Lang
+		source string
+	}{
+		{"Please, could you sign the offer and return it?", textlang.English, "You must sign the offer and return it."},
+		{"Could you sign the offer, and could you return it?", textlang.English, "You must sign the offer and return it."},
+		{"Bitte, könntest du das Angebot unterschreiben und zurückschicken?", textlang.German, "Du musst das Angebot unterschreiben und zurückschicken."},
+	} {
+		if err := Check(inLanguage(VerbWarmer, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
+			t.Errorf("refused %q: %v", tc.answer, err)
+		}
+	}
+}

@@ -23,6 +23,9 @@ type obligationWords struct {
 	reader *regexp.Regexp
 	// request is a polite ask. Warmer may turn "You must sign" into one.
 	request *regexp.Regexp
+	// ask is a weaker modal put to the reader as a question, "could you", on
+	// lower-cased text. It carries a polite ask on; any other weaker modal ends it.
+	ask *regexp.Regexp
 }
 
 var obligationLists = map[textlang.Lang]obligationWords{
@@ -32,12 +35,14 @@ var obligationLists = map[textlang.Lang]obligationWords{
 			`\bnot (?:obliged|obligated|required|mandatory)\b`),
 		reader:  regexp.MustCompile(`(?i)\byou(?:['’]ll| will)?(?: \w+)? (?:must|ha(?:ve|s) to|need to|are required)\b|\bmust you\b`),
 		request: regexp.MustCompile(`(?i)\b(?:please|kindly|appreciate)\b|\?\s*$`),
+		ask:     regexp.MustCompile(`\b(?:could|would|can|will) you\b`),
 	},
 	textlang.German: {
 		must:    regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)\b|verpflichtet|erforderlich|zwingend`),
 		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)(?: [^\s,;:.!?]+){0,2} nicht\b|\bnicht (?:verpflichtet|erforderlich|zwingend)`),
 		reader:  regexp.MustCompile(`\b(?:Sie|du|Du|ihr|Ihr)(?: \S+)? (?:müssen|musst|müsst)\b|\b(?:[Mm]üssen|[Mm]usst|[Mm]üsst) (?:Sie|du|ihr)\b`),
 		request: regexp.MustCompile(`(?i)\bbitte\b|\bdankbar\b|\?\s*$`),
+		ask:     regexp.MustCompile(`\b(?:könnten|könntest|könnt|können|kannst|würden|würdest|würdet) (?:sie|du|ihr)\b`),
 	},
 	textlang.Vietnamese: {
 		// \b knows only ASCII letters, so the edges are \P{L}.
@@ -45,6 +50,7 @@ var obligationLists = map[textlang.Lang]obligationWords{
 		notMust: regexp.MustCompile(`không phải|phải không|bên phải|không cần phải`),
 		reader:  regexp.MustCompile(`(?i)(?:^|\P{L})(?:anh|chị|bạn|em|ông|bà|quý khách|quý vị)(?: \S+)? (?:phải|cần phải)(?:\P{L}|$)`),
 		request: regexp.MustCompile(`(?i)vui lòng|(?:^|\P{L})(?:xin|hãy|nhé)(?:\P{L}|$)|\?\s*$`),
+		ask:     regexp.MustCompile(`(?:^|\P{L})(?:anh|chị|bạn|em|ông|bà|quý khách|quý vị) có thể(?:\P{L}|$)`),
 	},
 }
 
@@ -78,14 +84,13 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 	}
 	keeps := func(answer string) []string {
 		// A polite ask holds every clause it joins, "Could you sign it and return
-		// it?", up to a clause that lifts the must.
+		// it?", up to a clause that lifts the must or weakens it, "you may return it".
 		if toReader && list.request.MatchString(answer) {
-			asked, opening := true, true
+			asked := true
 			weaker := clauseWordsFor(lang).weaker
 			return boundClauses(lang, answer, func(clause string) bool {
-				// The opening clause carries the ask's own "could"; a later weaker modal ends the ask.
-				asked = asked && !lifted(clause) && (opening || !weaker.MatchString(strings.ToLower(clause)))
-				opening = false
+				lower := strings.ToLower(clause)
+				asked = asked && !lifted(clause) && (!weaker.MatchString(lower) || list.ask.MatchString(lower))
 				return asked || list.must.MatchString(binding(lang, clause))
 			}, lifted)
 		}
