@@ -127,7 +127,9 @@ const takenDetail = `(CASE WHEN jsonb_typeof($4::jsonb)='object' THEN $4::jsonb 
 	holdsKey + `', ` + objectDetail + `->'` + holdsKey + `', '` + judgementKey + `', ` + objectDetail + `->'` + judgementKey + `'))`
 
 // takeActivityItem hands the link's item of the activity to a later event, with
-// its type and detail. It answers false when the link has none yet.
+// its type and detail. It answers false when the link has none yet. Event ids
+// are minted in time order (UUIDv7), so an older event replayed after a newer
+// one leaves the newer one's type and detail in place.
 // The row lock orders it against a flush consuming the item, and that flush
 // then leaves an item it read under an older event pending.
 func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID, ev Event, detail []byte) (bool, error) {
@@ -143,7 +145,7 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 	case unfiled:
 		return true, reopenUnfiled(ctx, tx, item, ev, detail)
 	case pending:
-		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=`+takenDetail+` WHERE id=$1`,
+		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=`+takenDetail+` WHERE id=$1 AND event_id<$2`,
 			item, ev.EventID, ev.EventType, detail)
 	}
 	return true, err
@@ -151,11 +153,11 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 
 // reopenUnfiled puts an item a post consumed without its line back in the
 // queue. The event that found its activity filed on the record now holds it.
-// An item already back in the queue, or the same event again, changes nothing
-// and writes no audit row.
+// An item already back in the queue, or an event no newer than the one it
+// holds, changes nothing and writes no audit row.
 func reopenUnfiled(ctx context.Context, tx pgx.Tx, item ids.UUID, ev Event, detail []byte) error {
 	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, posted_at=NULL, post_id=NULL, detail=`+takenDetail+`
-		WHERE id=$1 AND event_id<>$2 AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
+		WHERE id=$1 AND event_id<$2 AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}

@@ -131,8 +131,9 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 	}
 }
 
-// A later event takes a pending item over with its own type. The same event
-// again does not put an unfiled item back in the queue.
+// A later event takes a pending item over with its own type; an older one
+// replayed after it changes nothing. The same event again does not put an
+// unfiled item back in the queue.
 func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
@@ -140,6 +141,7 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
+	older := ids.NewV7()
 	updated := Event{
 		EventID: ids.NewV7(), EventType: "activity.updated",
 		ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
@@ -152,6 +154,17 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	}
 	if got := read.Items[0]; got.EventID != updated.EventID || got.EventType != updated.EventType {
 		t.Fatalf("the item holds event %s of type %q, want the later %s of type %q", got.EventID, got.EventType, updated.EventID, updated.EventType)
+	}
+	replayed := updated
+	replayed.EventID, replayed.EventType = older, "activity.captured"
+	if err := e.store.RecordEvent(e.system(), replayed); err != nil {
+		t.Fatal(err)
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 {
+		t.Fatalf("pending = %+v, %v; want one item", read.Items, err)
+	}
+	if got := read.Items[0]; got.EventID != updated.EventID || got.EventType != updated.EventType {
+		t.Fatalf("an older event replayed late left event %s of type %q, want the newer %s of type %q", got.EventID, got.EventType, updated.EventID, updated.EventType)
 	}
 	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
 		t.Fatal(err)
@@ -195,13 +208,13 @@ func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
 	}
 	kept := func(when, judgement string) {
 		t.Helper()
-		var holds, fingerprint string
-		if err := e.owner.QueryRow(context.Background(), `SELECT coalesce(detail->>'holds',''), coalesce(detail->'judgement'->>'fp','')
-			FROM chat_post_item WHERE id=$1`, item).Scan(&holds, &fingerprint); err != nil {
+		var holds, fingerprint, outcome string
+		if err := e.owner.QueryRow(context.Background(), `SELECT coalesce(detail->>'holds',''), coalesce(detail->'judgement'->>'fp',''),
+			coalesce(detail->'judgement'->>'outcome','') FROM chat_post_item WHERE id=$1`, item).Scan(&holds, &fingerprint, &outcome); err != nil {
 			t.Fatal(err)
 		}
-		if holds != "1" || fingerprint != judgement {
-			t.Errorf("%s: the item holds %q and judgement %q, want 1 and %q", when, holds, fingerprint, judgement)
+		if holds != "1" || fingerprint != judgement || outcome != "Kick-off moved" {
+			t.Errorf("%s: the item holds %q, judgement %q with outcome %q; want 1, %q and the seeded outcome", when, holds, fingerprint, outcome, judgement)
 		}
 	}
 	later()
@@ -213,5 +226,8 @@ func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
 		t.Fatal(err)
 	}
 	later()
+	if pending, err := e.store.PendingFor(e.system(), link.ID); err != nil || len(pending.Items) != 1 || pending.Items[0].ID != item {
+		t.Fatalf("the second event did not put the item back in the queue: %+v %v", pending.Items, err)
+	}
 	kept("reopened", "fp")
 }
