@@ -23,6 +23,10 @@ import {
   startWhatsAppSignup,
   type WhatsAppSetup,
 } from "./connectors.businessapi";
+import {
+  readersDifferMessage,
+  seatTeamOf,
+} from "./connectors.telegrambusiness.dialogs";
 import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 
 /** The dial Meta's login returns with: ready, denied or failed. */
@@ -168,6 +172,10 @@ function PickSignupNumber({
       });
     },
     onSuccess: (setup) => setDone(setup ?? null),
+    onError: (error) => {
+      const seated = seatTeamOf(error);
+      if (seated) setReaderTeamId(seated);
+    },
   });
   if (done)
     return (
@@ -200,7 +208,12 @@ function PickSignupNumber({
       confirmLabel={t("connectors.whatsapp.signupConnect")}
       bodyRef={faultsRoot}
       pending={connect.isPending}
-      error={connect.isError ? problemMessageOf(connect.error, t) : null}
+      error={
+        connect.isError
+          ? (readersDifferMessage(connect.error, teams, t) ??
+            problemMessageOf(connect.error, t))
+          : null
+      }
       onConfirm={() => {
         const blank = blankRequired(locale, {
           picked: [t("connectors.whatsapp.pickNumber"), picked],

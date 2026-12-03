@@ -14117,14 +14117,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Verknüpfe ein Telegram-Business-Konto des Unternehmens mit dem Bot. Kundennachrichten und die Antworten aus diesem Konto erscheinen dann im Verlauf des jeweiligen Kontakts. Das Team antwortet weiter in Telegram. Anhänge erscheinen als Platzhalter; ihre Dateien werden nicht heruntergeladen.",
   "connectors.tgbiz.stepsTitle": "So wird ein Konto verknüpft:",
   "connectors.tgbiz.step1":
-    "Prüfe, ob der Business-Modus des Bots in BotFather aktiviert ist. Öffne dann Telegram, Einstellungen, Telegram Business, Chatbots.",
+    "Prüfe, ob der Business-Modus des Bots in BotFather aktiviert ist. Öffne dann Telegram, Einstellungen, Bearbeiten, Chat-Automatisierung (in älteren Apps: Einstellungen, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Gibt @{username} ein und wählt, welche Chats der Bot sehen darf.",
   "connectors.tgbiz.step3":
     "Das Konto erscheint dann hier als Wartet auf Freigabe. Vor der Freigabe empfangene Nachrichten werden verworfen und können später nicht importiert werden.",
   "connectors.tgbiz.emptyTitle": "Kein Business-Konto verknüpft",
   "connectors.tgbiz.emptyNote":
-    "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier.",
+    "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
@@ -14149,7 +14149,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Eine Nachricht ist so geteilt wie der Kontakt, bei dem sie abgelegt ist.",
   "connectors.tgbiz.visibilityConfirm": "Zugriff ändern",
   "connectors.tgbiz.approveConflict":
-    "Dieses Konto lässt sich nicht freigeben. Entweder wurde die Verknüpfung in Telegram ausgeschaltet (der Bot muss erneut verknüpft werden), oder das Team weicht von dem ab, das das Konto schon liest. Die Liste ist neu geladen.",
+    "Die Verknüpfung wurde in Telegram ausgeschaltet, daher lässt sich das Konto nicht freigeben. Der Bot muss erneut verknüpft werden. Die Liste ist neu geladen.",
+  "connectors.business.readersDiffer":
+    "{team} liest dieses Konto bereits. Deshalb wurde dieses Team wieder ausgewählt. Um das Konto einem anderen Team zuzuweisen, nutze nach dem Verbinden „Leserkreis ändern“.",
   "connectors.tgbiz.disconnectTitle": "Konto von {owner} trennen?",
   "connectors.tgbiz.disconnectBody":
     "Margince erfasst nichts mehr aus diesem Konto. Was bereits erfasst wurde, bleibt im CRM. Wird der Bot erneut verknüpft, wartet das Konto auf Freigabe.",

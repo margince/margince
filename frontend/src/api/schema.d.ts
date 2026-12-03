@@ -11863,7 +11863,8 @@ export interface paths {
          *     optional when the account comes back to a seat it already had. A member's own account
          *     takes no team and starts `classified`. Approving a link that is already `connected` changes
          *     nothing except that it makes a missing seat. A `409` means the owner switched the link off
-         *     in Telegram, or `readerTeamId` names another team than the seat already has.
+         *     in Telegram. A `409 chat_account_readers_differ` means `readerTeamId` names another team than
+         *     the seat already has; `details.reader_team_id` is that team, and the list already shows it.
          */
         post: operations["approveTelegramBusinessConnection"];
         delete?: never;
@@ -11925,7 +11926,9 @@ export interface paths {
          *     The access token and app secret are never returned.
          *
          *     One live connection exists per phone number: connecting a number that is already
-         *     connected is a `409`.
+         *     connected is a `409`. A number that comes back to a seat it already
+         *     had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+         *     `details.reader_team_id` is the team that reads it.
          */
         post: operations["createWhatsAppConnection"];
         delete?: never;
@@ -12207,7 +12210,9 @@ export interface paths {
          *     token pair before the access token expires.
          *
          *     One live connection exists per Official Account: connecting one that is already connected
-         *     is a `409`.
+         *     is a `409`. An account that comes back to a seat it already
+         *     had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+         *     `details.reader_team_id` is the team that reads it.
          */
         post: operations["createZaloOAConnection"];
         delete?: never;
@@ -35273,7 +35278,7 @@ export interface components {
             seatId?: string | null;
             /**
              * Format: uuid
-             * @description The team that reads a company account's messages. Null for a member's own account and before approval.
+             * @description The team that reads a company account's messages. Before approval, the team of the seat an earlier link of the account left, which the approval keeps. Null for a member's own account and for an account never approved.
              */
             readerTeamId?: string | null;
             /**
