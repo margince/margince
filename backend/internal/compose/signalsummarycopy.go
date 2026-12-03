@@ -40,7 +40,7 @@ type signalSummaryCopy struct {
 // walk textlang.Shipped and ask this map directly.
 var signalSummaryByLang = map[textlang.Lang]signalSummaryCopy{
 	textlang.English: {
-		ghostedThread: "We wrote at least %d days ago and nobody has answered.",
+		ghostedThread: "The last message went out at least %d days ago and nobody has answered.",
 		projectQuiet:  "Nothing has been filed on %s for at least %d days.",
 	},
 	textlang.German: {
@@ -48,7 +48,7 @@ var signalSummaryByLang = map[textlang.Lang]signalSummaryCopy{
 		projectQuiet:  "Zu %s wurde seit mindestens %d Tagen nichts abgelegt.",
 	},
 	textlang.Vietnamese: {
-		ghostedThread: "Chúng ta đã viết cách đây ít nhất %d ngày và chưa ai trả lời.",
+		ghostedThread: "Tin nhắn gần nhất đã gửi đi cách đây ít nhất %d ngày và chưa ai trả lời.",
 		projectQuiet:  "%s không có cập nhật nào trong ít nhất %d ngày.",
 	},
 }

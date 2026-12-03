@@ -128,7 +128,7 @@ func TestAGhostedThreadReadsInTheReadersLanguage(t *testing.T) {
 
 	for lang, want := range map[textlang.Lang]string{
 		textlang.German:     "Wir haben vor mindestens 14 Tagen geschrieben und niemand hat geantwortet.",
-		textlang.Vietnamese: "Chúng ta đã viết cách đây ít nhất 14 ngày và chưa ai trả lời.",
+		textlang.Vietnamese: "Tin nhắn gần nhất đã gửi đi cách đây ít nhất 14 ngày và chưa ai trả lời.",
 	} {
 		if got := readSummary(readerIn(t, e, signalSeat(), lang), t, e, company, kindGhostedThread); got != want {
 			t.Errorf("a %s reader reads %q, want %q", lang, got, want)

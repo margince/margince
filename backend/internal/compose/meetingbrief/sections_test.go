@@ -157,7 +157,7 @@ func TestAFirstTimeAttendeeIsFlaggedInTheProse(t *testing.T) {
 	if len(attendees.Sentences) != 1 {
 		t.Fatalf("got %d attendee lines, want one", len(attendees.Sentences))
 	}
-	const want = "Ana Roth, CFO, economic buyer — first time you are meeting them."
+	const want = "Ana Roth, CFO, economic buyer: first time you are meeting them."
 	if attendees.Sentences[0].Text != want {
 		t.Errorf("attendee line is %q, want %q", attendees.Sentences[0].Text, want)
 	}

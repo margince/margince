@@ -73,7 +73,7 @@ func TestATalkingPointSaysWhatToDoInTheRoom(t *testing.T) {
 	in := fullInput()
 	in.Commitments = []ClaimIn{{ContactName: "Ana Roth", Kind: kindDecisionProcess, Body: "legal reviews after the CFO signs off", Status: statusOpen, SourceID: activityID}}
 	points := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindTalkingPoints)
-	if len(points.Sentences) != 1 || !contains(points.Sentences[0].Text, "walk the next step of it in the room") {
+	if len(points.Sentences) != 1 || !contains(points.Sentences[0].Text, "Walk the next step of it in the room") {
 		t.Fatalf("talking points = %+v, want the move", points.Sentences)
 	}
 }

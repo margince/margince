@@ -101,7 +101,7 @@ func TestClosedClaimsAreNotDescribedAsOutstanding(t *testing.T) {
 				if !strings.Contains(ledger, claim.Body) {
 					t.Fatal("status wording lost source text")
 				}
-				if language == "en" && (strings.Contains(ledger, "We owe") || strings.Contains(ledger, "owes us")) {
+				if language == "en" && (strings.Contains(ledger, "Your team owes") || strings.Contains(ledger, "owes your team")) {
 					t.Fatalf("closed claim described as outstanding: %s", ledger)
 				}
 			}
