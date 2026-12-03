@@ -93,8 +93,8 @@ type outboundLines struct {
 }
 
 // delivered splits the carried items: those a delivery records, and the
-// unfiled ones. An unfiled item stays out of the delivery, so it never names
-// one, and a recovered delivery leaves it pending for the next flush to judge.
+// unfiled ones. An unfiled item never names a delivery. A recovered delivery
+// leaves it pending for the next flush to judge.
 func (l outboundLines) delivered() (delivered, unfiled []ids.UUID) {
 	skip := map[ids.UUID]bool{}
 	for _, item := range l.unfiled {

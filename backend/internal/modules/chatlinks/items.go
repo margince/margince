@@ -104,9 +104,9 @@ func (s *Store) RecordEvent(ctx context.Context, ev Event) error {
 }
 
 // recordItem adds one event to a link. An activity has one item per link, so a
-// later event of it takes the item over instead: a pending item waits under
-// the newer event, and an item consumed while its activity was filed elsewhere
-// waits again. An item whose line a post carried never posts twice.
+// later event of it takes the item over. A pending item waits under the newer
+// event. An item consumed while its activity was filed elsewhere waits again.
+// An item whose line a post carried never posts twice.
 func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []byte) error {
 	if ev.ActivityID != nil {
 		taken, err := takeActivityItem(ctx, tx, link.ID, *ev.ActivityID, ev.EventID)
@@ -143,7 +143,7 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity, event id
 }
 
 // reopenUnfiled puts an item a post consumed without its line back in the
-// queue, under the event that found its activity filed on the link's record.
+// queue. The event that found its activity filed on the record now holds it.
 func reopenUnfiled(ctx context.Context, tx pgx.Tx, item, event ids.UUID) error {
 	if _, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, posted_at=NULL, post_id=NULL, detail=detail-$3::text WHERE id=$1`, item, event, unfiledKey); err != nil {
 		return err
@@ -258,7 +258,7 @@ func queryItems(ctx context.Context, tx pgx.Tx, where string, args ...any) ([]It
 // items still pending are stamped. An item keeps its judgement, outcome
 // included, so a rewrite of its post shows the same line with no model call.
 // An unfiled item is consumed with no message and marked, so filing its
-// activity back reopens it; one a newer event took over meanwhile stays pending.
+// activity back reopens it. One a newer event took over stays pending.
 func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, messageID string, items []ids.UUID, unfiled []Item, detail string) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
