@@ -56,6 +56,7 @@ func (e *ChatReadersDifferError) FaultReference() map[string]any {
 	return map[string]any{"reader_team_id": e.readers.String()}
 }
 
+// Unreferenced is the refusal without the team, which decides the status and code.
 func (e *ChatReadersDifferError) Unreferenced() error { return chatReadersDiffer{} }
 
 func (e *ChatReadersDifferError) Unwrap() error { return chatReadersDiffer{} }

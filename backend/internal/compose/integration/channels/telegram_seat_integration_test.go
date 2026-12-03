@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -178,23 +179,16 @@ func TestAMessageOnAHeldAccountStaysFromAnOutsiderAndASharedAccountOpensIt(t *te
 // seat already has, before the link is approved onto it.
 func (c *telegramEnv) assertListedReaders(t *testing.T, link string, team ids.UUID) {
 	t.Helper()
-	var listed struct {
-		Data []struct {
-			ID             string  `json:"id"`
-			SeatID         *string `json:"seatId"`
-			ReaderTeamID   *string `json:"readerTeamId"`
-			MailVisibility *string `json:"mailVisibility"`
-		} `json:"data"`
-	}
+	var listed crmcontracts.TelegramBusinessConnectionListResponse
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/telegram-business", nil, nil, &listed); status != http.StatusOK {
 		t.Fatalf("listing the links → %d, want 200", status)
 	}
 	for _, l := range listed.Data {
-		if l.ID != link {
+		if l.Id.String() != link {
 			continue
 		}
-		if l.SeatID != nil || l.ReaderTeamID == nil || *l.ReaderTeamID != team.String() || l.MailVisibility == nil || *l.MailVisibility != "held" {
-			t.Errorf("the waiting link lists seat %v, team %v and %v, want no seat yet, team %s and held", l.SeatID, l.ReaderTeamID, l.MailVisibility, team)
+		if l.SeatId != nil || l.ReaderTeamId == nil || l.ReaderTeamId.String() != team.String() || l.MailVisibility == nil || *l.MailVisibility != "held" {
+			t.Errorf("the waiting link lists seat %v, team %v and %v, want no seat yet, team %s and held", l.SeatId, l.ReaderTeamId, l.MailVisibility, team)
 		}
 		return
 	}
