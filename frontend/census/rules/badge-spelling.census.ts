@@ -1,29 +1,18 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// A label in a pill has one spelling, and it is `Badge`.
+// A label in a pill has one spelling, `Badge`. badge.css draws it; only
+// atoms.tsx and the views' builder mcp-apps/badge.ts carry its class.
 //
-// badge.css draws the pill. atoms.tsx is the one element that carries its
-// class, and mcp-apps/badge.ts is the views' one badge builder, since those
-// documents carry no React. Three arms, one per shape of the offence:
+// restyle: a rule outside badge.css naming `.badge*` that sets more than
+//   placement (an allowlist, so an unlisted property counts).
+// hand-rolled: a `-badge`, `-pill`, `-lozenge`, `-tag`, `-count` or
+//   `-counter` class with a fill and a full corner.
 //
-//   restyle: a rule outside badge.css whose selector names `.badge` or a
-//     `.badge-*` class anywhere, and declares anything but placement.
-//     Placement is an allowlist, so a property nobody listed counts.
-//   hand-rolled: a class ending a hyphen-bounded `badge`, `pill`, `lozenge`,
-//     `tag`, `count` or `counter` segment whose rules together lay a fill and
-//     a full corner. `filterpill` and `tagpill` are one-word controls a
-//     reader presses.
-//   markup: a `className` carrying `badge` or `badge-*`, a class list
-//     assembled in a shipped module, a `style` or `className` handed to
-//     `<Badge>`, or a `job` outside `BADGE_JOBS`. A spread or a cast gets past
-//     a type, not past a syntax tree.
-//
-// Two more findings hold the three jobs: `BADGE_JOBS` is count, status and
-// category, and badge.css draws no `.badge-*` look that atoms.tsx cannot mint.
-//
-// The waiver is `ds:ignore <reason>` on the declaration's line or above it; a
-// marker with no reason is a finding. Markup takes no waiver.
+// markup: the badge class outside the atom, `style` or `className` on
+//   `<Badge>`, or a `job` outside `BADGE_JOBS`, read through spreads and casts.
+// jobs: `BADGE_JOBS` holds three, and badge.css draws no `.badge-*` look the
+//   atom cannot mint. Waive a declaration with `ds:ignore <reason>`.
 
 import { join } from "node:path";
 import ts from "typescript";
@@ -522,7 +511,7 @@ export function wordsOf(
     : undefined;
 }
 
-// Exactly three jobs: a fourth is a design decision, never a code change.
+// Three jobs: a fourth is a design decision, never a code change.
 const decidedJobs = ["count", "status", "category"];
 
 /** Every `.badge-*` class the atom can put on a pill, from its literals and vocabularies. */
