@@ -189,8 +189,8 @@ func TestAComparisonTheQuarterCannotSupportSaysWhyAndOffersOneItCan(t *testing.T
 	}
 }
 
-// frozenCall captures the forecast for one context and answers the call
-// amount its snapshot froze.
+// frozenCall captures the forecast for one context at q.at and answers the
+// call amount that snapshot froze.
 func (q targetQuarter) frozenCall(t *testing.T, worker *forecastSnapshotSweepWorker, capture crmcontracts.ReportingCaptureContext) *int64 {
 	t.Helper()
 	if err := worker.freezeContext(q.writer, capture); err != nil {
@@ -198,7 +198,7 @@ func (q targetQuarter) frozenCall(t *testing.T, worker *forecastSnapshotSweepWor
 	}
 	var call *int64
 	if err := InstallationDB(q.env.Pool).Tx(q.human, func(tx pgx.Tx) error {
-		return tx.QueryRow(q.human, "SELECT landing_call_minor FROM forecast_snapshot WHERE pipeline_id=$1 ORDER BY taken_at DESC LIMIT 1", *capture.PipelineId).Scan(&call)
+		return tx.QueryRow(q.human, "SELECT landing_call_minor FROM forecast_snapshot WHERE pipeline_id=$1 AND taken_at=$2", *capture.PipelineId, q.at).Scan(&call)
 	}); err != nil {
 		t.Fatal(err)
 	}
