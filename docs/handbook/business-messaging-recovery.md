@@ -49,7 +49,7 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 <!-- opens: settings/integrations -->
 To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on.
 
-Telegram refuses Margince while a webhook is set or another program reads the same bot. Margince tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
+Telegram refuses Margince while a webhook is set or another program reads the same bot. The background worker tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
 
 If more updates wait each time you check, more updates arrive than are read, or nothing reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
 Also called: test the Telegram bot, Telegram bot health, Business Mode check.
