@@ -14,6 +14,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 )
 
 // Day is a calendar day with no zone; the caller ends it in its own zone.
@@ -59,6 +61,37 @@ var (
 	relativeDay = regexp.MustCompile(`(?i)` + keyword + `\s*[:\-–]?\s*(today|tomorrow|heute|morgen|hôm nay|ngày mai|hom nay|ngay mai)\b`)
 	thisWeekEnd = regexp.MustCompile(`(?i)\b(?:this\s+week|(?:by\s+)?(?:the\s+)?end\s+of\s+(?:this|the)\s+week|diese\s+woche|(?:bis\s+)?ende\s+(?:dieser|der)\s+woche|tuần\s+này|cuối\s+tuần\s+này)\b`)
 )
+
+// The words that ask for something by a day or within a time, read on folded
+// text. Unlike keyword, "before" counts here: it still sets a deadline, only
+// not the day itself.
+var (
+	byWords = `(?:by|until|till|before|no\s+later\s+than|due|deadline|bis|vor|spatestens|frist|fallig|truoc|han(?:\s+chot)?|thoi\s+han|cham\s+nhat|muon\s+nhat)`
+	// leadIns may stand between the deadline word and the day: "by the end of next week".
+	leadIns = `(?:(?:the|this|next|coming|end|of|close|at|on|latest|zum|zur|dem|den|der|am|ende|spatestens|nachste[nmrs]?|kommende[nmrs]?|cuoi|ngay|vao)\s+){0,4}`
+	dayEnds = `eod|cob|close\s+of\s+business|morgen|monatsende|wochenende|jahresende|` +
+		`(?:end|ende|cuoi)\s+(?:of\s+)?(?:the\s+|this\s+|der\s+|des\s+|dieser\s+)?(?:day|week|month|quarter|year|tages|woche|monats|quartals|jahres|ngay|tuan|thang|quy|nam)`
+	byDay    = regexp.MustCompile(`\b` + byWords + `(?:\s*[:\-–]\s*|\s+)` + leadIns + `(?:` + specifics.DayWords + `|` + dayEnds + `)\b`)
+	withinIn = regexp.MustCompile(`\b(?:within|innerhalb(?:\s+von)?|binnen|trong\s+vong|trong\s+khoang)\s+(?:\S+\s+){0,3}?` +
+		`(?:days?|weeks?|hours?|months?|tage?n?|wochen?|stunden?|monaten?|werktage?n?|ngay|tuan|gio|thang)\b`)
+	pastDay = regexp.MustCompile(`\b(?:yesterday|last\s+\w+|gestern|vorige[nmrs]?\s+\w+|letzte[nmrs]?\s+\w+|hom\s+qua|(?:tuan|thang)\s+truoc)$`)
+)
+
+// AskedInWords reports text that asks for something by a day named in words,
+// as in "by Friday". A time to answer within, as in "within eleven days", counts
+// too. It reads no date, so a day already past counts. A day named as past does not.
+func AskedInWords(text string) bool {
+	folded := specifics.Fold(text)
+	if withinIn.MatchString(folded) {
+		return true
+	}
+	for _, asked := range byDay.FindAllString(folded, -1) {
+		if !pastDay.MatchString(asked) {
+			return true
+		}
+	}
+	return false
+}
 
 // In reads the deadline a subject or body states after a deadline word, as of
 // the day the message was sent. A day with no year is the first such day on
