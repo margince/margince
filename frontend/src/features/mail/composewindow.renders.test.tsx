@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageBox } from "../../design-system/richtext-testing";
+import { en } from "../../i18n/en";
 import { installComposeClock, render, stubRoutes } from "./compose.testkit";
 import { renderCounter } from "./composerenders.testkit";
 import { ComposeWindow } from "./composewindow";
@@ -78,20 +79,24 @@ const KEYS = 20;
 // with how a reader finds it on screen.
 const RECIPIENTS = {
   part: "TokenInput",
-  shown: () => screen.getByLabelText("To"),
+  shown: () => screen.getByLabelText(en["compose.to"]),
 };
 const SUBJECT = {
   part: "TextInput",
-  label: "Subject",
-  shown: () => screen.getByLabelText("Subject"),
+  label: en["compose.subject"],
+  shown: () => screen.getByLabelText(en["compose.subject"]),
 };
 const DRAFT_TOOLBAR = [
   {
     part: "TextInput",
-    label: "Purpose of the email",
-    shown: () => screen.getByPlaceholderText("Purpose of the email"),
+    label: en["compose.newIntent"],
+    shown: () => screen.getByPlaceholderText(en["compose.newIntent"]),
   },
-  ...["Draft email", "Polish", "More formal"].map((name) => ({
+  ...[
+    en["compose.draftEmail"],
+    en["compose.rewritePolish"],
+    en["compose.rewriteFormal"],
+  ].map((name) => ({
     part: "Button",
     label: name,
     shown: () => screen.getByRole("button", { name }),
@@ -99,23 +104,23 @@ const DRAFT_TOOLBAR = [
 ];
 const WHY = {
   part: "Select",
-  label: "Record a reason…",
-  shown: () => screen.getByText("Record a reason…"),
+  label: en["compose.whyPick"],
+  shown: () => screen.getByText(en["compose.whyPick"]),
 };
 const SEND_MENU = {
   part: "Popover",
   label: "compose-sendmenu",
-  shown: () => screen.getByRole("button", { name: "Other ways to send" }),
+  shown: () => screen.getByRole("button", { name: en["compose.sendOptions"] }),
 };
 const PAPERCLIP = {
   part: "Popover",
   label: "richtext-btn",
-  shown: () => screen.getByRole("button", { name: "Attach" }),
+  shown: () => screen.getByRole("button", { name: en["compose.attach"] }),
 };
 const BODY = {
   part: "RichText",
-  label: "Body",
-  shown: () => messageBox("Body"),
+  label: en["compose.body"],
+  shown: () => messageBox(en["compose.body"]),
 };
 
 type Counted = Readonly<{
@@ -137,7 +142,7 @@ async function openComposer() {
       onClose={vi.fn()}
     />,
   );
-  await screen.findByLabelText("Subject");
+  await screen.findByLabelText(en["compose.subject"]);
   // The first word brings the rewrite verbs in, which is a change of its own.
   await typeInBody(0, 1);
   expectEachCounted(counter, [...STILL, SUBJECT, BODY]);
@@ -147,7 +152,7 @@ async function openComposer() {
 
 // One input event per key, as the editor reports each one.
 async function typeInBody(from: number, keys: number) {
-  const editor = messageBox("Body");
+  const editor = BODY.shown();
   for (let typed = from + 1; typed <= from + keys; typed += 1) {
     await act(async () => {
       editor.innerHTML = `<p>${"a".repeat(typed)}</p>`;
@@ -157,7 +162,7 @@ async function typeInBody(from: number, keys: number) {
 }
 
 async function typeInSubject(keys: number) {
-  const subject = screen.getByLabelText("Subject");
+  const subject = SUBJECT.shown();
   for (let typed = 1; typed <= keys; typed += 1) {
     await act(async () => {
       fireEvent.change(subject, { target: { value: "s".repeat(typed) } });
