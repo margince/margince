@@ -235,7 +235,7 @@ func (h installationSetupHandlers) connectorAppConfigured(ctx context.Context) (
 	if h.connectorApps == nil {
 		return false, nil
 	}
-	// Every vendor the capture module holds an app for, asked FROM it: a list
+	// Every vendor whose app connects a mailbox, asked FROM capture: a list
 	// spelled here would go on reporting two after a third was added, and the
 	// step would read as unconfigured on an installation that had configured it.
 	// A read failure does NOT end the scan. The question is whether ANY vendor
@@ -245,7 +245,7 @@ func (h installationSetupHandlers) connectorAppConfigured(ctx context.Context) (
 	// raised only if no vendor answered yes, where it is the difference between
 	// "not configured" and "we could not tell".
 	var unreadable error
-	for _, p := range capture.AppProviders() {
+	for _, p := range capture.CaptureAppProviders() {
 		status, err := h.connectorApps.Read(ctx, p)
 		if err != nil {
 			unreadable = errors.Join(unreadable, err)
