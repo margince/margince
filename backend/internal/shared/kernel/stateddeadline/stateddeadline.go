@@ -78,7 +78,11 @@ var (
 	byDay    = regexp.MustCompile(`\b` + byWords + `(?:\s*[:\-–]\s*|\s+)` + leadIns + `(?:` + specifics.DayWords + `|` + dayEnds + `|` + monthNames + `)\b`)
 	withinIn = regexp.MustCompile(`\b(?:within|innerhalb(?:\s+von)?|binnen|trong\s+vong|trong\s+khoang)\s+(?:\S+\s+){0,3}?` +
 		`(?:days?|weeks?|hours?|months?|tage?n?|wochen?|stunden?|monaten?|werktage?n?|ngay|tuan|gio|thang)\b`)
-	pastDay = regexp.MustCompile(`\b(?:yesterday|last\s+\w+|gestern|vorige[nmrs]?\s+\w+|letzte[nmrs]?\s+\w+|hom\s+qua|(?:tuan|thang)\s+truoc)$`)
+	pastDay = regexp.MustCompile(`\b(?:yesterday|last\s+\w+|gestern|vorige[nmrs]?\s+\w+|letzte[nmrs]?\s+\w+|hom\s+qua|(?:tuan|thang|nam)\s+truoc|nam\s+ngoai)$`)
+	// pastWindow is a time to answer within that lies behind: "within the last
+	// three days", "innerhalb der letzten Woche", "trong vong ba ngay qua".
+	pastWindow = regexp.MustCompile(`\b(?:last|past|previous|letzte[nmrs]?|vergangene[nmrs]?|vorige[nmrs]?)\b`)
+	pastAfter  = regexp.MustCompile(`^\s+(?:vua\s+)?qua\b`)
 )
 
 // AskedInWords reports text that asks for something by a day named in words,
@@ -86,8 +90,10 @@ var (
 // too. It reads no date, so a day already past counts. A day named as past does not.
 func AskedInWords(text string) bool {
 	folded := specifics.Fold(text)
-	if withinIn.MatchString(folded) {
-		return true
+	for _, at := range withinIn.FindAllStringIndex(folded, -1) {
+		if !pastWindow.MatchString(folded[at[0]:at[1]]) && !pastAfter.MatchString(folded[at[1]:]) {
+			return true
+		}
 	}
 	for _, asked := range byDay.FindAllString(folded, -1) {
 		if !pastDay.MatchString(asked) {

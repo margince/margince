@@ -349,3 +349,12 @@ func TestAddADeadlineRefusesAnAnswerWithNoSentence(t *testing.T) {
 		t.Error("the judge accepted an answer with no sentence")
 	}
 }
+
+// A window that lies behind asks for nothing, so the draft back unchanged adds
+// no deadline and is refused.
+func TestAddADeadlineIsNotHeldByAPastWindow(t *testing.T) {
+	in := emailInput(VerbDeadline, "We met within the last 3 days. Can you send the offer?")
+	if err := Check(in, Reply{Body: in.Body}); err == nil {
+		t.Error("an unchanged draft naming a past window passed as holding a deadline")
+	}
+}
