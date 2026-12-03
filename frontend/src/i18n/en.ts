@@ -14025,7 +14025,7 @@ export const en = {
   "connectors.telegramSetup.webhookNone": "No webhook blocks polling",
   "connectors.telegramSetup.webhookSet": "A webhook is set on this bot",
   "connectors.telegramSetup.webhookSetHelp":
-    "Telegram refuses polling while a webhook is set. Margince clears it the next time Telegram refuses a poll. If it comes back, another program sets it: stop that program.",
+    "Telegram refuses polling while a webhook is set. Margince tries to clear it the next time Telegram refuses a poll. If it comes back, another program sets it: stop that program.",
   "connectors.telegramSetup.backlogNone": "No messages wait at Telegram",
   "connectors.telegramSetup.backlog_one": "{count} update waits at Telegram",
   "connectors.telegramSetup.backlog_other": "{count} updates wait at Telegram",
@@ -14056,7 +14056,7 @@ export const en = {
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.statusPaused": "Paused",
   "connectors.tgbiz.botStopped":
-    "The Telegram bot is not reading messages, so nothing arrives from this account. Fix the bot above, and this account starts again by itself.",
+    "The Telegram bot is not reading messages, so nothing arrives from this account. Fix the bot above, then choose Replace token on its row. This account then starts again.",
   "connectors.tgbiz.approveAgain":
     "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
   "connectors.tgbiz.linked": "Linked {date}",

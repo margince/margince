@@ -14113,9 +14113,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",
   "connectors.telegramConnectFailed": "Bot nicht verbunden",
   "connectors.telegramRivalReason":
-    "Ein anderes Programm liest die Nachrichten dieses Bots, daher lehnt Telegram Margince ab. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und verwende dann Token ersetzen.",
+    "Telegram lehnt Margince ab, weil ein anderes Programm die Nachrichten dieses Bots liest. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
   "connectors.telegramTokenReason":
-    "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und verwende dann Token ersetzen.",
+    "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
   "connectors.telegramSetup.title": "Einrichtung von @{username} prüfen",
   "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",
@@ -14127,12 +14127,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Telegram akzeptiert das Token von @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram hat das Token abgelehnt",
   "connectors.telegramSetup.tokenRefusedHelp":
-    "Erstelle in BotFather mit /token ein neues Token und verwende dann Token ersetzen.",
+    "Erstelle in BotFather mit /token ein neues Token und wähle dann „Token ersetzen“.",
   "connectors.telegramSetup.webhookNone": "Kein Webhook blockiert den Abruf",
   "connectors.telegramSetup.webhookSet":
     "Für diesen Bot ist ein Webhook gesetzt",
   "connectors.telegramSetup.webhookSetHelp":
-    "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince entfernt ihn, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
+    "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince versucht, ihn zu entfernen, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
   "connectors.telegramSetup.backlogNone":
     "Bei Telegram warten keine Nachrichten",
   "connectors.telegramSetup.backlog_one": "{count} Update wartet bei Telegram",
@@ -14165,7 +14165,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.statusPaused": "Pausiert",
   "connectors.tgbiz.botStopped":
-    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben, dann läuft dieses Konto von selbst wieder.",
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben und wähle dort „Token ersetzen“. Danach läuft dieses Konto wieder.",
   "connectors.tgbiz.approveAgain":
     "Telegram hat diese Verknüpfung erneut gesendet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
   "connectors.tgbiz.linked": "Verknüpft am {date}",

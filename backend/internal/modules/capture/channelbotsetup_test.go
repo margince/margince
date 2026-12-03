@@ -113,7 +113,7 @@ func TestASetupCheckReportsEachRefusalOfTheTokenAsAFinding(t *testing.T) {
 	}
 }
 
-func TestASetupCheckPassesOnATelegramItCannotReach(t *testing.T) {
+func TestASetupCheckReturnsAnUnreachableTelegramAsAnError(t *testing.T) {
 	for name, api := range map[string]setupTelegram{
 		"getMe":          {getMeErr: telegram.ErrUnreachable},
 		"getWebhookInfo": {webhookErr: telegram.ErrUnreachable},

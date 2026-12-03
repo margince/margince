@@ -11775,10 +11775,11 @@ export interface paths {
         /**
          * Ask Telegram about a connected bot, changing nothing.
          * @description Calls `getMe` and `getWebhookInfo` with the connection's sealed token. It clears no webhook
-         *     and reads no updates, so the check never moves the poll cursor or takes a message from the
-         *     poller. A token Telegram refuses answers `200` with `tokenAccepted: false`, because that is
-         *     a finding of the check. Admin only, in a signed-in session. Only a Telegram bot has this
-         *     check; another provider answers `400`.
+         *     and reads no updates, so the check never takes a message Margince has not filed. A token
+         *     Telegram refuses answers `200` with `tokenAccepted: false`, because that is a finding of the
+         *     check. Admin only, in a signed-in session. Only a Telegram bot has this check; a bot of
+         *     another provider answers `400`. A Telegram Business account is not a bot connection, so its
+         *     id answers `404`, as on the other `/channel-connections/{id}` routes.
          */
         get: operations["checkTelegramBotSetup"];
         put?: never;
@@ -35179,9 +35180,9 @@ export interface components {
             botUsername?: string;
             /** @description BotFather's Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation. */
             businessMode?: boolean;
-            /** @description A webhook is set on the bot. Telegram then refuses polling; the poller clears it on its next refusal. */
+            /** @description A webhook is set on the bot. Telegram refuses polling while it is set. */
             webhookRegistered?: boolean;
-            /** @description Updates Telegram holds that no reader has taken yet. A number that keeps growing means nothing reads the bot. */
+            /** @description Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all. */
             pendingUpdates?: number;
         };
         UpdateBusinessChatCaptureRequest: {

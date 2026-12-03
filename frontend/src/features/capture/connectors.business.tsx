@@ -61,6 +61,7 @@ export function BusinessAccountsPanel({
   const canChange = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
   const allowed = canChange;
+  const now = useNow(60_000);
   const queryKey = ["business-accounts", provider];
   const query = useQuery({
     queryKey,
@@ -141,6 +142,7 @@ export function BusinessAccountsPanel({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
+                  now={now}
                   captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
                   checkable={checkable}
@@ -259,6 +261,7 @@ export function BusinessAccountsPanel({
 
 function BusinessAccountRow({
   account,
+  now,
   captureQuery,
   teamName,
   onReaders,
@@ -271,6 +274,8 @@ function BusinessAccountRow({
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
+  /** The panel's clock, so one timer serves every row. */
+  now: number;
   captureQuery?: QueryKey;
   teamName: string;
   onReaders?: () => void;
@@ -286,7 +291,7 @@ function BusinessAccountRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const health = { now: useNow(60_000) };
+  const health = { now };
   const status = businessAccountState(account, health);
   const [checking, setChecking] = useState(false);
   return (

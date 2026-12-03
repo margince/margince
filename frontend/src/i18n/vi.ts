@@ -13748,7 +13748,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.webhookNone": "Không có webhook chặn việc lấy tin",
   "connectors.telegramSetup.webhookSet": "Bot này đang có webhook",
   "connectors.telegramSetup.webhookSetHelp":
-    "Telegram từ chối việc lấy tin khi có webhook. Margince xóa webhook ở lần tiếp theo Telegram từ chối. Nếu webhook xuất hiện lại, một chương trình khác đang đặt nó: hãy dừng chương trình đó.",
+    "Telegram từ chối việc lấy tin khi có webhook. Margince thử xóa webhook ở lần tiếp theo Telegram từ chối. Nếu webhook xuất hiện lại, một chương trình khác đang đặt nó: hãy dừng chương trình đó.",
   "connectors.telegramSetup.backlogNone":
     "Không có tin nhắn nào chờ ở Telegram",
   "connectors.telegramSetup.backlog_one":
@@ -13782,7 +13782,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.statusPaused": "Tạm dừng",
   "connectors.tgbiz.botStopped":
-    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Khắc phục bot ở trên, tài khoản này sẽ tự chạy lại.",
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Khắc phục bot ở trên, rồi chọn Thay token trên dòng của bot. Sau đó tài khoản này sẽ chạy lại.",
   "connectors.tgbiz.approveAgain":
     "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
   "connectors.tgbiz.linked": "Liên kết {date}",

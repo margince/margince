@@ -73380,13 +73380,13 @@ type TelegramBotSetup struct {
 	// BusinessMode BotFather's Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation.
 	BusinessMode *bool `json:"businessMode,omitempty"`
 
-	// PendingUpdates Updates Telegram holds that no reader has taken yet. A number that keeps growing means nothing reads the bot.
+	// PendingUpdates Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all.
 	PendingUpdates *int `json:"pendingUpdates,omitempty" minimum:"0"`
 
 	// TokenAccepted Whether `getMe` accepted the sealed token. When false, the other fields are absent.
 	TokenAccepted bool `json:"tokenAccepted"`
 
-	// WebhookRegistered A webhook is set on the bot. Telegram then refuses polling; the poller clears it on its next refusal.
+	// WebhookRegistered A webhook is set on the bot. Telegram refuses polling while it is set.
 	WebhookRegistered *bool `json:"webhookRegistered,omitempty"`
 }
 

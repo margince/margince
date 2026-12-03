@@ -46,6 +46,7 @@ function useBusinessConnections(enabled: boolean) {
   return useQuery({
     queryKey: LIST_KEY,
     enabled,
+    refetchInterval: 15000,
     queryFn: async (): Promise<BusinessConnection[]> => {
       const { data, error } = await api.GET(
         "/channel-connections/telegram-business",
@@ -80,6 +81,7 @@ function readers(
 
 function BusinessRow({
   connection,
+  now,
   teamName,
   stopped,
   onApprove,
@@ -89,6 +91,8 @@ function BusinessRow({
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
+  /** The panel's clock, so one timer serves every row. */
+  now: number;
   /** The bot that carries this account is not polling. */
   stopped: boolean;
   onApprove?: () => void;
@@ -99,7 +103,7 @@ function BusinessRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const health = { now: useNow(60_000), botStopped: stopped };
+  const health = { now, botStopped: stopped };
   const status = businessAccountState(connection, health);
   const approve = connection.status === "pending_approval" && onApprove;
   const readBy = readers(connection, teamName, t);
@@ -183,6 +187,7 @@ export function TelegramBusinessPanel() {
   const qc = useQueryClient();
   const canApprove = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
+  const now = useNow(60_000);
   const bots = useChannelConnections();
   const bot = bots.data?.data.find(
     (connection) => connection.provider === "telegram",
@@ -264,6 +269,7 @@ export function TelegramBusinessPanel() {
                 <BusinessRow
                   key={connection.id}
                   connection={connection}
+                  now={now}
                   stopped={botStopped(bot.status)}
                   onRetry={
                     canApprove &&

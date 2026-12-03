@@ -370,7 +370,7 @@ describe("a stopped Telegram bot", () => {
 
     const row = await screen.findByTestId("telegram-connection");
     await user.click(
-      within(row).getByRole("button", {
+      await within(row).findByRole("button", {
         name: englishCopy["connectors.telegramSetup.check"],
       }),
     );
@@ -381,7 +381,12 @@ describe("a stopped Telegram bot", () => {
       ),
     ).toBeVisible();
     expect(
-      within(dialog).getByText("Telegram accepts the token of @acme_bot"),
+      within(dialog).getByText(
+        englishCopy["connectors.telegramSetup.tokenOk"].replace(
+          "{username}",
+          "acme_bot",
+        ),
+      ),
     ).toBeVisible();
   });
 

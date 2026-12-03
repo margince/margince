@@ -69,6 +69,26 @@ describe("the Telegram setup steps", () => {
       count: 12,
     });
   });
+
+  it("make the backlog current once the webhook is clear", () => {
+    const steps = telegramSetupSteps({ ...healthy, pendingUpdates: 3 });
+    expect(steps.map((step) => [step.id, step.state])).toEqual([
+      ["token", "done"],
+      ["webhook", "done"],
+      ["backlog", "current"],
+      ["business", "done"],
+    ]);
+  });
+
+  it("never make Business Mode current, as only business accounts need it", () => {
+    const steps = telegramSetupSteps({ ...healthy, businessMode: false });
+    expect(steps.map((step) => [step.id, step.state])).toEqual([
+      ["token", "done"],
+      ["webhook", "done"],
+      ["backlog", "done"],
+      ["business", "open"],
+    ]);
+  });
 });
 
 function jsonResponse(body: unknown, status = 200) {
@@ -117,7 +137,9 @@ describe("the Telegram setup dialog", () => {
 
     const dialog = await screen.findByRole("dialog");
     expect(
-      await within(dialog).findByText("1 update waits at Telegram"),
+      await within(dialog).findByText(
+        en["connectors.telegramSetup.backlog_one"].replace("{count}", "1"),
+      ),
     ).toBeVisible();
     expect(
       within(dialog).getByText(en["connectors.telegramSetup.backlogHelp"]),

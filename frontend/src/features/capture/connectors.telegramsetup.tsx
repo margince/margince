@@ -34,8 +34,9 @@ export type TelegramSetupStep = Readonly<
 >;
 
 /** The steps in the order a bot comes to work: a token Telegram accepts, no
- *  webhook in the poller's way, nothing left waiting, then Business Mode, which
- *  only Telegram Business accounts need. A refused token is the one answer, as
+ *  webhook in the poller's way, nothing left waiting, then Business Mode. The
+ *  first step not done is current. Business Mode never is, because only
+ *  Telegram Business accounts need it. A refused token is the one answer, as
  *  Telegram says nothing more about a bot it does not accept. */
 export function telegramSetupSteps(
   setup: TelegramBotSetup,
@@ -51,12 +52,12 @@ export function telegramSetupSteps(
     ];
   }
   const pending = setup.pendingUpdates ?? 0;
-  return [
+  const steps: TelegramSetupStep[] = [
     { id: "token", state: "done", title: "connectors.telegramSetup.tokenOk" },
     setup.webhookRegistered
       ? {
           id: "webhook",
-          state: "current",
+          state: "open",
           title: "connectors.telegramSetup.webhookSet",
           help: "connectors.telegramSetup.webhookSetHelp",
         }
@@ -90,6 +91,12 @@ export function telegramSetupSteps(
           help: "connectors.telegramSetup.businessOffHelp",
         },
   ];
+  const next = steps.find(
+    (step) => step.state !== "done" && step.id !== "business",
+  );
+  return steps.map((step) =>
+    step === next ? { ...step, state: "current" } : step,
+  );
 }
 
 async function checkTelegramSetup(id: string): Promise<TelegramBotSetup> {

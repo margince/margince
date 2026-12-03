@@ -19,9 +19,11 @@ Also called: capture health, last event processed.
 
 ### Why does an account say Delayed?
 **Delayed** means the newest message arrived more than two minutes ago and nothing has been filed for more than 10 minutes. Check **System health** that the background worker runs. Received messages wait until it does.
+Also called: messages not filed, capture is late.
 
-A Telegram Business account shows **Paused** instead when the company's Telegram bot has stopped. The bot's row says why it stopped. Fix the bot and the account starts again by itself.
-Also called: messages not filed, capture is late, Telegram Business paused.
+### Why does a Telegram Business account say Paused?
+**Paused** means the company's Telegram bot has stopped, so nothing arrives from the account. The bot's row in **Settings → Integrations** says why it stopped. Fix that cause, then choose **Replace token** on the bot's row. The account starts again once Margince checks the token.
+Also called: Telegram Business paused, Telegram bot stopped.
 
 ### How do I replace expired credentials?
 <!-- opens: settings/integrations -->
@@ -47,7 +49,7 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 <!-- opens: settings/integrations -->
 To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on.
 
-Telegram refuses Margince while a webhook is set. Margince clears it the next time Telegram refuses it. If it comes back, another program sets it.
+Telegram refuses Margince while a webhook is set or another program reads the same bot. Margince tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
 
-If more updates wait each time you check, nothing reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
+If more updates wait each time you check, more updates arrive than are read, or nothing reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
 Also called: test the Telegram bot, Telegram bot health, Business Mode check.
