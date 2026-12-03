@@ -35,13 +35,6 @@ func ScopeClause(ctx context.Context, arg func(any) int) (string, error) {
 	return OwnerPredicate(p, arg)(""), nil
 }
 
-// writeShareClauseFor is ScopeClauseFor with the share arm narrowed to a
-// `write` grant, the visibility half of AttachClauseFor. Empty means no
-// narrowing, as ScopeClauseFor's does.
-func writeShareClauseFor(ctx context.Context, table, alias string, arg func(any) int) (string, error) {
-	return clauseFor(ctx, table, alias, arg, writeShare)
-}
-
 // ScopeClauseFor renders the full visibility predicate (owner scope OR
 // live record grant) for one named table with an alias — the spelling
 // every list/search/report path over a shareable table uses.

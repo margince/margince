@@ -16,7 +16,7 @@ func TestWhatChangedListsOnlyWhatHappenedAfterTheReaderLastSpoke(t *testing.T) {
 	in := fullInput()
 	in.LastSpokeAt = new(instantOn(5))
 	in.Commitments = []ClaimIn{
-		{ContactName: "Ana Roth", Kind: kindObjection, Body: "the cure period", Status: statusOpen, SourceID: activityID, OccurredAt: new(instantOn(7))},
+		{ContactName: "Ana Roth", StatedBy: "Ana Roth", Kind: kindObjection, Body: "the cure period", Status: statusOpen, SourceID: activityID, OccurredAt: new(instantOn(7))},
 		{ContactName: "Ana Roth", Kind: kindDecision, Body: "pilot first", Status: "done", SourceID: activityID, OccurredAt: new(instantOn(2))},
 	}
 	in.Recent = []ActIn{

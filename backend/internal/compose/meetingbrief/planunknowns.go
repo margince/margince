@@ -76,8 +76,8 @@ func (said briefCopy) askLines(claim ClaimIn) (string, string) {
 		return fmt.Sprintf(said.Say(questionWords.Progress), strings.TrimRight(claim.Body, ". ")),
 			said.Say(questionWords.Prepare)
 	case kindObjection:
-		return fmt.Sprintf(said.Say(questionWords.Objection), claim.Body),
-			said.Say(questionWords.Evidence)
+		phrase, _ := said.voice(claim, questionWords.Objection, questionWords.ObjectionNoted)
+		return fmt.Sprintf(phrase, claim.Body), said.Say(questionWords.Evidence)
 	default:
 		return "", ""
 	}
@@ -87,7 +87,8 @@ func (said briefCopy) askBasis(claim ClaimIn) string {
 	if claim.Kind == kindCommitmentOurs {
 		return fmt.Sprintf(said.Say(questionWords.PromiseOpen), said.whom(claim))
 	}
-	return fmt.Sprintf(said.Say(questionWords.RaisedOpen), said.whom(claim))
+	phrase, who := said.voice(claim, questionWords.RaisedOpen, questionWords.RaisedOpenNoted)
+	return fmt.Sprintf(phrase, who)
 }
 
 // questionsFor is what to ask THEM.
@@ -112,19 +113,14 @@ func questionsFor(in Input, intent *Intent, typ MeetingType, ranked *rankedClaim
 		if restatesIntent(intent, claim) {
 			continue
 		}
-		question := Question{
-			Ask:       fmt.Sprintf(said.Say(questionWords.ChangedNoted), claim.Body),
-			Why:       said.Say(questionWords.NamedNoted),
+		ask, _ := said.voice(claim, questionWords.Changed, questionWords.ChangedNoted)
+		why, who := said.voice(claim, questionWords.Named, questionWords.NamedNoted)
+		out = append(out, Question{
+			Ask:       fmt.Sprintf(ask, claim.Body),
+			Why:       fmt.Sprintf(why, who),
 			ListenFor: said.Say(questionWords.ListenPriority),
 			Evidence:  []Evidence{{EntityType: citeActivity, EntityID: claim.SourceID}},
-		}
-		// Only the buyer-side contact who wrote the claim's source is named as
-		// having said it; the contact it is filed under may not have.
-		if claim.StatedBy != "" {
-			question.Ask = fmt.Sprintf(said.Say(questionWords.Changed), claim.Body)
-			question.Why = fmt.Sprintf(said.Say(questionWords.Named), claim.StatedBy)
-		}
-		out = append(out, question)
+		})
 	}
 	for _, gap := range gapQuestions(in, typ) {
 		if len(out) == questionCap {

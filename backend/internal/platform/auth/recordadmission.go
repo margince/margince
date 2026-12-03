@@ -129,10 +129,10 @@ func AdmitChangers(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, ps
 		visible := st.probe(table, seen)
 		live := st.probe(table, "archived_at IS NULL")
 		write := -1
-		if !Unbounded(p) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
+		if !writesEveryRow(p, table) && shareableTables[table] && !admittedCaseMemberFor(ctx, p, table, id) {
 			standing := writeAuthorityPredicate(p, table, st.arg)
 			if taskWorkAdmitted(ctx) {
-				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg, reachEdit); err != nil {
+				if standing, err = withTaskWork(pctx, tx, p, table, standing, []ids.UUID{id}, st.arg); err != nil {
 					return nil, err
 				}
 			}

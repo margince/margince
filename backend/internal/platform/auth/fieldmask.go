@@ -212,7 +212,7 @@ func addTaskGrants(ctx context.Context, tx pgx.Tx, p principal.Principal, table 
 		return standing, err
 	}
 	granted, err := writeSubsetWhere(ctx, tx, p, table, candidates, func(arg func(any) int) string {
-		return givers.arm(table, table, arg, reachEdit)
+		return givers.arm(table, table, arg)
 	})
 	if err != nil {
 		return nil, err
@@ -325,7 +325,7 @@ func maskLiftSQL(ctx context.Context, tx pgx.Tx, p principal.Principal, object, 
 		return "", err
 	}
 	standing := writeAuthorityPredicateAs(p, object, alias, arg)
-	if arm := givers.arm(object, alias, arg, reachEdit); arm != "" {
+	if arm := givers.arm(object, alias, arg); arm != "" {
 		return "(" + standing + " OR " + arm + ")", nil
 	}
 	return standing, nil

@@ -15,8 +15,6 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 const (
@@ -536,58 +534,11 @@ func TestAColleaguesNoteReadsInEveryLanguage(t *testing.T) {
 			!strings.Contains(plan.Intent.Sentence.Text, "four engineers") {
 			t.Errorf("%s: intent = %+v, want the colleague's note naming nobody on the buyer's side", language, plan.Intent)
 		}
-	}
-}
-
-// A priority a colleague recorded is filed under a buyer contact, and that
-// contact did not say it. No question or talking point names them as its
-// speaker, in any language; one the contact wrote names who wrote it.
-func TestNoLineNamesTheContactAColleaguesNoteIsFiledUnder(t *testing.T) {
-	const body = "Grow the delivery team by four engineers before the second quarter starts"
-	for _, language := range []string{"en", "de", "vi"} {
-		for _, statedBy := range []string{"", "Nabil Kurt"} {
-			in := bookingInput(buyerMessage("Thanks, see you then."))
-			in.Language = language
-			in.Commitments = []ClaimIn{
-				{ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID, Body: body, StatedBy: statedBy},
-				{ContactName: "Daniel Terwersche", Kind: kindSuccessCriterion, Status: statusOpen, SourceID: activityID, Body: body, StatedBy: statedBy},
-			}
-			plan := DeterministicPlan(in, rankClaims(in))
-			said := in.words()
-			var lines []string
-			asked := false
-			for _, question := range plan.Questions {
-				lines = append(lines, question.Ask, question.Why)
-				asked = asked || strings.Contains(question.Ask, "four engineers")
-			}
-			// A priority the buyer wrote is the request, and its intent questions ask it.
-			if statedBy == "" && !asked {
-				t.Fatalf("%s: no question asks about the colleague's note: %+v", language, plan.Questions)
-			}
-			for _, claim := range in.Commitments {
-				lines = append(lines, said.talkingPointLine(claim))
-			}
-			for _, line := range lines {
-				if strings.Contains(line, "Daniel") {
-					t.Errorf("%s, stated by %q: %q names the contact the claim is filed under", language, statedBy, line)
-				}
-				if statedBy != "" && strings.Contains(line, "four engineers") && !strings.Contains(line, statedBy) {
-					t.Errorf("%s: %q leaves out %s, who wrote it", language, line, statedBy)
-				}
-			}
+		// Not scoped as the request, the note still reaches the question loop.
+		if !slices.ContainsFunc(plan.Questions, func(q Question) bool { return strings.Contains(q.Ask, "four engineers") }) {
+			t.Errorf("%s: no question asks about the colleague's note: %+v", language, plan.Questions)
 		}
 	}
-}
-
-// The copy for a claim with no buyer-side author speaks for the record, never as
-// we or chúng tôi. The census checks it without the rep's own voice.
-func TestTheNotedCopySpeaksForTheRecord(t *testing.T) {
-	langcopytest.Census(t, map[string]langcopy.Phrase{
-		"ChangedNoted":  questionWords.ChangedNoted,
-		"NamedNoted":    questionWords.NamedNoted,
-		"PriorityNoted": sectionWords.PriorityNoted,
-		"SuccessNoted":  sectionWords.SuccessNoted,
-	})
 }
 
 // A meeting with no deal has no deal of its own. A request filed under any

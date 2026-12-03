@@ -197,11 +197,11 @@ A shared pipeline is the default. A share on one record can widen access further
 
 **Only Team lead has team scope.** A Team lead reads and works on the records of everyone who shares a live team with them, with no share set up first. A Team lead who belongs to no team reaches only their own records.
 
-**User has the scope own.** For every role but Team lead, being on a team with someone does not by itself let you edit their records. That takes a share made for it, or a seat with no row limit.
-
-Everyone can read a record with **no owner**, and nobody can write to it until someone claims it.
+**User has the scope own.** For every role but Team lead, being on a team with someone does not by itself let you edit their records. That takes a share made for it, or a seat with no row limit. Everyone can read a record with **no owner**, and nobody can write to it until someone claims it.
 
 **Adding to a record counts as changing it.** Logging an activity, note or task on a record, adding a file, or moving an activity onto it needs the right to edit the record. You have it when you own the record, when your team owns it and you are its Team lead, or through a write share. On a record you can only read, these buttons are off, and an agent working for you is refused the same way. You can still name the record on your own new deal, lead or project. Mail and meetings Margince reads from your mailbox are still filed on it, and so is a reply you send to a message filed there.
+
+A contact or company private to its owner may reach you only through a read share. Then you can read it, but you cannot edit its fields, add to it, share it or take it over, Admin included. A write share lets you, and so does an open task on it from a colleague who may change it.
 
 ## The owner and responsibility roles
 
