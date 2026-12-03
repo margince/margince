@@ -90,8 +90,10 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 	}
 	later := func() {
 		t.Helper()
-		if err := e.store.RecordEvent(e.system(), Event{EventID: ids.NewV7(), EventType: "activity.updated",
-			ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal}}); err != nil {
+		if err := e.store.RecordEvent(e.system(), Event{
+			EventID: ids.NewV7(), EventType: "activity.updated",
+			ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+		}); err != nil {
 			t.Fatal(err)
 		}
 	}
