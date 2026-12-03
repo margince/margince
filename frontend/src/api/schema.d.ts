@@ -88828,6 +88828,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
             /** @description Telegram could not be reached (`code: channel_provider_unreachable`) or refused the request (`code: channel_provider_rejected`). Nothing was changed; retry. */
             502: {
                 headers: {
