@@ -241,13 +241,14 @@ export function DsrDetail({
   const email = useRequesterEmail();
 
   const patch = useMutation({
-    // Every save names the copy it was made from, so one made before a
-    // colleague's save is refused instead of writing over it.
-    mutationFn: async (vars: { body: UpdateDataSubjectRequest }) => {
+    mutationFn: async (vars: {
+      id: string;
+      body: UpdateDataSubjectRequest;
+    }) => {
       return unwrap(
         await api.PATCH("/data-subject-requests/{id}", {
-          params: { path: { id: dsr.id } },
-          body: { ...vars.body, expected_updated_at: dsr.updated_at },
+          params: { path: { id: vars.id } },
+          body: vars.body,
         }),
       );
     },
@@ -260,6 +261,13 @@ export function DsrDetail({
     },
   });
 
+  // Every save names the copy it was made from, so one made before a
+  // colleague's save is refused instead of writing over it.
+  const save = (body: UpdateDataSubjectRequest) => ({
+    id: dsr.id,
+    body: { ...body, expected_updated_at: dsr.updated_at },
+  });
+
   function transition(next: DsrStatus) {
     if (isTerminal(next) && faults.show(email.check(closing.requesterEmail))) {
       patch.reset();
@@ -270,16 +278,13 @@ export function DsrDetail({
       return;
     }
     answer.sending(closing.resolution);
-    patch.mutate(
-      { body: closingBody(next, closing, dsr.kind) },
-      {
-        onError: (error) => {
-          // A refusal is a known outcome; a lost connection may still have saved.
-          if (error instanceof ProblemError) answer.refused();
-          faults.show(email.refused(error).byField);
-        },
+    patch.mutate(save(closingBody(next, closing, dsr.kind)), {
+      onError: (error) => {
+        // A refusal is a known outcome; a lost connection may still have saved.
+        if (error instanceof ProblemError) answer.refused();
+        faults.show(email.refused(error).byField);
       },
-    );
+    });
   }
 
   function draft(change: Partial<DsrClosing>) {
@@ -316,7 +321,7 @@ export function DsrDetail({
               dsr={dsr}
               pending={patch.isPending}
               onAssign={(assignee) =>
-                patch.mutate({ body: { assignee_id: assignee } })
+                patch.mutate(save({ assignee_id: assignee }))
               }
             />
           )}
@@ -329,9 +334,7 @@ export function DsrDetail({
             <DsrDispute
               open={dsr.dispute_open}
               pending={patch.isPending}
-              onChange={(next) =>
-                patch.mutate({ body: { dispute_open: next } })
-              }
+              onChange={(next) => patch.mutate(save({ dispute_open: next }))}
             />
           )}
           {open && <DsrAnswer dsr={dsr} answer={answer} onDraft={draft} />}
