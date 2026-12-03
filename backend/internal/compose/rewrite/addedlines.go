@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -124,10 +125,10 @@ func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	if promises(lang, answer) == 0 {
 		return false
 	}
-	said := stems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
-	maps.DeleteFunc(said, func(stem string, _ bool) bool {
-		return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem] || promisePronouns[stem]
-	})
+	rest := wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " ")
+	said := stems(rest)
+	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) })
+	bare := barePromise(rest)
 	for _, sentence := range source {
 		if promises(lang, sentence) == 0 {
 			continue
@@ -139,11 +140,26 @@ func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 				common++
 			}
 		}
-		if 2*common > len(said) || len(said) == 0 {
+		if 2*common > len(said) || bare {
 			return false
 		}
 	}
 	return true
+}
+
+// barePromise reports a promise left with nothing but pronouns. It reads every
+// word, as stems drops the short ones: "I will." is bare, "I will go." is not.
+func barePromise(rest string) bool {
+	for _, word := range strings.FieldsFunc(rest, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if !pronounStem(textcut.Runes(word, 5)) {
+			return false
+		}
+	}
+	return true
+}
+
+func pronounStem(stem string) bool {
+	return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem] || promisePronouns[stem]
 }
 
 // promisePronouns are the object and possessive pronouns, as stems counts
