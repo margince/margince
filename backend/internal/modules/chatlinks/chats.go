@@ -100,7 +100,7 @@ var (
 )
 
 // OwnerAppointer is a chat whose bot can make members owners of a channel it
-// created. A chat without it leaves the bot the only owner.
+// created. In a chat without it, the bot keeps sole ownership.
 type OwnerAppointer interface {
 	AppointOwners(ctx context.Context, slug string, emails []string) (chatwire.MemberResult, error)
 }

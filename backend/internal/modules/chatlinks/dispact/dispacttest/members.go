@@ -79,8 +79,8 @@ func setOf(sets map[string]map[string]bool, slug string) map[string]bool {
 	return sets[slug]
 }
 
-// unpromotedOrRefused is every reason an owner appointment fails: an address
-// refused outright, or one only its promotion is refused to.
+// unpromotedOrRefused maps each address an owner appointment fails for to its
+// reason: one refused outright, or one refused only its promotion.
 func (s *Server) unpromotedOrRefused() map[string]string {
 	out := maps.Clone(s.refused)
 	maps.Copy(out, s.unpromoted)

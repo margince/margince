@@ -19,7 +19,7 @@ On the record, choose the provider and link an existing channel. Review the chan
 scope. A shared room needs a clear thread so other work does not become this record's
 history. Where the provider supports it, you can create a private channel from the same card.
 
-A new channel invites two people: the record's owner and you. In Dispact, the record's owner is
+A new channel invites two members: the record's owner and you. In Dispact, the record's owner is
 also made an owner of the channel. Add anyone else in the chat. If the chat cannot add you, nothing
 is linked, and the message says what a chat admin must check. Most often, the Margince app's
 audience in Dispact leaves you out: a Dispact admin adds you under **Apps**, **Margince**,
