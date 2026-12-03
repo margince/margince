@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"slices"
 	"strings"
 
@@ -41,10 +42,21 @@ type State struct {
 	Invites   *Invites
 }
 
-// Invites says who a newly created channel was opened to.
+// Invites says who a newly created channel was opened to, and whether the
+// record's owner was made an owner of it.
 type Invites struct {
-	Invited, NotInChat, NotAdded, SkippedOverCap int
+	Owner                                       string
+	Invited, NotInChat, NotInAudience, NotAdded int
 }
+
+// How the record's owner became an owner of a new channel.
+const (
+	OwnerAppointed = "appointed"
+	OwnerRefused   = "refused"
+	// OwnerSkipped is a record with no owner who may open it, or a chat with
+	// no channel owners to appoint.
+	OwnerSkipped = "skipped"
+)
 
 // LinkRequest is a link as the caller asked for it.
 type LinkRequest struct {
@@ -417,12 +429,10 @@ func ChatFailure(err error) error {
 	return fmt.Errorf("%w: %w", ErrChatUnreachable, err)
 }
 
-// inviteCap is the most members a new channel is opened to.
-const inviteCap = 50
-
-// invite opens a new channel to the members who may open the record, the
-// record's owner and the member linking first, at most inviteCap. A member
-// with no chat account is counted, not refused.
+// invite opens a new channel to the record's owner and the member linking,
+// each only if they may open the record. The member linking must get in: a
+// channel they cannot read is refused with the chat's reason. An owner the
+// chat leaves out is counted, and then made an owner of the channel.
 func (s *Store) invite(ctx context.Context, chat Chat, slug, kind string, id ids.UUID, facts recordFacts) (*Invites, error) {
 	var viewers []Viewer
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -433,48 +443,75 @@ func (s *Store) invite(ctx context.Context, chat Chat, slug, kind string, id ids
 	if err != nil {
 		return nil, err
 	}
-	emails, skipped := invitees(viewers, facts.owner, facts.actor)
-	if len(emails) == 0 {
-		return &Invites{}, nil
+	owner, linker := invitees(viewers, facts.owner, facts.actor)
+	if linker == "" {
+		return nil, ErrLinkerNotInChat
+	}
+	emails := []string{linker}
+	if owner != "" && owner != linker {
+		emails = []string{owner, linker}
 	}
 	result, err := chat.AddMembers(ctx, slug, emails)
 	if err != nil {
 		return nil, ChatFailure(err)
 	}
+	if err := linkerRefusal(result.Of(linker)); err != nil {
+		return nil, err
+	}
 	return &Invites{
-		Invited:   len(result.Added) + len(result.AlreadyMember),
-		NotInChat: len(result.NotInChat), NotAdded: len(result.NotAdded), SkippedOverCap: skipped,
+		Owner:   appointOwner(ctx, chat, slug, owner, result),
+		Invited: len(result.Added) + len(result.AlreadyMember), NotInChat: len(result.NotInChat),
+		NotInAudience: len(result.NotInAudience), NotAdded: len(result.NotAdded),
 	}, nil
 }
 
-// invitees orders the viewers owner first, then the linker, then as given,
-// and keeps inviteCap of them. It answers the emails kept and how many were
-// left over.
-func invitees(viewers []Viewer, owner *ids.UUID, actor ids.UUID) ([]string, int) {
-	rank := func(v Viewer) int {
-		switch {
-		case owner != nil && v.ID == *owner:
-			return 0
-		case v.ID == actor:
-			return 1
-		}
-		return 2
+// linkerRefusal names why the member linking was left out of the channel.
+func linkerRefusal(refusal chatwire.Refusal) error {
+	switch refusal {
+	case chatwire.Admitted:
+		return nil
+	case chatwire.RefusedNotInChat:
+		return ErrLinkerNotInChat
+	case chatwire.RefusedNotInAudience:
+		return ErrLinkerNotInAudience
 	}
-	ordered := slices.Clone(viewers)
-	slices.SortStableFunc(ordered, func(a, b Viewer) int { return rank(a) - rank(b) })
-	emails := make([]string, 0, min(len(ordered), inviteCap))
-	seen := map[string]bool{}
-	skipped := 0
-	for _, v := range ordered {
-		key := correspondence.Fold(v.Email)
-		switch {
-		case key == "" || seen[key]:
-		case len(emails) == inviteCap:
-			skipped++
-		default:
-			seen[key] = true
-			emails = append(emails, key)
+	return ErrLinkerNotAdded
+}
+
+// appointOwner makes the record's owner an owner of the channel, next to the
+// bot, where the chat has channel owners. A refusal leaves the channel linked:
+// the owner can still read it, and an admin can promote them by hand.
+func appointOwner(ctx context.Context, chat Chat, slug, owner string, invited chatwire.MemberResult) string {
+	appointer, ok := chat.(OwnerAppointer)
+	if owner == "" || !ok {
+		return OwnerSkipped
+	}
+	if invited.Of(owner) != chatwire.Admitted {
+		return OwnerRefused
+	}
+	result, err := appointer.AppointOwners(ctx, slug, []string{owner})
+	if err != nil {
+		slog.WarnContext(ctx, "chat links: making the record owner a channel owner failed", "error", err)
+		return OwnerRefused
+	}
+	if result.Of(owner) != chatwire.Admitted {
+		return OwnerRefused
+	}
+	return OwnerAppointed
+}
+
+// invitees finds the emails of the record's owner and of the member linking
+// among the members who may open the record. Either is "" when they are not
+// among them or have no email.
+func invitees(viewers []Viewer, owner *ids.UUID, actor ids.UUID) (ownerEmail, linkerEmail string) {
+	for _, v := range viewers {
+		email := correspondence.Fold(v.Email)
+		if owner != nil && v.ID == *owner {
+			ownerEmail = email
+		}
+		if v.ID == actor {
+			linkerEmail = email
 		}
 	}
-	return emails, skipped
+	return ownerEmail, linkerEmail
 }

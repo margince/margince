@@ -12674,9 +12674,11 @@ export interface paths {
         put?: never;
         /**
          * Link a company, deal or project to an authorized work channel.
-         * @description `create` makes a private channel named after the record and invites every live member who may
-         *     open the record, the record's owner and the member linking it first, at most 50. A member with
-         *     no chat account is counted in `not_in_chat`, and members over the 50 in `skipped_over_cap`.
+         * @description `create` makes a private channel named after the record and invites the record's owner and the
+         *     member linking it, each only if they may open the record. Where the chat has channel owners, the
+         *     record's owner is made one next to the bot (`invites.owner`). The member linking must get in: when
+         *     the chat leaves them out, nothing is linked and the 409 names the reason. An owner the chat leaves
+         *     out is counted in `not_in_chat`, `not_in_audience` or `not_added`.
          *     `existing` takes a private channel the bot is already in, named by its slug or its link, and
          *     changes nobody's membership.
          *
@@ -35698,16 +35700,26 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
-        /** @description Who a newly created channel was opened to. */
+        /** @description Who a newly created channel was opened to, and whether the record's owner was made an owner of it. */
         ChannelInvites: {
             /** @description Members added to the channel, or already in it. */
             invited: number;
             /** @description Members invited who have no active chat account. */
             not_in_chat: number;
-            /** @description Members the chat would not add: outside the app's audience, or the add failed. */
+            /** @description Members the chat would not add because its admin has not opened the app to them. */
+            not_in_audience: number;
+            /** @description Members the chat would not add for another reason: a permission the app lacks, or the add failed. */
             not_added: number;
-            /** @description Members left out because a new channel invites at most 50. */
+            /**
+             * @deprecated
+             * @description Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
+             */
             skipped_over_cap: number;
+            /**
+             * @description `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, or the chat has no channel owners to appoint.
+             * @enum {string}
+             */
+            owner: "appointed" | "refused" | "skipped";
         };
         /** @description What Dispact needs to install the Margince app in a team, in the shape of Dispact's app manifest. */
         DispactAppManifest: {
@@ -90435,7 +90447,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). */
+            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat's admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). The channel stays in the chat, and a retry takes the same one. */
             409: {
                 headers: {
                     [name: string]: unknown;

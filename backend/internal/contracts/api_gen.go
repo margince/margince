@@ -5413,6 +5413,27 @@ func (e ChannelConnectionStatus) Valid() bool {
 	}
 }
 
+// Defines values for ChannelInvitesOwner.
+const (
+	ChannelInvitesOwnerAppointed ChannelInvitesOwner = "appointed"
+	ChannelInvitesOwnerRefused   ChannelInvitesOwner = "refused"
+	ChannelInvitesOwnerSkipped   ChannelInvitesOwner = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the ChannelInvitesOwner enum.
+func (e ChannelInvitesOwner) Valid() bool {
+	switch e {
+	case ChannelInvitesOwnerAppointed:
+		return true
+	case ChannelInvitesOwnerRefused:
+		return true
+	case ChannelInvitesOwnerSkipped:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ChannelLinkStatus.
 const (
 	ChannelLinkStatusActive              ChannelLinkStatus = "active"
@@ -42595,20 +42616,30 @@ type ChannelEndedSync struct {
 	UnverifiedWithdrawals int               `json:"unverified_withdrawals" minimum:"0"`
 }
 
-// ChannelInvites Who a newly created channel was opened to.
+// ChannelInvites Who a newly created channel was opened to, and whether the record's owner was made an owner of it.
 type ChannelInvites struct {
 	// Invited Members added to the channel, or already in it.
 	Invited int `json:"invited"`
 
-	// NotAdded Members the chat would not add: outside the app's audience, or the add failed.
+	// NotAdded Members the chat would not add for another reason: a permission the app lacks, or the add failed.
 	NotAdded int `json:"not_added"`
+
+	// NotInAudience Members the chat would not add because its admin has not opened the app to them.
+	NotInAudience int `json:"not_in_audience"`
 
 	// NotInChat Members invited who have no active chat account.
 	NotInChat int `json:"not_in_chat"`
 
-	// SkippedOverCap Members left out because a new channel invites at most 50.
+	// Owner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, or the chat has no channel owners to appoint.
+	Owner ChannelInvitesOwner `json:"owner"`
+
+	// SkippedOverCap Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
+	// Deprecated: A new channel invites only the record's owner and the member linking it, so no cap applies.
 	SkippedOverCap int `json:"skipped_over_cap"`
 }
+
+// ChannelInvitesOwner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, or the chat has no channel owners to appoint.
+type ChannelInvitesOwner string
 
 // ChannelLink defines model for ChannelLink.
 type ChannelLink struct {
@@ -42652,7 +42683,7 @@ type ChannelLinkRecordType string
 
 // ChannelLinkState defines model for ChannelLinkState.
 type ChannelLinkState struct {
-	// Invites Who a newly created channel was opened to.
+	// Invites Who a newly created channel was opened to, and whether the record's owner was made an owner of it.
 	Invites  *ChannelInvites   `json:"invites,omitempty"`
 	LastSync *ChannelEndedSync `json:"last_sync,omitempty"`
 	Link     *ChannelLink      `json:"link,omitempty"`

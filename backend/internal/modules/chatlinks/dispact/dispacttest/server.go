@@ -63,9 +63,12 @@ type Server struct {
 	everyChannel bool
 	posts        []Post
 	invited      []string
-	updates      map[string]string
-	reads        map[string]int
-	nextSeq      int64
+	owners       []string
+	// refused names the addresses the chat leaves out, by reason code.
+	refused map[string]string
+	updates map[string]string
+	reads   map[string]int
+	nextSeq int64
 	// native answers as Dispact's native mode does; see Native.
 	native  bool
 	members []Member
@@ -86,7 +89,23 @@ func New(teamID string) *Server {
 	return &Server{
 		teamID: teamID, channels: map[string]channel{}, keys: map[string]string{},
 		history: map[string][]Message{}, updates: map[string]string{}, reads: map[string]int{},
+		refused: map[string]string{},
 	}
+}
+
+// Refuse makes the chat leave email out of every channel and every owner
+// appointment, under Dispact's reason code, such as not_in_audience.
+func (s *Server) Refuse(email, reason string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.refused[email] = reason
+}
+
+// Owners are the emails the bot made channel owners, in order.
+func (s *Server) Owners() []string {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return append([]string(nil), s.owners...)
 }
 
 // AddChannel adds a private channel with the bot in it.
@@ -288,15 +307,35 @@ func (s *Server) routeChannel(method, path string, query url.Values, body map[st
 	case s.native && method == http.MethodGet:
 		return s.routeNativeChannel(slug, rest)
 	case method == http.MethodPost && rest == fieldMembers:
-		emails, _ := body["emails"].([]any) //craft:ignore unchecked-type-assertion no emails adds no one
-		for _, email := range emails {
-			if address, ok := email.(string); ok {
-				s.invited = append(s.invited, address)
-			}
-		}
-		return map[string]any{"ok": true, "added": emails, "already_member": []string{}, "failed": []any{}}
+		added, failed := s.admit(body, &s.invited)
+		return map[string]any{"ok": true, "added": added, "already_member": []string{}, "failed": failed}
+	case method == http.MethodPost && rest == "owners":
+		promoted, failed := s.admit(body, &s.owners)
+		return map[string]any{"ok": true, fieldChannel: slug, "promoted": promoted, "already_owner": []string{}, "failed": failed}
 	}
 	return refuse("unknown_method")
+}
+
+// admit takes each requested email into into, or answers it as failed with
+// the reason Refuse gave it.
+//
+//craft:ignore naked-any body is the request's JSON, and failed its answer's
+func (s *Server) admit(body map[string]any, into *[]string) (admitted []string, failed []map[string]any) {
+	emails, _ := body["emails"].([]any) //craft:ignore unchecked-type-assertion no emails adds no one
+	admitted, failed = []string{}, []map[string]any{}
+	for _, email := range emails {
+		address, ok := email.(string)
+		if !ok {
+			continue
+		}
+		if reason, refused := s.refused[address]; refused {
+			failed = append(failed, map[string]any{"email": address, "reason": reason})
+			continue
+		}
+		*into = append(*into, address)
+		admitted = append(admitted, address)
+	}
+	return admitted, failed
 }
 
 //craft:ignore naked-any the answer is Dispact's refusal envelope

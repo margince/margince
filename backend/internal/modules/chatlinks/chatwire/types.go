@@ -3,7 +3,11 @@
 
 package chatwire
 
-import "time"
+import (
+	"slices"
+	"strings"
+	"time"
+)
 
 // Bot is the bot the token belongs to.
 type Bot struct {
@@ -72,7 +76,38 @@ type MemberResult struct {
 	Added, AlreadyMember []string
 	// NotInChat have no active chat account: unknown, a guest, or deactivated.
 	NotInChat []string
-	// NotAdded have an account the chat would not add: outside the app's
-	// audience, a scope the bot lacks, or a failed add.
+	// NotInAudience have an account the chat's admin has not opened the app to.
+	NotInAudience []string
+	// NotAdded have an account the chat would not add for another reason: a
+	// scope the bot lacks, or a failed add.
 	NotAdded []string
+}
+
+// Refusal is why the chat left one address out, as the member who asked can
+// act on it.
+type Refusal int
+
+// The refusals, from "added" to "refused for a reason only an admin sees".
+const (
+	Admitted Refusal = iota
+	RefusedNotInChat
+	RefusedNotInAudience
+	RefusedOther
+)
+
+// Of says what happened to email, matched without regard to case. An address
+// the result does not name was not added.
+func (r MemberResult) Of(email string) Refusal {
+	in := func(list []string) bool {
+		return slices.ContainsFunc(list, func(e string) bool { return strings.EqualFold(e, email) })
+	}
+	switch {
+	case in(r.Added) || in(r.AlreadyMember):
+		return Admitted
+	case in(r.NotInChat):
+		return RefusedNotInChat
+	case in(r.NotInAudience):
+		return RefusedNotInAudience
+	}
+	return RefusedOther
 }

@@ -383,10 +383,12 @@ describe("ChannelPanel", () => {
           state: "linked",
           link,
           invites: {
-            invited: 3,
+            invited: 1,
             not_in_chat: 2,
+            not_in_audience: 1,
             not_added: 1,
             skipped_over_cap: 0,
+            owner: "refused",
           },
         },
         201,
@@ -401,7 +403,12 @@ describe("ChannelPanel", () => {
     );
     expect(
       await screen.findByText(
-        "2 invited members have no chat account. 1 invited member was not added. Check the app’s audience in Dispact.",
+        [
+          "2 invited members have no chat account.",
+          "1 invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience.",
+          "1 invited member was not added. A chat admin can check the app’s permissions.",
+          englishCopy["channelLink.ownerRefused"],
+        ].join(" "),
       ),
     ).toBeInTheDocument();
     expect(writes).toEqual([
@@ -492,6 +499,30 @@ describe("ChannelPanel", () => {
     expect(
       await within(dialog).findByText(
         englishCopy["channelLink.refused.botNotMember"],
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("names the audience setting when the chat leaves the member creating a channel out", async () => {
+    stubServer({ state: "none" }, () =>
+      jsonResponse(
+        {
+          code: "channel_member_not_in_app_audience",
+          detail: "outside the app audience",
+        },
+        409,
+      ),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["channelLink.create"],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        englishCopy["channelLink.refused.memberNotInAppAudience"],
       ),
     ).toBeInTheDocument();
   });
