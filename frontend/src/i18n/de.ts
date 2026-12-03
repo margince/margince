@@ -3638,7 +3638,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "share.access.readNote":
     "Kann diesen Datensatz öffnen und lesen, aber nicht bearbeiten oder senden.",
   "share.access.writeNote":
-    "Kann diesen Datensatz öffnen, bearbeiten und ergänzen, aber weder die Verantwortung noch das Teilen ändern.",
+    "Kann diesen Datensatz öffnen, bearbeiten, ergänzen und teilen und die Verantwortung ändern.",
   "share.expiry": "Ablauf",
   "share.expiry.none": "Kein Ablauf (bis zum Widerruf)",
   "share.expiry.day": "Läuft in 24 Stunden ab",

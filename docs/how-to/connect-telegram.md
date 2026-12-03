@@ -222,8 +222,9 @@ the handbook page. This section is for the operator.
   `provider = telegram_business` and the status `pending_approval`. No message of the account is stored before approval.
 - A message can name a link the poller never read: Telegram dropped the update, another program read it, or the bot was
   connected again. The poller then asks `getBusinessConnection`, for at most five links per batch and each once in 10
-  minutes (`backend/internal/compose/telegramlinks`). A link switched on waits for approval, one switched off makes no
-  row, and the message is lost either way.
+  minutes (`backend/internal/compose/telegramlinks`). A batch that names more links is stored up to the first message
+  of a link not asked yet, and the next poll asks about that link. An outage or a throttle stores nothing, and the batch
+  comes back. A link switched on waits for approval, one switched off makes no row, and the message is lost either way.
 - `POST /v1/channel-connections/telegram-business/{id}/approve` approves it and makes the team seat of the account. The
   first approval needs `readerTeamId`, or the answer is `422` with `reader_team_required`. The seat starts `held`. A
   `409` has two causes: the owner switched the link off in Telegram, or the approval names another team. For the second

@@ -3524,7 +3524,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "share.access.readNote":
     "Có thể mở và đọc hồ sơ này, nhưng không thể sửa hay gửi.",
   "share.access.writeNote":
-    "Có thể mở, sửa và bổ sung hồ sơ này, nhưng không thể đổi người chịu trách nhiệm hay chia sẻ.",
+    "Có thể mở, sửa, bổ sung và chia sẻ hồ sơ này, và đổi người chịu trách nhiệm.",
   "share.expiry": "Thời hạn",
   "share.expiry.none": "Không hết hạn (đến khi thu hồi)",
   "share.expiry.day": "Hết hạn sau 24 giờ",

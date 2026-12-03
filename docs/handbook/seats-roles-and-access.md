@@ -324,8 +324,8 @@ A share in Margince gives one colleague or one team access to a single record.
 **Two levels:**
 
 - **Read**: "Can open and read this record, but not edit or send."
-- **Write**: "Can open, edit and add to this record, but not change ownership or
-  sharing." Write includes read.
+- **Write**: "Can open, edit, add to and share this record, and change its owner."
+  Write includes read.
 
 **Expiry:** none, 24 hours, 7 days, or 30 days.
 

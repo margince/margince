@@ -3529,7 +3529,7 @@ export const en = {
   "share.access.readNote":
     "Can open and read this record, but not edit or send.",
   "share.access.writeNote":
-    "Can open, edit and add to this record, but not change ownership or sharing.",
+    "Can open, edit, add to and share this record, and change its owner.",
   "share.expiry": "Expiry",
   "share.expiry.none": "No expiry (until revoked)",
   "share.expiry.day": "Expires in 24 hours",
