@@ -6721,7 +6721,19 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
+        '409':
+          description: |-
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the stage is archived.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
         '422': {$ref: '#/components/responses/ValidationError'}
         '503': {$ref: '#/components/responses/RetryLater'}
   /stages/{id}/exit-criteria/{criterion_id}:
@@ -9480,6 +9492,7 @@ paths:
             A live contact holds the new email or LinkedIn profile (`contact_holds_email`).
             `existing_id` names the contact and `field` the key that matched, only when the caller
             can read the contact.
+            An archived lead answers `record_archived`.
           headers:
             Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
           content:
@@ -21348,7 +21361,19 @@ paths:
                   summary: {$ref: '#/components/schemas/VoiceCorpusSummary'}
                   ingest_stats: {$ref: '#/components/schemas/VoiceIngestStats'}
         '404': {$ref: '#/components/responses/NotFound'}
-        '409': {$ref: '#/components/responses/IdempotencyKeyRefused'}
+        '409':
+          description: |-
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the profile is archived.
+          headers:
+            Retry-After: {schema: {$ref: '#/components/schemas/RetryAfterSeconds'}}
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
         '422':
           description: |-
             Unusable input. details.errors[].code is stable and voiceable:
@@ -22357,7 +22382,8 @@ paths:
         Marks the entry removed; the attachment itself is untouched. The buyer stops
         seeing it at once, so an agent spends `send` on it.
         A document removed already answers `200` with the removed document, writes nothing and
-        skips `If-Match`. An archived room answers `409 record_archived`.
+        skips `If-Match`. Any document of an archived room answers `409 record_archived`, a removed
+        one too.
 
         Needs the passport permission Send messages.
 

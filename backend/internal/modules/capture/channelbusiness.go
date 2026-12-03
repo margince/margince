@@ -368,8 +368,8 @@ func (s *ChannelStore) DisconnectBusinessConnection(ctx context.Context, id ids.
 }
 
 // lockBusinessConnection locks one live link and answers with its bot connection.
-// Any other row, including a bot connection, reads as ErrNotFound. So does a
-// disconnected link: no endpoint reads one, so an edit of it is not told it is
+// Any other row, including a bot connection, reads as ErrNotFound. So does an
+// archived link: no endpoint reads one, so an edit of it is not told it is
 // archived.
 func lockBusinessConnection(ctx context.Context, tx pgx.Tx, id ids.UUID) (BusinessConnection, ids.UUID, error) {
 	var current BusinessConnection

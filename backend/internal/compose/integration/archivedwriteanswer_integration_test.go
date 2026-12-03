@@ -61,11 +61,11 @@ func TestAMergeWithAnArchivedEndIsRefusedAsArchived(t *testing.T) {
 		t.Run(kind.path, func(t *testing.T) {
 			live, gone := kind.make(t, e), kind.make(t, e)
 			archived(t, e, kind.path+"/"+gone.ID)
-			before := tracesOf(t, e, live.ID)
+			before := tracesOf(t, e, live.ID) + tracesOf(t, e, gone.ID)
 
 			assertArchivedAnswer(t, e, "merging an archived source", "POST", kind.path+"/"+gone.ID+"/merge", AnyMap{"target_id": live.ID}, nil)
 			assertArchivedAnswer(t, e, "merging into an archived target", "POST", kind.path+"/"+live.ID+"/merge", AnyMap{"target_id": gone.ID}, nil)
-			if after := tracesOf(t, e, live.ID); after != before {
+			if after := tracesOf(t, e, live.ID) + tracesOf(t, e, gone.ID); after != before {
 				t.Errorf("a refused merge wrote audit or event rows: %d → %d", before, after)
 			}
 		})

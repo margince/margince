@@ -75,13 +75,13 @@ func openRoomForContent(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) (
 	if err != nil {
 		return crmcontracts.DealRoom{}, err
 	}
-	if err := auth.RefuseArchived(ctx, tx, roomObject, roomID.UUID); err != nil {
-		return crmcontracts.DealRoom{}, err
-	}
 	if err := ensureDealWritable(ctx, tx, room); err != nil {
 		return crmcontracts.DealRoom{}, err
 	}
-	if _, err := storekit.LockRow(ctx, tx, roomObject, ids.UUID(room.Id), storekit.LiveOnly); err != nil {
+	if _, err := storekit.LockRow(ctx, tx, roomObject, ids.UUID(room.Id), storekit.IncludeArchived); err != nil {
+		return crmcontracts.DealRoom{}, err
+	}
+	if err := auth.RefuseArchived(ctx, tx, roomObject, roomID.UUID); err != nil {
 		return crmcontracts.DealRoom{}, err
 	}
 	room, err = readRoom(ctx, tx, roomID)

@@ -7485,8 +7485,8 @@ paths:
         refused with `409` when the
         deals name different companies (merge the companies first), when both hold a live
         commission, an open legal review, a live chat link or an open Deal Room, or when A is
-        already merged away (the answer names where it went). A or B archived answers
-        `409 record_archived`. It answers `422` for a merge into itself (`merge_self`) or into a
+        already merged away (the answer names where it went). A or B archived without being
+        merged away answers `409 record_archived`. It answers `422` for a merge into itself (`merge_self`) or into a
         deal that was merged away (`merged_target`).
 
         **Not reversible.** A merged-away deal cannot be restored: its offers and contracts now
@@ -9477,7 +9477,19 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '409':
+          description: |
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the stage is archived.
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '503': { $ref: '#/components/responses/RetryLater' }
 
@@ -10281,7 +10293,7 @@ paths:
         task that is not a task and a website-inquiry task (which has its own take through
         `POST /activities/{id}/inquiry-assignment`) answer `409`. A caller who may not change
         tasks answers `403`, a task the caller cannot see `404`, and an archived task the caller
-        can see `409 record_archived`.
+        can see `409 record_archived`. A stale `If-Match` answers `409 version_skew`.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -14382,6 +14394,7 @@ paths:
             A live contact holds the new email or LinkedIn profile (`contact_holds_email`).
             `existing_id` names the contact and `field` the key that matched, only when the caller
             can read the contact.
+            An archived lead answers `record_archived`.
           headers:
             Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
           content:
@@ -34541,7 +34554,19 @@ paths:
                   summary: { $ref: '#/components/schemas/VoiceCorpusSummary' }
                   ingest_stats: { $ref: '#/components/schemas/VoiceIngestStats' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '409':
+          description: |
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the profile is archived.
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422':
           description: |
             Unusable input. details.errors[].code is stable and voiceable:
@@ -34623,7 +34648,19 @@ paths:
               schema: { $ref: '#/components/schemas/VoiceSentMailLearned' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
-        '409': { $ref: '#/components/responses/IdempotencyKeyRefused' }
+        '409':
+          description: |
+            The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+            the first request under the key is still running; send the same request again after
+            `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+            retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+            started; check whether it took effect before you retry under a new key.
+            `record_archived`: the profile is archived.
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '503': { $ref: '#/components/responses/RetryLater' }
 
@@ -34672,7 +34709,8 @@ paths:
       summary: Permanently remove one retained source and mark any active artifact stale.
       description: |
         Removing a source that is already removed answers `200` with the removed source, writes nothing
-        and skips `If-Match`. A source of an archived profile answers `409 record_archived`.
+        and skips `If-Match`. Any source of an archived profile answers `409 record_archived`, a removed
+        one too.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       responses:
@@ -35740,7 +35778,8 @@ paths:
         Marks the entry removed; the attachment itself is untouched. The buyer stops
         seeing it at once, so an agent spends `send` on it.
         A document removed already answers `200` with the removed document, writes nothing and
-        skips `If-Match`. An archived room answers `409 record_archived`.
+        skips `If-Match`. Any document of an archived room answers `409 record_archived`, a removed
+        one too.
       x-mcp-tool: { verb: remove_deal_room_document, router: send_outbound, action: remove_room_document, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       parameters:
         - $ref: '#/components/parameters/IfMatch'

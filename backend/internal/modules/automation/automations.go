@@ -388,14 +388,18 @@ func (s *AutomationStore) archiveRule(ctx context.Context, id ids.AutomationID) 
 		return err
 	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var archived bool
 		before, err := scanAutomation(tx.QueryRow(ctx, storekit.SQLf(
-			`SELECT %s, archived_at IS NOT NULL FROM automation WHERE id = $1 FOR UPDATE`, automationColumns,
-		), id), &archived)
+			`SELECT %s FROM automation WHERE id = $1 FOR UPDATE`, automationColumns,
+		), id))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		}
-		if err != nil || archived {
+		if err != nil {
+			return err
+		}
+		// Asked under the lock, so an overlapping archive reads this one's commit,
+		// and a rule the caller cannot see stays not found.
+		if archived, err := auth.ArchivedAlready(ctx, tx, "automation", id.UUID); err != nil || archived {
 			return err
 		}
 		if err := refuseAgentArchivingSeeded(ctx, before); err != nil {

@@ -4878,8 +4878,8 @@ export interface paths {
          *     refused with `409` when the
          *     deals name different companies (merge the companies first), when both hold a live
          *     commission, an open legal review, a live chat link or an open Deal Room, or when A is
-         *     already merged away (the answer names where it went). A or B archived answers
-         *     `409 record_archived`. It answers `422` for a merge into itself (`merge_self`) or into a
+         *     already merged away (the answer names where it went). A or B archived without being
+         *     merged away answers `409 record_archived`. It answers `422` for a merge into itself (`merge_self`) or into a
          *     deal that was merged away (`merged_target`).
          *
          *     **Not reversible.** A merged-away deal cannot be restored: its offers and contracts now
@@ -6724,7 +6724,7 @@ export interface paths {
         put?: never;
         /**
          * Take an open task nobody holds.
-         * @description Makes the caller the assignee of an open task that has no assignee. Anyone who can see the task and may change tasks can take it, whether or not they could change this task before: a task nobody holds has no owner to protect. The owner of each record the task is filed under is told, and can give the task to someone else with `PATCH /activities/{id}`. The write is pinned with `If-Match`. A task someone took first, a task that is done, a task that is not a task and a website-inquiry task (which has its own take through `POST /activities/{id}/inquiry-assignment`) answer `409`. A caller who may not change tasks answers `403`, a task the caller cannot see `404`, and an archived task the caller can see `409 record_archived`.
+         * @description Makes the caller the assignee of an open task that has no assignee. Anyone who can see the task and may change tasks can take it, whether or not they could change this task before: a task nobody holds has no owner to protect. The owner of each record the task is filed under is told, and can give the task to someone else with `PATCH /activities/{id}`. The write is pinned with `If-Match`. A task someone took first, a task that is done, a task that is not a task and a website-inquiry task (which has its own take through `POST /activities/{id}/inquiry-assignment`) answer `409`. A caller who may not change tasks answers `403`, a task the caller cannot see `404`, and an archived task the caller can see `409 record_archived`. A stale `If-Match` answers `409 version_skew`.
          */
         post: operations["takeTask"];
         delete?: never;
@@ -23093,7 +23093,8 @@ export interface paths {
         /**
          * Permanently remove one retained source and mark any active artifact stale.
          * @description Removing a source that is already removed answers `200` with the removed source, writes nothing
-         *     and skips `If-Match`. A source of an archived profile answers `409 record_archived`.
+         *     and skips `If-Match`. Any source of an archived profile answers `409 record_archived`, a removed
+         *     one too.
          */
         delete: operations["deleteVoiceCorpusSource"];
         options?: never;
@@ -23849,7 +23850,8 @@ export interface paths {
          * @description Marks the entry removed; the attachment itself is untouched. The buyer stops
          *     seeing it at once, so an agent spends `send` on it.
          *     A document removed already answers `200` with the removed document, writes nothing and
-         *     skips `If-Match`. An archived room answers `409 record_archived`.
+         *     skips `If-Match`. Any document of an archived room answers `409 record_archived`, a removed
+         *     one too.
          */
         delete: operations["removeDealRoomDocument"];
         options?: never;
@@ -78920,7 +78922,23 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["IdempotencyKeyRefused"];
+            /**
+             * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+             *     the first request under the key is still running; send the same request again after
+             *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+             *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+             *     started; check whether it took effect before you retry under a new key.
+             *     `record_archived`: the stage is archived.
+             */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
             503: components["responses"]["RetryLater"];
         };
@@ -84416,6 +84434,7 @@ export interface operations {
              * @description A live contact holds the new email or LinkedIn profile (`contact_holds_email`).
              *     `existing_id` names the contact and `field` the key that matched, only when the caller
              *     can read the contact.
+             *     An archived lead answers `record_archived`.
              */
             409: {
                 headers: {
@@ -105132,7 +105151,23 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
-            409: components["responses"]["IdempotencyKeyRefused"];
+            /**
+             * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+             *     the first request under the key is still running; send the same request again after
+             *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+             *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+             *     started; check whether it took effect before you retry under a new key.
+             *     `record_archived`: the profile is archived.
+             */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /**
              * @description Unusable input. details.errors[].code is stable and voiceable:
              *     unattributed_transcript, speaker_label_required, speaker_not_found,
@@ -105244,7 +105279,23 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["IdempotencyKeyRefused"];
+            /**
+             * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+             *     the first request under the key is still running; send the same request again after
+             *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+             *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+             *     started; check whether it took effect before you retry under a new key.
+             *     `record_archived`: the profile is archived.
+             */
+            409: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             422: components["responses"]["ValidationError"];
             503: components["responses"]["RetryLater"];
         };

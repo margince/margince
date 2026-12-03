@@ -184,7 +184,7 @@ func readLiveLink(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, lock
 	return link, err
 }
 
-// unlinkedAlready answers nil for a record that had a link, and
+// unlinkedAlready answers nil for a record whose link is archived, and
 // ErrLinkNotFound for one that never had one.
 func unlinkedAlready(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) error {
 	column, err := recordColumn(kind)
@@ -192,7 +192,7 @@ func unlinkedAlready(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) e
 		return err
 	}
 	var had bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM chat_link WHERE `+column+` = $1)`, id).Scan(&had); err != nil {
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM chat_link WHERE `+column+` = $1 AND archived_at IS NOT NULL)`, id).Scan(&had); err != nil {
 		return err
 	}
 	if !had {
