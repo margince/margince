@@ -227,3 +227,18 @@ func TestAPoliteAskEndsAtAWeakerModalBesideItsOwn(t *testing.T) {
 		}
 	}
 }
+
+// A weaker modal inside a relative clause is not the reader's, so the ask holds.
+// One that weakens the reader's own action still ends it.
+func TestAPoliteAskHoldsPastAModalInARelativeClause(t *testing.T) {
+	source := "You must sign the offer that I can send today."
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer that I can send today?"}); err != nil {
+		t.Errorf("a polite ask with a relative clause was refused: %v", err)
+	}
+	source = "You must sign the offer and return it."
+	for _, answer := range []string{"Could you sign the offer so that you may return it?", "Could you sign the offer or you may return it?"} {
+		if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: answer}); err == nil {
+			t.Errorf("accepted %q", answer)
+		}
+	}
+}
