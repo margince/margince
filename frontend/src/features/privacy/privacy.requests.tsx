@@ -38,7 +38,7 @@ import {
   isOverdue,
   isTerminal,
 } from "../../lib/privacy.logic";
-import { ProblemError, unwrap } from "../../lib/problem";
+import { ProblemError, refusedForGood, unwrap } from "../../lib/problem";
 import { dsrsKey } from "../../lib/workkeys";
 import { RequestProof } from "./privacy.proofreading";
 import "./privacy.css";
@@ -275,8 +275,9 @@ export function DsrDetail({
       { id: dsr.id, body: closingBody(next, closing, dsr.kind) },
       {
         onError: (error) => {
-          // A refusal is a known outcome; a lost connection may still have saved.
-          if (error instanceof ProblemError) answer.refused();
+          // A refusal for good is a known outcome; a 5xx or a lost connection
+          // may follow a save that committed.
+          if (refusedForGood(error)) answer.refused();
           faults.show(email.refused(error).byField);
         },
       },

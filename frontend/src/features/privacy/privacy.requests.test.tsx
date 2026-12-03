@@ -724,13 +724,18 @@ describe("a colleague's answer saved while a draft is open", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  // A save the server refused is not this drawer's. A colleague who then saves
-  // the same words still raises the notice over the newer draft. A save whose
-  // outcome is unknown may have landed, so it still counts as this drawer's.
+  // A save the server refused for good is not this drawer's. A colleague who
+  // then saves the same words still raises the notice over the newer draft. A
+  // 5xx or a lost connection may follow a save that landed, so it still counts.
   //
   // Mutation: keep the marker after a refusal and the notice is suppressed.
   it.each([
-    ["refused", true, () => json({ title: "Server error", status: 500 }, 500)],
+    ["refused", true, () => json({ title: "Forbidden", status: 403 }, 403)],
+    [
+      "answered 500",
+      false,
+      () => json({ title: "Server error", status: 500 }, 500),
+    ],
     ["lost on the way", false, () => Promise.reject(new TypeError("network"))],
   ] as const)(
     "after a save %s, a colleague's same answer raises the notice: %s",
@@ -755,6 +760,53 @@ describe("a colleague's answer saved while a draft is open", () => {
       }
     },
   );
+
+  // A move with an empty answer saves no answer, so a colleague who then clears
+  // theirs is no save of this drawer's.
+  //
+  // Mutation: record the empty answer as sent and the notice is suppressed.
+  it("counts a move with no answer as no save of its own", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const refresh = renderRefreshing();
+    const user = userEvent.setup();
+    await user.clear(await answerBox());
+    await user.click(await moveOn());
+    await waitFor(() => expect(patched).toHaveLength(1));
+    await user.type(await answerBox(), "Mine.");
+
+    refresh({ ...ANSWERED, status: "in_progress", resolution: null });
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      en["privacy.answerSavedMeanwhile"],
+    );
+  });
+
+  // A move that keeps the held answer saves nothing new. A colleague who later
+  // puts that answer back is still a colleague.
+  //
+  // Mutation: record the unchanged answer as sent and the notice goes away.
+  it("counts a move that keeps the held answer as no save of its own", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const refresh = renderRefreshing();
+    const user = userEvent.setup();
+    await user.click(await moveOn());
+    await waitFor(() => expect(patched).toHaveLength(1));
+    await typeOver("Mine.", user);
+    refresh({ ...ANSWERED, status: "in_progress", resolution: "Theirs." });
+    expect(await screen.findByRole("status")).toBeVisible();
+
+    refresh({
+      ...ANSWERED,
+      status: "in_progress",
+      resolution: ANSWERED.resolution,
+    });
+
+    expect(await screen.findByRole("status")).toHaveTextContent(
+      en["privacy.answerSavedMeanwhile"],
+    );
+  });
 
   // This drawer's own save comes back as the held answer, trimmed by the send,
   // and the officer may go on editing it.
