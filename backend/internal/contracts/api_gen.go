@@ -47183,7 +47183,7 @@ type Contact360CommercialDeal struct {
 	AmountMinor *int64              `json:"amount_minor,omitempty"`
 	CloseDate   *openapi_types.Date `json:"close_date,omitempty"`
 
-	// Currency ISO 4217 code for `amount_minor`. Null when the amount is null, and withheld where the reader's role masks the currency.
+	// Currency ISO 4217 code for `amount_minor`. Null exactly when the amount is null.
 	Currency *string            `json:"currency,omitempty"`
 	DealId   openapi_types.UUID `json:"deal_id"`
 

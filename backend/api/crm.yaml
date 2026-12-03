@@ -57893,7 +57893,7 @@ components:
             carried. A renderer divides by the ISO 4217 scale; nothing here pre-rounds.
         currency:
           type: [string, 'null']
-          description: ISO 4217 code for `amount_minor`. Null when the amount is null, and withheld where the reader's role masks the currency.
+          description: ISO 4217 code for `amount_minor`. Null exactly when the amount is null.
         close_date: { type: [string, 'null'], format: date }
         next_milestone:
           type: [string, 'null']
