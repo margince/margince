@@ -43,12 +43,9 @@ type Recoverer struct {
 }
 
 // Recover runs before the batch's transaction opens, so a slow answer holds no
-// lock. A refused ask is logged and skipped: the message is refused as before,
-// and a message after the interval asks again. A throttle, an outage or a
-// cancelled poll is returned, because Telegram gave no answer and the batch must
-// come back. It returns the links found and the part of the batch the poll may
-// acknowledge: that part ends before the first update naming a link the cap left
-// unasked, so the next poll reads that update again and asks about its link.
+// lock. A refused ask is logged, and its messages stay refused. A throttle, an
+// outage or a cancelled poll is no answer, so it is returned and the batch comes
+// back. The batch it returns ends before the first link the cap left unasked.
 func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, batch []json.RawMessage) (
 	[]telegram.BusinessConnection, []json.RawMessage, error,
 ) {
