@@ -104,10 +104,11 @@ may have written it (`readRoomClaims` in
 `backend/internal/compose/meetingbrief/buyerside.go`). Only then may a line say
 a contact said, asked, promised or objected to the claim, and it names that
 writer. Any other claim may come from a colleague, a sending system or nobody on
-record, so its line says the record notes it, for example "The record notes
-that Ana Roth once objected to the cure period". `Credit` in
-`backend/internal/compose/contactbrief/claimvoice.go` picks the words for every
-such line in the sections and the plan. Both prompts read the same mark as
+record. Its line says the record notes it, for example
+"The record notes that Ana Roth once objected to the cure period".
+
+`Credit` in `backend/internal/compose/contactbrief/claimvoice.go` picks the
+words for every such line in the sections and the plan. Both prompts read the same mark as
 `stated_by` on each claim, and name no author for a claim without it.
 
 The contact brief and the task explanation follow the same rule.
