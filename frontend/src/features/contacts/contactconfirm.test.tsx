@@ -45,7 +45,7 @@ function view(fields: ProfileField[]): Contact360 {
       updated_at: "2026-08-20T09:00:00Z",
     },
     sections_omitted: [],
-    commercial: { role: null, committee: [] },
+    commercial: { role: null, committee: [], related_deals: [] },
     claims: [],
     profile_fields: fields,
   };

@@ -46,10 +46,15 @@ function projectItself(
 
 // The project and company the anchor record names. A deal carries both as
 // columns; a project names itself and a company is its own account.
-function useAnchorProject(
+export function useAnchorProject(
   entityType: RelinkKind,
   entityId: string,
-): { projectId?: string | null; companyId?: string; settled: boolean } {
+): {
+  projectId?: string | null;
+  companyId?: string;
+  dealOpen: boolean;
+  settled: boolean;
+} {
   const query = useQuery({
     // The deal page's own key, so the composer costs no request there and
     // cannot disagree with the page behind it.
@@ -62,7 +67,7 @@ function useAnchorProject(
         }),
       );
     },
-    enabled: entityType === "deal",
+    enabled: entityType === "deal" && entityId !== "",
     staleTime: 60_000,
   });
   return {
@@ -73,6 +78,7 @@ function useAnchorProject(
         : entityType === "company"
           ? entityId
           : undefined,
+    dealOpen: query.data?.status === "open",
     // A failed read says nothing about the deal's project. Unsettled keeps
     // the composer quiet rather than dropping the filing.
     settled: entityType !== "deal" || (!query.isPending && !query.isError),

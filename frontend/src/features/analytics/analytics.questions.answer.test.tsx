@@ -135,6 +135,21 @@ describe("the answer table", () => {
     ).toBeNull();
   });
 
+  it("says how many records a group needs, from the floor that judged the answer", async () => {
+    stubServer();
+    renderAnswer({ ...WITHHELD_ANSWER, floor: 7 });
+    expect(
+      await screen.findByText("A group shows from 7 records."),
+    ).toBeTruthy();
+  });
+
+  it("names no number for an answer that carries no floor", async () => {
+    stubServer();
+    renderAnswer(WITHHELD_ANSWER);
+    await screen.findByText(englishCopy["analytics.q.withheldTitle"]);
+    expect(screen.queryByText(/A group shows from/)).toBeNull();
+  });
+
   it("says a group value in the words the product already uses", async () => {
     stubServer();
     renderAnswer(
@@ -403,6 +418,41 @@ describe("a question that was not answered", () => {
     expect(heading?.textContent).toBe(
       englishCopy["analytics.q.refusal.privacy"],
     );
+  });
+
+  it("words a measure across currencies with the builder's field names", () => {
+    const problem = refusal(
+      "invalid",
+      'sum of "amount_minor" would add amounts in different currencies into one number with no unit',
+      "group by currency or filter currency to one currency, or measure amount_base_minor, which is converted to the base currency",
+    );
+    render(
+      <QuestionFailure
+        error={
+          new ProblemError({
+            ...problem,
+            details: {
+              ...problem.details,
+              reason: "mixed_currency",
+              params: {
+                fn: "sum",
+                field: "amount_minor",
+                by: "currency",
+                base: "amount_base_minor",
+              },
+            },
+          })
+        }
+      />,
+    );
+    const note = screen.getByRole("status").textContent ?? "";
+    expect(note).toContain(
+      "Sum (Amount) would add amounts in different currencies into one number.",
+    );
+    expect(note).toContain(
+      "Group by “Currency”, filter “Currency” to one currency, or choose “Converted amount”, which is converted to the base currency.",
+    );
+    expect(note).not.toMatch(/amount_minor|amount_base_minor/);
   });
 
   it("reads each refusal kind in its own words", () => {

@@ -35,6 +35,8 @@ type ChannelHandlers struct {
 	store          *ChannelStore
 	webhookBaseURL string
 	chatRetry      ChatRetry
+	// signup holds a finished Embedded Signup login; nil answers 503.
+	signup WhatsAppSignupSession
 	// ZaloEventHandlers is Zalo's webhook, promoted so one transport serves every
 	// channel route. It stays zero, and answers 503, until composed.
 	ZaloEventHandlers
@@ -178,6 +180,9 @@ func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
 // detail below is fixed, and the provider's description stays in the wrapped
 // error the platform mapper logs server-side.
 func writeChannelErr(w http.ResponseWriter, r *http.Request, err error) {
+	if writeWhatsAppSetupErr(w, r, err) {
+		return
+	}
 	switch {
 	case errors.Is(err, telegram.ErrTokenRejected), errors.Is(err, ErrChannelTokenRejected):
 		httperr.Write(w, r, &httperr.DetailedError{

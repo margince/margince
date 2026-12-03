@@ -31,6 +31,12 @@ import (
 // no-op.
 func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 	return s.tx(ctx, func(tx pgx.Tx) error {
+		// Locked before the parent is read. A chat filing that moves the file
+		// commits first, so the parent below is the one it now has. Two archives
+		// of one file serialise here, and the second reads the first as archived.
+		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		entityType, err := resolveArchivableAttachmentParent(ctx, tx, id, principal.ActionUpdate)
 		if err != nil {
 			return err
@@ -38,15 +44,8 @@ func (s *Store) ArchiveAttachment(ctx context.Context, id ids.UUID) error {
 		if discarded, err := discardHeldScreenshot(ctx, tx, id); err != nil || discarded {
 			return err
 		}
-		// The same lock the metadata edit beside this one takes (documents.go),
-		// taken before the archived check. Two archives of one file serialise.
-		// The second waits for the first to commit and reads it as archived, so
-		// it writes, audits and emits nothing. Two envelopes
-		// would carry different event ids, so consumer dedupe would not
-		// collapse them.
-		if _, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.IncludeArchived); err != nil {
-			return err
-		}
+		// A second archive writes, audits and emits nothing. Two envelopes would
+		// carry different event ids, so consumer dedupe would not collapse them.
 		if archived, err := auth.ArchivedAlready(ctx, tx, "attachment", id); err != nil || archived {
 			return err
 		}

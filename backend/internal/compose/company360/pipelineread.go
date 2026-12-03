@@ -208,7 +208,7 @@ func openPipeline(
 	// masked row arrives with a null amount, which this surface already treats
 	// as "priced at nothing and still counted", so the deal keeps its place in
 	// the band and its size stays withheld.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return pipeline{}, err
 	}

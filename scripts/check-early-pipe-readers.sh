@@ -32,8 +32,10 @@ sets_pipefail() { # file
 # tidy_path PATH — PATH with its . and .. segments folded, so one library
 # reached by two spellings is scanned once.
 tidy_path() { # path
-  local part parts=() IFS=/
-  for part in $1; do
+  local part parts=() segments=() IFS=/
+  # read splits without the filename expansion an unquoted $1 would do.
+  read -r -a segments <<<"$1"
+  for part in "${segments[@]}"; do
     case "$part" in
       '' | .) ;;
       ..) if [[ ${#parts[@]} -gt 0 && "${parts[${#parts[@]} - 1]}" != .. ]]; then
@@ -48,8 +50,42 @@ tidy_path() { # path
   printf '%s\n' "${parts[*]}"
 }
 
+# literal_dollar marks a $ that quoting or an escape made plain text, so
+# locate never reads it as a substitution; existing restores it on disk.
+literal_dollar=$'\x01'
+
 existing() { # path
-  [[ -f "$1" ]] && tidy_path "$1"
+  local path="${1//$literal_dollar/\$}"
+  [[ -f "$path" ]] && tidy_path "$path"
+}
+
+# first_word TEXT — TEXT's first shell word with its quotes and escapes
+# removed. A space inside quotes, after a backslash or inside $( ) is part of
+# the word, so a quoted path with a space stays one path. A quoted or escaped $
+# comes out as $literal_dollar.
+first_word() { # text
+  local text="$1" word="" nest="" c i
+  for ((i = 0; i < ${#text}; i++)); do
+    c="${text:i:1}"
+    if [[ "${nest: -1}" == s ]]; then
+      case "$c" in "'") nest="${nest%?}" ;; '$') word+="$literal_dollar" ;; *) word+="$c" ;; esac
+      continue
+    fi
+    case "$c" in
+      \\)
+        # In double quotes a backslash escapes only these; before others it stays.
+        if [[ "${nest: -1}" == d && "${text:i+1:1}" != [\$\`\"\\] ]]; then word+="$c"; fi
+        i=$((i + 1))
+        if [[ "${text:i:1}" == '$' ]]; then word+="$literal_dollar"; else word+="${text:i:1}"; fi ;;
+      '"') if [[ "${nest: -1}" == d ]]; then nest="${nest%?}"; else nest+=d; fi ;;
+      "'") if [[ "${nest: -1}" == d ]]; then word+="$c"; else nest+=s; fi ;;
+      '$') if [[ "${text:i+1:1}" == "(" ]]; then nest+=c; word+='$('; i=$((i + 1)); else word+="$c"; fi ;;
+      ')') if [[ "${nest: -1}" == c ]]; then nest="${nest%?}"; fi; word+="$c" ;;
+      [[:space:]]) if [[ -z "$nest" ]]; then break; fi; word+="$c" ;;
+      *) word+="$c" ;;
+    esac
+  done
+  printf '%s' "$word"
 }
 
 # locate DIR WRITTEN — the file a source argument names, for a script in DIR.
@@ -57,11 +93,10 @@ existing() { # path
 # cannot expand is tried from the root and from DIR before any name lookup.
 locate() { # dir written
   local dir="$1" word rest
-  word="$(printf '%s' "$2" | tr -d "\"'" | sed -E \
+  word="$(first_word "$2" | sed -E \
     -e 's#^\$\(cd \$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\) && pwd\)#@caller#' \
     -e 's#^\$\(dirname (\$0|\$\{?BASH_SOURCE(\[0\])?\}?)\)#@caller#' \
     -e 's#^\$\(git rev-parse --show-toplevel\)#@root#')"
-  word="${word%%[[:space:]]*}"
   [[ "$word" == *.sh ]] || return 0
   case "$word" in
     @caller/*) existing "$dir/${word#@caller/}" ;;
@@ -93,9 +128,14 @@ sourced_libraries() { # file
       printf 'miss\t%s:%s: sources a file the gate cannot follow; move the source out of the substitution or mark # source-ok: <reason>\n' "$1" "${n#sub:}"
       continue
     fi
+    # A raw marker byte in the path or the caller's directory reads as a literal $;
+    # one in an argument is harmless.
+    name="$(first_word "$written")"
+    if [[ "$dir" == *"$literal_dollar"* || "$name" != "$(first_word "${written//$literal_dollar/}")" ]]; then
+      printf 'miss\t%s:%s: sources a path holding the control byte the scan marks a literal $ with; rename it\n' "$1" "$n"
+      continue
+    fi
     found="$(locate "$dir" "$written")"
-    name="$(tr -d "\"'" <<<"$written")"
-    name="${name%%[[:space:]]*}"
     name="${name##*/}"
     if [[ -z "$found" && "$written" == *'$'* && "$name" == *.sh && "$name" != *'$'* ]]; then
       found="$(git ls-files -- "$name" "*/$name")"

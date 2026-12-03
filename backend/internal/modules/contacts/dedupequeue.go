@@ -83,8 +83,7 @@ type DedupeCandidateRow struct {
 	DisposedAt  *time.Time
 	CreatedAt   time.Time
 	// CanDecide says whether this caller could dismiss the pair or undo a
-	// decision on it. That needs write authority over both ends, because a
-	// dismissal suppresses both records for the whole workspace.
+	// decision on it: MayDecidePair, write authority over either end.
 	//
 	// The queue lists a pair either way, because the contact who can SEE a
 	// duplicate is the contact best placed to notice it. The flags tell the

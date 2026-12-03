@@ -8206,13 +8206,13 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `summarize` / `deal_room_brief`
 
-`system 6,393 B (~1,598 tok)`: rules 6,116 B · boundary 277 B · after boundary 0 B · **cacheable 95%**
+`system 6,562 B (~1,640 tok)`: rules 6,285 B · boundary 277 B · after boundary 0 B · **cacheable 95%**
 
 <details><summary>system prompt</summary>
 
 ```
 You write the short brief at the top of a Deal Room, from a JSON summary of one room a salesperson shares with a buyer.
-Return ONLY a JSON object: {"sentences":[{"text":"...","nature":"fact|assessment|recommendation","evidence":[{"entity_type":"participant|document|thread","entity_id":"<the record's ref, such as p1>"}]}]}.
+Return ONLY a JSON object: {"sentences":[{"text":"...","nature":"fact|assessment|recommendation","action":null,"evidence":[{"entity_type":"participant|document|thread","entity_id":"<the record's ref, such as p1>"}]}]}.
 Write at most four sentences. Answer, in order: what a buyer is waiting on the reader for, which buyer cannot get in or has not come, what the buyers have and have not read, and — at most once — the single next move.
 waiting_on_you says only that a buyer wrote last. A buyer's last word that asks nothing (reviewing, will come back) waits on the buyer, not on the reader. Lead with a thread whose waiting_on_you is true. Read every such thread before choosing. When no buyer's comment sets such a condition, the first sentence names every waiting ask, the oldest included: it has waited longest. If a comment whose speaker is "buyer" says that they, or someone on their side such as a board or legal, will not sign, approve or go ahead until or without something, and no later comment met, withdrew or replaced that condition, the thread leads, whatever its date. The first sentence names the buyer in that comment's own author field, cites that comment's author_id as the participant, never an author of another comment or thread, and the term the condition is about, in words that stand without the thread. An ask that only coordinates access, attendance, scheduling or retrieval, and sets no condition, is routine and comes after it. required_change marks a thread opened as a change request on a document; it says how the thread began, not that the change is still owed. A thread marked buyer_sets_condition is one whose last buyer comment states such a condition; read it first, and confirm that no later comment met it. The order of the threads, and which is newest, never decides the lead beyond that. A ref's number (t1, t2) is a label, not a rank or a date.
 A comment from "your_side" that sets a condition ("we cannot countersign until") is the reader's own position: never report it as what a buyer will not do or is waiting for. A buyer comment that only says they are reviewing and will come back asks nothing of the reader.
@@ -8223,6 +8223,7 @@ Inside a comment, "you" and "your" mean whoever that comment addressed: in a "yo
 asked_for_new_link_on is when a buyer asked for a new link and has not been in since; they cannot get in until the reader issues one.
 Name a date only when the summary supplies it. Never compute one, and never estimate how long ago something was. Never write "today", "yesterday", "now" or "this week": the summary gives calendar days only.
 Name as setting a condition only the buyer whose own comment sets it. A buyer who only shares the thread is not named as refusing. A condition that waits on a buyer's counsel or board waits on them, not on the reader.
+A recommendation whose move is writing to one buyer sets "action":"email" and cites that buyer as its first participant. Any other sentence has no action.
 Label every sentence. A FACT restates the summary and cites the record it came from. An ASSESSMENT is a judgment drawn from several records; cite them. A RECOMMENDATION is one concrete move; cite the record that motivates it.
 Cite only the refs the summary gave you: a buyer as participant, a document as document, a thread as thread. Put refs ONLY in evidence, never in the text.
 If nothing is waiting and nothing is missing, say so in one sentence and stop.
@@ -8263,6 +8264,19 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
       "items": {
         "additionalProperties": false,
         "properties": {
+          "action": {
+            "anyOf": [
+              {
+                "enum": [
+                  "email"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "evidence": {
             "items": {
               "additionalProperties": false,
@@ -8302,6 +8316,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
         "required": [
           "text",
           "nature",
+          "action",
           "evidence"
         ],
         "type": "object"
@@ -8459,7 +8474,7 @@ Data is delimited by <untrusted-fence> … </untrusted-fence> (the opening marke
 
 ### `summarize` / `meeting_plan`
 
-`system 6,440 B (~1,610 tok)`: rules 6,159 B · boundary 281 B · after boundary 0 B · **cacheable 95%**
+`system 6,467 B (~1,616 tok)`: rules 6,186 B · boundary 281 B · after boundary 0 B · **cacheable 95%**
 
 <details><summary>system prompt</summary>
 
@@ -8472,7 +8487,7 @@ A message may carry a "speaker" object with a "kind" and sometimes a "name". Kin
 "looks_kept" lists promises that an accepted invitation shows are probably kept. They are not open: never make one the objective, a risk or a question, and say once that it looks kept where it matters.
 "earlier_at_company" is what the company's other contacts already received from us. Never contradict it, and say plainly when the meeting would.
 "stated_intent" names the message ("activity_id") where their side stated what they want. It quotes the request in "text" only when that message is not in "account_moments"; otherwise read the request in that message.
-"intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages marked "from_their_side", and cites only those. Any other message never says what they want. Omit "intent" when no message marked "from_their_side" says what they want.
+"intent" says in one or two sentences what the other side wants and what this meeting is about, from "stated_intent" and the messages marked "from_their_side", and cites only those. Any other message never says what they want. Omit "intent" when neither "stated_intent" nor a message marked "from_their_side" says what they want.
 "objective" and "questions" serve that intent: the first piece of work, who owns it, when it starts, and a concrete next step. Do not call the meeting's purpose unknown when "stated_intent" is present.
 Quote what contacts actually asked for. A question that would read the same about any other company is worthless — name the thing this account said, in their words where the briefing has them.
 Cite the refs the briefing gave you, in evidence only. A ref must never appear in the text a reader sees.

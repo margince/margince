@@ -33,13 +33,13 @@ import (
 // engine's to infer from the object a mask is configured under: a mask reaches
 // the record that republishes its fact, and a report over THAT record is where
 // an aggregate would hand the value back as a total.
-func maskExclusionClauses(ctx context.Context, spec reportSpec, arg func(any) int) ([]string, bool, error) {
-	clauses, err := auth.MaskExclusionClauses(ctx, string(spec.entity), "t", arg)
+func maskExclusionClauses(ctx context.Context, tx pgx.Tx, spec reportSpec, arg func(any) int) ([]string, bool, error) {
+	clauses, err := auth.MaskExclusionClauses(ctx, tx, string(spec.entity), "t", arg)
 	if err != nil {
 		return nil, false, err
 	}
 	if spec.extensionJoin != nil {
-		joined, err := spec.extensionJoin.Masks(ctx, arg)
+		joined, err := spec.extensionJoin.Masks(ctx, tx, arg)
 		if err != nil {
 			return nil, false, err
 		}

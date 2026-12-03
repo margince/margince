@@ -78,6 +78,8 @@ type AnalyticsQueryResult struct {
 	BaseCurrency         *string    `json:"base_currency,omitempty"`
 	RateDate             *time.Time `json:"rate_date,omitempty"`
 	ExcludedByPermission *int       `json:"excluded_by_permission,omitempty"`
+	// Floor is the fewest records a group needs to be shown.
+	Floor *int `json:"floor,omitempty"`
 	// RunID names the saved run, present exactly when save was set.
 	RunID *string `json:"run_id,omitempty"`
 	// PopulationNarrowed is present when a breakdown by owner was narrowed to

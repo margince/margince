@@ -1,12 +1,23 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go -->
 # Connecting WhatsApp and Zalo
 
 WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
 
-### How do I connect WhatsApp Business?
+### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account credentials and choose a reader team. Follow **Finish WhatsApp setup in Meta**. Paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages.
+To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Connect with Meta** in the WhatsApp panel. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
+
+Margince keeps the Meta token sealed and tells Meta to send the account's messages to this Margince. For a number new to the Cloud API, Margince also makes its two-step PIN. You type no ID, token or PIN, and there is no webhook to paste. If Meta refuses a step, nothing stays connected and the message says what to fix. The pick expires after 10 minutes; start again from **Connect with Meta**.
+
+**Connect with Meta** shows once the **Meta app for WhatsApp** below the panel has its app ID, app secret and configuration ID. Whoever runs Margince sets up that one app; each business keeps its own WhatsApp account.
+Also called: connect WhatsApp through Meta, WhatsApp onboarding.
+
+### How do I connect WhatsApp Business by hand?
+<!-- opens: settings/integrations -->
+To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account ID, access token and app secret, and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**. Margince asks Meta whether the number is in the account and whether the app gets the account's messages. If Meta refuses a step, nothing is connected and the message says what to fix.
+
+Then follow **Finish WhatsApp setup in Meta**. Paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account menu asks Meta again and never disconnects the number.
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account menu and select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
@@ -28,7 +39,7 @@ Also called: who sees WhatsApp chats, Zalo privacy, held messages.
 
 ### How do I change the reader team?
 <!-- opens: settings/integrations -->
-To change a business account's reader team, open **Settings → Integrations**, find the account and press **Change who reads**. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover.
+To change a business account's reader team, open **Settings → Integrations**, find the account and press **Change who reads**. Pick the reader team and visibility, then confirm with **Change access**. This keeps the account and its History. Check a member of each team after the handover. An account you connect again keeps the team that read it before: if you choose another, the dialog names that team and selects it again.
 Also called: transfer WhatsApp to another team, change Zalo readers.
 
 ### Can I reply from Margince?

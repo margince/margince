@@ -55,6 +55,7 @@ var actDefinitions = map[string]Definition{
 	"act.verbs.archive_pipeline":                   {Words: langcopy.Phrase{En: "Archive pipeline", De: "Pipeline stilllegen", Vi: "Ngừng dùng pipeline"}},
 	"act.verbs.archive_record_assignment":          {Words: langcopy.Phrase{En: "Archive record assignment", De: "Zuständigkeit beenden", Vi: "Kết thúc trách nhiệm"}},
 	"act.verbs.archive_reporting_report":           {Words: langcopy.Phrase{En: "Archive reporting report", De: "Bericht archivieren", Vi: "Chuyển báo cáo vào kho lưu trữ"}},
+	"act.verbs.restore_reporting_report":           {Words: langcopy.Phrase{En: "Restore reporting report", De: "Bericht wiederherstellen", Vi: "Khôi phục báo cáo"}},
 	"act.verbs.archive_saved_view":                 {Words: langcopy.Phrase{En: "Archive saved view", De: "Gespeicherte Ansicht archivieren", Vi: "Chuyển chế độ xem đã lưu vào kho lưu trữ"}},
 	"act.verbs.archive_signal":                     {Words: langcopy.Phrase{En: "Archive signal", De: "Signal archivieren", Vi: "Chuyển tín hiệu vào kho lưu trữ"}},
 	"act.verbs.archive_stage":                      {Words: langcopy.Phrase{En: "Archive stage", De: "Phase entfernen", Vi: "Gỡ giai đoạn"}},

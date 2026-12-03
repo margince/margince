@@ -50,6 +50,7 @@ import (
 // between the polls that write it, and onGetUpdates lets a lifecycle change commit
 // from another call frame while a poll is still in flight.
 type telegramPollFakeAPI struct {
+	telegram.API
 	mu  sync.Mutex
 	bot telegram.Bot
 	// held is every update Telegram has not yet been told to forget.

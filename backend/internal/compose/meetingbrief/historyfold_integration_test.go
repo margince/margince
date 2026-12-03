@@ -7,7 +7,6 @@ package meetingbrief
 
 import (
 	"context"
-	"os"
 	"testing"
 	"time"
 
@@ -25,7 +24,7 @@ import (
 // then widen, or it names a copy that is not the shown one.
 func TestTheHistoryWidensWhenItsBoundCutsTheOldestSecond(t *testing.T) {
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, os.Getenv("MARGINCE_TEST_DSN"))
+	owner, err := pgx.Connect(ctx, ownerDSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -36560,8 +36560,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36597,8 +36604,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36634,8 +36648,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36760,8 +36781,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36797,8 +36825,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36834,8 +36869,15 @@
             "invalid": 9,
             "abstained": 17
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36871,8 +36913,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36908,8 +36957,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",
@@ -36945,8 +37001,15 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "5 scenarios it scored have changed since (how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
+          "stale_reason": "5 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_room_brief_names_the_buyer_who_set_it, deal_room_brief_only_routine_asks, deal_room_brief_reads_the_blocker, deal_room_brief_resolved_condition, deal_room_brief_seller_wrote_the_condition",
           "stale_cause": {
+            "prompt_changed": [
+              "deal_room_brief_names_the_buyer_who_set_it",
+              "deal_room_brief_only_routine_asks",
+              "deal_room_brief_reads_the_blocker",
+              "deal_room_brief_resolved_condition",
+              "deal_room_brief_seller_wrote_the_condition"
+            ],
             "grader_changed": [
               "deal_room_brief_names_the_buyer_who_set_it",
               "deal_room_brief_only_routine_asks",

@@ -6,6 +6,7 @@ package rewrite
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"regexp"
 	"slices"
 	"strings"
@@ -16,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/stateddeadline"
+	"github.com/margince/margince/backend/internal/shared/kernel/textcut"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
@@ -35,13 +37,17 @@ import (
 // added line may not make. All match on lower-cased text.
 type languageWords struct {
 	promise, softeners, force *regexp.Regexp
+	// asks is a helper that opens a question, as in "Will you send it?". It
+	// asks the reader and promises nothing. nil where word order cannot tell.
+	asks *regexp.Regexp
 }
 
 var wordLists = map[textlang.Lang]languageWords{
 	textlang.English: {
-		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|promise|guarantee|commit|assure)\b|['’]ll\b`),
+		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|gonna|promise|guarantee|commit|assure)\b|['’]ll\b`),
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
 		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
+		asks:      regexp.MustCompile(`\b(?:will|shall|won't|won’t)\s+(?:you|we|they|he|she|it|i)\b`),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
@@ -63,11 +69,138 @@ func wordsFor(lang textlang.Lang) languageWords {
 	return wordLists[textlang.English]
 }
 
+func promises(lang textlang.Lang, text string) int {
+	return len(wordsFor(lang).promise.FindAllString(withoutNonPromises(lang, text), -1))
+}
+
+// germanBecome is a form of "werden" and the rest of its clause.
+var germanBecome = regexp.MustCompile(`\b(?:werde|werden|wirst|werdet)\b[^,.;:!?]*`)
+
+// withoutNonPromises is text in lower case without the helpers that promise
+// nothing. One opens a question: "Will you send it?". The other is a German
+// passive, a "werden" whose clause ends on a past participle.
+func withoutNonPromises(lang textlang.Lang, text string) string {
+	lowered := strings.ToLower(text)
+	if asks := wordsFor(lang).asks; asks != nil {
+		lowered = asks.ReplaceAllStringFunc(lowered, func(ask string) string {
+			words := strings.Fields(ask)
+			return " " + words[len(words)-1]
+		})
+	}
+	if lang == textlang.German {
+		lowered = germanBecome.ReplaceAllStringFunc(lowered, func(clause string) string {
+			words := strings.Fields(clause)
+			if last := words[len(words)-1]; len(words) > 1 && germanParticiple(last) {
+				return strings.Join(words[1:], " ")
+			}
+			return clause
+		})
+	}
+	return lowered
+}
+
+// germanParticiple reports a past participle by its form: "bearbeitet",
+// "verschickt", "geschrieben". An infinitive ends in -en without ge-, except
+// the common verbs whose stem starts with ge-.
+func germanParticiple(word string) bool {
+	return strings.HasSuffix(word, "t") ||
+		strings.HasPrefix(word, "ge") && strings.HasSuffix(word, "en") && len(word) > 6 && !germanGeInfinitives[word]
+}
+
+// germanGeInfinitives are the verbs whose stem starts with ge-. A weak one
+// forms its participle in -t; a strong one, such as gefallen, takes "sein" and
+// so has no "werden" passive.
+var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren", "gestalten", "gewinnen", "genießen",
+	"gehören", "gelingen", "gebrauchen", "gehorchen", "gestatten", "gefährden", "gewöhnen", "genügen", "gedenken",
+	"gestehen", "geschehen", "gelangen", "geleiten", "gebieten", "gefallen", "geraten", "gewichten", "gebären",
+	"gefrieren", "genesen", "geloben", "gebühren")
+
+// promisesUnbacked reports an answer sentence that promises while no source
+// sentence that promises holds more than half of its content stems, as claims
+// counts them. A pronoun is no content: "She will call you" does not reword
+// "She will ship the offer". So a promise left with no content, as "I will.",
+// is backed by any promise. A plain statement stays one: "We ship on Friday"
+// never becomes "We shall ship".
+func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
+	if promises(lang, answer) == 0 {
+		return false
+	}
+	rest := wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " ")
+	said := stems(rest)
+	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) })
+	bare := barePromise(rest)
+	for _, sentence := range source {
+		if promises(lang, sentence) == 0 {
+			continue
+		}
+		backing := stems(sentence)
+		common := 0
+		for stem := range said {
+			if backing[stem] {
+				common++
+			}
+		}
+		if 2*common > len(said) || bare {
+			return false
+		}
+	}
+	return true
+}
+
+// barePromise reports a promise left with nothing but pronouns. It reads every
+// word, as stems drops the short ones: "I will." is bare, "I will go." is not.
+func barePromise(rest string) bool {
+	for _, word := range strings.FieldsFunc(rest, func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
+		if !pronounStem(textcut.Runes(word, 5)) {
+			return false
+		}
+	}
+	return true
+}
+
+func pronounStem(stem string) bool {
+	return pronouns[stem] || germanPronouns[stem] || vietnamesePronouns[stem] || promisePronouns[stem]
+}
+
+// promisePronouns are the object and possessive pronouns, as stems counts
+// them, which the opening pronoun sets leave out.
+var promisePronouns = stems("me us him her them my his its their mine ours yours hers theirs mich dich uns euch " +
+	"mir dir ihm ihn sich mein meine meinen meinem meiner dein deine deinen deinem deiner seine seinen seinem " +
+	"seiner unser unsere unseren unserem unserer euer eure euren eurem eurer")
+
+// aligned reports a verb whose answer is read sentence by sentence against the
+// rep's words. Polish and Shorter join and split sentences freely.
+func aligned(verb Verb) bool {
+	return verb == VerbWarmer || verb == VerbFormal || verb == VerbDeadline
+}
+
+// checkRewordedWhole refuses a Polish or Shorter answer that names someone or
+// promises something the rep's words do not. An aligned verb judges this
+// sentence by sentence instead, in keepsMeaning. The subject and the body are
+// read as one text, so a name may move from one to the other.
+func checkRewordedWhole(in Input, source string, answer Reply) error {
+	if aligned(in.Verb) {
+		return nil
+	}
+	sourceSentences := sentencesOf(source)
+	for _, section := range []string{answer.Subject, answer.Body} {
+		if name := inventedName(in.Language, source, section); name != "" {
+			return fmt.Errorf("the rewrite names %q, whom the words do not name", name)
+		}
+		for _, sentence := range sentencesOf(section) {
+			if promisesUnbacked(in.Language, sentence, sourceSentences) {
+				return fmt.Errorf("the sentence %q makes a promise the words do not make", sentence)
+			}
+		}
+	}
+	return nil
+}
+
 // checkAddedLines judges the body of a tone rewrite or a deadline. It returns
 // the lines the answer added, which the length bound discounts. Polish and
 // Shorter are left to that bound alone.
 func checkAddedLines(in Input, source, answer string) (readerrendering.Added, error) {
-	if in.Verb != VerbWarmer && in.Verb != VerbFormal && in.Verb != VerbDeadline {
+	if !aligned(in.Verb) {
 		return readerrendering.Added{}, nil
 	}
 	if strings.TrimSpace(source) == "" || strings.TrimSpace(answer) == "" {

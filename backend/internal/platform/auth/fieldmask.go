@@ -91,6 +91,18 @@ func MasksAnyRowOf(ctx context.Context, object, field string) (bool, error) {
 	return len(masksWithholding(p, object, field)) > 0, nil
 }
 
+// MasksAnyFieldOf is MasksAnyRowOf over several fields: whether a mask
+// withholds any of them on some row.
+func MasksAnyFieldOf(ctx context.Context, object string, fields []string) (bool, error) {
+	for _, field := range fields {
+		masked, err := MasksAnyRowOf(ctx, object, field)
+		if masked || err != nil {
+			return masked, err
+		}
+	}
+	return false, nil
+}
+
 // WritableSubset answers, in ONE statement, which of the given rows of a
 // shareable table the caller may SEE and could CHANGE, as EnsureWritable does.
 // A row the caller cannot see is absent whatever their write authority. An open
@@ -200,7 +212,7 @@ func addTaskGrants(ctx context.Context, tx pgx.Tx, p principal.Principal, table 
 		return standing, err
 	}
 	granted, err := writeSubsetWhere(ctx, tx, p, table, candidates, func(arg func(any) int) string {
-		return givers.arm(table, table, arg)
+		return givers.arm(table, table, arg, reachEdit)
 	})
 	if err != nil {
 		return nil, err
@@ -239,96 +251,54 @@ func writeSubsetWhere(ctx context.Context, tx pgx.Tx, p principal.Principal, tab
 const sqlNoRow = "FALSE"
 
 // MaskedColumnSQL renders one maskable column for a SELECT list, with the
-// caller's masks applied in the STATEMENT: the bare column when no mask names
-// it, NULL on every row when a mask always withholds it, and a CASE that nulls
-// it on the rows the caller could not change when the mask is conditioned on
-// write authority.
+// caller's masks applied in the statement. It is the bare column when no mask
+// names it, and a CASE that nulls it on the rows the mask withholds otherwise.
 //
-// The third shape of the same decision, and it exists because the other two do
-// not fit a row surface that has no id list. MaskExcludedClause filters rows
-// out, which is right for an AGGREGATE — a sum must not include a value the row
-// would withhold — and wrong for a card, where dropping the deal would say the
-// account has no business rather than that the figure is not yours. The
-// export's maskedRowSelects nulls the column, which is right, but it resolves
-// write authority through WritableSubset over ids the caller already holds, and
-// a section selecting rows by account has none to pass.
+// It exists beside MaskExcludedClause because a card must keep the row and lose
+// only the figure. Dropping the deal would say the account has no business.
 //
-// So this composes the predicate MaskExcludedClause already renders, inline, as
-// a projection guard. One decision, three renderings, and the reason each one
-// exists is that the caller's shape differs — not the rule.
+// The field is what a mask names; the column is what gets rendered. A deal's
+// money is stored as `amount_minor` and as `amount_minor_base`, and a mask on the
+// field withholds both. Both are formatted into SQL, so each must be a
+// compile-time literal or a catalog name.
 //
-// The FIELD is what a mask names; the COLUMN is what gets rendered, and they
-// are separate arguments because they are not always the same thing. A deal's
-// money is stored twice — `amount_minor` in its own currency and
-// `amount_minor_base` converted — and only the first is a mask's subject. They
-// are one fact, so a mask on the field has to withhold both columns, and a
-// caller summing across currencies asks for the base column under the field's
-// mask. Passing the same string for both is the ordinary case.
-//
-// The alias names the row like the caller's FROM clause does. Both field and
-// column are formatted into SQL, so each must be a compile-time literal or a
-// catalog name, never a string off a request body.
-//
-// ALIAS THE RESULT where the column's NAME is read again. A masked rendering is
-// an expression, and Postgres gives an unaliased expression a placeholder name
-// — so a derived table selecting this and an outer query reading the column by
-// name resolves nothing, and the masked caller gets an error instead of a
-// withheld figure. `%s AS amount_minor` costs nothing where the name is not
-// read, and `sum(...)` cannot take an alias at all, so this is the caller's
-// call rather than something to bake in here.
-func MaskedColumnSQL(ctx context.Context, object, field, alias, column string, arg func(any) int) (string, error) {
+// Alias the result where an outer query reads the column by name. A masked
+// rendering is an expression, and Postgres names it with a placeholder.
+func MaskedColumnSQL(ctx context.Context, tx pgx.Tx, object, field, alias, column string, arg func(any) int) (string, error) {
 	qualified := column
 	if alias != "" {
 		qualified = alias + "." + column
 	}
-	return MaskedExpressionSQL(ctx, object, field, alias, qualified, arg)
+	return MaskedExpressionSQL(ctx, tx, object, field, alias, qualified, arg)
 }
 
 // MaskedExpressionSQL is MaskedColumnSQL over a value the caller has already
-// rendered — a fold, a conversion, a CASE of its own — rather than over a
-// column this function can qualify for them.
-//
-// The alias still names the row, because the mask's own predicate is about the
-// ROW and not about the expression: write authority is decided by the deal's
-// owner and team, whatever arithmetic the projection does to its money. So the
-// two arguments answer different questions, and a caller with a rendered
-// expression has no column for the first one.
-//
-// The deal's base-currency value is the case it was written for: the fold lives
-// in a builder shared by several statements, the money inside it is a mask's
-// subject, and a caller composing the builder has nothing for MaskedColumnSQL
-// to qualify. Splitting here rather than inlining the CASE at that call site
-// keeps ONE spelling of the masked rendering — the sibling that copied it would
-// have been the second writer of the untyped-NULL reasoning below.
-func MaskedExpressionSQL(ctx context.Context, object, field, alias, expr string, arg func(any) int) (string, error) {
-	clause, masked, err := MaskExcludedClause(ctx, object, field, alias, arg)
+// rendered, such as the deal's base-currency fold. The alias still names the
+// row, because write authority is decided by the row and not by the value.
+func MaskedExpressionSQL(ctx context.Context, tx pgx.Tx, object, field, alias, expr string, arg func(any) int) (string, error) {
+	clause, masked, err := MaskExcludedClause(ctx, tx, object, field, alias, arg)
 	if err != nil {
 		return "", err
 	}
 	if !masked {
 		return expr, nil
 	}
-	// One rendering for both masked cases, including the always-masked one
-	// where the clause is FALSE. A bare NULL would be untyped and Postgres
-	// refuses to infer a type for one in a UNION leg or an aggregate; the CASE
-	// takes its type from the THEN branch whether or not that branch can ever
-	// be reached, so the column types the expression without being read.
+	// A bare NULL is untyped, and Postgres refuses one in a UNION leg or an
+	// aggregate. The CASE takes its type from the expression, even under FALSE.
 	return "CASE WHEN " + clause + " THEN " + expr + " ELSE NULL END", nil
 }
 
 // MaskExcludedClause renders the predicate for the rows on which the caller
-// may READ one maskable column — the filter an AGGREGATE over that column
-// applies, so a sum never includes a value the row itself would withhold and
-// the drill-through that explains the sum shows exactly the rows inside it.
-// Returns ("", false) when no mask reaches the (object, field) pair for this
-// caller; "FALSE" when a mask withholds the column on every row. The alias
-// names the row like the caller's FROM clause does.
-func MaskExcludedClause(ctx context.Context, object, field, alias string, arg func(any) int) (string, bool, error) {
+// may read one maskable column. An aggregate filters by it, so a sum never
+// holds a value the row would withhold. It returns ("", false) when no mask
+// reaches the pair, and "FALSE" when a mask withholds the column on every row.
+// The alias names the row like the caller's `FROM` clause does.
+func MaskExcludedClause(ctx context.Context, tx pgx.Tx, object, field, alias string, arg func(any) int) (string, bool, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return "", false, err
 	}
-	clause, masked := "", false
+	masked := false
 	// A mask reaches this column when it WITHHOLDS it, not only when it names
 	// it: an aggregate over the amount is taken over figures the reader may not
 	// read if a mask on the ARR beside it is matched by spelling.
@@ -337,11 +307,28 @@ func MaskExcludedClause(ctx context.Context, object, field, alias string, arg fu
 		if narrowsToNoRow(p, m, object) {
 			return sqlNoRow, true, nil
 		}
-		if clause == "" {
-			clause = writeAuthorityPredicateAs(p, object, alias, arg)
-		}
 	}
-	return clause, masked, nil
+	if !masked {
+		return "", false, nil
+	}
+	clause, err := maskLiftSQL(ctx, tx, p, object, alias, arg)
+	return clause, true, err
+}
+
+// maskLiftSQL renders the rows on which a mask on write authority lifts. They
+// are the rows the caller may change, by standing authority or an open task.
+// It is MaskLiftSubset as a clause, so a sum and the record it sums agree.
+// Past maxWorkGivers givers the task arm is left out and the mask holds.
+func maskLiftSQL(ctx context.Context, tx pgx.Tx, p principal.Principal, object, alias string, arg func(any) int) (string, error) {
+	givers, err := loadEveryWorkGiver(ctx, tx, p, object)
+	if err != nil {
+		return "", err
+	}
+	standing := writeAuthorityPredicateAs(p, object, alias, arg)
+	if arm := givers.arm(object, alias, arg, reachEdit); arm != "" {
+		return "(" + standing + " OR " + arm + ")", nil
+	}
+	return standing, nil
 }
 
 // narrowsToNoRow reports whether this mask leaves the caller no row of the
@@ -361,15 +348,12 @@ func narrowsToNoRow(p principal.Principal, m principal.FieldMask, object string)
 }
 
 // MaskExclusionClauses renders what an aggregate over the object must AND in to
-// leave out the rows whose columns this caller reads as withheld — every mask
-// REACHING the object, not only those configured on it, because a fact
-// republished on another record is disclosed by a total just as completely.
+// leave out the rows this caller reads as withheld. It counts every mask that
+// reaches the object, because a total discloses a republished fact too.
 //
-// At most one clause: the masks that reach one object narrow it the same two
-// ways, and the stricter of them decides. Nothing is bound until the answer is
-// known, so a caller's argument slice never carries a placeholder the rendered
-// statement does not name.
-func MaskExclusionClauses(ctx context.Context, object, alias string, arg func(any) int) ([]string, error) {
+// It returns at most one clause, since the stricter mask decides. Nothing is
+// bound until the answer is known, so no placeholder goes unnamed.
+func MaskExclusionClauses(ctx context.Context, tx pgx.Tx, object, alias string, arg func(any) int) ([]string, error) {
 	p, err := rbacActor(ctx)
 	if err != nil {
 		return nil, err
@@ -390,7 +374,11 @@ func MaskExclusionClauses(ctx context.Context, object, alias string, arg func(an
 	if !reaching {
 		return nil, nil
 	}
-	return []string{writeAuthorityPredicateAs(p, object, alias, arg)}, nil
+	clause, err := maskLiftSQL(ctx, tx, p, object, alias, arg)
+	if err != nil {
+		return nil, err
+	}
+	return []string{clause}, nil
 }
 
 // maskReaches reports whether the mask withholds any field of the object — its

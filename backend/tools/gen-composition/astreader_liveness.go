@@ -7,6 +7,8 @@ import (
 	"fmt"
 	"go/ast"
 	"go/token"
+	"strconv"
+	"strings"
 )
 
 // rejectLiveInitializers refuses package-level init() and any package-level
@@ -78,4 +80,24 @@ func containsCall(expr ast.Expr) bool {
 		return true
 	})
 	return found
+}
+
+// rejectOwnModuleImports refuses an import of a package inside the unit's own
+// module. A unit holds one Go package, so such a path can only name one under
+// node_modules, which refuseNonRootGoPackages does not walk.
+func rejectOwnModuleImports(pkgs map[string][]*ast.File, fset *token.FileSet, modulePath string) error {
+	for _, files := range pkgs {
+		for _, f := range files {
+			for _, imp := range f.Imports {
+				path, err := strconv.Unquote(imp.Path.Value)
+				if err != nil {
+					return fmt.Errorf("%s: import path %s does not decode as a Go string literal: %w", fset.Position(imp.Pos()), imp.Path.Value, err)
+				}
+				if strings.HasPrefix(path, modulePath+"/") {
+					return fmt.Errorf("%s: imports %s, a package inside the unit's own module — a unit is its root package alone, so move that code into the root package", fset.Position(imp.Pos()), path)
+				}
+			}
+		}
+	}
+	return nil
 }

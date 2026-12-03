@@ -108,7 +108,7 @@ Also called: add an attachment, send a document, attach a PDF.
 ### How do I use AI to draft an email?
 To have AI draft an email in Margince, open the composer. Say what the email is for in **Purpose of the email** above the message, and press **Draft email**.
 1. Open the composer from a contact, company or deal. **Draft reply**, **Draft follow-up** or **Create draft** on a suggestion opens it already drafting, unless it holds your words.
-2. On a company, put the contact you write to in **To**. The draft is written for the first contact of that company in **To**. Until there is one, the composer says "To draft with AI, add a contact from this company to To."
+2. On a company, put the contact you write to in **To**. The draft is written for the first contact of that company in **To**. Until there is one, the composer says "To draft with AI, add a contact from this company to To." On a deal, the contact must be on the deal or at its company.
 3. If it is not drafting yet, type the purpose, such as "follow up on last week's quote".
 4. Then press **Draft email** (**Draft reply** for a reply). It shows **Drafting…** while it writes, and an empty message field shows moving dots where the text will appear.
 5. Read and edit the draft, then send it as you always do.
@@ -140,7 +140,7 @@ A saved draft also keeps the deal and project you chose. Margince checks that yo
 
 ### The rewrites
 
-The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. **Warmer** may turn a name line into a greeting, ask in a warmer way and add one closing line, and keeps every fact and number. They work on any text in the message, whether AI drafted it or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
+The AI line above the message offers **Polish**, **Shorter**, **Warmer**, **More formal** and **Add a deadline**. **Polish** makes the words clear and keeps what the mail says. **Warmer** may turn a name line into a greeting, ask in a warmer way and add one closing line, and keeps every fact and number. No rewrite adds a name or a promise your words do not hold. They work on any text in the message, whether AI drafted it or you wrote it. After a rewrite, the AI line says that AI wrote the words, and undo in the message brings your text back.
 
 If you added a link or a format, or the message is too long, the rewrites are greyed out and the line says why.
 

@@ -17481,6 +17481,9 @@
           "excluded_by_permission": {
             "type": "integer"
           },
+          "floor": {
+            "type": "integer"
+          },
           "population_narrowed": {
             "type": "string"
           },

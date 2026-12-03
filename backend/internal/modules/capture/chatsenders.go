@@ -11,7 +11,6 @@ package capture
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -129,11 +128,11 @@ func (c ChatSenders) senderOf(ctx context.Context, tx pgx.Tx, acct sendAccount, 
 		if err != nil {
 			return nil, nil, err
 		}
-		var tokens zaloTokens
-		if err := json.Unmarshal([]byte(sealed), &tokens); err != nil {
-			return nil, nil, fmt.Errorf("capture: the Zalo access token cannot be read: %w", err)
+		token, err := zaloAccessToken([]byte(sealed))
+		if err != nil {
+			return nil, nil, err
 		}
-		return c.Zalo, connector.ChatSendAuth{Token: tokens.AccessToken}.Auth(), nil
+		return c.Zalo, connector.ChatSendAuth{Token: token}.Auth(), nil
 	case telegram.BusinessProvider:
 		return c.telegramBusiness(ctx, tx, acct, read)
 	}

@@ -102,11 +102,11 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&list); err != nil {
 		t.Fatalf("decoding the list: %v", err)
 	}
-	var providers []string
+	var providers []capture.AppProvider
 	for _, app := range list.Data {
-		providers = append(providers, app.Provider)
+		providers = append(providers, capture.AppProvider(app.Provider))
 	}
-	if want := []string{"google", "microsoft", "slack", "books"}; !slices.Equal(providers, want) {
+	if want := append(capture.AppProviders(), "books"); !slices.Equal(providers, want) {
 		t.Fatalf("listed providers = %v, want the core vendors then the unit's app %v", providers, want)
 	}
 

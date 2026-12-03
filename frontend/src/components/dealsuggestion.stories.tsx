@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { Panel, PanelBody } from "../design-system/panel";
+import { Panel, PanelGroupHead } from "../design-system/panel";
 import { meFixture } from "../testing/mefixture";
 import {
   installFetchStub,
@@ -185,15 +185,15 @@ export const AcceptDialog: Story = {
   },
 };
 
-// The company page's block, beside the account's signals.
+// The rows the company's Tasks panel lists under its suggested next steps.
 export const OnTheCompanyPage: Story = {
   render: () => {
     stub(true);
     return (
       <StoryProviders>
-        <CompanySuggestions companyId={suggestion.company_id} />
-        <Panel title="Signals">
-          <PanelBody>…</PanelBody>
+        <Panel title="Tasks">
+          <PanelGroupHead title="Suggested next steps" level="h3" />
+          <CompanySuggestions companyId={suggestion.company_id} />
         </Panel>
       </StoryProviders>
     );

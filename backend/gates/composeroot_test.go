@@ -48,8 +48,11 @@ const (
 	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
+	// Raised by 1 for the WhatsApp Embedded Signup start and callback, which bind
+	// the unexported state signer and nonce cookie; the held grant lives in
+	// compose/whatsappsignup.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
-	composeRootProductionFiles = 1_402
+	composeRootProductionFiles = 1_403
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -182,10 +185,17 @@ const (
 	// Raised by 9 production lines for the task tail, which pairs each task
 	// with its own row's position after a reply task is dropped.
 	// Raised by 2 production lines for the directed-instruction check on a moved
-	// message.
+	// message. Raised by 51 for the report restore stub, the stage charts'
+	// live-pipeline check and the own-records group floor.
 	// Raised by 8 production lines for the per-kind database connection limit
 	// met with the retention job's two purge functions.
-	composeRootProductionLines = 233_846
+	// Raised by 6 production lines for the Outlook mail connector builder, which
+	// the history folder case drives with a fake Graph API.
+	// Raised by 151 for the WhatsApp Embedded Signup start and callback, which
+	// bind the unexported state signer, nonce cookie and grantor check.
+	// Raised by 10 for the Telegram poll worker, whose batch transaction records
+	// the business links compose/telegramlinks recovers before it opens.
+	composeRootProductionLines = 234_064
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -222,7 +232,11 @@ const (
 	// path census, which reads the unexported route table.
 	// Raised by 11 test lines for the task tail's position case, which drives
 	// the unexported pairing.
-	composeRootTestLines = 364_422
+	// Raised by 152 for the own-records floor, restore grant and archived-pipeline
+	// stage chart case, which drive the unexported analytics run and evaluator.
+	// Raised by 50 for the extension job pause case and the related deals gate
+	// cases, which drive the unexported job worker and the contact handlers.
+	composeRootTestLines = 364_624
 )
 
 // A read under these floors stopped early or read the wrong place, and would

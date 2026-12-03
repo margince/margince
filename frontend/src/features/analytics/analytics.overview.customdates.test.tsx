@@ -7,6 +7,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
+import { en as englishCopy } from "../../i18n/en";
 import { CompanyZoneProvider } from "../../lib/companyzone";
 import { forgetSeat } from "../../lib/storage";
 import { REPORTING_FIXTURE_ZONE } from "../../testing/reporting.fixtures";
@@ -85,6 +86,35 @@ describe("A custom interval with no days yet", () => {
     await user.tab();
     expect(await screen.findByText(/There is no 31\/02\/2026/)).toBeVisible();
     expect(screen.getByText(PROMPT)).toBeVisible();
+  });
+
+  it("says an end before the start in the reader's words and never asks the server", async () => {
+    const asked = open(
+      "#/analytics/overview?overview=sales&period=custom&from=2026-10-20&through=2026-10-10",
+      () => salesEvaluation(),
+      { template: "sdr" },
+    );
+    expect(
+      await screen.findByText(englishCopy["reporting.interval.endBeforeStart"]),
+    ).toBeVisible();
+    expect(screen.getByText(PROMPT)).toBeVisible();
+    expect(
+      asked.some(({ url }) => url.pathname.endsWith("/analytics/evaluate")),
+    ).toBe(false);
+  });
+
+  it("says an interval past twelve months before it is asked", async () => {
+    const asked = open(
+      "#/analytics/overview?overview=sales&period=custom&from=2025-01-01&through=2026-01-01",
+      () => salesEvaluation(),
+      { template: "sdr" },
+    );
+    expect(
+      await screen.findByText(englishCopy["reporting.interval.tooLong"]),
+    ).toBeVisible();
+    expect(
+      asked.some(({ url }) => url.pathname.endsWith("/analytics/evaluate")),
+    ).toBe(false);
   });
 
   it("shows the prompt on the report overview and no loading bars", async () => {

@@ -242,11 +242,11 @@ func readWaitingHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScop
 	if err != nil {
 		return nil, nil, err
 	}
-	leadVisible, err := subjectVisibleSQL(ctx, string(recordTypeLead), "l", leadNameFields, &b)
+	leadVisible, err := subjectVisibleSQL(ctx, tx, string(recordTypeLead), "l", leadNameFields, &b)
 	if err != nil {
 		return nil, nil, err
 	}
-	contactVisible, err := subjectVisibleSQL(ctx, tableContact, "c", []string{fieldFullName}, &b)
+	contactVisible, err := subjectVisibleSQL(ctx, tx, tableContact, "c", []string{fieldFullName}, &b)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -254,7 +254,7 @@ func readWaitingHandoffs(ctx context.Context, tx pgx.Tx, requested RequestedScop
 	if after != nil {
 		page = " AND (cycle.occurred_at,h.id)>(" + b.add(after.CreatedAt) + "," + b.add(after.ID) + ")"
 	}
-	label, err := leadLabelSQL(ctx, &b, "''")
+	label, err := leadLabelSQL(ctx, tx, &b, "''")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -320,12 +320,12 @@ var leadNameFields = []string{fieldFullName, companyNameField}
 
 // subjectVisibleSQL is whether this seat may read the prospect under alias by
 // name. It checks the row scope and the mask on each column the label reads.
-func subjectVisibleSQL(ctx context.Context, table, alias string, nameFields []string, b *reportingBindings) (string, error) {
+func subjectVisibleSQL(ctx context.Context, tx pgx.Tx, table, alias string, nameFields []string, b *reportingBindings) (string, error) {
 	rowScope, err := auth.ScopeClauseFor(ctx, table, alias, b.arg)
 	if err != nil {
 		return "", err
 	}
-	fieldScope, _, err := reportingFieldScope(ctx, table, alias, nameFields, b)
+	fieldScope, _, err := reportingFieldScope(ctx, tx, table, alias, nameFields, b)
 	if err != nil {
 		return "", err
 	}

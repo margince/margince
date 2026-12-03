@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode"
 
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
 
@@ -76,4 +77,14 @@ func (said briefCopy) whom(claim ClaimIn) string {
 	}
 	last := len(names) - 1
 	return fmt.Sprintf(said.Say(claimWords.And), strings.Join(names[:last], ", "), names[last])
+}
+
+// notCurrentPromise is an open promise the claims read marks as not current
+// (needs_review folds in the commitment admission). The commitments card, the
+// worklist and the project rollup list only current promises. A prep must not
+// plan on work they no longer show.
+func notCurrentPromise(claim crmcontracts.ConversationClaim) bool {
+	promise := claim.Kind == crmcontracts.ConversationClaimKindCommitmentOurs ||
+		claim.Kind == crmcontracts.ConversationClaimKindCommitmentTheirs
+	return promise && claim.Status == crmcontracts.ConversationClaimStatusOpen && claim.NeedsReview
 }

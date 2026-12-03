@@ -1416,6 +1416,7 @@ export const en = {
   "reporting.status.failed": "Could not be calculated",
   "reporting.status.unsupported": "Not supported",
   "reporting.status.not_configured": "Setup needed",
+  "reporting.status.choose_pipeline": "Choose a pipeline",
   "reporting.status.no_data": "No matching records",
   "reporting.status.partial": "Partial coverage",
   "reporting.status.ok": "Complete coverage",
@@ -1424,6 +1425,15 @@ export const en = {
   "reporting.fromDate": "From",
   "reporting.throughDate": "Through",
   "reporting.chooseDates": "Choose a start and end date to view this period.",
+  "reporting.interval.missing": "Choose a start and an end date.",
+  "reporting.interval.endBeforeStart":
+    "Choose an end date on or after the start date.",
+  "reporting.interval.tooLong":
+    "Choose an interval of no more than twelve months.",
+  "reporting.interval.afterCutoff": "Choose a start date no later than today.",
+  "reporting.interval.invalid": "Choose other dates for this interval.",
+  "reporting.targetPlanOwned":
+    "This month belongs to the published sales goals. Change it on the Sales goals page.",
   "reporting.expired":
     "Edition expired · Readings removed under the retention policy",
   "brief.weekly.legacyDefinitions":
@@ -1555,6 +1565,15 @@ export const en = {
   "reporting.freeze": "Save snapshot",
   "reporting.all": "All reports",
   "reporting.scheduled": "Scheduled",
+  "reporting.filterArchived": "Archived",
+  "reporting.archivedOn": "Archived on {date}",
+  "reporting.archivedBody":
+    "This report takes no new snapshots or schedules. Its saved snapshots stay here.",
+  "reporting.archiveDone": "Report archived",
+  "reporting.restore": "Restore report",
+  "reporting.restoreDone": "Report restored",
+  "reporting.archivedRefused":
+    "This report is archived, so it takes no new snapshots or schedules.",
   "reporting.frequency": "Frequency",
   "reporting.weekly": "Weekly",
   "reporting.monthly": "Monthly",
@@ -4969,10 +4988,10 @@ export const en = {
   "commercial.offer.expired": "Expired",
   "commercial.offer.superseded": "Superseded",
   "co.section.restricted": "Hidden for your role",
-  // The same word the tab strip uses (`tab.tasks`): a tab called Tasks
-  // opening a card called Next steps reads as a wrong turn.
   "co.tasks.open": "Open",
   "co.tasks.suggested": "Suggested next steps",
+  // The same word the tab strip uses (`tab.tasks`): a tab called Tasks
+  // opening a card called Next steps reads as a wrong turn.
   "co.next.title": "Tasks",
   "co.next.empty": "No open tasks for this company.",
   "co.next.overdue": "Overdue",
@@ -8931,6 +8950,10 @@ export const en = {
     "Not every deal is listed here. If yours is missing, write from the deal’s page.",
   "compose.draftNeedsRecipient":
     "To draft with AI, add a contact from this company to To.",
+  "compose.dealDraftNeedsRecipient":
+    "To draft with AI, add a contact on this deal or at its company to To.",
+  "compose.noDealRecipient":
+    "No contacts on this deal yet. Write the message manually, or add a contact to the deal first.",
   "compose.project": "Project",
   "compose.projectNone": "No project",
   "compose.scopedToCounted":
@@ -9895,6 +9918,12 @@ export const en = {
   "analytics.q.recordId": "ID",
   "analytics.q.refusal.invalid": "This question cannot be answered as asked.",
   "analytics.q.refusal.privacy": "The answer would describe too few records.",
+  "analytics.q.refusal.mixedCurrency":
+    "{measure} would add amounts in different currencies into one number.",
+  "analytics.q.refusal.mixedCurrencyGroup":
+    "Group by “{currency}”, or filter “{currency}” to one currency.",
+  "analytics.q.refusal.mixedCurrencyBase":
+    "Group by “{currency}”, filter “{currency}” to one currency, or choose “{base}”, which is converted to the base currency.",
   "analytics.q.refusal.unsupported":
     "This question cannot be answered with what is available to you.",
   "analytics.q.removeMeasure": "Remove measure {n}",
@@ -9905,6 +9934,8 @@ export const en = {
   "analytics.q.withheldBody":
     "A group with too few records is hidden, along with enough of the rest that it cannot be worked out from the others.",
   "analytics.q.withheldTitle": "Some groups are withheld",
+  "analytics.q.withheldFloor_one": "A group shows from {count} record.",
+  "analytics.q.withheldFloor_other": "A group shows from {count} records.",
   "analytics.q.amountInvalid":
     "Enter each amount as a number with no more decimals than its currency has.",
   "analytics.q.needCurrencyFilter":
@@ -10240,6 +10271,7 @@ export const en = {
   "analytics.openDeals": "Open deals",
   "explain.sources": "Source rows",
   "explain.col.record": "Deal",
+  "explain.definition": "{population}: {measures}.",
   "explain.col.stage": "Stage",
   "explain.col.owner": "Owner",
   "explain.col.pipeline": "Pipeline",
@@ -13845,10 +13877,9 @@ export const en = {
   "connectors.business.metaFields": "Choose the messages to receive",
   "connectors.business.metaSubscribe":
     "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
-  "connectors.business.metaConfirmAccount":
-    "Ask the Meta app admin to confirm the account subscription",
+  "connectors.business.metaConfirmAccount": "Check the account subscription",
   "connectors.business.metaAccountHelp":
-    "The app must subscribe to the WhatsApp Business Account that owns this number.",
+    "The app must be subscribed to the WhatsApp Business Account that owns this number. Choose Check setup in the account menu: it asks Meta, and subscribes the app when it is missing.",
   "connectors.business.metaAdmin": "Instructions for the Meta app admin",
   "connectors.business.metaAccountCheck":
     "Run GET /<WhatsApp Business Account ID>/subscribed_apps with an authorized access token. If the app is missing, send POST to the same path and check again.",
@@ -13880,6 +13911,47 @@ export const en = {
     "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
+  "connectors.whatsapp.findHelp":
+    "Enter the account ID and the access token, then find the account’s numbers in Meta and pick one.",
+  "connectors.whatsapp.findNumbers": "Find numbers",
+  "connectors.whatsapp.noNumbers":
+    "Meta lists no numbers in this account for this token.",
+  "connectors.whatsapp.pickNumber": "Phone number",
+  "connectors.whatsapp.verifyAndConnect": "Verify and connect",
+  "connectors.whatsapp.numberVerified":
+    "Number verified: {number} is in this WhatsApp Business Account.",
+  "connectors.whatsapp.subscribedNow":
+    "App subscribed: Margince subscribed the app to this account’s webhooks.",
+  "connectors.whatsapp.subscribedAlready":
+    "App subscribed: the app was already subscribed to this account’s webhooks.",
+  "connectors.whatsapp.checkSetup": "Check setup",
+  "connectors.whatsapp.checkTitle": "Check setup of {name}",
+  "connectors.whatsapp.checking": "Checking with Meta…",
+  "connectors.whatsapp.checkWebhook":
+    "The account row shows whether an event has arrived and whether it was processed. A failed check changes nothing on the connection.",
+  "connectors.whatsapp.checkAgain": "Check again",
+  "connectors.whatsapp.signup": "Connect with Meta",
+  "connectors.whatsapp.signupTitle": "Connect WhatsApp with Meta",
+  "connectors.whatsapp.signupHelp":
+    "You log in to Meta, pick the business and its WhatsApp number, and come back here. Margince then connects the number. You type no ID, token or PIN.",
+  "connectors.whatsapp.signupKind": "The number",
+  "connectors.whatsapp.signupStandard": "A number for the Cloud API",
+  "connectors.whatsapp.signupStandardHelp":
+    "A new number, or one not in use in a WhatsApp app. Margince registers it with Meta.",
+  "connectors.whatsapp.signupCoexistence":
+    "A number in the WhatsApp Business app",
+  "connectors.whatsapp.signupCoexistenceHelp":
+    "The number stays in use in the app on the phone. Margince does not register it again.",
+  "connectors.whatsapp.signupContinue": "Continue to Meta",
+  "connectors.whatsapp.signupPickTitle": "Pick the WhatsApp number",
+  "connectors.whatsapp.signupPickHelp":
+    "These are the numbers the business gave Margince access to. Pick one and the team that reads its messages.",
+  "connectors.whatsapp.signupConnect": "Connect number",
+  "connectors.whatsapp.signupConnected": "WhatsApp number connected",
+  "connectors.whatsapp.signupDenied":
+    "The Meta login was canceled. Nothing was connected.",
+  "connectors.whatsapp.signupFailed":
+    "Meta did not finish the signup, or it expired. Nothing was connected. Start Connect with Meta again.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
@@ -13890,8 +13962,6 @@ export const en = {
   "connectors.business.connectHelp":
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
-  "connectors.business.phoneNumberId": "Phone number ID",
-  "connectors.business.phone": "Display phone number",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
   "connectors.business.name": "Account name",
@@ -13941,14 +14011,14 @@ export const en = {
     "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
   "connectors.tgbiz.step1":
-    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Telegram Business, Chatbots.",
+    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Edit, Chat Automation (in older apps: Settings, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Enters @{username} and chooses which chats the bot may see.",
   "connectors.tgbiz.step3":
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
-    "When an owner links the bot in Telegram, the account appears here.",
+    "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
@@ -13971,7 +14041,9 @@ export const en = {
     "A message follows the sharing of the contact it is filed on.",
   "connectors.tgbiz.visibilityConfirm": "Change access",
   "connectors.tgbiz.approveConflict":
-    "This account cannot be approved. Either the owner switched the link off in Telegram (ask them to link the bot again), or this team differs from the one that already reads the account. The list is refreshed.",
+    "The owner switched this link off in Telegram, so it cannot be approved. Ask them to link the bot again. The list is refreshed.",
+  "connectors.business.readersDiffer":
+    "{team} already reads this account, so the team is set back to it. To give the account to another team, use Change who reads once it is connected.",
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
   "connectors.tgbiz.disconnectBody":
     "Margince stops capturing from this account. What it already captured stays in the CRM. If the owner links the bot again, the account waits for approval.",
@@ -21082,8 +21154,6 @@ export const en = {
   "contact.loops.overdueUnderDay": "Overdue by less than a day",
   "contact.loops.due": "Due {when}",
   "contact.loops.dueToday": "today",
-  "contact.loops.dueTomorrow": "tomorrow",
-  "contact.loops.dueInDays": "in {count} days",
   "contact.loops.waiting": "Waiting",
   "contact.loops.openBadge": "Open",
 
@@ -23640,7 +23710,14 @@ export const en = {
   "firstRun.ignite.leaving": "Checking setup…",
   "firstRun.ai.foot":
     "Nothing is sent to the provider until you select Continue.",
-  "contact.card.dealTitle": "The deal {name} decides",
+  "contact.card.relatedDeals": "Related deals",
+  "contact.card.companyDeals": "View company deals",
+  "contact.related.stakeholder": "Stakeholder",
+  "contact.related.meeting": "Shared meeting",
+  "contact.related.task": "Shared task",
+  "contact.commitments.partial": "Some commitments are hidden for your role.",
+  "contact.commitments.capped":
+    "More open tasks than shown here. All tasks lists them.",
   "contact.card.deals": "Deals",
   "contact.card.openTasks": "Open tasks",
   "contact.moment.doneToast":
@@ -25788,6 +25865,45 @@ export const en = {
     "Under “OAuth & Permissions”, configure the participant scopes shown under Settings → Integrations → Messaging accounts. Each person grants access with Connect my account.",
   "oauthApp.drawer.slack.pasteBody":
     "Paste the client ID and client secret from Basic Information. The secret is sealed after saving.",
+  "oauthApp.redirect.channel_connect": "Channel install",
+  "oauthApp.meta.title": "Meta app for WhatsApp",
+  "oauthApp.meta.sub":
+    "The one Meta app every business logs in to with Connect with Meta.",
+  "oauthApp.meta.absent": "Set up the Meta app to connect WhatsApp with Meta.",
+  "oauthApp.meta.redirectSub": "Register this exact callback in Meta.",
+  "oauthApp.meta.clientIdPlaceholder": "Meta app ID",
+  "oauthApp.meta.removeConfirmTitle": "Remove the Meta app?",
+  "oauthApp.meta.removeConfirmBody":
+    "This app is required to connect WhatsApp numbers with Meta.",
+  "oauthApp.meta.save": "Save Meta app",
+  "oauthApp.meta.removeSecret": "The stored app secret is deleted.",
+  "oauthApp.meta.removeUsedBy":
+    "Numbers already connected keep their own copy of the secret and keep receiving.",
+  "oauthApp.meta.removeOthers":
+    "Set up the app again before connecting numbers with Meta.",
+  "oauthApp.meta.for": "For Connect with Meta on WhatsApp.",
+  "oauthApp.meta.setUp": "Set up Meta app",
+  "oauthApp.unlock.whatsapp": "WhatsApp numbers",
+  "oauthApp.drawer.meta.title": "Set up the Meta app",
+  "oauthApp.drawer.meta.intro":
+    "Register the app in Meta, then store its app ID, app secret and Embedded Signup configuration ID here.",
+  "oauthApp.drawer.meta.value":
+    "Businesses connect their own WhatsApp numbers to {company} through this app.",
+  "oauthApp.drawer.meta.redirects":
+    "In Facebook Login for Business, add every callback address below to Valid OAuth Redirect URIs.",
+  "oauthApp.drawer.meta.step1Title": "Create a Meta business app",
+  "oauthApp.drawer.meta.step1Body":
+    "Add the WhatsApp and Facebook Login for Business products. Keep the app ID and app secret from App settings → Basic.",
+  "oauthApp.drawer.meta.step1Link": "Open the Meta App Dashboard",
+  "oauthApp.drawer.meta.signupTitle":
+    "Create the Embedded Signup configuration",
+  "oauthApp.drawer.meta.signupBody":
+    "In Facebook Login for Business → Configurations, create a WhatsApp Embedded Signup configuration with whatsapp_business_management and whatsapp_business_messaging. Keep its configuration ID.",
+  "oauthApp.drawer.meta.pasteBody":
+    "Paste the app ID, the app secret and the configuration ID. The secret is sealed after saving.",
+  "oauthApp.configId": "Configuration ID",
+  "oauthApp.configIdHint":
+    "The ID of the Embedded Signup configuration in Facebook Login for Business.",
   "oauthApp.redirect.messenger_connect": "Messenger account",
   "messenger.disconnect": "Disconnect my account",
   "messenger.disconnectTitle": "Disconnect this messaging account?",

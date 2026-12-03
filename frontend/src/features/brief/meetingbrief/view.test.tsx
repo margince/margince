@@ -237,10 +237,14 @@ describe("the preparation plan", () => {
     const panel = within(container)
       .getByRole("heading", { name: englishCopy["contact.meeting.questions"] })
       .closest("section") as HTMLElement;
-    // Both questions rest on the one message; its chip is drawn once.
-    expect(
-      panel.querySelectorAll(".co-brief-cite, .co-brief-cite-flat"),
-    ).toHaveLength(1);
+    // Both questions rest on the one message; its chip is drawn once, on the
+    // first question.
+    const chips = [...panel.querySelectorAll(".mb-ask")].map(
+      (row) =>
+        row.querySelectorAll(".co-brief-cite, .co-brief-cite-flat").length,
+    );
+    expect(chips).toEqual([1, ...chips.slice(1).map(() => 0)]);
+    expect(chips.length).toBeGreaterThan(1);
   });
 
   it("states the start and the booked length from the meeting record", () => {

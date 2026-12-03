@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 244.7 KB |
+| Tool catalog | 244.8 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64051 |
+| Approx. wire tokens | 64084 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -34,9 +34,9 @@ tool adds to that listing, and what it costs each scheduled agent, agent by agen
 |---|---:|---:|---|
 | Output schemas | 32.6 KB | 13% | **No**: a result's shape, never listed to a model |
 | Descriptions (incl. governance clause) | 51.2 KB | 20% | Yes, every step |
-| Input schemas | 149.4 KB | 61% | Yes, every step |
+| Input schemas | 149.5 KB | 61% | Yes, every step |
 | _Names, annotations, punctuation_ | 11.6 KB | 4% | Partly |
-| **Description + input schema** | **200.5 KB** | **81%** | **the recurring cost** |
+| **Description + input schema** | **200.7 KB** | **81%** | **the recurring cost** |
 
 Output schemas count in the total but are never sent to a model;
 descriptions and input schemas are what each step pays for.
@@ -77,7 +77,7 @@ descriptions and input schemas are what each step pays for.
 | [`change_offers`](#change_offers) | Work offers, contracts and deal rooms |  |  | 1068 |
 | [`change_record_parts`](#change_record_parts) | Change the parts of a record |  |  | 1017 |
 | [`change_relationships`](#change_relationships) | Work a company's relationships and briefs |  |  | 818 |
-| [`change_reports`](#change_reports) | Work saved reports and the forecast |  |  | 2014 |
+| [`change_reports`](#change_reports) | Work saved reports and the forecast |  |  | 2036 |
 | [`change_settings`](#change_settings) | Change how the company is set up |  |  | 3290 |
 | [`change_state`](#change_state) | Move a lead, deal, project or partner |  |  | 2360 |
 | [`change_tags`](#change_tags) | Change tags |  |  | 647 |
@@ -102,7 +102,7 @@ descriptions and input schemas are what each step pays for.
 | [`read_project`](#read_project) | Read a project or its handover | yes |  | 315 |
 | [`read_record`](#read_record) | Read a record | yes |  | 283 |
 | [`read_relationships`](#read_relationships) | Read who your team knows, and how well | yes |  | 365 |
-| [`read_reports`](#read_reports) | Read sales reports | yes |  | 3352 |
+| [`read_reports`](#read_reports) | Read sales reports | yes |  | 3367 |
 | [`read_tags`](#read_tags) | Read tags | yes |  | 357 |
 | [`read_view`](#read_view) | Read a view | yes |  | 1949 |
 | [`read_workspace`](#read_workspace) | Read how this company is set up | yes |  | 3011 |
@@ -2000,7 +2000,7 @@ discard_draft, launch_initiative, publish_draft, publish_framework, restore_revi
 {
   "properties": {
     "action": {
-      "description": "draft: save a report's next charts as a draft to publish later, or with no report_id create a new report only its author sees\narchive_report: Archive reporting report\ncreate_forecast_share: Issue a link that shows a forecast reading to a colleague\ncreate_initiative: Define a sales initiative as a draft\ncreate_report: Create reporting report\ncreate_schedule: Create reporting schedule\ncreate_target: Create reporting target\ndiscard_draft: Discard a reporting report draft\nfreeze_edition: Freeze reporting edition\nlaunch_initiative: Launch a draft\npublish_draft: Publish a reporting report draft\npublish_framework: Publish reporting framework\nrecord_decision: Record a decision from a sales review as a task on its deal\nrecord_decision_outcome: Record what work was completed and close the decision\nrecord_forecast_call: Record what somebody believes will close\nreplace_initiative_members: Set the picked and the excluded records\nresolve_input_check: Answer a finding from the nightly input check\nrestore_revision: Restore a reporting report revision\nretry_execution: Retry reporting execution\nrevoke_forecast_share: Close a share link before it expires\nstart_input_check: Run the input check now\nupdate_initiative: Change an initiative's definition\nupdate_report: Update reporting report\nupdate_schedule: Update reporting schedule\nupdate_target: Update reporting target",
+      "description": "draft: save a report's next charts as a draft to publish later, or with no report_id create a new report only its author sees\narchive_report: Archive reporting report\ncreate_forecast_share: Issue a link that shows a forecast reading to a colleague\ncreate_initiative: Define a sales initiative as a draft\ncreate_report: Create reporting report\ncreate_schedule: Create reporting schedule\ncreate_target: Create reporting target\ndiscard_draft: Discard a reporting report draft\nfreeze_edition: Freeze reporting edition\nlaunch_initiative: Launch a draft\npublish_draft: Publish a reporting report draft\npublish_framework: Publish reporting framework\nrecord_decision: Record a decision from a sales review as a task on its deal\nrecord_decision_outcome: Record what work was completed and close the decision\nrecord_forecast_call: Record what somebody believes will close\nreplace_initiative_members: Set the picked and the excluded records\nresolve_input_check: Answer a finding from the nightly input check\nrestore_report: Restore an archived reporting report\nrestore_revision: Restore a reporting report revision\nretry_execution: Retry reporting execution\nrevoke_forecast_share: Close a share link before it expires\nstart_input_check: Run the input check now\nupdate_initiative: Change an initiative's definition\nupdate_report: Update reporting report\nupdate_schedule: Update reporting schedule\nupdate_target: Update reporting target",
       "enum": [
         "archive_report",
         "create_forecast_share",
@@ -2019,6 +2019,7 @@ discard_draft, launch_initiative, publish_draft, publish_framework, restore_revi
         "record_forecast_call",
         "replace_initiative_members",
         "resolve_input_check",
+        "restore_report",
         "restore_revision",
         "retry_execution",
         "revoke_forecast_share",
@@ -8359,6 +8360,10 @@ evidence, and quote coverage with each number.
         "type": "object"
       },
       "type": "array"
+    },
+    "archived": {
+      "description": "standard only",
+      "type": "boolean"
     },
     "as_of": {
       "description": "sdr_handoffs, sdr_summary only",

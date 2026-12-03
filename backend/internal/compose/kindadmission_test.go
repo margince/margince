@@ -52,6 +52,13 @@ func TestParseKindCapsRejectsUnknownKindAndBadCount(t *testing.T) {
 	}
 }
 
+func TestParseKindCapsReadsAnEntryWithSpacesAroundItsParts(t *testing.T) {
+	caps, err := ParseDeclaredKindCaps([]string{" capture_backfill = 2"})
+	if err != nil || caps["capture_backfill"] != 2 || len(caps) != 1 {
+		t.Errorf("caps = %v, %v; want capture_backfill capped at 2", caps, err)
+	}
+}
+
 func TestKindAdmissionWaitIsReportedOnTheMetricsEndpoint(t *testing.T) {
 	recordKindWait("some_kind")
 	var out bytes.Buffer
