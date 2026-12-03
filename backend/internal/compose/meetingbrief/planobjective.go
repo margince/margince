@@ -182,11 +182,12 @@ func topRiskFor(in Input, ranked *rankedClaims) *Risk {
 func responseFor(claim ClaimIn, in Input) Response {
 	said := in.words()
 	if claim.Kind == kindObjection {
+		acknowledge, _ := said.voice(claim, objectiveWords.Acknowledge, objectiveWords.AcknowledgeNoted)
+		avoid, _ := said.voice(claim, objectiveWords.AvoidArgument, objectiveWords.AvoidArgumentNoted)
 		return Response{
-			Say: fmt.Sprintf(
-				said.Say(objectiveWords.Acknowledge), claim.Body),
+			Say:   fmt.Sprintf(acknowledge, claim.Body),
 			Show:  said.Say(objectiveWords.ShowAnswer),
-			Avoid: said.Say(objectiveWords.AvoidArgument),
+			Avoid: avoid,
 		}
 	}
 	return Response{

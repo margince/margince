@@ -170,7 +170,7 @@ func TestTheGoalIsTheOpenQuestionWhenNothingOfOursIsOverdue(t *testing.T) {
 	in := fullInput()
 	in.Commitments[0].DueAt = new(at(18))
 	in.Commitments = append(in.Commitments, ClaimIn{
-		ContactName: "Ana Roth", Kind: kindOpenQuestion, Body: "who signs the DPA",
+		ContactName: "Ana Roth", StatedBy: "Ana Roth", Kind: kindOpenQuestion, Body: "who signs the DPA",
 		Status: statusOpen, SourceID: activityID,
 	})
 	goal := sectionOf(t, Deterministic(in), crmcontracts.MeetingBriefSectionKindGoal)
