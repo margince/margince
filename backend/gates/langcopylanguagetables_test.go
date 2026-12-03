@@ -57,12 +57,12 @@ var unstyledLanguageTables = map[string]map[string]string{
 	"internal/compose/company360": {"introTable": memberDraft},
 	"internal/compose/network":    {"noteTable": memberDraft},
 	"internal/modules/signals":    {"introTable": memberDraft},
-	"internal/compose/rewrite":    {"wordLists": rewriteMatcher},
+	"internal/compose/rewrite":    {"wordLists": rewriteMatcher, "obligationLists": rewriteMatcher},
 }
 
 const (
 	draftMatcher   = "phrases a draft is matched against, never shown"
-	rewriteMatcher = "words a rewrite is matched against to refuse a softened opt-out or an added promise, never shown"
+	rewriteMatcher = "words a rewrite is matched against to refuse a softened opt-out, a promise added or dropped, or a weakened must, never shown"
 	memberDraft    = "a draft the member sends as themselves, which no style page governs"
 )
 

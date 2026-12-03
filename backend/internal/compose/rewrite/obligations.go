@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package rewrite
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
+)
+
+// obligationWords find a "must" in one language. A term or a figure under one
+// stays as binding: "The seats must stay at 40" never becomes "should stay".
+type obligationWords struct {
+	// must matches on lower-cased text with notMust taken out.
+	must *regexp.Regexp
+	// notMust is a "must" that binds nobody: a negated one, which lifts the
+	// obligation, or one that guesses, as in "you must have heard".
+	notMust *regexp.Regexp
+	// reader is a "must" addressed to the reader, matched on the text as
+	// written, since German tells "Sie" (you) from "sie" (they) by case.
+	reader *regexp.Regexp
+	// request is a polite ask. Warmer may turn "You must sign" into one.
+	request *regexp.Regexp
+}
+
+var obligationLists = map[textlang.Lang]obligationWords{
+	textlang.English: {
+		must:    regexp.MustCompile(`\b(?:must|mustn['’]t|ha(?:ve|s) to|needs? to|(?:is|are|be) required|obliged|obligated|mandatory)\b`),
+		notMust: regexp.MustCompile(`\bmust(?: have|['’]ve)\b|\b(?:do|does|did)(?: not|n['’]t) (?:have|need) to\b|\bneedn['’]t\b`),
+		reader:  regexp.MustCompile(`(?i)\byou(?:['’]ll| will)?(?: \w+)? (?:must|ha(?:ve|s) to|need to|are required)\b|\bmust you\b`),
+		request: regexp.MustCompile(`(?i)\b(?:please|kindly|appreciate)\b|\?\s*$`),
+	},
+	textlang.German: {
+		must:    regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)\b|verpflichtet|erforderlich|zwingend`),
+		notMust: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst) nicht\b`),
+		reader:  regexp.MustCompile(`\b(?:Sie|du|Du|ihr|Ihr)(?: \S+)? (?:müssen|musst|müsst)\b|\b(?:[Mm]üssen|[Mm]usst|[Mm]üsst) (?:Sie|du|ihr)\b`),
+		request: regexp.MustCompile(`(?i)\bbitte\b|\bdankbar\b|\?\s*$`),
+	},
+	textlang.Vietnamese: {
+		// \b knows only ASCII letters, so the edges are \P{L}.
+		must:    regexp.MustCompile(`(?:^|\P{L})(?:phải|bắt buộc)(?:\P{L}|$)`),
+		notMust: regexp.MustCompile(`không phải|phải không|bên phải|không cần phải`),
+		reader:  regexp.MustCompile(`(?i)(?:^|\P{L})(?:anh|chị|bạn|em|ông|bà|quý khách|quý vị)(?: \S+)? (?:phải|cần phải)(?:\P{L}|$)`),
+		request: regexp.MustCompile(`(?i)vui lòng|(?:^|\P{L})(?:xin|hãy|nhé)(?:\P{L}|$)|\?\s*$`),
+	},
+}
+
+func obligationsFor(lang textlang.Lang) obligationWords {
+	if list, ok := obligationLists[lang]; ok {
+		return list
+	}
+	return obligationLists[textlang.English]
+}
+
+// binding is a sentence in lower case without the "must" that binds nobody.
+func binding(lang textlang.Lang, sentence string) string {
+	return obligationsFor(lang).notMust.ReplaceAllString(strings.ToLower(sentence), " ")
+}
+
+// obligationLost reports a source sentence with a "must" that no sentence of
+// answers keeps, as promiseDropped counts content. A "must" addressed to the
+// reader may become a polite ask: "You must sign" becomes "Could you sign?".
+// It may not become a permission or a piece of advice: "You may sign".
+func obligationLost(lang textlang.Lang, source string, answers []string) bool {
+	list := obligationsFor(lang)
+	lowered := binding(lang, source)
+	if !list.must.MatchString(lowered) {
+		return false
+	}
+	toReader := list.reader.MatchString(source)
+	return !backedBy(contentStems(list.must.ReplaceAllString(lowered, " ")), answers, func(answer string) bool {
+		return list.must.MatchString(binding(lang, answer)) || toReader && list.request.MatchString(answer)
+	})
+}
+
+// commitmentLost reports a source sentence whose promise or obligation no
+// sentence of answers keeps.
+func commitmentLost(lang textlang.Lang, source string, answers []string) bool {
+	return promiseDropped(lang, source, answers) || obligationLost(lang, source, answers)
+}
