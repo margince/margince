@@ -17,12 +17,16 @@ const (
 	objection  = "One listed sub-processor blocks legal sign-off."
 )
 
-// noteInput holds a priority and an objection read from one conversation.
-func noteInput(statedBy string) Input {
+// otherContactID is a contact other than the page's.
+const otherContactID = "77777777-7777-4777-8777-777777777777"
+
+// noteInput holds a priority and an objection read from one conversation,
+// written by the contact statedByID names.
+func noteInput(statedBy, statedByID string) Input {
 	in := inputFixture()
 	in.Claims = []ClaimIn{
-		{Kind: "priority", Body: priorityOf, Status: "open", SourceID: noteID, StatedBy: statedBy},
-		{Kind: "objection", Body: objection, Status: "open", SourceID: noteID, StatedBy: statedBy},
+		{Kind: "priority", Body: priorityOf, Status: "open", SourceID: noteID, StatedBy: statedBy, StatedByID: statedByID},
+		{Kind: "objection", Body: objection, Status: "open", SourceID: noteID, StatedBy: statedBy, StatedByID: statedByID},
 	}
 	return in
 }
@@ -46,7 +50,7 @@ func caresSentence(t *testing.T, in Input, lang textlang.Lang) string {
 // language, and names no colleague.
 func TestTheFloorCreditsANoteWithNoContactAuthorToTheRecord(t *testing.T) {
 	t.Parallel()
-	in := noteInput("")
+	in := noteInput("", "")
 	for _, lang := range textlang.Shipped {
 		got := caresSentence(t, in, lang)
 		want := fmt.Sprintf(floor.CaresPriorityNoted.In(lang), in.Name, priorityOf) + " " +
@@ -64,7 +68,7 @@ func TestTheFloorCreditsANoteWithNoContactAuthorToTheRecord(t *testing.T) {
 // A claim this contact wrote is told as theirs.
 func TestTheFloorTellsTheContactsOwnClaimAsTheirs(t *testing.T) {
 	t.Parallel()
-	in := noteInput("Anna Weber")
+	in := noteInput("Anna Weber", briefContactID)
 	for _, lang := range textlang.Shipped {
 		got := caresSentence(t, in, lang)
 		want := fmt.Sprintf(floor.CaresPriority.In(lang), in.Name, priorityOf) + " " +
@@ -77,15 +81,18 @@ func TestTheFloorTellsTheContactsOwnClaimAsTheirs(t *testing.T) {
 
 // A claim another contact wrote is still about this contact. The floor names
 // this contact as the one it is about and the writer only as who reported it.
+// A writer who shares this contact's name is still another contact.
 func TestTheFloorNamesAnotherWriterOnlyAsWhoReportedTheClaim(t *testing.T) {
 	t.Parallel()
-	in := noteInput("Jens Berger")
-	for _, lang := range textlang.Shipped {
-		got := caresSentence(t, in, lang)
-		want := fmt.Sprintf(floor.CaresPriorityReported.In(lang), "Jens Berger", in.Name, priorityOf) + " " +
-			fmt.Sprintf(floor.CaresObjectionReported.In(lang), "Jens Berger", in.Name, objection)
-		if got != want {
-			t.Errorf("%s: another contact's report reads\n got: %s\nwant: %s", lang, got, want)
+	for _, writer := range []string{"Jens Berger", "Anna Weber"} {
+		in := noteInput(writer, otherContactID)
+		for _, lang := range textlang.Shipped {
+			got := caresSentence(t, in, lang)
+			want := fmt.Sprintf(floor.CaresPriorityReported.In(lang), writer, in.Name, priorityOf) + " " +
+				fmt.Sprintf(floor.CaresObjectionReported.In(lang), writer, in.Name, objection)
+			if got != want {
+				t.Errorf("%s: a report by another %s reads\n got: %s\nwant: %s", lang, writer, got, want)
+			}
 		}
 	}
 }
@@ -96,13 +103,17 @@ func TestThePromptCarriesWhoWroteEachClaim(t *testing.T) {
 	t.Parallel()
 	for _, statedBy := range []string{"", "Jens Berger"} {
 		wantField := statedBy != ""
-		req := BriefRequest(noteInput(statedBy), string(textlang.English))
+		writerID := ""
+		if wantField {
+			writerID = otherContactID
+		}
+		req := BriefRequest(noteInput(statedBy, writerID), string(textlang.English))
 		if !strings.Contains(req.System, ClaimSpeakerRule) {
 			t.Fatal("the contact brief prompt does not carry the claim speaker rule")
 		}
 		payload := req.Messages[0].Content
-		if strings.Contains(payload, `"stated_by"`) != wantField {
-			t.Errorf("stated_by %q: the payload carries stated_by = %v, want %v",
+		if strings.Contains(payload, `"stated_by"`) != wantField || strings.Contains(payload, `"stated_by_id"`) != wantField {
+			t.Errorf("stated_by %q: the payload carries stated_by and its id = %v, want %v",
 				statedBy, !wantField, wantField)
 		}
 	}

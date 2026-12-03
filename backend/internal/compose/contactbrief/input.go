@@ -45,7 +45,7 @@ import (
 // of them.
 //
 // It covers ONLY the floor. The model prompt versions itself below.
-const floorVersion = "contact-brief-floor-v7"
+const floorVersion = "contact-brief-floor-v8"
 
 // promptVersion is DERIVED from the prompt as it is SENT — boundary rule
 // included — so editing that wording bumps it whether or not anybody remembers
@@ -193,8 +193,11 @@ type ClaimIn struct {
 	// could, and the reader can check it against the source.
 	Quote string `json:"quote,omitempty"`
 	// StatedBy names the contact who wrote the claim's source conversation.
-	// Empty means a colleague recorded it, and no line credits it to a contact.
+	// Empty means no contact wrote it, and no line credits it to a contact.
 	StatedBy string `json:"stated_by,omitempty"`
+	// StatedByID is that contact's id. Two contacts may share a name, so only
+	// the id tells whether this contact wrote it.
+	StatedByID string `json:"stated_by_id,omitempty"`
 	// SourceID is the activity the claim was read from — carried so a sentence
 	// about a claim can cite the conversation rather than the derived row.
 	SourceID string `json:"source_id"`

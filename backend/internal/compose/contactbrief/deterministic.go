@@ -201,9 +201,9 @@ func caresAboutLine(in Input, say spoken) (string, []Evidence, bool) {
 		}
 		claim := found[0]
 		line := fmt.Sprintf(say.Say(kind.noted), in.Name, claim.Body)
-		switch claim.StatedBy {
-		case "":
-		case in.Name:
+		switch {
+		case claim.StatedBy == "":
+		case claim.StatedByID == in.ID:
 			line = fmt.Sprintf(say.Say(kind.spoken), in.Name, claim.Body)
 		default:
 			line = fmt.Sprintf(say.Say(kind.reported), claim.StatedBy, in.Name, claim.Body)
