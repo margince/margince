@@ -189,7 +189,57 @@ func (s *Store) bindDealAmount(resource string, fields map[string]storekit.Field
 // field's own name. The deal amount compares the base value, so it answers to
 // the masks fieldmask.DealBaseValueInputs names.
 var maskedAs = map[string]map[string][]string{
-	typeDeal: {amountField: fieldmask.DealBaseValueInputs()},
+	typeDeal: dealMaskedAs(),
+}
+
+// The leaves a deal or lead filter reads from its linked company.
+const (
+	companyIndustryField  = "company_industry"
+	companySizeBandField  = "company_size_band"
+	companyStatusField    = "company_status"
+	companyLifecycleField = "company_lifecycle"
+	companyCountryField   = "company_country"
+)
+
+// customerFilterFields are the deal and lead leaves that read a column of the
+// linked company.
+var customerFilterFields = []string{
+	companyIndustryField, companySizeBandField, companyStatusField, companyLifecycleField, companyCountryField,
+}
+
+// dealMaskedAs names the masks a deal filter leaf answers to. The amount answers
+// to the masks of its base value. Each customer attribute answers to the mask on
+// the deal's company reference, which the deal read withholds.
+func dealMaskedAs() map[string][]string {
+	answers := map[string][]string{amountField: fieldmask.DealBaseValueInputs()}
+	for _, name := range customerFilterFields {
+		answers[name] = []string{companyIDField}
+	}
+	return answers
+}
+
+// bindCustomerScope bounds a customer-attribute leaf to the companies the caller
+// may open, as the deal list's country filter does through LinkedCompanyColumn.
+// A caller without company read keeps the leaf, withheld.
+func bindCustomerScope(ctx context.Context, resource string, fields map[string]storekit.Field) {
+	if resource != typeDeal && resource != typeLead {
+		return
+	}
+	for _, name := range customerFilterFields {
+		field, ok := fields[name]
+		if !ok {
+			continue
+		}
+		if !auth.ReadGranted(ctx, "company") {
+			field.Withheld = true
+		} else {
+			field.HiddenLinkRefutes = true
+			field.LinkScope = func(arg func(any) int) (string, error) {
+				return storekit.LinkedCompanyScope(ctx, "o", arg)
+			}
+		}
+		fields[name] = field
+	}
 }
 
 // withholdFromCaller stamps every field this caller may not filter by. A masked
@@ -202,6 +252,7 @@ func withholdFromCaller(ctx context.Context, resource string, fields map[string]
 	if company, ok := fields[companyIDField]; ok && resource == projectEntity {
 		fields[companyIDField] = bindEdgeScope(ctx, company, "c")
 	}
+	bindCustomerScope(ctx, resource, fields)
 	if tag, ok := fields[tagFilterField]; ok && tagWordsWithheld(ctx) {
 		tag.Withheld = true
 		fields[tagFilterField] = tag

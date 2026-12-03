@@ -204,6 +204,34 @@ func TestARelatedDealKeepsTheAmountMaskTheDealListApplies(t *testing.T) {
 	}
 }
 
+// The currency answers to its own mask and to the amount's. Beside a visible
+// amount, a masked currency is the fact the deal read withholds.
+func TestARelatedDealKeepsTheCurrencyMaskTheDealReadApplies(t *testing.T) {
+	for _, field := range []string{"currency", "amount_minor"} {
+		t.Run(field, func(t *testing.T) {
+			f := newRelatedDealsFixture(t)
+			theirs := f.deal(t, "Other team's deal", f.e.Rep3)
+			f.e.WsExec(t, `UPDATE deal SET amount_minor = 4200000, currency = 'EUR' WHERE id = $1`, theirs.UUID)
+			f.filedToBoth(t, "meeting", theirs, "held")
+			perms := integration.AccountRepPerms
+			perms.FieldMasks = []principal.FieldMask{{Object: "deal", Field: field, Condition: principal.MaskAlways}}
+
+			_, byDeal := f.related(f.e.As(f.e.Rep1, []ids.UUID{f.e.Team1}, perms), t)
+			entry, ok := byDeal[theirs.UUID]
+			if !ok {
+				t.Fatalf("related deals = %v, want the deal the meeting ties", byDeal)
+			}
+			if entry.Deal.Currency != nil {
+				t.Errorf("currency = %q, want it masked by the %s mask", *entry.Deal.Currency, field)
+			}
+			_, unmasked := f.related(f.e.Admin(), t)
+			if got := unmasked[theirs.UUID].Deal.Currency; got == nil || *got != "EUR" {
+				t.Errorf("the admin reads currency %v, want EUR", got)
+			}
+		})
+	}
+}
+
 func TestATieTheReaderMayNotSeeRelatesNothing(t *testing.T) {
 	f := newRelatedDealsFixture(t)
 	// A deal tied only by a meeting under a retention hold.
