@@ -5,6 +5,7 @@ package whatsappsignup
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"net/http"
 	"net/http/httptest"
@@ -26,6 +27,7 @@ type signupFixture struct {
 	now     time.Time
 	company ids.UUID
 	app     whatsapp.SignupApp
+	appErr  error
 }
 
 func newSignupFixture() *signupFixture {
@@ -35,7 +37,7 @@ func newSignupFixture() *signupFixture {
 	}
 	session, err := New([]byte(strings.Repeat("k", 32)), ttl, func() time.Time { return f.now },
 		func(context.Context) (ids.UUID, error) { return f.company, nil },
-		func(context.Context) (whatsapp.SignupApp, error) { return f.app, nil })
+		func(context.Context) (whatsapp.SignupApp, error) { return f.app, f.appErr })
 	if err != nil {
 		panic(err)
 	}
@@ -81,8 +83,13 @@ func TestAHeldSignupIsSealedAndOnlyItsAdminReadsIt(t *testing.T) {
 		t.Fatalf("the admin's own pending signup = %+v, %v", grant, err)
 	}
 
+	sealed, err := base64.RawURLEncoding.DecodeString(cookie.Value)
+	if err != nil {
+		t.Fatal(err)
+	}
+	sealed[len(sealed)-1] ^= 0xff
 	tampered := *cookie
-	tampered.Value = cookie.Value[:len(cookie.Value)-2] + "AA"
+	tampered.Value = base64.RawURLEncoding.EncodeToString(sealed)
 	cases := map[string]func() (capture.WhatsAppGrant, error){
 		"another user":    func() (capture.WhatsAppGrant, error) { return f.pending(ids.NewV7(), cookie) },
 		"a changed value": func() (capture.WhatsAppGrant, error) { return f.pending(admin, &tampered) },
@@ -95,6 +102,11 @@ func TestAHeldSignupIsSealedAndOnlyItsAdminReadsIt(t *testing.T) {
 			kept := f.company
 			f.company = ids.NewV7()
 			defer func() { f.company = kept }()
+			return f.pending(admin, cookie)
+		},
+		"a removed Meta app": func() (capture.WhatsAppGrant, error) {
+			f.appErr = ErrNoApp
+			defer func() { f.appErr = nil }()
 			return f.pending(admin, cookie)
 		},
 		"a replaced Meta app": func() (capture.WhatsAppGrant, error) {
@@ -110,6 +122,19 @@ func TestAHeldSignupIsSealedAndOnlyItsAdminReadsIt(t *testing.T) {
 				t.Errorf("got %v, want the signup treated as expired", err)
 			}
 		})
+	}
+}
+
+// An app lookup that fails says so, because the held login is still good and
+// a retry may read it.
+func TestAPendingSignupWhoseAppCannotBeReadIsNotExpired(t *testing.T) {
+	f := newSignupFixture()
+	admin := ids.NewV7()
+	cookie := f.held(t, admin)
+	outage := errors.New("credential store unreachable")
+	f.appErr = outage
+	if _, err := f.pending(admin, cookie); !errors.Is(err, outage) {
+		t.Errorf("got %v, want the lookup failure passed on", err)
 	}
 }
 
