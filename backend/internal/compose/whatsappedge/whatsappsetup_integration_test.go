@@ -98,7 +98,7 @@ func TestARepCannotUseTheSetupActions(t *testing.T) {
 	if _, _, _, err := e.store.VerifyAndConnectWhatsApp(e.rep, verifiedRequest(e, "p1", "tok")); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a rep's verify and connect got %v, want a permission denial", err)
 	}
-	if _, _, err := e.store.CheckWhatsAppSetup(e.rep, live.conn.ID); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, _, err := e.store.CheckWhatsAppSetup(e.rep, live.conn.ID, signupWebhook); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a rep's setup check got %v, want a permission denial", err)
 	}
 	if graph.Subscriptions("w1") != 0 || e.whatsappRows(t) != 1 {
@@ -177,13 +177,17 @@ func TestCheckingALiveConnectionNeverTakesItOffline(t *testing.T) {
 	}
 	before := state()
 
-	_, setup, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID)
+	graph.CheckCallback = func(hook whatsapp.Webhook) bool { return e.challenge(hook.VerifyToken).Code == http.StatusOK }
+	_, setup, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook)
 	if err != nil || !setup.SubscribedNow || setup.Number.ID != "p2" {
 		t.Fatalf("checking a hand-connected number got %+v, %v; want it verified and the missing subscription made", setup, err)
 	}
+	if hook := graph.Overrides["w1"]; hook.CallbackURL != signupWebhook || hook.VerifyToken != live.verifyToken {
+		t.Errorf("the check subscribed with %+v, want this installation's address and the number's verify token", hook)
+	}
 
 	graph.Tokens["EAAG-token-p2"] = whatsapptest.Token{App: "app1", Accounts: []string{"w1"}, Expired: true, Secret: live.secret}
-	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID); setupCode(err) != capture.SetupTokenRejected {
+	if _, _, err := e.store.CheckWhatsAppSetup(e.admin, live.conn.ID, signupWebhook); setupCode(err) != capture.SetupTokenRejected {
 		t.Errorf("a check with an expired token got %v, want whatsapp_token_rejected", err)
 	}
 	if after := state(); after != before {

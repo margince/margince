@@ -1,0 +1,195 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+// WhatsApp Embedded Signup. The admin logs in to Meta with the installation's
+// shared Meta app and picks a business and number there. Margince trades the
+// code for the business's token, then connects a number the token may manage.
+// The connection comes first, because Meta checks this installation's webhook
+// address with the connection's verify token when the app subscribes. A failed
+// step on Meta's side removes the connection again.
+
+import (
+	"context"
+	"crypto/rand"
+	"fmt"
+	"math/big"
+	"slices"
+	"time"
+
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// WhatsAppGrant is what a finished Embedded Signup gave: the business's token
+// and the WhatsApp Business Accounts it may manage.
+type WhatsAppGrant struct {
+	Token    string   `json:"token"`
+	Accounts []string `json:"accounts"`
+	// Coexistence says the number stays in use in the WhatsApp Business app,
+	// so it is not registered again.
+	Coexistence bool `json:"coexistence,omitempty"`
+}
+
+// WhatsAppSignupNumber is one number the grant reaches, with its account.
+type WhatsAppSignupNumber struct {
+	WABAID string
+	Number whatsapp.PhoneNumber
+}
+
+// WhatsAppSignupRequest is the number the admin picked and who reads it.
+type WhatsAppSignupRequest struct {
+	WABAID, PhoneNumberID string
+	ReaderTeam            ids.UUID
+}
+
+// registrationPINRange makes a PIN of six digits, as Meta's two-step
+// verification requires.
+var registrationPINRange = big.NewInt(1_000_000)
+
+// cloudAPIPlatform is Meta's platform_type of a number registered for the
+// Cloud API.
+const cloudAPIPlatform = "CLOUD_API"
+
+// signupUndoTimeout bounds the disconnect of a failed signup.
+const signupUndoTimeout = 30 * time.Second
+
+// ExchangeWhatsAppSignup trades the login dialog's code for the business's
+// token and reads the accounts it may manage. A token with no account is
+// refused, because no number could be connected with it.
+func (s *ChannelStore) ExchangeWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, code, redirectURI string, coexistence bool) (WhatsAppGrant, error) {
+	if err := s.readyToSubscribe(ctx, principal.ActionCreate); err != nil {
+		return WhatsAppGrant{}, err
+	}
+	token, err := s.whatsappGraph.ExchangeCode(ctx, app, code, redirectURI)
+	if err != nil {
+		return WhatsAppGrant{}, setupFailure(err)
+	}
+	accounts, err := s.whatsappGraph.GrantedAccounts(ctx, app, token)
+	if err != nil {
+		return WhatsAppGrant{}, setupFailure(err)
+	}
+	if len(accounts) == 0 {
+		return WhatsAppGrant{}, &WhatsAppSetupError{Code: SetupPermissionMissing}
+	}
+	return WhatsAppGrant{Token: token, Accounts: accounts, Coexistence: coexistence}, nil
+}
+
+// WhatsAppSignupNumbers lists the numbers of every account the grant reaches.
+func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.SignupApp, grant WhatsAppGrant) ([]WhatsAppSignupNumber, error) {
+	if err := s.readyForWhatsAppSetup(ctx, principal.ActionCreate); err != nil {
+		return nil, err
+	}
+	var out []WhatsAppSignupNumber
+	for _, account := range grant.Accounts {
+		numbers, err := s.whatsappGraph.PhoneNumbers(ctx, whatsapp.Caller{Token: grant.Token, AppSecret: app.Secret}, account)
+		if err != nil {
+			return nil, setupFailure(err)
+		}
+		for _, n := range numbers {
+			out = append(out, WhatsAppSignupNumber{WABAID: account, Number: n})
+		}
+	}
+	return out, nil
+}
+
+// ConnectWhatsAppSignup connects a number the grant reaches. It seals the
+// token, the app's secret and, for a number not yet on the Cloud API, a new
+// registration PIN with the connection. Then it subscribes the app with
+// webhookURL as the account's callback address and registers the number with
+// the PIN. A failed step on Meta's side disconnects the number again, so a
+// retry starts from nothing.
+func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, grant WhatsAppGrant, req WhatsAppSignupRequest, webhookURL string) (WhatsAppConnection, string, WhatsAppSetup, error) {
+	if err := s.readyToSubscribe(ctx, principal.ActionCreate); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	if webhookURL == "" {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, ErrChannelWiringIncomplete
+	}
+	if !slices.Contains(grant.Accounts, req.WABAID) {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupAccountNotReadable}
+	}
+	caller := whatsapp.Caller{Token: grant.Token, AppSecret: app.Secret}
+	numbers, err := s.whatsappGraph.PhoneNumbers(ctx, caller, req.WABAID)
+	if err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, setupFailure(err)
+	}
+	at := slices.IndexFunc(numbers, func(n whatsapp.PhoneNumber) bool { return n.ID == req.PhoneNumberID })
+	if at < 0 {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, &WhatsAppSetupError{Code: SetupNumberNotInAccount}
+	}
+	connect := ConnectWhatsAppRequest{
+		WABAID: req.WABAID, PhoneNumberID: req.PhoneNumberID, DisplayPhone: numbers[at].DisplayPhoneNumber,
+		AccessToken: grant.Token, AppSecret: app.Secret, ReaderTeam: req.ReaderTeam,
+	}
+	if err := s.refuseBeforeMeta(ctx, connect); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	pin, err := registrationPIN(grant, numbers[at])
+	if err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	conn, verifyToken, err := s.connectWhatsAppWithPIN(ctx, connect, pin)
+	if err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	if err := s.finishWhatsAppSignup(ctx, caller, app.ID, connect, whatsapp.Webhook{CallbackURL: webhookURL, VerifyToken: verifyToken}, pin); err != nil {
+		s.undoWhatsAppSignup(ctx, conn.ID)
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
+	return conn, verifyToken, WhatsAppSetup{Number: numbers[at], SubscribedNow: true}, nil
+}
+
+// undoWhatsAppSignup disconnects a number whose signup failed after it was
+// written. It runs apart from the request's cancellation, because a browser
+// that left mid-signup must not leave a half-set-up number connected.
+func (s *ChannelStore) undoWhatsAppSignup(ctx context.Context, id ids.UUID) {
+	undoCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), signupUndoTimeout)
+	defer cancel()
+	if err := s.DisconnectWhatsApp(undoCtx, id); err != nil {
+		s.log.ErrorContext(undoCtx, "capture: removing a whatsapp number whose signup failed", "connection", id, "err", err)
+	}
+}
+
+// finishWhatsAppSignup makes the subscription with this installation's webhook
+// address, confirms it, and registers the number with pin when pin is set.
+func (s *ChannelStore) finishWhatsAppSignup(ctx context.Context, caller whatsapp.Caller, appID string, req ConnectWhatsAppRequest, hook whatsapp.Webhook, pin string) error {
+	if err := s.whatsappGraph.SubscribeAppTo(ctx, caller, req.WABAID, hook); err != nil {
+		return setupFailure(err)
+	}
+	subscribed, err := s.whatsappGraph.SubscribedApps(ctx, caller, req.WABAID)
+	if err != nil {
+		return setupFailure(err)
+	}
+	if !slices.Contains(subscribed, appID) {
+		return &WhatsAppSetupError{Code: SetupSubscriptionUnconfirmed}
+	}
+	if pin == "" {
+		return nil
+	}
+	if err := s.whatsappGraph.RegisterNumber(ctx, caller, req.PhoneNumberID, pin); err != nil {
+		return setupFailure(err)
+	}
+	return nil
+}
+
+// registrationPIN makes the PIN a number is registered with, or none when
+// Margince does not register it. A Coexistence number stays in the WhatsApp
+// Business app. A number Meta lists on the Cloud API is registered already,
+// maybe with a PIN that a disconnect destroyed.
+func registrationPIN(grant WhatsAppGrant, number whatsapp.PhoneNumber) (string, error) {
+	if grant.Coexistence || number.PlatformType == cloudAPIPlatform {
+		return "", nil
+	}
+	return newRegistrationPIN()
+}
+
+func newRegistrationPIN() (string, error) {
+	n, err := rand.Int(rand.Reader, registrationPINRange)
+	if err != nil {
+		return "", fmt.Errorf("capture: making a registration PIN: %w", err)
+	}
+	return fmt.Sprintf("%06d", n.Int64()), nil
+}

@@ -29,6 +29,8 @@ function purposeLabel(purpose: string, t: ReturnType<typeof useT>): string {
       return t("oauthApp.redirect.messenger_connect");
     case "extension_connect":
       return t("oauthApp.redirect.extension_connect");
+    case "channel_connect":
+      return t("oauthApp.redirect.channel_connect");
     default:
       return purpose;
   }

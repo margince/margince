@@ -23,6 +23,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"unicode"
 
 	"github.com/jackc/pgx/v5"
 
@@ -107,6 +108,8 @@ type ConnectorAppStatus struct {
 	// Tenant is the Entra directory a Microsoft app is pinned to, empty for an
 	// app that authorizes any company and for every Google app.
 	Tenant string
+	// ConfigID is a Meta app's Embedded Signup configuration, empty elsewhere.
+	ConfigID string
 }
 
 // Read reports one provider's app status. Empty is a legitimate answer: an
@@ -124,7 +127,7 @@ func (s *ConnectorAppStore) Read(ctx context.Context, p AppProvider) (ConnectorA
 		return ConnectorAppStatus{}, err
 	}
 	return ConnectorAppStatus{
-		Configured: app.Configured(), ClientID: app.ClientID, Tenant: app.Tenant,
+		Configured: app.Configured(), ClientID: app.ClientID, Tenant: app.Tenant, ConfigID: app.ConfigID,
 	}, nil
 }
 
@@ -196,11 +199,18 @@ func (s *ConnectorAppStore) Credentials(ctx context.Context, p AppProvider) (Con
 // after the move commits, so no window exists in which the recorded ref names
 // nothing. A failure part-way leaves the previous app serving.
 func (s *ConnectorAppStore) Set(ctx context.Context, p AppProvider, clientID, clientSecret, tenant string) error {
-	return s.SetWithSigningSecret(ctx, p, clientID, clientSecret, tenant, "")
+	return s.Store(ctx, p, AppInput{ClientID: clientID, ClientSecret: clientSecret, Tenant: tenant})
 }
 
-// SetWithSigningSecret seals event-verification material with the OAuth credential.
-func (s *ConnectorAppStore) SetWithSigningSecret(ctx context.Context, p AppProvider, clientID, clientSecret, tenant, signingSecret string) error {
+// AppInput is one vendor's app as an operator pastes it. Tenant, SigningSecret
+// and ConfigID are each refused for a vendor that has no use for them.
+type AppInput struct {
+	ClientID, ClientSecret, Tenant, SigningSecret, ConfigID string
+}
+
+// Store is Set with every field a vendor may carry. The signing secret is
+// sealed with the client secret.
+func (s *ConnectorAppStore) Store(ctx context.Context, p AppProvider, in AppInput) error {
 	if err := auth.Require(ctx, captureSettingsObject, principal.ActionUpdate); err != nil {
 		return err
 	}
@@ -211,9 +221,12 @@ func (s *ConnectorAppStore) SetWithSigningSecret(ctx context.Context, p AppProvi
 	// Trimmed because every field is pasted from a vendor console, and a value
 	// carrying a trailing newline authenticates nothing while looking exactly
 	// like one that would.
-	clientID, clientSecret = strings.TrimSpace(clientID), strings.TrimSpace(clientSecret)
-	tenant = strings.TrimSpace(tenant)
+	clientID, clientSecret := strings.TrimSpace(in.ClientID), strings.TrimSpace(in.ClientSecret)
+	tenant, configID := strings.TrimSpace(in.Tenant), strings.TrimSpace(in.ConfigID)
 	if err := checkAppInput(k, clientID, clientSecret, tenant); err != nil {
+		return err
+	}
+	if err := checkConfigID(k, configID); err != nil {
 		return err
 	}
 	if s.vault == nil {
@@ -223,7 +236,7 @@ func (s *ConnectorAppStore) SetWithSigningSecret(ctx context.Context, p AppProvi
 	if err != nil {
 		return err
 	}
-	sealed, err := appSecretPayload(p, clientSecret, signingSecret)
+	sealed, err := appSecretPayload(p, clientSecret, in.SigningSecret)
 	if err != nil {
 		return err
 	}
@@ -231,7 +244,9 @@ func (s *ConnectorAppStore) SetWithSigningSecret(ctx context.Context, p AppProvi
 	if err != nil {
 		return fmt.Errorf("capture: sealing the %s client secret: %w", k.name, err)
 	}
-	next := ConnectorApp{ClientID: clientID, ClientSecretRef: string(ref), Tenant: tenant, SigningSecretSet: signingSecret != ""}
+	next := ConnectorApp{
+		ClientID: clientID, ClientSecretRef: string(ref), Tenant: tenant, ConfigID: configID, SigningSecretSet: in.SigningSecret != "",
+	}
 	previous, err := s.swap(ctx, ws, k, next, string(ref))
 	if err != nil {
 		return err
@@ -317,6 +332,24 @@ func checkAppInput(k appKind, clientID, clientSecret, tenant string) error {
 	}
 	if err := k.validateClientID(k.appVendor, clientID); err != nil {
 		return refuse(err.Error())
+	}
+	return nil
+}
+
+// checkConfigID refuses a configuration id for a vendor without Embedded
+// Signup, and one that is not a single token.
+func checkConfigID(k appKind, configID string) error {
+	if configID == "" {
+		return nil
+	}
+	refuse := func(reason string) error {
+		return settings.InvalidValue{Setting: k.settingKey(), Code: settings.CodeInvalidValue, Reason: reason}
+	}
+	if !k.signupConfigured {
+		return refuse(fmt.Sprintf("a %s app has no Embedded Signup configuration; leave the configuration id empty", k.name))
+	}
+	if len(configID) > maxAppFieldBytes || strings.ContainsFunc(configID, func(r rune) bool { return unicode.IsSpace(r) || unicode.IsControl(r) }) {
+		return refuse("the configuration id is one token of digits from Embedded Signup in the Meta App Dashboard")
 	}
 	return nil
 }

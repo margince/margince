@@ -70,10 +70,50 @@ connected number with its sealed token, and subscribes the app when the subscrip
 connected by hand before this check existed. It never changes the connection: a failed check leaves a working number
 receiving, and the admin runs it again after fixing the cause. The result is not stored; each check reads Meta again.
 
-A number that the Business app also uses (Coexistence) is onboarded through Meta's Embedded Signup, in version 4 or
-5. Margince does not run Embedded Signup. Whichever way the number was onboarded, the admin enters the same values:
-the account id, a system-user token and the app secret, and picks the number. Qualify the actual onboarding flow
-before relying on capture (see the end of this page).
+**Check setup** makes a missing subscription with this installation's webhook address as the account's
+`override_callback_uri`, checked by Meta with the number's verify token. A shared Meta app's own callback address may
+be another installation's, so the account's events must name this one.
+
+## Connect with Meta (Embedded Signup)
+
+One Meta app can serve every business, and several installations. The business logs in to that app and picks its
+number in Meta's window; nobody types an id, a token or a PIN.
+
+What the operator sets up once:
+
+1. A Meta business app with the WhatsApp product and Facebook Login for Business. Its app review must grant
+   `whatsapp_business_management` and `whatsapp_business_messaging` before businesses outside the app's own can sign up.
+2. In Facebook Login for Business, a configuration for WhatsApp Embedded Signup with those two permissions. Keep its
+   configuration id.
+3. The callback address listed under the app's redirect URIs in Margince
+   (`<api base>/v1/channel-connections/whatsapp/signup/callback`) in **Valid OAuth Redirect URIs**.
+4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**
+   (`PUT /v1/installation/oauth-apps/meta` with `client_id`, `client_secret` and `config_id`). The secret is sealed.
+5. A connector state key (`--connector-state-key`) and `--public-base-url`, as every OAuth connect needs.
+
+The flow:
+
+1. `POST /v1/channel-connections/whatsapp/signup` answers the address of Meta's login dialog with the app id, the
+   configuration id and a signed `state`. The state names the admin, expires after ten minutes, and matches a nonce
+   cookie of the admin's browser. `coexistence: true` asks Meta to onboard a number that stays in the WhatsApp Business
+   app. The browser opens the dialog as a full page, so the app's CSP and COOP headers stay as they are.
+2. Meta returns to the callback. The callback refuses a state that does not verify, has expired, or does not match the
+   browser's nonce cookie, and clears the cookie, so a state works once. It checks that the admin it names is still an
+   admin. It trades the code for the business's token (`GET /oauth/access_token`) and reads the accounts the token may
+   manage from `GET /debug_token`. A token of another app is refused. The token and accounts are held, sealed with a
+   key derived from the state key, in an `HttpOnly`, `SameSite=Strict` cookie for ten minutes. It names the admin and
+   the company and is read by no one else. Nothing is written to the database.
+3. `GET /v1/channel-connections/whatsapp/signup/numbers` lists the numbers of those accounts.
+4. `POST /v1/channel-connections/whatsapp/signup/connect` connects the picked number. It refuses an account the token
+   does not manage and a number not in the account. It writes the connection like a hand connect, with the token, the
+   app secret and a random six-digit registration PIN sealed. Then it subscribes the app with
+   `override_callback_uri` set to `<public_base_url>/v1/channel-events/whatsapp` and the number's verify token; Meta
+   checks that address before it answers. It confirms the subscription, and registers the number with the PIN
+   (`POST /{phone-id}/register`) unless the signup was for Coexistence. When a step on Meta's side fails, the
+   connection is disconnected again and the answer names the step; start the signup again.
+
+Every webhook is signed with the shared app's secret, so the webhook edge checks each item against the number and
+account it was connected under.
 
 ## Complete Meta onboarding
 
@@ -198,6 +238,10 @@ simulated, with the delivery shapes the Graph API documents. They cover these ca
 - the number lookup over several pages, and one subscription for two numbers of one account;
 - a failed subscription and its retry, and a token that expired, lacks a permission or belongs to another business;
 - a check of a number connected by hand, and a failed check that leaves the number receiving;
+- Embedded Signup: the code exchange, a token of another app, and a business that reaches only its own accounts;
+- Embedded Signup: the override address checked with the number's verify token, the sealed PIN, and a Coexistence
+  signup that registers nothing;
+- Embedded Signup: a failed subscription, address check or registration that leaves no live number and can be retried;
 - two businesses whose numbers share one app secret, each item filing only under its own number and account;
 - the verify challenge, a bad signature, a secret that covers only its own numbers, and an unknown number;
 - one thread on one contact for a customer message and an echo, in either order;
@@ -213,7 +257,8 @@ These need a live number and a Meta app before you trust them:
 - That Meta posts `smb_message_echoes` for a Coexistence number, and what it sends for an edit made in the Business
   app.
 - The real fields of an edit and a revoke, and whether an edit arrives with the new text.
-- Onboarding through Embedded Signup version 4 or 5, and the token and ids it gives.
+- Embedded Signup with a live Meta app: the dialog's extras, the token and accounts it gives, the registration of a
+  new number, and Meta's check of the override callback address.
 - Business-scoped user ids, and what Meta sends when a customer hides a phone number.
 - The retry timing of Meta after a `503`, and the size limit of a batch.
 - Media download from Meta, and the real size and host of each file.
