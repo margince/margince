@@ -32,6 +32,14 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    An operation with `x-mcp-tool` must also pass the role sweep:
    [prove-a-tool-in-the-role-matrix.md](prove-a-tool-in-the-role-matrix.md).
 
+   Every `DELETE` states **`x-archives: true`** when its store sets `archived_at` on the row its path
+   names, and `x-archives: false` otherwise. An archiving delete answers a second call as it answered
+   the first, writes nothing and does not check `If-Match`. When the record above it in the path is
+   archived, it answers `409 record_archived`. A caller who cannot read that record gets `404`.
+   `archivedrecordanswer_integration_test.go` fails a delete without the mark, and a `true` without a
+   fixture there. A record that needs a fake provider gets its test in the package that has the
+   fake, and the gate names that test in `archivesProvedInTheirPackage`.
+
    Some handlers **call a model and keep the request open** for the answer (a draft, a brief, an ask).
    Mark such an operation `x-waits-on-model: always`. Use `on-miss` when it serves a stored answer and
    calls the model only when it has none.

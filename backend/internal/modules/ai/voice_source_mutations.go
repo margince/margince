@@ -97,7 +97,7 @@ func (s *VoiceStore) updateVoiceSource(ctx context.Context, tx pgx.Tx, profileID
 	}
 	before, err := scanVoiceSource(tx.QueryRow(ctx, storekit.SQLf(
 		`SELECT %s FROM voice_corpus_source
-			 WHERE id = $1 AND voice_profile_id = $2 AND archived_at IS NULL`,
+			 WHERE id = $1 AND voice_profile_id = $2`,
 		voiceSourceColumns,
 	), sourceID, profileID))
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -105,6 +105,9 @@ func (s *VoiceStore) updateVoiceSource(ctx context.Context, tx pgx.Tx, profileID
 	}
 	if err != nil {
 		return VoiceCorpusSource{}, CorpusSummary{}, err
+	}
+	if before.ArchivedAt != nil {
+		return VoiceCorpusSource{}, CorpusSummary{}, apperrors.ErrArchived
 	}
 	if in.IfVersion != nil && *in.IfVersion != before.Version {
 		return VoiceCorpusSource{}, CorpusSummary{}, apperrors.ErrVersionSkew
@@ -129,7 +132,7 @@ func (s *VoiceStore) updateVoiceSource(ctx context.Context, tx pgx.Tx, profileID
 			  weight = coalesce($4, weight),
 			  version = version + 1,
 			  updated_at = $5
-			WHERE id = $1 AND voice_profile_id = $2 AND version = $6
+			WHERE id = $1 AND voice_profile_id = $2 AND version = $6 AND archived_at IS NULL
 			RETURNING %s`, voiceSourceColumns),
 		sourceID, profileID, excluded, in.Weight, s.now().UTC(), before.Version))
 	// The version predicate carries the read above into the write. Both
@@ -207,13 +210,19 @@ func (s *VoiceStore) DeleteSource(ctx context.Context, profileID, sourceID ids.U
 		}
 		before, err := scanVoiceSource(tx.QueryRow(ctx, storekit.SQLf(`
 			SELECT %s FROM voice_corpus_source
-			WHERE id = $1 AND voice_profile_id = $2 AND archived_at IS NULL`,
+			WHERE id = $1 AND voice_profile_id = $2`,
 			voiceSourceColumns), sourceID, profileID))
 		if errors.Is(err, pgx.ErrNoRows) {
 			return apperrors.ErrNotFound
 		}
 		if err != nil {
 			return err
+		}
+		// A second removal answers the removed row and writes nothing, before
+		// If-Match: a retry carries the version the first one moved past.
+		if before.ArchivedAt != nil {
+			removed = before
+			return nil
 		}
 		if ifVersion != nil && *ifVersion != before.Version {
 			return apperrors.ErrVersionSkew
@@ -224,7 +233,7 @@ func (s *VoiceStore) DeleteSource(ctx context.Context, profileID, sourceID ids.U
 			  content = NULL, content_erased_at = $3, archived_at = $3, `+sentMailScrubSQL+`,
 			  excluded = true, exclusion_reason = 'owner_removed',
 			  version = version + 1, updated_at = $3
-			WHERE id = $1 AND voice_profile_id = $2 AND version = $4
+			WHERE id = $1 AND voice_profile_id = $2 AND version = $4 AND archived_at IS NULL
 			RETURNING %s`, voiceSourceColumns), sourceID, profileID, now, before.Version))
 		// The version predicate is what makes the audit row below true. It
 		// reports `before`'s word count and inclusion as what was removed, so a

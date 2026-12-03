@@ -166,7 +166,13 @@ func (s *Store) UpdateDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		if err != nil {
 			return err
 		}
-		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.LiveOnly); err != nil {
+		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		if removed, err := readArchivedDocument(ctx, tx, roomID, id); err != nil || removed.ArchivedAt != nil {
+			if err == nil {
+				err = apperrors.ErrArchived
+			}
 			return err
 		}
 		current, err := readDocument(ctx, tx, roomID, id)
@@ -222,7 +228,13 @@ func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		if err != nil {
 			return err
 		}
-		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.LiveOnly); err != nil {
+		// A second removal answers the removed entry and writes nothing, before
+		// If-Match: a retry carries the version the first one moved past.
+		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
+		if removed, err := readArchivedDocument(ctx, tx, roomID, id); err != nil || removed.ArchivedAt != nil {
+			out = removed
 			return err
 		}
 		current, err := readDocument(ctx, tx, roomID, id)
