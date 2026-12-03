@@ -140,38 +140,57 @@ var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren",
 	"gestehen", "geschehen", "gelangen", "geleiten", "gebieten", "gefallen", "geraten", "gewichten", "gebären",
 	"gefrieren", "genesen", "geloben", "gebühren")
 
-// promisesUnbacked reports an answer sentence that promises while the
-// promises of source hold no more than half of its content (promiseContent).
-// So "on Monday" does not reword "on Friday", and a promise left with no
-// content, as "I will.", is backed by any promise. A plain
-// statement stays one: "We ship on Friday" never becomes "We shall ship".
-func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
-	if promises(lang, answer) == 0 {
-		return false
+// promiseClauses are the clauses of a sentence that promise (boundClauses).
+func promiseClauses(lang textlang.Lang) func(string) []string {
+	return func(sentence string) []string {
+		return boundClauses(lang, sentence, func(clause string) bool { return promises(lang, clause) > 0 })
 	}
-	return !backedBy(promiseContent(lang, answer), source, func(sentence string) bool { return promises(lang, sentence) > 0 })
 }
 
-// promiseDropped reports a source sentence whose promise the answers lose:
-// "I will send it" never becomes "I send it". The answers' promises keep it
-// when they hold more than half of its content words. One answer promise
-// with content also keeps it as a shorter form, when the source holds most
-// of its words.
-// A plan counts as a promise both ways.
+// promisesUnbacked reports an answer sentence whose promised clauses the
+// promises of source do not back by their content (clausesBacked,
+// promiseContent). So "on Monday" does
+// not reword "on Friday", and a promise left with no content, as "I will.", is
+// backed by any promise. A plain statement stays one: "We ship on Friday"
+// never becomes "We shall ship".
+func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
+	bound := promiseClauses(lang)
+	clauses := bound(answer)
+	return len(clauses) > 0 && !clausesBacked(clauses, func(text string) map[string]bool { return promiseContent(lang, text) }, source, bound)
+}
+
+// promiseDropped reports a source sentence whose promised clauses the answers
+// lose: "I will send it" never becomes "I send it". The answers' promises keep
+// them as clausesBacked reads it. An answer
+// promise with content also keeps it as a shorter form, when the clause holds
+// most of its words. A plan counts as a promise both ways.
 func promiseDropped(lang textlang.Lang, source string, answers []string) bool {
-	if promises(lang, source) == 0 {
+	bound := promiseClauses(lang)
+	clauses := bound(source)
+	content := func(text string) map[string]bool { return promiseContent(lang, text) }
+	if len(clauses) == 0 || clausesBacked(clauses, content, answers, bound) {
 		return false
 	}
-	promising := func(sentence string) bool { return promises(lang, sentence) > 0 }
-	if backedBy(promiseContent(lang, source), answers, promising) {
-		return false
-	}
-	for _, answer := range answers {
-		if promising(answer) && len(promiseContent(lang, answer)) > 0 && !promisesUnbacked(lang, answer, []string{source}) {
-			return false
+	for _, clause := range clauses {
+		if !backedBy(content(clause), answers, bound) && !shortenedIn(lang, clause, answers) {
+			return true
 		}
 	}
-	return true
+	return false
+}
+
+// shortenedIn reports an answer promise with content that the promised clause
+// backs on its own, as "I will go." shortens "I will go to Berlin.".
+func shortenedIn(lang textlang.Lang, clause string, answers []string) bool {
+	for _, answer := range answers {
+		for _, kept := range promiseClauses(lang)(answer) {
+			content := promiseContent(lang, kept)
+			if len(content) > 0 && backedBy(content, []string{clause}, asBound) {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // contentStems are a text's stems as everyStem keeps them, without its
@@ -180,26 +199,6 @@ func contentStems(text string) map[string]bool {
 	said := everyStem(text)
 	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) })
 	return said
-}
-
-// backedBy reports a claim the binding sentences of others back. Between them
-// they hold more than half of its content stems, so a promise split over two
-// sentences is kept. An empty claim is backed by any sentence that binds.
-func backedBy(said map[string]bool, others []string, binds func(string) bool) bool {
-	backing, bound := map[string]bool{}, false
-	for _, sentence := range others {
-		if binds(sentence) {
-			bound = true
-			maps.Copy(backing, everyStem(sentence))
-		}
-	}
-	common := 0
-	for stem := range said {
-		if backing[stem] {
-			common++
-		}
-	}
-	return bound && (2*common > len(said) || len(said) == 0)
 }
 
 // everyStem is stems with the short words kept and the stop words dropped. A
