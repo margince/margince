@@ -64,7 +64,7 @@ func readReportingAccountProgression(ctx context.Context, tx pgx.Tx, frame crmco
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	companyFields, companyWithheld, err := reportingFieldScope(ctx, string(recordTypeCompany), "c", []string{companyDisplayName}, &b)
+	companyFields, companyWithheld, err := reportingFieldScope(ctx, tx, string(recordTypeCompany), "c", []string{companyDisplayName}, &b)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -107,7 +107,7 @@ func readReportingSourceQuality(ctx context.Context, tx pgx.Tx, frame crmcontrac
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	label, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

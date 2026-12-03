@@ -123,6 +123,12 @@ Row scope decides **who may change** an identity row. The write check
 rep who can read the deal of a colleague and tries to edit it gets **403**, not 404. The rep can see the
 row, so there is nothing left for a 404 to hide.
 
+A read share on a private row never lets its holder change the row. On a contact or company with
+`visibility = 'owner'`, the write check also asks that the caller sees the row without a `read`
+grant (`writeAuthorityPredicateAs`). This holds for `row_scope: all` too. Field edits, adding to the
+record, sharing and claiming all read this one predicate. The `writable` flags read it too, and so
+does the right an open task passes on.
+
 **Team membership grants nothing to a `rep`.** The seeded `rep` has `own` scope. So for them, the
 record of a colleague takes a direct share or a seat with no limit. The share is a `record_grant`
 that names the user or one of their teams. Being in someone's team does not by itself allow you to change their
@@ -140,6 +146,9 @@ It stays the way to reach across teams, and the way for every seat other than `m
 A merge of duplicates is the one exception. The dedupe queue files two records it finds alike as a
 pair. A caller who may change one end may merge that end into the other. The other end keeps its
 owner. So either owner can resolve the pair, and neither can archive the other's record.
+
+Either owner may also mark the pair as not duplicates, or undo that (`MayDecidePair`). The mark
+changes neither record.
 
 With the setting `contacts.shared_merge_reviews` on, the owner of one contact in a case may also
 merge the other contacts of that case. This includes those a colleague owns. That owner must be live
@@ -214,6 +223,11 @@ They apply where a store maps the row on the wire (`platform/auth/fieldmask.go`,
 `deals/fieldmask.go`). The field goes out as `null`, and the record
 names it in `masked_fields`, so a reader can tell held-back from empty. Ordering or filtering a list
 by a masked column is refused (422), because ordering by a value is reading it.
+
+An `outside_write_authority` mask lifts on a row the caller may change, and that includes a record an
+open task handed to them lets them edit. A record read asks `MaskLiftSubset`; a total, a card or a
+list rendered in SQL asks `MaskExcludedClause` and its siblings. Both ask who handed over the task
+in the same way, so the deal and every total over it show the same figure.
 
 A seat with no limit (`row_scope: all`) carries no mask.
 

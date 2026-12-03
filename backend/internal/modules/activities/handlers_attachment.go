@@ -4,6 +4,7 @@
 package activities
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"log/slog"
@@ -16,8 +17,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// formFlagSet is how a multipart form field spells a boolean flag that is on.
-const formFlagSet = "true"
+// formFlag reads a boolean multipart field: absent or "false" is off, "true"
+// is on. Any other spelling is refused, so a held screenshot is never filed
+// live because its flag was spelled "1" or "True".
+func formFlag(r *http.Request, name string) (bool, *httperr.DetailedError) {
+	const on, off = "true", "false"
+	switch r.FormValue(name) {
+	case "", off:
+		return false, nil
+	case on:
+		return true, nil
+	default:
+		return false, httperr.Validation(name, "invalid", "The "+name+" must be true or false.")
+	}
+}
 
 // multipartSpillBytes is how much of an upload is held in memory before the
 // rest goes to a temp file.
@@ -150,6 +163,13 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 		contractID = &parsed
 	}
 
+	hold, badHold := formFlag(r, "hold_for_chat_capture")
+	reuse, badReuse := formFlag(r, "reuse_identical")
+	if bad := cmp.Or(badHold, badReuse); bad != nil {
+		httperr.Write(w, r, bad)
+		return
+	}
+
 	// The part is handed on as a reader, not as bytes: the store hashes it and
 	// streams it to object storage, so the whole file never has to be resident
 	// at once.
@@ -161,11 +181,11 @@ func (h Handlers) UploadAttachment(w http.ResponseWriter, r *http.Request) {
 		Content:     file,
 		ContractID:  contractID,
 
-		HoldForChatCapture: r.FormValue("hold_for_chat_capture") == formFlagSet,
+		HoldForChatCapture: hold,
 	}
 	// 200, not 201, when the sender asked for a file the record already holds
 	// instead of a copy, and it was there.
-	att, reused, err := h.store.upload(r.Context(), in, r.FormValue("reuse_identical") == formFlagSet)
+	att, reused, err := h.store.upload(r.Context(), in, reuse)
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return

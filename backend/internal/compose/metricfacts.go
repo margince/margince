@@ -10,6 +10,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/livepipeline"
 	"github.com/margince/margince/backend/internal/compose/salesprogress"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -40,7 +41,7 @@ type metricFactQuery struct {
 	binds map[string]any
 	// group renders the breakdown key and label columns; nil for a metric
 	// with no breakdown.
-	group func(context.Context, *reportingBindings) (key, label string, err error)
+	group func(context.Context, pgx.Tx, *reportingBindings) (key, label string, err error)
 }
 
 func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, spec metricFactQuery) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
@@ -55,7 +56,7 @@ func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	value, err := reportingFactValue(ctx, frame, spec, &b)
+	value, err := reportingFactValue(ctx, tx, frame, spec, &b)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -72,7 +73,7 @@ func readDealMetricFacts(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 	stageLabel := "COALESCE(" + spec.stageLabel + "," + b.add(said.Say(reportingLabelWords.Unmapped)) + ")"
 	groupKey, groupLabel := "''", "''"
 	if spec.group != nil {
-		if groupKey, groupLabel, err = spec.group(ctx, &b); err != nil {
+		if groupKey, groupLabel, err = spec.group(ctx, tx, &b); err != nil {
 			return nil, crmcontracts.ReportingCoverage{}, err
 		}
 	}
@@ -183,7 +184,7 @@ func openMetricQuery(age bool) metricFactQuery {
 	return query
 }
 
-func reportingFactValue(ctx context.Context, frame crmcontracts.ReportingContext, spec metricFactQuery, b *reportingBindings) (string, error) {
+func reportingFactValue(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, spec metricFactQuery, b *reportingBindings) (string, error) {
 	value := spec.value
 	if value == "current_stage_age" {
 		value = currentStageAgeSQL(b.add(frame.EvaluatedAt) + "::timestamptz")
@@ -196,7 +197,7 @@ func reportingFactValue(ctx context.Context, frame crmcontracts.ReportingContext
 			value = deals.BaseValueSQL(b.add(frame.EvaluatedAt), b.add(frame.Currency), "t")
 		}
 		var err error
-		value, err = auth.MaskedExpressionSQL(ctx, string(recordTypeDeal), "amount_minor", "t", value, b.arg)
+		value, err = auth.MaskedExpressionSQL(ctx, tx, string(recordTypeDeal), "amount_minor", "t", value, b.arg)
 		if err != nil {
 			return "", err
 		}
@@ -206,12 +207,19 @@ func reportingFactValue(ctx context.Context, frame crmcontracts.ReportingContext
 
 func reportingFactFilters(frame crmcontracts.ReportingContext, metric crmcontracts.ReportingMetricID, spec metricFactQuery, b *reportingBindings) string {
 	where := ""
-	if frame.PipelineId != nil {
+	// A stage chart over every pipeline reads the installation's only live
+	// pipeline. It is the one reportingGroups labels, so facts and chart
+	// follow one decision.
+	chosen := frame.PipelineId
+	if metric == reportingOpenPipeline || metric == reportingStageAge {
+		chosen = livepipeline.Stages(frame)
+	}
+	if chosen != nil {
 		pipeline := spec.pipeline
 		if pipeline == "" {
 			pipeline = "t.pipeline_id"
 		}
-		where += " AND " + pipeline + "=" + b.add(*frame.PipelineId)
+		where += " AND " + pipeline + "=" + b.add(*chosen)
 	}
 	// The filter starts early enough for every chart subcontext; projection
 	// assigns interval, target, and previous cohorts from the same fact read.
@@ -248,7 +256,7 @@ func readReportingBookingsMix(ctx context.Context, tx pgx.Tx, frame crmcontracts
 	query.from += " JOIN LATERAL (" + parts + ") part ON part.amount<>0"
 	query.key = "COALESCE(closing.id,t.id)::text||':'||part.part"
 	query.value = allocationConvertedSQL("part.amount", "part.currency IS DISTINCT FROM t.currency", "t", "@currency")
-	query.group = func(_ context.Context, b *reportingBindings) (string, string, error) {
+	query.group = func(_ context.Context, _ pgx.Tx, b *reportingBindings) (string, string, error) {
 		var label strings.Builder
 		label.WriteString("CASE part.kind")
 		for kind, phrase := range reportingComponentKindLabels {

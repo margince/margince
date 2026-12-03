@@ -7,7 +7,6 @@ package gates
 
 import (
 	"fmt"
-	"maps"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -53,13 +52,16 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 	if main == "" {
 		return makefile{}, fmt.Errorf("make runs in %s, which holds no Makefile", dir)
 	}
-	loaded := makefile{targets: map[string]*recipeTarget{}, vars: map[string]string{}, expanded: map[string]string{}}
-	files, err := makefileClosure(root, dir, main, func(file string) bool { return tree.files[file] })
-	if err != nil {
+	loaded := makefile{targets: map[string]*recipeTarget{}}
+	reading := &makeReading{root: root, dir: dir, exists: func(file string) bool { return tree.files[file] }}
+	if err := reading.read(main); err != nil {
 		return loaded, err
 	}
+	files := reading.files
+	loaded.vars = readLiteralVars(reading.text.String())
+	loaded.topLevel, loaded.expanded = makeText(reading.text.String())
 	for _, file := range files {
-		targets, vars := parseRecipes(t, filepath.Join(root, file))
+		targets, _ := parseRecipes(t, filepath.Join(root, file))
 		for name, target := range targets {
 			if loaded.targets[name] == nil {
 				loaded.targets[name] = &recipeTarget{}
@@ -67,16 +69,10 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 			loaded.targets[name].pulls = append(loaded.targets[name].pulls, target.pulls...)
 			loaded.targets[name].recipes = append(loaded.targets[name].recipes, target.recipes...)
 		}
-		for name, value := range vars {
-			loaded.vars[name] = value
-		}
 		body, err := gatekit.ReadFile(filepath.Join(root, file))
 		if err != nil {
 			return loaded, err
 		}
-		lines, vars := makeText(string(body))
-		loaded.topLevel = append(loaded.topLevel, lines...)
-		maps.Copy(loaded.expanded, vars)
 		for _, rule := range fallbackRule.FindAllStringSubmatch(string(body), -1) {
 			if inline := strings.TrimSpace(rule[1]); inline != "" {
 				loaded.fallback = append(loaded.fallback, inline)
@@ -87,33 +83,90 @@ func loadMakefile(t *testing.T, root string, tree repoTree, dir string) (makefil
 		}
 	}
 	loaded.files = files
-	loaded.defaultGoal, err = defaultGoal(root, files)
-	if err != nil {
-		return loaded, err
-	}
-	return loaded, nil
+	goal, err := defaultGoal(root, files)
+	loaded.defaultGoal = goal
+	return loaded, err
 }
 
-// makefileClosure is main and every file it includes, at any depth. Make reads
-// each include relative to the directory it runs in.
-func makefileClosure(root, dir, main string, exists func(string) bool) ([]string, error) {
-	files := []string{main}
-	for i := 0; i < len(files); i++ {
-		body, err := gatekit.ReadFile(filepath.Join(root, files[i]))
-		if err != nil {
-			return nil, err
+// makeReading is a Makefile read as make reads it. Each include line gives way
+// to the files it includes, the order make sets variables in. files holds each
+// file once; active is the chain of includes being read.
+type makeReading struct {
+	root, dir     string
+	exists        func(string) bool
+	files, active []string
+	text          strings.Builder
+}
+
+// read takes in file and, in place of each include line, the files it names,
+// each time it names them. A define body is text, not an include, and a continued
+// line joins the next into one logical line, as make reads it.
+func (m *makeReading) read(file string) error {
+	if slices.Contains(m.active, file) {
+		return fmt.Errorf("%s includes itself through %s, a loop the census does not follow", file, strings.Join(m.active, " > "))
+	}
+	m.active = append(m.active, file)
+	defer func() { m.active = m.active[:len(m.active)-1] }()
+	if !slices.Contains(m.files, file) {
+		m.files = append(m.files, file)
+	}
+	body, err := gatekit.ReadFile(filepath.Join(m.root, file))
+	if err != nil {
+		return err
+	}
+	defines := 0
+	var held []string
+	for line := range strings.SplitSeq(string(body), "\n") {
+		held = append(held, line)
+		if defines == 0 && (len(line)-len(strings.TrimRight(line, `\`)))%2 == 1 {
+			continue
 		}
-		included, err := makefileIncludes(dir, files[i], string(body), exists)
-		if err != nil {
-			return nil, err
-		}
-		for _, file := range included {
-			if !slices.Contains(files, file) {
-				files = append(files, file)
-			}
+		literal := defines > 0
+		defines = defineDepth(defines, held[0])
+		physical := held
+		held = nil
+		if err := m.take(file, physical, literal); err != nil {
+			return err
 		}
 	}
-	return files, nil
+	return m.take(file, held, defines > 0)
+}
+
+// take reads one logical line: its text, or the files its include names.
+func (m *makeReading) take(file string, physical []string, literal bool) error {
+	logical := logicalLine(physical)
+	if literal || !includeLine.MatchString(logical) {
+		for _, line := range physical {
+			m.text.WriteString(line + "\n")
+		}
+		return nil
+	}
+	included, err := makefileIncludes(m.dir, file, logical, m.exists)
+	if err != nil {
+		return err
+	}
+	for _, next := range included {
+		if err := m.read(next); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// logicalLine joins continued lines the way make does: each backslash-newline
+// and the indent after it become one space.
+func logicalLine(physical []string) string {
+	parts := make([]string, len(physical))
+	for i, line := range physical {
+		if i < len(physical)-1 {
+			line = strings.TrimSuffix(line, `\`)
+		}
+		if i > 0 {
+			line = strings.TrimLeft(line, " \t")
+		}
+		parts[i] = line
+	}
+	return strings.Join(parts, " ")
 }
 
 type makeCall struct {
@@ -352,7 +405,6 @@ var (
 	laneMakeAssignment = regexp.MustCompile(`^(?:(?:override|export|private)\s+)*([A-Za-z_][\w.-]*)\s*(:{1,3}=|\?=|\+=|!=|=)\s*(.*)$`)
 	// targetVariable sets a variable for one target, after its colon.
 	targetVariable = regexp.MustCompile(`^[^\t#=:]+:\s*(?:(?:override|export|private)\s+)*([A-Za-z_][\w.-]*)\s*(:{1,3}=|\?=|\+=|!=)\s*(.*)$`)
-	makeDefine     = regexp.MustCompile(`^define\s+([A-Za-z_][\w.-]*)`)
 	makeVariableAt = regexp.MustCompile(`\$[({]([A-Za-z_][\w.-]*)[)}]`)
 )
 
@@ -360,15 +412,16 @@ var (
 // it sets. A deferred assignment (=, ?=) expands only where it is used.
 func makeText(body string) (lines []string, vars map[string]string) {
 	vars = map[string]string{}
-	define, value := "", []string{}
+	depth, define, value := 0, "", []string{}
 	for _, line := range commandLines(strings.Split(body, "\n")) {
+		next := defineDepth(depth, line)
 		switch {
-		case define != "" && strings.TrimSpace(line) == "endef":
-			vars[define], define = strings.Join(value, "\n"), ""
-		case define != "":
+		case depth > 0 && next == 0:
+			vars[define] = strings.Join(value, "\n")
+		case depth > 0:
 			value = append(value, line)
-		case makeDefine.MatchString(line):
-			define, value = makeDefine.FindStringSubmatch(line)[1], nil
+		case next > 0:
+			define, value = defineOpens.FindStringSubmatch(line)[1], nil
 		case strings.HasPrefix(line, "\t") || strings.HasPrefix(strings.TrimSpace(line), "#"):
 		default:
 			match := laneMakeAssignment.FindStringSubmatch(line)
@@ -385,6 +438,7 @@ func makeText(body string) (lines []string, vars map[string]string) {
 				setMakeVariable(vars, match[1], match[2], match[3])
 			}
 		}
+		depth = next
 	}
 	return lines, vars
 }

@@ -619,6 +619,10 @@ func (stubs) PreviewReportingReportAsRole(w nethttp.ResponseWriter, r *nethttp.R
 	httperr.NotImplemented(w, r, "PreviewReportingReportAsRole")
 }
 
+func (stubs) RestoreReportingReport(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "RestoreReportingReport")
+}
+
 func (stubs) ListReportingReportRevisions(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "ListReportingReportRevisions")
 }
@@ -1171,12 +1175,36 @@ func (stubs) CreateWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.Reque
 	httperr.NotImplemented(w, r, "CreateWhatsAppConnection")
 }
 
+func (stubs) LookupWhatsAppPhoneNumbers(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "LookupWhatsAppPhoneNumbers")
+}
+
+func (stubs) StartWhatsAppSignup(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "StartWhatsAppSignup")
+}
+
+func (stubs) WhatsAppSignupCallback(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.WhatsAppSignupCallbackParams) {
+	httperr.NotImplemented(w, r, "WhatsAppSignupCallback")
+}
+
+func (stubs) CompleteWhatsAppSignup(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "CompleteWhatsAppSignup")
+}
+
+func (stubs) ListWhatsAppSignupNumbers(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ListWhatsAppSignupNumbers")
+}
+
 func (stubs) DisconnectWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectWhatsAppConnection")
 }
 
 func (stubs) UpdateWhatsAppConnectionCredentials(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "UpdateWhatsAppConnectionCredentials")
+}
+
+func (stubs) CheckWhatsAppConnectionSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckWhatsAppConnectionSetup")
 }
 
 func (stubs) GetWhatsAppConnectionVerification(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {

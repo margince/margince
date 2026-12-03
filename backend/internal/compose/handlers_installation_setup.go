@@ -235,9 +235,8 @@ func (h installationSetupHandlers) connectorAppConfigured(ctx context.Context) (
 	if h.connectorApps == nil {
 		return false, nil
 	}
-	// Every vendor the capture module holds an app for, asked FROM it: a list
-	// spelled here would go on reporting two after a third was added, and the
-	// step would read as unconfigured on an installation that had configured it.
+	// Every vendor whose app connects a mailbox, as capture lists them. A list
+	// spelled here would miss a vendor added later.
 	// A read failure does NOT end the scan. The question is whether ANY vendor
 	// is configured, so one unreadable row cannot answer it — and failing the
 	// whole setup report over Microsoft's row would tell an installation that
@@ -245,7 +244,7 @@ func (h installationSetupHandlers) connectorAppConfigured(ctx context.Context) (
 	// raised only if no vendor answered yes, where it is the difference between
 	// "not configured" and "we could not tell".
 	var unreadable error
-	for _, p := range capture.AppProviders() {
+	for _, p := range capture.MailboxAppProviders() {
 		status, err := h.connectorApps.Read(ctx, p)
 		if err != nil {
 			unreadable = errors.Join(unreadable, err)

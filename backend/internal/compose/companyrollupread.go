@@ -358,7 +358,7 @@ func weightedPipelineMinor(ctx context.Context, tx pgx.Tx, included []ids.UUID, 
 	// amount as a real zero — so a deal whose figure this caller may not read
 	// contributes nothing to the weighted pipeline rather than contributing a
 	// number they are refused on the row.
-	amount, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amount, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return 0, err
 	}
@@ -413,16 +413,16 @@ func closedWonMinorIn(ctx context.Context, tx pgx.Tx, included []ids.UUID, perio
 	// SUM over the MASKED expression rather than a filtered row set: SUM skips
 	// a NULL, so a withheld amount contributes nothing to the period. That is
 	// the answer the row itself gives the caller.
-	amount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d",
+	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d",
 		wonSalesValueSQL(fmt.Sprintf("$%d", arg(asOf)), fmt.Sprintf("$%d", arg(baseCurrency)), "d"), arg)
 	if err != nil {
 		return nil, none, err
 	}
-	nativeAmount, err := auth.MaskedExpressionSQL(ctx, "deal", "amount_minor", "d", "d.amount_minor", arg)
+	nativeAmount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d", "d.amount_minor", arg)
 	if err != nil {
 		return nil, none, err
 	}
-	currency, err := auth.MaskedExpressionSQL(ctx, "deal", "currency", "d", "d.currency", arg)
+	currency, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "currency", "d", "d.currency", arg)
 	if err != nil {
 		return nil, none, err
 	}

@@ -93,7 +93,6 @@ const PENDING: readonly string[] = [
   "co.spine.andOthers",
   "co.spine.exchangeCount",
   "compose.carriageAggregate",
-  "contact.loops.dueInDays",
   "contact.strip.days",
   "embedreindex.entitiesPending",
   "lead.scoreSources",

@@ -197,17 +197,17 @@ A shared pipeline is the default. A share on one record can widen access further
 
 **Only Team lead has team scope.** A Team lead reads and works on the records of everyone who shares a live team with them, with no share set up first. A Team lead who belongs to no team reaches only their own records.
 
-**User has the scope own.** For every role but Team lead, being on a team with someone does not by itself let you edit their records. That takes a share made for it, or a seat with no row limit.
-
-Everyone can read a record with **no owner**, and nobody can write to it until someone claims it.
+**User has the scope own.** For every role but Team lead, being on a team with someone does not by itself let you edit their records. That takes a share made for it, or a seat with no row limit. Everyone can read a record with **no owner**. Until someone claims it, only a seat with no row limit or a write share on it can write to it.
 
 **Adding to a record counts as changing it.** Logging an activity, note or task on a record, adding a file, or moving an activity onto it needs the right to edit the record. You have it when you own the record, when your team owns it and you are its Team lead, or through a write share. On a record you can only read, these buttons are off, and an agent working for you is refused the same way. You can still name the record on your own new deal, lead or project. Mail and meetings Margince reads from your mailbox are still filed on it, and so is a reply you send to a message filed there.
+
+A contact or company that a colleague keeps private reaches you only through a share. A read share lets you only read it, Admin included. A write share also lets you edit its fields, add to it, share it and take it over. An open task on it from a colleague who may change it lets you edit its fields and add to it. The task does not let you change the owner, share the record or take it over. A task shows you no record you could not already see.
 
 ## The owner and responsibility roles
 
 A contact, company, lead, deal or project can have one **owner**. When it has one, the owner is the colleague who holds the sales responsibility for the record.
 
-The owner also decides who else may change it. Row scope reads the owner: a User changes the records they own, and a Team lead changes the records of their team. The owner can share the record with a colleague or a team. Someone who holds it through a share cannot change its owner or its sharing.
+The owner also decides who else may change it. Row scope reads the owner: a User changes the records they own, and a Team lead changes the records of their team. The owner can share the record with a colleague or a team. Someone who holds it through a read share cannot change its owner or its sharing. A write share lets them.
 
 A **responsibility role** is a label for what someone looks after on a company, deal or project, such as **Account manager** or **Technical contact**. You set them on a record under **Responsibilities**. Admin and Ops keep the list in **Settings → Records and fields → Responsibility roles**.
 
@@ -359,7 +359,7 @@ This holds for every contact merge: **Merge contact** on the record, a group of 
 
 **Who may merge two records.** You may merge two records when you can edit both. For two contacts, companies or leads that Margince lists as a possible duplicate, edit access to one is enough. Then you may merge yours into the other, which stays with its owner. You cannot merge a colleague's record into yours; merge yours into theirs, or ask its owner. So each owner can settle the pair, and nobody loses a record because someone copied it.
 
-A pair someone marked as different people is no longer a possible duplicate. Marking a pair as different people still needs edit access to both.
+A pair someone marked as different people is no longer a possible duplicate. Edit access to one of the two records is enough to press **Not duplicates**, or to undo it. That changes neither record. The pair closes for everyone, and the history names who pressed it.
 
 **Who may merge a group.** You may merge a whole group of possible duplicate contacts when you can edit every contact you tick. A group often holds contacts that different colleagues own. An owner who may edit only their own contacts then merges one pair at a time. They tick their own contact and one possible duplicate of it, and keep the other contact and its owner.
 

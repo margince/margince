@@ -202,7 +202,8 @@ func wireState(s State) crmcontracts.ChannelLinkState {
 	}
 	if s.Invites != nil {
 		out.Invites = &crmcontracts.ChannelInvites{
-			Invited: s.Invites.Invited, NotInChat: s.Invites.NotInChat, NotAdded: s.Invites.NotAdded, SkippedOverCap: s.Invites.SkippedOverCap,
+			Invited: s.Invites.Invited, NotInChat: s.Invites.NotInChat, NotInAudience: s.Invites.NotInAudience, NotAdded: s.Invites.NotAdded,
+			Owner: crmcontracts.ChannelInvitesOwner(s.Invites.Owner),
 		}
 	}
 	return out
@@ -264,6 +265,9 @@ var refusals = []struct {
 	{ErrThreadTooLong, http.StatusUnprocessableEntity, "channel_thread_too_long", "This thread is too long to file as one note. File single messages instead."},
 	{ErrNoSummaryModel, http.StatusConflict, httperr.CodeAINotConfigured, "Summarising chat talk needs an AI model. An administrator can bind one under Settings → AI."},
 	{ErrSummaryFailed, http.StatusBadGateway, "channel_summary_failed", "The summary could not be written. Nothing was filed. Try again."},
+	{ErrLinkerNotInChat, http.StatusConflict, "channel_member_not_in_chat", "The chat has no active account under your Margince email, so you could not be added to the channel. Ask a chat admin to add or reactivate your account, then try again."},
+	{ErrLinkerNotInAudience, http.StatusConflict, "channel_member_not_in_app_audience", "The Margince app in your chat cannot add you to channels. Ask a chat admin to add you to the app's audience (Apps, Margince, Audience), then try again."},
+	{ErrLinkerNotAdded, http.StatusConflict, "channel_member_not_added", "The chat would not add you to the channel. Ask a chat admin to check that the Margince app may add channel members, then try again."},
 	{ErrChatUnreachable, http.StatusBadGateway, "channel_provider_unreachable", "The chat could not be reached. Nothing was changed. Try again."},
 	{messaging.ErrUnauthorized, http.StatusConflict, "messenger_consent_required", "Reconnect your messaging account to continue."},
 	{messaging.ErrConsentRequired, http.StatusForbidden, "messenger_app_consent_required", "Ask an administrator to approve the app permissions, then reconnect the account or reinstall the shared app."},

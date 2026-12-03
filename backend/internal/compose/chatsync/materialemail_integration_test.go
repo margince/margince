@@ -751,7 +751,7 @@ func (r *materialRig) judgement(t *testing.T, activity ids.UUID) (detail string,
 	return detail, hasJudgement
 }
 
-func TestImportantChangesKeepsNoOutcomeTextOnAPostedItem(t *testing.T) {
+func TestImportantChangesKeepsTheOutcomeOnAPostedItem(t *testing.T) {
 	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
 	email := r.email(t, "Re: Proposal", deadlineAsk)
 	r.captured(t, email)
@@ -765,10 +765,72 @@ func TestImportantChangesKeepsNoOutcomeTextOnAPostedItem(t *testing.T) {
 	if got := r.updatesPosted(); len(got) != 1 {
 		t.Fatalf("setup: %q", got)
 	}
-	detail, has := r.judgement(t, email)
-	if !has || strings.Contains(detail, "14 March") || strings.Contains(detail, "outcome") || !strings.Contains(detail, `"post": true`) {
-		t.Fatalf("a posted item must keep the decision and no outcome text: %s", detail)
+	if detail, has := r.judgement(t, email); !has || !strings.Contains(detail, "14 March") || !strings.Contains(detail, `"post": true`) {
+		t.Fatalf("a posted item must keep its decision and outcome: %s", detail)
 	}
+}
+
+func TestImportantChangesRewriteKeepsAPostedEmailLineWithNoModel(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	r.e.store.WithMemberAuthority(func(ctx context.Context, _ pgx.Tx) (context.Context, error) { return ctx, nil })
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	r.e.handle(t, "activity.captured", "activity", r.e.shared, `{"kind":"note"}`)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 || !strings.Contains(got[0], "14 March") || !strings.Contains(got[0], "Shared plan") {
+		t.Fatalf("setup: %q", got)
+	}
+	r.e.flusher.Lane = nil
+	r.e.exec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, r.e.shared)
+	r.e.handle(t, "activity.updated", "activity", r.e.shared, `{"changed_fields":{"audience":"participants"}}`)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	text, ok := r.rewriteOf("Shared plan")
+	if !ok || strings.Contains(text, "Shared plan") || !strings.Contains(text, "Email update:") || !strings.Contains(text, "14 March") {
+		t.Fatalf("the rewrite must drop the withdrawn note and keep the posted email line: rewritten=%v %q", ok, text)
+	}
+}
+
+func TestImportantChangesWithdrawLeavesNoOutcomeOnAPostedItem(t *testing.T) {
+	for name, narrow := range map[string]func(r *materialRig, email ids.UUID){
+		"audience narrowed": func(r *materialRig, email ids.UUID) {
+			r.e.exec(t, `UPDATE activity SET audience='participants' WHERE id=$1`, email)
+			r.e.handle(t, "activity.updated", "activity", email, `{"changed_fields":{"audience":"participants"}}`)
+		},
+		"erased": func(r *materialRig, email ids.UUID) { r.erase(t, email) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+			r.e.store.WithMemberAuthority(func(ctx context.Context, _ pgx.Tx) (context.Context, error) { return ctx, nil })
+			email := r.email(t, "Re: Proposal", deadlineAsk)
+			r.captured(t, email)
+			if err := r.flush(t); err != nil {
+				t.Fatal(err)
+			}
+			if detail, has := r.judgement(t, email); !has || !strings.Contains(detail, "14 March") {
+				t.Fatalf("setup: the posted item kept no outcome: %s", detail)
+			}
+			narrow(r, email)
+			if detail, has := r.judgement(t, email); has || strings.Contains(detail, "14 March") {
+				t.Fatalf("a withdrawn posted item kept its outcome: %s", detail)
+			}
+		})
+	}
+}
+
+// erase restricts the email the way an erasure request does.
+func (r *materialRig) erase(t *testing.T, email ids.UUID) {
+	t.Helper()
+	r.e.exec(t, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+		VALUES ($1, 'controller_pin', now(), 'Privacy desk', 'erasure request')`, email)
+	r.e.exec(t, `UPDATE activity SET restricted_at = now(), archived_at = now(), restricted_reason = 'erasure request',
+		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now()
+		WHERE id = $1`, email)
+	restricted := crmcontracts.PublicEventRetentionRestricted{}
+	r.e.handle(t, restricted.EventType(), restricted.EntityType(), email, `{"action":"restrict"}`)
 }
 
 func TestImportantChangesErasureRemovesAPendingOutcome(t *testing.T) {
@@ -779,13 +841,7 @@ func TestImportantChangesErasureRemovesAPendingOutcome(t *testing.T) {
 	if _, has := r.judgement(t, email); !has {
 		t.Fatal("setup: no judgement kept")
 	}
-	r.e.exec(t, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
-		VALUES ($1, 'controller_pin', now(), 'Privacy desk', 'erasure request')`, email)
-	r.e.exec(t, `UPDATE activity SET restricted_at = now(), archived_at = now(), restricted_reason = 'erasure request',
-		restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now()
-		WHERE id = $1`, email)
-	restricted := crmcontracts.PublicEventRetentionRestricted{}
-	r.e.handle(t, restricted.EventType(), restricted.EntityType(), email, `{"action":"restrict"}`)
+	r.erase(t, email)
 	detail, has := r.judgement(t, email)
 	if has || strings.Contains(detail, "14 March") {
 		t.Fatalf("an erased email left its outcome on the item: %s", detail)

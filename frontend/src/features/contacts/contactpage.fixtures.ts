@@ -151,6 +151,7 @@ export const populated: View = {
   commercial: {
     role: "champion",
     committee: [],
+    related_deals: [],
   },
   // The server sends this section whenever the grant admits it, empty rows
   // and all. A fixture without it is a payload no permitted reader receives,

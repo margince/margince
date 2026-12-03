@@ -184,7 +184,7 @@ func setupLinks(t *testing.T) *linkEnv {
 
 // onlyRep is the member judgement compose injects, answering that the rep
 // alone may open every record; compose/chatsync tests the real judgement.
-func (e *linkEnv) onlyRep(context.Context, pgx.Tx, string, ids.UUID) ([]Viewer, error) {
+func (e *linkEnv) onlyRep(context.Context, pgx.Tx, string, ids.UUID, []ids.UUID) ([]Viewer, error) {
 	return []Viewer{{ID: e.rep, Email: "rep-" + e.rep.String() + "@chat.test"}}, nil
 }
 

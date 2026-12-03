@@ -53,9 +53,14 @@ type briefPhrases struct {
 	RecordedRoleOnDeal phrase // role, deal
 	OnDealNoRole       phrase // deal
 
-	CaresPriority  phrase // priority
-	CaresObjection phrase // objection
-	CaresBoth      phrase // priority, objection
+	// The plain form is a claim this contact wrote. The Reported form is one
+	// another contact wrote about them, the Noted form one no contact wrote.
+	CaresPriority          phrase // who, priority
+	CaresPriorityReported  phrase // writer, who, priority
+	CaresPriorityNoted     phrase // who, priority
+	CaresObjection         phrase // who, objection
+	CaresObjectionReported phrase // writer, who, objection
+	CaresObjectionNoted    phrase // who, objection
 
 	WithheldMessage phrase
 
@@ -146,19 +151,34 @@ var floor = briefPhrases{
 	},
 
 	CaresPriority: phrase{
-		En: "They are focused on %s.",
-		De: "Im Mittelpunkt steht %s.",
-		Vi: "Họ đang tập trung vào %s.",
+		En: "%s is focused on %s.",
+		De: "Für %s steht %s im Mittelpunkt.",
+		Vi: "%s đang tập trung vào %s.",
+	},
+	CaresPriorityReported: phrase{
+		En: "%s wrote that %s is focused on %s.",
+		De: "Laut %s steht für %s %s im Mittelpunkt.",
+		Vi: "Theo %s, %s đang tập trung vào %s.",
+	},
+	CaresPriorityNoted: phrase{
+		En: "The record notes that %s is focused on %s.",
+		De: "Laut Unterlagen steht für %s %s im Mittelpunkt.",
+		Vi: "Theo hồ sơ, %s đang tập trung vào %s.",
 	},
 	CaresObjection: phrase{
-		En: "They have %s still unresolved.",
-		De: "Noch nicht geklärt ist %s.",
-		Vi: "Họ vẫn còn vướng mắc về %s.",
+		En: "%s has %s still unresolved.",
+		De: "Für %s ist %s noch nicht geklärt.",
+		Vi: "%s vẫn còn vướng mắc về %s.",
 	},
-	CaresBoth: phrase{
-		En: "They are focused on %s, with %s still unresolved.",
-		De: "Im Mittelpunkt steht %s. Noch nicht geklärt ist %s.",
-		Vi: "Họ đang tập trung vào %s, và vẫn còn vướng mắc về %s.",
+	CaresObjectionReported: phrase{
+		En: "%s wrote that %s has %s still unresolved.",
+		De: "Laut %s ist für %s %s noch nicht geklärt.",
+		Vi: "Theo %s, %s vẫn còn vướng mắc về %s.",
+	},
+	CaresObjectionNoted: phrase{
+		En: "The record notes that %s has %s still unresolved.",
+		De: "Laut Unterlagen ist für %s %s noch nicht geklärt.",
+		Vi: "Theo hồ sơ, %s vẫn còn vướng mắc về %s.",
 	},
 
 	WithheldMessage: phrase{

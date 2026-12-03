@@ -27,8 +27,10 @@ import (
 // read. Composing them is the caller's job because a list already has the
 // visibility clause in hand and would otherwise apply it twice.
 //
-// Empty means "no narrowing" — an unbounded caller, or a table nothing can be
-// shared on — which the caller reads the way ScopeClauseFor's empty is read.
+// Empty means "no narrowing": a caller writesEveryRow admits, or a table
+// nothing can be shared on. An all-scope caller still gets a clause on a
+// capture-private contact or company. The caller reads empty the way it reads
+// ScopeClauseFor's empty.
 func WriteAuthorityClauseFor(ctx context.Context, table, alias string, arg func(any) int) (string, error) {
 	if !ownerScopedTables[table] {
 		return "", fmt.Errorf("auth: %q is not a row-scoped table", table)
@@ -37,7 +39,7 @@ func WriteAuthorityClauseFor(ctx context.Context, table, alias string, arg func(
 	if err != nil {
 		return "", err
 	}
-	if Unbounded(p) || !shareableTables[table] {
+	if writesEveryRow(p, table) || !shareableTables[table] {
 		return "", nil
 	}
 	if alias == "" {

@@ -23,10 +23,13 @@ import { fieldCorpus, fieldPainter, fieldsOf } from "./fieldedge.census";
 const FOCUS = /:focus(?:-visible|-within)?(?![\w-])/;
 const NEGATED = /:not\((?:[^()]|\([^()]*\))*\)/g;
 const HAS = /:has\(((?:[^()]|\([^()]*\))*)\)/g;
-// A rule scoped to the box while unfocused leaves its focus free.
-const UNFOCUSED = /:not\(\s*:focus(?:-visible|-within)?\s*\)/;
-// What a focus rule adds to the box it lights, taken off to name that box.
-const STATE = /:not\(:focus[\w-]*\)|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
+const FOCUS_ALONE = /^\s*:focus(?:-visible|-within)?\s*$/;
+// What a focus rule adds to the box it lights, taken off to name that box. A
+// disabled box takes no focus, so a ring that leaves it out still lights the box.
+const STATE =
+  /:not\(:focus[\w-]*\)|:not\(\s*(?::disabled|\[disabled\])\s*\)|:focus[\w-]*|::[\w-]+|:(?:before|after)\b/g;
+// `:enabled` matches only these; a contenteditable box is never enabled.
+const ENABLES = new Set(["input", "textarea", "select", "button"]);
 // Only the bare query: `not`, `or`, a list or a second feature narrows or flips it.
 const FORCED_ONLY = /^@media\s*\(\s*forced-colors\s*:\s*active\s*\)$/i;
 // Outline's initial style is none. A revert rolls back to the platform or an
@@ -39,7 +42,8 @@ const DRAWN = /^(?:auto|solid|dashed|dotted|double|groove|ridge|inset|outset)$/;
 const ZERO = /^[+-]?(?:0+(?:\.0*)?|\.0+)[a-z]*$/;
 const RING_TOKEN = /^var\(\s*--focus-ring(?:-forced)?\s*(?:,.*)?\)$/;
 const IMPORTANT = /!\s*important\s*$/i;
-const NAMES_A_BOX = /^[.#[a-zA-Z]/;
+// `:root` is the document's own box, which is never a text field.
+const NAMES_A_BOX = /^(?:[.#[a-zA-Z]|:root$)/;
 
 /** One outline longhand a rule leaves, and whether it was set `!important`. */
 type Longhand = { value: string; important: boolean };
@@ -132,12 +136,44 @@ const draws = (outline: Outline) =>
   outline.style !== undefined &&
   DRAWN.test(outline.style.value) &&
   !zeroWide(outline);
-// Whether the longhands that turn the outline off, or that draw it, are important.
-const important = (outline: Outline) =>
-  turnsOff(outline)
-    ? (styledOff(outline) && outline.style?.important === true) ||
-      (zeroWide(outline) && outline.width?.important === true)
-    : outline.style?.important === true && (outline.width?.important ?? true);
+
+const FOCUS_WITHIN_ALONE = /^\s*:focus-within\s*$/;
+
+// A `:not()` argument leaves a focus out when it is that focus alone, or an
+// `:is()` or `:where()` that lists one.
+const excludes =
+  (focus: RegExp) =>
+  (arg: string): boolean => {
+    if (focus.test(arg)) return true;
+    const [only, ...rest] = tokensOf(arg.trim());
+    const list = only?.pseudo;
+    return (
+      rest.length === 0 &&
+      (list?.name === "is" || list?.name === "where") &&
+      list.args.some(excludes(focus))
+    );
+  };
+
+const negatedIn = (compound: string) =>
+  tokensOf(compound).flatMap(({ pseudo }) =>
+    pseudo?.name === "not" ? pseudo.args : [],
+  );
+
+// A rule scoped to the box while unfocused leaves its focus free: a `:not()`
+// that lists its focus, or an ancestor's that lists `:focus-within`. A compound
+// before a descendant or child step is an ancestor, even past a sibling step.
+function unfocusedOnly(alternative: string): boolean {
+  const { compounds, combinators } = chain(alternative);
+  const last = compounds.length - 1;
+  if (negatedIn(compounds[last] ?? "").some(excludes(FOCUS_ALONE))) return true;
+  return compounds
+    .slice(0, last)
+    .some(
+      (compound, at) =>
+        [" ", ">"].includes(combinators[at] ?? "") &&
+        negatedIn(compound).some(excludes(FOCUS_WITHIN_ALONE)),
+    );
+}
 
 const simples = (compound: string) =>
   tokensOf(compound)
@@ -156,9 +192,16 @@ const coversWith =
     const written = [...classesOf(specific)].flatMap((name) => [
       ...(tags.get(name) ?? []),
     ]);
+    const elements = typed
+      ? own.filter((text) => /^[a-zA-Z]/.test(text))
+      : written;
+    const enabled =
+      elements.length > 0 &&
+      elements.every((tag) => ENABLES.has(tag.toLowerCase()));
     return simples(general).every(
       (text) =>
         own.includes(text) ||
+        (text === ":enabled" && enabled) ||
         (!typed &&
           /^[a-zA-Z]/.test(text) &&
           written.includes(text.toLowerCase())),
@@ -210,17 +253,23 @@ function holders(off: Chain): number[] {
   return out;
 }
 
-// A ring on the field's own box has to win the cascade over the rule that turns
-// it off. Across two sheets a tie falls to bundle order, which is no promise.
+// A ring on the field's own box must win each longhand the off rule turns off.
+// Importance decides first. Across two sheets a tie is bundle order: no promise.
 function outranks(ring: Placed, off: Placed): boolean {
-  if (important(ring.outline) !== important(off.outline)) {
-    return important(ring.outline);
-  }
   const ringWeight = specificity(ring.alternative);
   const offWeight = specificity(off.alternative);
-  return (
+  const later =
     ringWeight > offWeight ||
-    (ringWeight === offWeight && ring.rel === off.rel && ring.line > off.line)
+    (ringWeight === offWeight && ring.rel === off.rel && ring.line > off.line);
+  const wins = (mine: Longhand | undefined, theirs: Longhand) =>
+    mine !== undefined &&
+    (mine.important === theirs.important ? later : mine.important);
+  const { style, width } = off.outline;
+  return (
+    (!styledOff(off.outline) ||
+      (style !== undefined && wins(ring.outline.style, style))) &&
+    (!zeroWide(off.outline) ||
+      (width !== undefined && wins(ring.outline.width, width)))
   );
 }
 
@@ -278,7 +327,7 @@ function placedRules(sheets: readonly CensusFile[]) {
           outline,
           within: /:focus-within/.test(subject),
         };
-        const whileFocused = !UNFOCUSED.test(subjectOf(alternative));
+        const whileFocused = !unfocusedOnly(alternative);
         if (turnsOff(outline) && whileFocused) offs.push(at);
         if (draws(outline) && (FOCUS.test(subject) || at.target))
           rings.push(at);

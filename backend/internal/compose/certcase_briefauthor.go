@@ -6,8 +6,11 @@ package compose
 import (
 	"fmt"
 
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
 	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // briefFixtureAuthor is who wrote a fixture message, in the terms of the
@@ -31,6 +34,10 @@ func (a briefFixtureAuthor) voice() (*crmcontracts.ActivityVoice, error) {
 		return nil, fmt.Errorf("author kind %q is not one the contract carries", a.Kind)
 	}
 	author := &crmcontracts.ActivityAuthor{Kind: kind, IsReader: a.Reader}
+	if kind == crmcontracts.ActivityAuthorKindContactRecord {
+		contact := openapi_types.UUID(ids.NewV7())
+		author.ContactId = &contact
+	}
 	if a.Name != "" {
 		name := a.Name
 		author.DisplayName = &name

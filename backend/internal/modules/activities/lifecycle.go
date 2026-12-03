@@ -328,6 +328,9 @@ func (s *Store) ArchiveActivityTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 func archiveActivityInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, ifVersion *int64, o archiveOptions, asOf time.Time,
 ) (crmcontracts.Activity, error) {
+	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.IncludeArchived); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	if done, err := activityArchivedAlready(ctx, tx, id.UUID); err != nil || done {
 		if err != nil {
 			return crmcontracts.Activity{}, err

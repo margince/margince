@@ -17,11 +17,23 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// The buyer's side is the room plus the lead attendee's colleagues. Only
-// current colleagues the reader may see count.
+// ownerDSN is the owner database of the integration lane. An unset value would
+// let pgx fall back to a local default and set up whatever database that is.
+func ownerDSN(t *testing.T) string {
+	t.Helper()
+	dsn := os.Getenv("MARGINCE_TEST_DSN")
+	if dsn == "" {
+		t.Fatal("MARGINCE_TEST_DSN not set: run `make db-up` (integration tests fail loudly, they never skip)")
+	}
+	return dsn
+}
+
+// The buyer's side is the room plus the colleagues at the deal's company, else
+// at the lead attendee's. Only
+// current colleagues the reader may see count, however many the company has.
 func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, os.Getenv("MARGINCE_TEST_DSN"))
+	owner, err := pgx.Connect(ctx, ownerDSN(t))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,6 +85,12 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 	job(hidden, newgen, false)
 	job(advisor, elsewhere, false)
 	job(advisorsCoworker, elsewhere, false)
+	// More colleagues than the company history reads, all sorting before Nabil.
+	for range companyColleagueCap {
+		early := ids.NewV7()
+		exec(`INSERT INTO contact (id, full_name, owner_id, source, captured_by) VALUES ($1, 'Aaron', $2, 'manual', 'human:seed')`, early, reader)
+		job(early, newgen, false)
+	}
 
 	// Daniel leads; an advisor from another company sits in the same room.
 	room := meeting{
@@ -105,6 +123,21 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 		if got[c.contact] != c.want {
 			t.Errorf("%s speaks for the buyer = %v, want %v", name, got[c.contact], c.want)
 		}
+	}
+	// The deal names the buyer's company, so the advisor's coworkers stay out
+	// even when the advisor leads the room.
+	onDeal := meeting{
+		Room:      []ids.UUID{advisor, daniel},
+		Attendees: []attendeeRow{{ContactID: advisor}, {ContactID: daniel}},
+		Deal:      &dealRow{CompanyID: &newgen},
+	}
+	dealSide, err := s.buyerSide(as(principal.RowScopeAll), tx, onDeal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !dealSide[nabil] || dealSide[advisorsCoworker] {
+		t.Errorf("with the deal at newgen, Nabil speaks = %v and the advisor's coworker = %v; want true and false",
+			dealSide[nabil], dealSide[advisorsCoworker])
 	}
 	own, err := s.buyerSide(as(principal.RowScopeOwn), tx, room)
 	if err != nil {

@@ -41,7 +41,7 @@ func AccrualsTx(ctx context.Context, tx pgx.Tx, from, to time.Time, limit int) (
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	where, withheld, err := readableWhere(ctx, arg)
+	where, withheld, err := readableWhere(ctx, tx, arg)
 	if err != nil {
 		return nil, false, err
 	}

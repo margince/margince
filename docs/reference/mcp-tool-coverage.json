@@ -12058,7 +12058,7 @@
     },
     {
       "name": "read_reports",
-      "tokens": 3352,
+      "tokens": 3367,
       "agents": [],
       "required_by_cases": [
         "case49_who_can_introduce_us"
@@ -12555,7 +12555,7 @@
     },
     {
       "name": "change_reports",
-      "tokens": 2014,
+      "tokens": 2036,
       "agents": [],
       "required_by_cases": [
         "case113_after_the_sales_review"

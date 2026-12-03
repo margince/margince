@@ -138,7 +138,7 @@ func (e *reportEngine) fetchRows(ctx context.Context, report string, spec report
 		// aggregate and the drill-through must keep reading the identical
 		// row set (reportmask.go) — and the withheld count rides the
 		// envelope as excluded_by_permission.
-		maskClauses, masked, err := maskExclusionClauses(ctx, spec, arg)
+		maskClauses, masked, err := maskExclusionClauses(ctx, tx, spec, arg)
 		if err != nil {
 			return err
 		}
@@ -410,7 +410,7 @@ func bindReportTokens(
 		return "", nil, err
 	}
 	if err := bindScope(reportDealMaskToken, func() (string, error) {
-		clause, _, err := auth.MaskExcludedClause(ctx, tableDeal, "amount_minor", "d", arg)
+		clause, _, err := auth.MaskExcludedClause(ctx, tx, tableDeal, "amount_minor", "d", arg)
 		return clause, err
 	}); err != nil {
 		return "", nil, err

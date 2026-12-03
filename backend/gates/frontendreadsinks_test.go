@@ -15,11 +15,12 @@ import (
 
 var (
 	fsReads = []string{"readFileSync", "readFile", "existsSync", "statSync", "lstatSync", "createReadStream", "readdirSync", "readdir", "opendirSync", "globSync", "globbySync", "glob", "globby", "fastGlob", "fg"}
-	// fsWrites take the path they write or remove first. Any other function of an
-	// fs module reads it.
+	// fsWrites take the path they write or remove first, or second for fsLinks,
+	// whose first is the target. Any other function of an fs module reads it.
 	fsWrites = []string{"writeFileSync", "writeFile", "appendFileSync", "appendFile", "mkdirSync", "mkdir", "mkdtempSync", "mkdtemp",
 		"rmSync", "rm", "rmdirSync", "rmdir", "unlinkSync", "unlink", "symlinkSync", "symlink", "chmodSync", "chmod",
 		"utimesSync", "utimes", "truncateSync", "truncate", "createWriteStream", "writeSync", "write", "closeSync", "close"}
+	fsLinks      = []string{"symlinkSync", "symlink"}
 	fsModules    = []string{"fs", "node:fs", "fs/promises", "node:fs/promises"}
 	moduleCalls  = []string{"import", "require", "mock", "importActual", "require.resolve", "import.meta.resolve", "Worker"}
 	processCalls = []string{"execFileSync", "execFile", "spawnSync", "spawn", "execSync", "exec", "execaSync", "execa", "execaCommand", "execaCommandSync", "fork"}

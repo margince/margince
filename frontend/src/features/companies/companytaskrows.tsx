@@ -151,6 +151,7 @@ function TaskRowMeta({
             locale,
             zone,
             step.due_intent,
+            new Date(asOf),
           )}
         </Badge>
       )}

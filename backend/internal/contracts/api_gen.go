@@ -2311,6 +2311,21 @@ func (e AnalyticsRefusalDetailsKind) Valid() bool {
 	}
 }
 
+// Defines values for AnalyticsRefusalDetailsReason.
+const (
+	AnalyticsRefusalDetailsReasonMixedCurrency AnalyticsRefusalDetailsReason = "mixed_currency"
+)
+
+// Valid indicates whether the value is a known member of the AnalyticsRefusalDetailsReason enum.
+func (e AnalyticsRefusalDetailsReason) Valid() bool {
+	switch e {
+	case AnalyticsRefusalDetailsReasonMixedCurrency:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for AnalyticsScopeKind.
 const (
 	AnalyticsScopeKindManagedTeams AnalyticsScopeKind = "managed_teams"
@@ -5392,6 +5407,27 @@ func (e ChannelConnectionStatus) Valid() bool {
 	case ChannelConnectionStatusPendingApproval:
 		return true
 	case ChannelConnectionStatusReauthRequired:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ChannelInvitesOwner.
+const (
+	ChannelInvitesOwnerAppointed ChannelInvitesOwner = "appointed"
+	ChannelInvitesOwnerRefused   ChannelInvitesOwner = "refused"
+	ChannelInvitesOwnerSkipped   ChannelInvitesOwner = "skipped"
+)
+
+// Valid indicates whether the value is a known member of the ChannelInvitesOwner enum.
+func (e ChannelInvitesOwner) Valid() bool {
+	switch e {
+	case ChannelInvitesOwnerAppointed:
+		return true
+	case ChannelInvitesOwnerRefused:
+		return true
+	case ChannelInvitesOwnerSkipped:
 		return true
 	default:
 		return false
@@ -8629,6 +8665,27 @@ func (e Contact360EmploymentStartedPrecision) Valid() bool {
 	case Contact360EmploymentStartedPrecisionDay:
 		return true
 	case Contact360EmploymentStartedPrecisionMonth:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for Contact360RelatedDealBasis.
+const (
+	Contact360RelatedDealBasisMeeting     Contact360RelatedDealBasis = "meeting"
+	Contact360RelatedDealBasisStakeholder Contact360RelatedDealBasis = "stakeholder"
+	Contact360RelatedDealBasisTask        Contact360RelatedDealBasis = "task"
+)
+
+// Valid indicates whether the value is a known member of the Contact360RelatedDealBasis enum.
+func (e Contact360RelatedDealBasis) Valid() bool {
+	switch e {
+	case Contact360RelatedDealBasisMeeting:
+		return true
+	case Contact360RelatedDealBasisStakeholder:
+		return true
+	case Contact360RelatedDealBasisTask:
 		return true
 	default:
 		return false
@@ -12370,6 +12427,21 @@ func (e DealRoomBriefEvidenceEntityType) Valid() bool {
 	case DealRoomBriefEvidenceEntityTypeParticipant:
 		return true
 	case DealRoomBriefEvidenceEntityTypeThread:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for DealRoomBriefSentenceAction.
+const (
+	DealRoomBriefSentenceActionEmail DealRoomBriefSentenceAction = "email"
+)
+
+// Valid indicates whether the value is a known member of the DealRoomBriefSentenceAction enum.
+func (e DealRoomBriefSentenceAction) Valid() bool {
+	switch e {
+	case DealRoomBriefSentenceActionEmail:
 		return true
 	default:
 		return false
@@ -23082,6 +23154,7 @@ func (e ReportingSelectionTargetBasis) Valid() bool {
 
 // Defines values for ReportingStatus.
 const (
+	ReportingStatusChoosePipeline     ReportingStatus = "choose_pipeline"
 	ReportingStatusFailed             ReportingStatus = "failed"
 	ReportingStatusInsufficientSample ReportingStatus = "insufficient_sample"
 	ReportingStatusNoData             ReportingStatus = "no_data"
@@ -23095,6 +23168,8 @@ const (
 // Valid indicates whether the value is a known member of the ReportingStatus enum.
 func (e ReportingStatus) Valid() bool {
 	switch e {
+	case ReportingStatusChoosePipeline:
+		return true
 	case ReportingStatusFailed:
 		return true
 	case ReportingStatusInsufficientSample:
@@ -37633,6 +37708,9 @@ type AnalyticsAnswer struct {
 	// ExcludedByPermission Visible records excluded by field masks. Absent when no mask applies.
 	ExcludedByPermission *int `json:"excluded_by_permission,omitempty" minimum:"0"`
 
+	// Floor The fewest records a group needs to be shown, as the floor in force judged this answer. Absent from an answer the floor did not judge.
+	Floor *int `json:"floor,omitempty" minimum:"1"`
+
 	// Labels Display names for the ids in the grouped columns that name a company or a project, keyed by column and then id, read under this caller's own grants. An id this caller may not name is absent, and so is a column with nothing named; the id still stands on the row. A withheld row carries no id, so nothing here names it.
 	Labels *AnalyticsIdLabels `json:"labels,omitempty"`
 
@@ -37891,12 +37969,21 @@ type AnalyticsRefusalDetails struct {
 	// Message What is wrong, in the asker's terms.
 	Message string `json:"message"`
 
+	// Params The names the reason speaks of. For `mixed_currency`: `fn` and `field` are the measure, `by` the field naming each row's currency, and `base` the converted measure to ask instead, absent when the population offers none.
+	Params *map[string]string `json:"params,omitempty"`
+
+	// Reason Names a refusal a client words in its reader's language, from `params`; absent when only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts in different currencies into one number.
+	Reason *AnalyticsRefusalDetailsReason `json:"reason,omitempty"`
+
 	// Suggest The smallest change that would have worked.
 	Suggest string `json:"suggest"`
 }
 
 // AnalyticsRefusalDetailsKind `invalid`: the question means nothing as asked, such as a sum over a stage name. `unsupported`: it names a population, field, aggregate or comparison this caller's vocabulary does not have. `privacy`: the answer would describe too few records.
 type AnalyticsRefusalDetailsKind string
+
+// AnalyticsRefusalDetailsReason Names a refusal a client words in its reader's language, from `params`; absent when only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts in different currencies into one number.
+type AnalyticsRefusalDetailsReason string
 
 // AnalyticsSchema The populations and fields one caller may ask about.
 type AnalyticsSchema struct {
@@ -42529,20 +42616,30 @@ type ChannelEndedSync struct {
 	UnverifiedWithdrawals int               `json:"unverified_withdrawals" minimum:"0"`
 }
 
-// ChannelInvites Who a newly created channel was opened to.
+// ChannelInvites Who a newly created channel was opened to, and whether the record's owner was made an owner of it.
 type ChannelInvites struct {
 	// Invited Members added to the channel, or already in it.
 	Invited int `json:"invited"`
 
-	// NotAdded Members the chat would not add: outside the app's audience, or the add failed.
+	// NotAdded Members the chat would not add for another reason: a permission the app lacks, or the add failed.
 	NotAdded int `json:"not_added"`
+
+	// NotInAudience Members the chat would not add because its admin has not opened the app to them.
+	NotInAudience int `json:"not_in_audience"`
 
 	// NotInChat Members invited who have no active chat account.
 	NotInChat int `json:"not_in_chat"`
 
-	// SkippedOverCap Members left out because a new channel invites at most 50.
+	// Owner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
+	Owner ChannelInvitesOwner `json:"owner"`
+
+	// SkippedOverCap Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
+	// Deprecated: A new channel invites only the record's owner and the member linking it, so no cap applies.
 	SkippedOverCap int `json:"skipped_over_cap"`
 }
+
+// ChannelInvitesOwner `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
+type ChannelInvitesOwner string
 
 // ChannelLink defines model for ChannelLink.
 type ChannelLink struct {
@@ -42586,7 +42683,7 @@ type ChannelLinkRecordType string
 
 // ChannelLinkState defines model for ChannelLinkState.
 type ChannelLinkState struct {
-	// Invites Who a newly created channel was opened to.
+	// Invites Who a newly created channel was opened to, and whether the record's owner was made an owner of it.
 	Invites  *ChannelInvites   `json:"invites,omitempty"`
 	LastSync *ChannelEndedSync `json:"last_sync,omitempty"`
 	Link     *ChannelLink      `json:"link,omitempty"`
@@ -46056,6 +46153,15 @@ type CompanyVatCheck struct {
 // client reads it as `invalid`.
 type CompanyVatCheckStatus string
 
+// CompleteWhatsAppSignupRequest defines model for CompleteWhatsAppSignupRequest.
+type CompleteWhatsAppSignupRequest struct {
+	PhoneNumberId string `json:"phoneNumberId"`
+
+	// ReaderTeamId The team that reads the number's messages.
+	ReaderTeamId openapi_types.UUID `json:"readerTeamId"`
+	WabaId       string             `json:"wabaId"`
+}
+
 // ComposedExtension One enabled extension unit and what it contributes to this binary.
 type ComposedExtension struct {
 	// Description One sentence from the unit's own declaration saying what it is for. The access screen lists every composed unit, and a name alone leaves an operator deciding what to grant to something called `de`; only the unit's author knows the answer, so the declaration is where it comes from. Required at boot — a unit without one does not compose.
@@ -46510,6 +46616,9 @@ type ConnectorApp struct {
 	// ClientId The vendor's public identifier for the app in use, or empty when there is none. Returned in the clear because it is not a secret — it travels in every authorization redirect — and an operator needs it to check which app the installation uses.
 	ClientId string `json:"client_id"`
 
+	// ConfigId The Embedded Signup configuration a `meta` app opens Meta's login dialog with. Omitted for every other vendor, and for a Meta app stored without one.
+	ConfigId *string `json:"config_id,omitempty"`
+
 	// Configured Whether this vendor's app is available to this installation from any source — one stored through this surface, or the deployment's own. It answers "can this vendor's mail and calendar be connected", which is a different question from where the app came from: an entry in `locks` says the deployment set it.
 	Configured bool `json:"configured"`
 
@@ -46547,6 +46656,9 @@ type ConnectorAppInput struct {
 
 	// ClientSecret The app's client secret. WRITE-ONLY — no response in this contract returns it, and the setting that records it holds an opaque vault reference rather than these bytes.
 	ClientSecret *string `json:"client_secret,omitempty"`
+
+	// ConfigId `meta` only. The configuration id of the app's Embedded Signup, from the Meta App Dashboard. WhatsApp Embedded Signup needs it. Refused for every other vendor.
+	ConfigId *string `json:"config_id,omitempty"`
 
 	// SigningSecret Slack only. The app signing secret used to verify channel notifications. Stored sealed with the client secret.
 	SigningSecret *string `json:"signing_secret,omitempty"`
@@ -46923,7 +47035,7 @@ type Contact360 struct {
 	// Claims What was agreed, asked and decided in captured conversations (ADR-0097 D1) — one store behind the commitments card and the what-matters card, which differ only by kind. Every claim carries the activity it was read from and the verbatim snippet, so a reader can check it rather than trust it.
 	Claims *[]ConversationClaim `json:"claims,omitempty"`
 
-	// Commercial The open deal this contact sits on, with the money on it and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal — "no open deal" and "you may not see deals" are different facts.
+	// Commercial The open deals related to this contact, with the money on them and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal — "no open deal" and "you may not see deals" are different facts.
 	Commercial *Contact360Commercial `json:"commercial,omitempty"`
 
 	// Consent Per-purpose state. The proof log stays at `GET /contacts/{id}/consent` — this is the guard, not the ledger.
@@ -47076,18 +47188,21 @@ type Contact360LastTouchBasis string
 // Contact360SectionsOmitted defines model for Contact360.SectionsOmitted.
 type Contact360SectionsOmitted string
 
-// Contact360Commercial The commercial context around this contact: the open deal that matters most, the money
-// on it, their recorded seat, and who else is in the room.
+// Contact360Commercial The commercial context around this contact: the open deals related to them, the money
+// on each, their recorded seat, and who else is in the room.
 //
 // The role is stored relationship data, never inferred from a job title. A model may
 // propose one from an explicit statement, but it stays a 🟡 proposed field change until
 // a human confirms it.
 type Contact360Commercial struct {
-	// Committee The other stakeholders on the same deal, with their recorded roles. Capped: past a handful this is a company chart, and the question it answers is "who else do I have to convince". Empty means single-threaded, which is itself the finding.
+	// Committee The other stakeholders on the same deal, with their recorded roles; empty when the contact holds no seat on it. Capped: past a handful this is a company chart, and the question it answers is "who else do I have to convince". Empty means single-threaded, which is itself the finding.
 	Committee []Contact360CommitteeMember `json:"committee"`
 
-	// Deal The most relevant open deal, or null when there is none to show.
+	// Deal The open deal this contact holds a seat on that closes soonest: the first of `related_deals` when its basis is `stakeholder`. Null when the contact holds no seat.
 	Deal *Contact360CommercialDeal `json:"deal,omitempty"`
+
+	// RelatedDeals The open deals this reader may see that are tied to this contact: by a current stakeholder seat, or by a meeting or task filed to both the contact and the deal. One entry per deal. Deals with a seat come first, then by close date. A deal tied only through the contact's employer is not here. Capped; the Deals tab of the record and of the employer list the rest.
+	RelatedDeals []Contact360RelatedDeal `json:"related_deals"`
 
 	// Role This contact's recorded buying role on that deal — champion, economic_buyer, blocker, influencer, user by convention.
 	Role *string `json:"role,omitempty"`
@@ -47202,6 +47317,21 @@ type Contact360NextMeeting struct {
 	StartsAt         time.Time `json:"starts_at"`
 	Subject          *string   `json:"subject,omitempty"`
 }
+
+// Contact360RelatedDeal One open deal related to the contact, and the record that ties the two.
+type Contact360RelatedDeal struct {
+	// Basis What ties the deal to the contact. `stakeholder` is a current seat on the deal, and wins when there is one. Otherwise `meeting` is a meeting that was not canceled, and `task` a task, filed to both records; a meeting wins over a task.
+	Basis Contact360RelatedDealBasis `json:"basis"`
+
+	// Deal One open deal, with the figures a reader needs before a meeting.
+	Deal Contact360CommercialDeal `json:"deal"`
+
+	// Role The contact's recorded role on the seat. Null when the seat records none, and always null for a meeting or task basis: a shared meeting says nothing about authority.
+	Role *string `json:"role,omitempty"`
+}
+
+// Contact360RelatedDealBasis What ties the deal to the contact. `stakeholder` is a current seat on the deal, and wins when there is one. Otherwise `meeting` is a meeting that was not canceled, and `task` a task, filed to both records; a meeting wins over a task.
+type Contact360RelatedDealBasis string
 
 // Contact360SinceLastVisit What changed on this contact since the caller last acknowledged seeing them.
 // Read-only: the 360 never advances the baseline — `POST /contacts/{id}/view-ack` does.
@@ -47332,8 +47462,8 @@ type ContactCaseDecisionRequest struct {
 // ContactCaseEdge One duplicate pair between two members, with the evidence it was filed on.
 type ContactCaseEdge struct {
 	// CanDismiss Whether this caller may mark an open pair `not_a_duplicate`, or undo that mark,
-	// through the pair's own decision route. True with write access to both ends, and,
-	// when the case's `policy_enabled` is on, for a full-seat owner of either end.
+	// through the pair's own decision route. True with write access to either end, as
+	// the pair's `can_decide` says.
 	CanDismiss bool `json:"can_dismiss"`
 
 	// CanMerge Whether this caller may merge this one open pair through the pair's own decision
@@ -50302,7 +50432,10 @@ type CreateWhatsAppConnectionRequest struct {
 
 	// ReaderTeamId The team that reads the number's messages. The number's seat starts `held`: only this team reads them until an admin shares them.
 	ReaderTeamId openapi_types.UUID `json:"readerTeamId"`
-	WabaId       string             `json:"wabaId"`
+
+	// Verify Check with Meta first. The number must be in the account the token reads, and the token's app is subscribed to the account's webhooks when it is not yet. The display number is then Meta's. A refusal answers `422` or `502` with a `code` naming the step, and nothing is written. Without it the server makes no call to Meta.
+	Verify *bool  `json:"verify,omitempty"`
+	WabaId string `json:"wabaId"`
 }
 
 // CreateWorkspaceEmailDomainRequest defines model for CreateWorkspaceEmailDomainRequest.
@@ -51746,13 +51879,26 @@ type DealRoomBriefEvidenceEntityType string
 
 // DealRoomBriefSentence defines model for DealRoomBriefSentence.
 type DealRoomBriefSentence struct {
-	Evidence []DealRoomBriefEvidence `json:"evidence"`
+	// Action The verb a `recommendation` offers. `email` means the move is writing to the one buyer
+	// the sentence cites as `participant` evidence: the tab offers a Draft email button
+	// addressed to that buyer, with the sentence as the instruction. Absent on every other
+	// sentence, on a recommendation that cites no live participant, and on one that cites
+	// more than one.
+	Action   *DealRoomBriefSentenceAction `json:"action,omitempty"`
+	Evidence []DealRoomBriefEvidence      `json:"evidence"`
 
 	// Nature What kind of claim the sentence is. `fact` restates a record, `assessment` is a
 	// reading of several, `recommendation` is the one move that follows.
 	Nature DealRoomBriefSentenceNature `json:"nature"`
 	Text   string                      `json:"text"`
 }
+
+// DealRoomBriefSentenceAction The verb a `recommendation` offers. `email` means the move is writing to the one buyer
+// the sentence cites as `participant` evidence: the tab offers a Draft email button
+// addressed to that buyer, with the sentence as the instruction. Absent on every other
+// sentence, on a recommendation that cites no live participant, and on one that cites
+// more than one.
+type DealRoomBriefSentenceAction string
 
 // DealRoomBriefSentenceNature What kind of claim the sentence is. `fact` restates a record, `assessment` is a
 // reading of several, `recommendation` is the one move that follows.
@@ -52449,18 +52595,15 @@ type DeclineActivityDealRequest struct {
 // DedupeCandidate One DH-DDL-1 review-queue row: the canonical unordered pair, its confidence, and the detection-time evidence snapshot (DH-N-8).
 type DedupeCandidate struct {
 	// CanDecide Whether THIS caller could dismiss the pair or undo a decision on it.
-	// That needs write authority over BOTH ends: dismissing suppresses both
-	// records as duplicates for the whole company. Whether the caller may
-	// merge the pair is `can_merge`.
+	// That needs write authority over either end. The decision closes or
+	// reopens the pair for the whole workspace and changes neither record.
+	// Whether the caller may merge the pair is `can_merge`.
 	//
 	// The pair is LISTED either way, because the contact who can see a
 	// duplicate is the contact best placed to notice it; this says whether
 	// the buttons will work, which the client should gate on rather than
-	// discovering through a 403 after the POST.
-	//
-	// With `contacts.shared_merge_reviews` on, an owner of one end of a
-	// contact pair may dismiss it and undo that. That answer is the pair's
-	// `can_dismiss` in its contact case.
+	// discovering through a 403 after the POST. The pair's `can_dismiss`
+	// in its contact case gives the same answer.
 	CanDecide bool `json:"can_decide"`
 
 	// CanMerge Whether THIS caller could merge the pair: an open pair whose two
@@ -60221,6 +60364,13 @@ type LoginRequest struct {
 	Password string              `json:"password"`
 }
 
+// LookupWhatsAppPhoneNumbersRequest defines model for LookupWhatsAppPhoneNumbersRequest.
+type LookupWhatsAppPhoneNumbersRequest struct {
+	// AccessToken The access token to read the account with. Used for this call only; nothing is stored.
+	AccessToken string `json:"accessToken"`
+	WabaId      string `json:"wabaId"`
+}
+
 // LossReason One administered reason a deal can be lost for.
 type LossReason struct {
 	// Active False is retired. Deals keep it and reports group by it, but no new loss can choose it.
@@ -67181,18 +67331,21 @@ type ReportingContext struct {
 	FrameworkRevision    int64 `json:"framework_revision"`
 
 	// Horizon The whole period the selection names, half-open: a current quarter runs to the quarter's end. `interval` is the part measured, and its `end_at` is the cutoff the actuals run through. Absent on editions captured before the field existed.
-	Horizon               *ReportingWindow       `json:"horizon,omitempty"`
-	Industry              *ReportingIndustry     `json:"industry,omitempty"`
-	InitiativeId          *ReportingInitiativeId `json:"initiative_id,omitempty"`
-	InitiativeLabel       *string                `json:"initiative_label,omitempty"`
-	InitiativeLaunchAt    *time.Time             `json:"initiative_launch_at,omitempty"`
-	Interval              ReportingWindow        `json:"interval"`
-	MemberIds             []openapi_types.UUID   `json:"member_ids"`
-	PeriodKind            string                 `json:"period_kind"`
-	PipelineId            *openapi_types.UUID    `json:"pipeline_id,omitempty"`
-	PopulationFingerprint string                 `json:"population_fingerprint"`
-	ProductId             *ReportingProductId    `json:"product_id,omitempty"`
-	ProductLabel          *string                `json:"product_label,omitempty"`
+	Horizon            *ReportingWindow       `json:"horizon,omitempty"`
+	Industry           *ReportingIndustry     `json:"industry,omitempty"`
+	InitiativeId       *ReportingInitiativeId `json:"initiative_id,omitempty"`
+	InitiativeLabel    *string                `json:"initiative_label,omitempty"`
+	InitiativeLaunchAt *time.Time             `json:"initiative_launch_at,omitempty"`
+	Interval           ReportingWindow        `json:"interval"`
+	MemberIds          []openapi_types.UUID   `json:"member_ids"`
+
+	// OnlyLivePipeline The installation's only live pipeline, absent when it has several, when an archived pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+	OnlyLivePipeline      *openapi_types.UUID `json:"only_live_pipeline,omitempty"`
+	PeriodKind            string              `json:"period_kind"`
+	PipelineId            *openapi_types.UUID `json:"pipeline_id,omitempty"`
+	PopulationFingerprint string              `json:"population_fingerprint"`
+	ProductId             *ReportingProductId `json:"product_id,omitempty"`
+	ProductLabel          *string             `json:"product_label,omitempty"`
 
 	// ProseLanguage Base language used for generated explanations. Absent on legacy readings, which use English.
 	ProseLanguage *string        `json:"prose_language,omitempty"`
@@ -67223,6 +67376,10 @@ type ReportingCoverage struct {
 	// Status `failed` means the database could not calculate this figure on this
 	// read. The other figures in the same evaluation are unaffected, and a
 	// later read may succeed.
+	//
+	// `choose_pipeline` means the figure compares the stages of one pipeline
+	// and the selection names none, while the installation has several.
+	// Nothing needs setting up: choosing a pipeline answers it.
 	Status   ReportingStatus `json:"status"`
 	Withheld bool            `json:"withheld"`
 }
@@ -67557,6 +67714,10 @@ type ReportingPoint struct {
 	// Status `failed` means the database could not calculate this figure on this
 	// read. The other figures in the same evaluation are unaffected, and a
 	// later read may succeed.
+	//
+	// `choose_pipeline` means the figure compares the stages of one pipeline
+	// and the selection names none, while the installation has several.
+	// Nothing needs setting up: choosing a pipeline answers it.
 	Status ReportingStatus `json:"status"`
 	Target *float64        `json:"target,omitempty"`
 	Upper  *float64        `json:"upper,omitempty"`
@@ -67800,6 +67961,10 @@ type ReportingSelectionTargetBasis string
 // ReportingStatus `failed` means the database could not calculate this figure on this
 // read. The other figures in the same evaluation are unaffected, and a
 // later read may succeed.
+//
+// `choose_pipeline` means the figure compares the stages of one pipeline
+// and the selection names none, while the installation has several.
+// Nothing needs setting up: choosing a pipeline answers it.
 type ReportingStatus string
 
 // ReportingTarget defines model for ReportingTarget.
@@ -68339,6 +68504,11 @@ type RetentionSettings struct {
 	// keep-everything obligation opts in.
 	RetainOnly bool `json:"retain_only"`
 }
+
+// RetryAfterSeconds The `Retry-After` header: whole seconds to wait before sending the same request again.
+// Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+// `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
+type RetryAfterSeconds = int
 
 // ReviewChannelDeliveryRequest defines model for ReviewChannelDeliveryRequest.
 type ReviewChannelDeliveryRequest struct {
@@ -72277,6 +72447,12 @@ type StartCompanySiteReadRequest struct {
 	Url string `json:"url"`
 }
 
+// StartWhatsAppSignupRequest defines model for StartWhatsAppSignupRequest.
+type StartWhatsAppSignupRequest struct {
+	// Coexistence The number stays in use in the WhatsApp Business app. Meta onboards it without registering it again.
+	Coexistence *bool `json:"coexistence,omitempty"`
+}
+
 // StatedAmount A sum of money a customer's words state, in minor units of `currency`.
 type StatedAmount struct {
 	AmountMinor int64  `json:"amount_minor"`
@@ -73232,7 +73408,7 @@ type TelegramBusinessConnection struct {
 	// OwnerLabel The owner's name as Telegram last reported it. Display only, since a name is mutable and identifies nothing.
 	OwnerLabel string `json:"ownerLabel"`
 
-	// ReaderTeamId The team that reads a company account's messages. Null for a member's own account and before approval.
+	// ReaderTeamId The team that reads a company account's messages. Before approval, the team of the seat an earlier link of the account left, which the approval keeps. Null for a member's own account and for an account never approved.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
 
 	// SeatId The seat the account's messages file through. Its mail visibility is changed with `PATCH /channel-connections/telegram-business/{id}/visibility`. Null until an admin approves the link.
@@ -77099,6 +77275,9 @@ type WhatsAppConnectionCreated struct {
 	// Connection One WhatsApp Business phone number connected to your company. No secret is part of it.
 	Connection WhatsAppConnection `json:"connection"`
 
+	// Setup What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
+	Setup *WhatsAppSetupResult `json:"setup,omitempty"`
+
 	// VerifyToken The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint.
 	VerifyToken string `json:"verifyToken"`
 }
@@ -77106,6 +77285,53 @@ type WhatsAppConnectionCreated struct {
 // WhatsAppConnectionListResponse defines model for WhatsAppConnectionListResponse.
 type WhatsAppConnectionListResponse struct {
 	Data []WhatsAppConnection `json:"data"`
+}
+
+// WhatsAppPhoneNumber One number of a WhatsApp Business Account, as Meta lists it.
+type WhatsAppPhoneNumber struct {
+	// CodeVerificationStatus Meta's `code_verification_status`, such as `VERIFIED`.
+	CodeVerificationStatus *string `json:"codeVerificationStatus,omitempty"`
+	DisplayPhoneNumber     string  `json:"displayPhoneNumber"`
+
+	// Id The phone number id.
+	Id string `json:"id"`
+
+	// PlatformType Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API.
+	PlatformType *string `json:"platformType,omitempty"`
+
+	// Status Meta's status of the number, such as `CONNECTED`.
+	Status *string `json:"status,omitempty"`
+
+	// VerifiedName The business name Meta approved for the number.
+	VerifiedName *string `json:"verifiedName,omitempty"`
+}
+
+// WhatsAppPhoneNumberList defines model for WhatsAppPhoneNumberList.
+type WhatsAppPhoneNumberList struct {
+	Data []WhatsAppPhoneNumber `json:"data"`
+}
+
+// WhatsAppSetupResult What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
+type WhatsAppSetupResult struct {
+	// Number One number of a WhatsApp Business Account, as Meta lists it.
+	Number WhatsAppPhoneNumber `json:"number"`
+
+	// SubscribedNow This check made the subscription. False when it was already in place, as for a second number of the same account.
+	SubscribedNow bool `json:"subscribedNow"`
+}
+
+// WhatsAppSignupNumber defines model for WhatsAppSignupNumber.
+type WhatsAppSignupNumber struct {
+	// Number One number of a WhatsApp Business Account, as Meta lists it.
+	Number WhatsAppPhoneNumber `json:"number"`
+
+	// WabaId The WhatsApp Business Account the number belongs to.
+	WabaId string `json:"wabaId"`
+}
+
+// WhatsAppSignupNumberList defines model for WhatsAppSignupNumberList.
+type WhatsAppSignupNumberList struct {
+	Data []WhatsAppSignupNumber `json:"data"`
 }
 
 // WhatsAppWebhookDelivery One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here.
@@ -79284,6 +79510,9 @@ type FileNotFound = Problem
 // Forbidden RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type Forbidden = Problem
 
+// IdempotencyKeyRefused RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type IdempotencyKeyRefused = Problem
+
 // NameTakenConflict RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type NameTakenConflict = Problem
 
@@ -79299,11 +79528,17 @@ type PayloadTooLarge = Problem
 // PermissionDenied RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type PermissionDenied = Problem
 
+// PicturesBusy RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type PicturesBusy = Problem
+
 // RetentionHeld RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type RetentionHeld = Problem
 
 // Retired RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type Retired = Problem
+
+// RetryLater RFC 7807 problem+json with a stable machine `code` and structured `details`.
+type RetryLater = Problem
 
 // RoleCannotCapture RFC 7807 problem+json with a stable machine `code` and structured `details`.
 type RoleCannotCapture = Problem
@@ -80346,6 +80581,9 @@ type ListReportingReportsParams struct {
 
 	// Scheduled Return only reports with an enabled schedule.
 	Scheduled *bool `form:"scheduled,omitempty" json:"scheduled,omitempty"`
+
+	// Archived Return only archived reports instead of the live ones. An archived report takes no new snapshots or schedules; its saved snapshots stay readable.
+	Archived *bool `form:"archived,omitempty" json:"archived,omitempty"`
 }
 
 // CreateReportingReportParams defines parameters for CreateReportingReport.
@@ -81257,6 +81495,13 @@ type CatchUpOnRecordParams struct {
 
 // CatchUpOnRecordParamsRecordType defines parameters for CatchUpOnRecord.
 type CatchUpOnRecordParamsRecordType string
+
+// WhatsAppSignupCallbackParams defines parameters for WhatsAppSignupCallback.
+type WhatsAppSignupCallbackParams struct {
+	State string  `form:"state" json:"state"`
+	Code  *string `form:"code,omitempty" json:"code,omitempty"`
+	Error *string `form:"error,omitempty" json:"error,omitempty"`
+}
 
 // ReceiveSlackChannelEventJSONBody defines parameters for ReceiveSlackChannelEvent.
 type ReceiveSlackChannelEventJSONBody map[string]interface{}
@@ -83152,6 +83397,9 @@ type DraftContactEmailJSONBody struct {
 
 	// AlsoTo Further contacts the same message goes to, such as everyone at a meeting the draft follows up. The draft's `to` then lists each one's address after this contact's, and the writer is told the message has several readers. Each must be a live contact the caller may read; one that is not refuses the whole request with `422` `recipient_not_on_file`, the code `POST /emails` answers for an address the sender cannot write to.
 	AlsoTo *[]openapi_types.UUID `json:"also_to,omitempty"`
+
+	// DealId The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `404`, so a deal the caller cannot see answers the same as one that does not exist. A nil UUID is `422` on `deal_id`.
+	DealId *openapi_types.UUID `json:"deal_id,omitempty"`
 
 	// Intent Optional steering in the caller's own words ("shorter", "warmer", "ask for Tuesday"). The one input that is NOT untrusted — the caller typed it — and so the only one outside the fence.
 	Intent *string `json:"intent,omitempty"`
@@ -89631,6 +89879,15 @@ type UpdateTelegramBusinessConnectionVisibilityJSONRequestBody = UpdateTelegramB
 
 // CreateWhatsAppConnectionJSONRequestBody defines body for CreateWhatsAppConnection for application/json ContentType.
 type CreateWhatsAppConnectionJSONRequestBody = CreateWhatsAppConnectionRequest
+
+// LookupWhatsAppPhoneNumbersJSONRequestBody defines body for LookupWhatsAppPhoneNumbers for application/json ContentType.
+type LookupWhatsAppPhoneNumbersJSONRequestBody = LookupWhatsAppPhoneNumbersRequest
+
+// StartWhatsAppSignupJSONRequestBody defines body for StartWhatsAppSignup for application/json ContentType.
+type StartWhatsAppSignupJSONRequestBody = StartWhatsAppSignupRequest
+
+// CompleteWhatsAppSignupJSONRequestBody defines body for CompleteWhatsAppSignup for application/json ContentType.
+type CompleteWhatsAppSignupJSONRequestBody = CompleteWhatsAppSignupRequest
 
 // UpdateWhatsAppConnectionCredentialsJSONRequestBody defines body for UpdateWhatsAppConnectionCredentials for application/json ContentType.
 type UpdateWhatsAppConnectionCredentialsJSONRequestBody = UpdateWhatsAppCredentialsRequest
@@ -105183,6 +105440,9 @@ type ServerInterface interface {
 	// Evaluate a saved report as a seat holding one role would see it.
 	// (GET /analytics/reports/{id}/reader-preview)
 	PreviewReportingReportAsRole(w http.ResponseWriter, r *http.Request, id Id, params PreviewReportingReportAsRoleParams)
+	// Restore an archived reporting report
+	// (POST /analytics/reports/{id}/restore)
+	RestoreReportingReport(w http.ResponseWriter, r *http.Request, id Id)
 	// List reporting report revisions
 	// (GET /analytics/reports/{id}/revisions)
 	ListReportingReportRevisions(w http.ResponseWriter, r *http.Request, id Id)
@@ -105597,12 +105857,30 @@ type ServerInterface interface {
 	// Connect a WhatsApp Business number to your company.
 	// (POST /channel-connections/whatsapp)
 	CreateWhatsAppConnection(w http.ResponseWriter, r *http.Request)
+	// List the numbers of a WhatsApp Business Account, as Meta answers for a token.
+	// (POST /channel-connections/whatsapp/phone-numbers)
+	LookupWhatsAppPhoneNumbers(w http.ResponseWriter, r *http.Request)
+	// Start Meta's Embedded Signup for a WhatsApp number.
+	// (POST /channel-connections/whatsapp/signup)
+	StartWhatsAppSignup(w http.ResponseWriter, r *http.Request)
+	// Finish Meta's login with the signed state and this browser's nonce.
+	// (GET /channel-connections/whatsapp/signup/callback)
+	WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, params WhatsAppSignupCallbackParams)
+	// Connect a number the finished Embedded Signup gave access to.
+	// (POST /channel-connections/whatsapp/signup/connect)
+	CompleteWhatsAppSignup(w http.ResponseWriter, r *http.Request)
+	// List the numbers the finished Embedded Signup gave access to.
+	// (GET /channel-connections/whatsapp/signup/numbers)
+	ListWhatsAppSignupNumbers(w http.ResponseWriter, r *http.Request)
 	// Disconnect a WhatsApp Business number from your company.
 	// (DELETE /channel-connections/whatsapp/{id})
 	DisconnectWhatsAppConnection(w http.ResponseWriter, r *http.Request, id Id)
 	// Replace the account credentials without disconnecting capture.
 	// (PATCH /channel-connections/whatsapp/{id}/credentials)
 	UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id)
+	// Check a connected number with Meta, and subscribe the app when it is missing.
+	// (POST /channel-connections/whatsapp/{id}/setup)
+	CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *http.Request, id Id)
 	// Read the webhook verification token for provider setup.
 	// (GET /channel-connections/whatsapp/{id}/verification)
 	GetWhatsAppConnectionVerification(w http.ResponseWriter, r *http.Request, id Id)
@@ -109272,6 +109550,12 @@ func (_ Unimplemented) PreviewReportingReportAsRole(w http.ResponseWriter, r *ht
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// Restore an archived reporting report
+// (POST /analytics/reports/{id}/restore)
+func (_ Unimplemented) RestoreReportingReport(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // List reporting report revisions
 // (GET /analytics/reports/{id}/revisions)
 func (_ Unimplemented) ListReportingReportRevisions(w http.ResponseWriter, r *http.Request, id Id) {
@@ -110100,6 +110384,36 @@ func (_ Unimplemented) CreateWhatsAppConnection(w http.ResponseWriter, r *http.R
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// List the numbers of a WhatsApp Business Account, as Meta answers for a token.
+// (POST /channel-connections/whatsapp/phone-numbers)
+func (_ Unimplemented) LookupWhatsAppPhoneNumbers(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Start Meta's Embedded Signup for a WhatsApp number.
+// (POST /channel-connections/whatsapp/signup)
+func (_ Unimplemented) StartWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Finish Meta's login with the signed state and this browser's nonce.
+// (GET /channel-connections/whatsapp/signup/callback)
+func (_ Unimplemented) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request, params WhatsAppSignupCallbackParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Connect a number the finished Embedded Signup gave access to.
+// (POST /channel-connections/whatsapp/signup/connect)
+func (_ Unimplemented) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// List the numbers the finished Embedded Signup gave access to.
+// (GET /channel-connections/whatsapp/signup/numbers)
+func (_ Unimplemented) ListWhatsAppSignupNumbers(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // Disconnect a WhatsApp Business number from your company.
 // (DELETE /channel-connections/whatsapp/{id})
 func (_ Unimplemented) DisconnectWhatsAppConnection(w http.ResponseWriter, r *http.Request, id Id) {
@@ -110109,6 +110423,12 @@ func (_ Unimplemented) DisconnectWhatsAppConnection(w http.ResponseWriter, r *ht
 // Replace the account credentials without disconnecting capture.
 // (PATCH /channel-connections/whatsapp/{id}/credentials)
 func (_ Unimplemented) UpdateWhatsAppConnectionCredentials(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Check a connected number with Meta, and subscribe the app when it is missing.
+// (POST /channel-connections/whatsapp/{id}/setup)
+func (_ Unimplemented) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -122008,6 +122328,19 @@ func (siw *ServerInterfaceWrapper) ListReportingReports(w http.ResponseWriter, r
 		return
 	}
 
+	// ------------- Optional query parameter "archived" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "archived", r.URL.Query(), &params.Archived, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "archived"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "archived", Err: err})
+		}
+		return
+	}
+
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListReportingReports(w, r, params)
 	}))
@@ -122858,6 +123191,40 @@ func (siw *ServerInterfaceWrapper) PreviewReportingReportAsRole(w http.ResponseW
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.PreviewReportingReportAsRole(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RestoreReportingReport operation middleware
+func (siw *ServerInterfaceWrapper) RestoreReportingReport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RestoreReportingReport(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -128442,6 +128809,145 @@ func (siw *ServerInterfaceWrapper) CreateWhatsAppConnection(w http.ResponseWrite
 	handler.ServeHTTP(w, r)
 }
 
+// LookupWhatsAppPhoneNumbers operation middleware
+func (siw *ServerInterfaceWrapper) LookupWhatsAppPhoneNumbers(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.LookupWhatsAppPhoneNumbers(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// StartWhatsAppSignup operation middleware
+func (siw *ServerInterfaceWrapper) StartWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.StartWhatsAppSignup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// WhatsAppSignupCallback operation middleware
+func (siw *ServerInterfaceWrapper) WhatsAppSignupCallback(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params WhatsAppSignupCallbackParams
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "code" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "code", r.URL.Query(), &params.Code, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "code"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "code", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "error" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "error", r.URL.Query(), &params.Error, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "error"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "error", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.WhatsAppSignupCallback(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CompleteWhatsAppSignup operation middleware
+func (siw *ServerInterfaceWrapper) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CompleteWhatsAppSignup(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListWhatsAppSignupNumbers operation middleware
+func (siw *ServerInterfaceWrapper) ListWhatsAppSignupNumbers(w http.ResponseWriter, r *http.Request) {
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListWhatsAppSignupNumbers(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // DisconnectWhatsAppConnection operation middleware
 func (siw *ServerInterfaceWrapper) DisconnectWhatsAppConnection(w http.ResponseWriter, r *http.Request) {
 
@@ -128497,6 +129003,38 @@ func (siw *ServerInterfaceWrapper) UpdateWhatsAppConnectionCredentials(w http.Re
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.UpdateWhatsAppConnectionCredentials(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckWhatsAppConnectionSetup operation middleware
+func (siw *ServerInterfaceWrapper) CheckWhatsAppConnectionSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckWhatsAppConnectionSetup(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -169585,6 +170123,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Get(options.BaseURL+"/analytics/reports/{id}/reader-preview", wrapper.PreviewReportingReportAsRole)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/analytics/reports/{id}/restore", wrapper.RestoreReportingReport)
+	})
+	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/analytics/reports/{id}/revisions", wrapper.ListReportingReportRevisions)
 	})
 	r.Group(func(r chi.Router) {
@@ -169999,10 +170540,28 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/channel-connections/whatsapp", wrapper.CreateWhatsAppConnection)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/whatsapp/phone-numbers", wrapper.LookupWhatsAppPhoneNumbers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/whatsapp/signup", wrapper.StartWhatsAppSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/whatsapp/signup/callback", wrapper.WhatsAppSignupCallback)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/whatsapp/signup/connect", wrapper.CompleteWhatsAppSignup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/whatsapp/signup/numbers", wrapper.ListWhatsAppSignupNumbers)
+	})
+	r.Group(func(r chi.Router) {
 		r.Delete(options.BaseURL+"/channel-connections/whatsapp/{id}", wrapper.DisconnectWhatsAppConnection)
 	})
 	r.Group(func(r chi.Router) {
 		r.Patch(options.BaseURL+"/channel-connections/whatsapp/{id}/credentials", wrapper.UpdateWhatsAppConnectionCredentials)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/channel-connections/whatsapp/{id}/setup", wrapper.CheckWhatsAppConnectionSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/channel-connections/whatsapp/{id}/verification", wrapper.GetWhatsAppConnectionVerification)

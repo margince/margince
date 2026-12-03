@@ -7,23 +7,25 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/auth"
 )
 
-func contactChannelDetailsSQL(ctx context.Context, arg func(any) int) (string, error) {
+func contactChannelDetailsSQL(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
 	if !auth.ReadGranted(ctx, contactEntity) {
 		return "NULL::jsonb", nil
 	}
-	identity, err := auth.MaskedExpressionSQL(ctx, contactEntity, fieldReachability, contactEntity, "i.channel_user_id", arg)
+	identity, err := auth.MaskedExpressionSQL(ctx, tx, contactEntity, fieldReachability, contactEntity, "i.channel_user_id", arg)
 	if err != nil {
 		return "", err
 	}
 	// An unscoped WhatsApp identity also carries a phone number.
-	phone, err := auth.MaskedExpressionSQL(ctx, contactEntity, fieldPhone, contactEntity, identity, arg)
+	phone, err := auth.MaskedExpressionSQL(ctx, tx, contactEntity, fieldPhone, contactEntity, identity, arg)
 	if err != nil {
 		return "", err
 	}
-	phone, err = auth.MaskedExpressionSQL(ctx, contactEntity, contactPhonesField, contactEntity, phone, arg)
+	phone, err = auth.MaskedExpressionSQL(ctx, tx, contactEntity, contactPhonesField, contactEntity, phone, arg)
 	if err != nil {
 		return "", err
 	}

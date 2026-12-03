@@ -20,6 +20,7 @@ export const REDIRECTS_HOW_TO = {
   slack: "oauthApp.drawer.slack.redirects",
   google: "oauthApp.drawer.google.step2Body",
   microsoft: "oauthApp.drawer.microsoft.step2Body",
+  meta: "oauthApp.drawer.meta.redirects",
 } as const satisfies Record<Vendor, MessageKey>;
 
 // The vendor's console work in the order the console asks for it. The redirect
@@ -109,6 +110,29 @@ const VENDOR_STEPS: Readonly<
     paste: {
       title: "oauthApp.steps.microsoft.pasteTitle",
       body: "oauthApp.steps.microsoft.pasteBody",
+    },
+  },
+  meta: {
+    before: [
+      {
+        title: "oauthApp.drawer.meta.step1Title",
+        body: "oauthApp.drawer.meta.step1Body",
+        link: {
+          href: VENDOR_CONSOLE.meta,
+          label: "oauthApp.drawer.meta.step1Link",
+        },
+      },
+    ],
+    redirects: REDIRECTS_HOW_TO.meta,
+    after: [
+      {
+        title: "oauthApp.drawer.meta.signupTitle",
+        body: "oauthApp.drawer.meta.signupBody",
+      },
+    ],
+    paste: {
+      title: "oauthApp.drawer.step3Title",
+      body: "oauthApp.drawer.meta.pasteBody",
     },
   },
 };

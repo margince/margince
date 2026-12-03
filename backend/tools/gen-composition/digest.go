@@ -103,7 +103,7 @@ func (h *treeHasher) sum() string {
 }
 
 // nodeModulesDir is the tree pnpm installs into a workspace member, and the one
-// directory digestTree walks past. The composition's own staleness probe
+// directory digestTree and refuseNonRootGoPackages walk past. The composition's own staleness probe
 // (treeHasher.addTree) needs no such carve-out: it walks backend/pkg, where no
 // package manager ever writes.
 const nodeModulesDir = "node_modules"

@@ -61,7 +61,7 @@ func readReportingLeadCohort(ctx context.Context, tx pgx.Tx, frame crmcontracts.
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	label, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

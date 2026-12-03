@@ -124,6 +124,10 @@ func (f *fakeTelegram) GetUpdates(context.Context, string, int64, int, []string)
 	panic("fakeTelegram: the channel-connect suite must not poll for updates")
 }
 
+func (f *fakeTelegram) GetBusinessConnection(context.Context, string, string) (telegram.BusinessConnection, error) {
+	panic("fakeTelegram: the channel-connect suite must not read business links")
+}
+
 // WebhookRegistered: this fixture's bots arrive with no webhook, which is the
 // ordinary case a connect meets. A test that needs the other answer sets
 // webhookRegistered.

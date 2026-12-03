@@ -70,13 +70,14 @@ func (r *tsReader) guessValues(file string, at int, expr string) []pathValue {
 
 // boundTexts are the spans a name takes its value from at token at.
 func (f *jsFile) boundTexts(name string, at int) (spans []tsSpan, compounded bool) {
-	if binder, ok := f.binderAt(name, at); ok {
+	binder, scoped, declared := f.bindingAt(name, at)
+	if scoped {
 		return []tsSpan{binder.fallback}, false
 	}
-	if start, ok := f.initialiser(name); ok {
-		spans = append(spans, tsSpan{start, f.statementEnd(start)})
+	if declared.init >= 0 {
+		spans = append(spans, tsSpan{declared.init, f.statementEnd(declared.init)})
 	}
-	assigned, compounded := f.assignments(name)
+	assigned, compounded := f.assignments(name, declared)
 	for _, start := range assigned {
 		spans = append(spans, tsSpan{start, f.statementEnd(start)})
 	}
@@ -327,11 +328,10 @@ func (f *jsFile) unboundArgument(r *tsReader, file string, at int, arg string) s
 }
 
 func (f *jsFile) binds(r *tsReader, file, name string, at int) bool {
-	_, scoped := f.binderAt(name, at)
-	_, declared := f.initialiser(name)
+	_, scoped, declared := f.bindingAt(name, at)
 	_, imported := r.importOf(file, name)
-	assigned, _ := f.assignments(name)
-	return scoped || declared || imported || len(assigned) > 0 || f.functionNamed(name)
+	assigned, _ := f.assignments(name, declared)
+	return scoped || declared.at >= 0 || imported || len(assigned) > 0 || f.functionNamed(name)
 }
 
 var computedMember = regexp.MustCompile(`^([\w$.]+)\[[^\]]+\]$`)
@@ -342,28 +342,84 @@ func (f *jsFile) literalHolder(r *tsReader, file, receiver string, at int) bool 
 	if !jsIdentifier.MatchString(receiver) {
 		return false
 	}
-	if _, scoped := f.binderAt(receiver, at); scoped {
+	_, scoped, declared := f.bindingAt(receiver, at)
+	if scoped {
 		return false
 	}
-	if start, ok := f.initialiser(receiver); ok {
-		return f.tree.is(start, "{") || f.tree.is(start, "[")
+	if declared.init >= 0 {
+		return f.tree.is(declared.init, "{") || f.tree.is(declared.init, "[")
 	}
 	return !f.binds(r, file, receiver, at)
 }
 
-// writtenSpans are the first arguments of the calls that write or remove a path.
+// writtenSpans are the paths that fs writes make or remove.
 func (f *jsFile) writtenSpans(r *tsReader, file string) []tsSpan {
 	var spans []tsSpan
 	for _, call := range f.calls {
-		function, fromFS := r.moduleFunction(file, call.callee, fsModules)
-		if !fromFS {
-			function = sinkName(call.callee)
-		}
-		if parts := f.tree.split(call.at); slices.Contains(fsWrites, function) && len(parts) > 0 {
-			spans = append(spans, tsSpan{parts[0].from, parts[0].to})
+		if position := r.writtenArgument(file, call); position >= 0 {
+			if parts := f.tree.split(call.at); position < len(parts) {
+				spans = append(spans, parts[position])
+			}
 		}
 	}
 	return spans
+}
+
+// writtenArgument is the position of the path an fs write makes or removes, or
+// -1 for any other call, or for a callee fsBindingAt finds hidden.
+func (r *tsReader) writtenArgument(file string, call jsCall) int {
+	function, fromFS := r.moduleFunction(file, call.callee, fsModules)
+	head, _, _ := strings.Cut(call.callee, ".")
+	switch {
+	case !fromFS || !slices.Contains(fsWrites, function) || !r.files[file].fsBindingAt(head, call.at):
+		return -1
+	case slices.Contains(fsLinks, function):
+		return 1
+	}
+	return 0
+}
+
+// fsBindingAt reports that name at token at is what an fs import binds. That is
+// the file's top-level binding, or a block's own require of fs. A parameter,
+// local function or class of that name hides the import.
+func (f *jsFile) fsBindingAt(name string, at int) bool {
+	binder, scoped, declared := f.bindingAt(name, at)
+	switch {
+	case scoped:
+		return binder.from == 0 || binder.source.to > binder.source.from && f.requiresFS(binder.source.from)
+	case declared.at >= 0 && declared.scope.from >= 0:
+		return f.requiresFS(declared.init)
+	}
+	return !f.localDeclaration(name, at)
+}
+
+// requiresFS reports an expression at token from that loads an fs module: a
+// require of it, or an awaited import.
+func (f *jsFile) requiresFS(from int) bool {
+	tr := f.tree
+	if tr.word(from) == "await" {
+		from++
+		if tr.word(from) != "import" {
+			return false
+		}
+	} else if tr.word(from) != "require" {
+		return false
+	}
+	return tr.is(from+1, "(") && from+2 < len(tr.tokens) && tr.tokens[from+2].kind == tkString && slices.Contains(fsModules, tr.tokens[from+2].text)
+}
+
+// localDeclaration reports a function or class of that name declared in a
+// block that holds at.
+func (f *jsFile) localDeclaration(name string, at int) bool {
+	tr := f.tree
+	for i := range tr.tokens {
+		if (tr.word(i) == "function" || tr.word(i) == "class") && tr.word(i+1) == name {
+			if block := tr.parent[i]; block >= 0 && at > block && at < tr.match[block] {
+				return true
+			}
+		}
+	}
+	return false
 }
 
 // onlyWritten reports an expression at token at that only a write receives:

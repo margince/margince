@@ -8,25 +8,36 @@ import (
 	"strings"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/platform/salutation"
 	"github.com/margince/margince/backend/internal/shared/kernel/specifics"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
 // keepsMeaning reports whether a kept answer sentence says what its source
-// sentence says. The stems match (claims), it keeps the same names, and it
-// negates the same number of times. sourceText and
+// sentence says. The stems match (claims), it keeps the same names, it
+// negates the same number of times, and it adds no promise and drops none. It
+// keeps an obligation as binding as written (commitmentLost). sourceText and
 // answerText are the whole bodies, which show a first word to be a name.
 func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
-	both := answerText + "\n" + sourceText
 	return claims(lang, answer, source) &&
 		specifics.Negations(answer, lang) == specifics.Negations(source, lang) &&
-		sameNames(nameStems(lang, answer, answerText, both), nameStems(lang, source, sourceText, both))
+		!promisesUnbacked(lang, answer, []string{source}) &&
+		!commitmentLost(lang, source, []string{answer}) &&
+		keepsNames(lang, answer, source, answerText, sourceText)
 }
 
-func sameNames(a, b map[string]bool) bool {
-	if len(a) != len(b) {
-		return false
-	}
+// keepsNames reports an answer sentence that names whom its source names. A
+// first word read as a name only because a present tense follows it may stay
+// unnamed, as "Budget covers it" becomes "It covers it". It may not be added.
+func keepsNames(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
+	both := answerText + "\n" + sourceText
+	said := nameStems(lang, answer, answerText, both, true)
+	sure := nameStems(lang, source, sourceText, both, false)
+	likely := nameStems(lang, source, sourceText, both, true)
+	return subset(sure, said) && subset(said, likely)
+}
+
+func subset(a, b map[string]bool) bool {
 	for stem := range a {
 		if !b[stem] {
 			return false
@@ -103,23 +114,24 @@ func wordSetOf(words ...string) map[string]bool {
 // nameStems returns the stems of the names in a sentence. A capitalized word
 // inside the sentence is a name, except a German noun. The first word is a
 // name when a helper verb follows it (English, German) or when text writes it
-// capitalized inside a sentence. A past tense after it, or a Vietnamese tense
-// marker, makes it a name too, unless either body also writes it in lower case.
-func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool {
-	words := strings.Fields(sentence)
+// capitalized inside a sentence. A past tense or a Vietnamese tense marker
+// after it makes it a name too. With presentTense, an English present tense
+// does as well. Neither body may also write it in lower case then.
+func nameStems(lang textlang.Lang, sentence, text, both string, presentTense bool) map[string]bool {
+	words := strings.Fields(withoutMarkup(sentence))
 	names := map[string]bool{}
 	for i, raw := range words {
 		word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
 		runes := []rune(word)
-		if len(runes) < 2 || !unicode.IsUpper(runes[0]) || isAcronym(runes) {
+		lower := strings.ToLower(word)
+		if len(runes) < 2 || !unicode.IsUpper(runes[0]) || isAcronym(runes) || speakerI(lower) {
 			continue
 		}
-		lower := strings.ToLower(word)
 		isName := false
 		switch {
 		case i == 0:
 			isName = writtenInsideASentence(lower, text) || startsWithName(lang, raw, words) ||
-				actsAfterOpening(lang, lower, words) && !writtenInLowerCase(lower, both)
+				(actsAfterOpening(lang, lower, words) || presentTense && englishActsNow(lang, lower, words)) && !writtenInLowerCase(lower, both)
 		case lang == textlang.German:
 			isName = !germanNoun(lower, words, i)
 		default:
@@ -131,6 +143,74 @@ func nameStems(lang textlang.Lang, sentence, text, both string) map[string]bool 
 	}
 	return names
 }
+
+// withoutMarkup drops a list marker and the marks before the first word, so
+// "- Call Anna" and "## Next steps" open with their first word.
+func withoutMarkup(sentence string) string {
+	return strings.TrimLeftFunc(listItem.ReplaceAllString(sentence, ""), func(r rune) bool {
+		return !unicode.IsLetter(r) && !unicode.IsDigit(r)
+	})
+}
+
+// speakerI reports "I'm", "I'll" and the other forms of "I", which are
+// always capitalized and name nobody.
+func speakerI(lower string) bool {
+	return strings.HasPrefix(lower, "i'") || strings.HasPrefix(lower, "i\u2019")
+}
+
+// inventedName returns a name the answer writes that no word of the source
+// holds, in any case, or "". An unknown first word counts when a present
+// tense follows it, as in "Mallory sends the offer". German capitalizes
+// every noun, so there a word counts only when it looks like no noun.
+func inventedName(lang textlang.Lang, source, answer string) string {
+	known := knownNames(source)
+	both := answer + "\n" + source
+	for _, sentence := range sentencesOf(answer) {
+		for stem := range nameStems(lang, sentence, answer, both, true) {
+			if !known[salutation.FoldName(stem)] && (lang != textlang.German || !germanCommonNoun(stem)) {
+				return stem
+			}
+		}
+	}
+	return ""
+}
+
+// englishActsNow reports a capitalized English opener that a present tense
+// follows, as in "Mallory sends". An opener with a noun ending, as in
+// "Delivery takes", is none.
+func englishActsNow(lang textlang.Lang, opener string, words []string) bool {
+	if lang != textlang.English || len(words) < 2 || !unicode.IsUpper([]rune(words[0])[0]) ||
+		pronouns[opener] || englishOpeners[opener] || discourseOpeners[opener] || speakerI(opener) {
+		return false
+	}
+	next := words[1]
+	if !unicode.IsLower([]rune(next)[0]) || len(next) < 4 || !strings.HasSuffix(next, "s") || strings.HasSuffix(next, "ss") {
+		return false
+	}
+	return !slices.ContainsFunc(englishNounEndings, func(ending string) bool { return strings.HasSuffix(opener, ending) })
+}
+
+// englishNounEndings mark a noun and almost never a name; -er, -or and -ary
+// are left out for Peter, Victor and Mary.
+var englishNounEndings = []string{
+	"ing", "tion", "sion", "ment", "ness", "ity", "ance", "ence", "ery", "ure", "age", "ship", "dom", "ism", "ics",
+}
+
+// germanCommonNoun reports a German noun by its ending, plural included, or a
+// common noun a rewrite adds without an article: "Vielen Dank", "Bei Fragen".
+func germanCommonNoun(lower string) bool {
+	for _, form := range []string{lower, strings.TrimSuffix(lower, "en"), strings.TrimSuffix(lower, "n"), strings.TrimSuffix(lower, "e"), strings.TrimSuffix(lower, "s")} {
+		if hasGermanNounEnding(form) || germanArticleFreeNouns[form] {
+			return true
+		}
+	}
+	return false
+}
+
+var germanArticleFreeNouns = wordSetOf("dank", "gruß", "grüß", "frage", "hilfe", "antwort", "info", "zeit", "freude",
+	"interesse", "termin", "woche", "tag", "montag", "dienstag", "mittwoch", "donnerstag", "freitag", "samstag", "sonntag",
+	"angebot", "vertrag", "unterlage", "rückfrage", "bescheid", "anhang", "rechnung", "preis", "kunde", "team", "herr",
+	"frau", "mail", "e-mail", "nachricht", "anruf", "gespräch")
 
 func isAcronym(runes []rune) bool {
 	return !slices.ContainsFunc(runes, unicode.IsLower)
@@ -156,10 +236,10 @@ func germanNoun(lower string, words []string, at int) bool {
 }
 
 // writtenInsideASentence reports a capitalized spelling of the word that is
-// not the first word of its sentence.
+// not the first word of its sentence. A list marker is no word.
 func writtenInsideASentence(lower, text string) bool {
 	for _, sentence := range sentencesOf(text) {
-		for i, raw := range strings.Fields(sentence) {
+		for i, raw := range strings.Fields(withoutMarkup(sentence)) {
 			word := strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) })
 			if i > 0 && word != "" && unicode.IsUpper([]rune(word)[0]) && strings.ToLower(word) == lower {
 				return true
@@ -215,7 +295,7 @@ func writtenInLowerCase(lower, text string) bool {
 // names, and short English text may be read under another reader language.
 func startsWithName(lang textlang.Lang, raw string, words []string) bool {
 	lower := strings.ToLower(strings.TrimFunc(raw, func(r rune) bool { return !unicode.IsLetter(r) }))
-	if pronouns[lower] || lang != textlang.Vietnamese && englishOpeners[lower] {
+	if pronouns[lower] || discourseOpeners[lower] || lang != textlang.Vietnamese && englishOpeners[lower] {
 		return false
 	}
 	if strings.HasSuffix(raw, ",") || strings.HasSuffix(raw, "'s") || strings.HasSuffix(raw, "\u2019s") {

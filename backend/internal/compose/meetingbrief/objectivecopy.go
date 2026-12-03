@@ -28,8 +28,10 @@ var objectiveWords = struct {
 	Opening            langcopy.Phrase
 	Changed            langcopy.Phrase
 	Acknowledge        langcopy.Phrase
+	AcknowledgeNoted   langcopy.Phrase
 	ShowAnswer         langcopy.Phrase
 	AvoidArgument      langcopy.Phrase
+	AvoidArgumentNoted langcopy.Phrase
 	OwnDelay           langcopy.Phrase
 	ShowReady          langcopy.Phrase
 	AvoidDate          langcopy.Phrase
@@ -55,9 +57,11 @@ var objectiveWords = struct {
 	Prior:              langcopy.Phrase{En: "Open on what was agreed at “%s” on %s, and ask what has moved since.", De: "Beginne mit den Vereinbarungen aus „%s“ vom %s und frage, was sich seitdem getan hat.", Vi: "Mở đầu bằng những gì đã thống nhất tại “%s” vào %s và hỏi điều gì đã tiến triển từ đó."},
 	Opening:            langcopy.Phrase{En: "Open by asking what prompted the meeting and what would make the hour worth their time.", De: "Frage zu Beginn nach dem Anlass des Gesprächs und danach, was die Zeit für sie wertvoll machen würde.", Vi: "Mở đầu bằng việc hỏi lý do cuộc họp và điều gì sẽ khiến khoảng thời gian này có giá trị với họ."},
 	Changed:            langcopy.Phrase{En: "Open on what has changed since you last spoke, before proposing anything.", De: "Beginne mit den Veränderungen seit dem letzten Gespräch, bevor du etwas vorschlägst.", Vi: "Mở đầu bằng những thay đổi từ lần trao đổi trước, trước khi đề xuất bất cứ điều gì."},
-	Acknowledge:        langcopy.Phrase{En: "Acknowledge it in their words before answering: “%s” is still open.", De: "Erkenne den Punkt in ihren Worten an, bevor du antwortest: „%s“ ist noch offen.", Vi: "Ghi nhận bằng chính lời của họ trước khi trả lời: “%s” vẫn chưa được giải quyết."},
+	Acknowledge:        langcopy.Phrase{En: "Acknowledge it in their words before answering: “%s” is still open.", De: "Erkenne den Punkt in ihren Worten an, bevor du antwortest: „%s“ steht noch aus.", Vi: "Ghi nhận bằng chính lời của họ trước khi trả lời: “%s” vẫn chưa được giải quyết."},
+	AcknowledgeNoted:   langcopy.Phrase{En: "Ask whether it still stands before answering: “%s” is still open.", De: "Frag vor der Antwort, ob das noch gilt: „%s“ steht noch aus.", Vi: "Hãy hỏi xem điều này còn đúng không trước khi trả lời: “%s” vẫn còn mở."},
 	ShowAnswer:         langcopy.Phrase{En: "The record that answers it, or the contact who can.", De: "Der Beleg, der die Frage beantwortet, oder der Kontakt, der es kann.", Vi: "Bản ghi trả lời vấn đề đó hoặc người có thể trả lời."},
 	AvoidArgument:      langcopy.Phrase{En: "Re-arguing a point they have already made twice.", De: "Einen bereits zweimal vorgebrachten Punkt erneut auszudiskutieren.", Vi: "Tranh luận lại về một điểm họ đã nêu hai lần."},
+	AvoidArgumentNoted: langcopy.Phrase{En: "Arguing the point before you know it still holds.", De: "Den Punkt zu diskutieren, bevor klar ist, ob er noch gilt.", Vi: "Tranh luận về điểm này trước khi biết nó còn đúng hay không."},
 	OwnDelay:           langcopy.Phrase{En: "Own the delay plainly and name a date: we owe %s on “%s”.", De: "Übernimm klar die Verantwortung für die Verzögerung und nenne einen Termin: Wir schulden %s etwas zu „%s“.", Vi: "Thẳng thắn nhận trách nhiệm về sự chậm trễ và nêu ngày cụ thể: chúng ta còn nợ %s về “%s”."},
 	ShowReady:          langcopy.Phrase{En: "What is actually ready, and what the remaining step is.", De: "Was tatsächlich fertig ist und welcher Schritt noch fehlt.", Vi: "Điều gì thực sự đã sẵn sàng và bước nào còn lại."},
 	AvoidDate:          langcopy.Phrase{En: "Promising a date nobody on our side has agreed to.", De: "Einen Termin zuzusagen, dem auf unserer Seite niemand zugestimmt hat.", Vi: "Hứa một ngày mà phía chúng ta chưa ai đồng ý."},

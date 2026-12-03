@@ -16,7 +16,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -28,6 +27,8 @@ import (
 
 // catalogCopyParts are the parts of the catalog the walk must each read. Each
 // census counts that part's copy from the JSON, without the walk.
+// The census of each part is every sentence the walk must read there; a walk
+// that reads fewer passed over some.
 var catalogCopyParts = []struct {
 	part   string
 	holds  func(where string) bool
@@ -40,42 +41,57 @@ var catalogCopyParts = []struct {
 	{"action catalog", catalogUnder(".action_catalog."), censusMember("action_catalog")},
 }
 
-// catalogCopyShare is how much of a part's census the walk must read. The
-// walk keeps a line the census counts whole, so it reads a little less.
-const catalogCopyShare = 0.9
-
 func catalogUnder(prefix string) func(string) bool {
 	return func(where string) bool { return strings.HasPrefix(where, prefix) }
 }
 
 func censusMember(member string) func(map[string]any) int {
-	return func(catalog map[string]any) int { return censusCopy(catalog[member], member) }
+	return func(catalog map[string]any) int {
+		return censusCopy(catalog[member], member, contractSummaries(catalog), nil)
+	}
 }
 
-// censusCopy counts the strings under a copy member, leaving out the members a
-// contract action copies from api/crm.yaml.
+// censusCopy counts the strings under a copy member. It leaves out the members a
+// contract action copies from api/crm.yaml. It leaves out a text a tool only
+// repeats from its contract summaries, which contract holds by tool.
 //
 //craft:ignore naked-any the node is any part of the decoded catalog
-func censusCopy(node any, key string) int {
+func censusCopy(node any, key string, contract map[string]map[string]string, summaries map[string]string) int {
 	count := 0
 	switch value := node.(type) {
 	case map[string]any:
 		route, routed := value["route"].(string)
 		for member, child := range value {
 			if !routed || !contractRoute.MatchString(route) || !slices.Contains(contractMembers, member) {
-				count += censusCopy(child, member)
+				count += censusCopy(child, member, contract, summaries)
 			}
 		}
 	case []any:
 		for _, child := range value {
-			count += censusCopy(child, key)
+			count += censusCopy(child, key, contract, toolSummaries(contract, key, child, summaries))
 		}
 	case string:
-		if catalogMembers[key] == catalogProse {
+		if catalogMembers[key] == catalogProse && ownLines(value, summaries) != "" {
 			count = 1
 		}
 	}
 	return count
+}
+
+// toolSummaries are the contract summaries of the tool an element of the tool
+// list is, or of the tool around any other node.
+//
+//craft:ignore naked-any the element is any part of the decoded catalog
+func toolSummaries(contract map[string]map[string]string, key string, element any, around map[string]string) map[string]string {
+	if key != "tools" {
+		return around
+	}
+	if fields, ok := element.(map[string]any); ok {
+		if name, named := fields["name"].(string); named {
+			return contract[name]
+		}
+	}
+	return nil
 }
 
 func censusInputSchemas(catalog map[string]any) int {
@@ -88,9 +104,10 @@ func censusInputSchemas(catalog map[string]any) int {
 	if !ok {
 		return 0
 	}
+	contract := contractSummaries(catalog)
 	for _, tool := range list {
 		if fields, ok := tool.(map[string]any); ok {
-			count += censusCopy(fields["inputSchema"], "inputSchema")
+			count += censusCopy(fields["inputSchema"], "inputSchema", contract, toolSummaries(contract, "tools", tool, nil))
 		}
 	}
 	return count
@@ -241,8 +258,7 @@ func catalogActions(catalog any) map[string][]map[string]any {
 
 // ownLines drops each "action: sentence" line of a router's tool text that is
 // a contract action's lead sentence, keeping every line the agents module wrote.
-func (w *catalogCopyWalk) ownLines(text string) string {
-	summaries := w.contract[w.tool]
+func ownLines(text string, summaries map[string]string) string {
 	var kept []string
 	for line := range strings.SplitSeq(text, "\n") {
 		action, said, _ := strings.Cut(line, ": ")
@@ -287,7 +303,7 @@ func (w *catalogCopyWalk) node(where, key string, node any) {
 	case string:
 		switch catalogMembers[key] {
 		case catalogProse:
-			if own := w.ownLines(value); own != "" {
+			if own := ownLines(value, w.contract[w.tool]); own != "" {
 				w.copies = append(w.copies, catalogCopy{where, own})
 			}
 		case catalogWire:
@@ -415,19 +431,18 @@ func catalogShortParts(catalog map[string]any, walk catalogCopyWalk) []string {
 	var short []string
 	for _, part := range catalogCopyParts {
 		held := part.census(catalog)
-		floor := max(1, int(math.Ceil(catalogCopyShare*float64(held))))
 		if read := len(slices.DeleteFunc(slices.Clone(walk.copies), func(said catalogCopy) bool {
 			return !part.holds(said.where)
-		})); read < floor {
-			short = append(short, fmt.Sprintf("read %d of the %d sentence(s) in the catalog's %s, under the floor of %d; "+
-				"the walk passed over part of it, or the part is gone", read, held, part.part, floor))
+		})); read < max(1, held) {
+			short = append(short, fmt.Sprintf("read %d of the %d sentence(s) in the catalog's %s, which it must read whole; "+
+				"the walk passed over part of it, or the part is gone", read, held, part.part))
 		}
 	}
 	return short
 }
 
-// A walk that passes over a part the catalog still holds is short there, and
-// only there.
+// A walk that passes over a part the catalog still holds, or over one sentence
+// of it, is short there.
 func TestAWalkThatPassesOverAPartIsShortThere(t *testing.T) {
 	t.Parallel()
 	catalog, ok := readPublishedCatalog(t).(map[string]any)
@@ -435,11 +450,23 @@ func TestAWalkThatPassesOverAPartIsShortThere(t *testing.T) {
 		t.Fatalf("%s is not a JSON object", publishedCatalog)
 	}
 	for _, part := range catalogCopyParts {
-		walk := walkCatalogCopy(catalog)
-		walk.copies = slices.DeleteFunc(walk.copies, func(said catalogCopy) bool { return part.holds(said.where) })
-		short := catalogShortParts(catalog, walk)
-		if len(short) == 0 || !strings.Contains(strings.Join(short, "\n"), "in the catalog's "+part.part+",") {
-			t.Errorf("a walk that skipped the %s was not reported short: %v", part.part, short)
+		for _, skip := range []struct {
+			what string
+			n    int
+		}{{"every sentence", -1}, {"one sentence", 1}} {
+			walk := walkCatalogCopy(catalog)
+			left := skip.n
+			walk.copies = slices.DeleteFunc(walk.copies, func(said catalogCopy) bool {
+				if left == 0 || !part.holds(said.where) {
+					return false
+				}
+				left--
+				return true
+			})
+			short := catalogShortParts(catalog, walk)
+			if !strings.Contains(strings.Join(short, "\n"), "in the catalog's "+part.part+",") {
+				t.Errorf("a walk that skipped %s of the %s was not reported short: %v", skip.what, part.part, short)
+			}
 		}
 	}
 }
@@ -479,6 +506,7 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 		{"no documents", dropPart("documents"), "in the catalog's documents,"},
 		{"no action catalog", dropPart("action_catalog"), "in the catalog's action catalog,"},
 		{"contract action", plantContractAction, ""},
+		{"router action list of contract lines only", plantContractLinesOnly, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -490,7 +518,7 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 			checkCatalogCopy(findings, catalog)
 			got := strings.Join(findings.messages, "\n")
 			if tc.want == "" && got != "" {
-				t.Errorf("a contract action's text was read:\n%s", got)
+				t.Errorf("planting at %s reported findings, want none:\n%s", tc.name, got)
 			}
 			if tc.want != "" && !strings.Contains(got, tc.want) {
 				t.Errorf("planting at %s reported %q, want %q", tc.name, got, tc.want)
@@ -535,6 +563,28 @@ func appendTo(object any, field, plant string) bool {
 func plantActionList(catalog map[string]any) bool {
 	action, ok := actionArgument(catalog, "change_activities")
 	return ok && appendTo(action, "description", "\nown_line:"+plantedDash)
+}
+
+// plantContractLinesOnly leaves a router's action list only the lines it repeats
+// from contract summaries. The walk reads none of it, and no census asks it to.
+func plantContractLinesOnly(catalog map[string]any) bool {
+	action, ok := actionArgument(catalog, "change_activities")
+	if !ok {
+		return false
+	}
+	text, ok := action["description"].(string)
+	if !ok {
+		return false
+	}
+	summaries := contractSummaries(catalog)["change_activities"]
+	var repeated []string
+	for line := range strings.SplitSeq(text, "\n") {
+		if ownLines(line, summaries) == "" {
+			repeated = append(repeated, line)
+		}
+	}
+	action["description"] = strings.Join(repeated, "\n")
+	return len(repeated) > 0
 }
 
 // plantShortenedLine cuts a repeated contract line short, which leaves it the

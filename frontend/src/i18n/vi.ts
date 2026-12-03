@@ -1447,6 +1447,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.status.failed": "Không thể tính toán",
   "reporting.status.unsupported": "Không hỗ trợ",
   "reporting.status.not_configured": "Cần thiết lập",
+  "reporting.status.choose_pipeline": "Chọn pipeline",
   "reporting.status.no_data": "Không có hồ sơ phù hợp",
   "reporting.status.partial": "Bao phủ một phần",
   "reporting.status.ok": "Bao phủ đầy đủ",
@@ -1455,6 +1456,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.fromDate": "Từ ngày",
   "reporting.throughDate": "Đến hết ngày",
   "reporting.chooseDates": "Chọn ngày bắt đầu và ngày kết thúc để xem kỳ này.",
+  "reporting.interval.missing": "Chọn ngày bắt đầu và ngày kết thúc.",
+  "reporting.interval.endBeforeStart":
+    "Chọn ngày kết thúc bằng hoặc sau ngày bắt đầu.",
+  "reporting.interval.tooLong":
+    "Chọn khoảng thời gian không quá mười hai tháng.",
+  "reporting.interval.afterCutoff": "Chọn ngày bắt đầu không muộn hơn hôm nay.",
+  "reporting.interval.invalid": "Chọn ngày khác cho khoảng thời gian này.",
+  "reporting.targetPlanOwned":
+    "Tháng này thuộc mục tiêu doanh số đã công bố. Hãy thay đổi trên trang Mục tiêu doanh số.",
   "reporting.expired":
     "Bản báo cáo đã hết hạn · Số liệu đã bị xóa theo chính sách lưu trữ",
   "brief.weekly.legacyDefinitions":
@@ -1586,6 +1596,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.freeze": "Lưu ảnh chụp",
   "reporting.all": "Tất cả báo cáo",
   "reporting.scheduled": "Đã lên lịch",
+  "reporting.filterArchived": "Trong kho lưu trữ",
+  "reporting.archivedOn": "Chuyển vào kho lưu trữ ngày {date}",
+  "reporting.archivedBody":
+    "Báo cáo này không nhận ảnh chụp hay lịch chạy mới. Các ảnh chụp đã lưu vẫn ở đây.",
+  "reporting.archiveDone": "Đã chuyển báo cáo vào kho lưu trữ",
+  "reporting.restore": "Khôi phục báo cáo",
+  "reporting.restoreDone": "Đã khôi phục báo cáo",
+  "reporting.archivedRefused":
+    "Báo cáo này nằm trong kho lưu trữ nên không nhận ảnh chụp hay lịch chạy mới.",
   "reporting.frequency": "Tần suất",
   "reporting.weekly": "Hằng tuần",
   "reporting.monthly": "Hằng tháng",
@@ -8727,6 +8746,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không phải mọi deal đều có ở đây. Nếu thiếu deal của bạn, hãy viết từ trang của deal.",
   "compose.draftNeedsRecipient":
     "Để soạn bằng AI, hãy thêm một liên hệ của công ty này vào ô Đến.",
+  "compose.dealDraftNeedsRecipient":
+    "Để soạn bằng AI, hãy thêm vào ô Đến một liên hệ của deal này hoặc của công ty của deal.",
+  "compose.noDealRecipient":
+    "Deal này chưa có liên hệ nào. Tự viết tin nhắn, hoặc thêm liên hệ vào deal trước.",
   "compose.project": "Dự án",
   "compose.projectNone": "Không có dự án",
   "compose.scopedToCounted":
@@ -9681,6 +9704,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.q.refusal.invalid":
     "Không thể trả lời câu hỏi này theo cách đã hỏi.",
   "analytics.q.refusal.privacy": "Câu trả lời sẽ mô tả quá ít hồ sơ.",
+  "analytics.q.refusal.mixedCurrency":
+    "{measure} sẽ cộng các số tiền thuộc nhiều loại tiền tệ khác nhau thành một con số.",
+  "analytics.q.refusal.mixedCurrencyGroup":
+    "Nhóm theo “{currency}” hoặc lọc “{currency}” theo một loại tiền tệ.",
+  "analytics.q.refusal.mixedCurrencyBase":
+    "Nhóm theo “{currency}”, lọc “{currency}” theo một loại tiền tệ, hoặc chọn “{base}”, đã được quy đổi sang tiền tệ cơ sở.",
   "analytics.q.refusal.unsupported":
     "Không thể trả lời câu hỏi này với dữ liệu bạn có quyền xem.",
   "analytics.q.removeMeasure": "Gỡ chỉ số {n}",
@@ -9691,6 +9720,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.q.withheldBody":
     "Nhóm có quá ít hồ sơ sẽ bị ẩn, cùng với đủ số nhóm khác để không thể suy ra nhóm đó từ phần còn lại.",
   "analytics.q.withheldTitle": "Một số nhóm đã bị ẩn",
+  "analytics.q.withheldFloor_one":
+    "Một nhóm được hiện khi có từ {count} hồ sơ.",
+  "analytics.q.withheldFloor_other":
+    "Một nhóm được hiện khi có từ {count} hồ sơ.",
   "analytics.q.amountInvalid":
     "Nhập mỗi số tiền dưới dạng số, với số chữ số thập phân không vượt quá mức của loại tiền đó.",
   "analytics.q.needCurrencyFilter":
@@ -10027,6 +10060,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "analytics.openDeals": "Deal đang mở",
   "explain.sources": "Dòng nguồn",
   "explain.col.record": "Deal",
+  "explain.definition": "Trên {population}: {measures}.",
   "explain.col.stage": "Giai đoạn",
   "explain.col.owner": "Người chịu trách nhiệm",
   "explain.col.pipeline": "Pipeline",
@@ -13566,10 +13600,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaFields": "Chọn tin nhắn cần nhận",
   "connectors.business.metaSubscribe":
     "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes. Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước.",
-  "connectors.business.metaConfirmAccount":
-    "Liên hệ quản trị viên ứng dụng Meta để xác nhận đăng ký tài khoản",
+  "connectors.business.metaConfirmAccount": "Kiểm tra đăng ký tài khoản",
   "connectors.business.metaAccountHelp":
-    "Ứng dụng phải đăng ký nhận sự kiện từ tài khoản WhatsApp Business sở hữu số này.",
+    "Ứng dụng phải đăng ký với tài khoản WhatsApp Business sở hữu số này. Chọn Kiểm tra thiết lập trong menu tài khoản: Margince hỏi Meta và đăng ký ứng dụng nếu còn thiếu.",
   "connectors.business.metaAdmin": "Hướng dẫn cho quản trị viên ứng dụng Meta",
   "connectors.business.metaAccountCheck":
     "Gọi GET /<WhatsApp Business Account ID>/subscribed_apps bằng mã truy cập có quyền. Nếu ứng dụng chưa có trong danh sách, gửi POST đến cùng đường dẫn rồi kiểm tra lại.",
@@ -13601,6 +13634,47 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
+  "connectors.whatsapp.findHelp":
+    "Nhập ID tài khoản và mã truy cập, sau đó tìm các số của tài khoản trên Meta và chọn một số.",
+  "connectors.whatsapp.findNumbers": "Tìm số",
+  "connectors.whatsapp.noNumbers":
+    "Meta không liệt kê số nào trong tài khoản này cho mã truy cập này.",
+  "connectors.whatsapp.pickNumber": "Số điện thoại",
+  "connectors.whatsapp.verifyAndConnect": "Xác minh và kết nối",
+  "connectors.whatsapp.numberVerified":
+    "Đã xác minh số: {number} thuộc tài khoản WhatsApp Business này.",
+  "connectors.whatsapp.subscribedNow":
+    "Đã đăng ký ứng dụng: Margince đã đăng ký ứng dụng nhận webhook của tài khoản này.",
+  "connectors.whatsapp.subscribedAlready":
+    "Đã đăng ký ứng dụng: ứng dụng đã đăng ký nhận webhook của tài khoản này từ trước.",
+  "connectors.whatsapp.checkSetup": "Kiểm tra thiết lập",
+  "connectors.whatsapp.checkTitle": "Kiểm tra thiết lập của {name}",
+  "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
+  "connectors.whatsapp.checkWebhook":
+    "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
+  "connectors.whatsapp.checkAgain": "Kiểm tra lại",
+  "connectors.whatsapp.signup": "Kết nối với Meta",
+  "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
+  "connectors.whatsapp.signupHelp":
+    "Bạn đăng nhập Meta, chọn doanh nghiệp và số WhatsApp của doanh nghiệp, rồi quay lại đây. Sau đó Margince kết nối số. Bạn không phải nhập ID, token hay mã PIN.",
+  "connectors.whatsapp.signupKind": "Số điện thoại",
+  "connectors.whatsapp.signupStandard": "Một số cho Cloud API",
+  "connectors.whatsapp.signupStandardHelp":
+    "Một số mới, hoặc một số không dùng trong ứng dụng WhatsApp nào. Margince đăng ký số với Meta.",
+  "connectors.whatsapp.signupCoexistence":
+    "Một số trong ứng dụng WhatsApp Business",
+  "connectors.whatsapp.signupCoexistenceHelp":
+    "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
+  "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
+  "connectors.whatsapp.signupPickTitle": "Chọn số WhatsApp",
+  "connectors.whatsapp.signupPickHelp":
+    "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
+  "connectors.whatsapp.signupConnect": "Kết nối số",
+  "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
+  "connectors.whatsapp.signupDenied":
+    "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
+  "connectors.whatsapp.signupFailed":
+    "Meta chưa hoàn tất đăng ký, hoặc đăng ký đã hết hạn. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
@@ -13611,8 +13685,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.connectHelp":
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
-  "connectors.business.phoneNumberId": "ID số điện thoại",
-  "connectors.business.phone": "Số điện thoại hiển thị",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
   "connectors.business.name": "Tên tài khoản",
@@ -13662,14 +13734,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram. Tệp đính kèm chỉ hiển thị dưới dạng ký hiệu; tệp không được tải xuống.",
   "connectors.tgbiz.stepsTitle": "Để liên kết tài khoản, chủ tài khoản:",
   "connectors.tgbiz.step1":
-    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Telegram Business, Chatbots.",
+    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Chỉnh sửa, Chat Automation (ứng dụng cũ: Cài đặt, Telegram Business, Chatbots).",
   "connectors.tgbiz.step2":
     "Nhập @{username} và chọn các cuộc trò chuyện bot được xem.",
   "connectors.tgbiz.step3":
     "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
   "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
   "connectors.tgbiz.emptyNote":
-    "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây.",
+    "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây. Tài khoản đã liên kết trước khi kết nối bot sẽ xuất hiện sau khi tài khoản đó gửi thêm tin nhắn. Tin nhắn trước khi được duyệt không được lưu.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
@@ -13692,7 +13764,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn theo chế độ chia sẻ của liên hệ mà nó được gắn vào.",
   "connectors.tgbiz.visibilityConfirm": "Đổi quyền truy cập",
   "connectors.tgbiz.approveConflict":
-    "Không thể phê duyệt tài khoản này. Hoặc chủ tài khoản đã tắt liên kết trong Telegram (hãy nhờ họ liên kết lại bot), hoặc nhóm này khác với nhóm đang đọc tài khoản. Danh sách đã được tải lại.",
+    "Chủ tài khoản đã tắt liên kết trong Telegram nên không thể phê duyệt. Hãy nhờ họ liên kết lại bot. Danh sách đã được tải lại.",
+  "connectors.business.readersDiffer":
+    "{team} đang đọc tài khoản này nên nhóm đã được đặt lại thành nhóm đó. Để chuyển tài khoản cho nhóm khác, hãy dùng Đổi nhóm đọc sau khi kết nối.",
   "connectors.tgbiz.disconnectTitle": "Ngắt kết nối tài khoản của {owner}?",
   "connectors.tgbiz.disconnectBody":
     "Margince ngừng ghi nhận từ tài khoản này. Những gì đã ghi nhận vẫn nằm trong CRM. Nếu chủ tài khoản liên kết lại bot, tài khoản sẽ chờ phê duyệt.",
@@ -13765,9 +13839,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.notInChat_other":
     "{count} thành viên được mời chưa có tài khoản chat.",
   "channelLink.notAdded_one":
-    "{count} thành viên được mời chưa được thêm vào. Kiểm tra phạm vi truy cập của ứng dụng trong Dispact.",
+    "{count} thành viên được mời không được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng và thêm họ trong chat.",
   "channelLink.notAdded_other":
-    "{count} thành viên được mời chưa được thêm vào. Kiểm tra phạm vi truy cập của ứng dụng trong Dispact.",
+    "{count} thành viên được mời không được thêm vào. Quản trị viên chat có thể kiểm tra quyền của ứng dụng và thêm họ trong chat.",
+  "channelLink.notInAudience_one":
+    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience, rồi thêm họ vào kênh.",
+  "channelLink.notInAudience_other":
+    "{count} thành viên được mời nằm ngoài phạm vi truy cập của ứng dụng Margince trong chat. Quản trị viên chat thêm họ tại Apps, Margince, Audience, rồi thêm họ vào kênh.",
+  "channelLink.ownerRefused":
+    "Không thể đặt người chịu trách nhiệm của hồ sơ làm chủ kênh. Quản trị viên chat có thể làm việc này.",
   "channelLink.paused": "Kênh đang tạm dừng",
   "channelLink.pausedBody":
     "Kênh đã được chuyển vào kho lưu trữ, hoặc bot đã mất quyền truy cập. Margince không đăng gì cho đến khi bạn hủy liên kết và liên kết kênh khác.",
@@ -13793,6 +13873,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.recordAlreadyLinked": "Hồ sơ này đã có kênh.",
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
+  "channelLink.refused.memberNotInChat":
+    "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn không được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
+  "channelLink.refused.memberNotInAppAudience":
+    "Ứng dụng Margince trong chat không thể thêm bạn vào kênh. Liên hệ quản trị viên chat để được thêm vào phạm vi truy cập của ứng dụng tại Apps, Margince, Audience, rồi thử lại.",
+  "channelLink.refused.memberNotAdded":
+    "Chat không thêm bạn vào kênh. Liên hệ quản trị viên chat để kiểm tra ứng dụng Margince có quyền thêm thành viên kênh, rồi thử lại.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because
@@ -19282,7 +19368,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không có khách hàng chưa liên kết nào có cùng tên miền web hoặc cùng tên với một công ty bạn xem được.",
   "financeSource.matchesConfirm": "Liên kết mục đã chọn",
   "financeSource.matchesStale":
-    "Ai đó vừa liên kết một trong các khách hàng này, nên chưa có gì được liên kết. Hãy kiểm tra danh sách đã cập nhật và liên kết lại.",
+    "Ai đó vừa liên kết một trong các khách hàng này, nên không có gì được liên kết. Hãy kiểm tra danh sách đã cập nhật và liên kết lại.",
   "financeSource.matchesLinked_one": "Đã liên kết {count} khách hàng",
   "financeSource.matchesLinked_other": "Đã liên kết {count} khách hàng",
 
@@ -20761,8 +20847,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.loops.overdueUnderDay": "Quá hạn chưa đến một ngày",
   "contact.loops.due": "Đến hạn {when}",
   "contact.loops.dueToday": "hôm nay",
-  "contact.loops.dueTomorrow": "ngày mai",
-  "contact.loops.dueInDays": "{count} ngày nữa",
   "contact.loops.waiting": "Đang chờ",
   "contact.loops.openBadge": "Đang mở",
 
@@ -23357,7 +23441,14 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "aiRates.remove.confirm": "Gỡ",
   "firstRun.ai.foot":
     "Chưa gửi gì tới nhà cung cấp cho đến khi bạn chọn Tiếp tục.",
-  "contact.card.dealTitle": "Deal do {name} quyết định",
+  "contact.card.relatedDeals": "Deal liên quan",
+  "contact.card.companyDeals": "Xem deal của công ty",
+  "contact.related.stakeholder": "Bên liên quan",
+  "contact.related.meeting": "Cuộc họp chung",
+  "contact.related.task": "Công việc chung",
+  "contact.commitments.partial": "Một số cam kết bị ẩn với vai trò hiện tại.",
+  "contact.commitments.capped":
+    "Còn công việc đang mở chưa hiện ở đây. Tất cả công việc liệt kê đủ.",
   "contact.card.deals": "Deal",
   "contact.card.openTasks": "Việc cần làm",
   "contact.moment.doneToast":
@@ -25513,6 +25604,45 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
   "oauthApp.drawer.slack.pasteBody":
     "Dán ID ứng dụng khách và bí mật từ Basic Information. Bí mật được mã hóa sau khi lưu.",
+  "oauthApp.redirect.channel_connect": "Cài đặt kênh",
+  "oauthApp.meta.title": "Ứng dụng Meta cho WhatsApp",
+  "oauthApp.meta.sub":
+    "Ứng dụng Meta duy nhất mà mọi doanh nghiệp đăng nhập khi dùng Kết nối với Meta.",
+  "oauthApp.meta.absent":
+    "Thiết lập ứng dụng Meta để kết nối WhatsApp với Meta.",
+  "oauthApp.meta.redirectSub": "Đăng ký đúng địa chỉ callback này trong Meta.",
+  "oauthApp.meta.clientIdPlaceholder": "ID ứng dụng Meta",
+  "oauthApp.meta.removeConfirmTitle": "Gỡ ứng dụng Meta?",
+  "oauthApp.meta.removeConfirmBody":
+    "Cần ứng dụng này để kết nối số WhatsApp với Meta.",
+  "oauthApp.meta.save": "Lưu ứng dụng Meta",
+  "oauthApp.meta.removeSecret": "Mã bí mật ứng dụng đã lưu sẽ bị xóa.",
+  "oauthApp.meta.removeUsedBy":
+    "Các số đã kết nối giữ bản sao mã bí mật riêng và vẫn nhận tin.",
+  "oauthApp.meta.removeOthers":
+    "Thiết lập lại ứng dụng trước khi kết nối số với Meta.",
+  "oauthApp.meta.for": "Cho Kết nối với Meta trên WhatsApp.",
+  "oauthApp.meta.setUp": "Thiết lập ứng dụng Meta",
+  "oauthApp.unlock.whatsapp": "Số WhatsApp",
+  "oauthApp.drawer.meta.title": "Thiết lập ứng dụng Meta",
+  "oauthApp.drawer.meta.intro":
+    "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình Embedded Signup tại đây.",
+  "oauthApp.drawer.meta.value":
+    "Các doanh nghiệp kết nối số WhatsApp của họ với {company} qua ứng dụng này.",
+  "oauthApp.drawer.meta.redirects":
+    "Trong phần đăng nhập doanh nghiệp của ứng dụng Meta, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
+  "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng doanh nghiệp Meta",
+  "oauthApp.drawer.meta.step1Body":
+    "Thêm sản phẩm WhatsApp và sản phẩm đăng nhập doanh nghiệp của Facebook. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở Cài đặt ứng dụng → Cơ bản.",
+  "oauthApp.drawer.meta.step1Link": "Mở Meta App Dashboard",
+  "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình Embedded Signup",
+  "oauthApp.drawer.meta.signupBody":
+    "Trong phần đăng nhập doanh nghiệp → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình.",
+  "oauthApp.drawer.meta.pasteBody":
+    "Dán ID ứng dụng, mã bí mật ứng dụng và ID cấu hình. Mã bí mật được niêm phong sau khi lưu.",
+  "oauthApp.configId": "ID cấu hình",
+  "oauthApp.configIdHint":
+    "ID của cấu hình Embedded Signup trong phần đăng nhập doanh nghiệp của ứng dụng Meta.",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",
   "messenger.disconnect": "Ngắt kết nối tài khoản của tôi",
   "messenger.disconnectTitle": "Ngắt kết nối tài khoản nhắn tin này?",

@@ -17,7 +17,7 @@ func TestSectionCopyPreservesClaimsAndSources(t *testing.T) {
 	for _, language := range []string{"en", "de", "vi"} {
 		said := briefCopyFor(language)
 		for _, kind := range []string{kindOpenQuestion, kindDecision, kindCommitmentOurs, kindObjection, kindDecisionProcess, kindSuccessCriterion, kindCommitmentTheirs, kindPriority} {
-			claim := ClaimIn{Kind: kind, ContactName: "Original Name", Body: "Original quotation", Status: statusOpen, DueAt: new(at(8))}
+			claim := ClaimIn{Kind: kind, ContactName: "Original Name", StatedBy: "Original Name", Body: "Original quotation", Status: statusOpen, DueAt: new(at(8))}
 			lines := []string{said.goalLine(claim, at(10)), said.talkingPointLine(claim), said.dealStateLine(claim)}
 			if risk, ok := said.riskLine(claim, at(10)); ok {
 				lines = append(lines, risk)

@@ -36,7 +36,7 @@ const partnerCompanyJoin = "LEFT JOIN company pc ON pc.id=t.partner_company_id"
 // partnerNameVisible renders whether this reader may see the partner company
 // under alias pc. A partner they cannot see still counts, under one shared
 // group that names no one.
-func partnerNameVisible(ctx context.Context, b *reportingBindings) (string, error) {
+func partnerNameVisible(ctx context.Context, tx pgx.Tx, b *reportingBindings) (string, error) {
 	if !auth.ReadGranted(ctx, string(recordTypeCompany)) {
 		return "FALSE", nil
 	}
@@ -44,7 +44,7 @@ func partnerNameVisible(ctx context.Context, b *reportingBindings) (string, erro
 	if err != nil {
 		return "", err
 	}
-	name, _, err := auth.MaskExcludedClause(ctx, string(recordTypeCompany), companyDisplayName, "pc", b.arg)
+	name, _, err := auth.MaskExcludedClause(ctx, tx, string(recordTypeCompany), companyDisplayName, "pc", b.arg)
 	if err != nil {
 		return "", err
 	}
@@ -54,9 +54,9 @@ func partnerNameVisible(ctx context.Context, b *reportingBindings) (string, erro
 // partnerGroup splits a partner deal metric by partner and by whether the
 // partner sourced or influenced the deal. An attribution never set counts as
 // sourced, as the deal page says.
-func partnerGroup(frame crmcontracts.ReportingContext) func(context.Context, *reportingBindings) (string, string, error) {
-	return func(ctx context.Context, b *reportingBindings) (string, string, error) {
-		visible, err := partnerNameVisible(ctx, b)
+func partnerGroup(frame crmcontracts.ReportingContext) func(context.Context, pgx.Tx, *reportingBindings) (string, string, error) {
+	return func(ctx context.Context, tx pgx.Tx, b *reportingBindings) (string, string, error) {
+		visible, err := partnerNameVisible(ctx, tx, b)
 		if err != nil {
 			return "", "", err
 		}
@@ -105,11 +105,11 @@ func readReportingPartnerActivity(ctx context.Context, tx pgx.Tx, frame crmcontr
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	companyFields, companyWithheld, err := reportingFieldScope(ctx, string(recordTypeCompany), "c", []string{companyDisplayName, fieldOwnerID, partnerLastActivity}, &b)
+	companyFields, companyWithheld, err := reportingFieldScope(ctx, tx, string(recordTypeCompany), "c", []string{companyDisplayName, fieldOwnerID, partnerLastActivity}, &b)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	partnerFields, partnerWithheld, err := reportingFieldScope(ctx, objectPartner, "p", []string{partnerCertStatus}, &b)
+	partnerFields, partnerWithheld, err := reportingFieldScope(ctx, tx, objectPartner, "p", []string{partnerCertStatus}, &b)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

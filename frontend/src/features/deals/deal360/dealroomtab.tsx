@@ -143,7 +143,7 @@ function RoomReading({
       {mayWrite && !finished ? (
         <RoomSetup room={room} onEditText={manage} onInvite={onInvite} />
       ) : null}
-      <RoomBrief roomId={room.id} />
+      <RoomBrief roomId={room.id} dealId={room.deal_id} />
       <DealRoomConversation room={room} refusal={refusal} layout="deck" />
       {/* Who may walk in, and the verbs that change it, ON the tab: the
           record's details pane is shut when a reader arrives. */}

@@ -93,6 +93,32 @@ type fakeTelegramAPI struct {
 	// onGetMe runs inside GetMe, which is the only moment a test can observe
 	// the system's state BEFORE the connect wrote or sealed anything.
 	onGetMe func()
+
+	// links are the business links getBusinessConnection answers for; any other
+	// id is refused, as one Telegram no longer holds is.
+	links map[string]telegram.BusinessConnection
+}
+
+// holdLink makes Telegram hold a business link, whether or not its
+// business_connection update was ever delivered.
+func (f *fakeTelegramAPI) holdLink(link telegram.BusinessConnection) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.links == nil {
+		f.links = map[string]telegram.BusinessConnection{}
+	}
+	f.links[link.ID] = link
+}
+
+func (f *fakeTelegramAPI) GetBusinessConnection(_ context.Context, _ string, id string) (telegram.BusinessConnection, error) {
+	f.record("getBusinessConnection")
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	link, ok := f.links[id]
+	if !ok {
+		return telegram.BusinessConnection{}, fmt.Errorf("telegram: getBusinessConnection: business connection not found: %w", telegram.ErrRequestRejected)
+	}
+	return link, nil
 }
 
 // heldUpdate is one update Telegram has not yet been told to forget.
@@ -214,6 +240,8 @@ type telegramEnv struct {
 	admin string
 	// conn is the live bot binding Connect wrote.
 	conn capture.ChannelConnection
+	// zaloAPI answers a Zalo worker's profile reads, so no test reaches Zalo.
+	zaloAPI *zaloProfiles
 }
 
 // setupTelegram boots the api composition with the channel surface live and then
@@ -563,6 +591,9 @@ func (c *telegramEnv) ingestJobs(t *testing.T) int {
 func newTelegramWorker(t *testing.T, c *telegramEnv, cfg compose.JobRunnerConfig) (*jobs.Runner, <-chan *river.Event) {
 	t.Helper()
 	cfg.ChannelVault, cfg.ChannelAPI = c.vault, c.api
+	if cfg.ChatMedia.Zalo == nil && c.zaloAPI != nil {
+		cfg.ChatMedia.Zalo = c.zaloAPI.client()
+	}
 	return newChannelFixtureRunner(t, c, cfg)
 }
 

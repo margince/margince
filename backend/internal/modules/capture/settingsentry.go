@@ -14,6 +14,8 @@ package capture
 // of where the value lives, not of who may change it.
 
 import (
+	"slices"
+
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/settings"
 )
@@ -152,4 +154,10 @@ func ConfigSettings() []config.Any {
 		MailSyncIntervalSeconds, ConfidentialityPassCap,
 		VerdictPassCap, ClassifyPassCap, OwedClassifyPassCap,
 	}
+}
+
+// MailboxAppProviders are the vendors whose app authorizes a capture connector,
+// so storing one makes a mailbox or calendar connectable.
+func MailboxAppProviders() []AppProvider {
+	return slices.DeleteFunc(AppProviders(), func(p AppProvider) bool { return len(appKinds[p].connectors) == 0 })
 }

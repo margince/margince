@@ -795,6 +795,7 @@
     "restoreList": "business",
     "restorePipeline": "admin_settings",
     "restoreRelationshipNudge": "business",
+    "restoreReportingReport": "business",
     "restoreReportingReportRevision": "business",
     "restoreTag": "business",
     "resumeDealRoom": "business",
@@ -1034,6 +1035,7 @@
     "changePublicMeetingInvitation": "booking_pages",
     "changeUserRole": "members",
     "checkLicenseNow": "system_facts",
+    "checkWhatsAppConnectionSetup": "connectors",
     "claimRecord": "sharing",
     "claimTaskReminderDelivery": "activities",
     "clearActivityDisposition": "activities",
@@ -1048,6 +1050,7 @@
     "compareReportingEditions": "reports",
     "completeIntroRequest": "contacts",
     "completeMfaChallenge": "sign_in",
+    "completeWhatsAppSignup": "connectors",
     "confirmAnchorCompanySiteRead": "company_profile",
     "confirmBookingReturn": "booking_pages",
     "confirmCompanyFact": "companies",
@@ -1723,12 +1726,14 @@
     "listWebhookSubscriptions": "webhooks",
     "listWeeklyReviews": "worklist",
     "listWhatsAppConnections": "connectors",
+    "listWhatsAppSignupNumbers": "connectors",
     "listWorkspaceCaptureActivity": "capture_triage",
     "listWorkspaceEmailDomains": "capture_rules",
     "listZaloOAConnections": "connectors",
     "logActivity": "activities",
     "login": "sign_in",
     "logout": "own_security",
+    "lookupWhatsAppPhoneNumbers": "connectors",
     "markAllNoticesRead": "worklist",
     "markBookingPageShared": "scheduling",
     "markBriefItemActed": "worklist",
@@ -1931,6 +1936,7 @@
     "restorePipeline": "pipelines",
     "restoreRecordChange": "audit",
     "restoreRelationshipNudge": "contacts",
+    "restoreReportingReport": "reports",
     "restoreReportingReportRevision": "reports",
     "restoreRole": "members",
     "restoreRoleGrants": "members",
@@ -2035,6 +2041,7 @@
     "startOidcSignIn": "sign_in",
     "startSharedMailboxHistoryImport": "connectors",
     "startWeeklyPlan": "worklist",
+    "startWhatsAppSignup": "connectors",
     "submitConfirmDetails": "public_links",
     "submitWebForm": "public_links",
     "suggestLabelTranslation": "ai_help",
@@ -2147,6 +2154,7 @@
     "verifyWhatsAppWebhook": "provider_notices",
     "visitList": "lists",
     "waitInputCheck": "forecast",
+    "whatsAppSignupCallback": "oauth_callbacks",
     "withdrawEditAccessRequest": "sharing",
     "withdrawExistingCustomerNotice": "consent",
     "withdrawLegalReview": "legal_reviews",
@@ -3920,6 +3928,9 @@
     ],
     "restore_relationship_nudge": [
       "contacts"
+    ],
+    "restore_reporting_report": [
+      "reports"
     ],
     "restore_reporting_report_revision": [
       "reports"
@@ -6040,6 +6051,9 @@
       "admin_settings"
     ],
     "restore_relationship_nudge": [
+      "business"
+    ],
+    "restore_reporting_report": [
       "business"
     ],
     "restore_reporting_report_revision": [

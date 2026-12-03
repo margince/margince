@@ -10819,7 +10819,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Evaluate reporting */
+        /**
+         * Evaluate reporting
+         * @description A custom interval the reporting calendar refuses answers the code `reporting_interval_invalid`, and `details.reason` says why: `interval_missing`, `end_before_start`, `longer_than_a_year` or `starts_after_cutoff`.
+         */
         get: operations["evaluateReporting"];
         put?: never;
         post?: never;
@@ -10884,6 +10887,29 @@ export interface paths {
         head?: never;
         /** Update reporting report */
         patch: operations["updateReportingReport"];
+        trace?: never;
+    };
+    "/analytics/reports/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Restore an archived reporting report
+         * @description Brings an archived report back to the library. Its schedules stay paused until someone starts them again. A report that is not archived is returned as it is.
+         */
+        post: operations["restoreReportingReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/analytics/reports/{id}/draft": {
@@ -11384,7 +11410,10 @@ export interface paths {
         /** List reporting schedules */
         get: operations["listReportingSchedules"];
         put?: never;
-        /** Create reporting schedule */
+        /**
+         * Create reporting schedule
+         * @description An archived report refuses with 409 and the code `report_archived`.
+         */
         post: operations["createReportingSchedule"];
         delete?: never;
         options?: never;
@@ -11428,7 +11457,10 @@ export interface paths {
          */
         get: operations["listReportingEditions"];
         put?: never;
-        /** Freeze reporting edition */
+        /**
+         * Freeze reporting edition
+         * @description An archived report refuses with 409 and the code `report_archived`.
+         */
         post: operations["freezeReportingEdition"];
         delete?: never;
         options?: never;
@@ -11831,7 +11863,8 @@ export interface paths {
          *     optional when the account comes back to a seat it already had. A member's own account
          *     takes no team and starts `classified`. Approving a link that is already `connected` changes
          *     nothing except that it makes a missing seat. A `409` means the owner switched the link off
-         *     in Telegram, or `readerTeamId` names another team than the seat already has.
+         *     in Telegram. A `409 chat_account_readers_differ` means `readerTeamId` names another team than
+         *     the seat already has; `details.reader_team_id` is that team, and the list already shows it.
          */
         post: operations["approveTelegramBusinessConnection"];
         delete?: never;
@@ -11885,15 +11918,174 @@ export interface paths {
         /**
          * Connect a WhatsApp Business number to your company.
          * @description Seals the access token and the app secret in the credential store and makes a live
-         *     connection for the phone number. No call to Meta is made. The response carries the
+         *     connection for the phone number. With `verify: true` the number and the app subscription
+         *     are checked with Meta first, as `POST /channel-connections/whatsapp/{id}/setup` checks
+         *     them, and the response carries `setup`. Without it no call to Meta is made. The response carries the
          *     webhook verification token; paste it into Meta's webhook settings with the URL shown in
          *     Setup guide. A human admin can retrieve the token through the verification endpoint.
          *     The access token and app secret are never returned.
          *
          *     One live connection exists per phone number: connecting a number that is already
-         *     connected is a `409`.
+         *     connected is a `409`. A number that comes back to a seat it already
+         *     had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+         *     `details.reader_team_id` is the team that reads it.
          */
         post: operations["createWhatsAppConnection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/phone-numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * List the numbers of a WhatsApp Business Account, as Meta answers for a token.
+         * @description Reads `GET /{waba-id}/phone_numbers` from Meta, page by page, with the token in the body,
+         *     so an admin picks a number instead of typing its id. Nothing is stored. Admin only, in a
+         *     signed-in session. A refusal by Meta answers `422` or `502` with a `code` that names it:
+         *     `whatsapp_token_rejected`, `whatsapp_permission_missing`, `whatsapp_account_not_readable`,
+         *     `whatsapp_setup_refused` or `whatsapp_unreachable`.
+         */
+        post: operations["lookupWhatsAppPhoneNumbers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Meta's Embedded Signup for a WhatsApp number.
+         * @description Answers the address of Meta's login dialog, opened as a full page with the installation's
+         *     Meta app (`GET /installation/oauth-apps/meta`) and a signed `state` that names the admin and
+         *     expires after ten minutes. A nonce cookie ties the state to this browser. With
+         *     `coexistence: true` the dialog onboards a number that stays in use in the WhatsApp Business
+         *     app. Admin only, in a signed-in session.
+         */
+        post: operations["startWhatsAppSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup/callback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Finish Meta's login with the signed state and this browser's nonce.
+         * @description Meta's dialog returns here. The state must verify, be unexpired and match this browser's
+         *     nonce cookie, which the callback clears, so a state works once. The admin it names must
+         *     still be an admin. The server trades the code for the business's token and reads which
+         *     WhatsApp Business Accounts the token may manage. It holds the token, sealed, in a
+         *     short-lived cookie that only this admin's session can use, and returns the browser to the
+         *     WhatsApp settings with `whatsapp_signup` set to `ready`, `denied` or `failed`.
+         */
+        get: operations["whatsAppSignupCallback"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup/numbers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the numbers the finished Embedded Signup gave access to.
+         * @description Reads the numbers of every WhatsApp Business Account the signup token may manage, with the
+         *     token the callback holds for this admin. Nothing is stored. Answers `404` with
+         *     `code: whatsapp_signup_expired` when no signup of this admin is pending: none was started,
+         *     it is older than ten minutes, or it was used.
+         */
+        get: operations["listWhatsAppSignupNumbers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/signup/connect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Connect a number the finished Embedded Signup gave access to.
+         * @description Checks that the account is one the signup token may manage and that the number is in it.
+         *     Then it writes the connection, with the token and the Meta app's secret sealed. It
+         *     subscribes the Meta app to the account with this installation's webhook address as the
+         *     account's `override_callback_uri`, which Meta checks against the connection's verify
+         *     token. A number that is neither a coexistence signup nor already on the Cloud API
+         *     (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes and seals
+         *     with the connection. A number whose two-step PIN was set elsewhere answers
+         *     `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
+         *     removed again and the error names the step, so a failed signup never looks like a working
+         *     number; start the signup again. A connected number clears the pending signup. Admin only,
+         *     in a signed-in session.
+         */
+        post: operations["completeWhatsAppSignup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/whatsapp/{id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a connected number with Meta, and subscribe the app when it is missing.
+         * @description Reads the number from `GET /{waba-id}/phone_numbers` and the subscription from
+         *     `GET /{waba-id}/subscribed_apps` with the connection's sealed token. When the token's app is
+         *     not subscribed it subscribes it with `POST` and reads the subscription again. The
+         *     connection is not changed, whatever Meta answers, so a failed check never takes a working
+         *     number offline; run it again after fixing the cause. Admin only, in a signed-in session.
+         *     A refusal answers `422` or `502` with a `code`: those of the number lookup,
+         *     `whatsapp_number_not_in_account`, or `whatsapp_subscription_unconfirmed`.
+         */
+        post: operations["checkWhatsAppConnectionSetup"];
         delete?: never;
         options?: never;
         head?: never;
@@ -12018,7 +12210,9 @@ export interface paths {
          *     token pair before the access token expires.
          *
          *     One live connection exists per Official Account: connecting one that is already connected
-         *     is a `409`.
+         *     is a `409`. An account that comes back to a seat it already
+         *     had keeps that seat's team: naming another team is a `409 chat_account_readers_differ` whose
+         *     `details.reader_team_id` is the team that reads it.
          */
         post: operations["createZaloOAConnection"];
         delete?: never;
@@ -12587,9 +12781,11 @@ export interface paths {
         put?: never;
         /**
          * Link a company, deal or project to an authorized work channel.
-         * @description `create` makes a private channel named after the record and invites every live member who may
-         *     open the record, the record's owner and the member linking it first, at most 50. A member with
-         *     no chat account is counted in `not_in_chat`, and members over the 50 in `skipped_over_cap`.
+         * @description `create` makes a private channel named after the record and invites the record's owner and the
+         *     member linking it, each only if they may open the record. Where the chat has channel owners, the
+         *     record's owner is made one next to the bot (`invites.owner`). The member linking must get in: when
+         *     the chat leaves them out, nothing is linked and the 409 names the reason. An owner the chat leaves
+         *     out is counted in `not_in_chat`, `not_in_audience` or `not_added`.
          *     `existing` takes a private channel the bot is already in, named by its slug or its link, and
          *     changes nobody's membership.
          *
@@ -17085,7 +17281,7 @@ export interface paths {
         };
         /**
          * Every vendor whose OAuth app this installation can hold, and whether it holds one.
-         * @description The core vendors (`google`, `microsoft`, `slack`) first, then one entry per OAuth app a
+         * @description The core vendors (`google`, `meta`, `microsoft`, `slack`) first, then one entry per OAuth app a
          *     composed extension unit declares, ordered by provider. A unit's entry carries the unit's
          *     `title` for it and the `unit` that declared it. Each entry answers exactly what
          *     `GET /installation/oauth-apps/{provider}` answers for that vendor.
@@ -18646,9 +18842,11 @@ export interface paths {
          *     `mergeCompany` server-side — one merge in the system, no second verb.
          *     `not_a_duplicate` flips the row and suppresses the pair from every future
          *     sweep. `409 already_disposed`; `422` when `winner_id` is not
-         *     one of the pair. Deciding a pair CHANGES both records, so the caller needs
-         *     write authority over each of them and not merely the object grant — a seat
-         *     that can read the pair but change neither gets `403`.
+         *     one of the pair. Both need write authority over at least one record of the
+         *     pair, not merely the object grant; a seat that can read the pair but change
+         *     neither gets `403`. `not_a_duplicate` changes neither record, so write
+         *     authority over either end admits it. `merge` with write authority over one
+         *     end only merges that end away (`can_merge`, `keep_id`).
          */
         post: operations["disposeDedupeCandidate"];
         delete?: never;
@@ -18673,8 +18871,8 @@ export interface paths {
          * @description A dismissed pair re-opens (the suppression lifts). A merged pair needs the
          *     merge verb's reversibility (PO-AC-M6) — `409 not_undoable` until the
          *     survivor-side restore exists or when the survivor mutated since. Re-opening
-         *     changes both records the pair names, so it needs write authority over each,
-         *     exactly as the disposition does — `403` otherwise.
+         *     needs write authority over either record of the pair, as `not_a_duplicate`
+         *     does; `403` otherwise.
          */
         post: operations["undoDedupeDisposition"];
         delete?: never;
@@ -28761,6 +28959,12 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * @description The `Retry-After` header: whole seconds to wait before sending the same request again.
+         *     Sent on a refusal that clears by itself, such as `write_contention`, `request_timed_out`,
+         *     `idempotency_unavailable` or `idempotency_key_in_progress`; absent on every other answer.
+         */
+        RetryAfterSeconds: number;
         /** @enum {string} */
         ChatNetwork: "whatsapp" | "telegram" | "zalo";
         ChatIdentity: {
@@ -30693,6 +30897,8 @@ export interface components {
             client_id: string;
             /** @description The Entra directory (tenant) id a Microsoft app is pinned to. OMITTED, not empty, when the app authorizes any company — and always omitted for `google`, which has no such concept, where a value would be a field that silently does nothing. A client that expects a string here reads the unpinned case as the wrong shape rather than as absent. */
             tenant?: string;
+            /** @description The Embedded Signup configuration a `meta` app opens Meta's login dialog with. Omitted for every other vendor, and for a Meta app stored without one. */
+            config_id?: string;
             /**
              * @deprecated
              * @description Deprecated: read `locks` instead, which names the flag, variable or file that sets the deployment's app. `environment` is that app, which wins and locks the stored one; `stored` is one saved through this surface; `none` means neither can supply one.
@@ -30930,6 +31136,8 @@ export interface components {
             client_secret: string;
             /** @description The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's members may authorize. Omit it to authorize any company, which is what a multi-tenant registration is for. Refused for `google`, and refused for the authority aliases `common`, `companies` and `consumers` — each of those widens the app to a population nobody vetted, and an empty field says the same thing without an alias a reader has to know to interpret. */
             tenant?: string;
+            /** @description `meta` only. The configuration id of the app's Embedded Signup, from the Meta App Dashboard. WhatsApp Embedded Signup needs it. Refused for every other vendor. */
+            config_id?: string;
         };
         AiProviderKeyList: {
             locks?: components["schemas"]["SettingLocks"];
@@ -34051,18 +34259,15 @@ export interface components {
             status: "open" | "merged" | "not_a_duplicate";
             /**
              * @description Whether THIS caller could dismiss the pair or undo a decision on it.
-             *     That needs write authority over BOTH ends: dismissing suppresses both
-             *     records as duplicates for the whole company. Whether the caller may
-             *     merge the pair is `can_merge`.
+             *     That needs write authority over either end. The decision closes or
+             *     reopens the pair for the whole workspace and changes neither record.
+             *     Whether the caller may merge the pair is `can_merge`.
              *
              *     The pair is LISTED either way, because the contact who can see a
              *     duplicate is the contact best placed to notice it; this says whether
              *     the buttons will work, which the client should gate on rather than
-             *     discovering through a 403 after the POST.
-             *
-             *     With `contacts.shared_merge_reviews` on, an owner of one end of a
-             *     contact pair may dismiss it and undo that. That answer is the pair's
-             *     `can_dismiss` in its contact case.
+             *     discovering through a 403 after the POST. The pair's `can_dismiss`
+             *     in its contact case gives the same answer.
              */
             can_decide: boolean;
             /**
@@ -34192,8 +34397,8 @@ export interface components {
             evidence: components["schemas"]["DedupeEvidence"][];
             /**
              * @description Whether this caller may mark an open pair `not_a_duplicate`, or undo that mark,
-             *     through the pair's own decision route. True with write access to both ends, and,
-             *     when the case's `policy_enabled` is on, for a full-seat owner of either end.
+             *     through the pair's own decision route. True with write access to either end, as
+             *     the pair's `can_decide` says.
              */
             can_dismiss: boolean;
             /**
@@ -35083,7 +35288,7 @@ export interface components {
             seatId?: string | null;
             /**
              * Format: uuid
-             * @description The team that reads a company account's messages. Null for a member's own account and before approval.
+             * @description The team that reads a company account's messages. Before approval, the team of the seat an earlier link of the account left, which the approval keeps. Null for a member's own account and for an account never approved.
              */
             readerTeamId?: string | null;
             /**
@@ -35195,11 +35400,63 @@ export interface components {
             accessToken: string;
             /** @description The Meta app's secret, which signs each webhook delivery. Sealed into the credential store on arrival and never echoed back. */
             appSecret: string;
+            /** @description Check with Meta first. The number must be in the account the token reads, and the token's app is subscribed to the account's webhooks when it is not yet. The display number is then Meta's. A refusal answers `422` or `502` with a `code` naming the step, and nothing is written. Without it the server makes no call to Meta. */
+            verify?: boolean;
         };
         WhatsAppConnectionCreated: {
             connection: components["schemas"]["WhatsAppConnection"];
             /** @description The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint. */
             verifyToken: string;
+            setup?: components["schemas"]["WhatsAppSetupResult"];
+        };
+        /** @description One number of a WhatsApp Business Account, as Meta lists it. */
+        WhatsAppPhoneNumber: {
+            /** @description The phone number id. */
+            id: string;
+            displayPhoneNumber: string;
+            /** @description The business name Meta approved for the number. */
+            verifiedName?: string;
+            /** @description Meta's `code_verification_status`, such as `VERIFIED`. */
+            codeVerificationStatus?: string;
+            /** @description Meta's `platform_type`. `CLOUD_API` means the number is registered for the Cloud API. */
+            platformType?: string;
+            /** @description Meta's status of the number, such as `CONNECTED`. */
+            status?: string;
+        };
+        WhatsAppPhoneNumberList: {
+            data: components["schemas"]["WhatsAppPhoneNumber"][];
+        };
+        LookupWhatsAppPhoneNumbersRequest: {
+            wabaId: string;
+            /** @description The access token to read the account with. Used for this call only; nothing is stored. */
+            accessToken: string;
+        };
+        StartWhatsAppSignupRequest: {
+            /** @description The number stays in use in the WhatsApp Business app. Meta onboards it without registering it again. */
+            coexistence?: boolean;
+        };
+        WhatsAppSignupNumber: {
+            /** @description The WhatsApp Business Account the number belongs to. */
+            wabaId: string;
+            number: components["schemas"]["WhatsAppPhoneNumber"];
+        };
+        WhatsAppSignupNumberList: {
+            data: components["schemas"]["WhatsAppSignupNumber"][];
+        };
+        CompleteWhatsAppSignupRequest: {
+            wabaId: string;
+            phoneNumberId: string;
+            /**
+             * Format: uuid
+             * @description The team that reads the number's messages.
+             */
+            readerTeamId: string;
+        };
+        /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
+        WhatsAppSetupResult: {
+            /** @description This check made the subscription. False when it was already in place, as for a second number of the same account. */
+            subscribedNow: boolean;
+            number: components["schemas"]["WhatsAppPhoneNumber"];
         };
         /** @description One batch of changes from Meta, as the signature covers it. The route reads the raw body, so the items inside `entry` are decoded by the server and not described here. */
         WhatsAppWebhookDelivery: {
@@ -35585,16 +35842,26 @@ export interface components {
             /** Format: date-time */
             created_at: string;
         };
-        /** @description Who a newly created channel was opened to. */
+        /** @description Who a newly created channel was opened to, and whether the record's owner was made an owner of it. */
         ChannelInvites: {
             /** @description Members added to the channel, or already in it. */
             invited: number;
             /** @description Members invited who have no active chat account. */
             not_in_chat: number;
-            /** @description Members the chat would not add: outside the app's audience, or the add failed. */
+            /** @description Members the chat would not add because its admin has not opened the app to them. */
+            not_in_audience: number;
+            /** @description Members the chat would not add for another reason: a permission the app lacks, or the add failed. */
             not_added: number;
-            /** @description Members left out because a new channel invites at most 50. */
+            /**
+             * @deprecated
+             * @description Always 0. A new channel invites only the record's owner and the member linking it. Kept so existing clients keep parsing.
+             */
             skipped_over_cap: number;
+            /**
+             * @description `appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member. `skipped`: the record has no owner who may open it, the owner has no email, or the chat has no channel owners to appoint.
+             * @enum {string}
+             */
+            owner: "appointed" | "refused" | "skipped";
         };
         /** @description What Dispact needs to install the Margince app in a team, in the shape of Dispact's app manifest. */
         DispactAppManifest: {
@@ -40225,7 +40492,7 @@ export interface components {
             relationship_changes?: components["schemas"]["ContactRelationshipChange"][];
             /** @description The ONE thing this contact needs today, selected server-side by the fixed ladder in `ContactMoment.rule` (ADR-0096 D2). Exactly one primary moment wins: a page that offers five reasons has told the reader to choose, which is the work the ladder exists to do. Deterministic and computed at read from captured data. Absent when the caller lacks a grant the ladder needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence. */
             moment?: components["schemas"]["ContactMoment"];
-            /** @description The open deal this contact sits on, with the money on it and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal — "no open deal" and "you may not see deals" are different facts. */
+            /** @description The open deals related to this contact, with the money on them and who else is in the room. Absent when the caller has no deal grant (`sections_omitted`: `commercial`); present with `deal` null when they have the grant and there is no open deal — "no open deal" and "you may not see deals" are different facts. */
             commercial?: components["schemas"]["Contact360Commercial"];
             /** @description The soonest booked meeting with this contact, or absent. Read through the contact's own activity-link predicate — the company's next-meeting read answers a different question and would name a meeting this contact is not in. */
             next_meeting?: components["schemas"]["Contact360NextMeeting"];
@@ -40268,19 +40535,21 @@ export interface components {
             since_last_visit?: components["schemas"]["Contact360SinceLastVisit"];
         };
         /**
-         * @description The commercial context around this contact: the open deal that matters most, the money
-         *     on it, their recorded seat, and who else is in the room.
+         * @description The commercial context around this contact: the open deals related to them, the money
+         *     on each, their recorded seat, and who else is in the room.
          *
          *     The role is stored relationship data, never inferred from a job title. A model may
          *     propose one from an explicit statement, but it stays a 🟡 proposed field change until
          *     a human confirms it.
          */
         Contact360Commercial: {
-            /** @description The most relevant open deal, or null when there is none to show. */
+            /** @description The open deal this contact holds a seat on that closes soonest: the first of `related_deals` when its basis is `stakeholder`. Null when the contact holds no seat. */
             deal?: components["schemas"]["Contact360CommercialDeal"];
             /** @description This contact's recorded buying role on that deal — champion, economic_buyer, blocker, influencer, user by convention. */
             role?: string | null;
-            /** @description The other stakeholders on the same deal, with their recorded roles. Capped: past a handful this is a company chart, and the question it answers is "who else do I have to convince". Empty means single-threaded, which is itself the finding. */
+            /** @description The open deals this reader may see that are tied to this contact: by a current stakeholder seat, or by a meeting or task filed to both the contact and the deal. One entry per deal. Deals with a seat come first, then by close date. A deal tied only through the contact's employer is not here. Capped; the Deals tab of the record and of the employer list the rest. */
+            related_deals: components["schemas"]["Contact360RelatedDeal"][];
+            /** @description The other stakeholders on the same deal, with their recorded roles; empty when the contact holds no seat on it. Capped: past a handful this is a company chart, and the question it answers is "who else do I have to convince". Empty means single-threaded, which is itself the finding. */
             committee: components["schemas"]["Contact360CommitteeMember"][];
         };
         /** @description One open deal, with the figures a reader needs before a meeting. */
@@ -40300,6 +40569,17 @@ export interface components {
             close_date?: string | null;
             /** @description The nearest dated thing on this deal — the next step or stage gate, when one is recorded. */
             next_milestone?: string | null;
+        };
+        /** @description One open deal related to the contact, and the record that ties the two. */
+        Contact360RelatedDeal: {
+            deal: components["schemas"]["Contact360CommercialDeal"];
+            /**
+             * @description What ties the deal to the contact. `stakeholder` is a current seat on the deal, and wins when there is one. Otherwise `meeting` is a meeting that was not canceled, and `task` a task, filed to both records; a meeting wins over a task.
+             * @enum {string}
+             */
+            basis: "stakeholder" | "meeting" | "task";
+            /** @description The contact's recorded role on the seat. Null when the seat records none, and always null for a meeting or task basis: a shared meeting says nothing about authority. */
+            role?: string | null;
         };
         /** @description One other contact on the same deal, and the seat they hold. */
         Contact360CommitteeMember: {
@@ -51794,9 +52074,13 @@ export interface components {
          * @description `failed` means the database could not calculate this figure on this
          *     read. The other figures in the same evaluation are unaffected, and a
          *     later read may succeed.
+         *
+         *     `choose_pipeline` means the figure compares the stages of one pipeline
+         *     and the selection names none, while the installation has several.
+         *     Nothing needs setting up: choosing a pipeline answers it.
          * @enum {string}
          */
-        ReportingStatus: "ok" | "no_data" | "not_configured" | "insufficient_sample" | "partial" | "unsupported" | "unavailable" | "failed";
+        ReportingStatus: "ok" | "no_data" | "not_configured" | "choose_pipeline" | "insufficient_sample" | "partial" | "unsupported" | "unavailable" | "failed";
         SdrSummary: {
             /**
              * Format: date-time
@@ -52230,6 +52514,11 @@ export interface components {
             scope: components["schemas"]["ReportingScope"];
             /** Format: uuid */
             pipeline_id?: string;
+            /**
+             * Format: uuid
+             * @description The installation's only live pipeline, absent when it has several, when an archived pipeline still holds deals, or when the reader may not read pipelines or deals. A stage chart over every pipeline then reads this one, and a target over every pipeline also holds when this one is chosen.
+             */
+            only_live_pipeline?: string;
             population_fingerprint: string;
             interval: components["schemas"]["ReportingWindow"];
             target_interval?: components["schemas"]["ReportingWindow"];
@@ -54788,6 +55077,8 @@ export interface components {
             withheld: boolean;
             /** @description Whether a total over these rows may be shown. False once anything is withheld, because the total minus the shown groups is the withheld remainder. */
             total_safe: boolean;
+            /** @description The fewest records a group needs to be shown, as the floor in force judged this answer. Absent from an answer the floor did not judge. */
+            floor?: number;
             /** @description The vocabulary this was asked in. */
             schema_version: string;
             /**
@@ -54894,6 +55185,15 @@ export interface components {
             message: string;
             /** @description The smallest change that would have worked. */
             suggest: string;
+            /**
+             * @description Names a refusal a client words in its reader's language, from `params`; absent when only `message` and `suggest` say it. `mixed_currency`: the measure would add amounts in different currencies into one number.
+             * @enum {string}
+             */
+            reason?: "mixed_currency";
+            /** @description The names the reason speaks of. For `mixed_currency`: `fn` and `field` are the measure, `by` the field naming each row's currency, and `base` the converted measure to ask instead, absent when the population offers none. */
+            params?: {
+                [key: string]: string;
+            };
         };
         /** @description A saved question and the answer it gives THIS reader. The answer is recomputed on every read rather than served from storage, so it reflects the reader's own authority and the installation's current floor. */
         ReportRun: {
@@ -61905,6 +62205,15 @@ export interface components {
              * @enum {string}
              */
             nature: "fact" | "assessment" | "recommendation";
+            /**
+             * @description The verb a `recommendation` offers. `email` means the move is writing to the one buyer
+             *     the sentence cites as `participant` evidence: the tab offers a Draft email button
+             *     addressed to that buyer, with the sentence as the instruction. Absent on every other
+             *     sentence, on a recommendation that cites no live participant, and on one that cites
+             *     more than one.
+             * @enum {string}
+             */
+            action?: "email";
             evidence: components["schemas"]["DealRoomBriefEvidence"][];
         };
         DealRoomBriefEvidence: {
@@ -67931,6 +68240,50 @@ export interface components {
          */
         WriteContention: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description The call changed nothing, and the same call sent again after `Retry-After` may succeed.
+         *     `code` says why. `write_contention`: the write met concurrent work on the same records.
+         *     `request_timed_out`: the server stopped the request for time; if it had already saved, a
+         *     retry under the same Idempotency-Key answers `409 idempotency_key_failed`.
+         *     `idempotency_unavailable`: the agent tool's retry key could not be recorded, so the call
+         *     was not run.
+         */
+        RetryLater: {
+            headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /**
+         * @description The Idempotency-Key cannot be used for this request now. `idempotency_key_in_progress`:
+         *     the first request under the key is still running; send the same request again after
+         *     `Retry-After`. `idempotency_key_conflict`: the key was used with another body; do not
+         *     retry. `idempotency_key_failed`: an earlier request under the key failed after it had
+         *     started; check whether it took effect before you retry under a new key.
+         */
+        IdempotencyKeyRefused: {
+            headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description Every picture decode stayed busy (`pictures_busy`); send the same file again after `Retry-After`. */
+        PicturesBusy: {
+            headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68013,6 +68366,7 @@ export interface components {
         /** @description `name_taken`: another entry of this list already holds the name, compared trimmed and ignoring case; the detail names it. Any other state conflict answers its own code. */
         NameTakenConflict: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68022,6 +68376,7 @@ export interface components {
         /** @description State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision, or `record_archived`, a change to an archived record). */
         Conflict: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68039,6 +68394,7 @@ export interface components {
          */
         SendRefused: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68051,6 +68407,7 @@ export interface components {
          */
         ControllerMailRefused: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -68060,6 +68417,7 @@ export interface components {
         /** @description Optimistic-lock failure — the entity changed since the version in If-Match (`code: version_skew`). */
         VersionConflict: {
             headers: {
+                "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                 [name: string]: unknown;
             };
             content: {
@@ -69856,6 +70214,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -69863,6 +70222,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     quickCaptureContact: {
@@ -69927,6 +70287,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -69934,6 +70295,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     importVCards: {
@@ -70159,6 +70521,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     mergeContact: {
@@ -70233,6 +70596,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     linkContactEmployer: {
@@ -70298,6 +70662,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -70305,6 +70670,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getContact360: {
@@ -70543,6 +70909,11 @@ export interface operations {
                      * @description Which body of work the message is about. When set, the draft is grounded in the 360 scoped to that project — correspondence filed under another project drops out — and the project's name, key, phase and target end date are facts the draft may use. Must be a live project the caller can read; an invisible or archived one is `404`, the same answer a direct read gives.
                      */
                     project_id?: string | null;
+                    /**
+                     * Format: uuid
+                     * @description The deal the message is about, such as the deal page it was started from. The draft is grounded on that deal instead of the open deal closing soonest. It must be an open deal the caller can read, on which this contact holds a seat; any other id is `404`, so a deal the caller cannot see answers the same as one that does not exist. A nil UUID is `422` on `deal_id`.
+                     */
+                    deal_id?: string | null;
                     /**
                      * Format: uuid
                      * @description The activity the message follows up, such as the meeting a follow-up is sent after. The writer reads it first, above the recent conversation, with the deal it is filed under. It must be an activity whose content the caller may read; any other id is `422` on `about_activity_id`, the same answer whether it does not exist or is out of reach.
@@ -71481,6 +71852,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     disconnectProvider: {
@@ -71570,6 +71942,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteProviderData: {
@@ -71652,6 +72025,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getContactEnrichmentRun: {
@@ -71947,6 +72321,7 @@ export interface operations {
             /** @description A domain already maps to another company. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -71954,6 +72329,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getCompanyForAddress: {
@@ -72108,6 +72484,7 @@ export interface operations {
             /** @description A state conflict (a concurrent edit or a duplicate). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -72115,6 +72492,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rejectCompany: {
@@ -72183,6 +72561,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     mergeCompany: {
@@ -72265,6 +72644,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getCompanyHierarchyRollup: {
@@ -72693,6 +73073,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCompanyLinkCandidates: {
@@ -72780,6 +73161,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getCompanyDossier: {
@@ -73399,6 +73781,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     scrapeCompany: {
@@ -74294,6 +74677,7 @@ export interface operations {
             /** @description The company already states this fact; confirm or correct it instead. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -74301,6 +74685,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCompanyProfileFields: {
@@ -74471,6 +74856,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deletePartnerStage: {
@@ -74555,6 +74941,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCommissionEntries: {
@@ -75038,6 +75425,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     dismissDealSuggestion: {
@@ -75098,6 +75486,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listDeals: {
@@ -75320,6 +75709,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             /** @description Validation error (e.g. stage not in pipeline, lost without lost_reason). */
             422: {
                 headers: {
@@ -75329,6 +75719,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     listSlippingDeals: {
@@ -75431,6 +75822,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getDeal: {
@@ -75557,6 +75949,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     advanceDeal: {
@@ -75640,7 +76033,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     moveDealPipeline: {
@@ -75810,6 +76205,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     mergeDeal: {
@@ -75893,6 +76289,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listDealStakeholders: {
@@ -76442,6 +76839,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     recordSalesDecisionOutcome: {
@@ -76699,6 +77097,7 @@ export interface operations {
             /** @description Another project already has this source_system and source_id. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -76706,6 +77105,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     previewBulkChange: {
@@ -76787,6 +77187,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
             /** @description The change would take this agent past its write budget for the window. */
             429: {
@@ -76797,6 +77198,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     getBulkChange: {
@@ -76917,6 +77319,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     getProjectKeyPreview: {
@@ -76996,7 +77399,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getProject: {
@@ -77144,6 +77549,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     advanceProjectPhase: {
@@ -77229,6 +77635,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     prepareProjectHandoff: {
@@ -77383,6 +77790,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     correctProjectHealthAssessment: {
@@ -77443,6 +77851,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     undoProjectHealthAssessment: {
@@ -77499,6 +77908,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listProjectStakeholders: {
@@ -77759,6 +78169,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getPipeline: {
@@ -77877,6 +78288,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     restorePipeline: {
@@ -77960,6 +78372,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     reorderStages: {
@@ -78028,6 +78441,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listStages: {
@@ -78109,6 +78523,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getStage: {
@@ -78235,6 +78650,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     acceptAppliedDealChange: {
@@ -78487,7 +78903,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     archiveStageExitCriterion: {
@@ -78741,7 +79159,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listActivities: {
@@ -78906,7 +79326,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getActivityDealFiling: {
@@ -79088,6 +79510,7 @@ export interface operations {
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getEmailPresentation: {
@@ -79664,6 +80087,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLinkTypes: {
@@ -80034,7 +80458,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     relinkActivities: {
@@ -80090,7 +80516,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     readTranscriptForNextSteps: {
@@ -80486,7 +80914,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     sendCompanyEmail: {
@@ -80580,7 +81008,7 @@ export interface operations {
             };
             409: components["responses"]["SendRefused"];
             422: components["responses"]["SendValidationError"];
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listScheduledSends: {
@@ -80952,7 +81380,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["SendRefused"];
             422: components["responses"]["ValidationError"];
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getPublicRecordPreview: {
@@ -81322,7 +81750,9 @@ export interface operations {
                     };
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
             /** @description The operation could not be completed. */
             default: {
                 headers: {
@@ -81927,8 +82357,10 @@ export interface operations {
                     "application/json": components["schemas"]["MeetingInvitation"];
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
             /** @description The operation could not be completed. */
             default: {
                 headers: {
@@ -82161,6 +82593,7 @@ export interface operations {
             /** @description Slot no longer available (`code: slot_taken`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -82169,6 +82602,7 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getPublicAvailability: {
@@ -82333,6 +82767,7 @@ export interface operations {
             };
             422: components["responses"]["ValidationError"];
             502: components["responses"]["CalendarUnavailable"];
+            503: components["responses"]["RetryLater"];
         };
     };
     requestBookingReturn: {
@@ -83657,6 +84092,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -83664,6 +84100,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     assignLeads: {
@@ -83964,6 +84401,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -83971,6 +84409,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     promoteLead: {
@@ -84053,6 +84492,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84076,6 +84516,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     linkLeadCompany: {
@@ -84158,6 +84599,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     previewLeadPromotion: {
@@ -84256,6 +84698,7 @@ export interface operations {
             /** @description Lead was never promoted, has already been demoted, a live lead now holds its email (`duplicate_email`), or a live contact now holds its email or profile (`contact_holds_email`, with `existing_id` and `field` when the caller can read that contact). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84275,6 +84718,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     reopenLead: {
@@ -84335,6 +84779,7 @@ export interface operations {
              */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84342,6 +84787,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     acceptPartnerLead: {
@@ -84398,6 +84844,7 @@ export interface operations {
             /** @description The lead was already accepted for its partner (`already_accepted`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -84405,6 +84852,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     explainLeadScore: {
@@ -84679,6 +85127,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteLeadOrigin: {
@@ -84763,6 +85212,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listAcquisitionSources: {
@@ -84839,6 +85289,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateAcquisitionSource: {
@@ -84906,6 +85357,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLossReasons: {
@@ -84982,6 +85434,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateLossReason: {
@@ -85049,6 +85502,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLegacyLossReasons: {
@@ -85132,6 +85586,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     applyLegacyLossReasons: {
@@ -85235,6 +85690,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateRecordRole: {
@@ -85294,6 +85750,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listRecordAssignments: {
@@ -85379,6 +85836,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     archiveRecordAssignment: {
@@ -85463,6 +85921,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLeadDisqualifyReasons: {
@@ -85539,6 +85998,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteLeadDisqualifyReason: {
@@ -85623,6 +86083,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["NameTakenConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listRelationships: {
@@ -86568,6 +87029,8 @@ export interface operations {
                 limit?: number;
                 /** @description Return only reports with an enabled schedule. */
                 scheduled?: boolean;
+                /** @description Return only archived reports instead of the live ones. An archived report takes no new snapshots or schedules; its saved snapshots stay readable. */
+                archived?: boolean;
             };
             header?: never;
             path?: never;
@@ -86643,7 +87106,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getReportingReport: {
@@ -86731,6 +87196,33 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    restoreReportingReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Reporting result. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportingReport"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -87363,6 +87855,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     discardSalesGoalDraft: {
@@ -87486,6 +87979,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawSalesGoalPlan: {
@@ -87632,6 +88126,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -88567,7 +89062,278 @@ export interface operations {
             403: components["responses"]["PermissionDenied"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description With `verify`, Meta could not be reached (`code: whatsapp_unreachable`) or did not list a subscription it accepted (`code: whatsapp_subscription_unconfirmed`). Nothing was written; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal the secrets in (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    lookupWhatsAppPhoneNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupWhatsAppPhoneNumbersRequest"];
+            };
+        };
+        responses: {
+            /** @description The account's numbers. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppPhoneNumberList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached (`code: whatsapp_unreachable`). Nothing was changed; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    startWhatsAppSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StartWhatsAppSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description The address of Meta's login dialog. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExtOAuthConnectResponse"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No Meta app with an Embedded Signup configuration is stored, or this deployment cannot sign the state. Set up the Meta app in Messaging providers. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    whatsAppSignupCallback: {
+        parameters: {
+            query: {
+                state: string;
+                code?: string;
+                error?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Return to the WhatsApp settings with the signup result. */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description The callback cannot be authenticated. */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    listWhatsAppSignupNumbers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The numbers, each with its account. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppSignupNumberList"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No signup of this admin is pending (`code: whatsapp_signup_expired`). Start the signup again. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached (`code: whatsapp_unreachable`). Retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    completeWhatsAppSignup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CompleteWhatsAppSignupRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection and what Meta confirmed. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppConnectionCreated"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            /** @description No signup of this admin is pending (`code: whatsapp_signup_expired`). Start the signup again. */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            409: components["responses"]["Conflict"];
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached or did not confirm a step. Nothing stays connected; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkWhatsAppConnectionSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Meta confirmed. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WhatsAppSetupResult"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing was changed; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The credential store or messaging surface is unavailable. */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -89996,7 +90762,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). */
+            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat's admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). A member linking who may not open the record under their own grants is refused with 403 before any channel is made. An owner whom record access leaves out, or who has no email, is reported as `owner: skipped`; an owner the chat refuses, including one outside the app audience, is reported as `owner: refused`. Otherwise the channel stays in the chat; on Dispact a retry takes the same one. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -92345,6 +93111,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     messageOnboardingCompany: {
@@ -92552,15 +93319,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteAnchorCompanyLogo: {
@@ -92650,15 +93409,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteAnchorCompanyLogoIcon: {
@@ -92949,15 +93700,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteLegalEntityLogo: {
@@ -93190,7 +93933,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getAnchorCompanySiteRead: {
@@ -93351,6 +94096,7 @@ export interface operations {
             /** @description The draft cannot be confirmed as submitted, and `code` says which of the three it is: `already_confirmed` (this dossier was confirmed already — reload the company), `not_confirmable` (the read has produced no draft yet — wait for it or start a new one), or `version_skew` (the draft moved since it was reviewed — inspect it again). It is also `setting_locked_by_boot_source` when the draft renames the company and a boot source sets `installation.name`. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -93358,6 +94104,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listConnectors: {
@@ -95525,6 +96272,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     undoMeetingReady: {
@@ -95572,6 +96320,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getTeamBoard: {
@@ -96206,7 +96955,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
-            /** @description No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
+            /** @description No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -96251,7 +97000,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
-            /** @description No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
+            /** @description No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -96294,7 +97043,7 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
-            /** @description No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
+            /** @description No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed extension units declare; a name outside that set is refused rather than defaulted, because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a 200 reporting `source: none`, or a 204 from the delete. */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -98462,6 +99211,7 @@ export interface operations {
             /** @description Already decided (approved/rejected). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -98469,6 +99219,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rejectApproval: {
@@ -98717,7 +99468,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getDataSubjectRequestDeadline: {
@@ -99204,6 +99957,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     correctCommunicationWording: {
@@ -99719,6 +100473,7 @@ export interface operations {
             /** @description The slug already exists in your company, or the derived column name is taken platform-wide (the physical column namespace on a shared core table is global). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -99743,7 +100498,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     renameCustomField: {
@@ -99812,6 +100567,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCustomFieldLiveLists: {
@@ -99936,7 +100692,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateCustomFieldOptions: {
@@ -100006,6 +100764,7 @@ export interface operations {
             /** @description The field is retired (options are frozen — retirement is terminal), a record that holds a removed choice belongs to a member who has left and must be handed on first, or a record that holds one is under a retention hold. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -100030,7 +100789,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            503: components["responses"]["WriteContention"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listConsentPurposes: {
@@ -100398,11 +101157,13 @@ export interface operations {
             /** @description The record is no longer restricted — the window elapsed and the suspended erasure already completed, or another administrator released it first. Re-read the list; there is nothing left to release. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     pinActivityToFloor: {
@@ -100461,11 +101222,13 @@ export interface operations {
             /** @description The record is already restricted. Pinning is not a way to extend a window already running. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listArchivedActivities: {
@@ -100567,7 +101330,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listLegalHolds: {
@@ -100668,11 +101433,13 @@ export interface operations {
             /** @description The record is already held. Placing is not a way to restate a hold already running. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     liftLegalHold: {
@@ -100732,11 +101499,13 @@ export interface operations {
             /** @description The record is not held. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content?: never;
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listRetentionPolicies: {
@@ -100930,7 +101699,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     suppressContact: {
@@ -101342,6 +102113,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     publishCapturedContact: {
@@ -101471,6 +102243,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["ControllerMailRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     requestDetailsConfirmation: {
@@ -101542,6 +102315,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     recordQualifyingEvent: {
@@ -101887,6 +102661,7 @@ export interface operations {
             /** @description Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `transfer_pending`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -101894,6 +102669,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawOwnershipRequest: {
@@ -102021,6 +102797,7 @@ export interface operations {
             /** @description Nothing can be asked for (`code`: `unowned`, `already_yours_to_change`, `owner_unavailable`, `declined`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102028,6 +102805,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawEditAccessRequest: {
@@ -102159,6 +102937,7 @@ export interface operations {
             /** @description Another handover of this record is open (`code`: `transfer_pending`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102166,6 +102945,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     withdrawOwnershipOffer: {
@@ -102322,7 +103102,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     revokeRecordGrant: {
@@ -102488,6 +103270,7 @@ export interface operations {
             /** @description Refused, with the reason distinguished by the problem `code`: `already_invited` (a member with this email exists and is still waiting on an invitation; resend it with `POST /users/{id}/resend-invite`. Answered only to a caller who may read `user_admin`; any other caller is answered `email_taken` or the seat refusal, as for any other taken address), `email_taken` (a member with this email already exists), `no_delivery_channel` (this installation has neither an outbound-email channel nor a public base URL, so neither the mailed link nor an admin-issued one could reach the member — an invite would create an ACTIVE account nobody could ever sign in as), or `company_not_described` (this installation has not yet saved its own company through `PUT /company`; the onboarding gate holds every admin on the company form until it is saved, so no seat of any role is added before then, and a client may read any non-admin seat as proof that the company exists. Asked after the caller's grant, so a caller who may not invite is answered 403 either way). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -102495,6 +103278,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getMember: {
@@ -102742,6 +103526,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     removeMember: {
@@ -103300,7 +104085,9 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listUserSessions: {
@@ -103492,6 +104279,7 @@ export interface operations {
             /** @description Refused, with the reason distinguished by the problem `code`: `mail_unavailable` (this installation has no outbound relay or no link origin, so nothing can be mailed; `issueUserPasswordLink` is the way then), `member_not_invited` (the member has already set a password, or is suspended or deactivated), or `archived_role_held` (the member holds an archived role; an admin gives them a live role first). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -103508,6 +104296,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     listRoles: {
@@ -104136,6 +104925,7 @@ export interface operations {
             };
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getVoiceProfile: {
@@ -104324,6 +105114,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             /**
              * @description Unusable input. details.errors[].code is stable and voiceable:
              *     unattributed_transcript, speaker_label_required, speaker_not_found,
@@ -104337,6 +105128,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     previewVoiceCorpusSource: {
@@ -104434,7 +105226,9 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteVoiceCorpusSource: {
@@ -104575,6 +105369,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     createVoiceBuild: {
@@ -104633,6 +105428,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getVoiceBuild: {
@@ -104766,6 +105562,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rejectVoiceProfileVersion: {
@@ -104830,6 +105627,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     rollbackVoiceProfileVersion: {
@@ -104886,6 +105684,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listVoiceProfileDeltas: {
@@ -105010,7 +105809,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listProducts: {
@@ -105128,6 +105929,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getProduct: {
@@ -105432,6 +106234,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getDealRoom: {
@@ -106245,6 +107048,7 @@ export interface operations {
             /** @description A template with this name already exists, or a default already exists for this locale. */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -106252,6 +107056,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getOfferTemplate: {
@@ -106347,6 +107152,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     archiveOfferTemplate: {
@@ -106514,6 +107320,7 @@ export interface operations {
             403: components["responses"]["Forbidden"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateActivityReviewTemplate: {
@@ -106643,7 +107450,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getOffer: {
@@ -106936,7 +107745,9 @@ export interface operations {
             };
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     acceptOffer: {
@@ -107062,7 +107873,9 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     renderOffer: {
@@ -107128,6 +107941,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     downloadOfferPdf: {
@@ -107279,7 +108093,9 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getSignal: {
@@ -107396,6 +108212,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     resolveSignal: {
@@ -107448,6 +108265,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             /** @description The signal has no raw_ref to resolve, or is already terminally resolved/dropped. */
             422: {
                 headers: {
@@ -107457,6 +108275,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+            503: components["responses"]["RetryLater"];
         };
     };
     getSignalWarmth: {
@@ -108184,7 +109003,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listForecastShares: {
@@ -110669,15 +111490,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Every picture decode stayed busy; send the same file again after `Retry-After`. */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
+            503: components["responses"]["PicturesBusy"];
         };
     };
     deleteMyAvatar: {
@@ -110908,7 +111721,9 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
+            409: components["responses"]["IdempotencyKeyRefused"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     getContract: {
@@ -112311,6 +113126,7 @@ export interface operations {
             /** @description The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -112318,6 +113134,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     confirmCompanyProfileField: {
@@ -112394,6 +113211,7 @@ export interface operations {
             /** @description The company changed since the version in If-Match (`code: version_skew`). Or the company is the installations anchor, its name changes, and a boot source sets `installation.name` (`code: setting_locked_by_boot_source`). */
             409: {
                 headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
                     [name: string]: unknown;
                 };
                 content: {
@@ -112401,6 +113219,7 @@ export interface operations {
                 };
             };
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     deleteCompanyFact: {
@@ -112478,6 +113297,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     updateCompanyFact: {
@@ -112561,6 +113381,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     confirmCompanyFact: {
@@ -112640,6 +113461,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["VersionConflict"];
             422: components["responses"]["ValidationError"];
+            503: components["responses"]["RetryLater"];
         };
     };
     listCorpora: {

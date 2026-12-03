@@ -10,6 +10,7 @@ import type { Locale } from "../../i18n/locale";
 import { characterCount } from "../../lib/charactercount";
 import { throwProblem } from "../../lib/problem";
 import type { RewriteVerb } from "../../lib/rewrites";
+import type { DealRoute } from "./composedealrecipient";
 import type { RelinkKind } from "./composerelink";
 import { rewriteAsDraft } from "./composerewrite";
 import { stripEveryKeyTag } from "./subjecttag";
@@ -109,6 +110,8 @@ export type DraftAsk = Readonly<{
   entityId: string;
   // A contact-started draft's further recipients and the record it follows up.
   followUp?: FollowUp;
+  // A deal-started draft: the route that reaches the recipient in To.
+  dealRoute?: DealRoute;
   intent: string;
   epoch: number;
   subject?: string;
@@ -283,12 +286,14 @@ async function draftFromLead({
 async function draftFromContact({
   entityId,
   followUp,
+  dealId = "",
   projectId,
   steer,
   t,
 }: Readonly<{
   entityId: string;
   followUp?: FollowUp;
+  dealId?: string;
   projectId: string;
   steer: Steer;
   t: Translate;
@@ -299,6 +304,39 @@ async function draftFromContact({
       params: { path: { id: entityId } },
       body: {
         ...followUpBody(followUp),
+        ...(dealId ? { deal_id: dealId } : {}),
+        ...(projectId ? { project_id: projectId } : {}),
+        ...steering(steer),
+      },
+    },
+  );
+  return draftAnswer(response, error, data, t, steer.rewriteOf);
+}
+
+// The company-started draft, for one of the account's contacts.
+async function draftFromCompany({
+  companyId,
+  recipientId,
+  dealId,
+  projectId,
+  steer,
+  t,
+}: Readonly<{
+  companyId: string;
+  recipientId: string;
+  dealId: string;
+  projectId: string;
+  steer: Steer;
+  t: Translate;
+}>): Promise<DraftResult> {
+  const { data, error, response } = await api.POST(
+    "/companies/{id}/draft-email",
+    {
+      params: { path: { id: companyId } },
+      body: {
+        contact_id: recipientId,
+        ...(dealId ? { deal_id: dealId } : {}),
+        // The server scopes the grounding read to this project.
         ...(projectId ? { project_id: projectId } : {}),
         ...steering(steer),
       },
@@ -308,11 +346,12 @@ async function draftFromContact({
 }
 
 // The account-started draft. It grounds itself in the record it was started
-// from, so a company needs the recipient named first.
+// from, so a company or a deal needs the recipient in To named first.
 async function draftFromAccount({
   entityType,
   entityId,
   followUp,
+  dealRoute,
   recipientId,
   dealId,
   projectId,
@@ -322,6 +361,7 @@ async function draftFromAccount({
   entityType: RelinkKind;
   entityId: string;
   followUp?: FollowUp;
+  dealRoute?: DealRoute;
   recipientId: string;
   dealId: string;
   projectId: string;
@@ -334,25 +374,39 @@ async function draftFromAccount({
   if (entityType === "contact") {
     return draftFromContact({ entityId, followUp, projectId, steer, t });
   }
-  // A deal has no draft route: writing to a contact of a nearby account would
-  // start a conversation the rep never chose.
-  if (entityType !== "company" || !recipientId) {
+  if (!recipientId) {
     return { available: false as const, reason: "unsupported_origin" as const };
   }
-  const { data, error, response } = await api.POST(
-    "/companies/{id}/draft-email",
-    {
-      params: { path: { id: entityId } },
-      body: {
-        contact_id: recipientId,
-        ...(dealId ? { deal_id: dealId } : {}),
-        // The server scopes the grounding read to this project.
-        ...(projectId ? { project_id: projectId } : {}),
-        ...steering(steer),
-      },
-    },
-  );
-  return draftAnswer(response, error, data, t, steer.rewriteOf);
+  if (entityType === "company") {
+    return draftFromCompany({
+      companyId: entityId,
+      recipientId,
+      dealId,
+      projectId,
+      steer,
+      t,
+    });
+  }
+  if (entityType !== "deal" || !dealRoute) {
+    return { available: false as const, reason: "unsupported_origin" as const };
+  }
+  const about = dealRoute.dealOpen ? entityId : "";
+  return dealRoute.companyId
+    ? draftFromCompany({
+        companyId: dealRoute.companyId,
+        recipientId,
+        dealId: about,
+        projectId,
+        steer,
+        t,
+      })
+    : draftFromContact({
+        entityId: recipientId,
+        dealId: about,
+        projectId,
+        steer,
+        t,
+      });
 }
 
 // The drafting call for every origin. They answer one shape, so the fill
@@ -402,6 +456,7 @@ export function useDraftMutation({
         entityType,
         entityId: ask.entityId,
         followUp: ask.followUp,
+        dealRoute: ask.dealRoute,
         ...grounding,
         steer,
         t,

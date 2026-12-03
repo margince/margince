@@ -564,6 +564,7 @@
     "POST /v1/analytics/reports/{id}/draft/publish": "publish_reporting_report_draft",
     "POST /v1/analytics/reports/{id}/editions": "freeze_reporting_edition",
     "POST /v1/analytics/reports/{id}/questions/{card_id}/explain": "explain_reporting_question_card",
+    "POST /v1/analytics/reports/{id}/restore": "restore_reporting_report",
     "POST /v1/analytics/reports/{id}/revisions/{revision}/restore": "restore_reporting_report_revision",
     "POST /v1/analytics/reports/{id}/schedules": "create_reporting_schedule",
     "POST /v1/analytics/runs/{run_id}/cells/explain": "explain_report_run_cell",
@@ -2913,6 +2914,7 @@
     "read_record_kinds": [],
     "read_recovery_health": [],
     "read_reporting": [
+      "archived",
       "cursor",
       "evaluated_at",
       "evaluation_key",
@@ -3291,6 +3293,9 @@
       "id"
     ],
     "restore_relationship_nudge": [
+      "id"
+    ],
+    "restore_reporting_report": [
       "id"
     ],
     "restore_reporting_report_revision": [
