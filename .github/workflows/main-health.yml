@@ -99,7 +99,7 @@ jobs:
           # rbacbaselineerafixture_test.go reads the migration baseline commit and
           # fail rather than degrade on a shallow checkout.
           fetch-depth: 0
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: backend/go.sum
@@ -326,7 +326,7 @@ jobs:
       # freezes main's analysis rather than replacing it with a partial one.
       # The Go profile is merged here, as in ci.yml: the integration shards'
       # pods and the unit legs' of the gates job above.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: ${{ env.SONAR_TOKEN != '' }}
         with:
           go-version-file: backend/go.mod
