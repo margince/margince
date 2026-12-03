@@ -115,6 +115,14 @@ func TestAnUnfiledCopyIsDiscarded(t *testing.T) {
 	if _, _, err := blob.Get(context.Background(), copied.key); !errors.Is(err, blobstore.ErrNotFound) {
 		t.Errorf("the discarded copy's bytes are still stored (%v)", err)
 	}
+	var declared bool
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT EXISTS (SELECT 1 FROM stored_object_intent WHERE storage_key = $1)`, copied.key).Scan(&declared); err != nil {
+		t.Fatal(err)
+	}
+	if declared {
+		t.Error("the discarded copy's key is still declared provisional")
+	}
 }
 
 // A listed link has no bytes, so it cannot be copied as a file.
