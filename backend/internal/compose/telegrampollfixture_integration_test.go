@@ -50,6 +50,7 @@ import (
 // between the polls that write it, and onGetUpdates lets a lifecycle change commit
 // from another call frame while a poll is still in flight.
 type telegramPollFakeAPI struct {
+	telegram.API
 	mu  sync.Mutex
 	bot telegram.Bot
 	// held is every update Telegram has not yet been told to forget.
@@ -75,10 +76,6 @@ type telegramPollFakeAPI struct {
 	// the mutex, so a test can make something else commit WHILE a poll is in
 	// flight — the 25s window a lifecycle change actually lands in.
 	onGetUpdates func()
-}
-
-func (f *telegramPollFakeAPI) GetBusinessConnection(context.Context, string, string) (telegram.BusinessConnection, error) {
-	return telegram.BusinessConnection{}, telegram.ErrRequestRejected
 }
 
 func (f *telegramPollFakeAPI) GetMe(context.Context, string) (telegram.Bot, error) {

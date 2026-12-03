@@ -48,8 +48,11 @@ const (
 	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
+	// Raised by 1 for the WhatsApp Embedded Signup start and callback, which bind
+	// the unexported state signer and nonce cookie; the held grant lives in
+	// compose/whatsappsignup.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
-	composeRootProductionFiles = 1_402
+	composeRootProductionFiles = 1_403
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -188,9 +191,11 @@ const (
 	// met with the retention job's two purge functions.
 	// Raised by 6 production lines for the Outlook mail connector builder, which
 	// the history folder case drives with a fake Graph API.
+	// Raised by 151 for the WhatsApp Embedded Signup start and callback, which
+	// bind the unexported state signer, nonce cookie and grantor check.
 	// Raised by 10 for the Telegram poll worker, whose batch transaction records
 	// the business links compose/telegramlinks recovers before it opens.
-	composeRootProductionLines = 233_913
+	composeRootProductionLines = 234_064
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

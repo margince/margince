@@ -30,6 +30,9 @@ var (
 	ErrWhatsAppEventsUnavailable = ErrChannelEventsUnavailable
 )
 
+// whatsappWebhookPath is the route Meta delivers a number's events to.
+const whatsappWebhookPath = "/v1/channel-events/whatsapp"
+
 // WhatsAppEventReceiver checks and stores what Meta sends. compose implements
 // it, because storing an item and queuing its filing cross into the job queue.
 type WhatsAppEventReceiver interface {
@@ -168,7 +171,7 @@ func (h ChannelHandlers) wireWhatsAppConnection(c WhatsAppConnection) crmcontrac
 		DisplayPhoneNumber: c.DisplayPhone,
 		Status:             crmcontracts.WhatsAppConnectionStatus(c.Status),
 		ConnectedAt:        c.ConnectedAt,
-		WebhookUrl:         h.webhookURL("/v1/channel-events/whatsapp"),
+		WebhookUrl:         h.webhookURL(whatsappWebhookPath),
 		SeatId:             optionalUUID(c.SeatID),
 		ReaderTeamId:       optionalUUID(c.ReaderTeam),
 		MailVisibility:     optionalWhatsAppVisibility(c.Visibility),

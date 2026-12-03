@@ -76,6 +76,10 @@ func (req ConnectWhatsAppRequest) required() map[string]string {
 type whatsappSecrets struct {
 	AppSecret   string `json:"app_secret"`
 	VerifyToken string `json:"verify_token"`
+	// RegistrationPIN is the two-step PIN Embedded Signup registered the number
+	// with. Meta asks for it to register the number again; a number connected
+	// by hand has none.
+	RegistrationPIN string `json:"registration_pin,omitempty"`
 }
 
 func scanWhatsAppConnection(r pgx.Row) (WhatsAppConnection, error) {
@@ -98,11 +102,17 @@ func whatsappAuditImage(c WhatsAppConnection) map[string]any {
 // ConnectWhatsApp seals the number's secrets and writes its live row, its seat
 // and its audit row. The verify token is made here and returned for provider setup. A human admin can retrieve it again.
 func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest) (WhatsAppConnection, string, error) {
+	return s.connectWhatsAppWithPIN(ctx, req, "")
+}
+
+// connectWhatsAppWithPIN seals pin with the webhook secrets when the number is
+// registered by Margince.
+func (s *ChannelStore) connectWhatsAppWithPIN(ctx context.Context, req ConnectWhatsAppRequest, pin string) (WhatsAppConnection, string, error) {
 	verifyToken, err := newVerifyToken()
 	if err != nil {
 		return WhatsAppConnection{}, "", err
 	}
-	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken})
+	secrets, err := json.Marshal(whatsappSecrets{AppSecret: req.AppSecret, VerifyToken: verifyToken, RegistrationPIN: pin})
 	if err != nil {
 		return WhatsAppConnection{}, "", fmt.Errorf("capture: encoding the webhook secrets: %w", err)
 	}

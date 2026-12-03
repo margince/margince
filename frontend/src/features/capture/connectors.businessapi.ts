@@ -263,3 +263,39 @@ export async function replaceBusinessCredentials(
     }),
   );
 }
+
+export type WhatsAppSignupNumber =
+  components["schemas"]["WhatsAppSignupNumber"];
+
+/** Starts Embedded Signup and answers the Meta login page to open. */
+export async function startWhatsAppSignup(
+  coexistence: boolean,
+): Promise<string> {
+  return unwrap(
+    await api.POST("/channel-connections/whatsapp/signup", {
+      body: { coexistence },
+    }),
+  ).authorize_url;
+}
+
+export async function listWhatsAppSignupNumbers(): Promise<
+  WhatsAppSignupNumber[]
+> {
+  return unwrap(
+    await api.GET("/channel-connections/whatsapp/signup/numbers", {
+      cache: "no-store",
+    }),
+  ).data;
+}
+
+export async function completeWhatsAppSignup(picked: {
+  wabaId: string;
+  phoneNumberId: string;
+  readerTeamId: string;
+}): Promise<WhatsAppSetup | undefined> {
+  return unwrap(
+    await api.POST("/channel-connections/whatsapp/signup/connect", {
+      body: picked,
+    }),
+  ).setup;
+}

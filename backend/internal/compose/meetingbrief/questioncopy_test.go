@@ -50,9 +50,9 @@ func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
 // A questionWords field in neither list would escape both censuses, so it fails here.
 func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase) {
 	t.Helper()
-	askedFields := []string{"Intent", "Funding", "Approvers", "Changed"}
+	askedFields := []string{"Intent", "Funding", "Approvers", "Changed", "ChangedNoted"}
 	noteFields := []string{
-		"Answer", "Progress", "Prepare", "Objection", "Evidence", "PromiseOpen", "RaisedOpen", "Named",
+		"Answer", "Progress", "Prepare", "Objection", "Evidence", "PromiseOpen", "RaisedOpen", "Named", "NamedNoted",
 		"ListenPriority", "WhyIntent", "WhyDecision", "WhyDeal", "ListenProblem", "ListenRoles", "ListenContact",
 	}
 	asked, notes = map[string]langcopy.Phrase{}, map[string]langcopy.Phrase{}

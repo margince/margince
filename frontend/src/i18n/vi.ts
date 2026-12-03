@@ -13653,6 +13653,28 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.checkWebhook":
     "Dòng tài khoản cho biết đã có sự kiện đến chưa và đã được xử lý chưa. Lần kiểm tra thất bại không thay đổi gì trên kết nối.",
   "connectors.whatsapp.checkAgain": "Kiểm tra lại",
+  "connectors.whatsapp.signup": "Kết nối với Meta",
+  "connectors.whatsapp.signupTitle": "Kết nối WhatsApp với Meta",
+  "connectors.whatsapp.signupHelp":
+    "Bạn đăng nhập Meta, chọn doanh nghiệp và số WhatsApp của doanh nghiệp, rồi quay lại đây. Sau đó Margince kết nối số. Bạn không phải nhập ID, token hay mã PIN.",
+  "connectors.whatsapp.signupKind": "Số điện thoại",
+  "connectors.whatsapp.signupStandard": "Một số cho Cloud API",
+  "connectors.whatsapp.signupStandardHelp":
+    "Một số mới, hoặc một số không dùng trong ứng dụng WhatsApp nào. Margince đăng ký số với Meta.",
+  "connectors.whatsapp.signupCoexistence":
+    "Một số trong ứng dụng WhatsApp Business",
+  "connectors.whatsapp.signupCoexistenceHelp":
+    "Số vẫn được dùng trong ứng dụng trên điện thoại. Margince không đăng ký lại số.",
+  "connectors.whatsapp.signupContinue": "Tiếp tục đến Meta",
+  "connectors.whatsapp.signupPickTitle": "Chọn số WhatsApp",
+  "connectors.whatsapp.signupPickHelp":
+    "Đây là các số doanh nghiệp đã cho Margince truy cập. Chọn một số và nhóm đọc tin nhắn của số đó.",
+  "connectors.whatsapp.signupConnect": "Kết nối số",
+  "connectors.whatsapp.signupConnected": "Đã kết nối số WhatsApp",
+  "connectors.whatsapp.signupDenied":
+    "Đăng nhập Meta đã bị hủy. Không có gì được kết nối.",
+  "connectors.whatsapp.signupFailed":
+    "Meta chưa hoàn tất đăng ký, hoặc đăng ký đã hết hạn. Không có gì được kết nối. Hãy bắt đầu Kết nối với Meta lại.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
@@ -25575,6 +25597,45 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trong “OAuth & Permissions”, cấu hình các quyền người tham gia được hiển thị tại Cài đặt, mục Tích hợp, phần Tài khoản nhắn tin. Mỗi người cấp quyền qua Kết nối tài khoản của tôi.",
   "oauthApp.drawer.slack.pasteBody":
     "Dán ID ứng dụng khách và bí mật từ Basic Information. Bí mật được mã hóa sau khi lưu.",
+  "oauthApp.redirect.channel_connect": "Cài đặt kênh",
+  "oauthApp.meta.title": "Ứng dụng Meta cho WhatsApp",
+  "oauthApp.meta.sub":
+    "Ứng dụng Meta duy nhất mà mọi doanh nghiệp đăng nhập khi dùng Kết nối với Meta.",
+  "oauthApp.meta.absent":
+    "Thiết lập ứng dụng Meta để kết nối WhatsApp với Meta.",
+  "oauthApp.meta.redirectSub": "Đăng ký đúng địa chỉ callback này trong Meta.",
+  "oauthApp.meta.clientIdPlaceholder": "ID ứng dụng Meta",
+  "oauthApp.meta.removeConfirmTitle": "Gỡ ứng dụng Meta?",
+  "oauthApp.meta.removeConfirmBody":
+    "Cần ứng dụng này để kết nối số WhatsApp với Meta.",
+  "oauthApp.meta.save": "Lưu ứng dụng Meta",
+  "oauthApp.meta.removeSecret": "Mã bí mật ứng dụng đã lưu sẽ bị xóa.",
+  "oauthApp.meta.removeUsedBy":
+    "Các số đã kết nối giữ bản sao mã bí mật riêng và vẫn nhận tin.",
+  "oauthApp.meta.removeOthers":
+    "Thiết lập lại ứng dụng trước khi kết nối số với Meta.",
+  "oauthApp.meta.for": "Cho Kết nối với Meta trên WhatsApp.",
+  "oauthApp.meta.setUp": "Thiết lập ứng dụng Meta",
+  "oauthApp.unlock.whatsapp": "Số WhatsApp",
+  "oauthApp.drawer.meta.title": "Thiết lập ứng dụng Meta",
+  "oauthApp.drawer.meta.intro":
+    "Đăng ký ứng dụng trong Meta, rồi lưu ID ứng dụng, mã bí mật ứng dụng và ID cấu hình Embedded Signup tại đây.",
+  "oauthApp.drawer.meta.value":
+    "Các doanh nghiệp kết nối số WhatsApp của họ với {company} qua ứng dụng này.",
+  "oauthApp.drawer.meta.redirects":
+    "Trong phần đăng nhập doanh nghiệp của ứng dụng Meta, thêm mọi địa chỉ callback bên dưới vào Valid OAuth Redirect URIs.",
+  "oauthApp.drawer.meta.step1Title": "Tạo ứng dụng doanh nghiệp Meta",
+  "oauthApp.drawer.meta.step1Body":
+    "Thêm sản phẩm WhatsApp và sản phẩm đăng nhập doanh nghiệp của Facebook. Ghi lại ID ứng dụng và mã bí mật ứng dụng ở Cài đặt ứng dụng → Cơ bản.",
+  "oauthApp.drawer.meta.step1Link": "Mở Meta App Dashboard",
+  "oauthApp.drawer.meta.signupTitle": "Tạo cấu hình Embedded Signup",
+  "oauthApp.drawer.meta.signupBody":
+    "Trong phần đăng nhập doanh nghiệp → Cấu hình, tạo cấu hình WhatsApp Embedded Signup với whatsapp_business_management và whatsapp_business_messaging. Ghi lại ID cấu hình.",
+  "oauthApp.drawer.meta.pasteBody":
+    "Dán ID ứng dụng, mã bí mật ứng dụng và ID cấu hình. Mã bí mật được niêm phong sau khi lưu.",
+  "oauthApp.configId": "ID cấu hình",
+  "oauthApp.configIdHint":
+    "ID của cấu hình Embedded Signup trong phần đăng nhập doanh nghiệp của ứng dụng Meta.",
   "oauthApp.redirect.messenger_connect": "Tài khoản nhắn tin",
   "messenger.disconnect": "Ngắt kết nối tài khoản của tôi",
   "messenger.disconnectTitle": "Ngắt kết nối tài khoản nhắn tin này?",

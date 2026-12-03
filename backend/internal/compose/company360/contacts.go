@@ -179,14 +179,33 @@ func contactIdentity(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, co
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
 		return nil, err
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	contactsPos, companyPos := arg(contactIDs), arg(companyID)
 	spellings, err := companyDomainSpellings(ctx, tx, companyID)
 	if err != nil {
 		return nil, err
 	}
-	domainsPos := arg(spellings)
+	cards, handed, err := readContactCards(ctx, tx, companyID, contactIDs, spellings)
+	if err != nil || !handed {
+		return cards, err
+	}
+	rowIDs := make([]ids.UUID, len(contactIDs))
+	for i, id := range contactIDs {
+		rowIDs[i] = id.UUID
+	}
+	withTasks, err := auth.WithAttachTaskWork(ctx, tx, "contact", rowIDs)
+	if err != nil {
+		return nil, err
+	}
+	cards, _, err = readContactCards(withTasks, tx, companyID, contactIDs, spellings)
+	return cards, err
+}
+
+// readContactCards reads the cards with the attach right ctx carries, and
+// whether the caller holds a handed-over task on some contact. Only then can
+// loading the task givers make another card attachable.
+func readContactCards(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, contactIDs []ids.ContactID, spellings []string) (map[ids.ContactID]contactCard, bool, error) {
+	var args []any
+	arg := func(v any) int { args = append(args, v); return len(args) }
+	contactsPos, companyPos, domainsPos := arg(contactIDs), arg(companyID), arg(spellings)
 	// The ROW half, applied HERE rather than trusted to the caller.
 	//
 	// Every id reaching this function came from a scoped read on five of the
@@ -202,14 +221,18 @@ func contactIdentity(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, co
 	// reading exactly the rows it exists to keep private.
 	visible, err := scopeClause(ctx, "contact", "p", arg)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	attachable, err := auth.AttachClauseFor(ctx, "contact", "p", arg)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	if attachable == "" {
 		attachable = scopeAll
+	}
+	handedTask, err := auth.HandedTaskSQL(ctx, "contact", arg)
+	if err != nil {
+		return nil, false, err
 	}
 	// The purchased title rides the same correlated-subquery shape as the
 	// address, under two conditions.
@@ -245,24 +268,25 @@ func contactIdentity(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, co
 		           ORDER BY c.retrieved_at DESC
 		           LIMIT 1)
 		       END,
-		       coalesce((%[4]s), false)
+		       coalesce((%[4]s), false), %[6]s
 		FROM contact p
 		 WHERE p.id = ANY($%[1]d) AND p.archived_at IS NULL AND %[3]s`,
-		contactsPos, companyPos, visible, attachable, domainsPos), args...)
+		contactsPos, companyPos, visible, attachable, domainsPos, handedTask), args...)
 	if err != nil {
-		return nil, err
+		return nil, false, err
 	}
 	defer rows.Close()
 	out := make(map[ids.ContactID]contactCard, len(contactIDs))
+	var handed bool
 	for rows.Next() {
 		var id ids.ContactID
 		var card contactCard
-		if err := rows.Scan(&id, &card.fullName, &card.title, &card.greetingRegister, &card.salutation, &card.primaryEmail, &card.providerTitle, &card.attachable); err != nil {
-			return nil, err
+		if err := rows.Scan(&id, &card.fullName, &card.title, &card.greetingRegister, &card.salutation, &card.primaryEmail, &card.providerTitle, &card.attachable, &handed); err != nil {
+			return nil, false, err
 		}
 		out[id] = card
 	}
-	return out, rows.Err()
+	return out, handed, rows.Err()
 }
 
 // contactDealRoles reads each contact's stakeholder roles on THIS

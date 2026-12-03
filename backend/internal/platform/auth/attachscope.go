@@ -20,6 +20,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 
 	"github.com/jackc/pgx/v5"
 
@@ -55,11 +56,11 @@ func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 	// An extension kind has no share to narrow; its update right is the whole
 	// of its write authority, which ensureWriteAuthority asks.
 	if !recordkinds.IsExtensionName(table) {
-		shared, err := throughWriteShare(ctx, tx, table, id)
+		seen, err := seenForAttach(ctx, tx, table, id)
 		if err != nil {
 			return err
 		}
-		if !shared {
+		if !seen {
 			return attachRefusal(ctx, table)
 		}
 	}
@@ -70,15 +71,23 @@ func EnsureAttachTarget(ctx context.Context, tx pgx.Tx, table string, id ids.UUI
 	return err
 }
 
-// throughWriteShare answers whether the row stays visible once a read-only
-// share no longer counts.
-func throughWriteShare(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (bool, error) {
+// seenForAttach answers whether the row stays visible once a read-only share no
+// longer counts, or an open task's giver could add to it. giverAttachAuthority
+// holds the giver to this same narrowing, so the task passes on no more than that.
+func seenForAttach(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	idPos := arg(id)
 	clause, err := writeShareClauseFor(ctx, table, "", arg)
 	if err != nil || clause == "" {
 		return true, err
+	}
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return false, err
+	}
+	if clause, err = withTaskWork(ctx, tx, p, table, clause, []ids.UUID{id}, arg, reachAttach); err != nil {
+		return false, err
 	}
 	var visible bool
 	err = tx.QueryRow(ctx,
@@ -94,7 +103,8 @@ func attachRefusal(ctx context.Context, table string) error {
 
 // AttachClauseFor is EnsureAttachTarget as a clause, for a list that marks
 // which rows the caller may attach to. It joins the visibility clause and the
-// write authority clause. Empty means no narrowing, as ScopeClauseFor's does.
+// write authority clause, and counts the open tasks WithAttachTaskWork loaded.
+// Empty means no narrowing, as ScopeClauseFor's does.
 func AttachClauseFor(ctx context.Context, table, alias string, arg func(any) int) (string, error) {
 	visible, err := writeShareClauseFor(ctx, table, alias, arg)
 	if err != nil {
@@ -104,25 +114,102 @@ func AttachClauseFor(ctx context.Context, table, alias string, arg func(any) int
 	if err != nil {
 		return "", err
 	}
+	row := alias
+	if row == "" {
+		row = table
+	}
 	// ensureWriteAuthority admits a merge's admitted rows, so the list does too.
 	if admitted := admittedCaseMembers(ctx, table); writable != "" && len(admitted) > 0 {
-		if alias == "" {
-			alias = table
-		}
-		writable = fmt.Sprintf("(%s OR %s.id = ANY($%d))", writable, alias, arg(admitted))
+		writable = fmt.Sprintf("(%s OR %s.id = ANY($%d))", writable, row, arg(admitted))
 	}
+	var standing string
 	switch {
 	case visible == "":
-		return writable, nil
+		standing = writable
 	case writable == "":
-		return visible, nil
+		standing = visible
+	default:
+		standing = "(" + visible + " AND " + writable + ")"
 	}
-	return "(" + visible + " AND " + writable + ")", nil
+	if standing == "" {
+		return "", nil
+	}
+	return addAttachTaskWork(ctx, table, alias, row, standing, arg)
 }
 
-// AttachableSubset is EnsureAttachTarget over many live rows, in one
-// statement. Absent means refused, for whatever reason.
+type attachGiversKey struct{ table string }
+
+// WithAttachTaskWork loads who handed the caller an open task on rows of table,
+// all of them when rowIDs is nil, so AttachClauseFor counts those tasks. A list
+// that renders the clause calls it once in its transaction; one that does not
+// offers only what the caller's own right admits.
+func WithAttachTaskWork(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (context.Context, error) {
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return ctx, err
+	}
+	var givers workGivers
+	if rowIDs == nil {
+		givers, err = loadEveryWorkGiver(ctx, tx, p, table)
+	} else {
+		givers, err = loadWorkGivers(ctx, tx, p, table, rowIDs)
+	}
+	if err != nil || !givers.reaches(table) {
+		return ctx, err
+	}
+	return context.WithValue(ctx, attachGiversKey{table}, givers), nil
+}
+
+// addAttachTaskWork adds the loaded tasks to the standing attach clause. The
+// task arm stands in for both of its halves, because giverAttachAuthority holds the
+// giver to both. Seeing the row stays the caller's own question.
+func addAttachTaskWork(ctx context.Context, table, alias, row, standing string, arg func(any) int) (string, error) {
+	givers, loaded := ctx.Value(attachGiversKey{table}).(workGivers)
+	if !loaded {
+		return standing, nil
+	}
+	p, err := rbacActor(ctx)
+	if err != nil || p.UserID != givers.caller.UserID {
+		return standing, err
+	}
+	tasked := givers.arm(table, row, arg, reachAttach)
+	visible, err := ScopeClauseFor(ctx, table, alias, arg)
+	if err != nil || tasked == "" {
+		return standing, err
+	}
+	if visible != "" {
+		tasked = visible + " AND " + tasked
+	}
+	return "(" + standing + " OR (" + tasked + "))", nil
+}
+
+// AttachableSubset is EnsureAttachTarget over many live rows. Absent means
+// refused, for whatever reason. The open tasks are read only for the rows the
+// caller's own right refused, so a page with none costs one statement.
 func AttachableSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
+	standing, err := attachableRows(ctx, tx, table, rowIDs)
+	if err != nil {
+		return nil, err
+	}
+	var refused []ids.UUID
+	for _, id := range rowIDs {
+		if !standing[id] {
+			refused = append(refused, id)
+		}
+	}
+	if len(refused) == 0 {
+		return standing, nil
+	}
+	withTasks, err := WithAttachTaskWork(ctx, tx, table, refused)
+	if _, loaded := withTasks.Value(attachGiversKey{table}).(workGivers); err != nil || !loaded {
+		return standing, err
+	}
+	tasked, err := attachableRows(withTasks, tx, table, refused)
+	maps.Copy(standing, tasked)
+	return standing, err
+}
+
+func attachableRows(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UUID) (map[ids.UUID]bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	terms := []string{fmt.Sprintf("id = ANY($%d)", arg(rowIDs)), "archived_at IS NULL"}
