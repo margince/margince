@@ -224,3 +224,36 @@ func TestAnAdminMayReleaseAMembersAppPassport(t *testing.T) {
 		t.Fatalf("after the release %d passports still name the user, want none", n)
 	}
 }
+
+// A member who limits an app passport that a renewal has just replaced limits
+// the passport the app now calls with.
+func TestLimitingARenewedAppPassportReachesItsReplacement(t *testing.T) {
+	e := setupRevocationEnv(t, "app-caller-stale-areas")
+	first, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-stale", e.member.Email))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(),
+		`UPDATE passport SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day' WHERE id = $1`,
+		first.PassportID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-stale", e.member.Email)); err != nil {
+		t.Fatalf("renewing: %v", err)
+	}
+
+	limit := principal.WorkAreas{Limited: true, Chosen: []string{"business"}}
+	if err := e.svc.SetPassportAreas(e.wsCtx(e.member), e.member, first.PassportID, limit); err != nil {
+		t.Fatalf("limiting the replaced passport: %v", err)
+	}
+	renewed, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-stale", e.member.Email))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if renewed.PassportID == first.PassportID {
+		t.Fatal("the renewal kept the expired passport")
+	}
+	if !renewed.Areas.Limited || len(renewed.Areas.Chosen) != 1 || renewed.Areas.Chosen[0] != "business" {
+		t.Errorf("the app calls with a passport reaching %+v, want it limited to business", renewed.Areas)
+	}
+}
