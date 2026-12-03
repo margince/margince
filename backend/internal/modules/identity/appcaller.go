@@ -50,7 +50,6 @@ type appBinding struct {
 	onBehalfOf ids.UserID
 	revoked    bool
 	expired    bool
-	areas      principal.WorkAreas
 }
 
 // agentAppCallerPredicate finds the passport by its id, and only while the
@@ -101,12 +100,11 @@ func (s *Service) AuthenticateAppCaller(ctx context.Context, c AppCaller) (Agent
 func newestAppBinding(ctx context.Context, tx pgx.Tx, c AppCaller) (appBinding, bool, error) {
 	var b appBinding
 	var revokedAt *time.Time
-	var areas []string
 	err := tx.QueryRow(ctx, `
-		SELECT id, on_behalf_of, revoked_at, expires_at <= now(), work_areas FROM passport
+		SELECT id, on_behalf_of, revoked_at, expires_at <= now() FROM passport
 		 WHERE app_issuer = $1 AND app_subject = $2
 		 ORDER BY created_at DESC, id DESC LIMIT 1`, c.Issuer, c.Subject).
-		Scan(&b.id, &b.onBehalfOf, &revokedAt, &b.expired, &areas)
+		Scan(&b.id, &b.onBehalfOf, &revokedAt, &b.expired)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return appBinding{}, false, nil
 	}
@@ -114,7 +112,6 @@ func newestAppBinding(ctx context.Context, tx pgx.Tx, c AppCaller) (appBinding, 
 		return appBinding{}, false, fmt.Errorf("identity: reading an app caller's passport: %w", err)
 	}
 	b.revoked = revokedAt != nil
-	b.areas = areasFromColumn(areas)
 	return b, true, nil
 }
 
@@ -141,13 +138,26 @@ func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBin
 	ttl := maxPassportTTL
 	in := IssuePassportInput{Label: &c.Label, Scopes: appPassportScopes, TTL: &ttl, App: &c}
 	if renewing {
-		in.Areas = expired.areas
+		if in.Areas, err = expiredPassportAreas(ctx, tx, expired.id); err != nil {
+			return ids.PassportID{}, err
+		}
 	}
 	issued, err := mintPassport(ctx, tx, member, in, nil)
 	if err != nil {
 		return ids.PassportID{}, err
 	}
 	return issued.ID, nil
+}
+
+// expiredPassportAreas reads the areas of the passport being renewed. It holds
+// the row lock SetPassportAreas takes, so a limit committed during the renewal
+// is carried over.
+func expiredPassportAreas(ctx context.Context, tx pgx.Tx, id ids.PassportID) (principal.WorkAreas, error) {
+	var column []string
+	if err := tx.QueryRow(ctx, `SELECT work_areas FROM passport WHERE id = $1 FOR UPDATE`, id).Scan(&column); err != nil {
+		return principal.WorkAreas{}, fmt.Errorf("identity: reading the work areas of a passport being renewed: %w", err)
+	}
+	return areasFromColumn(column), nil
 }
 
 // ErrAppBindingLive refuses to release a passport that is still live: the
