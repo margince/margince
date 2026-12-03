@@ -194,7 +194,9 @@ const (
 	// Raised by 151 for the WhatsApp Embedded Signup start and callback, which
 	// bind the unexported state signer, nonce cookie and grantor check.
 	// Raised by 4 for the meeting plan case naming who wrote each claim's source.
-	composeRootProductionLines = 234_058
+	// Raised by 30 for the contact brief case naming who wrote each claim's
+	// source, through the unexported fixture author.
+	composeRootProductionLines = 234_088
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -236,7 +238,9 @@ const (
 	// Raised by 50 for the extension job pause case and the related deals gate
 	// cases, which drive the unexported job worker and the contact handlers.
 	// Raised by 26 for the WhatsApp signup's missing-vault case, which drives the unexported Server fields.
-	composeRootTestLines = 364_650
+	// Raised by 55 for the contact brief case on a colleague's note, which
+	// reuses the unexported relationship fixture.
+	composeRootTestLines = 364_705
 )
 
 // A read under these floors stopped early or read the wrong place, and would

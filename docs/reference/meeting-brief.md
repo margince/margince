@@ -111,8 +111,8 @@ such line in the sections and the plan. Both prompts read the same mark as
 
 The contact brief and the task explanation follow the same rule.
 `contactbrief.ReadInput` marks a claim with the contact who wrote its source,
-whichever company they work at. The contact brief's fallback text words its
-priority and objection line through `Credit`.
+whichever company they work at. The contact brief's fallback text words each
+line built on a claim through `Credit`.
 
 ### A list the model answered is kept as written
 
