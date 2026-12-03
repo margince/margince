@@ -1,31 +1,31 @@
 {
   "target": "bench-perf",
-  "measured_on": "2026-11-13",
+  "measured_on": "2026-11-30",
   "machine": {
     "os": "linux",
     "arch": "amd64",
-    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
     "cores": 4,
     "memory_gib": 15,
     "toolchain": "go1.27.4",
-    "postgres": "16.15"
+    "postgres": "16.16"
   },
   "budgets": [
     {
       "id": "PERF-3",
       "name": "search_fts (smb tier)",
-      "p50_ms": 131.102001,
-      "p95_ms": 140.4021,
-      "p99_ms": 146.813543,
+      "p50_ms": 60.330347,
+      "p95_ms": 78.229646,
+      "p99_ms": 80.085437,
       "budget_ms": 200,
       "samples": 20
     },
     {
       "id": "PERF-7",
       "name": "context_graph (smb tier)",
-      "p50_ms": 17.725762,
-      "p95_ms": 112.197027,
-      "p99_ms": 119.706724,
+      "p50_ms": 13.068445,
+      "p95_ms": 35.12662,
+      "p99_ms": 37.503181,
       "budget_ms": 300,
       "samples": 20,
       "caveat": "measured on the smb tier; the SLO binds at mid_market"
