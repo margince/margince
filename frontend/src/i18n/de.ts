@@ -14056,7 +14056,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.whatsapp.signupDenied":
     "Die Anmeldung bei Meta wurde abgebrochen. Nichts wurde verbunden.",
   "connectors.whatsapp.signupFailed":
-    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starte Mit Meta verbinden erneut.",
+    "Meta hat die Anmeldung nicht abgeschlossen, oder sie ist abgelaufen. Nichts wurde verbunden. Starte „Mit Meta verbinden“ erneut.",
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo OA",
   "connectors.business.connect": "Konto verbinden",
@@ -26315,7 +26315,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "oauthApp.redirect.channel_connect": "Kanal-Installation",
   "oauthApp.meta.title": "Meta-App für WhatsApp",
   "oauthApp.meta.sub":
-    "Die eine Meta-App, bei der sich jedes Unternehmen mit Mit Meta verbinden anmeldet.",
+    "Die eine Meta-App, bei der sich jedes Unternehmen über „Mit Meta verbinden“ anmeldet.",
   "oauthApp.meta.absent":
     "Richte die Meta-App ein, um WhatsApp mit Meta zu verbinden.",
   "oauthApp.meta.redirectSub": "Registriere genau diesen Callback bei Meta.",
@@ -26329,7 +26329,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Bereits verbundene Nummern behalten ihre eigene Kopie des Secrets und empfangen weiter.",
   "oauthApp.meta.removeOthers":
     "Richte die App erneut ein, bevor du Nummern mit Meta verbindest.",
-  "oauthApp.meta.for": "Für Mit Meta verbinden bei WhatsApp.",
+  "oauthApp.meta.for": "Für „Mit Meta verbinden“ bei WhatsApp.",
   "oauthApp.meta.setUp": "Meta-App einrichten",
   "oauthApp.unlock.whatsapp": "WhatsApp-Nummern",
   "oauthApp.drawer.meta.title": "Meta-App einrichten",
