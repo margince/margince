@@ -7,6 +7,7 @@ import { formatDate } from "../format/format";
 import { browserZone } from "../format/timezone";
 import { LocaleProvider } from "../i18n";
 import { en } from "../i18n/en";
+import { LICENSE_ENTITLEMENT_KEY } from "../lib/license-posture";
 import { meFixture } from "../testing/mefixture";
 import { lockScreen } from "./confinement";
 
@@ -83,6 +84,8 @@ it("holds a seat of an installation whose license lapsed to the lock, which says
   expect(within(dialog).queryByText(en["trial.notice.endedTitle"])).toBeNull();
 });
 
+// The session opened before expiry, so its cached entitlement has no grace in
+// it. The lock reads it again rather than trusting that copy.
 it("tells an admin of a license in its grace period the day the grace period ends", async () => {
   const license = {
     id: "lic-1",
@@ -109,6 +112,13 @@ it("tells an admin of a license in its grace period the day the grace period end
   );
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
+  });
+  client.setQueryData(LICENSE_ENTITLEMENT_KEY, {
+    state: "valid",
+    seats_used: 3,
+    over_limit: false,
+    checked_at: "2026-06-30T12:00:00Z",
+    license: { ...license, in_grace: false, renewal_due: true },
   });
   render(
     <QueryClientProvider client={client}>

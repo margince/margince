@@ -30398,7 +30398,8 @@ export interface components {
          *     and the module still accepts it. The installation is locked from `expiry` on, as
          *     `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
          *     warning opens as long before `expiry` as the grace period runs after it. The module
-         *     reports the end of the grace period as `grace_until`.
+         *     reports the end of the grace period as `grace_until`. With no `grace_until` later than
+         *     `expiry`, `renewal_due` is true at once.
          *
          *     The token itself is never here. It is a credential, and this response reaches a
          *     browser.
@@ -30442,7 +30443,8 @@ export interface components {
             in_grace: boolean;
             /**
              * @description Expiry is within the warning window, or already past it. True whenever `in_grace`
-             *     is true, so a client that reads only this one still warns.
+             *     is true, so a client that reads only this one still warns. Also true when there is
+             *     no `grace_until` later than `expiry`, because there is no window to measure.
              */
             renewal_due: boolean;
         };

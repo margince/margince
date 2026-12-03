@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useId, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useId, useState } from "react";
 import type { components } from "../api/schema";
 import { AuthCardTitle, AuthExperience } from "../components/auth-core";
 import { usePageTitle, Wordmark } from "../components/auth-identity";
@@ -20,9 +21,11 @@ import { formatDate } from "../format/format";
 import { useLocale, useT } from "../i18n";
 import { useCan, useCanWrite } from "../lib/capability";
 import {
+  LICENSE_ENTITLEMENT_KEY,
   useLicenseEntitlement,
   useTrialStanding,
 } from "../lib/license-posture";
+import { logUnexpectedError } from "../lib/problem";
 import { useLogout } from "../lib/session";
 import { useViewerZone } from "../lib/viewerzone";
 import "../components/auth-core.css";
@@ -42,6 +45,7 @@ export function TrialEndedScreen({ reason }: Readonly<{ reason: LockReason }>) {
   const admin = useCan("license", "read");
   const standing = useTrialStanding();
   const entitlement = useLicenseEntitlement(admin);
+  useFreshEntitlement(reason === "license" && admin);
   const logout = useLogout();
   const [writing, setWriting] = useState(false);
   return (
@@ -94,6 +98,22 @@ const LICENSE_COPY = {
 } as const;
 
 type LicenseHolder = components["schemas"]["LicenseHolder"];
+
+/**
+ * A session open since before the lock holds an entitlement read before
+ * expiry, with no grace in it. The lock reads it again once.
+ */
+function useFreshEntitlement(enabled: boolean): void {
+  const client = useQueryClient();
+  useEffect(() => {
+    if (!enabled) {
+      return;
+    }
+    client
+      .invalidateQueries({ queryKey: LICENSE_ENTITLEMENT_KEY, exact: true })
+      .catch(logUnexpectedError);
+  }, [client, enabled]);
+}
 
 /**
  * The day an expired license stops being accepted at all. The lock is the one

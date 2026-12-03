@@ -149,7 +149,7 @@ When more seats are in use than the licence allows, Margince says:
 
 > No one loses access and no seat is removed, but no new member can be invited until the count is within the entitlement. Deactivate a member or raise the entitlement.
 
-Before the licence ends, this page warns you, as long before the end date as the grace period of the licence lasts. If the licence does not report its grace period, the warning shows at once. Once the licence has ended, or its key is not valid, Margince locks the same way as when [the trial](the-trial.md) ends. Margince does not keep working in the grace period, and the lock screen tells an admin the day it ends. Also called: licence expired, grace period.
+Before the licence ends, this page warns you, as long before the end date as the grace period of the licence lasts. If the licence reports no grace end later than its end date, the warning shows at once. Once the licence has ended, or its key is not valid, Margince locks the same way as when [the trial](the-trial.md) ends. Margince does not keep working in the grace period. While the licence is in it, the lock screen tells a member who may read the licence the day it ends. Also called: licence expired, grace period.
 
 Margince checks the licence itself when it starts, and again once a day. The licence check never calls out or reports back to anyone. When your server admin replaces the licence file, an admin or ops member can press **Check now** on this page to check it at once. You cannot type a licence into Margince. A Margince you set up yourself first runs for 14 days with no licence: see [The trial](the-trial.md).
 
