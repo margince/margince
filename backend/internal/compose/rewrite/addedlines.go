@@ -149,7 +149,9 @@ func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 func everyStem(text string) map[string]bool {
 	out := map[string]bool{}
 	for _, word := range strings.FieldsFunc(strings.ToLower(text), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
-		out[textcut.Runes(word, 5)] = true
+		if !stopWords[word] {
+			out[textcut.Runes(word, 5)] = true
+		}
 	}
 	return out
 }

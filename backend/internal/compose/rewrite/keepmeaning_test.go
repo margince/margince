@@ -145,6 +145,7 @@ func TestAKeptSentenceMayRewordAPromiseTheRepMade(t *testing.T) {
 		{"a promise of short words kept", "I will do it.", "I will do it.", VerbPolish},
 		{"a promise of a short verb kept shorter", "I will go to Berlin.", "I will go.", VerbPolish},
 		{"a promise whose object pronoun changes", "I will call her.", "I will call them.", VerbPolish},
+		{"a promise that gains a polite word", "I will call.", "I will please call.", VerbPolish},
 		{"a promise whose possessive changes", "The choice will be his.", "The choice will be theirs.", VerbPolish},
 	} {
 		if err := Check(emailInput(tc.verb, tc.source), Reply{Body: tc.answer}); err != nil {
