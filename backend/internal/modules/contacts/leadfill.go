@@ -30,4 +30,4 @@ func emptyFieldPatch(current crmcontracts.Lead, in CapturedLeadFields) UpdateLea
 	return patch
 }
 
-func blank(value *string) bool { return value == nil || *value == "" }
+func blank(value *string) bool { return value == nil || strings.TrimSpace(*value) == "" }

@@ -120,7 +120,7 @@ func TestTheStrictestMaskDecidesWhenTwoNameOneField(t *testing.T) {
 		}
 		// The statement rendering, asked about every row at once.
 		ctx := principal.WithActor(context.Background(), p)
-		clause, masked, err := MaskExcludedClause(ctx, "deal", "amount_minor", "d", func(any) int { return 1 })
+		clause, masked, err := MaskExcludedClause(ctx, nil, "deal", "amount_minor", "d", func(any) int { return 1 })
 		if err != nil {
 			t.Fatalf("MaskExcludedClause: %v", err)
 		}
@@ -148,7 +148,7 @@ func TestAConditionedMaskWithholdsWhereWriteAuthorityCannotBeAnswered(t *testing
 		}
 	}
 	ctx := principal.WithActor(context.Background(), p)
-	clause, masked, err := MaskExcludedClause(ctx, "product", "unit_price_minor", "p", func(any) int { return 1 })
+	clause, masked, err := MaskExcludedClause(ctx, nil, "product", "unit_price_minor", "p", func(any) int { return 1 })
 	if err != nil {
 		t.Fatalf("MaskExcludedClause: %v", err)
 	}

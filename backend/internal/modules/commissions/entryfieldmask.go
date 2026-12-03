@@ -32,6 +32,8 @@ import (
 	"context"
 	"strings"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/platform/auth"
 )
 
@@ -42,12 +44,12 @@ const dealAmountField = "amount_minor"
 // maskExcludedClause renders what every ledger read ANDs in: the rows this
 // caller's masks leave them. Empty means no mask reaches a commission entry and
 // the read is unnarrowed.
-func maskExcludedClause(ctx context.Context, arg func(any) int) (string, error) {
-	clauses, err := auth.MaskExclusionClauses(ctx, commissionObject, "", arg)
+func maskExcludedClause(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
+	clauses, err := auth.MaskExclusionClauses(ctx, tx, commissionObject, "", arg)
 	if err != nil {
 		return "", err
 	}
-	basis, err := dealAmountExcludedClause(ctx, arg)
+	basis, err := dealAmountExcludedClause(ctx, tx, arg)
 	if err != nil {
 		return "", err
 	}
@@ -65,8 +67,8 @@ func maskExcludedClause(ctx context.Context, arg func(any) int) (string, error) 
 // no rendering of the basis that says "withheld" and the ROW leaves the read.
 // Asked of the deal row rather than of the entry, because a conditioned mask
 // lifts on the deals the caller may WRITE and the entry carries no such answer.
-func dealAmountExcludedClause(ctx context.Context, arg func(any) int) (string, error) {
-	clause, masked, err := auth.MaskExcludedClause(ctx, "deal", dealAmountField, "d", arg)
+func dealAmountExcludedClause(ctx context.Context, tx pgx.Tx, arg func(any) int) (string, error) {
+	clause, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", dealAmountField, "d", arg)
 	if err != nil || !masked {
 		return "", err
 	}

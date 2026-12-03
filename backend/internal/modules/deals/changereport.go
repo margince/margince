@@ -106,7 +106,7 @@ func (s *Store) PendingChangesOwnedBy(ctx context.Context, since *time.Time) (Ch
 		if scope != "" {
 			where = " AND " + scope
 		}
-		value, err := auth.MaskedExpressionSQL(ctx, maskObject, "amount_minor", "d",
+		value, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d",
 			BaseValueSQL("now()", fmt.Sprintf("$%d", basePos), "d"), arg)
 		if err != nil {
 			return err
@@ -195,7 +195,7 @@ func (s *Store) DealChanges(ctx context.Context, dealID ids.DealID, after *Chang
 		}
 		args := []any{dealID}
 		arg := func(v any) int { args = append(args, v); return len(args) }
-		query, err := correctionReceiptSelect(ctx, arg)
+		query, err := correctionReceiptSelect(ctx, tx, arg)
 		if err != nil {
 			return err
 		}
@@ -293,7 +293,7 @@ func (s *Store) TeamChanges(ctx context.Context, owners []ids.UUID, since time.T
 		}
 		var rowArgs []any
 		rowArg := func(v any) int { rowArgs = append(rowArgs, v); return len(rowArgs) }
-		selected, err := correctionReceiptSelect(ctx, rowArg)
+		selected, err := correctionReceiptSelect(ctx, tx, rowArg)
 		if err != nil {
 			return err
 		}
@@ -334,16 +334,16 @@ func (s *Store) teamChangeGroups(
 	if err != nil {
 		return nil, err
 	}
-	value, err := auth.MaskedExpressionSQL(ctx, maskObject, "amount_minor", "d",
+	value, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d",
 		BaseValueSQL("now()", fmt.Sprintf("$%d", countArg(base)), "d"), countArg)
 	if err != nil {
 		return nil, err
 	}
-	amount, err := auth.MaskedColumnSQL(ctx, maskObject, "amount_minor", "d", "amount_minor", countArg)
+	amount, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "amount_minor", "d", "amount_minor", countArg)
 	if err != nil {
 		return nil, err
 	}
-	currency, err := auth.MaskedColumnSQL(ctx, maskObject, "currency", "d", "currency", countArg)
+	currency, err := auth.MaskedColumnSQL(ctx, tx, maskObject, "currency", "d", "currency", countArg)
 	if err != nil {
 		return nil, err
 	}

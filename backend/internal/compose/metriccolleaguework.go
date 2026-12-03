@@ -22,7 +22,7 @@ func readReportingIntroductionsMade(ctx context.Context, tx pgx.Tx, frame crmcon
 
 func readReportingMeetingsBooked(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingContext, _ crmcontracts.ReportingFramework, _ metricEvaluator) ([]reporting.Fact, crmcontracts.ReportingCoverage, error) {
 	var b reportingBindings
-	fields, masked, err := reportingFieldScope(ctx, string(recordTypeActivity), "a", reportingMeetingFields(), &b)
+	fields, masked, err := reportingFieldScope(ctx, tx, string(recordTypeActivity), "a", reportingMeetingFields(), &b)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

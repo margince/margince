@@ -23,11 +23,11 @@ import (
 func withDealFacts(ctx context.Context, tx pgx.Tx, suggestion *crmcontracts.LinkSuggestion) error {
 	args := []any{ids.UUID(suggestion.EntityId)}
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	amount, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amount, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return err
 	}
-	currency, err := auth.MaskedColumnSQL(ctx, "deal", "currency", "d", "currency", arg)
+	currency, err := auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "d", "currency", arg)
 	if err != nil {
 		return err
 	}

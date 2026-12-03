@@ -163,7 +163,7 @@ func readReportingInitiativePipeline(ctx context.Context, tx pgx.Tx, frame crmco
 	}
 	said := reporting.ExplanationCopy(frame)
 	query := openMetricQuery(false)
-	query.group = func(_ context.Context, b *reportingBindings) (string, string, error) {
+	query.group = func(_ context.Context, _ pgx.Tx, b *reportingBindings) (string, string, error) {
 		origin := "CASE WHEN t.id = ANY(" + b.add(members.baseline) + ") THEN 'existing' WHEN t.id = ANY(" + b.add(members.sourced) + ") THEN 'sourced' WHEN t.created_at >= " + b.add(members.launch) + " THEN 'created_after' ELSE 'added_after' END"
 		var label strings.Builder
 		label.WriteString("CASE " + origin)

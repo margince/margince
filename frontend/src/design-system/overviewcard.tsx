@@ -74,12 +74,16 @@ export function OverviewList({ children }: Readonly<{ children: ReactNode }>) {
  * otherwise it is quiet.
  */
 export function OverviewRow({
+  id,
   lead,
   title,
   sub,
   right,
   figure,
 }: Readonly<{
+  // The row's address, for a reading elsewhere on the page that leads to it.
+  // An addressed row takes focus when it is led to.
+  id?: string;
   lead?: ReactNode;
   title: ReactNode;
   sub?: ReactNode;
@@ -87,7 +91,7 @@ export function OverviewRow({
   figure?: boolean;
 }>) {
   return (
-    <li className="overviewrow">
+    <li className="overviewrow" id={id} tabIndex={id ? -1 : undefined}>
       {lead && <span className="overviewrow-lead">{lead}</span>}
       <span className="overviewrow-body">
         <span className="overviewrow-title">{title}</span>

@@ -100,7 +100,7 @@ func readReportingStageConversion(ctx context.Context, tx pgx.Tx, frame crmcontr
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
 	narrowing := orUnnarrowed(population) + " AND " + orUnnarrowed(rowScope) + " AND d.archived_at IS NULL AND h.pipeline_id_at_change = " + b.add(*pipeline)
-	fieldScope, withheld, err := reportingFieldScope(ctx, string(recordTypeDeal), "t", reportingDealFields(reportingStageConversion), &b)
+	fieldScope, withheld, err := reportingFieldScope(ctx, tx, string(recordTypeDeal), "t", reportingDealFields(reportingStageConversion), &b)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

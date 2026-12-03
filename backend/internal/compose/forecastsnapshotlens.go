@@ -137,7 +137,7 @@ func readableDeals(
 	if scopeClause == "" {
 		scopeClause = sqlUnnarrowed
 	}
-	amountSQL, err := auth.MaskedColumnSQL(ctx, tableDeal, "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, tableDeal, "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return nil, err
 	}

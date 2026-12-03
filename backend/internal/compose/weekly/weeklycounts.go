@@ -346,7 +346,7 @@ func readWeekDeals(ctx context.Context, tx pgx.Tx, userID ids.UUID, start, end t
 	// mask reaches it here as it does the deal list. The `moved` leg below
 	// already selects a typed NULL for this column, so a masked row lines up
 	// with a shape this UNION carries anyway.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
 	if err != nil {
 		return nil, err
 	}

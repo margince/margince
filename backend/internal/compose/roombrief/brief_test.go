@@ -135,7 +135,7 @@ func TestTheBriefRequestHoldsTheModelToTheShapeParseBriefReads(t *testing.T) {
 	if len(req.ResponseSchema) == 0 {
 		t.Fatal("the room brief request sends no response schema")
 	}
-	reply := cited(room(), `{"sentences":[{"text":"Tomas is blocked on the liability cap.","nature":"fact","evidence":[{"entity_type":"thread","entity_id":"`+capID+`"}]}]}`)
+	reply := cited(room(), `{"sentences":[{"text":"Tomas is blocked on the liability cap.","nature":"fact","action":null,"evidence":[{"entity_type":"thread","entity_id":"`+capID+`"}]}]}`)
 	if got, err := ParseBrief(reply, room()); err != nil || len(got) != 1 {
 		t.Fatalf("ParseBrief kept %d sentences (%v), want the one grounded sentence", len(got), err)
 	}
@@ -144,6 +144,9 @@ func TestTheBriefRequestHoldsTheModelToTheShapeParseBriefReads(t *testing.T) {
 	}
 	if err := schema.ValidateJSON(req.ResponseSchema, strings.Replace(reply, `"fact"`, `"rumour"`, 1)); err == nil {
 		t.Error("the schema accepts a nature the brief does not know")
+	}
+	if err := schema.ValidateJSON(req.ResponseSchema, strings.Replace(reply, `"action":null`, `"action":"call"`, 1)); err == nil {
+		t.Error("the schema accepts a verb the tab does not offer")
 	}
 }
 
