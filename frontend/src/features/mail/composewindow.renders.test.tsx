@@ -1,4 +1,5 @@
 /** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { messageBox } from "../../design-system/richtext-testing";
@@ -73,21 +74,57 @@ afterEach(() => {
 
 const KEYS = 20;
 
-// The controls of the parts another field's keystroke must leave alone.
-const RECIPIENTS = { part: "TokenInput" };
-const SUBJECT = { part: "TextInput", label: "Subject" };
+// The controls of the parts another field's keystroke must leave alone, each
+// with how a reader finds it on screen.
+const RECIPIENTS = {
+  part: "TokenInput",
+  shown: () => screen.getByLabelText("To"),
+};
+const SUBJECT = {
+  part: "TextInput",
+  label: "Subject",
+  shown: () => screen.getByLabelText("Subject"),
+};
 const DRAFT_TOOLBAR = [
-  { part: "TextInput", label: "Purpose of the email" },
-  { part: "Button", label: "Draft email" },
-  { part: "Button", label: "Polish" },
-  { part: "Button", label: "More formal" },
+  {
+    part: "TextInput",
+    label: "Purpose of the email",
+    shown: () => screen.getByPlaceholderText("Purpose of the email"),
+  },
+  ...["Draft email", "Polish", "More formal"].map((name) => ({
+    part: "Button",
+    label: name,
+    shown: () => screen.getByRole("button", { name }),
+  })),
 ];
-const WHY = { part: "Select", label: "Record a reason…" };
-const SEND_MENU = { part: "Popover", label: "compose-sendmenu" };
-const PAPERCLIP = { part: "Popover", label: "richtext-btn" };
-const BODY = { part: "RichText", label: "Body" };
+const WHY = {
+  part: "Select",
+  label: "Record a reason…",
+  shown: () => screen.getByText("Record a reason…"),
+};
+const SEND_MENU = {
+  part: "Popover",
+  label: "compose-sendmenu",
+  shown: () => screen.getByRole("button", { name: "Other ways to send" }),
+};
+const PAPERCLIP = {
+  part: "Popover",
+  label: "richtext-btn",
+  shown: () => screen.getByRole("button", { name: "Attach" }),
+};
+const BODY = {
+  part: "RichText",
+  label: "Body",
+  shown: () => messageBox("Body"),
+};
 
-type Counted = Readonly<{ part: string; label?: string }>;
+type Counted = Readonly<{
+  part: string;
+  label?: string;
+  shown: () => HTMLElement;
+}>;
+
+const STILL = [RECIPIENTS, ...DRAFT_TOOLBAR, WHY, SEND_MENU, PAPERCLIP];
 
 async function openComposer() {
   stubRoutes();
@@ -103,6 +140,8 @@ async function openComposer() {
   await screen.findByLabelText("Subject");
   // The first word brings the rewrite verbs in, which is a change of its own.
   await typeInBody(0, 1);
+  expectEachCounted(counter, [...STILL, SUBJECT, BODY]);
+  counter.restart();
   return counter;
 }
 
@@ -139,38 +178,37 @@ function expectEachCounted(
   }
 }
 
+// A part that left the screen would count no renders too.
 function expectNoneRendered(
   counter: ReturnType<typeof renderCounter>,
   parts: readonly Counted[],
 ) {
-  for (const { part, label } of parts) {
+  for (const { part, label, shown } of parts) {
     expect(counter.count(part, label), `${part} ${label ?? ""}`).toBe(0);
+    expect(shown()).toBeInTheDocument();
   }
 }
-
-const STILL = [RECIPIENTS, ...DRAFT_TOOLBAR, WHY, SEND_MENU, PAPERCLIP];
 
 describe("a keystroke in the composer", () => {
   it("renders the body and leaves the recipients, the subject and the draft toolbar alone", async () => {
     const counter = await openComposer();
-    expectEachCounted(counter, [...STILL, SUBJECT, BODY]);
-    counter.restart();
 
     await typeInBody(1, KEYS);
 
     expect(counter.count(BODY.part, BODY.label)).toBeGreaterThanOrEqual(KEYS);
+    expect(BODY.shown()).toBeInTheDocument();
     expectNoneRendered(counter, [...STILL, SUBJECT]);
   });
 
   it("renders the subject and leaves the recipients and the draft toolbar alone", async () => {
     const counter = await openComposer();
-    counter.restart();
 
     await typeInSubject(KEYS);
 
     expect(counter.count(SUBJECT.part, SUBJECT.label)).toBeGreaterThanOrEqual(
       KEYS,
     );
+    expect(SUBJECT.shown()).toBeInTheDocument();
     expectNoneRendered(counter, STILL);
   });
 });

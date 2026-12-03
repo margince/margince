@@ -9,8 +9,8 @@ export type CountedRender = Readonly<{ part: string; label: string }>;
 const log: CountedRender[] = [];
 
 /**
- * Wraps a component so each of its renders is logged, then renders it as is.
- * The wrapper renders whenever the part does, as long as the part is not memoised.
+ * Wraps a component so each render its parent causes is logged, then renders it as is.
+ * A re-render from the component's own state or context skips the wrapper and is not logged.
  */
 export function countedPart<P extends object>(
   part: string,
