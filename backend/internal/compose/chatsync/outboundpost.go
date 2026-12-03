@@ -20,7 +20,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	for _, item := range pending.Items {
 		prior, err := w.Store.BotDeliveryFor(ctx, pending.Link.ID, item.ID.String())
 		if err == nil && prior.State == "sent" {
-			return w.Store.MarkPosted(ctx, pending.Link.ID, item.ID, prior.Message, prior.Carried, pending.Link.MessageDetail)
+			return w.Store.MarkPosted(ctx, pending.Link.ID, item.ID, prior.Message, prior.Carried, nil, pending.Link.MessageDetail)
 		}
 		if err == nil && prior.State != "refused" {
 			return messaging.ErrDeliveryUnknown
@@ -42,7 +42,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	}
 	postID := prepared.carried[0]
 	if len(prepared.text) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", prepared.carried, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
 	}
 	text := chatPostText(record, prepared.text, w.Origin)
 	delivery, err := w.Store.DeliverBot(ctx, chatlinks.BotDeliveryRequest{Link: pending.Link, Key: postID.String(), ContentHash: chatFingerprint(text), AudienceHash: prepared.audience.key, Carried: prepared.carried}, func(sendCtx context.Context) (string, error) {
@@ -57,7 +57,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 	if err != nil {
 		return err
 	}
-	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, delivery.Message, delivery.Carried, pending.Link.MessageDetail)
+	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, delivery.Message, delivery.Carried, prepared.unfiled, pending.Link.MessageDetail)
 }
 
 func (w *Flusher) rewriteNative(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord, message string, items []chatlinks.Item) error {

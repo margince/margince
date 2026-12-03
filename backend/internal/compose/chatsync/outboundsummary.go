@@ -84,8 +84,10 @@ func replyText(reply chatsummary.Reply) string {
 }
 
 type outboundLines struct {
-	text     []string
-	carried  []ids.UUID
+	text    []string
+	carried []ids.UUID
+	// unfiled are carried items whose activity was filed on another record.
+	unfiled  []chatlinks.Item
 	sources  map[ids.UUID]sharedText
 	audience outboundAudience
 }
@@ -100,9 +102,10 @@ const (
 )
 
 type outboundLine struct {
-	text   string
-	source sharedText
-	state  outboundLineState
+	text    string
+	source  sharedText
+	state   outboundLineState
+	unfiled bool
 }
 
 func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, record chatRecord, items []chatlinks.Item, budget int) (outboundLines, error) {
@@ -126,6 +129,9 @@ func (w *Flusher) nativeLines(ctx context.Context, chat chatlinks.Chat, link cha
 				out.sources[*item.ActivityID] = line.source
 			}
 			out.carried = append(out.carried, item.ID)
+			if line.unfiled {
+				out.unfiled = append(out.unfiled, item)
+			}
 			continue
 		case lineWithdrawn:
 			out.carried = append(out.carried, item.ID)
