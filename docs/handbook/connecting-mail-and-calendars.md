@@ -287,7 +287,7 @@ To capture a company's Telegram Business account, connect the company's bot in M
 5. To test it, write to the account from another Telegram account. The message and its contact appear in **History**.
 Messages received before approval are not kept and cannot be imported later. After that, customer messages and the owner's replies from the Telegram app appear in the customer's **History**. Staff keep replying in Telegram, because Margince has no reply box for these chats.
 
-A waiting account keeps no messages; once approved, it starts as **Held**, and only the team you chose reads them. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The card warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** moves the account to another team later.
+A waiting account is saved and audited, but keeps no messages; once approved, it starts as **Held**, and only the team you chose reads them. Check with the owner which chats they selected before you approve. A new choice under **Chat Automation** returns the account to **Waiting for approval**, and turning the bot off there shows **Disconnected**. The card warns when the bot cannot ask colleagues who wrote a forward. **Change who reads** moves the account to another team later.
 Also called: Telegram Business bot, approve a Telegram account, connect a business account.
 
 ### Who reads a Telegram Business account's messages?

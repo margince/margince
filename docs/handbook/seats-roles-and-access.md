@@ -345,7 +345,7 @@ Rules worth knowing:
 - An agent you connected can share a record and take a share back, within your
   rights. It cannot ask a colleague to approve a share for it.
 
-There are no other levels of shares and no sharing by rules. A write share is how someone else gets the right to share. A share is made by hand, with one exception: a contact merge makes a share for the owner of a merged-away contact. Every share and every end of a share goes into the audit log.
+There are no other levels of shares and no sharing by rules. Anyone who may change a record through their role or a write share may share it. An open task does not let you share. A share is made by hand, with one exception: a contact merge makes a share for the owner of a merged-away contact. Every share and every end of a share goes into the audit log.
 
 ## What a merge keeps and who may merge
 

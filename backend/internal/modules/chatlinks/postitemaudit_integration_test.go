@@ -80,3 +80,138 @@ func TestADeferredItemsAuditCountsItsHold(t *testing.T) {
 		t.Errorf("after-image holds = %q, want 1", got)
 	}
 }
+
+func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	read, err := e.store.PendingFor(e.system(), link.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := func() {
+		t.Helper()
+		if err := e.store.RecordEvent(e.system(), Event{
+			EventID: ids.NewV7(), EventType: "activity.updated",
+			ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	consume := func(unfiled []Item) int {
+		t.Helper()
+		if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, unfiled, MessageDetailBrief); err != nil {
+			t.Fatal(err)
+		}
+		pending, err := e.store.PendingFor(e.system(), link.ID)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(pending.Items)
+	}
+	later()
+	if waiting := consume(read.Items); waiting != 1 {
+		t.Fatal("an item a newer event took over during the flush was consumed as unfiled")
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil {
+		t.Fatal(err)
+	}
+	if waiting := consume(read.Items); waiting != 0 {
+		t.Fatal("an unfiled item stayed pending")
+	}
+	later()
+	if got := lastItemAudit(t, e, item, "after", unfiledKey); got != "false" {
+		t.Fatalf("reopen audit after-image unfiled = %q, want false", got)
+	}
+	if waiting := consume(nil); waiting != 0 {
+		t.Fatal("a reopened item did not post")
+	}
+	later()
+	if pending, err := e.store.PendingFor(e.system(), link.ID); err != nil || len(pending.Items) != 0 {
+		t.Fatalf("an item whose line posted waits again: %+v %v", pending.Items, err)
+	}
+}
+
+// A later event takes a pending item over with its own type. The same event
+// again does not put an unfiled item back in the queue.
+func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	read, err := e.store.PendingFor(e.system(), link.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated := Event{
+		EventID: ids.NewV7(), EventType: "activity.updated",
+		ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+	}
+	if err := e.store.RecordEvent(e.system(), updated); err != nil {
+		t.Fatal(err)
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 {
+		t.Fatalf("pending = %+v, %v; want one item", read.Items, err)
+	}
+	if got := read.Items[0]; got.EventID != updated.EventID || got.EventType != updated.EventType {
+		t.Fatalf("the item holds event %s of type %q, want the later %s of type %q", got.EventID, got.EventType, updated.EventID, updated.EventType)
+	}
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
+		t.Fatal(err)
+	}
+	audits := e.count(t, `SELECT count(*) FROM audit_log WHERE entity_id=$1`, item)
+
+	if err := e.store.RecordEvent(e.system(), updated); err != nil {
+		t.Fatal(err)
+	}
+	if pending, err := e.store.PendingFor(e.system(), link.ID); err != nil || len(pending.Items) != 0 {
+		t.Fatalf("a replayed event put the unfiled item back: %+v %v", pending.Items, err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM audit_log WHERE entity_id=$1`, item); n != audits {
+		t.Errorf("a replayed event wrote %d audit rows, want none", n-audits)
+	}
+}
+
+// A later event keeps the item's hold count and judgement, waiting or reopened,
+// so repeated events cannot reset the cap on retries.
+func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	if err := e.store.DeferPostItem(e.system(), link, item, "model_unavailable", time.Nanosecond); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.SetItemJudgement(e.system(), link.ID, item, Judgement{Fingerprint: "fp", Post: true, Outcome: "Kick-off moved"}); err != nil {
+		t.Fatal(err)
+	}
+	read, err := e.store.PendingFor(e.system(), link.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	later := func() {
+		t.Helper()
+		if err := e.store.RecordEvent(e.system(), Event{
+			EventID: ids.NewV7(), EventType: "activity.updated",
+			ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+		}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	kept := func(when, judgement string) {
+		t.Helper()
+		var holds, fingerprint string
+		if err := e.owner.QueryRow(context.Background(), `SELECT coalesce(detail->>'holds',''), coalesce(detail->'judgement'->>'fp','')
+			FROM chat_post_item WHERE id=$1`, item).Scan(&holds, &fingerprint); err != nil {
+			t.Fatal(err)
+		}
+		if holds != "1" || fingerprint != judgement {
+			t.Errorf("%s: the item holds %q and judgement %q, want 1 and %q", when, holds, fingerprint, judgement)
+		}
+	}
+	later()
+	kept("taken over while waiting", "fp")
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
+		t.Fatal(err)
+	}
+	later()
+	kept("reopened", "fp")
+}

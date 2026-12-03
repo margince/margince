@@ -121,7 +121,7 @@ func TestStatedMarksTheGermanArticleAsWeak(t *testing.T) {
 func TestTheVietnameseNumberWordsWithAndWithoutMarksAreOneList(t *testing.T) {
 	spelled := map[string]bool{}
 	for marked, at := range vietnameseMarked {
-		folded := fold(marked)
+		folded := Fold(marked)
 		if unmarked, ok := vietnameseAtoms[folded]; !ok || unmarked != at {
 			t.Errorf("%q folds to %q, which the unmarked list reads as %v, want %v", marked, folded, unmarked, at)
 		}

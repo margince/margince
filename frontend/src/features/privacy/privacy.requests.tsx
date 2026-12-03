@@ -11,7 +11,7 @@ import {
   useRosterHint,
   useRosterPartial,
 } from "../../components/entityref";
-import { Field, Textarea } from "../../design-system/atoms";
+import { Field } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { DrawerBody, DrawerHead } from "../../design-system/drawerbands";
 import { type Fact, FactList } from "../../design-system/factlist";
@@ -44,7 +44,12 @@ import { RequestProof } from "./privacy.proofreading";
 import "./privacy.css";
 import { labelFor } from "../../lib/labelfor";
 import { useViewerZone } from "../../lib/viewerzone";
-import { answerText, useClosingDraft, writtenAnswer } from "./privacy.answer";
+import {
+  answerText,
+  DsrAnswer,
+  useClosingDraft,
+  writtenAnswer,
+} from "./privacy.answer";
 import {
   DsrDispute,
   DsrProofFields,
@@ -230,7 +235,8 @@ export function DsrDetail({
   const t = useT();
   const queryClient = useQueryClient();
   const canWork = useCanWrite("privacy_request", "update");
-  const [closing, editClosing] = useClosingDraft(dsr);
+  const answer = useClosingDraft(dsr);
+  const closing = answer.closing;
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const email = useRequesterEmail();
 
@@ -264,6 +270,7 @@ export function DsrDetail({
       onFulfilErasure(dsr, closing);
       return;
     }
+    answer.sending(closing.resolution);
     patch.mutate(
       { id: dsr.id, body: closingBody(next, closing, dsr.kind) },
       { onError: (error) => faults.show(email.refused(error).byField) },
@@ -271,7 +278,7 @@ export function DsrDetail({
   }
 
   function draft(change: Partial<DsrClosing>) {
-    editClosing(change);
+    answer.edit(change);
     if ("requesterEmail" in change) faults.edited(REQUESTER_EMAIL);
     if (patch.isError) patch.reset();
   }
@@ -322,26 +329,7 @@ export function DsrDetail({
               }
             />
           )}
-          {open && (
-            <Field
-              label={t("privacy.resolution")}
-              hint={t(
-                dsr.kind === "erasure"
-                  ? "privacy.resolutionErasureHint"
-                  : "privacy.resolutionRequired",
-              )}
-            >
-              {(control) => (
-                <Textarea
-                  {...control}
-                  value={closing.resolution}
-                  onChange={(event) =>
-                    draft({ resolution: event.target.value })
-                  }
-                />
-              )}
-            </Field>
-          )}
+          {open && <DsrAnswer dsr={dsr} answer={answer} onDraft={draft} />}
           {open && (
             <DsrProofFields
               closing={closing}
@@ -355,7 +343,7 @@ export function DsrDetail({
               ready={(next) =>
                 closingReady(next, closing, writtenAnswer(dsr), dsr.kind)
               }
-              pending={patch.isPending}
+              pending={patch.isPending || answer.savedMeanwhile}
               onTransition={transition}
             />
           )}

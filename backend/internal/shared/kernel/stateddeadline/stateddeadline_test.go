@@ -99,3 +99,51 @@ func TestTodayAndTomorrowAfterADeadlineWordCountFromTheSentDay(t *testing.T) {
 		t.Errorf("a relative day with no sent day gave %s", got)
 	}
 }
+
+func TestADeadlineInWordsIsAsked(t *testing.T) {
+	for _, text := range []string{
+		"Can you send it by Friday?",
+		"Please reply by the end of next week.",
+		"Send me the signed offer within eleven days.",
+		"Please answer within 3 working days.",
+		"We need it before Monday.",
+		"Deadline: next week",
+		"Please confirm by close of business.",
+		"Bitte antworten Sie bis Freitag.",
+		"Bitte bis Ende nächster Woche zurückschicken.",
+		"Bitte bis zum Monatsende bestätigen.",
+		"Bitte innerhalb von zehn Tagen antworten.",
+		"Vui lòng trả lời trước thứ Sáu.",
+		"Anh gửi lại trong vòng ba ngày nhé.",
+		"Vui lòng xác nhận trước cuối tháng.",
+		"Please answer by March.",
+		"Please answer within 3 working days. Last year it took longer.",
+		"Hạn chót: năm sau.",
+		"Bitte antworten Sie bis Ende März.",
+	} {
+		if !AskedInWords(text) {
+			t.Errorf("AskedInWords(%q) = false; want the deadline it names", text)
+		}
+	}
+}
+
+func TestADayWithoutADeadlineWordOrInThePastAsksNothing(t *testing.T) {
+	for _, text := range []string{
+		"We met on Friday and talked about the offer.",
+		"I stopped by yesterday.",
+		"Can you send the offer back?",
+		"Wir haben uns letzte Woche gesehen.",
+		"Chúng tôi đã gặp nhau tuần trước.",
+		"Please reply by email.",
+		"We met last March.",
+		"We met within the last 3 days.",
+		"Wir haben uns innerhalb der letzten drei Tage getroffen.",
+		"Chúng tôi đã gặp nhau trong vòng ba ngày qua.",
+		"Hạn chót: năm ngoái.",
+		"",
+	} {
+		if AskedInWords(text) {
+			t.Errorf("AskedInWords(%q) = true; want no deadline", text)
+		}
+	}
+}

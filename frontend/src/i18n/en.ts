@@ -12855,6 +12855,11 @@ export const en = {
   "privacy.erasureAnswer.erased": "Erased",
   "privacy.erasureAnswer.nothing_held": "Nothing held (already erased)",
   "privacy.answerRemoved": "Answer removed with the requester’s details",
+  "privacy.answerSavedMeanwhile": "A colleague saved a different answer",
+  "privacy.answerSavedMeanwhileHelp":
+    "Your answer is not saved. Pick the one to keep before you move the request.",
+  "privacy.answerUseSaved": "Use their answer",
+  "privacy.answerKeepMine": "Keep mine",
   "privacy.legalHoldTitle": "Blocked by legal hold",
   "privacy.legalHold":
     "This contact is inside a statutory retention window, so erasure does not take precedence here (Art. 17(3)(b)). The block applies to every role, including administrators, with no override. The attempt was audited.",

@@ -46,6 +46,7 @@ func postsMaterialEmailsOnly(link chatlinks.Link, source sharedText) bool {
 func (w *Flusher) materialLine(ctx context.Context, link chatlinks.Link, record chatRecord, item chatlinks.Item, source sharedText, audience outboundAudience, budget int) (outboundLine, error) {
 	skipped := outboundLine{state: lineSkipped, source: source}
 	if !source.filed {
+		skipped.unfiled = true
 		return skipped, nil
 	}
 	outcome, posts, err := w.materialEmailOutcome(ctx, link, record, item, source, audience)
