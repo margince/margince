@@ -18,8 +18,9 @@ type clauseWords struct {
 	// weaker is a modal that binds less than a promise or a must. A clause
 	// that names one does not take the binding of the clause before it.
 	weaker *regexp.Regexp
-	// lifts negates or lifts a must. A clause that names one does not take the
-	// must of the clause before it: "payment need not arrive early".
+	// lifts says a must does not hold. A clause that names one does not take
+	// the must of the clause before it: "payment need not arrive early". A
+	// deadline such as "without delay" or "no later than" lifts nothing.
 	lifts *regexp.Regexp
 }
 
@@ -27,17 +28,20 @@ var clauseLists = map[textlang.Lang]clauseWords{
 	textlang.English: {
 		joins:  wordSetOf("and", "but", "then"),
 		weaker: regexp.MustCompile(`\b(?:should|may|might|can|could|would|ought)\b`),
-		lifts:  regexp.MustCompile(`\b(?:not|no|never|optional|without)\b|n['’]t\b`),
+		lifts: regexp.MustCompile(`\bneeds? not\b|n['’]t (?:have|need) to\b|\bneedn['’]t\b|\boptional\b|` +
+			`\bnot (?:required|obliged|obligated|necessary|needed|mandatory)\b|\bno (?:obligation|need|requirement)\b|` +
+			`\bwithout (?:obligation|commitment)\b`),
 	},
 	textlang.German: {
 		joins:  wordSetOf("und", "aber", "dann", "sowie"),
 		weaker: regexp.MustCompile(`\b(?:soll|sollen|sollte|sollten|solltest|kann|können|könnte|könnten|darf|dürfen|dürfte)\b`),
-		lifts:  regexp.MustCompile(`\b(?:nicht|kein|keine|keinen|keinem|keiner|nie|niemals|optional|freiwillig|ohne)\b`),
+		lifts: regexp.MustCompile(`\b(?:muss|musst|müssen|müsst|braucht|brauchst|brauchen) nicht\b|\boptional\b|\bfreiwillig\b|` +
+			`\bnicht (?:nötig|notwendig|erforderlich|verpflichtet|zwingend)|\bkeine (?:pflicht|verpflichtung)\b|\bohne (?:verpflichtung|pflicht)\b`),
 	},
 	textlang.Vietnamese: {
 		joins:  wordSetOf("và", "nhưng", "rồi"),
 		weaker: regexp.MustCompile(`(?:^|\P{L})(?:nên|có thể)(?:\P{L}|$)`),
-		lifts:  regexp.MustCompile(`(?:^|\P{L})(?:không|chẳng|chưa|đừng|tùy chọn)(?:\P{L}|$)`),
+		lifts:  regexp.MustCompile(`không cần|không bắt buộc|không phải|không có nghĩa vụ|tùy chọn`),
 	},
 }
 

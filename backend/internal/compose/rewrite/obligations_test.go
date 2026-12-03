@@ -48,6 +48,8 @@ func TestARewriteMaySoftenAMustAddressedToTheReader(t *testing.T) {
 	}{
 		{"a question", "You must sign the offer.", "Could you sign the offer?", VerbWarmer, textlang.English},
 		{"a polite ask", "You must sign the offer.", "Kindly sign the offer.", VerbFormal, textlang.English},
+		{"a joined question", "You must sign the offer and return it.", "Could you sign the offer and return it?", VerbWarmer, textlang.English},
+		{"a joined German question", "Du musst das Angebot unterschreiben und zurückschicken.", "Könntest du das Angebot unterschreiben und zurückschicken?", VerbWarmer, textlang.German},
 		{"a term to the reader as a question", "You must pay within 30 days.", "Could you pay within 30 days?", VerbWarmer, textlang.English},
 		{"a must kept in other words", "The seats must stay at 40.", "The seats have to stay at 40.", VerbFormal, textlang.English},
 		{"a guess is no must", "You must have seen the offer.", "You have probably seen the offer.", VerbWarmer, textlang.English},
@@ -158,6 +160,8 @@ func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
 		{"a lifted clause split off", "The seats must stay at 40, and payment need not arrive early.", "The seats must stay at 40. Payment need not arrive early.", textlang.English},
 		{"a lifted German clause split off", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss nicht früh eingehen.", textlang.German},
 		{"a lifted Vietnamese clause split off", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", "Số ghế phải giữ ở mức 40. Thanh toán không cần đến sớm.", textlang.Vietnamese},
+		{"a deadline modifier keeps the joined must", "You must sign the offer. You must return it no later than Friday.", "You must sign the offer without delay and return it no later than Friday.", textlang.English},
+		{"a German deadline modifier keeps the joined must", "Du musst das Angebot unterschreiben. Du musst es ohne Verzögerung zurückschicken.", "Du musst das Angebot unterschreiben und es ohne Verzögerung zurückschicken.", textlang.German},
 		{"two musts joined by and", "The seats must stay at 40 and payment must arrive within 30 days.", "The seats must stay at 40. Payment must arrive within 30 days.", textlang.English},
 	} {
 		if err := Check(inLanguage(VerbPolish, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {

@@ -77,6 +77,10 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 		return clauseWordsFor(lang).lifts.MatchString(strings.ToLower(clause)) || binding(lang, clause) != strings.ToLower(clause)
 	}
 	keeps := func(answer string) []string {
+		// A polite ask holds every clause it joins: "Could you sign it and return it?".
+		if toReader && list.request.MatchString(answer) {
+			return clausesOf(lang, answer)
+		}
 		return boundClauses(lang, answer, func(clause string) bool {
 			return list.must.MatchString(binding(lang, clause)) || toReader && list.request.MatchString(clause)
 		}, lifted)
