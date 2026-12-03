@@ -176,8 +176,8 @@ func firstFiled(items, unfiled []chatlinks.Item) ids.UUID {
 }
 
 // lines renders each item, reading an activity through linkSource. An
-// activity the workspace may no longer read is withdrawn instead of shown, and
-// one no longer filed on the link's record is returned as unfiled.
+// activity the workspace may no longer read is withdrawn instead of shown. One
+// no longer filed on the link's record is returned as unfiled.
 // This path cannot read who is in the channel, so it cannot judge an email for
 // Important changes (materialemail.go) and leaves it to CRM History.
 func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, items []chatlinks.Item) ([]string, []chatlinks.Item, error) {
