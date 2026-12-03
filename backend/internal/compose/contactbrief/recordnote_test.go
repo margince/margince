@@ -61,16 +61,31 @@ func TestTheFloorCreditsANoteWithNoContactAuthorToTheRecord(t *testing.T) {
 	}
 }
 
-// A claim a contact wrote names that contact, who may not be the page's.
-func TestTheFloorNamesTheContactWhoWroteTheClaim(t *testing.T) {
+// A claim this contact wrote is told as theirs.
+func TestTheFloorTellsTheContactsOwnClaimAsTheirs(t *testing.T) {
+	t.Parallel()
+	in := noteInput("Anna Weber")
+	for _, lang := range textlang.Shipped {
+		got := caresSentence(t, in, lang)
+		want := fmt.Sprintf(floor.CaresPriority.In(lang), in.Name, priorityOf) + " " +
+			fmt.Sprintf(floor.CaresObjection.In(lang), in.Name, objection)
+		if got != want {
+			t.Errorf("%s: the contact's own claim reads\n got: %s\nwant: %s", lang, got, want)
+		}
+	}
+}
+
+// A claim another contact wrote is still about this contact. The floor names
+// this contact as the one it is about and the writer only as who reported it.
+func TestTheFloorNamesAnotherWriterOnlyAsWhoReportedTheClaim(t *testing.T) {
 	t.Parallel()
 	in := noteInput("Jens Berger")
 	for _, lang := range textlang.Shipped {
 		got := caresSentence(t, in, lang)
-		want := fmt.Sprintf(floor.CaresPriority.In(lang), "Jens Berger", priorityOf) + " " +
-			fmt.Sprintf(floor.CaresObjection.In(lang), "Jens Berger", objection)
+		want := fmt.Sprintf(floor.CaresPriorityReported.In(lang), "Jens Berger", in.Name, priorityOf) + " " +
+			fmt.Sprintf(floor.CaresObjectionReported.In(lang), "Jens Berger", in.Name, objection)
 		if got != want {
-			t.Errorf("%s: a contact's own claim reads\n got: %s\nwant: %s", lang, got, want)
+			t.Errorf("%s: another contact's report reads\n got: %s\nwant: %s", lang, got, want)
 		}
 	}
 }

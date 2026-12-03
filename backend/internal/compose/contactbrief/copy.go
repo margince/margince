@@ -53,11 +53,14 @@ type briefPhrases struct {
 	RecordedRoleOnDeal phrase // role, deal
 	OnDealNoRole       phrase // deal
 
-	// The Noted forms word a claim a colleague recorded (Credit).
-	CaresPriority       phrase // who, priority
-	CaresPriorityNoted  phrase // who, priority
-	CaresObjection      phrase // who, objection
-	CaresObjectionNoted phrase // who, objection
+	// The plain form is a claim this contact wrote, the Reported form one
+	// another contact wrote about them, and the Noted form one no contact wrote.
+	CaresPriority          phrase // who, priority
+	CaresPriorityReported  phrase // writer, who, priority
+	CaresPriorityNoted     phrase // who, priority
+	CaresObjection         phrase // who, objection
+	CaresObjectionReported phrase // writer, who, objection
+	CaresObjectionNoted    phrase // who, objection
 
 	WithheldMessage phrase
 
@@ -152,6 +155,11 @@ var floor = briefPhrases{
 		De: "Für %s steht %s im Mittelpunkt.",
 		Vi: "%s đang tập trung vào %s.",
 	},
+	CaresPriorityReported: phrase{
+		En: "%s wrote that %s is focused on %s.",
+		De: "Laut %s steht für %s %s im Mittelpunkt.",
+		Vi: "Theo %s, %s đang tập trung vào %s.",
+	},
 	CaresPriorityNoted: phrase{
 		En: "The record notes that %s is focused on %s.",
 		De: "Laut Unterlagen steht für %s %s im Mittelpunkt.",
@@ -161,6 +169,11 @@ var floor = briefPhrases{
 		En: "%s has %s still unresolved.",
 		De: "Für %s ist %s noch nicht geklärt.",
 		Vi: "%s vẫn còn vướng mắc về %s.",
+	},
+	CaresObjectionReported: phrase{
+		En: "%s wrote that %s has %s still unresolved.",
+		De: "Laut %s ist für %s %s noch nicht geklärt.",
+		Vi: "Theo %s, %s vẫn còn vướng mắc về %s.",
 	},
 	CaresObjectionNoted: phrase{
 		En: "The record notes that %s has %s still unresolved.",

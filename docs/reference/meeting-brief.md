@@ -118,8 +118,9 @@ it.
 
 The contact brief and the task explanation follow the same rule.
 `contactbrief.ReadInput` marks a claim with the contact who wrote its source,
-whichever company they work at. The contact brief's fallback text words each
-line built on a claim through `Credit`.
+whichever company they work at. The contact brief's fallback text
+(`caresAboutLine`) always names the page's contact as the one the claim is
+about. Another contact who wrote the source is named only as who reported it.
 
 ### A list the model answered is kept as written
 
