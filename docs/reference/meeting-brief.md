@@ -103,13 +103,18 @@ Each captured claim was read from one conversation. Someone on the buyer's side
 may have written it (`readRoomClaims` in
 `backend/internal/compose/meetingbrief/buyerside.go`). Only then may a line say
 a contact said, asked, promised or objected to the claim, and it names that
-writer. Any other claim may come from a colleague, a sending system or nobody on
+writer. A promise of theirs still names the contacts it was filed for as the
+ones who owe it (`debtor` in `claimfold.go`). Its writer may report another's
+promise.
+
+Any other claim may come from a colleague, a sending system or nobody on
 record. Its line says the record notes it, for example
 "The record notes that Ana Roth once objected to the cure period".
 
 `Credit` in `backend/internal/compose/contactbrief/claimvoice.go` picks the
-words for every such line in the sections and the plan. Both prompts read the same mark as
-`stated_by` on each claim, and name no author for a claim without it.
+words for every such line in the sections and the plan. Both prompts read the
+same mark as `stated_by` on each claim, and name no author for a claim without
+it.
 
 The contact brief and the task explanation follow the same rule.
 `contactbrief.ReadInput` marks a claim with the contact who wrote its source,
