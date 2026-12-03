@@ -18,9 +18,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// Who works at the deal's company is an edge, so a caller refused the edge
-// learns it neither from the employment flag nor from the lead order. The
-// advisor sorts first by name, so the buyer leads only through the edge.
+// Who works at the deal's company is an edge. A caller refused the edge learns
+// it neither from the employment flag nor from the lead order. The advisor
+// sorts first by name, so the buyer leads only through the edge.
 func TestTheLeadOrderNeedsTheEdgeGrant(t *testing.T) {
 	ctx := context.Background()
 	owner, err := pgx.Connect(ctx, ownerDSN(t))

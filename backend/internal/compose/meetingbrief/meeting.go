@@ -209,9 +209,9 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 }
 
 // meetingQuery reads the room in one statement. The %s are the deal, contact and
-// last-touch row-scope clauses, which decide what the caller is allowed to be
-// told about rather than filtering it afterwards, plus the edge admission on
-// the seat join and on the employment check that orders the lead first.
+// last-touch row-scope clauses. They decide what the caller may be told rather
+// than filter it afterwards. Two more are the edge admissions on the seat join
+// and on the employment check that orders the lead first.
 //
 // last_touch is the newest conversation with that attendee that has happened
 // by now. The first-time flag reads it: null means we have never exchanged
@@ -379,9 +379,9 @@ func nullableProject(requested *ids.ProjectID) *ids.UUID {
 	return &requested.UUID
 }
 
-// edgeJoinPredicate renders the edge's admission as a JOIN predicate: the
-// endpoint conjunction for a caller who holds the edge grant, and the
-// never-matches predicate for one who does not.
+// edgeJoinPredicate renders the edge's admission as a JOIN predicate. A caller
+// who holds the edge grant gets the endpoint conjunction. One who does not gets
+// the never-matches predicate.
 //
 // A refusal becomes `false` rather than an error because this edge decorates a
 // row it does not select. The alternative shapes are both worse: failing the
