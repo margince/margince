@@ -117,14 +117,14 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 			}
 			continue
 		}
-		lines, _, err := w.lines(ctx, pending.Link, rewrite.Items)
+		lines, unfiled, err := w.lines(ctx, pending.Link, rewrite.Items)
 		if err != nil {
 			return err
 		}
 		if err := session.Chat.Update(ctx, pending.Link.ChannelSlug, rewrite.MessageID, chatPostText(record, lines, w.Origin)); err != nil {
 			return err
 		}
-		if err := w.Store.MarkRewritten(ctx, pending.Link.ID, rewrite.MessageID); err != nil {
+		if err := w.Store.MarkRewritten(ctx, pending.Link.ID, rewrite.MessageID, unfiled); err != nil {
 			return err
 		}
 	}

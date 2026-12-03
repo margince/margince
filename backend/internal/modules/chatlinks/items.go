@@ -291,14 +291,26 @@ func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, message
 }
 
 // MarkRewritten clears the message of the withdrawn items once their post was
-// rewritten without them, so the rewrite is not done twice.
-func (s *Store) MarkRewritten(ctx context.Context, linkID ids.UUID, messageID string) error {
+// rewritten without them, so the rewrite is not done twice. An unfiled item the
+// rewrite left out loses its message and is marked, as a post marks one, so
+// filing its activity back reopens it.
+func (s *Store) MarkRewritten(ctx context.Context, linkID ids.UUID, messageID string, unfiled []Item) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
 	}
+	unfiledIDs, unfiledEvents := make([]ids.UUID, 0, len(unfiled)), make([]ids.UUID, 0, len(unfiled))
+	for _, item := range unfiled {
+		unfiledIDs, unfiledEvents = append(unfiledIDs, item.ID), append(unfiledEvents, item.EventID)
+	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET message_id = NULL, redacted_at = now()
-			WHERE link_id = $1 AND message_id = $2 AND withdrawn_at IS NOT NULL`, linkID, messageID)
+		if _, err := tx.Exec(ctx, `UPDATE chat_post_item SET message_id = NULL, redacted_at = now()
+			WHERE link_id = $1 AND message_id = $2 AND withdrawn_at IS NOT NULL`, linkID, messageID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET message_id = NULL, detail = `+objectDetail+` || jsonb_build_object($5::text, true)
+			FROM unnest($3::uuid[], $4::uuid[]) AS seen(id, event)
+			WHERE link_id = $1 AND message_id = $2 AND chat_post_item.id = seen.id AND chat_post_item.event_id = seen.event`,
+			linkID, messageID, unfiledIDs, unfiledEvents, unfiledKey)
 		return err
 	})
 }

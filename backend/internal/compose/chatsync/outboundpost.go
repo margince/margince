@@ -73,7 +73,7 @@ func (w *Flusher) rewriteNative(ctx context.Context, chat chatlinks.Chat, link c
 	if err := writer.UpdateReviewed(ctx, link.ChannelSlug, message, chatPostText(record, prepared.text, w.Origin), prepared.audience.key); err != nil {
 		return err
 	}
-	return w.Store.MarkRewritten(ctx, link.ID, message)
+	return w.Store.MarkRewritten(ctx, link.ID, message, prepared.unfiled)
 }
 
 func (w *Flusher) postReviewed(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, text, key, root string) (chatwire.Posted, error) {

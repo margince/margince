@@ -254,3 +254,29 @@ func TestAnEndedSyncCountsOnlyPostsThatLeftAMessage(t *testing.T) {
 		t.Errorf("retained messages = %d, want 0: the post left nothing in the chat", state.LastSync.RetainedMessages)
 	}
 }
+
+// A rewrite that leaves an unfiled item out of its post marks it, so a later
+// event for its re-filed activity puts it back in the queue.
+func TestAnItemARewriteLeftOutUnfiledWaitsAgainOnTheNextEvent(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	read, err := e.store.PendingFor(e.system(), link.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "m1", []ids.UUID{item}, nil, MessageDetailBrief); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.MarkRewritten(e.system(), link.ID, "m1", read.Items); err != nil {
+		t.Fatal(err)
+	}
+	if err := e.store.RecordEvent(e.system(), Event{
+		EventID: ids.NewV7(), EventType: "activity.updated",
+		ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+	}); err != nil {
+		t.Fatal(err)
+	}
+	if pending, err := e.store.PendingFor(e.system(), link.ID); err != nil || len(pending.Items) != 1 {
+		t.Fatalf("pending = %+v, %v; want the item the rewrite left out back in the queue", pending.Items, err)
+	}
+}
