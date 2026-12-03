@@ -40536,7 +40536,7 @@ export interface components {
              * @description The deal value in the currency's MINOR units, as every money field on this API is carried. A renderer divides by the ISO 4217 scale; nothing here pre-rounds.
              */
             amount_minor?: number | null;
-            /** @description ISO 4217 code for `amount_minor`. Null exactly when the amount is null. */
+            /** @description ISO 4217 code for `amount_minor`. Null when the amount is null, and withheld where the reader's role masks the currency. */
             currency?: string | null;
             /** Format: date */
             close_date?: string | null;

@@ -36538,7 +36538,7 @@ components:
             The deal value in the currency's MINOR units, as every money field on this API is carried. A renderer divides by the ISO 4217 scale; nothing here pre-rounds.
         currency:
           type: [string, 'null']
-          description: ISO 4217 code for `amount_minor`. Null exactly when the amount is null.
+          description: ISO 4217 code for `amount_minor`. Null when the amount is null, and withheld where the reader's role masks the currency.
         close_date: {type: [string, 'null'], format: date}
         next_milestone:
           type: [string, 'null']
