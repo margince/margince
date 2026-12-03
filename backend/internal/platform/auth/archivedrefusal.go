@@ -33,13 +33,14 @@ func RowArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) (boo
 }
 
 // RefuseArchived is the one answer a change to an archived record gets:
-// apperrors.ErrArchived (409). Every update path asks it before its write; an
-// archive path asks ArchivedAlready instead, because a second archive is a
-// no-op and not a refusal.
+// Archived (409). Every update path asks it before its write; an archive path
+// asks ArchivedAlready instead, because a second archive is a no-op and not a
+// refusal.
 //
-// A row-scoped table is admitted by its row scope first, so a row the caller
-// cannot see stays ErrNotFound. A table scoped through another record asks its
-// own gate before this.
+// The caller's permission comes first. A row-scoped table is admitted by its
+// row scope, so a row the caller cannot see stays ErrNotFound, and an archived
+// row the caller may only read answers the 403 a live one would. A table
+// scoped through another record asks its own gate before this.
 func RefuseArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) error {
 	if ownerScopedTables[table] {
 		if err := probeVisible(ctx, tx, table, id, probeExisting); err != nil {
@@ -47,13 +48,31 @@ func RefuseArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 		}
 	}
 	archived, err := RowArchived(ctx, tx, table, id)
-	if err != nil {
+	if err != nil || !archived {
 		return err
 	}
-	if archived {
-		return apperrors.ErrArchived
+	if ownerScopedTables[table] {
+		if err := ensureWriteAuthority(ctx, tx, table, id); err != nil {
+			return err
+		}
 	}
-	return nil
+	return Archived(table)
+}
+
+// restorableTables are the kinds an archive of which can be undone: by a
+// restore operation of the contract, or by the change history's undo
+// (compose/recordinverse.go). TestEveryArchivedRecordAnswersTheSameWay holds
+// the set against both.
+var restorableTables = map[string]bool{
+	tableContact: true, tableCompany: true, tableDeal: true, "activity": true,
+	"pipeline": true, tableList: true, "tag": true, "legal_entity": true,
+	"role": true, "knowledge_corpus": true, "report_definition": true,
+}
+
+// Archived is the refusal of a change to an archived row of table. Its text
+// asks for a restore only when the kind has one.
+func Archived(table string) error {
+	return apperrors.ArchivedError{Restorable: restorableTables[table]}
 }
 
 // ArchivedAlready reports that a row the caller may archive is archived

@@ -74,6 +74,10 @@ var archivedByUndo = map[string]bool{
 // archive stays a verb no undo reverses.
 var unarchivedByUndo = map[string]bool{"contact": true, "company": true, entityTypeDeal: true, entityTypeActivity: true}
 
+// UndoRestoresArchive reports whether the change history's undo brings an
+// archived record of entityType back.
+func UndoRestoresArchive(entityType string) bool { return unarchivedByUndo[entityType] }
+
 // inverseOf answers which module verb undoes this entry, or inverseNone where
 // the entry is a field replay or nothing undoes it.
 func inverseOf(row AuditRow) inverse {
