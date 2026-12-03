@@ -17,13 +17,13 @@ import (
 )
 
 // createInput maps the create request onto the store's input, refusing what the
-// store should never have to re-check.
-func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error) {
+// store should never have to re-check. cleared names the fields sent as null.
+func createInput(req crmcontracts.CreateDealRoomRequest, cleared []string) (CreateRoomInput, error) {
 	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
 		return CreateRoomInput{}, err
 	}
 	title := ""
-	if req.Title != nil {
+	if req.Title != nil && strings.TrimSpace(*req.Title) != "" {
 		title = *req.Title
 	}
 	if title == "" && req.SourceRoomId == nil {
@@ -46,6 +46,7 @@ func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error
 		WelcomeMessage: req.WelcomeMessage,
 		ExpiresAt:      req.ExpiresAt,
 		Source:         req.Source,
+		WelcomeCleared: slices.Contains(cleared, "welcome_message"),
 	}
 	if req.SourceRoomId != nil {
 		if err := httperr.RequireBodyID("source_room_id", ids.UUID(*req.SourceRoomId)); err != nil {

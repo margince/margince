@@ -32,6 +32,9 @@ type CreateRoomInput struct {
 	ExpiresAt      *time.Time
 	Source         string
 	SourceRoomID   *ids.DealRoomID
+	// WelcomeCleared is a welcome message the caller sent as null: a copy
+	// then takes none, rather than the source's.
+	WelcomeCleared bool
 }
 
 // UpdateRoomInput edits a room's working copy. Every field is optional; a nil

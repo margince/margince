@@ -22,7 +22,7 @@ func TestARoomTitleOverItsLimitIsRefusedAtTheField(t *testing.T) {
 
 	_, createErr := createInput(crmcontracts.CreateDealRoomRequest{
 		DealId: openapi_types.UUID{1}, Title: &long, Source: "manual",
-	})
+	}, nil)
 	_, updateErr := updateInput(crmcontracts.UpdateDealRoomRequest{Title: &long}, nil, nil)
 
 	for name, err := range map[string]error{"create": createErr, "update": updateErr} {

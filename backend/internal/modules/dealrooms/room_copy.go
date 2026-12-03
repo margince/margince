@@ -13,6 +13,8 @@ import (
 	"log/slog"
 	"net/http"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5"
 
@@ -59,12 +61,13 @@ func (s *Store) copyRoom(ctx context.Context, in CreateRoomInput, by string) (cr
 	if err := auth.RequireHumanOrItsAgent(ctx); err != nil {
 		return crmcontracts.DealRoom{}, err
 	}
-	if s.files == nil {
-		return crmcontracts.DealRoom{}, errNoFileCopier
-	}
 	source, err := s.readRoomCopy(ctx, in)
 	if err != nil {
 		return crmcontracts.DealRoom{}, err
+	}
+	// After the read, so a room the caller cannot see answers 404 everywhere.
+	if s.files == nil {
+		return crmcontracts.DealRoom{}, errNoFileCopier
 	}
 	in.Title, in.WelcomeMessage = source.title, source.welcome
 	copies := make([]CopiedFile, 0, len(source.documents))
@@ -124,8 +127,9 @@ func (s *Store) readRoomCopy(ctx context.Context, in CreateRoomInput) (roomCopy,
 		if err != nil {
 			return err
 		}
-		// Asked before any bytes are copied, so a refused create stores nothing.
-		if err := auth.EnsureWritable(ctx, tx, dealTable, in.DealID.UUID); err != nil {
+		// Asked before any bytes are copied, so a refused create, an archived deal
+		// included, stores nothing.
+		if err := auth.EnsureWritableLive(ctx, tx, dealTable, in.DealID.UUID); err != nil {
 			return err
 		}
 		documents, err := documentRows(ctx, tx, *in.SourceRoomID)
@@ -137,7 +141,7 @@ func (s *Store) readRoomCopy(ctx context.Context, in CreateRoomInput) (roomCopy,
 				out.documents = append(out.documents, doc)
 			}
 		}
-		if out.welcome == nil {
+		if out.welcome == nil && !in.WelcomeCleared {
 			out.welcome = source.WelcomeMessage
 		}
 		if out.title == "" {
@@ -146,6 +150,38 @@ func (s *Store) readRoomCopy(ctx context.Context, in CreateRoomInput) (roomCopy,
 		return err
 	})
 	return out, err
+}
+
+// replaceName puts to wherever title holds from as whole words, so a deal named
+// "IT" leaves "Q1 AUDIT" alone.
+func replaceName(title, from, to string) string {
+	if strings.TrimSpace(from) == "" {
+		return title
+	}
+	var out strings.Builder
+	done := 0
+	for {
+		at := strings.Index(title[done:], from)
+		if at < 0 {
+			out.WriteString(title[done:])
+			return out.String()
+		}
+		at += done
+		end := at + len(from)
+		before, _ := utf8.DecodeLastRuneInString(title[:at])
+		after, _ := utf8.DecodeRuneInString(title[end:])
+		out.WriteString(title[done:at])
+		if wordRune(before) || wordRune(after) {
+			out.WriteString(from)
+		} else {
+			out.WriteString(to)
+		}
+		done = end
+	}
+}
+
+func wordRune(r rune) bool {
+	return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsDigit(r))
 }
 
 // copiedTitle is the source's title with the source deal's name replaced by
@@ -160,10 +196,7 @@ func copiedTitle(ctx context.Context, tx pgx.Tx, source crmcontracts.DealRoom, d
 		ids.UUID(source.DealId), deal).Scan(&from, &to); err != nil {
 		return "", fmt.Errorf("read the deal names for a copied room title: %w", err)
 	}
-	title := source.Title
-	if from != "" {
-		title = strings.ReplaceAll(title, from, to)
-	}
+	title := replaceName(source.Title, from, to)
 	if err := httperr.RequireWithin(columnTitle, title, values.TextLabelCharacters); err != nil {
 		return "", err
 	}
