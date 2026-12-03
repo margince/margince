@@ -19,6 +19,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -241,5 +242,32 @@ func TestARepCannotRunASignup(t *testing.T) {
 	}
 	if e.whatsappRows(t) != 0 || graph.Subscriptions("w1") != 0 {
 		t.Errorf("a rep's signup left %d rows and %d subscription calls", e.whatsappRows(t), graph.Subscriptions("w1"))
+	}
+}
+
+// Without a credential store neither the token nor the PIN could be sealed. The
+// code is not spent and Meta is never asked to subscribe; listing numbers stores
+// nothing and still answers.
+func TestASignupWithoutACredentialStoreSpendsNoCodeAndSubscribesNothing(t *testing.T) {
+	e := setup(t)
+	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
+	graph := withSignup(t, e)
+	grant := capture.WhatsAppGrant{Token: "biz-a", Accounts: []string{"w1"}}
+
+	if _, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, "code-a", "https://crm.example/callback", false); !errors.Is(err, capture.ErrChannelWiringIncomplete) {
+		t.Errorf("a code exchange with no credential store got %v, want the wiring refusal", err)
+	}
+	if _, unspent := graph.Codes["code-a"]; !unspent {
+		t.Error("the refused exchange spent the login code on Meta")
+	}
+	if numbers, err := e.store.WhatsAppSignupNumbers(e.admin, signupApp, grant); err != nil || len(numbers) != 3 {
+		t.Errorf("a number list with no credential store got %v, %v; want the account's three numbers", numbers, err)
+	}
+	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook); !errors.Is(err, capture.ErrChannelWiringIncomplete) {
+		t.Errorf("a signup connect with no credential store got %v, want the wiring refusal", err)
+	}
+	if e.whatsappRows(t) != 0 || graph.Subscriptions("w1") != 0 {
+		t.Errorf("the refused signup left %d rows and %d subscription calls", e.whatsappRows(t), graph.Subscriptions("w1"))
 	}
 }

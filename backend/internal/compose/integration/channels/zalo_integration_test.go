@@ -83,6 +83,8 @@ type zaloProfiles struct {
 	// names maps a customer to their Zalo name; tokens records each token used.
 	names  map[string]string
 	tokens []string
+	// unavailable is how many reads answer 503 before Zalo answers again.
+	unavailable int
 }
 
 func newZaloProfiles(t *testing.T) *zaloProfiles {
@@ -108,6 +110,11 @@ func (p *zaloProfiles) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	p.tokens = append(p.tokens, r.Header.Get("access_token"))
+	if p.unavailable > 0 {
+		p.unavailable--
+		http.Error(w, "try later", http.StatusServiceUnavailable)
+		return
+	}
 	name, known := p.names[q.UserID]
 	answer := map[string]any{"error": -213, "message": "user has not followed the OA"}
 	if known {
@@ -116,6 +123,12 @@ func (p *zaloProfiles) serve(w http.ResponseWriter, r *http.Request) {
 	if err := json.NewEncoder(w).Encode(answer); err != nil {
 		http.Error(w, "encode", http.StatusInternalServerError)
 	}
+}
+
+func (p *zaloProfiles) failNext(reads int) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.unavailable = reads
 }
 
 func (p *zaloProfiles) forget(userID string) {
@@ -332,6 +345,28 @@ func TestAZaloCustomerWhoseProfileCannotBeReadFilesUnderTheFallbackName(t *testi
 	}
 	if got, want := c.contactName(t, in.contact), "zalo_oa:"+zaloCustomer; got != want {
 		t.Errorf("the customer's contact is named %q, want the fallback %q", got, want)
+	}
+}
+
+// A contact keeps the name its first message gave it. So a profile read that
+// may pass is retried before the message takes the fallback name.
+func TestAZaloCustomerWhoseProfileIsBrieflyUnavailableFilesUnderTheirName(t *testing.T) {
+	c := setupZalo(t)
+	c.zaloAPI.failNext(1)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	oa := c.connectOA(t, "9010")
+
+	if status := c.deliverZalo(t, oa, zaloInbound(oa.oaID, "msg-retry-1", "Hello")); status != http.StatusOK {
+		t.Fatalf("customer message → %d", status)
+	}
+	awaitZalo(t, sub)
+	in, ok := c.zaloFiled(t, "msg-retry-1")
+	if !ok || in.contact == "" {
+		t.Fatalf("filed %+v (%v), want the message on a contact", in, ok)
+	}
+	if got := c.contactName(t, in.contact); got != zaloCustomerName {
+		t.Errorf("the customer's contact is named %q, want their Zalo name %q", got, zaloCustomerName)
 	}
 }
 

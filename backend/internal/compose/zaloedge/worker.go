@@ -66,14 +66,19 @@ func (d decoder) decode(payload []byte) (chatedge.Decoded, error) {
 	}, nil
 }
 
-// displayName reads the customer's Zalo name through the OA's user detail.
+// displayName reads the customer's Zalo name through the OA's user detail. An
+// installation with no credential store and a user or token Zalo refuses are
+// refusals. A database failure, a throttle and an unreachable host may pass.
 func (d decoder) displayName(ctx context.Context, connection ids.UUID, userID string) (string, error) {
 	token, err := d.token(ctx, connection)
+	if errors.Is(err, capture.ErrChannelWiringIncomplete) {
+		return "", chatedge.Refused(chatedge.DropRefused, err)
+	}
 	if err != nil {
 		return "", err
 	}
 	user, err := d.client.UserDetail(ctx, token, userID)
-	return user.DisplayName, err
+	return user.DisplayName, refusal(err)
 }
 
 // refs names each attachment that is a file. Its ordinal counts every
@@ -95,7 +100,7 @@ func (d decoder) refs(msg *zalo.Message) []chatedge.MediaRef {
 	return refs
 }
 
-// refusal marks a download failure that repeating cannot cure. A throttle and an
+// refusal marks a call failure that repeating cannot cure. A throttle and an
 // unreachable host may pass, so they stay plain errors for River to retry.
 func refusal(err error) error {
 	switch {

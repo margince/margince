@@ -61,7 +61,8 @@ type fakeFile struct {
 	redirect  string
 }
 
-// mediaFake is the Graph API and the file hosts of both networks.
+// mediaFake is the Graph API, the file hosts of both networks, and a Zalo user
+// detail that refuses every customer.
 type mediaFake struct {
 	srv   *httptest.Server
 	mu    sync.Mutex
@@ -116,6 +117,13 @@ func (f *mediaFake) serve(w http.ResponseWriter, r *http.Request) {
 			"url": f.srv.URL + "/dl/" + name, "mime_type": "application/octet-stream",
 			"sha256": hex.EncodeToString(sum[:]), "file_size": size,
 		}); err != nil {
+			http.Error(w, "encode", http.StatusInternalServerError)
+		}
+		return
+	}
+	if r.URL.Path == "/v3.0/oa/user/detail" {
+		answer := map[string]any{"error": -213, "message": "user has not followed the OA"}
+		if err := json.NewEncoder(w).Encode(answer); err != nil {
 			http.Error(w, "encode", http.StatusInternalServerError)
 		}
 		return

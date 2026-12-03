@@ -5,6 +5,7 @@ package capture
 
 import (
 	"errors"
+	"log/slog"
 	"net/http"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -66,6 +67,14 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 	refused, ok := errors.AsType[*WhatsAppSetupError](err)
 	if !ok {
 		return false
+	}
+	if refused.cause != nil {
+		// GraphError's Error names only the codes; Meta's reason is its Message.
+		var metaMessage string
+		if graph, isGraph := errors.AsType[*whatsapp.GraphError](refused.cause); isGraph {
+			metaMessage = graph.Message
+		}
+		slog.WarnContext(r.Context(), "whatsapp setup refused", "code", refused.Code, "err", refused.cause, "meta_message", metaMessage)
 	}
 	unprocessable := http.StatusUnprocessableEntity
 	switch refused.Code {

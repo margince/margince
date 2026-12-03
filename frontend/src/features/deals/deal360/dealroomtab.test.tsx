@@ -626,16 +626,15 @@ describe("the room brief", () => {
     });
   });
 
-  it("writes to the deal's usual recipient when the cited buyer is not listed", async () => {
-    const writeTo = vi.fn();
+  it("offers no Draft email when the cited buyer's access was taken back", async () => {
     stubWithSession(
       {
-        ...briefRoutes([
-          {
-            ...REMIND,
-            evidence: [{ entity_type: "participant", entity_id: "p-gone" }],
-          },
-        ]),
+        ...briefRoutes([REMIND]),
+        "GET /deal-rooms/room-1/participants": () =>
+          jsonResponse({
+            data: [{ ...LENA, revoked_at: "2026-09-01T09:00:00Z" }],
+            page: {},
+          }),
         "GET /deals/deal-1/coverage": () =>
           jsonResponse({
             sections_omitted: [],
@@ -649,18 +648,54 @@ describe("the room brief", () => {
       { deal_room: ["read", "update"] },
     );
     withProviders(
-      <WriteToProvider writeTo={writeTo}>
+      <WriteToProvider writeTo={vi.fn()}>
         <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />
       </WriteToProvider>,
     );
 
-    const user = userEvent.setup();
-    await waitFor(async () => {
-      await user.click(screen.getByRole("button", { name: "Draft email" }));
-      expect(writeTo).toHaveBeenCalledWith(
-        expect.objectContaining({ address: "ana.ruiz@example.com" }),
-      );
+    expect(await screen.findByText(REMIND.text)).toBeInTheDocument();
+    // The deal's own recipient reads in two requests; the wait covers them.
+    await expect(
+      screen.findByRole("button", { name: "Draft email" }, { timeout: 1000 }),
+    ).rejects.toThrow();
+  });
+
+  it("offers no Draft email when the sentence cites more than one buyer", async () => {
+    const MARK = {
+      ...LENA,
+      id: "p-2",
+      full_name: "Mark Lee",
+      email: "mark.lee@example.com",
+    };
+    const both = (lena: typeof LENA) => ({
+      ...briefRoutes([
+        {
+          ...REMIND,
+          evidence: [
+            { entity_type: "participant", entity_id: "p-1" },
+            { entity_type: "participant", entity_id: "p-2" },
+          ],
+        },
+      ]),
+      "GET /deal-rooms/room-1/participants": () =>
+        jsonResponse({ data: [lena, MARK], page: {} }),
     });
+    for (const lena of [
+      LENA,
+      { ...LENA, revoked_at: "2026-09-01T09:00:00Z" },
+    ]) {
+      stubWithSession(both(lena), { deal_room: ["read", "update"] });
+      withProviders(
+        <WriteToProvider writeTo={vi.fn()}>
+          <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />
+        </WriteToProvider>,
+      );
+      expect(
+        await screen.findByText("Lena Vogt, Mark Lee", { exact: false }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Draft email" })).toBeNull();
+      cleanup();
+    }
   });
 
   it("draws nothing for a room with nothing to say", async () => {

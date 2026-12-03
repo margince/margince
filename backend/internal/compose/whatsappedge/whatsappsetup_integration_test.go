@@ -18,6 +18,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -244,5 +245,31 @@ func TestALocalRefusalReachesMetaNever(t *testing.T) {
 	}
 	if calls := graph.Subscriptions("w1"); calls != 0 {
 		t.Errorf("refused connects made %d subscription calls on Meta, want none", calls)
+	}
+}
+
+// An installation with no credential store could not seal the token, so the
+// connect is refused before Meta is asked to subscribe the app.
+func TestAConnectWithoutACredentialStoreReachesMetaNever(t *testing.T) {
+	e := setup(t)
+	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
+	graph := withGraph(t, e)
+
+	if _, _, _, err := e.store.VerifyAndConnectWhatsApp(e.admin, verifiedRequest(e, "p1", "tok")); !errors.Is(err, capture.ErrChannelWiringIncomplete) {
+		t.Errorf("a connect with no credential store got %v, want the wiring refusal", err)
+	}
+	if calls := graph.Subscriptions("w1"); calls != 0 {
+		t.Errorf("the refused connect made %d subscription calls on Meta, want none", calls)
+	}
+}
+
+// The number lookup stores nothing, so it answers without a credential store.
+func TestANumberLookupNeedsNoCredentialStore(t *testing.T) {
+	e := setup(t)
+	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
+	withGraph(t, e)
+
+	if numbers, err := e.store.LookupWhatsAppNumbers(e.admin, "w1", "tok"); err != nil || len(numbers) != 3 {
+		t.Errorf("a lookup with no credential store got %v, %v; want the account's three numbers", numbers, err)
 	}
 }

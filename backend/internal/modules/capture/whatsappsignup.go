@@ -60,7 +60,7 @@ const signupUndoTimeout = 30 * time.Second
 // token and reads the accounts it may manage. A token with no account is
 // refused, because no number could be connected with it.
 func (s *ChannelStore) ExchangeWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, code, redirectURI string, coexistence bool) (WhatsAppGrant, error) {
-	if err := s.readyForWhatsAppSetup(ctx, principal.ActionCreate); err != nil {
+	if err := s.readyToSubscribe(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppGrant{}, err
 	}
 	token, err := s.whatsappGraph.ExchangeCode(ctx, app, code, redirectURI)
@@ -102,7 +102,7 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 // the PIN. A failed step on Meta's side disconnects the number again, so a
 // retry starts from nothing.
 func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, grant WhatsAppGrant, req WhatsAppSignupRequest, webhookURL string) (WhatsAppConnection, string, WhatsAppSetup, error) {
-	if err := s.readyForWhatsAppSetup(ctx, principal.ActionCreate); err != nil {
+	if err := s.readyToSubscribe(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	if webhookURL == "" {
