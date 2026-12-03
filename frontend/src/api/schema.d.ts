@@ -11777,7 +11777,7 @@ export interface paths {
          *     and reads no updates, so the check never moves the poll cursor or takes a message from the
          *     poller. A token Telegram refuses answers `200` with `tokenAccepted: false`, because that is
          *     a finding of the check. Admin only, in a signed-in session. Only a Telegram bot has this
-         *     check; another provider answers `422`.
+         *     check; another provider answers `400`.
          */
         get: operations["checkTelegramBotSetup"];
         put?: never;
@@ -88816,10 +88816,18 @@ export interface operations {
                     "application/json": components["schemas"]["TelegramBotSetup"];
                 };
             };
+            /** @description The connection is not a Telegram bot (`code: invalid_argument`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
-            422: components["responses"]["ValidationError"];
             /** @description Telegram could not be reached (`code: channel_provider_unreachable`) or refused the request (`code: channel_provider_rejected`). Nothing was changed; retry. */
             502: {
                 headers: {
