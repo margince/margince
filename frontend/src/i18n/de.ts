@@ -14124,7 +14124,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Das Konto erscheint dann hier als Wartet auf Freigabe. Vor der Freigabe empfangene Nachrichten werden verworfen und können später nicht importiert werden.",
   "connectors.tgbiz.emptyTitle": "Kein Business-Konto verknüpft",
   "connectors.tgbiz.emptyNote":
-    "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint mit seiner nächsten Nachricht; diese Nachricht wird nicht gespeichert.",
+    "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint mit seiner nächsten Nachricht. Diese Nachricht wird nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
@@ -14151,7 +14151,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.approveConflict":
     "Die Verknüpfung wurde in Telegram ausgeschaltet, daher lässt sich das Konto nicht freigeben. Der Bot muss erneut verknüpft werden. Die Liste ist neu geladen.",
   "connectors.business.readersDiffer":
-    "{team} liest dieses Konto bereits, daher ist wieder dieses Team gewählt. Um das Konto einem anderen Team zu geben, nutze nach dem Verbinden „Leserkreis ändern“.",
+    "{team} liest dieses Konto bereits. Deshalb wurde dieses Team wieder ausgewählt. Um das Konto einem anderen Team zuzuweisen, nutze nach dem Verbinden „Leserkreis ändern“.",
   "connectors.tgbiz.disconnectTitle": "Konto von {owner} trennen?",
   "connectors.tgbiz.disconnectBody":
     "Margince erfasst nichts mehr aus diesem Konto. Was bereits erfasst wurde, bleibt im CRM. Wird der Bot erneut verknüpft, wartet das Konto auf Freigabe.",

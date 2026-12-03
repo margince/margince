@@ -14018,7 +14018,7 @@ export const en = {
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
-    "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears once its next message arrives; that message is not kept.",
+    "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears once its next message arrives. That message is not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",

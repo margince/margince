@@ -219,16 +219,16 @@ the handbook page. This section is for the operator.
 - The poller asks Telegram for the business updates that `AllowedUpdates` lists
   (`backend/internal/modules/capture/telegram/subject.go`). No webhook and no extra credential is needed.
 - The link of the owner comes in as a `business_connection` update. It makes a `channel_connection` row with
-  `provider = telegram_business` and the status `pending_approval`. Nothing the account says is stored until an
-  admin approves the row.
+  `provider = telegram_business` and the status `pending_approval`. Nothing is stored before an admin approves the row.
 - A message can name a link the poller never read: Telegram dropped the update, another program read it, or the bot was
   connected again. The poller then asks `getBusinessConnection`, for at most five links per batch and each once in
-  10 minutes (`backend/internal/compose/telegramlinks`). A reported link waits for approval; the message is lost.
+  10 minutes (`backend/internal/compose/telegramlinks`). An enabled link it reports waits for approval, a disabled one
+  makes no row, and the message is lost either way.
 - `POST /v1/channel-connections/telegram-business/{id}/approve` approves it and makes the team seat of the account.
   The first approval needs `readerTeamId`, or the answer is `422` with `reader_team_required`. The seat starts
-  `held`. A `409` means the owner switched the link off in Telegram. A link of an account approved before
-  lists the team of its seat in `readerTeamId`, and an approval without `readerTeamId` keeps that team. Naming
-  another team answers `409` with `chat_account_readers_differ`, and `details.reader_team_id` names the team.
+  `held`. A `409` has two causes. The owner switched the link off in Telegram, or the approval names a team other
+  than the one reading the account: `chat_account_readers_differ`, with that team in `details.reader_team_id`. If the
+  account was approved before, its link lists the seat's team in `readerTeamId`, and an approval without one keeps it.
 - `PATCH /v1/channel-connections/telegram-business/{id}/visibility` with `mail_visibility: shared` and
   `confirm: true` makes the next message follow the sharing of its contact. It needs the workspace setting
   `capture.shared_posture_allowed`. Messages filed before the change keep their audience.

@@ -42,7 +42,7 @@ type Recoverer struct {
 
 // Recover runs before the batch's transaction opens, so a slow answer holds no
 // lock. A failed ask is logged and skipped: the message is refused as before,
-// and a later one asks again.
+// and a message after the interval asks again.
 func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, batch []json.RawMessage) ([]telegram.BusinessConnection, error) {
 	unknown, err := r.Unknown(ctx, bot, unannouncedLinks(batch))
 	if err != nil {
@@ -51,16 +51,26 @@ func (r *Recoverer) Recover(ctx context.Context, bot ids.UUID, token string, bat
 	var found []telegram.BusinessConnection
 	asked := 0
 	for _, id := range unknown {
-		if asked == lookupsPerBatch || !r.asked.due(bot.String()+"/"+id, r.Now()) {
+		key := bot.String() + "/" + id
+		if link, answered := r.asked.answer(key, r.Now()); answered {
+			// A batch whose transaction failed comes back; it records the answer it already had.
+			if link != nil {
+				found = append(found, *link)
+			}
+			continue
+		}
+		if asked == lookupsPerBatch {
 			continue
 		}
 		asked++
 		bc, err := r.API.GetBusinessConnection(ctx, token, id)
 		if err != nil {
+			r.asked.remember(key, r.Now(), nil)
 			r.Log.WarnContext(ctx, "telegram_poll: could not read a business link a message named; its messages stay refused",
 				"connection", bot.String(), "business_connection", id, "error", err.Error())
 			continue
 		}
+		r.asked.remember(key, r.Now(), &bc)
 		found = append(found, bc)
 	}
 	return found, nil
@@ -73,29 +83,42 @@ func New(pool *pgxpool.Pool, api telegram.API, log *slog.Logger) *Recoverer {
 	}}
 }
 
-// lookups remembers when each bot last asked about each link id.
+// lookups remembers, per bot and link id, when Telegram was last asked and what
+// it answered; a nil link is a refused ask.
 type lookups struct {
 	mu    sync.Mutex
-	asked map[string]time.Time
+	asked map[string]lookup
 }
 
-// due reports whether key may be asked at now, and marks it asked when it may.
-func (l *lookups) due(key string, now time.Time) bool {
+type lookup struct {
+	at   time.Time
+	link *telegram.BusinessConnection
+}
+
+// answer returns what Telegram said about key inside the interval, and whether it was asked.
+func (l *lookups) answer(key string, now time.Time) (*telegram.BusinessConnection, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if last, ok := l.asked[key]; ok && now.Sub(last) < lookupInterval {
-		return false
+	last, ok := l.asked[key]
+	if !ok || now.Sub(last.at) >= lookupInterval {
+		return nil, false
 	}
+	return last.link, true
+}
+
+// remember stores Telegram's answer about key and forgets the answers past the interval.
+func (l *lookups) remember(key string, now time.Time, link *telegram.BusinessConnection) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
 	if l.asked == nil {
-		l.asked = map[string]time.Time{}
+		l.asked = map[string]lookup{}
 	}
-	for asked, at := range l.asked {
-		if now.Sub(at) >= lookupInterval {
+	for asked, last := range l.asked {
+		if now.Sub(last.at) >= lookupInterval {
 			delete(l.asked, asked)
 		}
 	}
-	l.asked[key] = now
-	return true
+	l.asked[key] = lookup{at: now, link: link}
 }
 
 // unannouncedLinks is each link id a business update in the batch names that no

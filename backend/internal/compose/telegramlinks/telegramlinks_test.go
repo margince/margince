@@ -49,33 +49,35 @@ func TestUnannouncedLinksSkipsAnUpdateItCannotDecode(t *testing.T) {
 	}
 }
 
-func TestALinkIsAskedAboutAgainOnlyAfterTheInterval(t *testing.T) {
+func TestAnAnswerHoldsOnlyInsideTheInterval(t *testing.T) {
 	var asked lookups
 	start := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
+	link := &telegram.BusinessConnection{ID: "bc-1"}
 
-	if !asked.due("bot/bc-1", start) {
-		t.Fatal("the first ask about a link was refused")
+	if _, answered := asked.answer("bot/bc-1", start); answered {
+		t.Fatal("a link never asked about has an answer")
 	}
-	if asked.due("bot/bc-1", start.Add(lookupInterval-time.Second)) {
-		t.Error("a second ask inside the interval was allowed")
+	asked.remember("bot/bc-1", start, link)
+	if got, answered := asked.answer("bot/bc-1", start.Add(lookupInterval-time.Second)); !answered || got != link {
+		t.Errorf("inside the interval: answer %v (answered=%v), want the remembered link", got, answered)
 	}
-	if !asked.due("bot/bc-2", start.Add(time.Second)) {
-		t.Error("an ask about another link was refused")
+	if _, answered := asked.answer("bot/bc-2", start); answered {
+		t.Error("another link shares the answer")
 	}
-	if !asked.due("bot/bc-1", start.Add(lookupInterval)) {
-		t.Error("an ask once the interval passed was refused")
+	if _, answered := asked.answer("bot/bc-1", start.Add(lookupInterval)); answered {
+		t.Error("an answer past the interval still holds")
 	}
 }
 
-func TestAnAskPastTheIntervalForgetsTheOldAsks(t *testing.T) {
+func TestRememberingPastTheIntervalForgetsTheOldAnswers(t *testing.T) {
 	var asked lookups
 	start := time.Date(2026, 12, 3, 9, 0, 0, 0, time.UTC)
-	asked.due("bot/bc-old", start)
+	asked.remember("bot/bc-old", start, nil)
 
-	asked.due("bot/bc-new", start.Add(lookupInterval))
+	asked.remember("bot/bc-new", start.Add(lookupInterval), nil)
 
 	if _, kept := asked.asked["bot/bc-old"]; kept {
-		t.Error("an ask older than the interval is still remembered")
+		t.Error("an answer older than the interval is still remembered")
 	}
 }
 
@@ -147,6 +149,27 @@ func TestRecoverAsksAtMostThePerBatchCapAndNotAgainInsideTheInterval(t *testing.
 	*now = now.Add(lookupInterval)
 	if _, err := r.Recover(context.Background(), bot, "1:x", batch[:1]); err != nil || len(api.asked) != lookupsPerBatch+3 {
 		t.Errorf("after the interval: asked %d times (%v), want the link asked again", len(api.asked), err)
+	}
+}
+
+func TestARetriedBatchRecoversTheLinkAgainWithoutAsking(t *testing.T) {
+	api := &linkAPI{held: map[string]telegram.BusinessConnection{"bc-missed": {ID: "bc-missed", OwnerID: "880301", Enabled: true}}}
+	r, _ := recoverer(api)
+	bot := ids.NewV7()
+	batch := []json.RawMessage{businessMessage(1, "bc-missed"), businessMessage(2, "bc-gone")}
+	if _, err := r.Recover(context.Background(), bot, "1:x", batch); err != nil {
+		t.Fatalf("Recover: %v", err)
+	}
+
+	found, err := r.Recover(context.Background(), bot, "1:x", batch)
+	if err != nil {
+		t.Fatalf("Recover on retry: %v", err)
+	}
+	if len(found) != 1 || found[0].ID != "bc-missed" {
+		t.Errorf("retry recovered %+v, want the link the first try found", found)
+	}
+	if len(api.asked) != 2 {
+		t.Errorf("asked %d times over two tries, want each link once", len(api.asked))
 	}
 }
 
