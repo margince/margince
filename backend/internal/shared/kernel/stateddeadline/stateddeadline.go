@@ -71,10 +71,22 @@ var (
 	leadIns = `(?:(?:the|this|next|coming|end|of|close|at|on|latest|zum|zur|dem|den|der|am|ende|spatestens|nachste[nmrs]?|kommende[nmrs]?|cuoi|ngay|vao)\s+){0,4}`
 	dayEnds = `eod|cob|close\s+of\s+business|morgen|monatsende|wochenende|jahresende|` +
 		`(?:end|ende|cuoi)\s+(?:of\s+)?(?:the\s+|this\s+|der\s+|des\s+|dieser\s+)?(?:day|week|month|quarter|year|tages|woche|monats|quartals|jahres|ngay|tuan|thang|quy|nam)`
-	byDay    = regexp.MustCompile(`\b` + byWords + `(?:\s*[:\-–]\s*|\s+)` + leadIns + `(?:` + specifics.DayWords + `|` + dayEnds + `)\b`)
+	// monthNames are whole month names, folded. "May" is left out: "by may" is
+	// more often a modal than a month.
+	monthNames = `january|february|march|april|june|july|august|september|october|november|december|` +
+		`januar|janner|februar|marz|maerz|mai|juni|juli|oktober|dezember`
+	byDay    = regexp.MustCompile(`\b` + byWords + `(?:\s*[:\-–]\s*|\s+)` + leadIns + `(?:` + specifics.DayWords + `|` + dayEnds + `|` + monthNames + `)\b`)
 	withinIn = regexp.MustCompile(`\b(?:within|innerhalb(?:\s+von)?|binnen|trong\s+vong|trong\s+khoang)\s+(?:\S+\s+){0,3}?` +
 		`(?:days?|weeks?|hours?|months?|tage?n?|wochen?|stunden?|monaten?|werktage?n?|ngay|tuan|gio|thang)\b`)
-	pastDay = regexp.MustCompile(`\b(?:yesterday|last\s+\w+|gestern|vorige[nmrs]?\s+\w+|letzte[nmrs]?\s+\w+|hom\s+qua|(?:tuan|thang)\s+truoc)$`)
+	pastDay = regexp.MustCompile(`\b(?:yesterday|last\s+\w+|gestern|vorige[nmrs]?\s+\w+|letzte[nmrs]?\s+\w+|hom\s+qua|(?:tuan|thang|nam)\s+truoc|nam\s+ngoai)$`)
+	// pastWindow is a time to answer within that lies behind: "within the last
+	// three days", "innerhalb der letzten Woche", "trong vong ba ngay qua".
+	pastWindow = regexp.MustCompile(`\b(?:last|past|previous|letzte[nmrs]?|vergangene[nmrs]?|vorige[nmrs]?)\b`)
+	pastAfter  = regexp.MustCompile(`^\s+(?:vua\s+)?qua\b`)
+	// ofPeriod follows a "last" that ends a named period rather than looking
+	// back: "within the last week of December", "der letzten 3 Tage des Monats".
+	ofPeriod = regexp.MustCompile(`^\s+(?:of|des|der|im)\s+(?:the\s+|this\s+|next\s+|dieses\s+|nachsten\s+)?` +
+		`(?:` + monthNames + `|may|month|quarter|year|monats|quartals|jahres)\b`)
 )
 
 // AskedInWords reports text that asks for something by a day named in words,
@@ -82,8 +94,11 @@ var (
 // too. It reads no date, so a day already past counts. A day named as past does not.
 func AskedInWords(text string) bool {
 	folded := specifics.Fold(text)
-	if withinIn.MatchString(folded) {
-		return true
+	for _, at := range withinIn.FindAllStringIndex(folded, -1) {
+		window, after := folded[at[0]:at[1]], folded[at[1]:]
+		if (!pastWindow.MatchString(window) || ofPeriod.MatchString(after)) && !pastAfter.MatchString(after) {
+			return true
+		}
 	}
 	for _, asked := range byDay.FindAllString(folded, -1) {
 		if !pastDay.MatchString(asked) {

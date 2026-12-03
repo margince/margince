@@ -12598,9 +12598,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.answerRemoved": "Đã gỡ câu trả lời cùng thông tin người yêu cầu",
   "privacy.answerSavedMeanwhile": "Một đồng nghiệp đã lưu câu trả lời khác",
   "privacy.answerSavedMeanwhileHelp":
-    "Câu trả lời của bạn chưa được lưu. Hãy chọn câu trả lời cần giữ trước khi chuyển yêu cầu.",
+    "Câu trả lời của bạn chưa được lưu. Hãy chọn câu trả lời cần giữ trước khi tiếp tục xử lý yêu cầu.",
   "privacy.answerUseSaved": "Dùng câu trả lời của họ",
-  "privacy.answerKeepMine": "Giữ câu của tôi",
+  "privacy.answerKeepMine": "Giữ câu trả lời của tôi",
   "privacy.legalHoldTitle": "Bị chặn do lưu trữ pháp lý",
   "privacy.legalHold":
     "Liên hệ này đang trong thời hạn lưu trữ theo luật định, nên quyền xóa không được ưu tiên ở đây (Điều 17(3)(b)). Lệnh chặn áp dụng cho mọi vai trò, kể cả quản trị viên, và không thể vượt qua. Lần thử xóa này đã được ghi vào nhật ký hoạt động.",

@@ -5,6 +5,7 @@ package rewrite
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
@@ -27,6 +28,9 @@ type obligationWords struct {
 	// on the text as written like reader. It carries a polite ask on; any other
 	// weaker modal in the clause ends it.
 	ask *regexp.Regexp
+	// relative opens a relative clause inside a clause, on lower-cased text: "the
+	// offer that I can send". Its modal is not the reader's, so it ends no ask.
+	relative *regexp.Regexp
 }
 
 var obligationLists = map[textlang.Lang]obligationWords{
@@ -34,9 +38,10 @@ var obligationLists = map[textlang.Lang]obligationWords{
 		must: regexp.MustCompile(`\b(?:must|mustn['’]t|ha(?:ve|s) to|needs? to|(?:is|are|be) required|obliged|obligated|mandatory)\b`),
 		notMust: regexp.MustCompile(`\bmust(?: have|['’]ve)\b|\b(?:do|does|did)(?: not|n['’]t) (?:have|need) to\b|\bneedn['’]t\b|` +
 			`\bnot (?:obliged|obligated|required|mandatory)\b`),
-		reader:  regexp.MustCompile(`(?i)\byou(?:['’]ll| will)?(?: \w+)? (?:must|ha(?:ve|s) to|need to|are required)\b|\bmust you\b`),
-		request: regexp.MustCompile(`(?i)\b(?:please|kindly|appreciate)\b|\?\s*$`),
-		ask:     regexp.MustCompile(`(?i)\b(?:could|would|can|will) you\b`),
+		reader:   regexp.MustCompile(`(?i)\byou(?:['’]ll| will)?(?: \w+)? (?:must|ha(?:ve|s) to|need to|are required)\b|\bmust you\b`),
+		request:  regexp.MustCompile(`(?i)\b(?:please|kindly|appreciate)\b|\?\s*$`),
+		ask:      regexp.MustCompile(`(?i)\b(?:could|would|can|will) you\b`),
+		relative: regexp.MustCompile(`\b(?:that|which|who|whom)\b`),
 	},
 	textlang.German: {
 		must:    regexp.MustCompile(`\b(?:muss|musst|müssen|müsst)\b|verpflichtet|erforderlich|zwingend`),
@@ -90,7 +95,7 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 			asked := true
 			weaker := clauseWordsFor(lang).weaker
 			return boundClauses(lang, answer, func(clause string) bool {
-				rest := strings.ToLower(list.ask.ReplaceAllString(clause, " "))
+				rest := beforeRelative(list, strings.ToLower(list.ask.ReplaceAllString(clause, " ")))
 				asked = asked && !lifted(clause) && !weaker.MatchString(rest)
 				return asked || list.must.MatchString(binding(lang, clause))
 			}, lifted)
@@ -110,4 +115,19 @@ func obligationLost(lang textlang.Lang, source string, answers []string) bool {
 // sentence of answers keeps.
 func commitmentLost(lang textlang.Lang, source string, answers []string) bool {
 	return promiseDropped(lang, source, answers) || obligationLost(lang, source, answers)
+}
+
+// beforeRelative is clause up to its first relative clause. "So that" opens a
+// purpose, not a relative clause, so it is kept: "so that you may return it".
+func beforeRelative(list obligationWords, clause string) string {
+	if list.relative == nil {
+		return clause
+	}
+	for _, at := range list.relative.FindAllStringIndex(clause, -1) {
+		words := strings.Fields(clause[:at[0]])
+		if len(words) > 0 && !slices.Contains([]string{"so", "such"}, words[len(words)-1]) {
+			return clause[:at[0]]
+		}
+	}
+	return clause
 }

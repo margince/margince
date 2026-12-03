@@ -204,6 +204,8 @@ func TestOnlyAnEncounterThatHappenedCounts(t *testing.T) {
 		"Wir haben uns nicht, wie geplant, getroffen":                     false,
 		"We met nobody, then we spoke to Anna":                            true,
 		"We never, to my knowledge, met you":                              false,
+		"We have not, as I said, met you":                                 false,
+		"We did not call, sadly, we met you":                              true,
 		"Wir haben uns nicht, wie geplant, kennengelernt":                 false,
 		"Mit niemandem, wie geplant, haben wir uns getroffen":             false,
 		"We had not met before, then we spoke":                            true,

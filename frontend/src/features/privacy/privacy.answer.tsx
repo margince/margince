@@ -16,13 +16,15 @@ export function writtenAnswer(dsr: DataSubjectRequest): string | null {
   return dsr.resolution_removed ? null : (dsr.resolution ?? null);
 }
 
-// An erasure's answer is a fixed word, shown in the reader's language. Only the
-// erasure writes those words, so on any other request they are the officer's own.
+// A fulfilled erasure's answer is a fixed word, shown in the reader's language.
+// Only that erasure writes those words; on any other request they are the officer's own.
 export function answerText(dsr: DataSubjectRequest, t: Translator): string {
   const written = writtenAnswer(dsr);
   if (written === null) return t("privacy.answerRemoved");
   const fixed =
-    dsr.kind === "erasure" ? ERASURE_ANSWER_LABEL[written] : undefined;
+    dsr.kind === "erasure" && dsr.status === "fulfilled"
+      ? ERASURE_ANSWER_LABEL[written]
+      : undefined;
   return fixed ? t(fixed) : written;
 }
 
@@ -34,26 +36,41 @@ export type ClosingDraft = Readonly<{
   savedMeanwhile: boolean;
   takeSaved: () => void;
   keepDraft: () => void;
+  // The answer this drawer is about to save. Its own save coming back is no
+  // colleague's answer, even when the officer typed on meanwhile.
+  sending: (resolution: string) => void;
+  // The server refused that save, so a matching answer is a colleague's.
+  refused: () => void;
 }>;
 
 // The answer box rests on the answer the server holds and on whether the subject
-// is erased. A retired subject drops the draft, since it may name who asked. A
-// colleague's new answer replaces only a draft nobody typed into; a typed draft
-// stays, and the officer picks between the two.
+// is erased. A retired subject drops the draft answer and the requester's
+// address, since either may name who asked. A colleague's new answer replaces
+// only a draft nobody typed into; a typed draft stays, and the officer picks.
 export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
   const held = writtenAnswer(dsr) ?? "";
   const erased = Boolean(dsr.subject_erased);
   const [closing, setClosing] = useState<DsrClosing>(() => requestClosing(dsr));
   const [basis, setBasis] = useState({ held, erased });
   const [unchosen, setUnchosen] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
   if (basis.held !== held || basis.erased !== erased) {
     setBasis({ held, erased });
+    const own = sent !== null && held.trim() === sent;
+    if (own) setSent(null);
     const typed = closing.resolution.trim();
-    if (basis.erased !== erased || typed === basis.held.trim()) {
+    if (basis.erased !== erased) {
+      setClosing((current) => ({
+        ...current,
+        resolution: held,
+        requesterEmail: "",
+      }));
+      setUnchosen(false);
+    } else if (typed === basis.held.trim()) {
       setClosing((current) => ({ ...current, resolution: held }));
       setUnchosen(false);
     } else {
-      setUnchosen(typed !== held.trim());
+      setUnchosen(!own && typed !== held.trim());
     }
   }
   return {
@@ -65,6 +82,8 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
       setUnchosen(false);
     },
     keepDraft: () => setUnchosen(false),
+    sending: (resolution) => setSent(resolution.trim()),
+    refused: () => setSent(null),
   };
 }
 

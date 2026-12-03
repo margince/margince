@@ -33,7 +33,7 @@ Margince trial has ended** in place of the app, with the same button to write to
 Nothing is deleted. Until the licence is in place, Margince refuses changes to your records. Some
 things still work: reading, data exports, privacy requests, the licence itself, and each member's
 own password, two-step sign-in and sessions. The unsubscribe link in mail you already sent keeps
-working for up to 24 months. The link to manage preferences works for 30 days after the last mail. The screen has no way to reach an export, so ask
+working: for up to 24 months in newer mail, and with no end date in older mail. The link to manage preferences works for 30 days after the last mail. The screen has no way to reach an export, so ask
 whoever runs your Margince to make one for you.
 
 How the licence goes in depends on where your server admin puts the key:

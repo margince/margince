@@ -270,9 +270,16 @@ export function DsrDetail({
       onFulfilErasure(dsr, closing);
       return;
     }
+    answer.sending(closing.resolution);
     patch.mutate(
       { id: dsr.id, body: closingBody(next, closing, dsr.kind) },
-      { onError: (error) => faults.show(email.refused(error).byField) },
+      {
+        onError: (error) => {
+          // A refusal is a known outcome; a lost connection may still have saved.
+          if (error instanceof ProblemError) answer.refused();
+          faults.show(email.refused(error).byField);
+        },
+      },
     );
   }
 

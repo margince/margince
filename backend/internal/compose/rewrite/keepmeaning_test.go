@@ -248,6 +248,7 @@ func TestAFirstWordThatNamesNobodyIsNoNameWhateverFollowsIt(t *testing.T) {
 		{"a German article before a helper verb", "Der hat angerufen.", "", "", textlang.German},
 		{"an indefinite pronoun with a possessive", "Someone's car broke down.", "", "", textlang.English},
 		{"an indefinite pronoun the text capitalizes inside a sentence", "Someone called.", "Ask for Someone at the desk.", "", textlang.English},
+		{"an indefinite pronoun before a comma", "Someone, please call the office.", "", "", textlang.English},
 	} {
 		text := tc.sentence + " " + tc.rest
 		names := nameStems(tc.lang, tc.sentence, text, text, true)
