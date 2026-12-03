@@ -26,7 +26,11 @@ const OFFERED = [
 
 function Harness({
   send,
-}: Readonly<{ send: (r: LinkChannelRequest) => void }>) {
+  provider,
+}: Readonly<{
+  send: (r: LinkChannelRequest) => void;
+  provider?: components["schemas"]["MessengerProvider"];
+}>) {
   const link = useMutation({
     mutationFn: async (request: LinkChannelRequest) => {
       send(request);
@@ -35,6 +39,7 @@ function Harness({
   });
   return (
     <LinkExistingDialog
+      provider={provider}
       open
       onClose={() => {}}
       link={link}
@@ -43,12 +48,15 @@ function Harness({
   );
 }
 
-async function typeAndLink(text: string) {
+async function typeAndLink(
+  text: string,
+  provider?: components["schemas"]["MessengerProvider"],
+) {
   const send = vi.fn();
   render(
     <QueryClientProvider client={new QueryClient()}>
       <LocaleProvider initial="en">
-        <Harness send={send} />
+        <Harness send={send} provider={provider} />
       </LocaleProvider>
     </QueryClientProvider>,
   );
@@ -91,5 +99,21 @@ describe("LinkExistingDialog", () => {
 
   it("sends an offered channel's value typed in other letter case when another channel is named like it", async () => {
     expect((await typeAndLink("c0123abc")).channel).toBe("C0123ABC");
+  });
+
+  it("links a Slack channel whole, with no conversation to choose", async () => {
+    const request = await typeAndLink("#deal-example-one", "slack");
+    expect(request).toEqual({
+      mode: "existing",
+      provider: "slack",
+      channel: "0190-uuid-one",
+      verbosity: "important",
+      summarize_history: true,
+    });
+    expect(
+      screen.queryByRole("combobox", {
+        name: englishCopy["channelLink.chooseConversation"],
+      }),
+    ).toBeNull();
   });
 });

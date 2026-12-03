@@ -71226,11 +71226,18 @@ type SetBlockedDomainRequestAdmission string
 
 // SetChannelVerbosityRequest defines model for SetChannelVerbosityRequest.
 type SetChannelVerbosityRequest struct {
-	ExpectedLinkId     *openapi_types.UUID   `json:"expected_link_id,omitempty"`
-	ExpectedVersion    *int64                `json:"expected_version,omitempty"`
-	MessageDetail      *ChannelMessageDetail `json:"message_detail,omitempty"`
-	SaveChannelUpdates *bool                 `json:"save_channel_updates,omitempty"`
-	SendCrmUpdates     *bool                 `json:"send_crm_updates,omitempty"`
+	ExpectedLinkId  *openapi_types.UUID   `json:"expected_link_id,omitempty"`
+	ExpectedVersion *int64                `json:"expected_version,omitempty"`
+	MessageDetail   *ChannelMessageDetail `json:"message_detail,omitempty"`
+
+	// RootId Narrows a link that follows the whole channel to this one conversation of it, once.
+	// It needs `expected_link_id`. A link that already follows a conversation answers 409
+	// `channel_conversation_already_chosen`, and a chat that cannot read one conversation
+	// apart from the rest answers 422 `channel_conversations_unsupported`. Only a member may
+	// choose; an agent is refused with 403 `permission_denied`.
+	RootId             *string `json:"root_id,omitempty"`
+	SaveChannelUpdates *bool   `json:"save_channel_updates,omitempty"`
+	SendCrmUpdates     *bool   `json:"send_crm_updates,omitempty"`
 
 	// Verbosity How much Margince posts into a linked channel.
 	Verbosity *ChannelVerbosity `json:"verbosity,omitempty"`

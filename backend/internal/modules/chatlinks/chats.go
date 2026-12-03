@@ -75,6 +75,12 @@ var (
 	ErrChannelAlreadyLinked = errors.New("chatlinks: the channel is linked to another record")
 	// ErrRecordAlreadyLinked means the record has a channel already.
 	ErrRecordAlreadyLinked = errors.New("chatlinks: the record already has a channel")
+	// ErrConversationAlreadyChosen means the link follows one conversation
+	// already, and a link narrows once.
+	ErrConversationAlreadyChosen = errors.New("chatlinks: the link already follows one conversation")
+	// ErrConversationsUnsupported means the chat cannot read one conversation
+	// of a channel apart from the rest.
+	ErrConversationsUnsupported = errors.New("chatlinks: the chat cannot follow a single conversation")
 	// ErrLinkNotFound means the record has no channel.
 	ErrLinkNotFound = errors.New("chatlinks: the record has no channel")
 	// ErrMessageNotFound means the named message is not in the record's channel.

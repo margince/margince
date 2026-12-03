@@ -4093,6 +4093,8 @@
   "channelLink.refused.channelAlreadyLinked": "Dieser Kanal gehört schon zu einem anderen Deal oder Projekt.",
   "channelLink.refused.recordAlreadyLinked": "Dieser Datensatz hat schon einen Kanal.",
   "channelLink.refused.providerUnreachable": "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
+  "channelLink.refused.conversationAlreadyChosen": "Diese Verknüpfung verfolgt schon eine Unterhaltung. Um einer anderen zu folgen, hebe die Verknüpfung des Kanals auf und verknüpfe ihn neu.",
+  "channelLink.refused.conversationsUnsupported": "Dieser Chat kann keiner einzelnen Unterhaltung folgen, daher bleibt der ganze Kanal verknüpft.",
   "blockedDomains.source.reservedDomain": "Reservierte Domain: Firmenerkennung pausiert",
   "blockedDomains.source.forwardedIdentity": "Eine andere Website antwortete. Firmenzuordnung prüfen.",
   "worklist.domainReview.defer": "Nicht jetzt",

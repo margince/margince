@@ -13774,9 +13774,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.postsPaused": "Đã tạm dừng bài đăng CRM",
   "channelLink.privateTeamsReadOnly":
     "Kênh này có thể lưu bản tóm tắt vào Lịch sử. Không thể đăng cập nhật CRM tự động vào kênh này.",
-  "channelLink.chooseConversation": "Cuộc trò chuyện cần liên kết",
-  "channelLink.specificConversation":
-    "Liên kết một cuộc trò chuyện trong kênh dùng chung",
+  "channelLink.chooseConversation": "Cuộc trò chuyện cần theo dõi",
+  "channelLink.conversation": "Cuộc trò chuyện",
+  "channelLink.wholeChannel": "Cả kênh",
+  "channelLink.oneConversation": "Một cuộc trò chuyện",
+  "channelLink.followOne": "Chỉ theo dõi một cuộc trò chuyện",
+  "channelLink.followConversation": "Theo dõi cuộc trò chuyện",
+  "channelLink.conversationHint":
+    "Tóm tắt và bài đăng CRM có thể chỉ dùng một cuộc trò chuyện, chọn một lần.",
+  "channelLink.conversationChosen":
+    "Để theo dõi cuộc trò chuyện khác, hủy liên kết kênh rồi liên kết lại.",
   "channelLink.title": "Kênh trao đổi",
 
   "channelLink.none": "Chưa có kênh",
@@ -13843,6 +13850,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.recordAlreadyLinked": "Hồ sơ này đã có kênh.",
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "Liên kết này đã theo dõi một cuộc trò chuyện. Để theo dõi cuộc khác, hãy hủy liên kết kênh rồi liên kết lại.",
+  "channelLink.refused.conversationsUnsupported":
+    "Chat này không theo dõi được riêng một cuộc trò chuyện, nên liên kết giữ cả kênh.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because

@@ -156,7 +156,7 @@ func (h Handlers) SetChannelVerbosity(w http.ResponseWriter, r *http.Request, ki
 		httperr.Write(w, r, err)
 		return
 	}
-	state, err := h.store.SetSyncOptions(r.Context(), string(kind), ids.UUID(id), SyncOptions{ExpectedLink: (*ids.UUID)(req.ExpectedLinkId), ExpectedVersion: req.ExpectedVersion, Verbosity: (*string)(req.Verbosity), Read: req.SaveChannelUpdates, Post: req.SendCrmUpdates, MessageDetail: (*string)(req.MessageDetail)})
+	state, err := h.store.SetSyncOptions(r.Context(), string(kind), ids.UUID(id), SyncOptions{ExpectedLink: (*ids.UUID)(req.ExpectedLinkId), ExpectedVersion: req.ExpectedVersion, Verbosity: (*string)(req.Verbosity), Read: req.SaveChannelUpdates, Post: req.SendCrmUpdates, MessageDetail: (*string)(req.MessageDetail), Root: req.RootId})
 	if err != nil {
 		writeErr(w, r, err)
 		return
@@ -259,6 +259,8 @@ var refusals = []struct {
 	{ErrBotNotMember, http.StatusUnprocessableEntity, "channel_bot_not_member", "The bot is not in this channel. Add it, then try again."},
 	{ErrChannelAlreadyLinked, http.StatusConflict, "channel_already_linked", "This channel already belongs to another record."},
 	{ErrRecordAlreadyLinked, http.StatusConflict, "record_already_linked", "This record already has a channel. Unlink it first."},
+	{ErrConversationAlreadyChosen, http.StatusConflict, "channel_conversation_already_chosen", "This link already follows one conversation. To follow another, unlink the channel and link it again."},
+	{ErrConversationsUnsupported, http.StatusUnprocessableEntity, "channel_conversations_unsupported", "This chat cannot follow a single conversation, so the link keeps the whole channel."},
 	{ErrLinkNotFound, http.StatusNotFound, "channel_link_not_found", "This record has no channel."},
 	{ErrMessageNotFound, http.StatusNotFound, "channel_message_not_found", "That message is not in this record's channel. Check the link."},
 	{ErrThreadTooLong, http.StatusUnprocessableEntity, "channel_thread_too_long", "This thread is too long to file as one note. File single messages instead."},

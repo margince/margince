@@ -14055,9 +14055,16 @@ export const en = {
   "channelLink.postsPaused": "CRM posts paused",
   "channelLink.privateTeamsReadOnly":
     "This channel can send summaries to History. Automatic CRM posts are unavailable for this channel.",
-  "channelLink.chooseConversation": "Conversation to link",
-  "channelLink.specificConversation":
-    "Link one conversation in a shared channel",
+  "channelLink.chooseConversation": "Conversation to follow",
+  "channelLink.conversation": "Conversation",
+  "channelLink.wholeChannel": "Whole channel",
+  "channelLink.oneConversation": "One conversation",
+  "channelLink.followOne": "Follow one conversation",
+  "channelLink.followConversation": "Follow conversation",
+  "channelLink.conversationHint":
+    "Recaps and CRM posts can keep to one conversation, chosen once.",
+  "channelLink.conversationChosen":
+    "To follow another conversation, unlink the channel and link it again.",
   "channelLink.title": "Team chat",
   "channelLink.none": "No channel yet",
   "channelLink.noneSub":
@@ -14124,6 +14131,10 @@ export const en = {
     "This record already has a channel.",
   "channelLink.refused.providerUnreachable":
     "The chat could not be reached. Nothing was changed, so try again.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "This link already follows one conversation. To follow another, unlink the channel and link it again.",
+  "channelLink.refused.conversationsUnsupported":
+    "This chat cannot follow a single conversation, so the link keeps the whole channel.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because

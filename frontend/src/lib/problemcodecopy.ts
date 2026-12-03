@@ -65,6 +65,14 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["channel_already_linked", "channelLink.refused.channelAlreadyLinked"],
   ["record_already_linked", "channelLink.refused.recordAlreadyLinked"],
   ["channel_provider_unreachable", "channelLink.refused.providerUnreachable"],
+  [
+    "channel_conversation_already_chosen",
+    "channelLink.refused.conversationAlreadyChosen",
+  ],
+  [
+    "channel_conversations_unsupported",
+    "channelLink.refused.conversationsUnsupported",
+  ],
   ["website_form_busy", "webForms.handlingBusy"],
   // The server's detail lists the closed vocabulary by its wire spellings.
   ["win_evidence_required", "deals.winEvidenceRequired"],

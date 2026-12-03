@@ -4093,6 +4093,8 @@
   "channelLink.refused.channelAlreadyLinked": "Kênh này đã thuộc về một deal hoặc dự án khác.",
   "channelLink.refused.recordAlreadyLinked": "Hồ sơ này đã có kênh.",
   "channelLink.refused.providerUnreachable": "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
+  "channelLink.refused.conversationAlreadyChosen": "Liên kết này đã theo dõi một cuộc trò chuyện. Để theo dõi cuộc khác, hãy hủy liên kết kênh rồi liên kết lại.",
+  "channelLink.refused.conversationsUnsupported": "Chat này không theo dõi được riêng một cuộc trò chuyện, nên liên kết giữ cả kênh.",
   "blockedDomains.source.reservedDomain": "Tên miền dành riêng: tạm dừng nhận dạng công ty",
   "blockedDomains.source.forwardedIdentity": "Trang web khác đã phản hồi. Xác nhận công ty phù hợp.",
   "worklist.domainReview.defer": "Để sau",

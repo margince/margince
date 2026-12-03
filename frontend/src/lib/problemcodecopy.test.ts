@@ -156,6 +156,30 @@ describe("a name or membership clash", () => {
   });
 });
 
+describe("a refused conversation choice on a team chat link", () => {
+  it.each([
+    [
+      409,
+      "channel_conversation_already_chosen",
+      "channelLink.refused.conversationAlreadyChosen",
+    ],
+    [
+      422,
+      "channel_conversations_unsupported",
+      "channelLink.refused.conversationsUnsupported",
+    ],
+  ] as const)("words a %i %s in each language", (status, code, key) => {
+    for (const catalog of [en, de, vi]) {
+      expect(
+        problemMessage(
+          { status, code, detail: "an English API sentence" },
+          (k: MessageKey) => catalog[k],
+        ),
+      ).toBe(catalog[key]);
+    }
+  });
+});
+
 describe("a refused reporting interval", () => {
   const refused = (details?: Record<string, unknown>) => ({
     status: 400,

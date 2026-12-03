@@ -4093,6 +4093,8 @@
   "channelLink.refused.channelAlreadyLinked": "This channel already belongs to another deal or project.",
   "channelLink.refused.recordAlreadyLinked": "This record already has a channel.",
   "channelLink.refused.providerUnreachable": "The chat could not be reached. Nothing was changed, so try again.",
+  "channelLink.refused.conversationAlreadyChosen": "This link already follows one conversation. To follow another, unlink the channel and link it again.",
+  "channelLink.refused.conversationsUnsupported": "This chat cannot follow a single conversation, so the link keeps the whole channel.",
   "blockedDomains.source.reservedDomain": "Reserved domain: company identification paused",
   "blockedDomains.source.forwardedIdentity": "Different site answered. Confirm the company match.",
   "worklist.domainReview.defer": "Not now",

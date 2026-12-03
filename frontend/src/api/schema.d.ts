@@ -35786,6 +35786,14 @@ export interface components {
             verbosity?: components["schemas"]["ChannelVerbosity"];
             save_channel_updates?: boolean;
             send_crm_updates?: boolean;
+            /**
+             * @description Narrows a link that follows the whole channel to this one conversation of it, once.
+             *     It needs `expected_link_id`. A link that already follows a conversation answers 409
+             *     `channel_conversation_already_chosen`, and a chat that cannot read one conversation
+             *     apart from the rest answers 422 `channel_conversations_unsupported`. Only a member may
+             *     choose; an agent is refused with 403 `permission_denied`.
+             */
+            root_id?: string;
         };
         FileChannelMessageRequest: {
             /**

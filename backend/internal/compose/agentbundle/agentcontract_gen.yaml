@@ -13169,7 +13169,25 @@ paths:
         required: true
         content:
           application/json:
-            schema: {$ref: '#/components/schemas/SetChannelVerbosityRequest'}
+            schema:
+              additionalProperties: false
+              minProperties: 1
+              properties:
+                expected_link_id:
+                  format: uuid
+                  type: string
+                expected_version:
+                  format: int64
+                  type: integer
+                message_detail:
+                  $ref: '#/components/schemas/ChannelMessageDetail'
+                save_channel_updates:
+                  type: boolean
+                send_crm_updates:
+                  type: boolean
+                verbosity:
+                  $ref: '#/components/schemas/ChannelVerbosity'
+              type: object
       responses:
         '200':
           description: The link state.
@@ -32129,17 +32147,6 @@ components:
         summarize_history:
           type: boolean
           description: For `existing`, required. True files up to five summaries of the talk so far.
-    SetChannelVerbosityRequest:
-      type: object
-      additionalProperties: false
-      minProperties: 1
-      properties:
-        expected_link_id: {type: string, format: uuid}
-        expected_version: {type: integer, format: int64}
-        message_detail: {$ref: '#/components/schemas/ChannelMessageDetail'}
-        verbosity: {$ref: '#/components/schemas/ChannelVerbosity'}
-        save_channel_updates: {type: boolean}
-        send_crm_updates: {type: boolean}
     FileChannelMessageRequest:
       type: object
       additionalProperties: false

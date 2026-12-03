@@ -14160,9 +14160,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.postsPaused": "CRM-Beiträge pausiert",
   "channelLink.privateTeamsReadOnly":
     "Dieser Kanal kann Zusammenfassungen im Verlauf speichern. Automatische CRM-Beiträge sind für diesen Kanal nicht verfügbar.",
-  "channelLink.chooseConversation": "Zu verknüpfende Unterhaltung",
-  "channelLink.specificConversation":
-    "Eine Unterhaltung in einem gemeinsam genutzten Kanal verknüpfen",
+  "channelLink.chooseConversation": "Zu verfolgende Unterhaltung",
+  "channelLink.conversation": "Unterhaltung",
+  "channelLink.wholeChannel": "Ganzer Kanal",
+  "channelLink.oneConversation": "Eine Unterhaltung",
+  "channelLink.followOne": "Nur einer Unterhaltung folgen",
+  "channelLink.followConversation": "Unterhaltung folgen",
+  "channelLink.conversationHint":
+    "Zusammenfassungen und CRM-Beiträge lassen sich einmalig auf eine Unterhaltung beschränken.",
+  "channelLink.conversationChosen":
+    "Für eine andere Unterhaltung trenne den Kanal und verknüpfe ihn erneut.",
   "channelLink.title": "Team-Chat",
   "channelLink.none": "Noch kein Kanal",
   "channelLink.noneSub":
@@ -14231,6 +14238,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Datensatz hat schon einen Kanal.",
   "channelLink.refused.providerUnreachable":
     "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "Diese Verknüpfung verfolgt schon eine Unterhaltung. Um einer anderen zu folgen, hebe die Verknüpfung des Kanals auf und verknüpfe ihn neu.",
+  "channelLink.refused.conversationsUnsupported":
+    "Dieser Chat kann keiner einzelnen Unterhaltung folgen, daher bleibt der ganze Kanal verknüpft.",
 
   // Die Consumer-Mail-Liste des Workspace (CAP-PARAM-5).
   "consumerMail.title": "Freemail-Domains",
