@@ -17,6 +17,8 @@ import {
 // included. Memory, not storage: after a reload the parent is the plain list.
 const lastListAddress = new Map<Screen, string>();
 
+const lastListOrder = new Map<Screen, readonly string[]>();
+
 /**
  * Note the address the reader is at, if it is a list.
  *
@@ -45,6 +47,33 @@ export function rememberListAddress(hash: string): void {
  */
 export function forgetListAddresses(): void {
   lastListAddress.clear();
+  lastListOrder.clear();
+}
+
+/** Note the records a list drew, by their addresses, in the order it drew them. */
+export function rememberListOrder(hrefs: readonly string[]): void {
+  const drawn = new Map<Screen, string[]>();
+  for (const href of hrefs) {
+    const { screen, id } = parseHash(href);
+    if (id !== undefined) {
+      drawn.set(screen, [...(drawn.get(screen) ?? []), id]);
+    }
+  }
+  for (const [screen, ids] of drawn) {
+    lastListOrder.set(screen, ids);
+  }
+}
+
+/** The record `step` away from `record` in the list that last drew it: none
+ *  past either end, or for a record no list drew. */
+export function neighbourRecord(
+  record: Route,
+  step: 1 | -1,
+): Route | undefined {
+  const ids = lastListOrder.get(record.screen) ?? [];
+  const at = record.id === undefined ? -1 : ids.indexOf(record.id);
+  const id = at < 0 ? undefined : ids[at + step];
+  return id === undefined ? undefined : { screen: record.screen, id };
 }
 
 /** The list a record of `screen` leads back to, narrowed as the reader left it. */

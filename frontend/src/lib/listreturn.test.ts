@@ -77,3 +77,56 @@ describe("leftRecord", () => {
     expect(leftRecord(DEAL, globalThis.location.hash)).toBe(false);
   });
 });
+
+describe("a record's neighbours in the list it came from", () => {
+  let order: typeof import("./listreturn");
+
+  beforeEach(async () => {
+    order = await import("./listreturn");
+    order.rememberListOrder(["#/deals/d-1", "#/deals/d-2", "#/deals/d-3"]);
+  });
+
+  it("are the rows drawn on either side of it", () => {
+    const record = { screen: "deals", id: "d-2" } as const;
+
+    expect(order.neighbourRecord(record, 1)).toEqual({
+      screen: "deals",
+      id: "d-3",
+    });
+    expect(order.neighbourRecord(record, -1)).toEqual({
+      screen: "deals",
+      id: "d-1",
+    });
+  });
+
+  it("are none past either end", () => {
+    expect(order.neighbourRecord({ screen: "deals", id: "d-3" }, 1)).toBe(
+      undefined,
+    );
+    expect(order.neighbourRecord({ screen: "deals", id: "d-1" }, -1)).toBe(
+      undefined,
+    );
+  });
+
+  it("are none for a record no list drew, or a screen with no list", () => {
+    expect(order.neighbourRecord({ screen: "deals", id: "d-9" }, 1)).toBe(
+      undefined,
+    );
+    expect(order.neighbourRecord({ screen: "leads", id: "d-1" }, 1)).toBe(
+      undefined,
+    );
+  });
+
+  it("follow the list drawn last, and are gone after a reload", () => {
+    order.rememberListOrder(["#/deals/d-3", "#/deals/d-1"]);
+    expect(order.neighbourRecord({ screen: "deals", id: "d-3" }, 1)).toEqual({
+      screen: "deals",
+      id: "d-1",
+    });
+
+    order.forgetListAddresses();
+    expect(order.neighbourRecord({ screen: "deals", id: "d-3" }, 1)).toBe(
+      undefined,
+    );
+  });
+});

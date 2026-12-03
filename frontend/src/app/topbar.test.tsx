@@ -2,11 +2,19 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 /** @vitest-environment happy-dom */
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../i18n/en";
+import { forgetListAddresses, rememberListOrder } from "../lib/listreturn";
 import type { Route } from "../lib/router";
+import { pressShortcut } from "../lib/shortcuts";
 import {
   ignoreSearch,
   newClient,
@@ -141,5 +149,39 @@ describe("Top bar's lead", () => {
     expect(inLead.getAllByRole("button")).toHaveLength(1);
     expect(inLead.getByRole("button", { name: "Back" })).toBeTruthy();
     expect(screen.queryByRole("navigation")).toBeNull();
+  });
+});
+
+// J and K on a record walk the list it came from, in place, so Back still
+// leads to that list.
+describe("Top bar's record steps", () => {
+  const press = (key: "j" | "k") =>
+    act(() => pressShortcut(key === "j" ? "record.next" : "record.previous"));
+
+  afterEach(forgetListAddresses);
+
+  it("replaces the record with its neighbour in the list's order", () => {
+    rememberListOrder(["#/contacts/p-1", "#/contacts/p-2", "#/contacts/p-3"]);
+    window.location.hash = "#/contacts/p-2";
+    renderTopBar({ screen: "contacts", id: "p-2" });
+    const before = window.history.length;
+
+    press("j");
+    expect(window.location.hash).toBe("#/contacts/p-3");
+    expect(window.history.length).toBe(before);
+  });
+
+  it("does nothing past the list's end, or on a record no list drew", () => {
+    rememberListOrder(["#/contacts/p-1", "#/contacts/p-2"]);
+    window.location.hash = "#/contacts/p-2";
+    const view = renderTopBar({ screen: "contacts", id: "p-2" });
+    press("j");
+    expect(window.location.hash).toBe("#/contacts/p-2");
+    view.unmount();
+
+    window.location.hash = "#/contacts/p-9";
+    renderTopBar({ screen: "contacts", id: "p-9" });
+    press("k");
+    expect(window.location.hash).toBe("#/contacts/p-9");
   });
 });

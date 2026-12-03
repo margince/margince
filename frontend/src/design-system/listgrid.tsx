@@ -5,9 +5,10 @@
 // biome-ignore-all lint/a11y/noRedundantRoles: display:block drops implicit table roles
 // biome-ignore-all lint/a11y/useSemanticElements: the semantic element is already in use
 
-import { type ReactNode, type RefObject, useRef } from "react";
+import { type ReactNode, type RefObject, useEffect, useRef } from "react";
 import { useT } from "../i18n";
 import { opensRow } from "../lib/linkclick";
+import { rememberListOrder } from "../lib/listreturn";
 import { AppLink } from "./applink";
 import { Checkbox, type useScrollRegion } from "./atoms";
 import type { ListColumn, ListSelection } from "./listcolumn";
@@ -19,6 +20,8 @@ import {
   phoneCells,
   phoneContent,
 } from "./listgrid.phone";
+import "./listgrid.css";
+import { type RowFocusProps, useRowFocus } from "./listgrid.rowfocus";
 import { HeaderCell } from "./listheader";
 import { PageSelectBox, type SelectAll } from "./listselection";
 import type { SortControl } from "./listsurface";
@@ -244,6 +247,20 @@ export function GridBody<Row>({
     empty: ReactNode;
   }>) {
   const colSpan = row.shown.length + 1;
+  const { rowKey, rowHref, onRowClick, selection } = row;
+  const focus = useRowFocus<Row>({
+    rows: pending ? [] : pageRows,
+    rowKey,
+    onOpen: onRowClick,
+    onSelect: selection && ((one) => toggleSelected(one, rowKey, selection)),
+    fromPage: true,
+  });
+  // A record opened from these rows steps to its neighbour in this order.
+  useEffect(() => {
+    if (!pending && rowHref) {
+      rememberListOrder(pageRows.map(rowHref));
+    }
+  }, [pending, pageRows, rowHref]);
   return (
     <>
       {pending &&
@@ -260,7 +277,7 @@ export function GridBody<Row>({
         ))}
       {!pending &&
         pageRows.map((one) => (
-          <DataRow key={row.rowKey(one)} row={one} {...row} />
+          <DataRow key={rowKey(one)} row={one} focus={focus(one)} {...row} />
         ))}
       {!pending && problem && (
         <tr className="lt-empty" role="row">
@@ -286,16 +303,27 @@ const phoneCell: PhoneCell = (key, place, content, className) => (
   </td>
 );
 
+function toggleSelected<Row>(
+  row: Row,
+  rowKey: (row: Row) => string,
+  selection: ListSelection<Row>,
+): void {
+  if (selection.selectable?.(row) !== false) {
+    selection.onChange([row], !selection.selected.has(rowKey(row)));
+  }
+}
+
 /** One record's row. */
 function DataRow<Row>({
   row,
+  focus,
   shown,
   rowKey,
   onRowClick,
   rowHref,
   selection,
   phone,
-}: RowProps<Row> & Readonly<{ row: Row }>) {
+}: RowProps<Row> & Readonly<{ row: Row; focus: RowFocusProps }>) {
   const identity = (column: ListColumn<Row>) => (
     <td key={column.key} role="cell" className={cellClass(column)}>
       <IdentityCell
@@ -311,6 +339,7 @@ function DataRow<Row>({
   return (
     <tr
       role="row"
+      {...focus}
       className={onRowClick ? "lt-rowlink" : undefined}
       // A control in a cell (an address, a company link) acts on its own,
       // the same rule a DataTable row keeps.

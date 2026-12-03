@@ -15,6 +15,7 @@ import { TableScroll } from "./atoms";
 import { ExpanderChevron } from "./disclosure";
 import { type FoldEnds, useFocusHandBack, useFold } from "./fold";
 import { IconAction } from "./iconaction";
+import { useRowFocus } from "./listgrid.rowfocus";
 import { type SortableRows, useSortableRows } from "./sortablelist";
 import "./atoms.css";
 import "./datatable.css";
@@ -77,6 +78,13 @@ export function DataTable<Row>({
     if (onRowClick) return rowOpens?.(row) === false ? undefined : onRowClick;
     return disclosure?.has(row) ? disclosure.toggleRow : undefined;
   };
+  const shownRows = reorder ? sortable.shown : rows;
+  // Only a table whose rows open takes row focus; elsewhere the row is no target.
+  const focus = useRowFocus({
+    rows: onRowClick ? shownRows : [],
+    rowKey,
+    onOpen: (row) => press(row)?.(row),
+  });
   return (
     <TableScroll
       label={{ labelledBy: tableId }}
@@ -108,13 +116,21 @@ export function DataTable<Row>({
           </tr>
         </thead>
         <tbody role={role("rowgroup")}>
-          {(reorder ? sortable.shown : rows).map((row) => {
+          {shownRows.map((row) => {
             const opens = press(row);
             const key = rowKey(row);
+            const sortRef = reorder ? sortable.rowRef(key) : undefined;
+            const { ref: focusRef, ...rowFocus } = onRowClick
+              ? focus(row)
+              : { ref: undefined };
             return (
               <Fragment key={key}>
                 <tr
-                  ref={reorder ? sortable.rowRef(key) : undefined}
+                  {...rowFocus}
+                  ref={(node) => {
+                    sortRef?.(node);
+                    focusRef?.(node);
+                  }}
                   className={rowClass(
                     opens !== undefined,
                     disclosure?.isOpen(row) === true,

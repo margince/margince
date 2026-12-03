@@ -613,6 +613,32 @@ export const PinnedFirstColumnDark: Story = {
   globals: { theme: "dark" },
 };
 
+// Rows that open take focus from the keyboard; the ring runs whole around the
+// row, the pinned cell included.
+export const RowFocusPinned: Story = {
+  render: () => (
+    <div style={{ maxWidth: 420 }}>
+      <DataTable
+        stickyFirst
+        label="Spend by task"
+        columns={USAGE_COLUMNS}
+        rows={DEMO_USAGE}
+        rowKey={(row) => row.id}
+        onRowClick={() => undefined}
+      />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: keys, the arrow moves the ring and the pinned cell draws its part
+    const rows = canvasElement.querySelectorAll<HTMLElement>("tbody tr");
+    rows[0]?.focus();
+    await userEvent.keyboard("{ArrowDown}");
+    await expect(rows[1]).toHaveFocus();
+    const pinned = rows[1]?.querySelector("td");
+    await expect(pinned && getComputedStyle(pinned).outlineStyle).toBe("solid");
+  },
+};
+
 // A pinned table that scrolls, with a row open. The detail spans every column,
 // so its content pins to the box's start at the box's width.
 export const PinnedWithDetailOpen: Story = {
