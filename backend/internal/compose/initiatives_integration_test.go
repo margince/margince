@@ -271,3 +271,46 @@ var initiativeRulePredicate = storekitPredicate("company_industry", "eq", "manuf
 func storekitPredicate(field, op, value string) storekit.Predicate {
 	return storekit.Predicate{Field: field, Op: op, Value: value}
 }
+
+// A role that masks the deal's company reads an initiative's deal members
+// without that company: no name, and no count of companies.
+func TestAnInitiativeMemberHidesTheCompanyTheDealReadMasks(t *testing.T) {
+	e := setupForecast(t)
+	start := clocktest.Now(t).UTC().Truncate(time.Second)
+	_, _, open := seedInitiativeDeals(t, e, start)
+	manager := initiativeManager(e)
+	store := NewInitiativeStore(e.Pool)
+	draft, err := store.Create(manager, initiatives.Definition{Name: "Portal push", Objective: reportingQualifiedOpportunitiesCreated, Deadline: start.AddDate(0, 3, 0)})
+	if err != nil {
+		t.Fatalf("defining the initiative: %v", err)
+	}
+	id := ids.UUID(draft.Id)
+	picked := []crmcontracts.SalesInitiativeMemberRef{{RecordType: "deal", RecordId: openapi_types.UUID(open["Tern portal"])}}
+	if _, err := store.ReplaceMembers(manager, id, picked, nil); err != nil {
+		t.Fatalf("picking the deal: %v", err)
+	}
+	actor, _ := principal.Actor(manager)
+	actor.Permissions.RowScope = principal.RowScopeOwn
+	bounded := principal.WithActor(manager, actor)
+	actor.Permissions.FieldMasks = []principal.FieldMask{{Object: "deal", Field: "company_id", Condition: principal.MaskAlways}}
+	masked := principal.WithActor(manager, actor)
+
+	for _, tc := range []struct {
+		name      string
+		ctx       context.Context
+		companies int
+		label     bool
+	}{{"unmasked", bounded, 1, true}, {"masked", masked, 0, false}} {
+		members, err := store.Members(tc.ctx, id, nil)
+		if err != nil {
+			t.Fatalf("%s: reading members: %v", tc.name, err)
+		}
+		if len(members.Data) != 1 {
+			t.Fatalf("%s: members %+v, want the one picked deal", tc.name, members.Data)
+		}
+		if members.Companies != tc.companies || (members.Data[0].CompanyLabel != nil) != tc.label {
+			t.Errorf("%s: %d companies, company label %v; want %d companies and a label = %v",
+				tc.name, members.Companies, members.Data[0].CompanyLabel, tc.companies, tc.label)
+		}
+	}
+}
