@@ -452,7 +452,7 @@ describe("PrivacyInboxCard", () => {
     const row = await findDsrRow("8f3a-contact-uuid");
     await draftClose("done");
     await userEvent.click(within(row).getByRole("button", { name: /reject/i }));
-    expect(await screen.findByText(/else decided this/i)).toBeInTheDocument();
+    expect(await screen.findByText(/else changed this/i)).toBeInTheDocument();
   });
 
   // A patch failure that is NOT the illegal-transition 422 must
@@ -490,7 +490,7 @@ describe("PrivacyInboxCard", () => {
     expect(
       screen.queryByText(/does not grant update on data subject request/i),
     ).not.toBeInTheDocument();
-    expect(screen.queryByText(/else decided this/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/else changed this/i)).not.toBeInTheDocument();
   });
 
   it("assigns from the roster", async () => {
