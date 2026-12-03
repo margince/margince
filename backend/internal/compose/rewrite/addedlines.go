@@ -44,7 +44,7 @@ type languageWords struct {
 
 var wordLists = map[textlang.Lang]languageWords{
 	textlang.English: {
-		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|gonna|promise|guarantee|commit|assure)\b|['’]ll\b`),
+		promise:   regexp.MustCompile(`\b(?:will|shall|won't|going to|gonna|intends? to|intending to|planning to|(?:i|we|they) plan to|promise|guarantee|commit|assure)\b|['’]ll\b`),
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
 		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
 		asks:      regexp.MustCompile(`\b(?:will|shall|won't|won’t)\s+(?:you|we|they|he|she|it|i)\b`),
@@ -71,6 +71,11 @@ func wordsFor(lang textlang.Lang) languageWords {
 
 func promises(lang textlang.Lang, text string) int {
 	return len(wordsFor(lang).promise.FindAllString(withoutNonPromises(lang, text), -1))
+}
+
+// promiseContent is a sentence's content stems without its promise words.
+func promiseContent(lang textlang.Lang, sentence string) map[string]bool {
+	return contentStems(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, sentence), " "))
 }
 
 // germanBecome is a form of "werden" and the rest of its clause.
@@ -115,33 +120,65 @@ var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren",
 	"gestehen", "geschehen", "gelangen", "geleiten", "gebieten", "gefallen", "geraten", "gewichten", "gebären",
 	"gefrieren", "genesen", "geloben", "gebühren")
 
-// promisesUnbacked reports an answer sentence that promises while no source
-// sentence that promises holds more than half of its content words. A pronoun
-// is no content: "She will call you" does not reword "She will ship the offer".
-// So a promise left with no content, as "I will.", is backed by any promise. A
-// plain statement stays one: "We ship on Friday" never becomes "We shall ship".
+// promisesUnbacked reports an answer sentence that promises while the
+// promises of source hold no more than half of its content words. A promise
+// left with no content, as "I will.", is backed by any promise. A plain
+// statement stays one: "We ship on Friday" never becomes "We shall ship".
 func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	if promises(lang, answer) == 0 {
 		return false
 	}
-	said := everyStem(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
-	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) || stopWords[stem] })
-	for _, sentence := range source {
-		if promises(lang, sentence) == 0 {
-			continue
-		}
-		backing := everyStem(sentence)
-		common := 0
-		for stem := range said {
-			if backing[stem] {
-				common++
-			}
-		}
-		if 2*common > len(said) || len(said) == 0 {
+	return !backedBy(promiseContent(lang, answer), source, func(sentence string) bool { return promises(lang, sentence) > 0 })
+}
+
+// promiseDropped reports a source sentence whose promise the answers lose:
+// "I will send it" never becomes "I send it". The answers' promises keep it
+// when they hold more than half of its content words. One answer promise
+// with content also keeps it as a shorter form, when the source holds most
+// of its words.
+// A plan counts as a promise both ways.
+func promiseDropped(lang textlang.Lang, source string, answers []string) bool {
+	if promises(lang, source) == 0 {
+		return false
+	}
+	promising := func(sentence string) bool { return promises(lang, sentence) > 0 }
+	if backedBy(promiseContent(lang, source), answers, promising) {
+		return false
+	}
+	for _, answer := range answers {
+		if promising(answer) && len(promiseContent(lang, answer)) > 0 && !promisesUnbacked(lang, answer, []string{source}) {
 			return false
 		}
 	}
 	return true
+}
+
+// contentStems are a text's stems as everyStem keeps them, without its
+// pronouns. "She will call you" does not reword "She will ship the offer".
+func contentStems(text string) map[string]bool {
+	said := everyStem(text)
+	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) })
+	return said
+}
+
+// backedBy reports a claim the binding sentences of others back. Between them
+// they hold more than half of its content stems, so a promise split over two
+// sentences is kept. An empty claim is backed by any sentence that binds.
+func backedBy(said map[string]bool, others []string, binds func(string) bool) bool {
+	backing, bound := map[string]bool{}, false
+	for _, sentence := range others {
+		if binds(sentence) {
+			bound = true
+			maps.Copy(backing, everyStem(sentence))
+		}
+	}
+	common := 0
+	for stem := range said {
+		if backing[stem] {
+			common++
+		}
+	}
+	return bound && (2*common > len(said) || len(said) == 0)
 }
 
 // everyStem is stems with the short words kept and the stop words dropped. A
@@ -174,22 +211,30 @@ func aligned(verb Verb) bool {
 }
 
 // checkRewordedWhole refuses a Polish or Shorter answer that names someone or
-// promises something the rep's words do not. An aligned verb judges this
-// sentence by sentence instead, in keepsMeaning. The subject and the body are
-// read as one text, so a name may move from one to the other.
+// promises something the rep's words do not. It also refuses one that drops a
+// promise or an obligation they make. An aligned verb judges this sentence by sentence
+// instead, in keepsMeaning. The subject and the body are read as one text, so
+// a name may move from one to the other.
 func checkRewordedWhole(in Input, source string, answer Reply) error {
 	if aligned(in.Verb) {
 		return nil
 	}
 	sourceSentences := sentencesOf(source)
+	var answerSentences []string
 	for _, section := range []string{answer.Subject, answer.Body} {
 		if name := inventedName(in.Language, source, section); name != "" {
 			return fmt.Errorf("the rewrite names %q, whom the words do not name", name)
 		}
-		for _, sentence := range sentencesOf(section) {
-			if promisesUnbacked(in.Language, sentence, sourceSentences) {
-				return fmt.Errorf("the sentence %q makes a promise the words do not make", sentence)
-			}
+		answerSentences = append(answerSentences, sentencesOf(section)...)
+	}
+	for _, sentence := range answerSentences {
+		if promisesUnbacked(in.Language, sentence, sourceSentences) {
+			return fmt.Errorf("the sentence %q makes a promise the words do not make", sentence)
+		}
+	}
+	for _, sentence := range sourceSentences {
+		if commitmentLost(in.Language, sentence, answerSentences) {
+			return fmt.Errorf("the rewrite weakened %q; keep each promise and each must as binding as written", sentence)
 		}
 	}
 	return nil

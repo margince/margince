@@ -15,12 +15,14 @@ import (
 
 // keepsMeaning reports whether a kept answer sentence says what its source
 // sentence says. The stems match (claims), it keeps the same names, it
-// negates the same number of times, and it adds no promise. sourceText and
+// negates the same number of times, and it adds no promise and drops none. It
+// keeps an obligation as binding as written (commitmentLost). sourceText and
 // answerText are the whole bodies, which show a first word to be a name.
 func keepsMeaning(lang textlang.Lang, answer, source, answerText, sourceText string) bool {
 	return claims(lang, answer, source) &&
 		specifics.Negations(answer, lang) == specifics.Negations(source, lang) &&
 		!promisesUnbacked(lang, answer, []string{source}) &&
+		!commitmentLost(lang, source, []string{answer}) &&
 		keepsNames(lang, answer, source, answerText, sourceText)
 }
 
