@@ -175,7 +175,7 @@ Also called: reassign a contact, hand over an account, transfer ownership, accou
 
 ### How do I claim a company nobody owns?
 To claim a company nobody owns in Margince, open it and press **Owner** in the facts under its name. Pick yourself in the dialog and press **Save** to make it yours.
-Everyone can read a company nobody owns. Until someone claims it, only a seat with no row limit can edit its fields. Any role that may edit companies can claim one; nobody can claim an archived company.
+Everyone can read a company nobody owns. Until someone claims it, only a seat with no row limit or a write share on it can edit its fields. Any role that may edit companies can claim one; nobody can claim an archived company.
 Also called: take an unowned account, assign a company to me, claim an account.
 
 Two fields describe a company, and many users mix them up.
