@@ -955,6 +955,7 @@
 .btn.btn-link {
   font-family: var(--fontFamilyBody);
   color: var(--accentText);
+  --btnInk: var(--accentText);
   background: transparent;
   border: 0;
   /* No inline inset: the label starts on the edge of the column it sits in,
@@ -979,9 +980,9 @@
   align-items: center;
   gap: var(--space-1);
 }
-.cell-link:hover,
-.link-button:hover,
-.btn.btn-link:hover {
+.cell-link:hover:where(:not([aria-disabled="true"])),
+.link-button:hover:where(:not([aria-disabled="true"])),
+.btn.btn-link:hover:where(:not([aria-disabled="true"])) {
   text-decoration: underline;
 }
 /* A glyph a caller drops in here arrives from lucide at its own default of

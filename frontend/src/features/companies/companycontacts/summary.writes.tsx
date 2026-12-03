@@ -197,12 +197,9 @@ export function SuggestRoles({
       variant="ai"
       onClick={() => dealId && writes.suggest.mutate(dealId)}
       reason={dealId ? undefined : t("co.contacts.board.suggestNoDeal")}
-      pending={settling || writes.suggest.isPending}
-      // Empty, not undefined, while it only settles: no suggestion is running,
-      // and dropping the sentence would remount the focused button.
-      busyLabel={
-        writes.suggest.isPending ? t("co.contacts.board.suggesting") : ""
-      }
+      waiting={settling}
+      pending={writes.suggest.isPending}
+      busyLabel={t("co.contacts.board.suggesting")}
     >
       {t("co.contacts.board.suggest")}
     </Button>

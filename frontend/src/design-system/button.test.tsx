@@ -159,7 +159,7 @@ describe("Button", () => {
       );
       const button = screen.getByRole("button", { name: "Send" });
       expect(button.getAttribute("aria-describedby")).toBe("hint");
-      expect(button.hasAttribute("disabled")).toBe(false);
+      expect(button).not.toHaveAttribute("disabled");
     });
   });
 
@@ -174,7 +174,7 @@ describe("Button", () => {
       const button = screen.getByRole("button", { name: "Save" });
       // Not `disabled`: that is what drops focus to <body> on the very click
       // that started the write, leaving the announcement with nobody on it.
-      expect(button.hasAttribute("disabled")).toBe(false);
+      expect(button).not.toHaveAttribute("disabled");
       expect(button).toHaveAttribute("aria-disabled", "true");
       expect(button).toHaveAttribute("aria-busy", "true");
       button.focus();
@@ -224,8 +224,8 @@ describe("Button", () => {
     it("carries no busy attributes at all when nothing is in flight", () => {
       render(<Button>Save</Button>);
       const button = screen.getByRole("button", { name: "Save" });
-      expect(button.hasAttribute("aria-busy")).toBe(false);
-      expect(button.hasAttribute("aria-disabled")).toBe(false);
+      expect(button).not.toHaveAttribute("aria-busy");
+      expect(button).not.toHaveAttribute("aria-disabled");
     });
 
     it("still calls the caller's handler once the write has landed", async () => {
@@ -252,7 +252,7 @@ describe("Button", () => {
       );
       const button = screen.getByRole("button", { name: "Send" });
       expect(button.hasAttribute("disabled")).toBe(true);
-      expect(button.hasAttribute("aria-busy")).toBe(false);
+      expect(button).not.toHaveAttribute("aria-busy");
     });
 
     // `iconOnly` documents TWO ways to name the control — an `aria-label` or a
@@ -281,8 +281,8 @@ describe("Button", () => {
       );
       const button = screen.getByRole("button", { name: "Save" });
       expect(button.hasAttribute("disabled")).toBe(true);
-      expect(button.hasAttribute("aria-busy")).toBe(false);
-      expect(button.hasAttribute("aria-disabled")).toBe(false);
+      expect(button).not.toHaveAttribute("aria-busy");
+      expect(button).not.toHaveAttribute("aria-disabled");
     });
 
     it("owns the busy attributes, so a caller cannot set them by hand", () => {
@@ -294,8 +294,8 @@ describe("Button", () => {
       const button = screen.getByRole("button", { name: "Save" });
       // Nothing is in flight, so nothing may claim it is. A caller's own
       // spelling of this state can only disagree with the component's.
-      expect(button.hasAttribute("aria-busy")).toBe(false);
-      expect(button.hasAttribute("aria-disabled")).toBe(false);
+      expect(button).not.toHaveAttribute("aria-busy");
+      expect(button).not.toHaveAttribute("aria-disabled");
     });
   });
 
@@ -339,7 +339,7 @@ describe("Button", () => {
       // Present before the write, so the sentence is a CHANGE a screen reader
       // reads rather than a node arriving with its text already in it — which
       // is frequently missed.
-      expect(idle.hasAttribute("aria-describedby")).toBe(false);
+      expect(idle).not.toHaveAttribute("aria-describedby");
       const holder = document.querySelector(".btn-shell .sr-only");
       expect(holder?.textContent).toBe("");
       rerender(
@@ -348,24 +348,6 @@ describe("Button", () => {
         </Button>,
       );
       expect(holder?.textContent).toBe("Signing in…");
-    });
-
-    it("describes nothing for an empty sentence, and keeps the button mounted", () => {
-      const { rerender } = render(
-        <Button pending busyLabel="">
-          Sign in
-        </Button>,
-      );
-      const button = screen.getByRole("button", { name: "Sign in" });
-      expect(button.parentElement).toHaveClass("btn-shell");
-      expect(button).not.toHaveAttribute("aria-describedby");
-      rerender(
-        <Button pending busyLabel="Signing in…">
-          Sign in
-        </Button>,
-      );
-      expect(screen.getByRole("button", { name: "Sign in" })).toBe(button);
-      expect(button).toHaveAccessibleDescription("Signing in…");
     });
   });
 
@@ -382,6 +364,111 @@ describe("Button", () => {
     expect(
       screen.getByRole("button", { name: "Save" }).getAttribute("type"),
     ).toBe("submit");
+  });
+
+  describe("the waiting contract", () => {
+    it("refuses the press and keeps focus, with no busy state or mark", async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      const { container } = render(
+        <Button waiting onClick={onClick}>
+          Confirm
+        </Button>,
+      );
+      const button = screen.getByRole("button", { name: "Confirm" });
+      expect(button).not.toBeDisabled();
+      expect(button).toHaveAttribute("aria-disabled", "true");
+      expect(button).not.toHaveAttribute("aria-busy");
+      expect(container.querySelector(".busy-mark")).toBeNull();
+      await user.click(button);
+      expect(onClick).not.toHaveBeenCalled();
+      expect(button).toHaveFocus();
+    });
+
+    it("takes a Tab, and refuses Enter and Space from the keyboard", async () => {
+      const user = userEvent.setup();
+      const onClick = vi.fn();
+      render(
+        <>
+          <Button>Before</Button>
+          <Button waiting onClick={onClick}>
+            Confirm
+          </Button>
+        </>,
+      );
+      screen.getByRole("button", { name: "Before" }).focus();
+      await user.tab();
+      const button = screen.getByRole("button", { name: "Confirm" });
+      expect(button).toHaveFocus();
+      await user.keyboard("{Enter}");
+      await user.keyboard(" ");
+      expect(onClick).not.toHaveBeenCalled();
+      expect(button).toHaveFocus();
+    });
+
+    it("does not submit the form it sits in", async () => {
+      const user = userEvent.setup();
+      const onSubmit = vi.fn((event: { preventDefault(): void }) =>
+        event.preventDefault(),
+      );
+      render(
+        <form onSubmit={onSubmit}>
+          <Button type="submit" waiting>
+            Save
+          </Button>
+        </form>,
+      );
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      expect(onSubmit).not.toHaveBeenCalled();
+    });
+
+    it("yields to pending, so a write this button started keeps its mark", () => {
+      const { container } = render(
+        <Button waiting pending busyLabel="Confirming…">
+          Confirm
+        </Button>,
+      );
+      const button = screen.getByRole("button", { name: "Confirm" });
+      expect(button).toHaveAttribute("aria-busy", "true");
+      expect(button).toHaveAccessibleDescription("Confirming…");
+      expect(container.querySelector(".busy-mark")).not.toBeNull();
+    });
+
+    it("yields to a reason and to disabled, which bar the control natively", () => {
+      render(
+        <>
+          <Button waiting reason="Open a deal first.">
+            Suggest roles
+          </Button>
+          <Button waiting disabled>
+            Change role
+          </Button>
+        </>,
+      );
+      for (const name of ["Suggest roles", "Change role"]) {
+        const button = screen.getByRole("button", { name });
+        expect(button).toBeDisabled();
+        expect(button).not.toHaveAttribute("aria-disabled");
+      }
+    });
+
+    // A sentence the button carries keeps its wrapper in every state, so
+    // the focused node survives each move between them.
+    it("keeps the same node from waiting to pending and back", () => {
+      const view = (state: { waiting?: boolean; pending?: boolean }) => (
+        <Button {...state} busyLabel="Confirming…">
+          Confirm
+        </Button>
+      );
+      const { rerender } = render(view({ waiting: true }));
+      const button = screen.getByRole("button", { name: "Confirm" });
+      expect(button).not.toHaveAccessibleDescription("Confirming…");
+      rerender(view({ pending: true }));
+      expect(screen.getByRole("button", { name: "Confirm" })).toBe(button);
+      rerender(view({}));
+      expect(screen.getByRole("button", { name: "Confirm" })).toBe(button);
+      expect(button).not.toHaveAttribute("aria-disabled");
+    });
   });
 
   // The federated door and its resting refusal. The sign-in surface draws both
@@ -448,19 +535,21 @@ describe("Button", () => {
 // federated variant makes about somebody else's logo are asserted on the
 // stylesheet itself rather than on the class list above.
 describe("base.css draws the federated door without touching the mark", () => {
-  it("recolours nothing about the provider mark, and only sizes it", () => {
-    const css = readFileSync(join(here, "base.css"), "utf8");
+  it("recolours nothing about the provider mark, and only sizes or fades it", () => {
+    const css = stripComments(readFileSync(join(here, "base.css"), "utf8"));
     const rules = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(([, sel]) =>
       sel.includes(".provider-mark"),
     );
-    expect(rules.length).toBe(1);
-    const body = rules[0][2];
+    expect(rules.map(([, , body]) => body).join("")).toMatch(
+      /inline-size:\s*var\(--providerMarkSize/,
+    );
     // Sizing is ours — the mark's own proportions against the atom's 16px glyph
     // rule. Its colours are not: a fill, a stroke or a filter here would be this
     // sheet recolouring another company's logo, which is the whole reason
     // provider-mark.tsx is the one file the colour gates exempt by name.
-    expect(body).toMatch(/inline-size:\s*var\(--providerMarkSize/);
-    expect(body).not.toMatch(/fill|stroke|filter|color/);
+    for (const [, , body] of rules) {
+      expect(body).not.toMatch(/fill|stroke|filter|color/);
+    }
   });
 
   it("fades the dead door deeper than the pale one, and later in the sheet", () => {
@@ -473,6 +562,66 @@ describe("base.css draws the federated door without touching the mark", () => {
     expect((dead?.index ?? 0) > (pale?.index ?? 0)).toBe(true);
     expect(pale?.[1]).toMatch(/opacity:\s*0\.5/);
     expect(dead?.[1]).toMatch(/opacity:\s*0\.4/);
+  });
+
+  // Opacity would fade the focus ring a waiting button keeps; only paint fades.
+  it("fades a waiting button's fill and ink, never the whole box", () => {
+    const css = stripComments(readFileSync(join(here, "base.css"), "utf8"));
+    const waiting = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector]) =>
+        selector.includes('[aria-disabled="true"]:not([aria-busy="true"])'),
+    );
+    const onTheBox = waiting.filter(([, selector]) =>
+      selector.trim().endsWith(':not([aria-busy="true"])'),
+    );
+    expect(onTheBox).toHaveLength(1);
+    const body = onTheBox[0][2];
+    expect(body).toMatch(
+      /background-color:\s*color-mix\(in srgb, var\(--btnFill\) 50%, transparent\)/,
+    );
+    expect(body).toMatch(
+      /(^|;)\s*color:\s*color-mix\(in srgb, var\(--btnInk\) 50%, transparent\)/,
+    );
+    for (const [selector, , ruleBody] of waiting) {
+      expect(selector).not.toContain(":focus-visible");
+      if (!selector.includes(".provider-mark")) {
+        expect(ruleBody).not.toMatch(/opacity/);
+      }
+    }
+  });
+
+  // These hovers tie or beat the waiting rule, so each must exclude it itself.
+  it("keeps a waiting bare, federated or link button out of its hover", () => {
+    const sheets = ["base.css", "atoms.css"]
+      .map((sheet) => stripComments(readFileSync(join(here, sheet), "utf8")))
+      .join("\n");
+    const hovers = [...sheets.matchAll(/([^{}]*)\{[^}]*\}/g)]
+      .flatMap(([, list]) => list.split(/,(?![^(]*\))/))
+      .map((selector) => selector.trim())
+      .filter((selector) =>
+        /^\.(btn\.btn-bare|btn-federated|btn\.btn-link):hover\b/.test(selector),
+      );
+    expect(hovers).toHaveLength(3);
+    for (const selector of hovers) {
+      expect(selector).toMatch(/:not\([^)]*\[aria-disabled="true"\]/);
+    }
+  });
+
+  // A variant painted without the tokens would keep full paint while waiting.
+  it("paints every variant's own rule through --btnFill and --btnInk", () => {
+    const css = stripComments(readFileSync(join(here, "base.css"), "utf8"));
+    const variants = [...css.matchAll(/([^{}]*)\{([^}]*)\}/g)].filter(
+      ([, selector]) => /^\.btn-[A-Za-z]+$/.test(selector.trim()),
+    );
+    expect(variants.length).toBeGreaterThan(4);
+    for (const [, , body] of variants) {
+      if (/(^|;)\s*background:/.test(body)) {
+        expect(body).toMatch(/(^|;)\s*background:\s*var\(--btnFill\);/);
+      }
+      if (/(^|;)\s*color:/.test(body)) {
+        expect(body).toMatch(/(^|;)\s*color:\s*var\(--btnInk\);/);
+      }
+    }
   });
 
   // The dead door is drawn by TWO rules — the fade and the border it gives up —

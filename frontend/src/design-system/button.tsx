@@ -109,6 +109,7 @@ export function Button({
   reasonId,
   unavailable,
   pending,
+  waiting,
   busyLabel,
   disabled,
   ...rest
@@ -183,6 +184,13 @@ export function Button({
    */
   pending?: boolean;
   /**
+   * The data this button acts on is still loading, and nothing is in flight.
+   * Refused through `aria-disabled` so focus stays put, with no mark and no
+   * sentence. Its fill and ink fade to half; its focus ring does not.
+   * `reason`, `disabled`, `unavailable` and `pending` all outrank it.
+   */
+  waiting?: boolean;
+  /**
    * What is happening, for a reader who cannot see the mark.
    *
    * `aria-busy` is the machine-readable state, and this makes no claim that it
@@ -228,7 +236,8 @@ export function Button({
   // reason: a door with nothing behind it cannot also be mid-press. `Switch`
   // reads the same way.
   const barred = refused || disabled === true || unavailable === true;
-  const busy = pending === true && !barred;
+  const held = heldBy(barred, pending, waiting);
+  const busy = held === "busy";
   // Everything this component computes for itself is destructured out of
   // `rest`, so a caller's props cannot land on top of it. That is not tidiness.
   // A `disabled={false}` passed alongside `reason` would re-enable a control
@@ -251,9 +260,7 @@ export function Button({
     reason,
     reasonId,
     ownReasonId,
-    // An empty sentence keeps its wrapper, so the button stays mounted, and
-    // describes nothing.
-    busyLabelId: busy && busyLabel ? busyLabelId : undefined,
+    busyLabelId: busy && busyLabel !== undefined ? busyLabelId : undefined,
   });
   const button = (
     <button
@@ -262,10 +269,10 @@ export function Button({
       className={classes}
       data-align={align === "start" ? "start" : undefined}
       disabled={barred}
-      aria-disabled={busy || undefined}
+      aria-disabled={held !== undefined || undefined}
       aria-busy={busy || undefined}
       aria-describedby={describedBy}
-      onClick={busy ? swallowWhileBusy : singlePress(onClick)}
+      onClick={held ? swallowWhileBusy : singlePress(onClick)}
     >
       {busy && <BusyMark />}
       <LeadingMark refused={refused} marked={marked} />
@@ -289,6 +296,22 @@ export function Button({
       {button}
     </ButtonSentences>
   );
+}
+
+// Why a live control refuses the press while keeping focus. A bar outranks
+// both, and a write this button started outranks a wait on its data.
+function heldBy(
+  barred: boolean,
+  pending?: boolean,
+  waiting?: boolean,
+): "busy" | "waiting" | undefined {
+  if (barred) {
+    return undefined;
+  }
+  if (pending === true) {
+    return "busy";
+  }
+  return waiting === true ? "waiting" : undefined;
 }
 
 // A menu's rows are words only, and the menu prints why its rows are refused.

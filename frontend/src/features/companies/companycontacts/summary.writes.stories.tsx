@@ -37,7 +37,7 @@ type Story = StoryObj<typeof Verb>;
 
 export const Ready: Story = { args: { dealId: "d-1" } };
 
-/** The deal has changed and the board is still reading its committee: busy, with no sentence of its own. */
+/** The deal has changed and the board is still reading its committee: waiting, with no mark and no sentence. */
 export const Settling: Story = { args: { dealId: "d-1", settling: true } };
 
 /** No open deal to record a role on: inert, and the reason says what to do. */

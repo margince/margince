@@ -302,7 +302,7 @@ export const NoDealToReadRolesOnto: Story = {
 };
 
 /** A second deal was picked and its committee still loads, so the seats are the
- *  first deal's. The three verbs wait as pending: focusable, full ink. */
+ *  first deal's. The picker is busy; the three verbs wait, focusable and unmarked. */
 export const WhileThePickedDealLoads: Story = {
   args: { companyId: "o-1", accountName: "Brandt GmbH", onNarrow: () => {} },
   render: () => {

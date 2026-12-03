@@ -38,6 +38,8 @@ export type MapAction = Readonly<{
   label: string;
   primary?: boolean;
   disabled?: boolean;
+  /** Button's `waiting`: the data the action acts on is still loading. */
+  waiting?: boolean;
 }>;
 
 export type MapLane = Readonly<{

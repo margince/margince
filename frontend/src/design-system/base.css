@@ -126,6 +126,10 @@
   gap: var(--controlGap);
   white-space: nowrap;
   text-decoration: none;
+  /* The paint `waiting` fades. Set here so a variant with none never inherits
+     an ancestor's; a variant that paints sets both. */
+  --btnFill: transparent;
+  --btnInk: currentColor;
 }
 
 /* A label that carries a VALUE takes a second line rather than being drawn past
@@ -191,8 +195,10 @@
    floats over. The hover is a shade of the same fill, which is feedback
    without a third dimension. */
 .btn-primary {
-  background: var(--accent);
-  color: var(--textOnAccentControl);
+  --btnFill: var(--accent);
+  --btnInk: var(--textOnAccentControl);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 .btn-primary:hover {
   filter: brightness(1.06);
@@ -207,8 +213,10 @@
    it. Any filled status control follows this — a bar, a dot, a border or a
    meter keeps the base, because nothing is read ON it. */
 .btn-danger {
-  background: var(--dangerText);
-  color: var(--textOnStatusControl);
+  --btnFill: var(--dangerText);
+  --btnInk: var(--textOnStatusControl);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 .btn-danger:hover {
   filter: brightness(1.06);
@@ -218,8 +226,10 @@
    ink every fill that stays put takes: the dark --textOnAccentControl reads
    3.73:1 on it. The sparkle takes the label's ink. */
 .btn-ai {
-  background: var(--ai);
-  color: var(--textOnAccent);
+  --btnFill: var(--ai);
+  --btnInk: var(--textOnAccent);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 .btn-ai:hover {
   filter: brightness(1.06);
@@ -235,7 +245,8 @@
    ink. Not transparent: a see-through button reads as a label, and four of
    them as a sentence. */
 .btn-ghost {
-  background: var(--bgControl);
+  --btnFill: var(--bgControl);
+  background: var(--btnFill);
   /* The hairline, not the control boundary: an outlined verb is a pane with
      a word on it, and the darker edge drew a row of them as a strip of
      cartoon buttons. The word is what identifies the control (WCAG 1.4.11
@@ -262,9 +273,11 @@
    pressed state has to differ from the resting one rather than replace a
    stronger signal with a weaker. */
 .btn-ghost[aria-pressed="true"] {
+  --btnFill: var(--bgChip);
+  --btnInk: var(--textPrimary);
   border-color: var(--borderStrong);
-  background: var(--bgChip);
-  color: var(--textPrimary);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 /* federated: the door into another company's sign-in.
  *
@@ -303,8 +316,10 @@
      and this is one of the two places such a label arrives. */
   border-radius: var(--r-control);
   border-color: var(--borderControl);
-  background: var(--bgField);
-  color: var(--textPrimary);
+  --btnFill: var(--bgField);
+  --btnInk: var(--textPrimary);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 /* The mark is another company's logo rather than one of our icons, so it keeps
    the size `provider-mark.css` gives it. `.btn svg` sizes a lucide glyph to the
@@ -315,7 +330,7 @@
   inline-size: var(--providerMarkSize, 17px);
   block-size: var(--providerMarkSize, 17px);
 }
-.btn-federated:hover:not(:disabled) {
+.btn-federated:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--accentSurface);
   border-color: color-mix(in srgb, var(--accent) 34%, var(--borderStrong));
 }
@@ -360,7 +375,7 @@
  * honest here.
  *
  * BOTH spellings of refusal are excluded, because this product uses both: a
- * barred control is `:disabled`, and a BUSY one is `[aria-disabled="true"]`,
+ * barred control is `:disabled`, and a BUSY or WAITING one is `[aria-disabled="true"]`,
  * which stays focusable so a reader can still reach the control that is not
  * answering yet. Either way the control is refusing the press and is
  * therefore at rest — a button that travels while the write it is already
@@ -393,6 +408,22 @@
   cursor: not-allowed;
   transform: none;
   filter: none;
+}
+/* `waiting` (`aria-disabled` without `aria-busy`) fades the paint, not the box:
+   opacity would fade the focus ring this state keeps. */
+.btn[aria-disabled="true"]:not([aria-busy="true"]) {
+  background-color: color-mix(in srgb, var(--btnFill) 50%, transparent);
+  color: color-mix(in srgb, var(--btnInk) 50%, transparent);
+  cursor: not-allowed;
+  transform: none;
+  filter: none;
+}
+.btn-aiQuiet[aria-disabled="true"]:not([aria-busy="true"]) .lucide-sparkles {
+  color: color-mix(in srgb, var(--aiText) 50%, transparent);
+}
+/* Another company's mark is faded, never recoloured. */
+.btn-federated[aria-disabled="true"]:not([aria-busy="true"]) > .provider-mark {
+  opacity: 0.5;
 }
 /* `unavailable`: advertised, and not coming back within this visit. Deeper than
    the dim above because that one is a pause the reader waits out and this is a
@@ -641,8 +672,10 @@ a:not([class]):focus-visible {
   block-size: var(--controlIcon);
   flex: none;
 }
-.iconbtn:hover,
-.btn.btn-bare:hover {
+/* A control refusing the press keeps its resting ground; `:where` keeps the
+   specificity the rules after this one were written against. */
+.iconbtn:hover:where(:not([aria-disabled="true"])),
+.btn.btn-bare:hover:where(:not([aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }

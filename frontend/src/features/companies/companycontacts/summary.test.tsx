@@ -689,14 +689,20 @@ test("confirming patches the seat's own row with the role unchanged", async () =
 });
 
 // While a deal switch settles, the seats on screen may be the previous deal's.
-// So the board's writes wait as pending, and keep their focus.
-test("holds the board's writes as pending while the picked deal's committee loads", async () => {
+// The picker that started the load is busy; the writes wait, focusable and unmarked.
+test("holds the board's writes while the picked deal's committee loads, and turns the busy mark on the picker", async () => {
   const writes: Writes = { calls: [] };
   stub({}, writes);
   const user = userEvent.setup();
   render(
     <CommitteeBoard
-      coverage={coverageBody(suggestedCoverage())}
+      coverage={coverageBody({
+        ...suggestedCoverage(),
+        deals: [
+          { deal_id: "d-1", name: "Retrofit 2026" },
+          { deal_id: "d-2", name: "Service contract" },
+        ],
+      })}
       accountName="Brandt GmbH"
       companyId="o-1"
       pickedDeal="d-2"
@@ -708,12 +714,24 @@ test("holds the board's writes as pending while the picked deal's committee load
     const verb = screen.getByRole("button", { name });
     expect(verb).not.toBeDisabled();
     expect(verb).toHaveAttribute("aria-disabled", "true");
+    expect(verb).not.toHaveAttribute("aria-busy");
+    expect(verb.querySelector(".busy-mark")).toBeNull();
   }
+  const picker = screen.getByRole("combobox", { name: /deal/i });
+  expect(picker).toHaveAttribute("aria-busy", "true");
+  expect(picker.querySelector(".busy-mark")).not.toBeNull();
   const confirm = screen.getByRole("button", { name: /^Confirm$/ });
   await user.click(confirm);
   expect(confirm).toHaveFocus();
   expect(writes.calls.some((url) => url.includes("/relationships/"))).toBe(
     false,
+  );
+  screen
+    .getByRole("button", { name: englishCopy["co.contacts.board.suggest"] })
+    .focus();
+  await user.keyboard("{Enter}");
+  expect(writes.calls.filter((url) => url.includes("/role-proposals"))).toEqual(
+    [],
   );
 });
 
@@ -856,7 +874,7 @@ test("says the reading needs a model rather than naming a handler", async () => 
 });
 
 // While a deal switch settles, the committee on screen may be the previous deal's.
-// So the map's introduction is off then, as the board's writes are.
+// So the map's introduction waits then, focusable and refusing the press.
 test.each([
   { settling: true, offered: false },
   { settling: false, offered: true },
@@ -909,6 +927,14 @@ test.each([
     const ask = await screen.findByRole("button", {
       name: englishCopy["co.map.askIntro"],
     });
-    expect((ask as HTMLButtonElement).disabled).toBe(!offered);
+    expect(ask).not.toBeDisabled();
+    if (offered) {
+      expect(ask).not.toHaveAttribute("aria-disabled");
+      return;
+    }
+    expect(ask).toHaveAttribute("aria-disabled", "true");
+    await user.click(ask);
+    expect(ask).toHaveFocus();
+    expect(screen.queryByRole("dialog")).toBeNull();
   },
 );
