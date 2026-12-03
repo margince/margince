@@ -372,7 +372,7 @@ func cleanLinkedInCompany(s string) string {
 // genuinely called "X.Y Consulting" is untouched.
 var webTLDs = []string{".de", ".com", ".io", ".ai", ".net", ".org", ".co", ".eu", ".at", ".ch"}
 
-// companyStringKeys are the keys ONE company string may be looked up under, in
+// companyStringKeys are the keys one company string may be looked up under, in
 // descending order of how much it claims.
 //
 // The exact key always comes first and is the only one the account dedupe uses.
