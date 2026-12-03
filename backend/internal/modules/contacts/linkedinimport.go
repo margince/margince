@@ -372,7 +372,7 @@ func cleanLinkedInCompany(s string) string {
 // genuinely called "X.Y Consulting" is untouched.
 var webTLDs = []string{".de", ".com", ".io", ".ai", ".net", ".org", ".co", ".eu", ".at", ".ch"}
 
-// companyMatchKeys are the keys ONE company string may be looked up under, in
+// companyStringKeys are the keys ONE company string may be looked up under, in
 // descending order of how much it claims.
 //
 // The exact key always comes first and is the only one the account dedupe uses.
@@ -388,7 +388,7 @@ var webTLDs = []string{".de", ".com", ".io", ".ai", ".net", ".org", ".co", ".eu"
 // A fallback is a LOOKUP key, never a claim: the caller only accepts one when
 // it resolves to exactly one account, so "NFQ Technologies" still reaches
 // nothing while two accounts are called Nfq.
-func companyMatchKeys(company string) []string {
+func companyStringKeys(company string) []string {
 	exact := NormalizeCompanyName(cleanLinkedInCompany(company))
 	if exact == "" {
 		return nil
