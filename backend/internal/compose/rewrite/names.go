@@ -113,8 +113,8 @@ func wordSetOf(words ...string) map[string]bool {
 // inside the sentence is a name, except a German noun. The first word is a
 // name when a helper verb follows it (English, German) or when text writes it
 // capitalized inside a sentence. A past tense or a Vietnamese tense marker
-// after it makes it a name too, and so does an English present tense when
-// presentTense is set. Neither body may also write it in lower case then.
+// after it makes it a name too. With presentTense, an English present tense
+// does as well. Neither body may also write it in lower case then.
 func nameStems(lang textlang.Lang, sentence, text, both string, presentTense bool) map[string]bool {
 	words := strings.Fields(withoutMarkup(sentence))
 	names := map[string]bool{}
