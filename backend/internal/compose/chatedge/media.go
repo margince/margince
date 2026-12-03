@@ -128,9 +128,10 @@ func attach(ctx context.Context, connection ids.UUID, refs []MediaRef, lastAttem
 	return nil
 }
 
-// MediaClients are the clients that download a chat message's files. A nil
-// client is the network's own, aimed at its real hosts. A test passes one aimed
-// at a local server.
+// MediaClients are the clients the ingest workers call a chat network with:
+// they download a message's files, and Zalo's reads the customer's profile. A
+// nil client is the network's own, aimed at its real hosts. A test passes one
+// aimed at a local server.
 type MediaClients struct {
 	WhatsApp *whatsapp.Client
 	Zalo     *zalo.Client

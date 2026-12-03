@@ -421,6 +421,9 @@ func (s *Store) ArchiveOfferTemplateAt(ctx context.Context, id ids.OfferTemplate
 	}
 	var out crmcontracts.OfferTemplate
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, "offer_template", id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		current, err := readOfferTemplate(ctx, tx, id, storekit.IncludeArchived)
 		if err != nil {
 			return err

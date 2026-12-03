@@ -66,7 +66,7 @@ func upcomingMeetingSQL(ctx context.Context, tx pgx.Tx, requested RequestedScope
 	if err != nil {
 		return "", err
 	}
-	fieldScope, _, err := reportingFieldScope(ctx, string(recordTypeActivity), "a", reportingMeetingFields(), b)
+	fieldScope, _, err := reportingFieldScope(ctx, tx, string(recordTypeActivity), "a", reportingMeetingFields(), b)
 	if err != nil {
 		return "", err
 	}
@@ -172,7 +172,7 @@ func readUpcomingMeetingPage(ctx context.Context, tx pgx.Tx, requested Requested
 	if err != nil {
 		return nil, nil, err
 	}
-	record, err := meetingRecordSQL(ctx, &b)
+	record, err := meetingRecordSQL(ctx, tx, &b)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -203,25 +203,25 @@ func readUpcomingMeetingPage(ctx context.Context, tx pgx.Tx, requested Requested
 // meetingRecordSQL picks, for the meeting under alias a, the first linked lead,
 // contact or company the seat may read by name, in that order. A kind the seat
 // holds no read grant for is never picked, so the row degrades to restricted.
-func meetingRecordSQL(ctx context.Context, b *reportingBindings) (string, error) {
+func meetingRecordSQL(ctx context.Context, tx pgx.Tx, b *reportingBindings) (string, error) {
 	leadVisible, contactVisible, companyVisible := sqlNoRecord, sqlNoRecord, sqlNoRecord
 	var err error
 	if auth.ReadGranted(ctx, string(recordTypeLead)) {
-		if leadVisible, err = subjectVisibleSQL(ctx, string(recordTypeLead), "l", leadNameFields, b); err != nil {
+		if leadVisible, err = subjectVisibleSQL(ctx, tx, string(recordTypeLead), "l", leadNameFields, b); err != nil {
 			return "", err
 		}
 	}
 	if auth.ReadGranted(ctx, tableContact) {
-		if contactVisible, err = subjectVisibleSQL(ctx, tableContact, "c", []string{fieldFullName}, b); err != nil {
+		if contactVisible, err = subjectVisibleSQL(ctx, tx, tableContact, "c", []string{fieldFullName}, b); err != nil {
 			return "", err
 		}
 	}
 	if auth.ReadGranted(ctx, tableCompany) {
-		if companyVisible, err = subjectVisibleSQL(ctx, tableCompany, "co", []string{companyDisplayName}, b); err != nil {
+		if companyVisible, err = subjectVisibleSQL(ctx, tx, tableCompany, "co", []string{companyDisplayName}, b); err != nil {
 			return "", err
 		}
 	}
-	label, err := leadLabelSQL(ctx, b, "''")
+	label, err := leadLabelSQL(ctx, tx, b, "''")
 	if err != nil {
 		return "", err
 	}

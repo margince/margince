@@ -29,9 +29,9 @@ const leadOwnerColumn = "l.owner_id"
 // leadLabelSQL labels a lead's row by its name or else its company. The company
 // is used only where the seat may read it; otherwise the bound fallback is.
 // A reader's field scope already withholds a lead whose name is masked.
-func leadLabelSQL(ctx context.Context, b *reportingBindings, fallback string) (string, error) {
+func leadLabelSQL(ctx context.Context, tx pgx.Tx, b *reportingBindings, fallback string) (string, error) {
 	company := "NULLIF(l.company_name,'')"
-	visible, masked, err := auth.MaskExcludedClause(ctx, string(recordTypeLead), companyNameField, "l", b.arg)
+	visible, masked, err := auth.MaskExcludedClause(ctx, tx, string(recordTypeLead), companyNameField, "l", b.arg)
 	if err != nil {
 		return "", err
 	}
@@ -85,7 +85,7 @@ func leadMetricScope(ctx context.Context, tx pgx.Tx, frame crmcontracts.Reportin
 	if err != nil {
 		return "", false, err
 	}
-	fieldScope, withheld, err := reportingFieldScope(ctx, string(recordTypeLead), "l", reportingLeadFields(metric), b)
+	fieldScope, withheld, err := reportingFieldScope(ctx, tx, string(recordTypeLead), "l", reportingLeadFields(metric), b)
 	if err != nil {
 		return "", false, err
 	}
@@ -117,7 +117,7 @@ func readReportingLeadsCreated(ctx context.Context, tx pgx.Tx, frame crmcontract
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
 	said := reporting.ExplanationCopy(frame)
-	label, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -149,7 +149,7 @@ func readReportingLeadStatusMoves(ctx context.Context, tx pgx.Tx, frame crmcontr
 	label.WriteString(" END")
 	leads := "(SELECT l.id FROM lead l WHERE " + scope + ") scoped"
 	moves := weekly.LeadMovesSQL(leads, b.add(reportingEarliest(frame)), b.add(frame.EvaluatedAt))
-	name, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	name, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -174,7 +174,7 @@ func readReportingLeadsPromoted(ctx context.Context, tx pgx.Tx, frame crmcontrac
 	}
 	said := reporting.ExplanationCopy(frame)
 	at := b.add(frame.EvaluatedAt)
-	label, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -225,7 +225,7 @@ func readReportingLeadFirstResponse(ctx context.Context, tx pgx.Tx, frame crmcon
 	}
 	said := reporting.ExplanationCopy(frame)
 	at := b.add(frame.EvaluatedAt)
-	label, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -259,7 +259,7 @@ func readUnansweredLeads(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repo
 	}
 	said := reporting.ExplanationCopy(frame)
 	at := b.add(frame.EvaluatedAt)
-	label, err := leadLabelSQL(ctx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(said.Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

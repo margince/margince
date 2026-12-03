@@ -141,6 +141,9 @@ A merge of duplicates is the one exception. The dedupe queue files two records i
 pair. A caller who may change one end may merge that end into the other. The other end keeps its
 owner. So either owner can resolve the pair, and neither can archive the other's record.
 
+Either owner may also mark the pair as not duplicates, or undo that (`MayDecidePair`). The mark
+changes neither record.
+
 With the setting `contacts.shared_merge_reviews` on, the owner of one contact in a case may also
 merge the other contacts of that case. This includes those a colleague owns. That owner must be live
 and hold a full seat. In both cases the write check passes for the merged records and no other row.
@@ -214,6 +217,11 @@ They apply where a store maps the row on the wire (`platform/auth/fieldmask.go`,
 `deals/fieldmask.go`). The field goes out as `null`, and the record
 names it in `masked_fields`, so a reader can tell held-back from empty. Ordering or filtering a list
 by a masked column is refused (422), because ordering by a value is reading it.
+
+An `outside_write_authority` mask lifts on a row the caller may change, and that includes a record an
+open task handed to them lets them edit. A record read asks `MaskLiftSubset`; a total, a card or a
+list rendered in SQL asks `MaskExcludedClause` and its siblings. Both ask who handed over the task
+in the same way, so the deal and every total over it show the same figure.
 
 A seat with no limit (`row_scope: all`) carries no mask.
 

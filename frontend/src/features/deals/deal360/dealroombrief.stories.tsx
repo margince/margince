@@ -109,7 +109,7 @@ function brief(generatedBy: "model" | "deterministic", pending = false) {
   stub(generatedBy, pending);
   return (
     <StoryProviders>
-      <RoomBrief roomId="room-1" />
+      <RoomBrief roomId="room-1" dealId="deal-1" />
     </StoryProviders>
   );
 }

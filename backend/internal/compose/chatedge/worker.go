@@ -8,12 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/riverqueue/river"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -55,6 +57,11 @@ type Decoded struct {
 	// Media lists the files a File message carried. The worker downloads them
 	// into the message's Parts.
 	Media []MediaRef
+	// CounterpartyName reads the customer's name from the provider, for a
+	// network whose webhook sends none. The worker asks only when the sender has
+	// no contact yet. It returns a Refusal for a failure repeating cannot cure,
+	// and the message files unnamed.
+	CounterpartyName func(ctx context.Context, connection ids.UUID) (string, error)
 }
 
 // Worker files one stored item through capture.FileChatMessage while its
@@ -116,19 +123,33 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) 
 // when the connection is not live or the customer has been erased.
 func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decoded Decoded, lastAttempt bool) error {
 	decoded.Message.StoredOriginal = rawID
-	if len(decoded.Media) != 0 {
+	// A paused or stale link must not reach the provider for files or a name.
+	askName := decoded.needsName()
+	if len(decoded.Media) != 0 || askName {
 		var live bool
 		err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
-			var err error
-			_, live, err = capture.CheckStoredChatLinkTx(ctx, tx, connection, rawID)
+			link, found, err := capture.CheckStoredChatLinkTx(ctx, tx, connection, rawID)
+			if err != nil || !found {
+				return err
+			}
+			live = true
+			if askName {
+				askName, err = w.createsContact(ctx, tx, link, decoded)
+			}
 			return err
 		})
 		if err != nil || !live {
 			return err
 		}
 	}
-	// The files come before the transaction, so no database transaction waits on
-	// a provider's server.
+	// The name and the files come before the transaction, so no database
+	// transaction waits on a provider's server. The name comes first, so a retry
+	// it asks for downloads no file twice.
+	if askName {
+		if err := w.name(ctx, connection, &decoded, lastAttempt); err != nil {
+			return fmt.Errorf("%s: reading the customer's name: %w", w.Name, err)
+		}
+	}
 	if err := attach(ctx, connection, decoded.Media, lastAttempt, &decoded.Message); err != nil {
 		return fmt.Errorf("%s: downloading a message's file: %w", w.Name, err)
 	}
@@ -154,6 +175,40 @@ func (w *Worker[T]) file(ctx context.Context, connection, rawID ids.UUID, decode
 		w.Log.InfoContext(ctx, w.Name+": discarded a message whose connection is no longer live")
 	}
 	return err
+}
+
+// createsContact reports whether the message's sender is bound to no contact
+// yet. The provider's name only labels a new contact, and each read of it
+// spends the account's API quota.
+func (w *Worker[T]) createsContact(ctx context.Context, tx pgx.Tx, link capture.LiveChatLink, decoded Decoded) (bool, error) {
+	identity := capture.ChatCounterpartyIdentity(decoded.Binding(link.ChatLink), decoded.Message)
+	bound, err := contacts.ChannelIdentityBoundTx(ctx, tx, identity)
+	if err != nil {
+		return false, fmt.Errorf("%s: looking up the sender's contact: %w", w.Name, err)
+	}
+	return !bound, nil
+}
+
+// name fills in the counterparty's name the stored item lacks. A failure that
+// may pass is returned for River to retry, because a contact keeps the name its
+// first message gave it. A Refusal, or any failure on the last attempt, files
+// the message under the fallback name.
+func (w *Worker[T]) name(ctx context.Context, connection ids.UUID, decoded *Decoded, lastAttempt bool) error {
+	name, err := decoded.CounterpartyName(ctx, connection)
+	var refusal *Refusal
+	switch {
+	case err == nil:
+		decoded.Message.Counterparty.DisplayName = name
+	case !errors.As(err, &refusal) && !lastAttempt:
+		return err
+	default:
+		w.Log.InfoContext(ctx, w.Name+": the customer's name could not be read; the message files without it", "error", err)
+	}
+	return nil
+}
+
+func (d *Decoded) needsName() bool {
+	return d.CounterpartyName != nil && strings.TrimSpace(d.Message.Counterparty.DisplayName) == ""
 }
 
 // change applies an edit or a revoke to the message it names, through

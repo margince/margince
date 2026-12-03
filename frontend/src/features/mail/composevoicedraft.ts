@@ -15,6 +15,7 @@ import {
 } from "../../lib/problem";
 import type { RewriteVerb } from "../../lib/rewrites";
 import type { ComposeThread } from "./composeanchor";
+import type { DealRoute } from "./composedealrecipient";
 import type { DraftAsk, FollowUp } from "./composedraftcall";
 
 import {
@@ -68,17 +69,25 @@ function draftBlocked(
   );
 }
 
-// An account draft is written for one of the account's contacts, so it waits
-// for one in To. An account with none has nobody to write it for.
-function draftNeed(
-  groundable: boolean,
-  recipient: Readonly<{ recipientId: string; noContacts: boolean }>,
-): DraftNeed {
+// An account or deal draft is written for a known contact, so it waits for
+// one in To. A record with none has nobody to write it for.
+function draftNeed(groundable: boolean, recipient: DraftRecipient): DraftNeed {
   if (!groundable || recipient.recipientId) {
     return null;
   }
+  if (recipient.route) {
+    return recipient.noContacts ? "dealContacts" : "dealRecipient";
+  }
   return recipient.noContacts ? "contacts" : "recipient";
 }
+
+/** Whom an account or deal draft is written for: the first known contact in To. */
+type DraftRecipient = Readonly<{
+  recipientId: string;
+  noContacts: boolean;
+  /** Set on a deal composer: the route that reaches the recipient. */
+  route?: DealRoute;
+}>;
 
 // A 404 on a reply is the anchor being gone: the activity read still answers
 // 200 for an archived row. Without an anchor, a 404 means the record is gone.
@@ -133,8 +142,7 @@ export function useVoiceDraft({
   followUp?: FollowUp;
   /** The project the picker holds, which grounds the draft. */
   projectId: string;
-  /** Whom an account draft is written for: the account contact first in To. */
-  recipient: Readonly<{ recipientId: string; noContacts: boolean }>;
+  recipient: DraftRecipient;
   groundable: boolean;
   thread: ComposeThread;
   bodyId: string;
@@ -230,6 +238,7 @@ export function useVoiceDraft({
       ask.entityId === entityId &&
       ask.entityType === entityType &&
       ask.grounding.recipientId === recipientId &&
+      ask.dealRoute?.companyId === recipient.route?.companyId &&
       ask.grounding.dealId === account.dealId &&
       ask.grounding.projectId === projectId,
     t,
@@ -284,6 +293,7 @@ export function useVoiceDraft({
       entityType,
       entityId,
       followUp,
+      dealRoute: recipient.route,
       intent,
       epoch: draftEpoch.current,
       body,

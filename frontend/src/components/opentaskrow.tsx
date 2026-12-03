@@ -77,6 +77,8 @@ export function OpenTaskRow({
   taskUpdate,
   title,
   forName,
+  id,
+  note,
 }: Readonly<{
   task: OpenTask;
   asOf: string;
@@ -87,6 +89,11 @@ export function OpenTaskRow({
   title?: ReactNode;
   // The record the task is for, where the card spans more than one.
   forName?: string;
+  // The row's address on the page; see OverviewRow.
+  id?: string;
+  // What the caller adds under the row's own line, such as the words the task
+  // was read from.
+  note?: ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -108,6 +115,7 @@ export function OpenTaskRow({
   ]);
   return (
     <OverviewRow
+      id={id}
       lead={
         taskUpdate &&
         task.writable && (
@@ -120,7 +128,16 @@ export function OpenTaskRow({
         )
       }
       title={title ?? task.subject}
-      sub={sub}
+      sub={
+        note ? (
+          <>
+            {sub}
+            {note}
+          </>
+        ) : (
+          sub
+        )
+      }
       right={<TaskStandingMark task={task} asOf={asOf} />}
     />
   );

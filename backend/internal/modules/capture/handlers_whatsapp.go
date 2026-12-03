@@ -106,17 +106,28 @@ func (h ChannelHandlers) CreateWhatsAppConnection(w http.ResponseWriter, r *http
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	conn, verifyToken, err := h.store.ConnectWhatsApp(r.Context(), ConnectWhatsAppRequest{
+	in := ConnectWhatsAppRequest{
 		WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId, DisplayPhone: req.DisplayPhoneNumber,
 		AccessToken: req.AccessToken, AppSecret: req.AppSecret, ReaderTeam: ids.UUID(req.ReaderTeamId),
-	})
-	if err != nil {
-		writeChannelErr(w, r, err)
-		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.WhatsAppConnectionCreated{
-		Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken,
-	})
+	var out crmcontracts.WhatsAppConnectionCreated
+	if req.Verify != nil && *req.Verify {
+		conn, verifyToken, setup, err := h.store.VerifyAndConnectWhatsApp(r.Context(), in)
+		if err != nil {
+			writeChannelErr(w, r, err)
+			return
+		}
+		wired := wireWhatsAppSetup(setup)
+		out = crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken, Setup: &wired}
+	} else {
+		conn, verifyToken, err := h.store.ConnectWhatsApp(r.Context(), in)
+		if err != nil {
+			writeChannelErr(w, r, err)
+			return
+		}
+		out = crmcontracts.WhatsAppConnectionCreated{Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken}
+	}
+	httperr.WriteJSON(w, http.StatusCreated, out)
 }
 
 // ListWhatsAppConnections returns the connected WhatsApp numbers.

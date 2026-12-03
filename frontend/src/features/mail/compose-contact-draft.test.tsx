@@ -443,15 +443,15 @@ describe("drafting to a contact", () => {
   });
 
   // An origin with no route says THAT, and does not blame the deployment. A
-  // deal has no draft-email endpoint to reach.
+  // project has no draft-email endpoint to reach.
   it("says drafting is not offered here for an origin with no route", async () => {
     const user = userEvent.setup();
     const sent = stubRoutes();
     render(
       <ComposeWindow
         intent="Follow up on our discussion"
-        entityType="deal"
-        entityId="d-1"
+        entityType="project"
+        entityId="pr-1"
         recordAddress="annabelle@akeneo.example"
         open
         onClose={vi.fn()}

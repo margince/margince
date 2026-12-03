@@ -627,7 +627,7 @@ describe("contactFigures", () => {
           ],
           page: { has_more: false },
         },
-        commercial: { committee: [] },
+        commercial: { committee: [], related_deals: [] },
       },
       words,
     );

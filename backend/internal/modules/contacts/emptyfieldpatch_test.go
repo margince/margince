@@ -33,3 +33,12 @@ func TestACapturedTextPastItsLimitFoldsInCut(t *testing.T) {
 		}
 	}
 }
+
+// A stored name of spaces is a blank, so a captured name fills it.
+func TestAStoredNameOfSpacesIsFilledByACapturedOne(t *testing.T) {
+	spaces := "  "
+	patch := emptyFieldPatch(crmcontracts.Lead{FullName: &spaces}, CapturedLeadFields{FullName: "Ada Lovelace"})
+	if patch.FullName == nil || *patch.FullName != "Ada Lovelace" {
+		t.Errorf("a stored name of spaces kept the captured name out: %v", patch.FullName)
+	}
+}

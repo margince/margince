@@ -152,6 +152,9 @@ func (s *Store) ArchiveTag(ctx context.Context, id ids.TagID) (tagRow, error) {
 	}
 	var out tagRow
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, "tag", id.UUID, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		archived, err := auth.ArchivedAlready(ctx, tx, "tag", id.UUID)
 		if err != nil {
 			return err

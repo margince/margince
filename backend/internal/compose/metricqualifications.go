@@ -33,7 +33,7 @@ func readReportingLeadsQualified(ctx context.Context, tx pgx.Tx, frame crmcontra
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	label, err := leadLabelSQL(ctx, &b, b.add(reporting.ExplanationCopy(frame).Say(reportingBreakdownLabels.Lead)))
+	label, err := leadLabelSQL(ctx, tx, &b, b.add(reporting.ExplanationCopy(frame).Say(reportingBreakdownLabels.Lead)))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}

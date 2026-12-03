@@ -163,7 +163,7 @@ describe("a promise nobody was asked to keep", () => {
 });
 
 describe("a promise a colleague took over", () => {
-  it("says who took it and when, once, in place of its task", async () => {
+  it("says who took it and when, once, on its task's row", async () => {
     installFetchStub({
       "GET /me": meRoute({ activity: ["read", "create"], contact: ["read"] }),
     });
@@ -180,9 +180,12 @@ describe("a promise a colleague took over", () => {
       ["t-1"],
     );
     expect(
-      await screen.findByText("Priya Raman took this on 25 Aug"),
-    ).toBeTruthy();
-    expect(screen.getAllByRole("checkbox")).toHaveLength(1);
+      await screen.findAllByText("Priya Raman took this on 25 Aug"),
+    ).toHaveLength(1);
+    expect(
+      screen.getAllByRole("button", { name: "Send the signed contract" }),
+    ).toHaveLength(1);
+    expect(screen.queryByText(/^Team:/)).toBeNull();
     expect(
       screen.queryByRole("button", {
         name: englishCopy["commitment.takeOver"],

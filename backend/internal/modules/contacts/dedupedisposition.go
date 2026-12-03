@@ -7,11 +7,10 @@ package contacts
 // spend on a pair, and the authority each of them needs. dedupequeue.go owns
 // the reading half — the list, the single read and their row scope.
 //
-// A verdict is not a read. Dismissing a pair suppresses two records as
-// duplicates for the whole workspace and an undo puts them back into everyone's
-// queue, so both carry write authority over BOTH records rather than the
-// visibility the read gate applies. Merge takes its own, inside the merge verb,
-// with a refusal shape the other two deliberately do not share.
+// A verdict is not a read. Dismissing closes the pair for the whole workspace.
+// An undo puts it back into everyone's queue. So both need write authority over
+// one of the two records (MayDecidePair). Merge checks its own authority inside
+// the merge verb, with a different refusal.
 
 import (
 	"context"
@@ -28,34 +27,35 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/fieldcatalog"
 )
 
-// ensurePairWritable narrows the pair's read gate to the authority a decision
-// needs. A disposition CHANGES both records the candidate names — a dismissal
-// suppresses them as duplicates for the whole workspace, an undo puts the pair
-// back into everyone's queue — so each end carries the write-authority probe
-// rather than the visibility one, exactly as mergePair states it for the merge
-// verb: a colleague handed a `read` share of either record may not spend it on
-// the queue's verdict.
+// admitPairDecision admits a dismissal or its undo: no read seat, and
+// MayDecidePair asked of auth.EnsureWritable on each end. The verdict changes
+// neither record, so the caller who may change one of them may decide it.
 //
-// The object grant is not that authority and never was. requireDedupeWrite asks
-// for update on the PAIR'S OWN type, and all three types are workspace-readable
-// identity — so a seat holding company:update passes it over every
-// colleague's companies, and likewise for the other two.
+// It refuses with 403, not 404: GetDedupeCandidate has already shown this
+// caller both ends, so existence-hiding has nothing left to hide.
 //
-// It refuses with 403, not 404: GetDedupeCandidate has already told this caller
-// the pair is theirs to read, so there is nothing left for existence-hiding to
-// hide (platform/auth/writescope.go states the same rule for every exported
-// spelling). entityType is the table name, and all three are row-scoped.
-//
-// It takes the CALLER'S transaction rather than opening its own, so the probe
-// and the queue write commit together. Split across two transactions, a grant
-// revoked in between would leave the write to land on an authority that no
-// longer exists, and the CAS on disposition='open' does not close that — it
-// guards lost updates, not authority.
-func ensurePairWritable(ctx context.Context, tx pgx.Tx, entityType string, left, right ids.UUID) error {
-	if err := auth.EnsureWritable(ctx, tx, entityType, left); err != nil {
-		return err
+// It takes the caller's transaction, so the check and the queue write commit
+// together and a grant revoked in between cannot leave the write standing.
+func admitPairDecision(ctx context.Context, tx pgx.Tx, row DedupeCandidateRow) error {
+	if readSeat(ctx) {
+		return fmt.Errorf("a read seat decides no duplicate pair: %w", apperrors.ErrPermissionDenied)
 	}
-	return auth.EnsureWritable(ctx, tx, entityType, right)
+	var writers PairWriters
+	for _, end := range []struct {
+		id       ids.UUID
+		writable *bool
+	}{{row.LeftID, &writers.Left}, {row.RightID, &writers.Right}} {
+		err := auth.EnsureWritable(ctx, tx, row.EntityType, end.id)
+		if err != nil && !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrNotFound) {
+			return err
+		}
+		*end.writable = err == nil
+	}
+	if !MayDecidePair(writers) {
+		return fmt.Errorf("you may change neither record of this pair, so ask an owner of one to decide it: %w",
+			apperrors.ErrPermissionDenied)
+	}
+	return nil
 }
 
 // DisposeDedupeCandidate decides one pair. merge executes the owner's
@@ -203,11 +203,10 @@ func (s *Store) writePairDecision(ctx context.Context, row DedupeCandidateRow,
 	write func(context.Context, pgx.Tx) error,
 ) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		admitted, err := s.admitPairDecision(ctx, tx, row)
-		if err != nil {
+		if err := admitPairDecision(ctx, tx, row); err != nil {
 			return err
 		}
-		return write(admitted, tx)
+		return write(ctx, tx)
 	})
 }
 
