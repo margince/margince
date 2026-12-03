@@ -44,9 +44,13 @@ func (r ChatCredentials) ZaloAccessToken(ctx context.Context, connection ids.UUI
 
 // sealed reads the value behind a connection's credential_ref.
 func (r ChatCredentials) sealed(ctx context.Context, provider string, connection ids.UUID) ([]byte, error) {
-	company, err := database.ProvenWorkspace(ctx, r.Pool)
-	if r.Vault == nil || err != nil {
+	if r.Vault == nil {
 		return nil, ErrChannelWiringIncomplete
+	}
+	// A failed lookup stays a plain error, so the job retries it.
+	company, err := database.ProvenWorkspace(ctx, r.Pool)
+	if err != nil {
+		return nil, fmt.Errorf("capture: naming the workspace of the %s connection: %w", provider, err)
 	}
 	ws := company.UUID
 	var sealed []byte

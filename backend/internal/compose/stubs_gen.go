@@ -1179,6 +1179,22 @@ func (stubs) LookupWhatsAppPhoneNumbers(w nethttp.ResponseWriter, r *nethttp.Req
 	httperr.NotImplemented(w, r, "LookupWhatsAppPhoneNumbers")
 }
 
+func (stubs) StartWhatsAppSignup(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "StartWhatsAppSignup")
+}
+
+func (stubs) WhatsAppSignupCallback(w nethttp.ResponseWriter, r *nethttp.Request, params crmcontracts.WhatsAppSignupCallbackParams) {
+	httperr.NotImplemented(w, r, "WhatsAppSignupCallback")
+}
+
+func (stubs) CompleteWhatsAppSignup(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "CompleteWhatsAppSignup")
+}
+
+func (stubs) ListWhatsAppSignupNumbers(w nethttp.ResponseWriter, r *nethttp.Request) {
+	httperr.NotImplemented(w, r, "ListWhatsAppSignupNumbers")
+}
+
 func (stubs) DisconnectWhatsAppConnection(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
 	httperr.NotImplemented(w, r, "DisconnectWhatsAppConnection")
 }

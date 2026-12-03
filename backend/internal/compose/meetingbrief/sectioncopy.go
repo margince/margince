@@ -21,8 +21,10 @@ var sectionWords = struct {
 	CheckObjection  langcopy.Phrase
 	DecisionProcess langcopy.Phrase
 	Success         langcopy.Phrase
+	SuccessNoted    langcopy.Phrase
 	TheirPromise    langcopy.Phrase
 	Priority        langcopy.Phrase
+	PriorityNoted   langcopy.Phrase
 }{
 	AnswerQuestion:  langcopy.Phrase{En: "Answer the open question from %s: %s", De: "Beantworte die offene Frage von %s: %s", Vi: "Trả lời câu hỏi còn mở của %s: %s"},
 	GetDecision:     langcopy.Phrase{En: "Get the decision %s is holding: %s", De: "Hole die ausstehende Entscheidung von %s ein: %s", Vi: "Lấy quyết định đang chờ từ %s: %s"},
@@ -40,4 +42,6 @@ var sectionWords = struct {
 	Success:         langcopy.Phrase{En: "%s calls success %s — tie what you show to it.", De: "%s definiert Erfolg als %s. Richte deine Präsentation daran aus.", Vi: "%s định nghĩa thành công là %s — gắn nội dung trình bày với tiêu chí đó."},
 	TheirPromise:    langcopy.Phrase{En: "%s owes us %s — ask where it stands.", De: "%s hat uns %s zugesagt. Frage nach dem aktuellen Stand.", Vi: "%s còn nợ chúng ta %s — hỏi về tình trạng hiện tại."},
 	Priority:        langcopy.Phrase{En: "%s said %s matters — lead with it.", De: "%s hat %s als wichtig bezeichnet. Beginne damit.", Vi: "%s đã nói %s là quan trọng — hãy bắt đầu từ đó."},
+	SuccessNoted:    langcopy.Phrase{En: "The record notes success as %s, with no author on their side recorded. Check it with them before you tie what you show to it.", De: "In den Unterlagen ist Erfolg als %s notiert, ohne erfassten Verfasser auf Kundenseite. Kläre das mit ihnen, bevor du deine Präsentation daran ausrichtest.", Vi: "Hồ sơ ghi nhận thành công là %s, không có tác giả nào thuộc phía khách hàng. Hãy xác nhận với họ trước khi gắn nội dung trình bày với tiêu chí đó."},
+	PriorityNoted:   langcopy.Phrase{En: "The record notes %s as a priority, with no author on their side recorded. Check that it still holds before you lead with it.", De: "In den Unterlagen ist %s als Priorität notiert, ohne erfassten Verfasser auf Kundenseite. Prüfe, ob das noch gilt, bevor du damit beginnst.", Vi: "Hồ sơ ghi nhận %s là ưu tiên, không có tác giả nào thuộc phía khách hàng. Hãy kiểm tra điều đó còn đúng không trước khi bắt đầu từ đó."},
 }

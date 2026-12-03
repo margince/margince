@@ -660,6 +660,44 @@ describe("the room brief", () => {
     ).rejects.toThrow();
   });
 
+  it("offers no Draft email when the sentence cites more than one buyer", async () => {
+    const MARK = {
+      ...LENA,
+      id: "p-2",
+      full_name: "Mark Lee",
+      email: "mark.lee@example.com",
+    };
+    const both = (lena: typeof LENA) => ({
+      ...briefRoutes([
+        {
+          ...REMIND,
+          evidence: [
+            { entity_type: "participant", entity_id: "p-1" },
+            { entity_type: "participant", entity_id: "p-2" },
+          ],
+        },
+      ]),
+      "GET /deal-rooms/room-1/participants": () =>
+        jsonResponse({ data: [lena, MARK], page: {} }),
+    });
+    for (const lena of [
+      LENA,
+      { ...LENA, revoked_at: "2026-09-01T09:00:00Z" },
+    ]) {
+      stubWithSession(both(lena), { deal_room: ["read", "update"] });
+      withProviders(
+        <WriteToProvider writeTo={vi.fn()}>
+          <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />
+        </WriteToProvider>,
+      );
+      expect(
+        await screen.findByText("Lena Vogt, Mark Lee", { exact: false }),
+      ).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Draft email" })).toBeNull();
+      cleanup();
+    }
+  });
+
   it("draws nothing for a room with nothing to say", async () => {
     stubWithSession(roomRoutes(), { deal_room: ["read", "update"] });
     withProviders(

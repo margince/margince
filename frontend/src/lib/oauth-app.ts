@@ -16,7 +16,7 @@ import { AUTHENTICATION_POLICY_KEY } from "./sign-in-policy";
 // The reads and writes of the installation's OAuth apps, with the lock rule
 // that decides which app a card shows. The cards live with their screens.
 
-export type Vendor = "google" | "microsoft" | "slack";
+export type Vendor = "google" | "microsoft" | "slack" | "meta";
 
 // vendorCopy is each vendor's own wording, as literal message keys.
 //
@@ -52,6 +52,15 @@ export const vendorCopy = {
     removeConfirmTitle: "oauthApp.microsoft.removeConfirmTitle",
     removeConfirmBody: "oauthApp.microsoft.removeConfirmBody",
   },
+  meta: {
+    title: "oauthApp.meta.title",
+    sub: "oauthApp.meta.sub",
+    absent: "oauthApp.meta.absent",
+    redirectSub: "oauthApp.meta.redirectSub",
+    clientIdPlaceholder: "oauthApp.meta.clientIdPlaceholder",
+    removeConfirmTitle: "oauthApp.meta.removeConfirmTitle",
+    removeConfirmBody: "oauthApp.meta.removeConfirmBody",
+  },
 } as const;
 
 // The setting key a deployment's own app locks, per vendor.
@@ -59,6 +68,7 @@ export const appKey = {
   slack: "capture.slack_app",
   google: "capture.google_app",
   microsoft: "capture.microsoft_app",
+  meta: "capture.meta_app",
 } as const satisfies Record<Vendor, string>;
 
 /** The lock-bearing slice of an app read, so a card and a test can build one. */
@@ -100,6 +110,7 @@ export const VENDOR_CONSOLE: Readonly<Record<Vendor, string>> = {
   google: "https://console.cloud.google.com/apis/credentials",
   microsoft:
     "https://entra.microsoft.com/#view/Microsoft_AAD_RegisteredApps/ApplicationsListBlade",
+  meta: "https://developers.facebook.com/apps",
 };
 
 // The query key carries the vendor, so storing one app does not blank the
@@ -156,6 +167,7 @@ export function useSetOAuthApp(provider: string) {
       clientId: string;
       clientSecret: string;
       signingSecret?: string;
+      configId?: string;
       tenant: string;
     }) => {
       unwrap(
@@ -167,6 +179,7 @@ export function useSetOAuthApp(provider: string) {
             ...(vars.signingSecret
               ? { signing_secret: vars.signingSecret }
               : {}),
+            ...(vars.configId ? { config_id: vars.configId } : {}),
             // Omitted rather than sent empty: the server refuses a tenant on a
             // vendor that has no directories, and an empty string is a value.
             ...(vars.tenant === "" ? {} : { tenant: vars.tenant }),

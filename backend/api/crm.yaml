@@ -18599,6 +18599,155 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/whatsapp/signup:
+    post:
+      tags: [Connectors]
+      operationId: startWhatsAppSignup
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Start Meta's Embedded Signup for a WhatsApp number.
+      description: |
+        Answers the address of Meta's login dialog, opened as a full page with the installation's
+        Meta app (`GET /installation/oauth-apps/meta`) and a signed `state` that names the admin and
+        expires after ten minutes. A nonce cookie ties the state to this browser. With
+        `coexistence: true` the dialog onboards a number that stays in use in the WhatsApp Business
+        app. Admin only, in a signed-in session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StartWhatsAppSignupRequest' }
+      responses:
+        '200':
+          description: The address of Meta's login dialog.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ExtOAuthConnectResponse' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '503':
+          description: 'No Meta app with an Embedded Signup configuration is stored, or this deployment cannot sign the state. Set up the Meta app in Messaging providers.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /channel-connections/whatsapp/signup/callback:
+    get:
+      tags: [Connectors]
+      operationId: whatsAppSignupCallback
+      x-agent-access: human-only
+      security: []
+      summary: Finish Meta's login with the signed state and this browser's nonce.
+      description: |
+        Meta's dialog returns here. The state must verify, be unexpired and match this browser's
+        nonce cookie, which the callback clears, so a state works once. The admin it names must
+        still be an admin. The server trades the code for the business's token and reads which
+        WhatsApp Business Accounts the token may manage. It holds the token, sealed, in a
+        short-lived cookie that only this admin's session can use, and returns the browser to the
+        WhatsApp settings with `whatsapp_signup` set to `ready`, `denied` or `failed`.
+      parameters:
+        - { name: state, in: query, required: true, schema: { type: string, maxLength: 8192 } }
+        - { name: code, in: query, schema: { type: string, maxLength: 8192 } }
+        - { name: error, in: query, schema: { type: string, maxLength: 256 } }
+      responses:
+        '302': { description: Return to the WhatsApp settings with the signup result. }
+        '400':
+          description: The callback cannot be authenticated.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
+  /channel-connections/whatsapp/signup/numbers:
+    get:
+      tags: [Connectors]
+      operationId: listWhatsAppSignupNumbers
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: List the numbers the finished Embedded Signup gave access to.
+      description: |
+        Reads the numbers of every WhatsApp Business Account the signup token may manage, with the
+        token the callback holds for this admin. Nothing is stored. Answers `404` with
+        `code: whatsapp_signup_expired` when no signup of this admin is pending: none was started,
+        it is older than ten minutes, or it was used.
+      responses:
+        '200':
+          description: The numbers, each with its account.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsAppSignupNumberList' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404':
+          description: 'No signup of this admin is pending (`code: whatsapp_signup_expired`). Start the signup again.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: 'Meta could not be reached (`code: whatsapp_unreachable`). Retry.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: The credential store or messaging surface is unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
+  /channel-connections/whatsapp/signup/connect:
+    post:
+      tags: [Connectors]
+      operationId: completeWhatsAppSignup
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Connect a number the finished Embedded Signup gave access to.
+      description: |
+        Checks that the account is one the signup token may manage and that the number is in it.
+        Then it writes the connection, with the token and the Meta app's secret sealed. It
+        subscribes the Meta app to the account with this installation's webhook address as the
+        account's `override_callback_uri`, which Meta checks against the connection's verify
+        token. A number that is neither a coexistence signup nor already on the Cloud API
+        (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes and seals
+        with the connection. A number whose two-step PIN was set elsewhere answers
+        `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
+        removed again and the error names the step, so a failed signup never looks like a working
+        number; start the signup again. A connected number clears the pending signup. Admin only,
+        in a signed-in session.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CompleteWhatsAppSignupRequest' }
+      responses:
+        '201':
+          description: The connection and what Meta confirmed.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/WhatsAppConnectionCreated' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404':
+          description: 'No signup of this admin is pending (`code: whatsapp_signup_expired`). Start the signup again.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409': { $ref: '#/components/responses/Conflict' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: 'Meta could not be reached or did not confirm a step. Nothing stays connected; retry.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: The credential store or messaging surface is unavailable.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/whatsapp/{id}/setup:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -26087,7 +26236,7 @@ paths:
       x-settings-audience: member
       summary: Every vendor whose OAuth app this installation can hold, and whether it holds one.
       description: |
-        The core vendors (`google`, `microsoft`, `slack`) first, then one entry per OAuth app a
+        The core vendors (`google`, `meta`, `microsoft`, `slack`) first, then one entry per OAuth app a
         composed extension unit declares, ordered by provider. A unit's entry carries the unit's
         `title` for it and the `unit` that declared it. Each entry answers exactly what
         `GET /installation/oauth-apps/{provider}` answers for that vendor.
@@ -26157,7 +26306,7 @@ paths:
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404':
           description: >-
-            No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed
+            No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed
             extension units declare; a name outside that set is refused rather than defaulted,
             because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a
             200 reporting `source: none`, or a 204 from the delete.
@@ -26211,7 +26360,7 @@ paths:
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404':
           description: >-
-            No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed
+            No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed
             extension units declare; a name outside that set is refused rather than defaulted,
             because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a
             200 reporting `source: none`, or a 204 from the delete.
@@ -26251,7 +26400,7 @@ paths:
         '403': { $ref: '#/components/responses/PermissionDenied' }
         '404':
           description: >-
-            No such vendor. This build serves `google`, `microsoft` and the OAuth apps its composed
+            No such vendor. This build serves `google`, `meta`, `microsoft`, `slack` and the OAuth apps its composed
             extension units declare; a name outside that set is refused rather than defaulted,
             because guessing would store one vendor's secret under another's key. A vendor this build DOES serve with no app stored is not this — it is a
             200 reporting `source: none`, or a 204 from the delete.
@@ -45928,6 +46077,11 @@ components:
             the app authorizes any company — and always omitted for `google`, which has no
             such concept, where a value would be a field that silently does nothing. A client that
             expects a string here reads the unpinned case as the wrong shape rather than as absent.
+        config_id:
+          type: string
+          description: >-
+            The Embedded Signup configuration a `meta` app opens Meta's login dialog with. Omitted
+            for every other vendor, and for a Meta app stored without one.
         source:
           type: string
           enum: [stored, environment, none]
@@ -46339,6 +46493,12 @@ components:
             aliases `common`, `companies` and `consumers` — each of those widens the app to a
             population nobody vetted, and an empty field says the same thing without an alias a
             reader has to know to interpret.
+        config_id:
+          type: string
+          maxLength: 512
+          description: >-
+            `meta` only. The configuration id of the app's Embedded Signup, from the Meta App
+            Dashboard. WhatsApp Embedded Signup needs it. Refused for every other vendor.
     AiProviderKeyList:
       type: object
       additionalProperties: false
@@ -50960,6 +51120,32 @@ components:
           minLength: 1
           maxLength: 1000
           description: The access token to read the account with. Used for this call only; nothing is stored.
+    StartWhatsAppSignupRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        coexistence:
+          type: boolean
+          description: The number stays in use in the WhatsApp Business app. Meta onboards it without registering it again.
+    WhatsAppSignupNumber:
+      type: object
+      required: [wabaId, number]
+      properties:
+        wabaId: { type: string, description: The WhatsApp Business Account the number belongs to. }
+        number: { $ref: '#/components/schemas/WhatsAppPhoneNumber' }
+    WhatsAppSignupNumberList:
+      type: object
+      required: [data]
+      properties:
+        data: { type: array, items: { $ref: '#/components/schemas/WhatsAppSignupNumber' } }
+    CompleteWhatsAppSignupRequest:
+      type: object
+      additionalProperties: false
+      required: [wabaId, phoneNumberId, readerTeamId]
+      properties:
+        wabaId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
+        phoneNumberId: { type: string, minLength: 1, maxLength: 64, pattern: '^[0-9]+$' }
+        readerTeamId: { type: string, format: uuid, description: The team that reads the number's messages. }
     WhatsAppSetupResult:
       type: object
       required: [subscribedNow, number]
@@ -85113,10 +85299,11 @@ components:
           enum: [email]
           x-extensible-enum: true
           description: |
-            The verb a `recommendation` offers. `email` means the move is writing to the buyer
-            the sentence cites as its first `participant` evidence: the tab offers a Draft email
-            button addressed to that buyer, with the sentence as the instruction. Absent on every
-            other sentence, and on a recommendation that cites no live participant.
+            The verb a `recommendation` offers. `email` means the move is writing to the one buyer
+            the sentence cites as `participant` evidence: the tab offers a Draft email button
+            addressed to that buyer, with the sentence as the instruction. Absent on every other
+            sentence, on a recommendation that cites no live participant, and on one that cites
+            more than one.
         evidence:
           type: array
           minItems: 1

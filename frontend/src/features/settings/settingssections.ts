@@ -293,6 +293,7 @@ export const SETTINGS_SECTIONS = {
       "channelInstall.title",
       "connectors.telegramTitle",
       "connectors.business.whatsapp",
+      "oauthApp.meta.title",
       "connectors.business.zalo",
       "connectors.bot.dispactTitle",
     ],

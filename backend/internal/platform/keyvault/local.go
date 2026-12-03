@@ -367,3 +367,23 @@ func ForRole(ctx context.Context, role string, pool *pgxpool.Pool, c *config.Con
 	}
 	return vault, nil
 }
+
+// SealWithKey seals plaintext under a 32-byte key and binds aad into the tag,
+// for a short-lived value that is never written to the vault table.
+func SealWithKey(key, aad, plaintext []byte) ([]byte, error) {
+	aead, err := newAEAD(key)
+	if err != nil {
+		return nil, err
+	}
+	return seal(aead, aad, plaintext)
+}
+
+// OpenWithKey reverses SealWithKey. A wrong key, changed bytes or other aad
+// all answer the same opaque error.
+func OpenWithKey(key, aad, sealed []byte) ([]byte, error) {
+	aead, err := newAEAD(key)
+	if err != nil {
+		return nil, err
+	}
+	return open(aead, aad, sealed)
+}
