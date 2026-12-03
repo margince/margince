@@ -31,7 +31,8 @@ var instructions = map[Verb]string{
 		`You may change the greeting word ("Hi Anna," becomes "Dear Anna,") and soften a blunt request into a polite one. ` +
 		`Every fact, number, date, count and name stays exactly: "eleven days" never becomes "a few weeks".`,
 	VerbDeadline: "Add one sentence that asks for an answer by a named date, with that one date and no other fact or promise. " +
-		"If the words already name a date for the answer, keep it. Otherwise name a working day a few days after today, written the way the text writes dates.",
+		`If the words already ask for the answer by a date that has not passed, or by a day or within a time named in words such as "by Friday" or "within eleven days", keep them as written and add no sentence. ` +
+		"Otherwise name a working day a few days after today, written the way the text writes dates.",
 }
 
 // Envelope says which words are rewritten. It is the one thing the two
