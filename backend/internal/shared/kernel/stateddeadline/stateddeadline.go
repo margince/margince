@@ -83,10 +83,14 @@ var (
 	// three days", "innerhalb der letzten Woche", "trong vong ba ngay qua".
 	pastWindow = regexp.MustCompile(`\b(?:last|past|previous|letzte[nmrs]?|vergangene[nmrs]?|vorige[nmrs]?)\b`)
 	pastAfter  = regexp.MustCompile(`^\s+(?:vua\s+)?qua\b`)
-	// ofPeriod follows a "last" that ends a named period rather than looking
-	// back: "within the last week of December", "der letzten 3 Tage des Monats".
-	ofPeriod = regexp.MustCompile(`^\s+(?:of|des|der|im)\s+(?:the\s+|this\s+|next\s+|dieses\s+|nachsten\s+)?` +
-		`(?:` + monthNames + `|may|month|quarter|year|monats|quartals|jahres)\b`)
+	// lastOfPeriod is a "last" that may end a named period rather than look back;
+	// "past" and "previous" always look back.
+	lastOfPeriod = regexp.MustCompile(`\b(?:last|letzte[nmrs]?)\b`)
+	lookedBack   = regexp.MustCompile(`\b(?:past|previous|vergangene[nmrs]?|vorige[nmrs]?)\b`)
+	// ofPeriod is the named period such a "last" ends: "within the last week of
+	// December", "in December", "der letzten 3 Tage des Monats", "im Monat".
+	ofPeriod = regexp.MustCompile(`^\s+(?:of|in|des|der|im)\s+(?:the\s+|this\s+|next\s+|dieses\s+|nachsten\s+)?` +
+		`(?:` + monthNames + `|may|month|quarter|year|monats?|quartals?|jahres|jahr)\b`)
 )
 
 // AskedInWords reports text that asks for something by a day named in words,
@@ -96,7 +100,8 @@ func AskedInWords(text string) bool {
 	folded := specifics.Fold(text)
 	for _, at := range withinIn.FindAllStringIndex(folded, -1) {
 		window, after := folded[at[0]:at[1]], folded[at[1]:]
-		if (!pastWindow.MatchString(window) || ofPeriod.MatchString(after)) && !pastAfter.MatchString(after) {
+		endsAPeriod := lastOfPeriod.MatchString(window) && !lookedBack.MatchString(window) && ofPeriod.MatchString(after)
+		if (!pastWindow.MatchString(window) || endsAPeriod) && !pastAfter.MatchString(after) {
 			return true
 		}
 	}
