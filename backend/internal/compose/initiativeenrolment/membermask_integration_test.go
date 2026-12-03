@@ -41,7 +41,8 @@ func TestAnInitiativeMemberHidesTheCompanyTheDealReadMasks(t *testing.T) {
 		ctx       context.Context
 		companies int
 	}{
-		{"unmasked", w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, bounded), 1}, {"masked", w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, masked), 0},
+		{"unmasked", w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, bounded), 1},
+		{"masked", w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, masked), 0},
 		{"no company read", w.e.As(w.e.Rep1, []ids.UUID{w.e.Team1}, noCompany), 0},
 	} {
 		members, err := w.store.Members(tc.ctx, id, nil)
