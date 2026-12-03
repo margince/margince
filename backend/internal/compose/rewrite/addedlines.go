@@ -40,6 +40,9 @@ type languageWords struct {
 	// asks is a helper that opens a question, as in "Will you send it?". It
 	// asks the reader and promises nothing. nil where word order cannot tell.
 	asks *regexp.Regexp
+	// functions are the prepositions, articles and conjunctions. A changed day
+	// keeps its "on" and a changed way its "by", so they back no promise.
+	functions map[string]bool
 }
 
 var wordLists = map[textlang.Lang]languageWords{
@@ -48,17 +51,22 @@ var wordLists = map[textlang.Lang]languageWords{
 		softeners: regexp.MustCompile(`\b(?:when convenient|at your convenience|whenever you|when you have a moment|when you get a chance|if you have time|no rush|no hurry|when possible|if possible|when you can)\b`),
 		force:     regexp.MustCompile(`unsubscrib|opt[ -]out|\bstop\b|cancel|withdraw|consent|gdpr|do not contact|immediately|\basap\b|urgent|deadline|no later than|at the latest|without delay|right away`),
 		asks:      regexp.MustCompile(`\b(?:will|shall|won't|won’t)\s+(?:you|we|they|he|she|it|i)\b`),
+		functions: wordSetOf("a", "an", "as", "at", "by", "from", "if", "in", "into", "of", "on", "onto", "or", "per", "to", "via"),
 	},
 	textlang.German: {
 		promise:   regexp.MustCompile(`\b(?:werde|werden|wirst|werdet|verspreche|versprechen|garantiere|verpflichte)\b`),
 		softeners: regexp.MustCompile(`wenn es passt|bei gelegenheit|wenn du zeit hast|wenn sie zeit haben|ohne eile|wenn möglich`),
 		force:     regexp.MustCompile(`abmeld|austrag|widerruf|einwilligung|dsgvo|nicht kontaktieren|\bstopp\b|sofort|umgehend|dringend|\bfrist\b|spätestens|unverzüglich`),
+		functions: wordSetOf("am", "an", "auf", "aus", "bei", "beim", "bis", "dem", "den", "des", "ein", "einem", "einen",
+			"einer", "eines", "im", "in", "ins", "nach", "oder", "um", "vom", "von", "zu", "zum", "zur"),
 	},
 	textlang.Vietnamese: {
 		// \b knows only ASCII letters, so it never closes after the ẽ of "sẽ".
 		promise:   regexp.MustCompile(`(?:^|\P{L})sẽ(?:\P{L}|$)|\bhứa\b|đảm bảo|cam kết`),
 		softeners: regexp.MustCompile(`khi tiện|khi rảnh|không vội|khi nào`),
 		force:     regexp.MustCompile(`hủy đăng ký|huỷ đăng ký|ngừng|rút lại|ngay lập tức|\bgấp\b|khẩn|hạn chót|chậm nhất|\bxóa\b|\bxoá\b`),
+		// "vào", "ở", "đến" and "tới" are verbs as well, so they stay content.
+		functions: wordSetOf("các", "hoặc", "lúc", "những", "tại", "trong", "từ", "và", "với"),
 	},
 }
 
@@ -118,14 +126,18 @@ var germanGeInfinitives = wordSetOf("genehmigen", "gewährleisten", "gewähren",
 // promisesUnbacked reports an answer sentence that promises while no source
 // sentence that promises holds more than half of its content words. A pronoun
 // is no content: "She will call you" does not reword "She will ship the offer".
-// So a promise left with no content, as "I will.", is backed by any promise. A
-// plain statement stays one: "We ship on Friday" never becomes "We shall ship".
+// Nor is a function word: "on Monday" does not reword "on Friday". So a promise
+// left with no content, as "I will.", is backed by any promise. A plain
+// statement stays one: "We ship on Friday" never becomes "We shall ship".
 func promisesUnbacked(lang textlang.Lang, answer string, source []string) bool {
 	if promises(lang, answer) == 0 {
 		return false
 	}
-	said := everyStem(wordsFor(lang).promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
-	maps.DeleteFunc(said, func(stem string, _ bool) bool { return pronounStem(stem) || stopWords[stem] })
+	words := wordsFor(lang)
+	said := everyStem(words.promise.ReplaceAllString(withoutNonPromises(lang, answer), " "))
+	maps.DeleteFunc(said, func(stem string, _ bool) bool {
+		return pronounStem(stem) || stopWords[stem] || words.functions[stem]
+	})
 	for _, sentence := range source {
 		if promises(lang, sentence) == 0 {
 			continue
