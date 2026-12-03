@@ -30,12 +30,14 @@ import (
 
 // shareLevel selects which record_grant rows the visibility predicate's share
 // arm admits. Reading takes any live grant; changing or adding to an
-// owner-private row takes a `write` grant (narrowedWriteArm).
-type shareLevel bool
+// owner-private row takes a `write` grant (narrowedWriteArm), and a read seat
+// takes none.
+type shareLevel int
 
 const (
-	anyShare   shareLevel = false
-	writeShare shareLevel = true
+	anyShare shareLevel = iota
+	writeShare
+	noShare
 )
 
 // EnsureAttachTarget is EnsureLinkTarget for the attach direction: the record

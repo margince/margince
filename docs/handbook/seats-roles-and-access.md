@@ -201,13 +201,13 @@ A shared pipeline is the default. A share on one record can widen access further
 
 **Adding to a record counts as changing it.** Logging an activity, note or task on a record, adding a file, or moving an activity onto it needs the right to edit the record. You have it when you own the record, when your team owns it and you are its Team lead, or through a write share. On a record you can only read, these buttons are off, and an agent working for you is refused the same way. You can still name the record on your own new deal, lead or project. Mail and meetings Margince reads from your mailbox are still filed on it, and so is a reply you send to a message filed there.
 
-A contact or company private to its owner may reach you only through a read share. Then you can read it, but you cannot edit its fields, add to it, share it or take it over, Admin included. A write share lets you, and so does an open task on it from a colleague who may change it.
+A contact or company that a colleague keeps private reaches you only through a share. A read share lets you read it and nothing more, for every role, Admin included. You cannot edit its fields, add to it, share it or take it over. A write share lets you do all four. An open task on it from a colleague who may change it lets you edit its fields and add to it. The task does not let you change its owner, share it or take it over, and it shows you no record you could not already see.
 
 ## The owner and responsibility roles
 
 A contact, company, lead, deal or project can have one **owner**. When it has one, the owner is the colleague who holds the sales responsibility for the record.
 
-The owner also decides who else may change it. Row scope reads the owner: a User changes the records they own, and a Team lead changes the records of their team. The owner can share the record with a colleague or a team. Someone who holds it through a share cannot change its owner or its sharing.
+The owner also decides who else may change it. Row scope reads the owner: a User changes the records they own, and a Team lead changes the records of their team. The owner can share the record with a colleague or a team. Someone who holds it through a read share cannot change its owner or its sharing. A write share lets them.
 
 A **responsibility role** is a label for what someone looks after on a company, deal or project, such as **Account manager** or **Technical contact**. You set them on a record under **Responsibilities**. Admin and Ops keep the list in **Settings → Records and fields → Responsibility roles**.
 
