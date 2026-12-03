@@ -6,12 +6,13 @@ package meetingbrief
 import "github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 
 var intentWords = struct {
-	Claim, Message                  langcopy.Phrase
+	Claim, Noted, Message           langcopy.Phrase
 	AskFirst, WhyFirst, ListenFirst langcopy.Phrase
 	AskOwner, WhyOwner, ListenOwner langcopy.Phrase
 	Objective, Opening              langcopy.Phrase
 }{
 	Claim:       langcopy.Phrase{En: "%s named this as a priority: “%s”", De: "%s hat dies als Priorität genannt: „%s“", Vi: "%s đã nêu đây là ưu tiên: “%s”"},
+	Noted:       langcopy.Phrase{En: "Your colleague noted: “%s”", De: "Ein Teammitglied hat notiert: „%s“", Vi: "Đồng nghiệp của bạn đã ghi chú: “%s”"},
 	Message:     langcopy.Phrase{En: "%s wrote on %s: “%s”", De: "%s schrieb am %s: „%s“", Vi: "%s đã viết vào %s: “%s”"},
 	AskFirst:    langcopy.Phrase{En: "What is the first piece of work you would want done, and by when?", De: "Was wäre das erste Arbeitspaket, das Sie erledigt haben möchten, und bis wann?", Vi: "Phần việc đầu tiên bạn muốn hoàn thành là gì, và trước khi nào?"},
 	WhyFirst:    langcopy.Phrase{En: "%s asked for this. The first deliverable and its date turn the request into work you can scope.", De: "%s hat danach gefragt. Das erste Arbeitspaket und sein Termin machen aus der Anfrage Arbeit, deren Umfang sich klären lässt.", Vi: "%s đã đưa ra yêu cầu này. Phần việc đầu tiên và thời hạn của nó biến yêu cầu thành công việc có thể xác định phạm vi."},

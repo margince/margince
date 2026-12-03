@@ -31,12 +31,12 @@ func TestTheSeatJoinNeverMatchesWithoutTheEdgeGrant(t *testing.T) {
 	ctx := asReader(map[string]principal.ObjectGrant{
 		"activity": {Read: true}, "contact": {Read: true}, "deal": {Read: true},
 	})
-	predicate, err := seatJoinPredicate(ctx, "r", func(any) int { return 1 })
+	predicate, err := edgeJoinPredicate(ctx, "r", func(any) int { return 1 })
 	if err != nil {
-		t.Fatalf("seatJoinPredicate(no edge grant) = %v, want the never-matches predicate", err)
+		t.Fatalf("edgeJoinPredicate(no edge grant) = %v, want the never-matches predicate", err)
 	}
 	if predicate != "FALSE" {
-		t.Errorf("seatJoinPredicate(no edge grant) = %q, want FALSE — the role is withheld by matching "+
+		t.Errorf("edgeJoinPredicate(no edge grant) = %q, want FALSE — the role is withheld by matching "+
 			"no seat, which reads exactly as an attendee who holds none", predicate)
 	}
 }
@@ -46,11 +46,11 @@ func TestTheSeatJoinNeverMatchesWithoutTheEdgeGrant(t *testing.T) {
 // function that refuses everyone.
 func TestTheSeatJoinNarrowsWithTheEdgeGrant(t *testing.T) {
 	ctx := asReader(map[string]principal.ObjectGrant{"relationship": {Read: true}})
-	predicate, err := seatJoinPredicate(ctx, "r", func(any) int { return 1 })
+	predicate, err := edgeJoinPredicate(ctx, "r", func(any) int { return 1 })
 	if err != nil {
-		t.Fatalf("seatJoinPredicate(edge grant) = %v, want a predicate", err)
+		t.Fatalf("edgeJoinPredicate(edge grant) = %v, want a predicate", err)
 	}
 	if predicate == "FALSE" || predicate == "" {
-		t.Errorf("seatJoinPredicate(edge grant) = %q, want the endpoint conjunction", predicate)
+		t.Errorf("edgeJoinPredicate(edge grant) = %q, want the endpoint conjunction", predicate)
 	}
 }

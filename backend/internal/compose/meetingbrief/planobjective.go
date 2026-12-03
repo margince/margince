@@ -38,8 +38,8 @@ func (said briefCopy) caveatFor(typ MeetingType) string {
 
 // objectiveFor is the outcome to earn. It reads the goal section's sharpest
 // open claim from the same ranked set, so the two aim at one thing. Else the
-// buyer's request leads, except in a relationship meeting. Else the meeting's
-// kind decides, cited to the meeting itself.
+// buyer's request leads (scopesRequest). Else the meeting's kind decides,
+// cited to the meeting itself.
 func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaims) *Objective {
 	caveat := in.words().caveatFor(typ)
 	if ask, ok := ranked.take(openOfKind(kindCommitmentOurs, kindOpenQuestion, kindDecision)); ok {
@@ -52,7 +52,7 @@ func objectiveFor(in Input, typ MeetingType, intent *Intent, ranked *rankedClaim
 			Caveat: caveat,
 		}
 	}
-	if intent != nil && !relationshipRoom(typ) {
+	if scopesRequest(intent, typ) {
 		return &Objective{
 			Sentence: Sentence{
 				Text:     fmt.Sprintf(in.words().Say(intentWords.Objective), in.words().asker(intent)),
@@ -120,12 +120,12 @@ func objectiveByType(typ MeetingType, in Input) string {
 }
 
 // openingFor is the first thing to say. A buyer request leads over a prior
-// meeting, because it is why the meeting was booked, except in a relationship
-// meeting. An opener names something real, such as the last meeting. With
-// nothing real to name, it opens by asking.
+// meeting, because it is why the meeting was booked (scopesRequest). An opener
+// names something real, such as the last meeting. With nothing real to name, it
+// opens by asking.
 func openingFor(in Input, typ MeetingType, intent *Intent) *Sentence {
 	said := in.words()
-	if intent != nil && !relationshipRoom(typ) {
+	if scopesRequest(intent, typ) {
 		return &Sentence{
 			Text:     fmt.Sprintf(said.Say(intentWords.Opening), said.asker(intent)),
 			Nature:   natureRecommendation,
@@ -196,6 +196,13 @@ func responseFor(claim ClaimIn, in Input) Response {
 		Show:  said.Say(objectiveWords.ShowReady),
 		Avoid: said.Say(objectiveWords.AvoidDate),
 	}
+}
+
+// scopesRequest reports whether the plan turns the request into work: only the
+// buyer's own words, and never in a relationship meeting. A colleague's note
+// is shown, and the lines built on a request would credit the buyer with it.
+func scopesRequest(intent *Intent, typ MeetingType) bool {
+	return intent != nil && !intent.colleagueNoted && !relationshipRoom(typ)
 }
 
 // relationshipRoom is a meeting that keeps a relationship warm, where turning

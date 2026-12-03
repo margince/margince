@@ -139,17 +139,23 @@ function offersEmail(sentence: Sentence): boolean {
   return sentence.nature === "recommendation" && sentence.action === "email";
 }
 
-// The buyer an email recommendation writes to: its first cited participant
-// whose address the tab holds. A buyer whose access was taken back has none,
-// and nobody else stands in for them.
+// The buyer an email recommendation writes to. A sentence that cites more
+// than one buyer names no single recipient, so it offers no draft. A buyer
+// whose access was taken back has no address.
 function addressee(
   sentence: Sentence,
   addressOf: (participantId: string) => string | undefined,
 ): string | undefined {
-  return sentence.evidence
-    .filter((evidence) => evidence.entity_type === "participant")
-    .map((evidence) => addressOf(evidence.entity_id))
-    .find((address) => address !== undefined);
+  const [buyer, ...others] = [
+    ...new Set(
+      sentence.evidence
+        .filter((evidence) => evidence.entity_type === "participant")
+        .map((evidence) => evidence.entity_id),
+    ),
+  ];
+  return buyer !== undefined && others.length === 0
+    ? addressOf(buyer)
+    : undefined;
 }
 
 // What a citation names, read from the queries the tab already holds. So the

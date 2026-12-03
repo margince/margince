@@ -35,6 +35,8 @@ type ChannelHandlers struct {
 	store          *ChannelStore
 	webhookBaseURL string
 	chatRetry      ChatRetry
+	// signup holds a finished Embedded Signup login; nil answers 503.
+	signup WhatsAppSignupSession
 	// ZaloEventHandlers is Zalo's webhook, promoted so one transport serves every
 	// channel route. It stays zero, and answers 503, until composed.
 	ZaloEventHandlers

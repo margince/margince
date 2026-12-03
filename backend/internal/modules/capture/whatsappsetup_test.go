@@ -55,7 +55,7 @@ func TestASetupRefusalLogsMetasCause(t *testing.T) {
 	writeChannelErr(httptest.NewRecorder(), httptest.NewRequest(http.MethodPost, "/v1/channel-connections/whatsapp", nil), setupFailure(cause))
 
 	line := logged.String()
-	if !strings.Contains(line, "code 190") || !strings.Contains(line, SetupTokenRejected) {
-		t.Errorf("the refusal logged %q, want Meta's cause and the code %s", line, SetupTokenRejected)
+	if !strings.Contains(line, "code 190") || !strings.Contains(line, "Error validating access token") || !strings.Contains(line, SetupTokenRejected) {
+		t.Errorf("the refusal logged %q, want Meta's code, Meta's message and the code %s", line, SetupTokenRejected)
 	}
 }
