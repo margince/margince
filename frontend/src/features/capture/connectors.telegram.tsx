@@ -66,8 +66,9 @@ export function useChannelConnections() {
   return useQuery({
     queryKey: ["channel-connections"],
     // A worker can stop a bot at any time; its accounts show Paused only once
-    // this list sees the new status.
-    refetchInterval: 15000,
+    // this list sees the new status. An install without messaging stays so.
+    refetchInterval: (query) =>
+      query.state.data?.notConfigured ? false : 15000,
     queryFn: async (): Promise<ChannelConnectionsResult> => {
       const { data, error, response } = await api.GET("/channel-connections");
       if (
