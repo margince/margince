@@ -137,7 +137,7 @@ record stays readable by id. A few operations remove a part of a record, such as
 ## Archived records
 
 Every `DELETE` in the contract states `x-archives`. With `true`, it archives the row its path names,
-such as a project's stakeholder edge or a deal room's document, and the rows below follow.
+such as a contact on a project or a document in a deal room. The rows below follow.
 
 | Request on an archived record | Answer |
 |---|---|

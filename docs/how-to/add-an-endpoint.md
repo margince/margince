@@ -33,8 +33,9 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    [prove-a-tool-in-the-role-matrix.md](prove-a-tool-in-the-role-matrix.md).
 
    Every `DELETE` states **`x-archives: true`** when its store sets `archived_at` on the row its path
-   names, and `x-archives: false` otherwise. An archiving delete answers a repeat with its first 2xx
-   and writes nothing. Under an archived parent it answers `409 record_archived`.
+   names, and `x-archives: false` otherwise. An archiving delete answers a second call as it answered
+   the first, and writes nothing. When the record above it in the path is archived, it answers
+   `409 record_archived`.
    `archivedrecordanswer_integration_test.go` fails a delete without the mark, and a `true` without a
    fixture there.
 
