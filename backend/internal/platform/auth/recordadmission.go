@@ -107,7 +107,8 @@ func Admitted(refusal error) (bool, error) {
 
 // AdmitChangers answers EnsureChangeable for each principal. The row halves are
 // EnsureWritableLive's: visible, then live, then the write arm. Only a table no
-// share can name, or a principal writesEveryRow admits, skips that arm. An
+// share can name, a principal writesEveryRow admits, or the acting principal's
+// merge case member (admittedCaseMemberFor) skips that arm. An
 // all-scope principal still owes it on a capture-private contact or company.
 // An archived row the principal can see is apperrors.ErrArchived, one it
 // cannot see ErrNotFound.
