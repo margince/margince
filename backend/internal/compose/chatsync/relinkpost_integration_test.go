@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/events"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -36,6 +37,12 @@ func (e *flushEnv) fileOnDeal(t *testing.T, activity ids.UUID) events.Envelope {
 	if err != nil {
 		t.Fatalf("filing the activity on the deal: %v", err)
 	}
+	return e.lastActivityUpdate(t)
+}
+
+// lastActivityUpdate reads the newest activity.updated envelope in the outbox.
+func (e *flushEnv) lastActivityUpdate(t *testing.T) events.Envelope {
+	t.Helper()
 	var raw []byte
 	if err := e.owner.QueryRow(context.Background(), `SELECT envelope FROM event_outbox
 		WHERE envelope->>'type' = 'activity.updated' ORDER BY seq DESC LIMIT 1`).Scan(&raw); err != nil {
@@ -91,5 +98,55 @@ func TestAnActivityCapturedAfterItsFilingIsNotPostedTwice(t *testing.T) {
 	e.handle(t, "activity.captured", "activity", late, `{"kind":"note"}`)
 	if posted := filedActivityPosts(t, e); posted != 1 {
 		t.Fatalf("the activity appears %d times in the channel, want once: %q", posted, postTexts(e.chat))
+	}
+}
+
+// moveToDeal moves an activity to the deal through the user's relink, hands
+// the consumer the event that write put in the outbox, and answers it.
+func (r *materialRig) moveToDeal(t *testing.T, activity, deal ids.UUID) events.Envelope {
+	t.Helper()
+	user := r.e.member()
+	actor, _ := principal.Actor(user)
+	actor.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Update: true}
+	in := activities.RelinkActivityInput{EntityType: "deal", EntityID: deal, ReplaceExistingOfType: true}
+	if _, err := activities.NewStore(r.e.db()).RelinkActivity(principal.WithActor(user, actor), ids.From[ids.ActivityKind](activity), in); err != nil {
+		t.Fatalf("moving the activity to deal %s: %v", deal, err)
+	}
+	moved := r.e.lastActivityUpdate(t)
+	if err := r.e.sync.HandleEvent(context.Background(), moved); err != nil {
+		t.Fatalf("handling the move: %v", err)
+	}
+	return moved
+}
+
+func TestAnEmailMovedOffTheRecordAndBackPostsOnItsChannelOnce(t *testing.T) {
+	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
+	other := r.e.seedDeal(t, "Other deal", nil)
+	email := r.email(t, "Re: Proposal", deadlineAsk)
+	r.captured(t, email)
+	r.moveToDeal(t, email, other)
+	r.e.handle(t, "deal.stage_changed", "deal", r.e.deal, `{"to_stage_name":"Proposal"}`)
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 1 || strings.Contains(got[0], "Email update") {
+		t.Fatalf("the stage change did not post alone while the email was filed elsewhere: %q", got)
+	}
+	back := r.moveToDeal(t, email, r.e.deal)
+	if err := r.e.sync.HandleEvent(context.Background(), back); err != nil {
+		t.Fatalf("handling the move a second time: %v", err)
+	}
+	if err := r.flush(t); err != nil {
+		t.Fatal(err)
+	}
+	if got := r.updatesPosted(); len(got) != 2 || !strings.Contains(got[1], "Email update") {
+		t.Fatalf("the email filed back posted %q, want one email update after the stage change", got)
+	}
+	if err := r.e.sync.HandleEvent(context.Background(), back); err != nil {
+		t.Fatalf("handling a replay of the move: %v", err)
+	}
+	r.captured(t, email)
+	if err := r.flush(t); err != nil || len(r.updatesPosted()) != 2 {
+		t.Fatalf("a later event posted the email again: %q (%v)", r.updatesPosted(), err)
 	}
 }

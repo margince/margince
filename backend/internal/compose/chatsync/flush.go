@@ -150,13 +150,13 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	// same client_msg_id and the chat posts it once.
 	postID := pending.Items[0].ID
 	if len(lines) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, nil, pending.Link.MessageDetail)
 	}
 	posted, err := chat.Post(ctx, pending.Link.ChannelSlug, chatPostText(record, lines, w.Origin), postID.String(), pending.Link.RootID)
 	if err != nil {
 		return err
 	}
-	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, posted.ID, carried, pending.Link.MessageDetail)
+	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, posted.ID, carried, nil, pending.Link.MessageDetail)
 }
 
 // lines renders each item, reading an activity through sharedActivity. An
