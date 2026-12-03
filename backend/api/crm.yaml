@@ -72610,9 +72610,12 @@ components:
             is not `this_quarter`, or its target interval is not the current
             fiscal quarter. `scope`: the forecast
             does not read this scope as one population. `pipeline`: only a
-            target for the whole scope exists, and it is not split across
-            pipelines. `manager_call_pipeline`: the landing is a manager call,
-            which covers every pipeline. `currency`: the target that would
+            target for the whole scope exists, it is not split across
+            pipelines, and the selection names one of several live pipelines.
+            `manager_call_pipeline`: the landing is a manager call, which
+            covers every pipeline, and the selection names one of several live
+            pipelines. With one live pipeline, naming it reads every pipeline,
+            so neither refusal applies. `currency`: the target that would
             apply, for this pipeline or else for every pipeline, was set in
             another currency than the base currency.
         supported_selection:

@@ -12,9 +12,11 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/compose/livepipeline"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/forecasting"
 	"github.com/margince/margince/backend/internal/modules/identity"
+	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
@@ -93,6 +95,11 @@ func (w *forecastSnapshotSweepWorker) freezeContext(ctx context.Context, capture
 			Trigger: forecasting.TriggerDaily, BaseCurrency: currency, Readings: captured.Readings, TakenAt: at,
 			PipelineID: (*ids.UUID)(capture.PipelineId), PopulationFingerprint: captured.PopulationFingerprint,
 		}
+		only := crmcontracts.ReportingContext{PipelineId: capture.PipelineId}
+		if err := livepipeline.Mark(ctx, tx, &only); err != nil {
+			return err
+		}
+		snapshot.PipelineIsOnlyLive = reporting.NamesOnlyLivePipeline(only)
 		snapshot.StampChances(captured.Assembly)
 		goal, set, err := newReportingService(w.pool, w.now).CaptureGoal(ctx, tx, capture, crmcontracts.ReportingWindow{StartAt: period.Start, EndAt: period.End})
 		if err != nil {

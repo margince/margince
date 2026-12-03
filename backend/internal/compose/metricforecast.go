@@ -43,7 +43,9 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	record, seen, err := forecastCallRecord(ctx, tx, e.forecast, period, assembly.Scope, frame.PipelineId != nil)
+	// The only live pipeline is every pipeline, so the call covers it too.
+	onePipeline := frame.PipelineId != nil && !reporting.NamesOnlyLivePipeline(frame)
+	record, seen, err := forecastCallRecord(ctx, tx, e.forecast, period, assembly.Scope, onePipeline)
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -66,7 +68,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 	}
 	// A reader with no capture, such as the weekly digest, compares nothing.
 	if e.compared != nil {
-		operands := forecastOperands(period, readings, landing, frame.PipelineId != nil && measure == forecasting.MeasureManagerCall)
+		operands := forecastOperands(period, readings, landing, onePipeline && measure == forecasting.MeasureManagerCall)
 		if err := guardForecastOperands(ctx, tx, period, scope, frame, readings, operands); err != nil {
 			return nil, crmcontracts.ReportingCoverage{}, err
 		}
@@ -89,7 +91,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 }
 
 // forecastCallRecord is the call GET /forecast shows this seat, by the same
-// rule. A call covers every pipeline, so a reading of one pipeline has none.
+// rule. A call covers every pipeline, so a reading of one of several has none.
 // The reporting landing and Progress both read the call through it.
 func forecastCallRecord(ctx context.Context, tx pgx.Tx, store *forecasting.Store, period forecasting.Period, scope forecasting.Scope, onePipeline bool) (forecasting.Call, forecasting.SeenCall, error) {
 	if onePipeline {
