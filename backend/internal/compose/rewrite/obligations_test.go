@@ -210,3 +210,20 @@ func TestAPoliteAskKeepsItsClausesAfterPleaseOrAskedTwice(t *testing.T) {
 		}
 	}
 }
+
+// Only the ask's own modal carries it on. A second weaker modal in the same
+// clause, or a German "sie" (they), ends it.
+func TestAPoliteAskEndsAtAWeakerModalBesideItsOwn(t *testing.T) {
+	for _, tc := range []struct {
+		answer string
+		lang   textlang.Lang
+		source string
+	}{
+		{"Could you sign the offer or you may return it?", textlang.English, "You must sign the offer and return it."},
+		{"Könntest du das Angebot unterschreiben, und können sie es zurückschicken?", textlang.German, "Du musst das Angebot unterschreiben und zurückschicken."},
+	} {
+		if err := Check(inLanguage(VerbWarmer, tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
+			t.Errorf("accepted %q", tc.answer)
+		}
+	}
+}
