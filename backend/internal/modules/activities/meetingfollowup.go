@@ -109,9 +109,9 @@ func queryOwedMeetings(
 	if err != nil {
 		return nil, false, err
 	}
-	rows, err := tx.Query(ctx, `WITH owed_meeting(id, subject, occurred_at, recipients, company_id, deal_id, precision) AS MATERIALIZED (`+query+`)
-  SELECT handed.held, owed.id, owed.subject, owed.occurred_at, owed.recipients, owed.company_id, owed.deal_id, owed.precision
-    FROM (SELECT `+handed+`) handed(held) LEFT JOIN owed_meeting owed ON TRUE
+	// The columns pass through as build spells them, so its scope bounds them.
+	rows, err := tx.Query(ctx, `WITH owed_meeting AS MATERIALIZED (`+query+`)
+  SELECT handed.held, owed.* FROM (SELECT `+handed+`) handed(held) LEFT JOIN owed_meeting owed ON TRUE
    ORDER BY owed.occurred_at DESC, owed.id DESC`, args...)
 	if err != nil {
 		return nil, false, err

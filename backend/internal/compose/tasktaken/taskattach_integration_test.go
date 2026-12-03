@@ -155,9 +155,8 @@ func (w workWorld) followUpRecipients(ctx context.Context, t *testing.T, meeting
 	return nil
 }
 
-// The follow-up read asks for handed-over tasks in its own statement and loads
-// the givers only when one exists, so it must still offer the contact a task
-// lets the assignee write to.
+// The follow-up read loads the task givers only when a handed-over task exists.
+// It must still offer the contact that the assignee's task lets them write to.
 func TestAMeetingFollowUpOffersAContactThroughAHandedOverTask(t *testing.T) {
 	w := newPrivateWorld(t)
 	e := w.e

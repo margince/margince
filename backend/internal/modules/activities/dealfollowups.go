@@ -66,7 +66,7 @@ func meetingFollowUpsByDealStatement(ctx context.Context, asOf time.Time, days i
 	// follow-up query once for each link it joins.
 	return `WITH ` + followUpsOwed + `(id, subject, occurred_at, recipients, company_id, deal_id, precision) AS MATERIALIZED (` + query + `)
   SELECT DISTINCT ON (d.id) owed.id, owed.subject, owed.occurred_at, owed.recipients,
-  owed.company_id, d.id, owed.precision FROM ` + followUpsOwed + ` owed
+  owed.company_id, d.id AS deal_id, owed.precision FROM ` + followUpsOwed + ` owed
   JOIN activity_link on_deal ON on_deal.activity_id = owed.id
   JOIN deal d ON d.id = on_deal.deal_id
   WHERE ` + dealScope + ` ORDER BY d.id, owed.occurred_at DESC, owed.id DESC`, args, nil
