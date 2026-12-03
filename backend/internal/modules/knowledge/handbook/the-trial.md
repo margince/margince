@@ -32,8 +32,8 @@ Margince trial has ended** in place of the app, with the same button to write to
 
 Nothing is deleted. Until the licence is in place, Margince refuses changes to your records. Some
 things still work: reading, data exports, privacy requests, the licence itself, and each member's
-own password, two-step sign-in and sessions. The unsubscribe and preference links in mail you
-already sent work too, so a recipient can still opt out. The screen has no way to reach an export, so ask
+own password, two-step sign-in and sessions. Unsubscribe and preference links in recent mail still
+work for up to 30 days, so a recipient can still opt out. The screen has no way to reach an export, so ask
 whoever runs your Margince to make one for you.
 
 How the licence goes in depends on where your server admin puts the key:

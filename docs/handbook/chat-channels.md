@@ -24,9 +24,10 @@ In Dispact, Margince also asks the chat to make the record's owner an owner of t
 chat refuses, the channel still links and the card says so. Add anyone else in the chat.
 
 If the chat cannot add you, nothing is linked, and the message says what a chat admin must check.
-The new channel stays in the chat, and the next try uses it again. The chat may have no active account
-under your email, or the Margince app's audience in Dispact may leave you out. A Dispact admin fixes the audience under **Apps**,
-**Margince**, **Audience**. If the app may not add channel members, a chat admin allows it and adds you in the chat.
+The new channel stays in the chat, and the next try uses it again. If the chat has no active account
+under your email, a chat admin adds or reactivates it. If the Margince app's audience in Dispact leaves
+you out, a Dispact admin adds you under **Apps**, **Margince**, **Audience**. If the app may not add
+channel members, a chat admin allows it and adds you in the chat.
 
 Your AI assistant can link channels for you, for example many deals at once. It asks you first. It
 uses your own messaging account to check that you can see each channel, so it links only channels

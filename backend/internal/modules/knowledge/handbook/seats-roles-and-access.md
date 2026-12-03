@@ -325,7 +325,7 @@ A share in Margince gives one colleague or one team access to a single record.
 
 - **Read**: "Can open and read this record, but not edit or send."
 - **Write**: "Can open, edit, add to and share this record, and change its owner."
-  Write includes read.
+  Write includes read. A role that may only log activities can add to the record, and no more.
 
 **Expiry:** none, 24 hours, 7 days, or 30 days.
 
@@ -345,7 +345,7 @@ Rules worth knowing:
 - An agent you connected can share a record and take a share back, within your
   rights. It cannot ask a colleague to approve a share for it.
 
-There are no levels of shares, no sharing by rules, and no way to give someone else the right to share. A share is made by hand, with one exception: a contact merge makes a share for the owner of a merged-away contact. Every share and every end of a share goes into the audit log.
+There are no other levels of shares and no sharing by rules. A write share is how someone else gets the right to share. A share is made by hand, with one exception: a contact merge makes a share for the owner of a merged-away contact. Every share and every end of a share goes into the audit log.
 
 ## What a merge keeps and who may merge
 
