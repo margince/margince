@@ -102,12 +102,12 @@ func whatsappAuditImage(c WhatsAppConnection) map[string]any {
 // ConnectWhatsApp seals the number's secrets and writes its live row, its seat
 // and its audit row. The verify token is made here and returned for provider setup. A human admin can retrieve it again.
 func (s *ChannelStore) ConnectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest) (WhatsAppConnection, string, error) {
-	return s.connectWhatsApp(ctx, req, "")
+	return s.connectWhatsAppWithPIN(ctx, req, "")
 }
 
-// connectWhatsApp seals pin with the webhook secrets when the number is
+// connectWhatsAppWithPIN seals pin with the webhook secrets when the number is
 // registered by Margince.
-func (s *ChannelStore) connectWhatsApp(ctx context.Context, req ConnectWhatsAppRequest, pin string) (WhatsAppConnection, string, error) {
+func (s *ChannelStore) connectWhatsAppWithPIN(ctx context.Context, req ConnectWhatsAppRequest, pin string) (WhatsAppConnection, string, error) {
 	verifyToken, err := newVerifyToken()
 	if err != nil {
 		return WhatsAppConnection{}, "", err

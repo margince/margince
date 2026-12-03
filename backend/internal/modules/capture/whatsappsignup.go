@@ -131,7 +131,7 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	conn, verifyToken, err := s.connectWhatsApp(ctx, connect, pin)
+	conn, verifyToken, err := s.connectWhatsAppWithPIN(ctx, connect, pin)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
