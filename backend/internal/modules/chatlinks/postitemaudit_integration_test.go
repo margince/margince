@@ -131,7 +131,7 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 	}
 }
 
-// A later event takes a pending item over with its own type, and the same event
+// A later event takes a pending item over with its own type. The same event
 // again does not put an unfiled item back in the queue.
 func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
 	e := setupLinks(t)

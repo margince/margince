@@ -120,14 +120,14 @@ func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []by
 	return err
 }
 
-// takenDetail is a later event's detail ($4) with the item's own bookkeeping
-// carried over: its holds, so repeated events cannot reset the hold count, and
-// its judgement, which the flush uses only while its fingerprint still matches.
+// takenDetail is a later event's detail ($4) with the item's bookkeeping carried
+// over. Its holds stay, so repeated events cannot reset the hold count. Its
+// judgement stays; the flush uses it only while its fingerprint still matches.
 const takenDetail = `(CASE WHEN jsonb_typeof($4::jsonb)='object' THEN $4::jsonb ELSE '{}'::jsonb END) || jsonb_strip_nulls(jsonb_build_object('` +
 	holdsKey + `', ` + objectDetail + `->'` + holdsKey + `', '` + judgementKey + `', ` + objectDetail + `->'` + judgementKey + `'))`
 
 // takeActivityItem hands the link's item of the activity to a later event, with
-// that event's type and detail, and answers false when the link has none yet.
+// its type and detail. It answers false when the link has none yet.
 // The row lock orders it against a flush consuming the item, and that flush
 // then leaves an item it read under an older event pending.
 func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID, ev Event, detail []byte) (bool, error) {
