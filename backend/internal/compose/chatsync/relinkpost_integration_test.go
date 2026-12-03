@@ -103,50 +103,80 @@ func TestAnActivityCapturedAfterItsFilingIsNotPostedTwice(t *testing.T) {
 
 // moveToDeal moves an activity to the deal through the user's relink, hands
 // the consumer the event that write put in the outbox, and answers it.
-func (r *materialRig) moveToDeal(t *testing.T, activity, deal ids.UUID) events.Envelope {
+func (e *flushEnv) moveToDeal(t *testing.T, activity, deal ids.UUID) events.Envelope {
 	t.Helper()
-	user := r.e.member()
+	user := e.member()
 	actor, _ := principal.Actor(user)
 	actor.Permissions.Objects["activity"] = principal.ObjectGrant{Read: true, Update: true}
 	in := activities.RelinkActivityInput{EntityType: "deal", EntityID: deal, ReplaceExistingOfType: true}
-	if _, err := activities.NewStore(r.e.db()).RelinkActivity(principal.WithActor(user, actor), ids.From[ids.ActivityKind](activity), in); err != nil {
+	if _, err := activities.NewStore(e.db()).RelinkActivity(principal.WithActor(user, actor), ids.From[ids.ActivityKind](activity), in); err != nil {
 		t.Fatalf("moving the activity to deal %s: %v", deal, err)
 	}
-	moved := r.e.lastActivityUpdate(t)
-	if err := r.e.sync.HandleEvent(context.Background(), moved); err != nil {
+	moved := e.lastActivityUpdate(t)
+	if err := e.sync.HandleEvent(context.Background(), moved); err != nil {
 		t.Fatalf("handling the move: %v", err)
 	}
 	return moved
 }
 
 func TestAnEmailMovedOffTheRecordAndBackPostsOnItsChannelOnce(t *testing.T) {
-	r := newMaterialRig(t, "slack", chatlinks.VerbosityImportant)
-	other := r.e.seedDeal(t, "Other deal", nil)
-	email := r.email(t, "Re: Proposal", deadlineAsk)
-	r.captured(t, email)
-	r.moveToDeal(t, email, other)
-	r.e.handle(t, "deal.stage_changed", "deal", r.e.deal, `{"to_stage_name":"Proposal"}`)
-	if err := r.flush(t); err != nil {
-		t.Fatal(err)
+	for verbosity, line := range map[string]string{
+		chatlinks.VerbosityImportant:  "Email update",
+		chatlinks.VerbosityEverything: "New email: Re: Proposal",
+	} {
+		t.Run(verbosity, func(t *testing.T) {
+			r := newMaterialRig(t, "slack", verbosity)
+			other := r.e.seedDeal(t, "Other deal", nil)
+			email := r.email(t, "Re: Proposal", deadlineAsk)
+			r.captured(t, email)
+			r.e.moveToDeal(t, email, other)
+			r.e.handle(t, "deal.stage_changed", "deal", r.e.deal, `{"to_stage_name":"Proposal"}`)
+			if err := r.flush(t); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.updatesPosted(); len(got) != 1 || strings.Contains(got[0], line) {
+				t.Fatalf("the stage change did not post alone while the email was filed elsewhere: %q", got)
+			}
+			back := r.e.moveToDeal(t, email, r.e.deal)
+			if err := r.e.sync.HandleEvent(context.Background(), back); err != nil {
+				t.Fatalf("handling the move a second time: %v", err)
+			}
+			if err := r.flush(t); err != nil {
+				t.Fatal(err)
+			}
+			if got := r.updatesPosted(); len(got) != 2 || !strings.Contains(got[1], line) {
+				t.Fatalf("the email filed back posted %q, want one %q after the stage change", got, line)
+			}
+			if err := r.e.sync.HandleEvent(context.Background(), back); err != nil {
+				t.Fatalf("handling a replay of the move: %v", err)
+			}
+			r.captured(t, email)
+			if err := r.flush(t); err != nil || len(r.updatesPosted()) != 2 {
+				t.Fatalf("a later event posted the email again: %q (%v)", r.updatesPosted(), err)
+			}
+		})
 	}
-	if got := r.updatesPosted(); len(got) != 1 || strings.Contains(got[0], "Email update") {
-		t.Fatalf("the stage change did not post alone while the email was filed elsewhere: %q", got)
+}
+
+func TestANoteMovedOffTheRecordPostsOnAPlainChannelOnlyOnceFiledBack(t *testing.T) {
+	e := setupFlush(t)
+	other := e.seedDeal(t, "Other deal", nil)
+	note := seedLateNote(t, e)
+	if err := e.sync.HandleEvent(context.Background(), e.fileOnDeal(t, note)); err != nil {
+		t.Fatalf("handling the filing: %v", err)
 	}
-	back := r.moveToDeal(t, email, r.e.deal)
-	if err := r.e.sync.HandleEvent(context.Background(), back); err != nil {
-		t.Fatalf("handling the move a second time: %v", err)
+	e.moveToDeal(t, note, other)
+	if posted := filedActivityPosts(t, e); posted != 0 {
+		t.Fatalf("the note filed on another deal posted %d times on this deal's channel: %q", posted, postTexts(e.chat))
 	}
-	if err := r.flush(t); err != nil {
-		t.Fatal(err)
+	back := e.moveToDeal(t, note, e.deal)
+	if posted := filedActivityPosts(t, e); posted != 1 || !strings.Contains(strings.Join(postTexts(e.chat), "\n"), "New note: Filed later") {
+		t.Fatalf("the note filed back appears %d times in the channel, want once as a new note: %q", posted, postTexts(e.chat))
 	}
-	if got := r.updatesPosted(); len(got) != 2 || !strings.Contains(got[1], "Email update") {
-		t.Fatalf("the email filed back posted %q, want one email update after the stage change", got)
-	}
-	if err := r.e.sync.HandleEvent(context.Background(), back); err != nil {
+	if err := e.sync.HandleEvent(context.Background(), back); err != nil {
 		t.Fatalf("handling a replay of the move: %v", err)
 	}
-	r.captured(t, email)
-	if err := r.flush(t); err != nil || len(r.updatesPosted()) != 2 {
-		t.Fatalf("a later event posted the email again: %q (%v)", r.updatesPosted(), err)
+	if posted := filedActivityPosts(t, e); posted != 1 {
+		t.Fatalf("a replay posted the note again: %q", postTexts(e.chat))
 	}
 }
