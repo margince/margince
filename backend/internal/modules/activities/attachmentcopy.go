@@ -52,8 +52,10 @@ func (s *Store) CopyFile(ctx context.Context, source ids.UUID) (FileCopy, error)
 }
 
 func copyOf(meta crmcontracts.Attachment) FileCopy {
-	c := FileCopy{sourceType: string(meta.EntityType),
-		file: AttachmentInput{Filename: meta.Filename, Title: meta.Title, Category: copiedCategory(meta.Category)}}
+	c := FileCopy{
+		sourceType: string(meta.EntityType),
+		file:       AttachmentInput{Filename: meta.Filename, Title: meta.Title, Category: copiedCategory(meta.Category)},
+	}
 	if meta.ContentType != nil {
 		c.file.ContentType = *meta.ContentType
 	}
