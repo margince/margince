@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, screen, userEvent } from "storybook/test";
+import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../api/schema";
 import { en as englishCopy } from "../i18n/en";
 import {
@@ -102,11 +102,10 @@ export const OneConversationChoice: Story = {
         name: englishCopy["channelLink.followOne"],
       }),
     );
-    await expect(
-      await screen.findByRole("combobox", {
-        name: englishCopy["channelLink.chooseConversation"],
-      }),
-    ).toBeVisible();
+    const picker = await screen.findByRole("combobox", {
+      name: englishCopy["channelLink.chooseConversation"],
+    });
+    await waitFor(() => expect(picker).toBeVisible());
   },
 };
 
