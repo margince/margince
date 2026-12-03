@@ -53,11 +53,14 @@ func (h Handlers) lockForMe(ctx context.Context) (trialEnded, licenseLapsed *boo
 
 // The mutations a locked installation still admits. A seat's own credentials (the
 // read-seat list) and the license that ends the lock keep a way out. A data
-// export and data-subject requests are owed whether or not it pays.
+// export and data-subject requests are owed whether or not it pays, and so is a
+// recipient's own preference centre: a withdrawal must be recorded while the
+// installation is locked, because nothing else replays it once mail resumes.
 var (
 	licensePathPrefix            = httpserver.BaseURL + "/installation/license"
 	exportPath                   = httpserver.BaseURL + "/exports"
 	dataSubjectRequestPathPrefix = httpserver.BaseURL + "/data-subject-requests"
+	recipientPreferencePrefix    = httpserver.BaseURL + "/public/preferences/"
 )
 
 func mayMutateWhenLocked(r *http.Request) bool {
@@ -65,5 +68,6 @@ func mayMutateWhenLocked(r *http.Request) bool {
 	return readSeatMayMutate(r) ||
 		strings.HasPrefix(path, licensePathPrefix) ||
 		(r.Method == http.MethodPost && path == exportPath) ||
-		strings.HasPrefix(path, dataSubjectRequestPathPrefix)
+		strings.HasPrefix(path, dataSubjectRequestPathPrefix) ||
+		strings.HasPrefix(path, recipientPreferencePrefix)
 }
