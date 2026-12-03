@@ -37,7 +37,7 @@ func WriteAuthorityClauseFor(ctx context.Context, table, alias string, arg func(
 	if err != nil {
 		return "", err
 	}
-	if Unbounded(p) || !shareableTables[table] {
+	if writesEveryRow(p, table) || !shareableTables[table] {
 		return "", nil
 	}
 	if alias == "" {
