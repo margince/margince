@@ -137,6 +137,48 @@ func TestAnExpiredAppPassportIsRenewedForTheSameMemberOnly(t *testing.T) {
 	}
 }
 
+// The areas a member limited the app passport to are the member's choice, so a
+// renewal keeps them and an unlimited passport renews unlimited.
+func TestARenewedAppPassportKeepsTheAreasItsMemberLimitedItTo(t *testing.T) {
+	expire := func(e *revocationEnv, subject string) {
+		t.Helper()
+		if _, err := e.owner.Exec(context.Background(),
+			`UPDATE passport SET created_at = now() - interval '2 days', expires_at = now() - interval '1 day'
+			  WHERE app_subject = $1`, subject); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e := setupRevocationEnv(t, "app-caller-areas")
+	limited, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-limited", e.member.Email))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(),
+		`UPDATE passport SET work_areas = ARRAY['business'] WHERE id = $1`, limited.PassportID); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-open", e.member.Email)); err != nil {
+		t.Fatal(err)
+	}
+	expire(e, "u-limited")
+	expire(e, "u-open")
+
+	renewed, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-limited", e.member.Email))
+	if err != nil {
+		t.Fatalf("renewing the limited passport: %v", err)
+	}
+	if !renewed.Areas.Limited || len(renewed.Areas.Chosen) != 1 || renewed.Areas.Chosen[0] != "business" {
+		t.Errorf("the renewed passport reaches %+v, want it limited to business", renewed.Areas)
+	}
+	open, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-open", e.member.Email))
+	if err != nil {
+		t.Fatalf("renewing the unlimited passport: %v", err)
+	}
+	if open.Areas.Limited {
+		t.Errorf("an unlimited passport renewed limited to %+v", open.Areas)
+	}
+}
+
 func TestAReleasedAppPassportLetsItsUserBeBoundAgain(t *testing.T) {
 	e := setupRevocationEnv(t, "app-caller-release")
 	agent, err := e.svc.AuthenticateAppCaller(e.appCtx(), e.appCaller("u-1", e.member.Email))
