@@ -119,9 +119,9 @@ func newestAppBinding(ctx context.Context, tx pgx.Tx, c AppCaller) (appBinding, 
 }
 
 // mintAppPassport mints the passport for the member whose login is the vouched
-// address. Renewing an expired passport keeps the member it was minted for, so
-// an address that moved to someone else is refused rather than rebound, and the
-// work areas the member limited it to, as an OAuth grant keeps its own.
+// address. A renewal keeps the member the expired passport was minted for, so
+// an address that moved to someone else is refused rather than rebound. It also
+// keeps the work areas the member limited it to, as an OAuth grant does.
 func mintAppPassport(ctx context.Context, tx pgx.Tx, c AppCaller, expired appBinding, renewing bool) (ids.PassportID, error) {
 	var member Identity
 	err := tx.QueryRow(ctx,
