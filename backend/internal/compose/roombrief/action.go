@@ -17,7 +17,7 @@ type Line struct {
 }
 
 // withActions offers email on each kept sentence that asks for it, is a
-// recommendation, and cites exactly one buyer to write to. A sentence citing
+// recommendation, and cites one buyer to write to. A sentence citing
 // two buyers names no single recipient. Grounding has already dropped a
 // sentence citing a revoked or unknown seat.
 func withActions(kept []Sentence, asks func(Sentence) bool) []Line {

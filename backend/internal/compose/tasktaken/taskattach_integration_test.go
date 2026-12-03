@@ -78,7 +78,7 @@ func TestAnAssigneeWithAReadShareAddsThroughATaskFromAWriter(t *testing.T) {
 
 // An all-scope member changes every row, but sees the private contact only
 // through a read share. So they may edit it and cannot add to it, and a task
-// they hand over passes on exactly that.
+// they hand over passes on the same.
 func TestAGiverWhoSeesAPrivateContactThroughAReadSharePassesOnEditsButNoNotes(t *testing.T) {
 	w := newPrivateWorld(t)
 	e := w.e

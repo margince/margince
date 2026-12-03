@@ -165,8 +165,8 @@ func giverAuthority(g principal.Principal, table, alias string, arg func(any) in
 	return writeAuthorityPredicateAs(g, table, alias, arg)
 }
 
-// taskReach selects which of a giver's rights an open task passes on: the
-// right to edit the row, or the narrower right to add to it.
+// taskReach selects which of a giver's rights an open task passes on. One is
+// the right to edit the row, the other the narrower right to add to it.
 type taskReach bool
 
 const (
@@ -183,8 +183,8 @@ func (r taskReach) authority(g principal.Principal, table, alias string, arg fun
 
 // giverAttachAuthority is giverAuthority for adding to the row, as
 // EnsureAttachTarget asks it. The giver must also see the row without a
-// read-only share, so a contact kept private to its owner is passed on only by
-// a write share.
+// read-only share. So a contact kept private to its owner passes on only
+// through a write share.
 func giverAttachAuthority(g principal.Principal, table, alias string, arg func(any) int) string {
 	own := giverAuthority(g, table, alias, arg)
 	if own == sqlNoRow || UnboundedFor(g, table) {
@@ -250,7 +250,7 @@ func (w workGivers) arm(table, alias string, arg func(any) int, reach taskReach)
 }
 
 // withTaskWork adds the right an open task brings to a clause over the named
-// rows of table, as far as reach passes on the giver's own.
+// rows of table. reach says which of the giver's rights the task passes on.
 func withTaskWork(ctx context.Context, tx pgx.Tx, p principal.Principal, table, standing string, rowIDs []ids.UUID, arg func(any) int, reach taskReach) (string, error) {
 	givers, err := loadWorkGivers(ctx, tx, p, table, rowIDs)
 	if err != nil {

@@ -351,12 +351,6 @@ func AppProviders() []AppProvider {
 	return out
 }
 
-// CaptureAppProviders are the vendors whose app authorizes a capture connector,
-// so storing one makes a mailbox or calendar connectable.
-func CaptureAppProviders() []AppProvider {
-	return slices.DeleteFunc(AppProviders(), func(p AppProvider) bool { return len(appKinds[p].connectors) == 0 })
-}
-
 // AppSettingKeys are the settings keys the apps are stored under, each a row
 // whose client_secret_ref names a sealed secret.
 func AppSettingKeys() []string {
