@@ -118,8 +118,8 @@ func backedBy(said map[string]bool, others []string, bound func(string) []string
 	return false
 }
 
-// clausesBacked reports bound clauses that others back: all of them by one
-// sentence, or each by a sentence of its own, as when two promises are joined.
+// clausesBacked reports bound clauses that others back. One sentence backs
+// all of them, or each has a sentence of its own, as when two promises join.
 func clausesBacked(clauses []string, content func(string) map[string]bool, others []string, bound func(string) []string) bool {
 	if backedBy(content(strings.Join(clauses, " ")), others, bound) {
 		return true

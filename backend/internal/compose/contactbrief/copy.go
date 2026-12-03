@@ -53,8 +53,8 @@ type briefPhrases struct {
 	RecordedRoleOnDeal phrase // role, deal
 	OnDealNoRole       phrase // deal
 
-	// The plain form is a claim this contact wrote, the Reported form one
-	// another contact wrote about them, and the Noted form one no contact wrote.
+	// The plain form is a claim this contact wrote. The Reported form is one
+	// another contact wrote about them, the Noted form one no contact wrote.
 	CaresPriority          phrase // who, priority
 	CaresPriorityReported  phrase // writer, who, priority
 	CaresPriorityNoted     phrase // who, priority

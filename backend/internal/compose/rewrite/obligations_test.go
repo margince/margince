@@ -98,8 +98,8 @@ func TestARewriteKeepsEveryPromiseTheRepMade(t *testing.T) {
 	}
 }
 
-// Each promise or must is read against one sentence of the other side, so two
-// promises cannot trade their days and one weakened must cannot borrow the
+// Each promise or must is read against one sentence of the other side. Two
+// promises cannot trade their days, and a weakened must cannot borrow the
 // modal of another.
 func TestARewriteKeepsEachCommitmentWithItsOwnTerms(t *testing.T) {
 	for _, tc := range []struct {
