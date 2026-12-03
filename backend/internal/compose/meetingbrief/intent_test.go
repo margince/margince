@@ -477,3 +477,96 @@ func TestAnUnnamedAskerReadsInEveryLanguage(t *testing.T) {
 		}
 	}
 }
+
+// A priority is the contact's own request only when a buyer-side contact wrote
+// the conversation it was read from. One a colleague recorded is their note,
+// and no plan line may cite it as the buyer's words.
+func TestAPriorityAColleagueRecordedIsTheirNote(t *testing.T) {
+	recorded := func(statedBy string) Input {
+		in := bookingInput(buyerMessage("Thanks, see you then."))
+		in.Commitments = []ClaimIn{{
+			ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+			Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: statedBy,
+		}}
+		in.History = append(in.History, HistoryIn{ID: activityID, Kind: "note", At: at(8)})
+		return in
+	}
+	in := recorded("")
+	plan := DeterministicPlan(in, rankClaims(in))
+	want := "Your colleague noted: “Grow the delivery team by four engineers before the second quarter starts”"
+	if plan.Intent == nil || plan.Intent.Sentence.Text != want || plan.Intent.Author != "" {
+		t.Fatalf("intent = %+v, want %q with no buyer named", plan.Intent, want)
+	}
+	if buyerStated(in, plan.Intent, plan.Intent.Sentence.Evidence) {
+		t.Error("a colleague's note was accepted as the buyer's own words")
+	}
+
+	in = recorded("Daniel Terwersche")
+	plan = DeterministicPlan(in, rankClaims(in))
+	if plan.Intent == nil || !strings.HasPrefix(plan.Intent.Sentence.Text, "Daniel Terwersche named this as a priority") ||
+		plan.Intent.Author != "Daniel Terwersche" {
+		t.Errorf("intent = %+v, want the priority Daniel wrote attributed to him", plan.Intent)
+	}
+}
+
+// The colleague's note reads in every language.
+func TestAColleaguesNoteReadsInEveryLanguage(t *testing.T) {
+	for _, language := range []string{"en", "de", "vi"} {
+		in := bookingInput(buyerMessage("Thanks, see you then."))
+		in.Language = language
+		in.Commitments = []ClaimIn{{
+			ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+			Body: "Grow the delivery team by four engineers before the second quarter starts",
+		}}
+		plan := DeterministicPlan(in, rankClaims(in))
+		if plan.Intent == nil || strings.Contains(plan.Intent.Sentence.Text, "Daniel") ||
+			!strings.Contains(plan.Intent.Sentence.Text, "four engineers") {
+			t.Errorf("%s: intent = %+v, want the colleague's note naming nobody on the buyer's side", language, plan.Intent)
+		}
+	}
+}
+
+// A meeting with no deal has no deal of its own, so a request filed under any
+// deal, a won one included, is that deal's request and not this meeting's.
+func TestARequestUnderAWonDealIsNotTheRequestOfAMeetingWithNoDeal(t *testing.T) {
+	in := bookingInput(buyerMessage(capacity))
+	in.History[0].Filed = []FiledDeal{{ID: dealID, Name: "newgen pilot", State: "won"}}
+	fileUnderDeal(&in)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a request under a won deal became the request of a meeting with no deal: %q", plan.Intent.Sentence.Text)
+	}
+
+	in = bookingInput(buyerMessage("Thanks, see you then."))
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: "Daniel Terwersche",
+	}}
+	in.History = append(in.History, HistoryIn{
+		ID: activityID, Kind: "email", Direction: "inbound", At: at(8),
+		Filed: []FiledDeal{{ID: dealID, Name: "newgen pilot", State: "won"}},
+	})
+	fileUnderDeal(&in)
+	if plan := DeterministicPlan(in, rankClaims(in)); plan.Intent != nil {
+		t.Errorf("a priority under a won deal became the request of a meeting with no deal: %q", plan.Intent.Sentence.Text)
+	}
+}
+
+// A relationship meeting keeps its own objective when the buyer named a
+// priority, and nothing in it turns the request into a first piece of work.
+func TestARelationshipMeetingWithANamedPriorityKeepsItsObjective(t *testing.T) {
+	in := bookingInput(buyerMessage("Thanks, see you then."))
+	in.Subject = "Coffee with Daniel"
+	in.Commitments = []ClaimIn{{
+		ContactName: "Daniel Terwersche", Kind: kindPriority, Status: statusOpen, SourceID: activityID,
+		Body: "Grow the delivery team by four engineers before the second quarter starts", StatedBy: "Daniel Terwersche",
+	}}
+	in.History = append(in.History, HistoryIn{ID: activityID, Kind: "email", Direction: "inbound", At: at(8)})
+	plan := DeterministicPlan(in, rankClaims(in))
+	said := in.words()
+	if plan.Intent == nil || plan.Objective == nil || plan.Objective.Sentence.Text != said.Say(objectiveWords.Relationship) {
+		t.Fatalf("intent = %+v, objective = %+v; want the request stated and the relationship objective", plan.Intent, plan.Objective)
+	}
+	if plan.Opening == nil || strings.Contains(plan.Opening.Text, "first piece of work") {
+		t.Errorf("opening = %+v, want one that does not scope the request", plan.Opening)
+	}
+}

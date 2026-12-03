@@ -301,6 +301,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	var companyTopics []CompanyTopicIn
 	var companyWithheld int
 	var seats []ids.UUID
+	var statedBy map[string]string
 	var zone *time.Location
 	var dates datenotation.Notation
 	err := database.WithTx(ctx, s.pool, func(tx pgx.Tx) error {
@@ -331,6 +332,13 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 		if err != nil {
 			return err
 		}
+		speaks, err := s.buyerSide(ctx, tx, loaded)
+		if err != nil {
+			return err
+		}
+		if statedBy, err = s.claimAuthors(ctx, tx, perAttendee, speaks); err != nil {
+			return err
+		}
 		earlier, err = s.readPriorMeetings(ctx, tx, loaded, scope, s.now().UTC())
 		if err != nil {
 			return err
@@ -345,7 +353,7 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 		if err != nil {
 			return err
 		}
-		excerpts, companyTopics, companyWithheld, err = s.readBodiesAndCompany(ctx, tx, loaded, scope, zone, history)
+		excerpts, companyTopics, companyWithheld, err = s.readBodiesAndCompany(ctx, tx, loaded, scope, zone, history, speaks)
 		if err != nil {
 			return err
 		}
@@ -357,15 +365,16 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 	}
 
 	in := s.foldRoom(room, perAttendee, earlier, lastSpoke, moves, roomHidden, history, excerpts, seats)
+	markStatedBy(in.Commitments, statedBy)
 	in.Language, in.Zone, in.Dates = language, zone, dates
 	in.CompanyHistory, in.CompanyWithheld = companyTopics, companyWithheld
 	var viewScope *crmcontracts.ProjectScope
 	// With nobody in the room this caller may see, there is no 360 to read.
 	// The header still stands.
-	if len(room.Attendees) > 0 {
+	if lead, ok := room.lead(); ok {
 		// Scoped like the claims above. A meeting on one engagement must not
 		// take the account's other engagement as this room's recent history.
-		view, err := s.view.AssembleScoped(ctx, ids.From[ids.ContactKind](room.Attendees[0].ContactID),
+		view, err := s.view.AssembleScoped(ctx, ids.From[ids.ContactKind](lead.ContactID),
 			contact360.AssembleOptions{ProjectID: scope})
 		if err != nil {
 			return Input{}, nil, err
@@ -378,11 +387,13 @@ func (s *Service) assembleInput(ctx context.Context, activityID ids.UUID, reques
 }
 
 // readBodiesAndCompany is the second evidence pass: the bodies of the threads
-// the arc picked, and what the company's other contacts already received.
+// the arc picked, with the buyer's side named, and what the company's other
+// contacts already received.
 func (s *Service) readBodiesAndCompany(
 	ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID, zone *time.Location, history []HistoryIn,
+	speaks map[ids.UUID]bool,
 ) ([]ExcerptIn, []CompanyTopicIn, int, error) {
-	excerpts, err := s.readRoomExcerpts(ctx, tx, room, excerptTargets(clusterThreads(threadsOf(history), zone)))
+	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)), speaks)
 	if err != nil {
 		return nil, nil, 0, err
 	}

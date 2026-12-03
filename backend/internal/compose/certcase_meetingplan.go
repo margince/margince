@@ -330,11 +330,20 @@ func meetingPlanInput(f meetingPlanFixture) (meetingbrief.Input, map[string]stri
 		in.Attendees[0].LastTouch = &newest
 		in.LastTouchAt = &newest
 	}
+	inbound := map[string]bool{}
+	for _, message := range f.Messages {
+		inbound[message.Label] = message.Direction == "inbound"
+	}
 	for _, claim := range f.Claims {
-		in.Commitments = append(in.Commitments, meetingbrief.ClaimIn{
+		folded := meetingbrief.ClaimIn{
 			ContactName: f.Attendee, Kind: claim.Kind, Body: claim.Body,
 			Status: "open", SourceID: byLabel[claim.FromLabel],
-		})
+		}
+		// The attendee wrote every inbound message here, as buyerAuthor reads it.
+		if inbound[claim.FromLabel] {
+			folded.StatedBy = f.Attendee
+		}
+		in.Commitments = append(in.Commitments, folded)
 	}
 	return in, byLabel
 }

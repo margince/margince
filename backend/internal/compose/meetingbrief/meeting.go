@@ -23,6 +23,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/labeltranslation"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
+	"github.com/margince/margince/backend/internal/shared/kernel/employment"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -73,6 +74,8 @@ type dealRow struct {
 	AmountMinor *int64
 	Currency    string
 	CloseDate   *time.Time
+	// CompanyID is the buyer's company the deal is with; nil when it names none.
+	CompanyID *ids.UUID
 }
 
 // projectRow is the body of work this meeting belongs to, if the meeting is
@@ -94,6 +97,9 @@ type attendeeRow struct {
 	FullName  string   `json:"full_name"`
 	Title     string   `json:"title"`
 	DealRole  string   `json:"deal_role"`
+	// Organizer and AtDealCompany are what leadFirst picks the lead by.
+	Organizer     bool `json:"organizer"`
+	AtDealCompany bool `json:"at_deal_company"`
 	// LastTouch is the newest conversation with this attendee BEFORE this
 	// meeting. Null is the first-time flag: it means nothing was ever captured
 	// with them, which is exactly "you have not met".
@@ -161,7 +167,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	err = tx.QueryRow(ctx, fmt.Sprintf(meetingQuery, clauses.deal, clauses.contact, idPos, clauses.touch, clauses.seat, clauses.project, requestedPos,
 		clauses.amount, happened, stageName), args...).
 		Scan(&out.ID, &out.StartsAt, &out.DateOnly, &out.DurationSeconds, &subject,
-			&dealID, &deal.Name, &stage, &deal.AmountMinor, &currency, &deal.CloseDate,
+			&dealID, &deal.Name, &stage, &deal.AmountMinor, &currency, &deal.CloseDate, &deal.CompanyID,
 			&projectID, &project.Name, &project.Key, &project.Phase, &project.TargetEndDate,
 			&attendees)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -191,6 +197,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 	if err != nil {
 		return meeting{}, err
 	}
+	full = leadFirst(full)
 	for _, attendee := range full {
 		out.Room = append(out.Room, attendee.ContactID)
 	}
@@ -211,7 +218,7 @@ func (s *Service) readMeeting(ctx context.Context, tx pgx.Tx, activityID ids.UUI
 // anything with them, which is "you have not met".
 var meetingQuery = `
 	SELECT a.id, a.occurred_at, a.occurred_precision = 'day', a.duration_seconds, a.subject,
-	       d.id, COALESCE(d.name, ''), d.stage_name, d.amount_minor, d.currency, d.expected_close_date,
+	       d.id, COALESCE(d.name, ''), d.stage_name, d.amount_minor, d.currency, d.expected_close_date, d.company_id,
 	       pr.id, COALESCE(pr.name, ''), COALESCE(pr.key, ''), COALESCE(pr.phase, ''), pr.target_end_date,
 	       COALESCE((
 	         SELECT json_agg(json_build_object(
@@ -219,6 +226,11 @@ var meetingQuery = `
 	                  'full_name', p.full_name,
 	                  'title', COALESCE(p.title, ''),
 	                  'deal_role', COALESCE(r.role, ''),
+	                  'organizer', parts.organizer,
+	                  'at_deal_company', EXISTS (
+	                    SELECT 1 FROM relationship e
+	                    WHERE e.contact_id = p.id AND e.company_id = d.company_id AND e.kind = 'employment'
+	                      AND ` + employment.IsCurrentSQL("e.ended_at") + ` AND e.archived_at IS NULL),
 	                  'last_touch', (
 	                    SELECT json_build_object('at', pa.occurred_at, 'date_only', pa.occurred_precision = 'day')
 	                    FROM activity pa
@@ -256,8 +268,8 @@ var meetingQuery = `
 	                    ORDER BY pa.occurred_at DESC, pa.id DESC LIMIT 1
 	                  ))
 	                ORDER BY p.full_name, p.id)
-	         FROM (SELECT DISTINCT ap.contact_id FROM activity_participant ap
-	                WHERE ap.activity_id = a.id AND ap.contact_id IS NOT NULL) parts
+	         FROM (SELECT ap.contact_id, bool_or(ap.role = 'organizer') AS organizer FROM activity_participant ap
+	                WHERE ap.activity_id = a.id AND ap.contact_id IS NOT NULL GROUP BY ap.contact_id) parts
 	         JOIN contact p ON p.id = parts.contact_id AND p.archived_at IS NULL
 	         LEFT JOIN relationship r ON r.contact_id = p.id AND r.deal_id = d.id
 	              AND ` + dealseat.CurrentSQL("r") + `
@@ -277,7 +289,7 @@ var meetingQuery = `
 	  -- an unaliased expression as a placeholder name. The outer select reads the
 	  -- amount from this derived table, so without the alias a masked caller gets a
 	  -- column-not-found error rather than a withheld figure.
-	  SELECT dd.id, dd.name, %[10]s AS stage_name, %[8]s AS amount_minor, dd.currency, dd.expected_close_date
+	  SELECT dd.id, dd.name, %[10]s AS stage_name, %[8]s AS amount_minor, dd.currency, dd.expected_close_date, dd.company_id
 	  FROM activity_link dl
 	  JOIN deal dd ON dd.id = dl.deal_id AND dd.archived_at IS NULL
 	  LEFT JOIN stage s ON s.id = dd.stage_id

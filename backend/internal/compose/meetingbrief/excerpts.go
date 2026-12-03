@@ -133,23 +133,9 @@ func (s *Service) readExcerpts(
 			return nil, fmt.Errorf("excerpt id %q: %w", excerpts[i].ActivityID, err)
 		}
 		excerpts[i].Speaker = contactbrief.SpeakerFor(voices[id])
-		if contact, name, ok := authorContact(voices[id]); ok && speaks[contact] {
-			excerpts[i].BuyerAuthor = name
-		}
+		excerpts[i].BuyerAuthor = buyerAuthor(voices[id], speaks)
 	}
 	return excerpts, nil
-}
-
-// readRoomExcerpts reads the excerpts with the buyer's side of this room named.
-func (s *Service) readRoomExcerpts(ctx context.Context, tx pgx.Tx, room meeting, wanted []string) ([]ExcerptIn, error) {
-	if len(wanted) == 0 {
-		return nil, nil
-	}
-	speaks, err := s.buyerSide(ctx, tx, room)
-	if err != nil {
-		return nil, err
-	}
-	return s.readExcerpts(ctx, tx, wanted, speaks)
 }
 
 // excerptTargets picks which activities are worth a body read: the first and

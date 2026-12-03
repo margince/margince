@@ -163,13 +163,13 @@ func gapQuestions(in Input, typ MeetingType) []Question {
 }
 
 // accountAnchor is the one thing this plan can name that no other account
-// would produce: the company, or failing that the contact in the room.
+// would produce: the company, or failing that the lead attendee.
 func accountAnchor(in Input) string {
 	if in.Company != "" {
 		return in.Company
 	}
-	if len(in.Attendees) > 0 {
-		return in.Attendees[0].FullName
+	if lead, ok := in.lead(); ok {
+		return lead.FullName
 	}
 	return ""
 }

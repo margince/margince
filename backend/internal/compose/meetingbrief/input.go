@@ -214,6 +214,17 @@ type ClaimIn struct {
 	DueAt       *time.Time
 	// OccurredAt is when the claim was made, for ranking the newer first.
 	OccurredAt *Occurred
+	// StatedBy names the buyer-side contact who wrote the conversation the
+	// claim was read from (buyerAuthor). Empty when a colleague, a sending
+	// system or nobody known wrote it, so the claim is no one's own words.
+	StatedBy string `json:"-"`
+}
+
+// markStatedBy names who wrote each claim's source conversation.
+func markStatedBy(claims []ClaimIn, statedBy map[string]string) {
+	for i := range claims {
+		claims[i].StatedBy = statedBy[claims[i].SourceID]
+	}
 }
 
 // ActIn is one recent conversation as the brief reads it. Every field here is
