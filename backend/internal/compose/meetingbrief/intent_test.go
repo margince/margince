@@ -15,6 +15,8 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 const (
@@ -553,13 +555,13 @@ func TestNoLineNamesTheContactAColleaguesNoteIsFiledUnder(t *testing.T) {
 			plan := DeterministicPlan(in, rankClaims(in))
 			said := in.words()
 			var lines []string
+			asked := false
 			for _, question := range plan.Questions {
-				if strings.Contains(question.Ask, "four engineers") {
-					lines = append(lines, question.Ask, question.Why)
-				}
+				lines = append(lines, question.Ask, question.Why)
+				asked = asked || strings.Contains(question.Ask, "four engineers")
 			}
 			// A priority the buyer wrote is the request, and its intent questions ask it.
-			if statedBy == "" && len(lines) == 0 {
+			if statedBy == "" && !asked {
 				t.Fatalf("%s: no question asks about the colleague's note: %+v", language, plan.Questions)
 			}
 			for _, claim := range in.Commitments {
@@ -575,6 +577,17 @@ func TestNoLineNamesTheContactAColleaguesNoteIsFiledUnder(t *testing.T) {
 			}
 		}
 	}
+}
+
+// The copy for a claim with no buyer-side author speaks for the record, never as
+// we or chúng tôi. The census checks it without the rep's own voice.
+func TestTheNotedCopySpeaksForTheRecord(t *testing.T) {
+	langcopytest.Census(t, map[string]langcopy.Phrase{
+		"ChangedNoted":  questionWords.ChangedNoted,
+		"NamedNoted":    questionWords.NamedNoted,
+		"PriorityNoted": sectionWords.PriorityNoted,
+		"SuccessNoted":  sectionWords.SuccessNoted,
+	})
 }
 
 // A meeting with no deal has no deal of its own. A request filed under any
