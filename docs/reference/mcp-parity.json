@@ -11,8 +11,8 @@
       "covered": 64,
       "sign_in": 1,
       "no_signed_in_user": 0,
-      "web_app_calls": 1033,
-      "web_app_calls_open": 794,
+      "web_app_calls": 1034,
+      "web_app_calls_open": 795,
       "web_app_calls_ask_first": 111,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 192,
@@ -20,7 +20,7 @@
       "parity_signed_in_percent": 76.4,
       "parity_web_app_percent": 76.8
     },
-    "open_with_no_web_app_call_found": 96,
+    "open_with_no_web_app_call_found": 95,
     "parity_web_app_counting_covered_percent": 81.3,
     "parity_web_app_once_pending_is_open_percent": 81.3
   },
@@ -41,8 +41,8 @@
       "covered": 29,
       "sign_in": 0,
       "no_signed_in_user": 0,
-      "web_app_calls": 541,
-      "web_app_calls_open": 488,
+      "web_app_calls": 542,
+      "web_app_calls_open": 489,
       "web_app_calls_ask_first": 39,
       "web_app_calls_pending": 0,
       "web_app_calls_security": 33,
@@ -161,14 +161,14 @@
           "covered": 0,
           "sign_in": 0,
           "no_signed_in_user": 0,
-          "web_app_calls": 21,
-          "web_app_calls_open": 20,
+          "web_app_calls": 22,
+          "web_app_calls_open": 21,
           "web_app_calls_ask_first": 9,
           "web_app_calls_pending": 0,
           "web_app_calls_security": 1,
           "web_app_calls_covered": 0,
           "parity_signed_in_percent": 95.8,
-          "parity_web_app_percent": 95.2
+          "parity_web_app_percent": 95.4
         },
         {
           "key": "legal_reviews",
@@ -10209,7 +10209,8 @@
       "state": "open",
       "tier": "auto_execute",
       "scope": "read",
-      "verb": "read_record"
+      "verb": "read_record",
+      "web_app": "direct"
     },
     {
       "method": "PATCH",
