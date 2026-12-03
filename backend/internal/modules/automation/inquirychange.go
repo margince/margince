@@ -40,7 +40,17 @@ func (s *AutomationStore) withInquiryChange(ctx context.Context, id ids.Automati
 	var form *string
 	var archived bool
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT key,params->>'form_id',archived_at IS NOT NULL FROM automation WHERE id=$1`, id).Scan(&key, &form, &archived)
+		if err := tx.QueryRow(ctx, `SELECT key,params->>'form_id' FROM automation WHERE id=$1`, id).Scan(&key, &form); err != nil {
+			return err
+		}
+		// Asked under the caller's row scope, so a rule it cannot see is not found
+		// whether or not it is archived.
+		refusal := auth.RefuseArchived(ctx, tx, "automation", id.UUID)
+		archived = errors.Is(refusal, apperrors.ErrArchived)
+		if archived {
+			return nil
+		}
+		return refusal
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apperrors.ErrNotFound

@@ -35,7 +35,8 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    Every `DELETE` states **`x-archives: true`** when its store sets `archived_at` on the row its path
    names, and `x-archives: false` otherwise. An archiving delete answers a second call as it answered
    the first, writes nothing and does not check `If-Match`. When the record above it in the path is
-   archived, it answers `409 record_archived`. A caller who cannot read that record gets `404`.
+   archived, it answers `409 record_archived`, also on a second call. A caller who cannot read that
+   record gets `404`.
    `archivedrecordanswer_integration_test.go` fails a delete without the mark, and a `true` without a
    fixture there. A record that needs a fake provider gets its test in the package that has the
    fake, and the gate names that test in `archivesProvedInTheirPackage`.

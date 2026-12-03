@@ -209,7 +209,14 @@ func (s *ChannelStore) disconnectForSelection(ctx context.Context, id ids.UUID, 
 	if err != nil {
 		return err
 	}
-	if err := s.archiveDisconnected(ctx, current, expected); err != nil {
+	err = s.archiveDisconnected(ctx, current, expected)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		// An overlapping disconnect archived it first and destroys the credentials.
+		return s.db.Tx(ctx, func(tx pgx.Tx) error {
+			return refuseUnlessDisconnected(ctx, tx, "id = $1 AND "+botConnectionRow, id)
+		})
+	}
+	if err != nil {
 		return err
 	}
 	s.destroyDetached(ctx, ws, "channel-disconnected", current.refs.token, current.refs.events)

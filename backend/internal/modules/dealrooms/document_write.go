@@ -224,11 +224,21 @@ func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id id
 	}
 	var out crmcontracts.DealRoomDocument
 	err := s.tx(ctx, func(tx pgx.Tx) error {
+		// A removed entry stays removed, so its repeat needs no lock, and a room
+		// closed since then still answers it. Only an archived room refuses it.
+		removed, err := readArchivedDocument(ctx, tx, roomID, id)
+		if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
+			return err
+		}
+		if err == nil && removed.ArchivedAt != nil {
+			out = removed
+			return refuseArchivedRoom(ctx, tx, roomID)
+		}
 		room, err := openRoomForContent(ctx, tx, roomID)
 		if err != nil {
 			return err
 		}
-		// A second removal answers the removed entry and writes nothing, before
+		// A removal that overlapped this one answers as the repeat does, before
 		// If-Match: a retry carries the version the first one moved past.
 		if _, err := storekit.LockRow(ctx, tx, documentObject, id.UUID, storekit.IncludeArchived); err != nil {
 			return err

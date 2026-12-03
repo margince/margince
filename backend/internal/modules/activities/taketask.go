@@ -131,8 +131,10 @@ func admitTake(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	if err := auth.RefuseArchived(ctx, tx, "activity", id.UUID); err != nil {
 		return err
 	}
+	// An archive that commits between the refusal and the lock is refused as
+	// archived too.
 	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
-		return err
+		return auth.ArchivedOrHidden(ctx, tx, "activity", id.UUID, err)
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
 		return err
