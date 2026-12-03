@@ -182,7 +182,7 @@ Also called: dark mode, light mode, appearance, colour scheme.
 To turn off the keyboard shortcuts that are one key, open Settings → **Account**. Turn off **Single-key shortcuts** in the **This browser** card.
 The change is made at once, and applies in this browser only. Another browser or computer keeps its own choice.
 
-With it off, `?`, `/`, `C`, `G`, `N` and the other one-key shortcuts do nothing. `⌘K`, `⌘B`, `⌘↵` and `Esc` keep working.
+With it off, `?`, `/`, `C`, `G`, `N` and the other one-key shortcuts do nothing. `⌘K`, `⌘B`, `⌘↵`, `Esc`, and `↑`, `↓` and `↵` in a list keep working.
 The full list of shortcuts is in [What Margince is](what-margince-is.md#what-keyboard-shortcuts-does-margince-have).
 Also called: turn off keys, keyboard shortcuts, single key.
 
@@ -220,7 +220,7 @@ Opening meeting settings from a booking draft opens another tab; coming back loa
 To change your own time zone in Margince, open Settings → **Account**, pick a place in the **Time zone** list and choose **Save**.
 To find a place, type its name, an old name such as "Saigon", or a zone name such as "Europe/Berlin".
 On your first sign-in, Margince uses your browser's time zone, and a zone you pick stays on every browser.
-Every time Margince shows you is in your zone, and so is your booking and mail timing. The company's time zone is separate; see the next question.
+Every time Margince shows you is in your zone, and so is your booking and mail timing. The company's time zone is separate; see the next question. A task with only a due date falls due on that day in the company's zone.
 Also called: change time zone, my time zone, local time.
 
 ### How do I change the company's time zone?

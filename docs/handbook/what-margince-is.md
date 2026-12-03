@@ -212,6 +212,12 @@ On Windows and Linux, press Ctrl where this list says ⌘.
 | `N` | **Log activity**, on a record |
 | `T` | **Add task**, on a record |
 | `M` | **Write message**, on a record |
+| `J` or `↓` | **Next row**, in a list |
+| `K` or `↑` | **Previous row**, in a list |
+| `↵` | **Open row**, in a list, on the row that has focus |
+| `X` | **Select row**, in a list |
+| `J` | **Next record in list**, on a record you opened from a list |
+| `K` | **Previous record in list**, on a record you opened from a list |
 | `⌘↵` | **Save multi-line field** in a record field with many lines that you edit, **Send email** in the email editor, or **Submit dialog** in a dialog that holds a form |
 | `⌘B` | **Show or hide sidebar** |
 | `Esc` | **Close dialog or menu** |

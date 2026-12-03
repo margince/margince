@@ -39,6 +39,10 @@ Open **Manage** on Team chat. **Save channel updates to History** and **Send CRM
 are separate switches. New links start with CRM posts off. Turning reads back on starts with new
 channel activity rather than importing the gap.
 
+When the chat can follow one conversation, **Manage** also shows **Conversation**. Select
+**Follow one conversation**, pick it and choose **Follow conversation**. You choose once. To follow another,
+unlink the channel and link it again. While sync is paused, the setting is read-only.
+
 Before enabling CRM posts, **Preview & enable posts** shows the channel, its audience,
 and an example of what Margince will post. Choose **Important changes** or
 **Overview card only**. Existing posting preferences stay in effect until you change them.
