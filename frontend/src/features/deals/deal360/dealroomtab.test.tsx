@@ -255,8 +255,8 @@ describe("DealRoomTab", () => {
     );
   });
 
-  // The search cannot leave this deal out, so a page holding only its own rooms
-  // does not hide the rooms of other deals on the next page.
+  // The search cannot leave this deal out. A page of its own rooms must not
+  // hide the rooms of other deals on the next page.
   it("reads on past a page of this deal's own rooms", async () => {
     let page = 0;
     stubWithSession(

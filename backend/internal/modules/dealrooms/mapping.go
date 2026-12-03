@@ -6,6 +6,7 @@ package dealrooms
 import (
 	"slices"
 	"strings"
+	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -15,6 +16,19 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
+
+// CreateRoomInput opens a room on a deal.
+type CreateRoomInput struct {
+	DealID         ids.DealID
+	Title          string
+	WelcomeMessage *string
+	StewardUserID  *ids.UserID
+	ExpiresAt      *time.Time
+	Source         string
+	SourceRoomID   *ids.DealRoomID
+	// WelcomeCleared is a welcome sent as null; a copy then takes none.
+	WelcomeCleared bool
+}
 
 // createInput maps the create request onto the store's input, refusing what the
 // store should never have to re-check. cleared names the fields sent as null.

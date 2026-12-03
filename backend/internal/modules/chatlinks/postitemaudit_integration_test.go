@@ -132,8 +132,8 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 }
 
 // A later event, by the outbox's order and not its id, takes a pending item over
-// with its own type; an older one replayed after it changes nothing. The same event again does not put an
-// unfiled item back in the queue.
+// with its own type. An older one replayed after it changes nothing. The same
+// event again does not put an unfiled item back in the queue.
 func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
@@ -141,8 +141,8 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	// skewed is minted first, as on an instance whose clock runs behind, and the
-	// outbox numbers it last: it is the latest event all the same.
+	// skewed is minted first, as on an instance whose clock runs behind. The
+	// outbox numbers it last, so it is the latest event all the same.
 	unrecorded, older, skewed := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	updated := Event{
 		EventID: ids.NewV7(), EventType: "activity.updated",
@@ -280,8 +280,8 @@ func TestAnEndedSyncCountsOnlyPostsThatLeftAMessage(t *testing.T) {
 	}
 }
 
-// A rewrite that leaves an unfiled item out of its post marks it, so a later
-// event for its re-filed activity puts it back in the queue.
+// A rewrite that leaves an unfiled item out of its post marks it. A later event
+// for its re-filed activity then puts it back in the queue.
 func TestAnItemARewriteLeftOutUnfiledWaitsAgainOnTheNextEvent(t *testing.T) {
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
