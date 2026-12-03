@@ -264,7 +264,7 @@ export function TelegramBusinessPanel() {
                 <BusinessRow
                   key={connection.id}
                   connection={connection}
-                  stopped={bot ? botStopped(bot.status) : false}
+                  stopped={botStopped(bot.status)}
                   onRetry={
                     canApprove &&
                     connection.status === "connected" &&

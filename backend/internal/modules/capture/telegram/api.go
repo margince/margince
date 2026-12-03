@@ -65,15 +65,9 @@ type API interface {
 	// Telegram refuses getUpdates while a webhook exists, so clearing whatever a
 	// bot arrives carrying is what makes it pollable at all.
 	DeleteWebhook(ctx context.Context, token string) error
-	// WebhookInfo reports whether this bot currently has a webhook, which
-	// is the one question deleteWebhook cannot answer: it is idempotent and
-	// returns ok whether or not anything was there.
-	//
-	// Telegram refuses getUpdates for two different reasons — a registered
-	// webhook, or another consumer holding the same bot — and without this the
-	// two are indistinguishable after the fact: a clear followed by a successful
-	// poll reads as "the webhook was the cause" even when there was never a
-	// webhook and a rival simply went away.
+	// WebhookInfo reports whether the bot has a webhook, and how many updates
+	// Telegram holds for it. Telegram refuses getUpdates with one error for a
+	// webhook and for a rival reader, so only asking tells the two apart.
 	WebhookInfo(ctx context.Context, token string) (WebhookInfo, error)
 	// GetUpdates long-polls for the next batch after offset, returning each
 	// update's raw JSON — the subject and normalize passes both read raw bytes

@@ -146,7 +146,7 @@ export function TelegramSetupDialog({
             ))}
           </Checklist>
         )}
-        <ErrorLine error={check.isError && check.error} />
+        <ErrorLine error={!check.isFetching && check.isError && check.error} />
         <div>
           <Button
             pending={check.isFetching}

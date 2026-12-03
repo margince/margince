@@ -24,8 +24,8 @@ type TelegramBotSetup struct {
 }
 
 // CheckTelegramBotSetup asks Telegram about a connected bot with its sealed
-// token. It clears no webhook and reads no updates: the poller owns both, and a
-// check that took a batch would take the customer's messages with it.
+// token. It clears no webhook and reads no updates, because the poller owns
+// both. A check that took a batch would take the customer's messages with it.
 func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (TelegramBotSetup, error) {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return TelegramBotSetup{}, err
@@ -48,16 +48,22 @@ func (s *ChannelStore) CheckTelegramBotSetup(ctx context.Context, id ids.UUID) (
 	if err != nil {
 		return TelegramBotSetup{}, fmt.Errorf("capture: reading the sealed token of channel connection %s: %w", id, err)
 	}
-	bot, err := s.telegram.GetMe(ctx, string(token))
+	return askTelegramAboutBot(ctx, s.telegram, string(token))
+}
+
+// askTelegramAboutBot reads getMe and then getWebhookInfo. A token revoked
+// between the two calls is still a refused token, so either refusal is a finding.
+func askTelegramAboutBot(ctx context.Context, api telegram.API, token string) (TelegramBotSetup, error) {
+	bot, err := api.GetMe(ctx, token)
+	if err == nil {
+		var webhook telegram.WebhookInfo
+		webhook, err = api.WebhookInfo(ctx, token)
+		if err == nil {
+			return TelegramBotSetup{TokenAccepted: true, BotUsername: bot.Username, BusinessMode: bot.CanConnectToBusiness, Webhook: webhook}, nil
+		}
+	}
 	if errors.Is(err, telegram.ErrTokenRejected) {
 		return TelegramBotSetup{}, nil
 	}
-	if err != nil {
-		return TelegramBotSetup{}, err
-	}
-	webhook, err := s.telegram.WebhookInfo(ctx, string(token))
-	if err != nil {
-		return TelegramBotSetup{}, err
-	}
-	return TelegramBotSetup{TokenAccepted: true, BotUsername: bot.Username, BusinessMode: bot.CanConnectToBusiness, Webhook: webhook}, nil
+	return TelegramBotSetup{}, err
 }

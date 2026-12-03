@@ -89,12 +89,12 @@ function progressExplanation(
     return account.readerTeamId
       ? "connectors.tgbiz.approveAgain"
       : "connectors.tgbiz.approveBeforeTest";
-  if (!paused && context.botStopped) return "connectors.tgbiz.botStopped";
   if (account.status === "reauth_required")
     return "connectors.business.reauthHelp";
   if (account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
   if (account.lastErrorClass) return "connectors.business.processingError";
+  if (!paused && context.botStopped) return "connectors.tgbiz.botStopped";
   if (paused) return undefined;
   return filingDelayed(account, context.now)
     ? "connectors.business.delayedHelp"

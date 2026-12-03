@@ -110,8 +110,13 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) 
 	switch decoded.Outcome {
 	case Discard:
 		w.Log.InfoContext(bound, w.Name+": discarded a stored item that is no message")
+		// Handled, so processed: an account whose newest item was a reaction is
+		// not behind.
 		return jobs.FaultContext(ctx, database.WithTx(bound, w.Pool, func(tx pgx.Tx) error {
-			return capture.DeleteRawCaptureTx(bound, tx, rawID)
+			if err := capture.DeleteRawCaptureTx(bound, tx, rawID); err != nil {
+				return err
+			}
+			return capture.RecordChatResultTx(principal.WithActor(bound, w.Actor), tx, job.Args.Connection(), nil)
 		}))
 	case Change:
 		return jobs.FaultContext(ctx, w.change(bound, job.Args.Connection(), rawID, decoded))

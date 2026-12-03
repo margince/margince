@@ -33,9 +33,9 @@ import { BotConnectForm } from "./telegram-connect-form";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 
-// Why a stopped Telegram bot stopped. The poller parks a bot as `error` only
-// when another reader holds its updates, and as `reauth_required` when
-// Telegram refuses its token; each cause has its own remedy.
+// Why a stopped Telegram bot stopped, one remedy per cause. The poller parks a
+// bot as `error` when another reader holds its updates. It parks it as
+// `reauth_required` when Telegram refuses its token.
 const TELEGRAM_STOP_REASON: Partial<
   Readonly<Record<ChannelConnection["status"], MessageKey>>
 > = {
@@ -45,7 +45,7 @@ const TELEGRAM_STOP_REASON: Partial<
 
 /** Whether a bot no longer polls, so nothing reaches its linked accounts. */
 export function botStopped(status: ChannelConnection["status"]): boolean {
-  return status in TELEGRAM_STOP_REASON;
+  return Object.hasOwn(TELEGRAM_STOP_REASON, status);
 }
 
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {

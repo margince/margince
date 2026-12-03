@@ -167,6 +167,19 @@ describe("a business account whose bot stopped", () => {
     ).toContain(en["connectors.tgbiz.botStopped"]);
   });
 
+  it("keeps the account's own error ahead of the bot", () => {
+    const account = {
+      status: "connected",
+      lastReceivedAt: ago(5),
+      lastErrorClass: "forbidden",
+    };
+    const progress = businessAccountProgress(account, say, () => "at", {
+      botStopped: true,
+    });
+    expect(progress).toContain(en["connectors.business.permissionHelp"]);
+    expect(progress).not.toContain(en["connectors.tgbiz.botStopped"]);
+  });
+
   it("still waits for approval first", () => {
     expect(
       businessAccountState({ status: "pending_approval" }, { botStopped: true })

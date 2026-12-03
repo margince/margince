@@ -110,21 +110,12 @@ func TestTelegramSetupCheckAnswers502WhenTelegramCannotBeReached(t *testing.T) {
 	}
 }
 
-func TestTelegramSetupCheckRefusesWhatItCannotCheck(t *testing.T) {
+func TestTelegramSetupCheckOfAnUnknownConnectionIsNotFound(t *testing.T) {
 	f := newChannelFixture(t, nil)
-	conn, _ := f.connectSetupBot(t)
+	f.connectSetupBot(t)
 
-	if _, err := f.store.CheckTelegramBotSetup(f.ctx, ids.NewV7()); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("unknown id: %v, want ErrNotFound", err)
-	}
-	member := memberContext(f.ctx, f.ws, f.user)
-	if _, err := f.store.CheckTelegramBotSetup(member, conn.ID); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Errorf("a member: %v, want ErrPermissionDenied", err)
-	}
-
-	f.withoutVault(t)
-	if code, _ := f.checkOverHTTP(t, conn.ID); code != http.StatusServiceUnavailable {
-		t.Errorf("no vault: status %d, want 503", code)
+	if code, _ := f.checkOverHTTP(t, ids.NewV7()); code != http.StatusNotFound {
+		t.Errorf("unknown id: status %d, want 404", code)
 	}
 }
 

@@ -2,11 +2,7 @@
 <!-- describes: backend/internal/modules/capture/health.go frontend/src/app/capturehealthbanner.tsx frontend/src/features/capture/connectors.tsx frontend/src/features/capture/imap-connect-form.tsx frontend/src/features/capture/imap-send-fields.tsx frontend/src/features/capture/connectors.telegram.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx frontend/src/features/capture/backfill.tsx backend/internal/modules/capture/registry_connections.go backend/internal/modules/capture/oauthflow backend/internal/modules/capture/backfill.go backend/internal/modules/capture/historybaseline.go frontend/src/features/capture/connection-service.tsx frontend/src/features/capture/connection-stop.tsx backend/internal/modules/capture/gdocs backend/internal/modules/capture/meetingnotes.go backend/internal/modules/capture/meetingnotesread.go backend/internal/modules/capture/meetingnotesmail.go backend/internal/modules/activities/meetingnotes.go backend/internal/modules/activities/meetingnotesmail.go backend/internal/compose/connectors_sharedconsent.go backend/internal/compose/connectors_picture.go -->
 # Connecting your mailbox and calendar
 
-Capture reads mail and meetings only from an account you connect. This page
-shows how to connect Google, Microsoft 365 or another mail host. It also shows
-what each connection tells you, how to reconnect or disconnect one, and how to
-import your older mail. What happens to a message once it arrives is in
-[Capture](capture.md).
+Capture reads mail and meetings only from an account you connect. This page shows how to connect Google, Microsoft 365 or another mail host. It also shows what each connection tells you, how to reconnect or disconnect one, and how to import your older mail. What happens to a message once it arrives is in [Capture](capture.md).
 
 ### How do I connect my Gmail or Outlook mailbox?
 To connect your Gmail or Outlook mailbox to Margince, open **Settings → Connections** and choose **Connect Google** or **Connect Microsoft 365** in **Mail and calendar**.
@@ -271,23 +267,12 @@ Margince deletes the stored token and stops reading the bot at once. Every messa
 Also called: remove the Telegram bot, stop Telegram capture, unlink Telegram.
 
 ### Why does my Telegram bot show Sync error or Needs reconnect?
-The line under the bot says which cause it is and what to do.
 **Needs reconnect** means Telegram refused the stored token, so get a new one from BotFather.
 **Sync error** on the bot means another program reads the same bot's messages. Telegram allows only one reader per bot.
 
 Find that program and stop it. It may be a second Margince, a test installation, or another tool using the same token.
-Margince does not try again on its own. Once the other reader is gone, choose **Replace token** and enter the valid token again.
+Margince does not try again on its own. Once the other reader is gone, choose **Replace token** and enter the valid token again. To see what Telegram says about the bot, [check its setup](business-messaging-recovery.md#how-do-i-check-the-telegram-bots-setup).
 Also called: Telegram not syncing, bot stopped capturing.
-
-### How do I check the Telegram bot's setup?
-To check the bot, open **Settings → Integrations** and press **Check setup** on the bot's row. Margince asks Telegram and changes nothing:
-- whether Telegram accepts the token;
-- whether a webhook is set, which makes Telegram refuse Margince;
-- how many updates wait at Telegram. A number that keeps growing means nothing reads the bot;
-- whether Business Mode is on. Only Telegram Business accounts need it.
-
-Each line that is not right says what to do. Press **Check again** after you fix it.
-Also called: test the Telegram bot, Telegram bot health, Business Mode check.
 
 ### How do I link a Telegram Business account?
 To capture a company's Telegram Business account, connect the company's bot in Margince first. Then the account owner links the bot inside the Telegram app, and an administrator approves the account in Margince. The **Telegram Business** card appears on **Settings → Integrations** once the Telegram bot is connected. Only an administrator or operations user sees it.
@@ -322,9 +307,9 @@ Find what the **Telegram Business** card shows in the table below.
 | You see | It means | Do this |
 |---|---|---|
 | No account on the card | The owner has not linked the bot yet, or no message has arrived since | Ask the owner to link the bot. A missed link shows as **Waiting for approval** after a later message from it, and messages before approval are not kept |
-| **Waiting for approval** | Not approved yet, or the owner changed a setting in Telegram. An account approved before says so on its row | Approve the account again |
+| **Waiting for approval** | Not approved yet, or Telegram sent the link again because the owner changed the chats the bot may see. Messages are not kept until you approve it again | Approve the account again |
 | **Paused** | The Telegram bot is not reading messages, so nothing arrives from this account | Fix the bot: its row says why it stopped. The account starts again by itself |
-| **Delayed** | Messages arrive but are not filed. The background worker is not running | Check **System health**. Received messages wait until the worker runs |
+| **Delayed** | Messages arrive but nothing has been filed for ten minutes. The background worker may not be running | Check **System health**. Received messages wait until the worker runs |
 | "already reads this account" when you approve | The account was approved before with another team | Approve with that team, then use **Change who reads** |
 | **Withheld** or "Content for participants only" on a message | You are not in the team that reads the account | Join that team, or change who reads |
 | No reply box on a business chat | Margince only reads these chats | Reply in the Telegram app |

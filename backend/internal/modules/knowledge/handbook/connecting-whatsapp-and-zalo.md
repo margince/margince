@@ -33,8 +33,6 @@ Also called: connect Zalo OA, Zalo customer chat.
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
 
 Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
-
-**Delayed** means messages arrive but have not been filed for more than ten minutes, because the background worker is not running. Check **System health**. Received messages wait until the worker runs.
 Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?

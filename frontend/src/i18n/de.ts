@@ -14018,7 +14018,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
-    "Neue Nachrichten werden nicht abgelegt. Prüfen Sie unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
+    "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
   "connectors.whatsapp.findHelp":
     "Gib die Konto-ID und das Zugriffstoken ein, suche dann die Nummern des Kontos bei Meta und wähle eine aus.",
   "connectors.whatsapp.findNumbers": "Nummern suchen",
@@ -14111,37 +14111,37 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",
   "connectors.telegramConnectFailed": "Bot nicht verbunden",
   "connectors.telegramRivalReason":
-    "Ein anderes Programm liest die Nachrichten dieses Bots, daher lehnt Telegram Margince ab. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beenden Sie es und verwenden Sie dann Token ersetzen.",
+    "Ein anderes Programm liest die Nachrichten dieses Bots, daher lehnt Telegram Margince ab. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und verwende dann Token ersetzen.",
   "connectors.telegramTokenReason":
-    "Telegram hat das Token abgelehnt. Erstellen Sie in BotFather mit /token ein neues und verwenden Sie dann Token ersetzen.",
+    "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und verwende dann Token ersetzen.",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
   "connectors.telegramSetup.title": "Einrichtung von @{username} prüfen",
   "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",
   "connectors.telegramSetup.checking": "Wird bei Telegram geprüft…",
   "connectors.telegramSetup.checkAgain": "Erneut prüfen",
   "connectors.telegramSetup.changesNothing":
-    "Die Prüfung fragt nur Telegram. Sie liest keine Nachrichten und ändert nichts.",
+    "Die Prüfung fragt nur Telegram, liest keine Nachrichten und ändert nichts.",
   "connectors.telegramSetup.tokenOk":
     "Telegram akzeptiert das Token von @{username}",
   "connectors.telegramSetup.tokenRefused": "Telegram hat das Token abgelehnt",
   "connectors.telegramSetup.tokenRefusedHelp":
-    "Erstellen Sie in BotFather mit /token ein neues Token und verwenden Sie dann Token ersetzen.",
+    "Erstelle in BotFather mit /token ein neues Token und verwende dann Token ersetzen.",
   "connectors.telegramSetup.webhookNone": "Kein Webhook blockiert den Abruf",
   "connectors.telegramSetup.webhookSet":
     "Für diesen Bot ist ein Webhook gesetzt",
   "connectors.telegramSetup.webhookSetHelp":
-    "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince entfernt ihn, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beenden Sie dieses Programm.",
+    "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince entfernt ihn, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
   "connectors.telegramSetup.backlogNone":
     "Bei Telegram warten keine Nachrichten",
   "connectors.telegramSetup.backlog_one": "{count} Update wartet bei Telegram",
   "connectors.telegramSetup.backlog_other":
     "{count} Updates warten bei Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince holt sie beim nächsten Abruf. Wächst die Zahl weiter, prüfen Sie, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
+    "Margince holt sie beim nächsten Abruf. Wächst die Zahl weiter, prüfe, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
   "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
   "connectors.telegramSetup.businessOff": "Business Mode ist deaktiviert",
   "connectors.telegramSetup.businessOffHelp":
-    "Nur nötig, um Telegram-Konten über Chat Automation zu verknüpfen. In BotFather: Ihr Bot, Bot Settings, Business Mode.",
+    "Nur nötig, um Telegram-Konten über Chat Automation zu verknüpfen. In BotFather: dein Bot, Bot Settings, Business Mode.",
 
   "connectors.tgbiz.replyPermissionMissing":
     "Der Bot darf Teammitglieder nicht fragen, wer eine Nachricht geschrieben hat. Erlaube Antworten in Telegram und gib die geänderte Verbindung erneut frei.",
@@ -14163,9 +14163,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.statusPaused": "Pausiert",
   "connectors.tgbiz.botStopped":
-    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Beheben Sie das Problem beim Bot oben, dann läuft dieses Konto von selbst wieder.",
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben, dann läuft dieses Konto von selbst wieder.",
   "connectors.tgbiz.approveAgain":
-    "Telegram hat diese Verknüpfung erneut gesendet: Der Inhaber hat geändert, welche Chats der Bot sehen darf, oder den Bot erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
+    "Telegram hat diese Verknüpfung erneut gesendet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":

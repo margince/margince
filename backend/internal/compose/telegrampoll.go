@@ -393,7 +393,6 @@ func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target c
 	// Asked BEFORE the clear, because afterwards there is nothing left to ask:
 	// the answer would be "none" whichever cause was true.
 	webhook, infoErr := w.api.WebhookInfo(wsCtx, token)
-	registered := webhook.Registered
 	if infoErr != nil {
 		// Not fatal, and not guessed at either. Without this answer the two
 		// causes cannot be told apart, so the report below says so rather than
@@ -411,7 +410,7 @@ func (w *telegramPollWorker) answerRivalConsumer(wsCtx context.Context, target c
 		// failure is returned for River's ladder rather than the re-ask's answer
 		// being consumed here — but WHY it polls again is now known rather than
 		// assumed, and the two readings send an operator to different places.
-		if infoErr == nil && !registered {
+		if infoErr == nil && !webhook.Registered {
 			w.log.WarnContext(wsCtx, "telegram_poll: another consumer was holding this bot's updates and has stopped; no webhook was registered; retrying",
 				"connection", target.ID.String())
 			return fmt.Errorf("telegram_poll: connection %s was refused by a rival consumer that has since stopped: %w", target.ID, err)

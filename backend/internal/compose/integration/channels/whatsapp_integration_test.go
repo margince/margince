@@ -527,6 +527,24 @@ func TestAReactionLeavesNoRowAndNoEntry(t *testing.T) {
 	}
 }
 
+// The account list judges a filing delay from the newest receipt, so an item
+// handled by dropping it must count as processed too.
+func TestAReactionCountsAsProcessed(t *testing.T) {
+	c := setupWhatsApp(t)
+	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
+	startTelegramWorker(t, runner)
+	n := c.connectNumber(t, "7106")
+	c.deliverWA(t, n, waReaction(n.phoneID, "wamid.C2", "wamid.GONE"))
+	awaitWA(t, sub)
+	var connections crmcontracts.WhatsAppConnectionListResponse
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/whatsapp", nil, nil, &connections); status != http.StatusOK || len(connections.Data) != 1 {
+		t.Fatalf("list accounts = %d, %d rows", status, len(connections.Data))
+	}
+	if got := connections.Data[0]; got.LastReceivedAt == nil || got.LastProcessedAt == nil {
+		t.Errorf("received %v, processed %v; want both set after a reaction", got.LastReceivedAt, got.LastProcessedAt)
+	}
+}
+
 func TestAWhatsAppEditChangesTheFiledTextAndARevokeOnACompanyNumberKeepsIt(t *testing.T) {
 	c := setupWhatsApp(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})

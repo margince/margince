@@ -144,9 +144,6 @@ func (h ChannelHandlers) DisconnectChannel(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNoContent)
 }
 
-// composed reports whether this role wired a channel store, answering an
-// honest 503 when it did not — the surface is declared in the contract, and a
-// role that serves no channel connect must say so rather than 500.
 // CheckTelegramBotSetup asks Telegram about a connected bot and changes nothing.
 func (h ChannelHandlers) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
 	w.Header().Set("Cache-Control", "no-store")
@@ -174,6 +171,9 @@ func wireTelegramBotSetup(s TelegramBotSetup) crmcontracts.TelegramBotSetup {
 	}
 }
 
+// composed reports whether this role wired a channel store, answering an
+// honest 503 when it did not — the surface is declared in the contract, and a
+// role that serves no channel connect must say so rather than 500.
 func (h ChannelHandlers) composed(w http.ResponseWriter, r *http.Request) bool {
 	if h.store != nil {
 		return true
