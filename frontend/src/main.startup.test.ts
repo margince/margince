@@ -160,7 +160,7 @@ it("starts the code and the complete catalog of a record link that arrives as a 
     );
     expect(contactPage).toHaveBeenCalledTimes(1);
     expect(completeRequested("en")).toBe(true);
-    // Bootstrap's own import of main is the cold load of the whole app; left to
+    // Bootstrap's own import of main is the cold load of the whole app. Left to
     // a waiter's clock, a slow runner finishes it inside the next test.
     await import("./main");
     await contactPage.mock.results[0]?.value;

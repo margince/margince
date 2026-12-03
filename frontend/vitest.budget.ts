@@ -96,9 +96,9 @@ export const TEST_TIMEOUT_MS =
   MAX_DEFAULT_WAITER_BUDGET_MS + SLOWEST_MEASURED_TEST_MS;
 
 /**
- * The census lane's per-test ceiling. A census rule waits on nothing; it is CPU
- * over the whole tree, so its time follows the runner, and the waiter terms
- * above do not describe it.
+ * The census lane's per-test ceiling. A census rule waits on nothing. It is CPU
+ * over the whole tree, so its time follows the runner. The waiter terms above
+ * do not describe it.
  *
  * The slowest rule, `dialogrows`, judges 10,640 component scopes over 2,988
  * markup files: 5,205 ms in a full local census. On CI the same rules ran up to
