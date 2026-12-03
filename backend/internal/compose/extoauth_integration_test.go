@@ -106,8 +106,12 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	for _, app := range list.Data {
 		providers = append(providers, app.Provider)
 	}
-	if want := []string{"google", "microsoft", "slack", "books"}; !slices.Equal(providers, want) {
-		t.Fatalf("listed providers = %v, want the core vendors then the unit's app %v", providers, want)
+	var wantProviders []string
+	for _, p := range capture.AppProviders() {
+		wantProviders = append(wantProviders, string(p))
+	}
+	if wantProviders = append(wantProviders, "books"); !slices.Equal(providers, wantProviders) {
+		t.Fatalf("listed providers = %v, want the core vendors then the unit's app %v", providers, wantProviders)
 	}
 
 	books := list.Data[len(list.Data)-1]
