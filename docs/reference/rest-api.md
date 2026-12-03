@@ -141,7 +141,7 @@ record stays readable by id. A few operations remove a part of a record, such as
 | The archive operation again | The same status as the first archive. Nothing changes, and no event is sent. `If-Match` is not checked, so a retry with the version you sent first gets the same answer. |
 | A change, such as `PATCH`, or a write that adds to the record | `409 record_archived`. `details.restorable` says whether the kind has a restore. If it is `true`, restore the record first: use the kind's restore operation, or restore it in the app. If it is `false`, the record stays as it is. |
 | A change you may not make on a live record either | `403`, the same answer as on a live record. Your permission is checked before the archived state. |
-| A handoff of an archived prospect | `409 record_archived`. |
+| A handoff of an archived lead or contact | `409 record_archived`. |
 | Any request on a record you cannot read | `404`, whether it is archived or not. |
 
 Every archived record answers with the code `record_archived`, a report's snapshot and schedule

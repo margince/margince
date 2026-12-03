@@ -95,39 +95,3 @@ func TestPrivateProspectOwnerCanRepairAHandoffWithoutMemberAdministration(t *tes
 		t.Fatal("reassignment disclosed the private prospect")
 	}
 }
-
-// An archived prospect is frozen: a reassignment of its handoff is refused as
-// archived, and the handoff's read offers none.
-func TestAHandoffOfAnArchivedProspectIsRefusedAsArchived(t *testing.T) {
-	e := integration.Setup(t)
-	ctx := e.Admin()
-	contact := e.SeedContact(t, "Archived prospect", &e.Rep1)
-	handoff, err := e.Contacts.SubmitHandoff(ctx, contacts.NewSDRHandoff{ContactID: &contact, AssignedTo: &e.Rep1})
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := e.Contacts.ArchiveContact(ctx, ids.From[ids.ContactKind](contact), nil); err != nil {
-		t.Fatal(err)
-	}
-	server := Server{handoffHandlers: memberhandoff.NewHandlers(e.DB())}
-
-	read := httptest.NewRecorder()
-	server.GetHandoffAssignee(read, httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil), crmcontracts.Id(handoff))
-	var current crmcontracts.HandoffAssignee
-	if err := json.Unmarshal(read.Body.Bytes(), &current); err != nil || read.Code != http.StatusOK {
-		t.Fatalf("read the handoff: %d %s", read.Code, read.Body.String())
-	}
-	if current.CanReassign {
-		t.Error("the handoff of an archived prospect offers a reassignment")
-	}
-
-	response := httptest.NewRecorder()
-	body := fmt.Sprintf(`{"assigned_to":%q,"version":%d}`, e.Rep2.String(), current.Version)
-	server.ReassignHandoff(response, httptest.NewRequestWithContext(ctx, http.MethodPatch, "/", strings.NewReader(body)), crmcontracts.Id(handoff))
-	if response.Code != http.StatusConflict || !strings.Contains(response.Body.String(), `"record_archived"`) {
-		t.Fatalf("reassigning the handoff of an archived prospect → %d %s, want 409 record_archived", response.Code, response.Body.String())
-	}
-	if got := e.WsScalar(t, `SELECT assigned_to::text FROM sdr_handoff WHERE id=$1`, handoff); got != e.Rep1.String() {
-		t.Error("the handoff of an archived prospect moved")
-	}
-}

@@ -254,10 +254,12 @@ type ReferencedFault interface {
 // problem's details carry it for a client that words its own text.
 type ArchivedError struct{ Restorable bool }
 
+// FaultReference names whether the record's kind has a restore.
 func (e ArchivedError) FaultReference() map[string]any {
 	return map[string]any{"restorable": e.Restorable}
 }
 
+// Unreferenced is the sentinel that decides the 409 and record_archived.
 func (ArchivedError) Unreferenced() error { return ErrArchived }
 
 func (e ArchivedError) Error() string {

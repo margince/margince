@@ -56,20 +56,25 @@ func RefuseArchived(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) e
 	return Archived(table)
 }
 
-// restorableTables are the kinds an archive of which can be undone: by a
-// restore operation of the contract, or by the change history's undo
-// (compose/recordinverse.go). TestEveryArchivedRecordAnswersTheSameWay holds
-// the set against both.
-var restorableTables = map[string]bool{
-	tableContact: true, tableCompany: true, tableDeal: true, "activity": true,
+// restoredByUndo are the kinds whose archive the change history's undo brings
+// back, through the module's own un-archive.
+var restoredByUndo = map[string]bool{tableContact: true, tableCompany: true, tableDeal: true, ActivityArchive.table: true}
+
+// restoredByOperation are the kinds with a restore operation of their own.
+// TestEveryArchivedRecordAnswersTheSameWay holds the set against crm.yaml.
+var restoredByOperation = map[string]bool{
 	"pipeline": true, tableList: true, "tag": true, "legal_entity": true,
 	"role": true, "knowledge_corpus": true, "report_definition": true,
 }
 
+// RestoredByUndo reports whether the change history's undo brings an archived
+// record of table back.
+func RestoredByUndo(table string) bool { return restoredByUndo[table] }
+
 // Archived is the refusal of a change to an archived row of table. Its text
 // asks for a restore only when the kind has one.
 func Archived(table string) error {
-	return apperrors.ArchivedError{Restorable: restorableTables[table]}
+	return apperrors.ArchivedError{Restorable: restoredByUndo[table] || restoredByOperation[table]}
 }
 
 // ArchivedAlready reports that a row the caller may archive is archived

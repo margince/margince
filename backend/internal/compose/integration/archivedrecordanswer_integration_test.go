@@ -27,6 +27,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/webhooks"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
@@ -183,7 +184,7 @@ func TestEveryArchivedRecordAnswersTheSameWay(t *testing.T) {
 				t.Errorf("second archive wrote audit or event rows: %d → %d", before, after)
 			}
 			if door.editMethod != "" {
-				restorable := door.restoreDoor || compose.UndoRestoresArchive(archivedKindOf(t, e, subject.record))
+				restorable := door.restoreDoor || auth.RestoredByUndo(archivedKindOf(t, e, subject.record))
 				assertEditAnswer(t, e, op, door, "/v1"+fillPath(door.record, subject.params), subject, restorable)
 			}
 		})

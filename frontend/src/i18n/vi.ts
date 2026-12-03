@@ -3844,9 +3844,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "common.versionSkew":
     "Hồ sơ này đã thay đổi sau khi bạn mở. Tải lại để xem thay đổi, rồi thực hiện lại thao tác.",
   "common.recordArchived":
-    "Hồ sơ này đã được lưu trữ và không thể thay đổi nữa.",
+    "Hồ sơ này nằm trong kho lưu trữ và không thể thay đổi nữa.",
   "common.recordArchived.restorable":
-    "Hồ sơ này đã được lưu trữ. Hãy khôi phục hồ sơ trước khi thay đổi.",
+    "Hồ sơ này nằm trong kho lưu trữ. Hãy khôi phục hồ sơ trước khi thay đổi.",
   "common.duplicate.email":
     "Một liên hệ hoặc lead khác đã có địa chỉ email này, nên email chưa được lưu ở đây.",
   "common.heldByColleague": "Một đồng nghiệp đã có liên hệ này.",

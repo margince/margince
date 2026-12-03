@@ -68,15 +68,9 @@ var archivedByUndo = map[string]bool{
 	"contact": true, "company": true, "deal": true, entityTypeActivity: true,
 }
 
-// unarchivedByUndo are the record types with an un-archive (contacts'
+// auth.RestoredByUndo names the record types with an un-archive (contacts'
 // RestoreContactTx and RestoreCompanyTx, deals' RestoreDealTx, and activities'
-// RestoreActivityTx). Another type's
-// archive stays a verb no undo reverses.
-var unarchivedByUndo = map[string]bool{"contact": true, "company": true, entityTypeDeal: true, entityTypeActivity: true}
-
-// UndoRestoresArchive reports whether the change history's undo brings an
-// archived record of entityType back.
-func UndoRestoresArchive(entityType string) bool { return unarchivedByUndo[entityType] }
+// RestoreActivityTx). Another type's archive stays a verb no undo reverses.
 
 // inverseOf answers which module verb undoes this entry, or inverseNone where
 // the entry is a field replay or nothing undoes it.
@@ -84,11 +78,11 @@ func inverseOf(row AuditRow) inverse {
 	switch {
 	case row.Action == actionCreate && archivedByUndo[row.EntityType]:
 		return inverseArchive
-	case row.Action == actionArchive && unarchivedByUndo[row.EntityType]:
+	case row.Action == actionArchive && auth.RestoredByUndo(row.EntityType):
 		return inverseUnarchive
 	case row.Action == actionPromote && row.EntityType == entityTypeLead:
 		return inverseDemote
-	case row.Action == actionRestore && unarchivedByUndo[row.EntityType] && restoresAnArchive(row):
+	case row.Action == actionRestore && auth.RestoredByUndo(row.EntityType) && restoresAnArchive(row):
 		return inverseRearchive
 	case row.EntityType == entityTypeContact:
 		if _, fill := fillOf(row); fill {
