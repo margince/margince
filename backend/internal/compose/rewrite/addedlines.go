@@ -297,8 +297,7 @@ func alignAndJudge(in Input, sourceText string, source, answer []string) (reader
 	for _, removed := range removalsFor(in, sourceText, len(answer)) {
 		kept := without(answer, removed)
 		if len(kept) != len(source) {
-			countErr = fmt.Errorf("the rewrite has %d sentences where the words have %d; keep each sentence and %s",
-				len(answer), len(source), allowanceFor(in.Verb))
+			countErr = countError(in.Verb, len(source), len(answer))
 			continue
 		}
 		if lost, ok := firstUnclaimed(in.Language, source, kept); !ok {
@@ -331,6 +330,14 @@ func firstError(errs ...error) error {
 	return nil
 }
 
+func countError(verb Verb, source, answer int) error {
+	if verb == VerbDeadline && answer == source {
+		return errors.New("the rewrite adds no deadline; add one sentence that asks for an answer by a named date")
+	}
+	return fmt.Errorf("the rewrite has %d sentences where the words have %d; keep each sentence and %s",
+		answer, source, allowanceFor(verb))
+}
+
 func allowanceFor(verb Verb) string {
 	switch verb {
 	case VerbWarmer:
@@ -352,26 +359,31 @@ func removalsFor(in Input, source string, answers int) [][]int {
 		}
 		return append(none, []int{0}, []int{answers - 1}, []int{0, answers - 1})
 	case VerbDeadline:
-		if answerStillDue(in.Today, source) {
+		if answerStillDue(in.Today, in.Subject+"\n"+source) {
 			return none
 		}
+		var one [][]int
 		for at := range answers {
-			none = append(none, []int{at})
+			one = append(one, []int{at})
 		}
+		return one
 	}
 	return none
 }
 
 // answerStillDue reports a draft that already asks for an answer by a day that
-// has not passed. Only a day after a deadline word counts, so a meeting date
-// or a past deadline leaves room for the added sentence.
+// has not passed, or by a day or within a time it names in words. Only a day
+// after a deadline word counts, so a meeting date or a past deadline leaves
+// room for the added sentence, and the answer must then add it.
 func answerStillDue(today time.Time, source string) bool {
 	sent := stateddeadline.Day{}
 	if !today.IsZero() {
 		sent = stateddeadline.SentDay(today, today.Location())
 	}
-	due, named := stateddeadline.In(source, sent)
-	return named && (today.IsZero() || due.String() >= sent.String())
+	if due, named := stateddeadline.In(source, sent); named {
+		return today.IsZero() || due.String() >= sent.String()
+	}
+	return stateddeadline.AskedInWords(source)
 }
 
 func without(sentences []string, removed []int) []string {
