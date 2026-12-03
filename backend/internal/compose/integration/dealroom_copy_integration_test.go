@@ -90,8 +90,8 @@ func openMasterRoom(t *testing.T, e *apptest.AppEnv) masterRoom {
 	company, _ := deal["company_id"].(string)
 	m := masterRoom{room: source.roomID, deal: source.dealID, company: company}
 	for i, doc := range []struct{ group, title, body string }{
-		{"legal", "Partner agreement", "agreement bytes"},
-		{"commercial", "Price list", "price bytes"},
+		{"legal", "Partner agreement", "%PDF-1.4 agreement"},
+		{"commercial", "Price list", "%PDF-1.4 price list"},
 	} {
 		status, raw := apptest.UploadAs(t, e, nil, "deal", source.dealID, []byte(doc.body))
 		if status != http.StatusCreated {
