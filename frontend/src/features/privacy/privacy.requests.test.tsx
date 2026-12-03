@@ -69,7 +69,7 @@ type Patched = { path: string; body: unknown };
 function stub(
   create?: () => Response,
   patched: Patched[] = [],
-  answer: () => Response = () => json(NAMED),
+  answer: () => Response | Promise<Response> = () => json(NAMED),
 ) {
   vi.stubGlobal(
     "fetch",
@@ -723,6 +723,38 @@ describe("a colleague's answer saved while a draft is open", () => {
     expect(await answerBox()).toHaveValue("Mine. More.");
     expect(screen.queryByRole("status")).toBeNull();
   });
+
+  // A save the server refused is not this drawer's. A colleague who then saves
+  // the same words still raises the notice over the newer draft. A save whose
+  // outcome is unknown may have landed, so it still counts as this drawer's.
+  //
+  // Mutation: keep the marker after a refusal and the notice is suppressed.
+  it.each([
+    ["refused", true, () => json({ title: "Server error", status: 500 }, 500)],
+    ["lost on the way", false, () => Promise.reject(new TypeError("network"))],
+  ] as const)(
+    "after a save %s, a colleague's same answer raises the notice: %s",
+    async (_, notice, answerPatch) => {
+      const patched: Patched[] = [];
+      stub(undefined, patched, answerPatch);
+      const refresh = renderRefreshing();
+      const user = await typeOver("Mine.");
+      await user.click(await moveOn());
+      await waitFor(() => expect(patched).toHaveLength(1));
+      await user.type(await answerBox(), " More.");
+
+      refresh({ ...ANSWERED, resolution: "Mine." });
+
+      expect(await answerBox()).toHaveValue("Mine. More.");
+      if (notice) {
+        expect(await screen.findByRole("status")).toHaveTextContent(
+          en["privacy.answerSavedMeanwhile"],
+        );
+      } else {
+        expect(screen.queryByRole("status")).toBeNull();
+      }
+    },
+  );
 
   // This drawer's own save comes back as the held answer, trimmed by the send,
   // and the officer may go on editing it.

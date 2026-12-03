@@ -39,6 +39,8 @@ export type ClosingDraft = Readonly<{
   // The answer this drawer is about to save. Its own save coming back is no
   // colleague's answer, even when the officer typed on meanwhile.
   sending: (resolution: string) => void;
+  // The server refused that save, so a matching answer is a colleague's.
+  refused: () => void;
 }>;
 
 // The answer box rests on the answer the server holds and on whether the subject
@@ -81,6 +83,7 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
     },
     keepDraft: () => setUnchosen(false),
     sending: (resolution) => setSent(resolution.trim()),
+    refused: () => setSent(null),
   };
 }
 
