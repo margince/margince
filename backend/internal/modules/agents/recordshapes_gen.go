@@ -305,6 +305,7 @@ var contractFieldEnums = map[string]contractFieldEnum{
 	"ChannelDeliveryPreview.provider":                                   {Values: []string{"dispact", "slack", "teams"}, ResponseOnly: []string{}, Description: ""},
 	"ChannelDeliveryPreview.verbosity":                                  {Values: []string{"everything", "important", "milestones", "silent"}, ResponseOnly: []string{}, Description: "How much Margince posts into a linked channel."},
 	"ChannelEndedSync.provider":                                         {Values: []string{"dispact", "slack", "teams"}, ResponseOnly: []string{}, Description: ""},
+	"ChannelInvites.owner":                                              {Values: []string{"appointed", "refused", "skipped"}, ResponseOnly: []string{}, Description: "`appointed`: the record's owner is an owner of the channel. `refused`: the chat would not make them one; they may still be a member."},
 	"ChannelLink.message_detail":                                        {Values: []string{"brief", "full"}, ResponseOnly: []string{}, Description: ""},
 	"ChannelLink.provider":                                              {Values: []string{"dispact", "slack", "teams"}, ResponseOnly: []string{}, Description: ""},
 	"ChannelLink.status":                                                {Values: []string{"active", "channel_gone", "identity_needs_review"}, ResponseOnly: []string{}, Description: ""},

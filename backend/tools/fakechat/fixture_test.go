@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -58,6 +59,20 @@ func TestTheLaneFixtureServesANativeDispactTheAdminCanUse(t *testing.T) {
 	admin := dispact.NewParticipant(server.Client(), server.URL, "pat_e2e_admin", "e2e-team", "")
 	if identity, err := admin.Identity(ctx); err != nil || identity.Member.Email != "admin@demo.test" {
 		t.Fatalf("the admin's own account: %+v %v", identity, err)
+	}
+}
+
+func TestAFixtureRefusesTheAddressesItNames(t *testing.T) {
+	chat, err := load([]byte(`{"team":"t","members":[{"id":"U-1","email":"a@x","token":"pat"}],` +
+		`"channels":[{"slug":"room","kind":"private"}],"refused":{"b@x":"not_in_audience"}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	server := httptest.NewServer(chat)
+	t.Cleanup(server.Close)
+	result, err := dispact.New(server.Client(), server.URL, "gwapp_e2e").AddMembers(context.Background(), "room", []string{"a@x", "b@x"})
+	if err != nil || !slices.Equal(result.Added, []string{"a@x"}) || !slices.Equal(result.NotInAudience, []string{"b@x"}) {
+		t.Fatalf("members = %+v, %v; want a added and b outside the audience", result, err)
 	}
 }
 

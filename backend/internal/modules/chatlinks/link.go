@@ -18,7 +18,6 @@ import (
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
-	"github.com/margince/margince/backend/internal/shared/kernel/correspondence"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -39,11 +38,6 @@ type State struct {
 	Link      *Link
 	Address   string
 	Invites   *Invites
-}
-
-// Invites says who a newly created channel was opened to.
-type Invites struct {
-	Invited, NotInChat, NotAdded, SkippedOverCap int
 }
 
 // LinkRequest is a link as the caller asked for it.
@@ -161,6 +155,12 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 		req.participant = &grant
 		participant = client
 	}
+	var guests invitation
+	if req.Mode == ModeCreate {
+		if guests, err = s.invitees(ctx, kind, id, facts); err != nil {
+			return State{}, err
+		}
+	}
 	channel, err := resolveChannel(ctx, session.Chat, kind, id, facts.name, req)
 	if err != nil {
 		return State{}, err
@@ -176,7 +176,7 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 	}
 	var invites *Invites
 	if req.Mode == ModeCreate {
-		invites, err = s.invite(ctx, session.Chat, channel.Slug, kind, id, facts)
+		invites, err = invite(ctx, session.Chat, channel.Slug, guests)
 		if err != nil {
 			return State{}, err
 		}
@@ -415,66 +415,4 @@ func ChatFailure(err error) error {
 		return fmt.Errorf("%w: %w", ErrChannelNameRefused, err)
 	}
 	return fmt.Errorf("%w: %w", ErrChatUnreachable, err)
-}
-
-// inviteCap is the most members a new channel is opened to.
-const inviteCap = 50
-
-// invite opens a new channel to the members who may open the record, the
-// record's owner and the member linking first, at most inviteCap. A member
-// with no chat account is counted, not refused.
-func (s *Store) invite(ctx context.Context, chat Chat, slug, kind string, id ids.UUID, facts recordFacts) (*Invites, error) {
-	var viewers []Viewer
-	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		var err error
-		viewers, err = s.viewers(ctx, tx, kind, id)
-		return err
-	})
-	if err != nil {
-		return nil, err
-	}
-	emails, skipped := invitees(viewers, facts.owner, facts.actor)
-	if len(emails) == 0 {
-		return &Invites{}, nil
-	}
-	result, err := chat.AddMembers(ctx, slug, emails)
-	if err != nil {
-		return nil, ChatFailure(err)
-	}
-	return &Invites{
-		Invited:   len(result.Added) + len(result.AlreadyMember),
-		NotInChat: len(result.NotInChat), NotAdded: len(result.NotAdded), SkippedOverCap: skipped,
-	}, nil
-}
-
-// invitees orders the viewers owner first, then the linker, then as given,
-// and keeps inviteCap of them. It answers the emails kept and how many were
-// left over.
-func invitees(viewers []Viewer, owner *ids.UUID, actor ids.UUID) ([]string, int) {
-	rank := func(v Viewer) int {
-		switch {
-		case owner != nil && v.ID == *owner:
-			return 0
-		case v.ID == actor:
-			return 1
-		}
-		return 2
-	}
-	ordered := slices.Clone(viewers)
-	slices.SortStableFunc(ordered, func(a, b Viewer) int { return rank(a) - rank(b) })
-	emails := make([]string, 0, min(len(ordered), inviteCap))
-	seen := map[string]bool{}
-	skipped := 0
-	for _, v := range ordered {
-		key := correspondence.Fold(v.Email)
-		switch {
-		case key == "" || seen[key]:
-		case len(emails) == inviteCap:
-			skipped++
-		default:
-			seen[key] = true
-			emails = append(emails, key)
-		}
-	}
-	return emails, skipped
 }

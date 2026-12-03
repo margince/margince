@@ -88,7 +88,22 @@ var (
 	ErrSummaryFailed = errors.New("chatlinks: the talk could not be summarised")
 	// ErrChatUnreachable means the chat could not be reached; nothing was written.
 	ErrChatUnreachable = errors.New("chatlinks: the chat could not be reached")
+	// ErrLinkerNotInChat means the member creating a channel has no active chat
+	// account under their email, so the channel would be one they cannot read.
+	ErrLinkerNotInChat = errors.New("chatlinks: the member linking has no chat account")
+	// ErrLinkerNotInAudience means the chat's admin has not opened the app to
+	// the member creating a channel, so the bot may not add them.
+	ErrLinkerNotInAudience = errors.New("chatlinks: the member linking is outside the app's audience")
+	// ErrLinkerNotAdded means the chat would not add the member creating a
+	// channel for a reason only its admin can see.
+	ErrLinkerNotAdded = errors.New("chatlinks: the chat would not add the member linking")
 )
+
+// OwnerAppointer is a chat whose bot can make members owners of a channel it
+// created. In a chat without it, the bot keeps sole ownership.
+type OwnerAppointer interface {
+	AppointOwners(ctx context.Context, slug string, emails []string) (chatwire.MemberResult, error)
+}
 
 // ProviderChats resolves the workspace bot independently for each native provider.
 type ProviderChats interface {

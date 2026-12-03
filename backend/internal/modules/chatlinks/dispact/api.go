@@ -9,13 +9,16 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
 
 	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
+	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/platform/outbound"
 	"github.com/margince/margince/backend/internal/shared/kernel/retryafter"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
@@ -134,26 +137,64 @@ func (c *Client) ChannelByKey(ctx context.Context, externalKey string) (Channel,
 // AddMembers opens a channel to the members with these emails, at most 100.
 func (c *Client) AddMembers(ctx context.Context, slug string, emails []string) (MemberResult, error) {
 	var out struct {
-		Added         []string `json:"added"`
-		AlreadyMember []string `json:"already_member"`
-		Failed        []struct {
-			Email  string `json:"email"`
-			Reason string `json:"reason"`
-		} `json:"failed"`
+		Added         []string        `json:"added"`
+		AlreadyMember []string        `json:"already_member"`
+		Failed        []memberFailure `json:"failed"`
 	}
 	if err := c.call(ctx, http.MethodPost, "/api/bot/channels/"+url.PathEscape(slug)+"/members",
 		map[string]any{"emails": emails}, &out); err != nil {
 		return MemberResult{}, err
 	}
-	result := MemberResult{Added: out.Added, AlreadyMember: out.AlreadyMember}
-	for _, f := range out.Failed {
-		if f.Reason == "user_not_found" || f.Reason == "user_inactive" {
+	return refusedAs(ctx, "members", MemberResult{Added: out.Added, AlreadyMember: out.AlreadyMember}, out.Failed), nil
+}
+
+// AppointOwners makes the members with these emails owners of a channel the
+// bot owns, adding first one who is not in it. Added are the members made
+// owners now, AlreadyMember those who were owners before. A Dispact that
+// serves no owners route answers messaging.ErrUnsupported.
+func (c *Client) AppointOwners(ctx context.Context, slug string, emails []string) (MemberResult, error) {
+	var out struct {
+		Promoted     []string        `json:"promoted"`
+		AlreadyOwner []string        `json:"already_owner"`
+		Failed       []memberFailure `json:"failed"`
+	}
+	err := c.call(ctx, http.MethodPost, "/api/bot/channels/"+url.PathEscape(slug)+"/owners",
+		map[string]any{"emails": emails}, &out)
+	var status *StatusError
+	if errors.As(err, &status) && status.Status == http.StatusNotFound {
+		return MemberResult{}, fmt.Errorf("dispact: no owners route: %w", messaging.ErrUnsupported)
+	}
+	if err != nil {
+		return MemberResult{}, err
+	}
+	return refusedAs(ctx, "owners", MemberResult{Added: out.Promoted, AlreadyMember: out.AlreadyOwner}, out.Failed), nil
+}
+
+// memberFailure is one address Dispact left out, and its reason code.
+type memberFailure struct {
+	Email  string `json:"email"`
+	Reason string `json:"reason"`
+}
+
+// refusedAs sorts the failures by what the member can do about them, and logs
+// how many of each reason code. The addresses never reach the log.
+func refusedAs(ctx context.Context, route string, result MemberResult, failed []memberFailure) MemberResult {
+	reasons := map[string]int{}
+	for _, f := range failed {
+		reasons[f.Reason]++
+		switch f.Reason {
+		case "user_not_found", "user_inactive":
 			result.NotInChat = append(result.NotInChat, f.Email)
-		} else {
+		case "not_in_audience":
+			result.NotInAudience = append(result.NotInAudience, f.Email)
+		default:
 			result.NotAdded = append(result.NotAdded, f.Email)
 		}
 	}
-	return result, nil
+	if len(reasons) > 0 {
+		slog.WarnContext(ctx, "dispact: the chat left members out", "route", route, "reasons", reasons)
+	}
+	return result
 }
 
 // Post sends one message. clientMsgID makes the post idempotent, so a retried

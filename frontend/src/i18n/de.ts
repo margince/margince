@@ -14226,9 +14226,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.notInChat_other":
     "{count} eingeladene Mitglieder haben kein Chat-Konto.",
   "channelLink.notAdded_one":
-    "{count} eingeladenes Mitglied wurde nicht hinzugefügt. Prüfe die Zielgruppe der App in Dispact.",
+    "{count} eingeladenes Mitglied wurde nicht hinzugefügt. Ein Chat-Admin kann die Berechtigungen der App prüfen und es im Chat hinzufügen.",
   "channelLink.notAdded_other":
-    "{count} eingeladene Mitglieder wurden nicht hinzugefügt. Prüfe die Zielgruppe der App in Dispact.",
+    "{count} eingeladene Mitglieder wurden nicht hinzugefügt. Ein Chat-Admin kann die Berechtigungen der App prüfen und sie im Chat hinzufügen.",
+  "channelLink.notInAudience_one":
+    "{count} eingeladenes Mitglied ist nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt es unter Apps, Margince, Zielgruppe hinzu und danach dem Kanal.",
+  "channelLink.notInAudience_other":
+    "{count} eingeladene Mitglieder sind nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt sie unter Apps, Margince, Zielgruppe hinzu und danach dem Kanal.",
+  "channelLink.ownerRefused":
+    "Wer für den Datensatz verantwortlich ist, erhielt keine Verwaltungsrechte für den Kanal. Ein Chat-Admin kann sie vergeben.",
   "channelLink.paused": "Kanal pausiert",
   "channelLink.pausedBody":
     "Der Kanal wurde archiviert, oder der Bot hat den Zugriff verloren. Es wird nichts gepostet, bis du ihn trennst und einen anderen Kanal verknüpfst.",
@@ -14255,6 +14261,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Datensatz hat schon einen Kanal.",
   "channelLink.refused.providerUnreachable":
     "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
+  "channelLink.refused.memberNotInChat":
+    "Du konntest nicht zum Kanal hinzugefügt werden, da der Chat kein aktives Konto unter deiner Margince-E-Mail hat. Ein Chat-Admin kann dein Konto erstellen oder reaktivieren. Versuche es danach noch einmal.",
+  "channelLink.refused.memberNotInAppAudience":
+    "Die Margince-App im Chat kann dich nicht zu Kanälen hinzufügen. Ein Chat-Admin kann dich unter Apps, Margince, Zielgruppe hinzufügen. Versuche es danach noch einmal.",
+  "channelLink.refused.memberNotAdded":
+    "Der Chat hat dich nicht zum Kanal hinzugefügt. Ein Chat-Admin kann prüfen, ob die Margince-App Kanalmitglieder hinzufügen darf. Versuche es danach noch einmal.",
 
   // Die Consumer-Mail-Liste des Workspace (CAP-PARAM-5).
   "consumerMail.title": "Freemail-Domains",

@@ -14119,9 +14119,15 @@ export const en = {
   "channelLink.notInChat_other":
     "{count} invited members have no chat account.",
   "channelLink.notAdded_one":
-    "{count} invited member was not added. Check the app’s audience in Dispact.",
+    "{count} invited member was not added. A chat admin can check the app’s permissions and add them in the chat.",
   "channelLink.notAdded_other":
-    "{count} invited members were not added. Check the app’s audience in Dispact.",
+    "{count} invited members were not added. A chat admin can check the app’s permissions and add them in the chat.",
+  "channelLink.notInAudience_one":
+    "{count} invited member is outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
+  "channelLink.notInAudience_other":
+    "{count} invited members are outside the Margince app’s audience in the chat. A chat admin adds them under Apps, Margince, Audience, then adds them to the channel.",
+  "channelLink.ownerRefused":
+    "The record’s owner could not be made an owner of the channel. A chat admin can make them one.",
   "channelLink.paused": "Channel paused",
   "channelLink.pausedBody":
     "The channel was archived, or the bot lost access to it. Nothing is posted until you unlink it and link another channel.",
@@ -14148,6 +14154,12 @@ export const en = {
     "This record already has a channel.",
   "channelLink.refused.providerUnreachable":
     "The chat could not be reached. Nothing was changed, so try again.",
+  "channelLink.refused.memberNotInChat":
+    "The chat has no active account under your Margince email, so you could not be added to the channel. Ask a chat admin to add or reactivate your account, then try again.",
+  "channelLink.refused.memberNotInAppAudience":
+    "The Margince app in the chat cannot add you to channels. Ask a chat admin to add you to the app’s audience under Apps, Margince, Audience, then try again.",
+  "channelLink.refused.memberNotAdded":
+    "The chat would not add you to the channel. Ask a chat admin to check that the Margince app may add channel members, then try again.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because
