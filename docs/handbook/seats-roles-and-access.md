@@ -201,7 +201,7 @@ A shared pipeline is the default. A share on one record can widen access further
 
 **Adding to a record counts as changing it.** Logging an activity, note or task on a record, adding a file, or moving an activity onto it needs the right to edit the record. You have it when you own the record, when your team owns it and you are its Team lead, or through a write share. On a record you can only read, these buttons are off, and an agent working for you is refused the same way. You can still name the record on your own new deal, lead or project. Mail and meetings Margince reads from your mailbox are still filed on it, and so is a reply you send to a message filed there.
 
-A contact or company that a colleague keeps private reaches you only through a share. A read share lets you read it and nothing more, for every role, Admin included. You cannot edit its fields, add to it, share it or take it over. A write share lets you do all four. An open task on it from a colleague who may change it lets you edit its fields and add to it. The task does not let you change its owner, share it or take it over, and it shows you no record you could not already see.
+A contact or company that a colleague keeps private reaches you only through a share. A read share lets you only read it, Admin included. A write share also lets you edit its fields, add to it, share it and take it over. An open task on it from a colleague who may change it lets you edit its fields and add to it. The task does not let you change the owner, share the record or take it over. A task shows you no record you could not already see.
 
 ## The owner and responsibility roles
 
