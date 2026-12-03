@@ -284,8 +284,6 @@ The check does not reach:
 - text a function returns from a `switch` and not from a table;
 - a table whose map type another package declares, which the census of
   language-keyed tables cannot resolve;
-- a map type that takes its key type as a parameter, used with
-  `textlang.Lang` as the key;
 - problem details, which are strings outside a table;
 - the summaries and other text of `crm.yaml`, which issue #13562 tracks.
 
