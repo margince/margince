@@ -30,14 +30,13 @@ import {
 import { MeetingNotesText } from "../../design-system/timelinetext";
 import { isTranscriptActivity } from "../../design-system/transcriptread";
 import { formatActivityWhen } from "../../format/activitywhen";
-import { taskDueZone } from "../../format/calendarday";
 import { formatDue } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { activityFollowUpsKey, TASK_QUEUE_KEY } from "../../lib/activitykeys";
 import { useActivity } from "../../lib/activityread";
 import { callOutcomeLabel } from "../../lib/calloutcome";
 import { useCanWrite } from "../../lib/capability";
-import { useCompanyZone } from "../../lib/companyzone";
+import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { labelFor } from "../../lib/labelfor";
 import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
@@ -221,7 +220,13 @@ function ActivityBody({
   const { locale } = useLocale();
   const [opened, setOpened] = useState<string | null>(null);
   const canUpdate = useCanWrite("activity", "update");
-  const dueZone = taskDueZone(activity.due_has_time, zone, useCompanyZone());
+  const companyZone = useCompanyZone();
+  const due = taskDueClocks(
+    activity.due_has_time,
+    activity.due_intent,
+    zone,
+    companyZone,
+  );
   const update = useTaskUpdate([
     worklistKey,
     TASK_QUEUE_KEY,
@@ -258,7 +263,7 @@ function ActivityBody({
                 activity.due_at,
                 activity.due_has_time,
                 locale,
-                dueZone,
+                due.print,
                 activity.due_intent,
               ),
             })}`}

@@ -251,7 +251,9 @@ export function Button({
     reason,
     reasonId,
     ownReasonId,
-    busyLabelId: busy && busyLabel !== undefined ? busyLabelId : undefined,
+    // An empty sentence keeps its wrapper, so the button stays mounted, and
+    // describes nothing.
+    busyLabelId: busy && busyLabel ? busyLabelId : undefined,
   });
   const button = (
     <button

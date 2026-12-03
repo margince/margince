@@ -5,15 +5,14 @@ import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { Badge } from "../design-system/atoms";
 import { OverviewRow } from "../design-system/overviewcard";
-import { taskDueOnDay, taskDueZone } from "../format/calendarday";
+import { taskDueOnDay } from "../format/calendarday";
 import { formatNumber } from "../format/format";
 import { formatDueCompact } from "../format/format.dates";
 import { daysPast } from "../format/lateness";
 import { useLocale, usePlural, useT } from "../i18n";
-import { useCompanyZone } from "../lib/companyzone";
+import { useTaskDueClocks } from "../lib/companyzone";
 import { displayedSubject } from "../lib/systemdisplay";
 import { type DatedTask, taskStanding } from "../lib/taskstanding";
-import { useViewerZone } from "../lib/viewerzone";
 import { TaskCompleteCheck, type useTaskUpdate } from "./taskactions";
 import { taskLine, useTaskHolder } from "./taskassignee";
 
@@ -97,11 +96,7 @@ export function OpenTaskRow({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = taskDueZone(
-    task.due_has_time,
-    useViewerZone(),
-    useCompanyZone(),
-  );
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   const holder = useTaskHolder(task.assignee_id, task.assignee_name);
   const sub = taskLine([
     holder,
@@ -111,7 +106,7 @@ export function OpenTaskRow({
           task.due_at,
           task.due_has_time,
           locale,
-          zone,
+          print,
           task.due_intent,
         ),
       }),
@@ -157,12 +152,8 @@ export function TaskStandingMark({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = taskDueZone(
-    task.due_has_time,
-    useViewerZone(),
-    useCompanyZone(),
-  );
-  const standing = taskStanding(task, asOf, zone);
+  const { day } = useTaskDueClocks()(task.due_has_time, task.due_intent);
+  const standing = taskStanding(task, asOf, day);
   switch (standing.kind) {
     case "late":
       return (

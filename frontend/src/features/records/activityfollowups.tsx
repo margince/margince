@@ -11,15 +11,13 @@ import {
   type SectionState,
   SurfaceState,
 } from "../../design-system/surfacestate";
-import { taskDueZone } from "../../format/calendarday";
 import { formatDue } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { activityFollowUpsKey } from "../../lib/activitykeys";
 import { useCanWrite } from "../../lib/capability";
-import { useCompanyZone } from "../../lib/companyzone";
+import { useTaskDueClocks } from "../../lib/companyzone";
 import { problemCodeOf, unwrap } from "../../lib/problem";
 import { displayedSubject } from "../../lib/systemdisplay";
-import { useViewerZone } from "../../lib/viewerzone";
 
 export function ActivityFollowUps({
   sourceId,
@@ -129,11 +127,7 @@ function FollowUpRow({
 }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = taskDueZone(
-    task.due_has_time,
-    useViewerZone(),
-    useCompanyZone(),
-  );
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   return (
     <Stack gap="1">
       <Row justify="between">
@@ -157,7 +151,7 @@ function FollowUpRow({
                 task.due_at,
                 task.due_has_time,
                 locale,
-                zone,
+                print,
                 task.due_intent,
               ),
             })}

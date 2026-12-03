@@ -349,6 +349,24 @@ describe("Button", () => {
       );
       expect(holder?.textContent).toBe("Signing in…");
     });
+
+    it("describes nothing for an empty sentence, and keeps the button mounted", () => {
+      const { rerender } = render(
+        <Button pending busyLabel="">
+          Sign in
+        </Button>,
+      );
+      const button = screen.getByRole("button", { name: "Sign in" });
+      expect(button.parentElement).toHaveClass("btn-shell");
+      expect(button).not.toHaveAttribute("aria-describedby");
+      rerender(
+        <Button pending busyLabel="Signing in…">
+          Sign in
+        </Button>,
+      );
+      expect(screen.getByRole("button", { name: "Sign in" })).toBe(button);
+      expect(button).toHaveAccessibleDescription("Signing in…");
+    });
   });
 
   it("is type=button unless the caller asks for a submit", () => {

@@ -31,28 +31,53 @@ const DUE_THIRD_IN_BERLIN: components["schemas"]["Activity"] = {
   updated_at: "2026-12-01T09:00:00Z",
 };
 
+function drawRow(task: components["schemas"]["Activity"]) {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <LocaleProvider initial="en">
+        <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+          <CompanyZoneProvider zone="Europe/Berlin">
+            <OpenTaskRow
+              task={openTaskOf(task, AS_OF, "Untitled task", "Europe/Berlin")}
+              asOf={AS_OF}
+            />
+          </CompanyZoneProvider>
+        </ViewerZoneProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+}
+
 describe("an open task row for a task with only a date", () => {
   it("names the company's day it is due beside the days it is late", () => {
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <LocaleProvider initial="en">
-          <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
-            <CompanyZoneProvider zone="Europe/Berlin">
-              <OpenTaskRow
-                task={openTaskOf(
-                  DUE_THIRD_IN_BERLIN,
-                  AS_OF,
-                  "Untitled task",
-                  "Europe/Berlin",
-                )}
-                asOf={AS_OF}
-              />
-            </CompanyZoneProvider>
-          </ViewerZoneProvider>
-        </LocaleProvider>
-      </QueryClientProvider>,
-    );
+    drawRow(DUE_THIRD_IN_BERLIN);
     expect(screen.getByText(/Due 3 Dec/)).toBeTruthy();
     expect(screen.getByText("1 day late")).toBeTruthy();
+  });
+
+  it("names no zone for a day picked on the reader's own clock", () => {
+    drawRow({
+      ...DUE_THIRD_IN_BERLIN,
+      due_at: "2026-12-05T16:59:59Z",
+      due_intent: {
+        wall_clock: "2026-12-05T23:59:59",
+        timezone: "Asia/Ho_Chi_Minh",
+      },
+    });
+    expect(screen.getByText(/Due 5 Dec$/)).toBeTruthy();
+  });
+
+  it("names the zone of a day picked on another clock", () => {
+    drawRow({
+      ...DUE_THIRD_IN_BERLIN,
+      due_at: "2026-12-06T07:59:59Z",
+      due_intent: {
+        wall_clock: "2026-12-05T23:59:59",
+        timezone: "America/Los_Angeles",
+      },
+    });
+    expect(
+      screen.getByText(/Due 5 Dec \(America\/Los_Angeles\)$/),
+    ).toBeTruthy();
   });
 });

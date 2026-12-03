@@ -5,7 +5,7 @@ import { taskLine, useTaskHolder } from "../../components/taskassignee";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
-import { useCompanyZone } from "../../lib/companyzone";
+import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { type LatePromise, latePromise } from "../../lib/latepromise";
 import {
   setAsideSnooze,
@@ -202,7 +202,12 @@ export function CompanyNextBar({
                 task.due_at,
                 task.due_has_time,
                 locale,
-                taskDueZone(task.due_has_time, zone, companyZone),
+                taskDueClocks(
+                  task.due_has_time,
+                  task.due_intent,
+                  zone,
+                  companyZone,
+                ).print,
                 task.due_intent,
               ),
             })

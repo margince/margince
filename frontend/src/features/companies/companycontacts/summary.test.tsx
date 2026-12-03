@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
@@ -703,15 +704,14 @@ test("holds the board's writes as pending while the picked deal's committee load
       onDeal={() => {}}
     />,
   );
-  const verbs = [/Suggest roles/, /^Confirm$/, /^Change role$/].map((name) =>
-    screen.getByRole("button", { name }),
-  );
-  for (const verb of verbs) {
-    expect((verb as HTMLButtonElement).disabled).toBe(false);
-    expect(verb.getAttribute("aria-disabled")).toBe("true");
+  for (const name of [/Suggest roles/, /^Confirm$/, /^Change role$/]) {
+    const verb = screen.getByRole("button", { name });
+    expect(verb).not.toBeDisabled();
+    expect(verb).toHaveAttribute("aria-disabled", "true");
   }
-  await user.click(verbs[1] as HTMLElement);
-  expect(document.activeElement).toBe(verbs[1]);
+  const confirm = screen.getByRole("button", { name: /^Confirm$/ });
+  await user.click(confirm);
+  expect(confirm).toHaveFocus();
   expect(writes.calls.some((url) => url.includes("/relationships/"))).toBe(
     false,
   );

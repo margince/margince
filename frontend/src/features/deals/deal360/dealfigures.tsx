@@ -15,7 +15,7 @@ import {
   activityHasHappened,
   activityIsAhead,
 } from "../../../format/activitywhen";
-import { taskDueOnDay, taskDueZone } from "../../../format/calendarday";
+import { taskDueOnDay } from "../../../format/calendarday";
 import {
   calendarDaysBetween,
   formatDayMonth,
@@ -36,7 +36,7 @@ import {
 } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
 import { closeDayOf } from "../../../lib/closeday";
-import { useCompanyZone } from "../../../lib/companyzone";
+import { taskDueClocks, useCompanyZone } from "../../../lib/companyzone";
 import { labelFor } from "../../../lib/labelfor";
 import { recordsAnotherMeeting } from "../../../lib/meetingrecord";
 import { useViewerId } from "../../../lib/session";
@@ -352,12 +352,17 @@ export function timelineEvents(
     );
   const tasks = activities.flatMap((row): TimelineEvent[] => {
     if (row.kind !== "task" || row.is_done || !row.due_at) return [];
-    const dueZone = taskDueZone(row.due_has_time, zone, companyZone);
+    const clocks = taskDueClocks(
+      row.due_has_time,
+      row.due_intent,
+      zone,
+      companyZone,
+    );
     const dueOn = taskDueOnDay(
       row.due_at,
       row.due_has_time,
       row.due_intent,
-      dueZone,
+      clocks.day,
     );
     return [
       {
@@ -368,7 +373,7 @@ export function timelineEvents(
           row.due_at,
           row.due_has_time,
           locale,
-          dueZone,
+          clocks.print,
           row.due_intent,
         ),
         kind: Date.parse(dueOn) < now ? "late" : "ahead",

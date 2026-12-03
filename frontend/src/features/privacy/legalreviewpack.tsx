@@ -13,7 +13,7 @@ import { FileChip } from "../../design-system/filechip";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { formatActivityWhen } from "../../format/activitywhen";
 import { lineBillingPhrase } from "../../format/billingphrase";
-import { middayInstant, taskDueZone } from "../../format/calendarday";
+import { middayInstant } from "../../format/calendarday";
 import {
   formatBytes,
   formatDate,
@@ -26,7 +26,7 @@ import {
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { attachmentTitle } from "../../lib/attachmentlink";
-import { useCompanyZone } from "../../lib/companyzone";
+import { useTaskDueClocks } from "../../lib/companyzone";
 import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";
 import { labelFor } from "../../lib/labelfor";
 import type { LegalReview } from "../../lib/legalreviews.queries";
@@ -440,8 +440,7 @@ function PackTouches({ packet }: Readonly<{ packet: Packet }>) {
 function PackTasks({ packet }: Readonly<{ packet: Packet }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
-  const companyZone = useCompanyZone();
+  const dueClocks = useTaskDueClocks();
   return (
     <Panel title={t("legalReview.packTasks")}>
       {(packet.tasks ?? []).map((task) => (
@@ -453,7 +452,7 @@ function PackTasks({ packet }: Readonly<{ packet: Packet }>) {
                   task.due_at,
                   task.due_has_time,
                   locale,
-                  taskDueZone(task.due_has_time, zone, companyZone),
+                  dueClocks(task.due_has_time, task.due_intent).print,
                   task.due_intent,
                 ),
               })}

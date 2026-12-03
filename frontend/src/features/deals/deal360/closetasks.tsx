@@ -25,14 +25,12 @@ import { ChoiceList } from "../../../design-system/choicelist";
 import { ErrorLine } from "../../../design-system/errorline";
 import { useToast } from "../../../design-system/toast";
 import { useTruncationTooltip } from "../../../design-system/tooltip";
-import { taskDueZone } from "../../../format/calendarday";
 import { formatNumber } from "../../../format/format";
 import { formatDue } from "../../../format/format.dates";
 import { useLocale, usePlural, useT } from "../../../i18n";
-import { useCompanyZone } from "../../../lib/companyzone";
+import { useTaskDueClocks } from "../../../lib/companyzone";
 import { openTasksQuery, useOpenTasks } from "../../../lib/opentasks";
 import { displayedSubject } from "../../../lib/systemdisplay";
-import { useViewerZone } from "../../../lib/viewerzone";
 import "./closetasks.css";
 
 type Activity = components["schemas"]["Activity"];
@@ -223,8 +221,6 @@ function CloseTasksPreview({
 }: Readonly<{ tasks: readonly Activity[] }>) {
   const plural = usePlural();
   const { locale } = useLocale();
-  const readerZone = useViewerZone();
-  const companyZone = useCompanyZone();
   const hidden = tasks.length - PREVIEW_ROWS;
   return (
     <div className="closetasks-preview">
@@ -232,11 +228,7 @@ function CloseTasksPreview({
           description every answer reads out. */}
       <ul>
         {tasks.slice(0, PREVIEW_ROWS).map((task) => (
-          <CloseTaskRow
-            key={task.id}
-            task={task}
-            zone={taskDueZone(task.due_has_time, readerZone, companyZone)}
-          />
+          <CloseTaskRow key={task.id} task={task} />
         ))}
       </ul>
       {hidden > 0 && (
@@ -251,12 +243,10 @@ function CloseTasksPreview({
 }
 
 // One task: its subject on one line, the full text in a tip when clipped.
-function CloseTaskRow({
-  task,
-  zone,
-}: Readonly<{ task: Activity; zone: string }>) {
+function CloseTaskRow({ task }: Readonly<{ task: Activity }>) {
   const t = useT();
   const { locale } = useLocale();
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   const subject = displayedSubject(task) ?? t("deals.closeTasks.untitled");
   const { ref, trigger, tip } = useTruncationTooltip<HTMLSpanElement>(subject);
   return (
@@ -272,7 +262,7 @@ function CloseTaskRow({
                 task.due_at,
                 task.due_has_time,
                 locale,
-                zone,
+                print,
                 task.due_intent,
               ),
             })
