@@ -211,15 +211,59 @@ func (s *Service) SetPassportAreas(ctx context.Context, id Identity, passportID 
 	})
 }
 
-// setOwnPassportAreasTx writes a passport a human minted, under its row lock,
-// and answers the areas it held.
+// setOwnPassportAreasTx writes a passport and answers the areas it held. A chat
+// app's passport also writes every live passport of its binding, each with its
+// own audit row. The authorization lock comes first, as a renewal's does, so no
+// passport is minted between read and write; the rows lock in id order.
 func setOwnPassportAreasTx(ctx context.Context, tx pgx.Tx, passportID ids.PassportID, column []string) ([]string, error) {
-	var before []string
-	if err := tx.QueryRow(ctx, `SELECT work_areas FROM passport WHERE id = $1 FOR UPDATE`, passportID).Scan(&before); err != nil {
+	if err := lockAuthorization(ctx, tx); err != nil {
 		return nil, err
 	}
-	_, err := tx.Exec(ctx, `UPDATE passport SET work_areas = $2 WHERE id = $1`, passportID, column)
-	return before, err
+	var issuer, subject *string
+	var member ids.UserID
+	if err := tx.QueryRow(ctx, `SELECT app_issuer, app_subject, on_behalf_of FROM passport WHERE id = $1`,
+		passportID).Scan(&issuer, &subject, &member); err != nil {
+		return nil, err
+	}
+	rows, err := tx.Query(ctx, `SELECT id, work_areas FROM passport
+		WHERE id = $1 OR (app_issuer = $2 AND app_subject = $3 AND on_behalf_of = $4) ORDER BY id FOR UPDATE`,
+		passportID, issuer, subject, member)
+	if err != nil {
+		return nil, err
+	}
+	held := map[ids.UUID][]string{}
+	var locked []ids.UUID
+	for rows.Next() {
+		var id ids.UUID
+		var areas []string
+		if err := rows.Scan(&id, &areas); err != nil {
+			rows.Close()
+			return nil, err
+		}
+		held[id], locked = areas, append(locked, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	written, err := tx.Query(ctx, `UPDATE passport SET work_areas = $2
+		 WHERE id = ANY($1) AND (id = $3 OR revoked_at IS NULL) RETURNING id`, locked, column, passportID)
+	if err != nil {
+		return nil, err
+	}
+	siblings, err := pgx.CollectRows(written, pgx.RowTo[ids.UUID])
+	if err != nil {
+		return nil, err
+	}
+	for _, id := range siblings {
+		if id == passportID.UUID {
+			continue
+		}
+		if _, err := storekit.Audit(ctx, tx, "update", "passport", id,
+			map[string]any{auditFieldAreas: held[id]}, map[string]any{auditFieldAreas: column}); err != nil {
+			return nil, err
+		}
+	}
+	return held[passportID.UUID], nil
 }
 
 // setGrantAreasTx writes the grant and every live passport under it, so the
