@@ -6,9 +6,8 @@
 package integration
 
 // The writes beside an archive answer an archived record the way its edit
-// does: 409 record_archived. A second end of something already ended writes
-// nothing and answers as the first did. TestEveryArchivedRecordAnswersTheSameWay
-// finds the archive operations by name, so it does not reach these.
+// does: 409 record_archived. TestEveryArchivedRecordAnswersTheSameWay covers
+// the archive operations themselves; these are the other writes on the record.
 
 import (
 	"net/http"
@@ -73,37 +72,10 @@ func TestAMergeWithAnArchivedEndIsRefusedAsArchived(t *testing.T) {
 	}
 }
 
-func TestEndingAPartnerProgramTwiceWritesOnce(t *testing.T) {
+func TestEndingAProgramACompanyNeverHadIsNotFound(t *testing.T) {
 	e := archivingApp(t)
-	company := madeCompany(t, e)
-	path := "/v1/companies/" + company.ID + "/partner"
-	var partner madeRecord
-	mustCall(t, e, "PUT", path, AnyMap{"partner_role": "consulting"}, http.StatusOK, &partner)
-	first := map[string]string{"If-Match": strconv.FormatInt(partner.Version, 10)}
-
-	if status := e.Call(t, "DELETE", path, nil, first, nil); status != http.StatusNoContent {
-		t.Fatalf("ending the program → %d, want 204", status)
-	}
-	before := tracesOf(t, e, company.ID)
-	if status := e.Call(t, "DELETE", path, nil, first, nil); status != http.StatusNoContent {
-		t.Fatalf("ending the ended program with the first If-Match → %d, want 204 as the first", status)
-	}
-	if after := tracesOf(t, e, company.ID); after != before {
-		t.Errorf("the second end wrote audit or event rows: %d → %d", before, after)
-	}
-
 	never := madeCompany(t, e)
 	if status := e.Call(t, "DELETE", "/v1/companies/"+never.ID+"/partner", nil, nil, nil); status != http.StatusNotFound {
 		t.Errorf("ending a program a company never had → %d, want 404", status)
 	}
-}
-
-func TestEndingThePartnerProgramOfAnArchivedCompanyIsRefusedAsArchived(t *testing.T) {
-	e := archivingApp(t)
-	company := madeCompany(t, e)
-	path := "/v1/companies/" + company.ID + "/partner"
-	mustCall(t, e, "PUT", path, AnyMap{"partner_role": "consulting"}, http.StatusOK, nil)
-	archived(t, e, "/v1/companies/"+company.ID)
-
-	assertArchivedAnswer(t, e, "ending the program of an archived company", "DELETE", path, nil, nil)
 }

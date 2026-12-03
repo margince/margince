@@ -32,6 +32,12 @@ store writes, which step 3 needs: [explanation/write-backbone.md](../explanation
    An operation with `x-mcp-tool` must also pass the role sweep:
    [prove-a-tool-in-the-role-matrix.md](prove-a-tool-in-the-role-matrix.md).
 
+   Every `DELETE` states **`x-archives: true`** when its store sets `archived_at` on the row its path
+   names, and `x-archives: false` otherwise. An archiving delete answers a repeat with its first 2xx
+   and writes nothing. Under an archived parent it answers `409 record_archived`.
+   `archivedrecordanswer_integration_test.go` fails a delete without the mark, and a `true` without a
+   fixture there.
+
    Some handlers **call a model and keep the request open** for the answer (a draft, a brief, an ask).
    Mark such an operation `x-waits-on-model: always`. Use `on-miss` when it serves a stored answer and
    calls the model only when it has none.

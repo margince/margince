@@ -39,7 +39,7 @@ func (s *AutomationStore) withInquiryChange(ctx context.Context, id ids.Automati
 	var key string
 	var form *string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT key,params->>'form_id' FROM automation WHERE id=$1 AND archived_at IS NULL`, id).Scan(&key, &form)
+		return tx.QueryRow(ctx, `SELECT key,params->>'form_id' FROM automation WHERE id=$1`, id).Scan(&key, &form)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return apperrors.ErrNotFound

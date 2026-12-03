@@ -5713,7 +5713,11 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Detach a contact from a project (archives the edge). */
+        /**
+         * Detach a contact from a project (archives the edge).
+         * @description A contact detached already answers `204` again and writes nothing; a contact that was
+         *     never on the project answers `404`. An archived project answers `409 record_archived`.
+         */
         delete: operations["removeProjectStakeholder"];
         options?: never;
         head?: never;
@@ -5765,6 +5769,8 @@ export interface paths {
          * @description The company keeps every record it owns; only its place on this project ends. Taking the
          *     LAST company off a project is refused: a project no company is on is work nobody is doing,
          *     and it would vanish from every company page that could lead a reader back to it.
+         *     A company taken off already answers `204` again and writes nothing; a company that was
+         *     never on the project answers `404`. An archived project answers `409 record_archived`.
          */
         delete: operations["removeProjectCompany"];
         options?: never;
@@ -6222,6 +6228,7 @@ export interface paths {
          *     the wrong shape. `criterion_key_taken` when a key you sent matches a LIVE
          *     criterion of the stage — archiving one frees its key for reuse, and both
          *     rows survive so the older evidence stays legible.
+         *     An archived stage answers `409 record_archived`.
          */
         post: operations["createStageExitCriterion"];
         delete?: never;
@@ -6249,6 +6256,7 @@ export interface paths {
          * @description Requires `pipeline:update`. Archiving rather than deleting is what keeps
          *     recorded evidence readable — a claim references the criterion it settled.
          *     The surviving criteria shift down so `position` stays contiguous.
+         *     An archived stage answers `409 record_archived`.
          */
         delete: operations["archiveStageExitCriterion"];
         options?: never;
@@ -6259,6 +6267,7 @@ export interface paths {
          *     criterion by key across an edit, so changing it would silently orphan every
          *     claim already recorded against it. Archive the criterion and add a new one
          *     under the new key instead.
+         *     An archived stage answers `409 record_archived`.
          */
         patch: operations["updateStageExitCriterion"];
         trace?: never;
@@ -9184,13 +9193,16 @@ export interface paths {
         get: operations["getAutomation"];
         put?: never;
         post?: never;
-        /** Delete an automation instance. */
+        /**
+         * Delete an automation instance.
+         * @description Archives the instance, so it stops firing and its runs keep their referent. Deleting an automation that is already deleted answers `204` again and writes nothing.
+         */
         delete: operations["deleteAutomation"];
         options?: never;
         head?: never;
         /**
          * Update params or flip status (enable / pause).
-         * @description Re-parameterize, rename, or flip `status` between `enabled` and `paused` — how the editor's toggle maps to the contract (no separate enable/pause verbs).
+         * @description Re-parameterize, rename, or flip `status` between `enabled` and `paused` — how the editor's toggle maps to the contract (no separate enable/pause verbs). A deleted automation answers `409 record_archived`.
          */
         patch: operations["updateAutomation"];
         trace?: never;
@@ -9469,7 +9481,7 @@ export interface paths {
         post?: never;
         /**
          * Disqualify (soft-archive) a lead, with a reason.
-         * @description Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id.
+         * @description Sets `archived_at` + `status=disqualified` and records the reason and note; still fetchable by id. A lead that is already archived answers `200` with the lead and writes nothing.
          */
         delete: operations["disqualifyLead"];
         options?: never;
@@ -9477,7 +9489,8 @@ export interface paths {
         /**
          * Update a lead (partial).
          * @description A `project_id` that names a project the caller cannot read answers 422 naming `project_id`,
-         *     the same for a missing record and for one hidden by row scope.
+         *     the same for a missing record and for one hidden by row scope. An archived lead answers
+         *     `409 record_archived`.
          */
         patch: operations["updateLead"];
         trace?: never;
@@ -12806,6 +12819,8 @@ export interface paths {
          * @description Margince stops posting and reading. The channel and its messages stay in the chat, and the
          *     notes already filed stay on the record. Linking the same channel again later files no
          *     summary twice.
+         *     A record whose link is gone already answers `204` again and writes nothing; a record that
+         *     never had a link answers `404`.
          */
         delete: operations["unlinkChannel"];
         options?: never;
@@ -22991,6 +23006,7 @@ export interface paths {
          * @description Idempotent on `source_ref`. Transcript inputs are speaker-filtered to the supplied owner label;
          *     other speakers contribute zero words. V1 accepts text/transcript formats only, never binary
          *     documents. Ingest updates the meter and marks a built profile stale but makes no model call.
+         *     An archived profile answers `409 record_archived`.
          */
         post: operations["ingestVoiceCorpusSource"];
         delete?: never;
@@ -23051,6 +23067,7 @@ export interface paths {
          *
          *     Human-only for security: reading a mailbox into a voice profile is the owner's own
          *     decision, made by pressing the button.
+         *     An archived profile answers `409 record_archived`.
          */
         post: operations["learnVoiceFromSentMail"];
         delete?: never;
@@ -23073,11 +23090,18 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Permanently remove one retained source and mark any active artifact stale. */
+        /**
+         * Permanently remove one retained source and mark any active artifact stale.
+         * @description Removing a source that is already removed answers `200` with the removed source, writes nothing
+         *     and skips `If-Match`. A source of an archived profile answers `409 record_archived`.
+         */
         delete: operations["deleteVoiceCorpusSource"];
         options?: never;
         head?: never;
-        /** Exclude/re-include a source or change its weight without rebuilding inline. */
+        /**
+         * Exclude/re-include a source or change its weight without rebuilding inline.
+         * @description A removed source, and any source of an archived profile, answers `409 record_archived`.
+         */
         patch: operations["updateVoiceCorpusSource"];
         trace?: never;
     };
@@ -23797,6 +23821,7 @@ export interface paths {
          *     room's `deal_id`); any other id is 404. The attachment row is the exact
          *     version the buyer will be shown. The buyer sees it at once, so an agent spends
          *     `send` on it. Refused once the room can no longer reach a buyer.
+         *     An archived room answers `409 record_archived`.
          */
         post: operations["addDealRoomDocument"];
         delete?: never;
@@ -23823,13 +23848,15 @@ export interface paths {
          * Take a document out of the room.
          * @description Marks the entry removed; the attachment itself is untouched. The buyer stops
          *     seeing it at once, so an agent spends `send` on it.
+         *     A document removed already answers `200` with the removed document, writes nothing and
+         *     skips `If-Match`. An archived room answers `409 record_archived`.
          */
         delete: operations["removeDealRoomDocument"];
         options?: never;
         head?: never;
         /**
          * Rename, regroup or reorder a room document.
-         * @description The buyer reads the change at once, like adding one, so an agent spends `send` on it.
+         * @description The buyer reads the change at once, like adding one, so an agent spends `send` on it. A removed document, and any document of an archived room, answers `409 record_archived`.
          */
         patch: operations["updateDealRoomDocument"];
         trace?: never;
@@ -23855,8 +23882,9 @@ export interface paths {
          * Open a thread as the seller's side — a question on a document, or a room-level update.
          * @description The first comment is the body. The buyer reads it at once, so an agent spends
          *     `send` on it. Refused once the room can no longer reach a
-         *     buyer (closed, expired, archived): `409 deal_room_content_not_editable`. A
+         *     buyer (closed, expired): `409 deal_room_content_not_editable`. A
          *     document thread is pinned to the document's current version.
+         *     An archived room answers `409 record_archived`.
          */
         post: operations["openDealRoomThread"];
         delete?: never;
@@ -23883,6 +23911,7 @@ export interface paths {
          * @description The buyer reads it at once, so an agent spends `send` on it. Refused on a resolved
          *     thread (`409 deal_room_thread_resolved`: open a new thread instead) and in a room that can no longer reach a buyer
          *     (`409 deal_room_content_not_editable`).
+         *     An archived room answers `409 record_archived`.
          */
         post: operations["replyDealRoomThread"];
         delete?: never;
@@ -23909,6 +23938,7 @@ export interface paths {
          * @description Resolving a required-change thread is the seller answering the buyer's objection.
          *     Resolving an already
          *     resolved thread answers 200 with the thread unchanged.
+         *     An archived room answers `409 record_archived`.
          */
         post: operations["resolveDealRoomThread"];
         delete?: never;
@@ -77996,6 +78026,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -78073,6 +78104,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -83700,6 +83732,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
             503: components["responses"]["WebsiteFormBusy"];
         };
@@ -105291,6 +105324,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };

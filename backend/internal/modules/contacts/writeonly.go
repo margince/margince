@@ -98,6 +98,9 @@ func (s *Store) ApplyLeadUpdate(ctx context.Context, id ids.LeadID, in UpdateLea
 func (s *Store) lockAndWriteLeadInTx(
 	ctx context.Context, tx pgx.Tx, id ids.LeadID, in UpdateLeadInput, active []fieldcatalog.Column,
 ) (recordEdit[crmcontracts.Lead], error) {
+	if err := auth.RefuseArchived(ctx, tx, "lead", id.UUID); err != nil {
+		return recordEdit[crmcontracts.Lead]{}, err
+	}
 	if err := ensureLeadUpdateAuthority(ctx, tx, id, in); err != nil {
 		return recordEdit[crmcontracts.Lead]{}, err
 	}
