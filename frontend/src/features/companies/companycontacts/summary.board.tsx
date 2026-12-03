@@ -352,16 +352,19 @@ function SeatCard({
         <div className="cp-seat-verbs">
           <Button
             onClick={() => onConfirm(seat)}
-            disabled={settling}
-            pending={confirming.has(seat.relationship_id)}
-            busyLabel={t("co.contacts.board.confirming")}
+            pending={settling || confirming.has(seat.relationship_id)}
+            busyLabel={
+              confirming.has(seat.relationship_id)
+                ? t("co.contacts.board.confirming")
+                : ""
+            }
           >
             {t("co.contacts.board.confirm")}
           </Button>
           <Button
             variant="ghost"
             onClick={() => onChange(seat)}
-            disabled={settling}
+            pending={settling}
           >
             {t("co.contacts.board.change")}
           </Button>

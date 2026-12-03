@@ -687,6 +687,36 @@ test("confirming patches the seat's own row with the role unchanged", async () =
   );
 });
 
+// While a deal switch settles, the seats on screen may be the previous deal's.
+// So the board's writes wait as pending, and keep their focus.
+test("holds the board's writes as pending while the picked deal's committee loads", async () => {
+  const writes: Writes = { calls: [] };
+  stub({}, writes);
+  const user = userEvent.setup();
+  render(
+    <CommitteeBoard
+      coverage={coverageBody(suggestedCoverage())}
+      accountName="Brandt GmbH"
+      companyId="o-1"
+      pickedDeal="d-2"
+      settling
+      onDeal={() => {}}
+    />,
+  );
+  const verbs = [/Suggest roles/, /^Confirm$/, /^Change role$/].map((name) =>
+    screen.getByRole("button", { name }),
+  );
+  for (const verb of verbs) {
+    expect((verb as HTMLButtonElement).disabled).toBe(false);
+    expect(verb.getAttribute("aria-disabled")).toBe("true");
+  }
+  await user.click(verbs[1] as HTMLElement);
+  expect(document.activeElement).toBe(verbs[1]);
+  expect(writes.calls.some((url) => url.includes("/relationships/"))).toBe(
+    false,
+  );
+});
+
 // The verbs belong to an UNCONFIRMED seat only. A seat a colleague typed is
 // already theirs and nothing about it is waiting for an answer, so offering to
 // confirm it would be agreeing with them on their behalf.
