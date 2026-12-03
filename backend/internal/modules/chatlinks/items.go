@@ -126,9 +126,16 @@ func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []by
 const takenDetail = `(CASE WHEN jsonb_typeof($4::jsonb)='object' THEN $4::jsonb ELSE '{}'::jsonb END) || jsonb_strip_nulls(jsonb_build_object('` +
 	holdsKey + `', ` + objectDetail + `->'` + holdsKey + `', '` + judgementKey + `', ` + objectDetail + `->'` + judgementKey + `'))`
 
+// laterEvent holds when event $2 may take an item over from the event it holds.
+// The outbox numbers events in one sequence across every instance, so an event
+// the outbox numbered before the held one changes nothing; a clock or a UUID
+// would not order two instances. An event no longer in the outbox takes over.
+const laterEvent = `chat_post_item.event_id<>$2 AND NOT EXISTS (SELECT 1 FROM event_outbox held
+	JOIN event_outbox incoming ON incoming.envelope->>'event_id' = $2::text
+	WHERE held.envelope->>'event_id' = chat_post_item.event_id::text AND held.seq > incoming.seq)`
+
 // takeActivityItem hands the link's item of the activity to a later event, with
-// its type and detail. It answers false when the link has none yet. Event ids
-// are UUIDv7, minted in time order. An older event replayed late changes nothing.
+// its type and detail. It answers false when the link has none yet.
 // The row lock orders it against a flush consuming the item, and that flush
 // then leaves an item it read under an older event pending.
 func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID, ev Event, detail []byte) (bool, error) {
@@ -144,7 +151,7 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 	case unfiled:
 		return true, reopenUnfiled(ctx, tx, item, ev, detail)
 	case pending:
-		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=`+takenDetail+` WHERE id=$1 AND event_id<$2`,
+		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=`+takenDetail+` WHERE id=$1 AND `+laterEvent,
 			item, ev.EventID, ev.EventType, detail)
 	}
 	return true, err
@@ -152,11 +159,11 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 
 // reopenUnfiled puts an item a post consumed without its line back in the
 // queue. The event that found its activity filed on the record now holds it.
-// An item already back in the queue, or an event no newer than the one it
+// An item already back in the queue, or an event not later than the one it
 // holds, changes nothing and writes no audit row.
 func reopenUnfiled(ctx context.Context, tx pgx.Tx, item ids.UUID, ev Event, detail []byte) error {
 	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, posted_at=NULL, post_id=NULL, detail=`+takenDetail+`
-		WHERE id=$1 AND event_id<$2 AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
+		WHERE id=$1 AND `+laterEvent+` AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}

@@ -131,8 +131,8 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 	}
 }
 
-// A later event takes a pending item over with its own type; an older one
-// replayed after it changes nothing. The same event again does not put an
+// A later event, by the outbox's order and not its id, takes a pending item over
+// with its own type; an older one replayed after it changes nothing. The same event again does not put an
 // unfiled item back in the queue.
 func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
 	e := setupLinks(t)
@@ -141,10 +141,18 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	older := ids.NewV7()
+	// skewed is minted first, as on an instance whose clock runs behind, and the
+	// outbox numbers it last: it is the latest event all the same.
+	older, skewed := ids.NewV7(), ids.NewV7()
 	updated := Event{
 		EventID: ids.NewV7(), EventType: "activity.updated",
 		ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+	}
+	for _, id := range []ids.UUID{older, updated.EventID, skewed} {
+		if _, err := e.owner.Exec(context.Background(), `INSERT INTO event_outbox (stream, envelope, published_at)
+			VALUES ('test', jsonb_build_object('event_id', $1::text), now())`, id); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if err := e.store.RecordEvent(e.system(), updated); err != nil {
 		t.Fatal(err)
@@ -165,6 +173,14 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	}
 	if got := read.Items[0]; got.EventID != updated.EventID || got.EventType != updated.EventType {
 		t.Fatalf("an older event replayed late left event %s of type %q, want the newer %s of type %q", got.EventID, got.EventType, updated.EventID, updated.EventType)
+	}
+	latest := updated
+	latest.EventID, latest.EventType = skewed, "activity.moved"
+	if err := e.store.RecordEvent(e.system(), latest); err != nil {
+		t.Fatal(err)
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 || read.Items[0].EventID != skewed {
+		t.Fatalf("pending = %+v, %v; want the event the outbox numbered last, whatever its id", read.Items, err)
 	}
 	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
 		t.Fatal(err)
