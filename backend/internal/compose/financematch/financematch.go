@@ -72,8 +72,8 @@ func (Matcher) MatchCompanies(
 	return out, nil
 }
 
-// MatchKeys is contacts.CompanyMatchKeys: the keys come from the ladder that
-// MatchCompanies asks, so the two cannot drift apart.
+// MatchKeys is contacts.CompanyMatchKeys. The keys come from the same ladder
+// that MatchCompanies asks.
 func (Matcher) MatchKeys(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]string, error) {
 	return contacts.CompanyMatchKeys(ctx, tx, companyID)
 }

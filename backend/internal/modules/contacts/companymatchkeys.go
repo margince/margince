@@ -11,8 +11,10 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/owndomain"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // CompanyMatchKeys answers the keys of a company. DedupeCompany answers the
@@ -25,6 +27,9 @@ import (
 // number, so only that rule can pass, and then its name contains the brand.
 // An archived company answers no keys, because no lane returns it.
 func CompanyMatchKeys(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]string, error) {
+	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
+		return nil, err
+	}
 	var display, legal string
 	var domains []string
 	err := tx.QueryRow(ctx, `

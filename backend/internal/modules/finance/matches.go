@@ -242,7 +242,7 @@ func keyedUnlinkedQuery(connectionID ids.UUID, keys []string) (string, []any) {
 	for _, key := range keys {
 		args = append(args, key)
 		arms = append(arms, matchKeySQL(directoryMatchText)+
-			` LIKE '%' || nullif(`+matchKeySQL("$"+strconv.Itoa(len(args)))+`, '') || '%'`)
+			` LIKE '%' || `+storekit.EscapeLikeSQL(`nullif(`+matchKeySQL("$"+strconv.Itoa(len(args)))+`, '')`)+` || '%'`)
 	}
 	return `
 		SELECT c.external_customer_id, c.display_name, coalesce(c.domain, '')

@@ -8,6 +8,7 @@ package integration
 import (
 	"context"
 	"fmt"
+	"slices"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -32,8 +33,7 @@ func (p paddedBooksSource) Customers(ctx context.Context) ([]finance.SourceCusto
 	if err != nil {
 		return nil, err
 	}
-	out := append(found, spelled...)
-	out = append(out, finance.SourceCustomer{ExternalID: "KANA-6", DisplayName: "ｶﾞﾅ株式会社"})
+	out := append(slices.Concat(found, spelled), finance.SourceCustomer{ExternalID: "KANA-6", DisplayName: "ｶﾞﾅ株式会社"})
 	for i := range p.padding {
 		out = append(out, finance.SourceCustomer{
 			ExternalID:  fmt.Sprintf("PAD-%03d", i),
