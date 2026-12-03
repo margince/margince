@@ -193,10 +193,12 @@ const (
 	// the history folder case drives with a fake Graph API.
 	// Raised by 151 for the WhatsApp Embedded Signup start and callback, which
 	// bind the unexported state signer, nonce cookie and grantor check.
-	// Raised by 14: 4 for the meeting plan case naming who wrote each claim's
-	// source, and 10 for the Telegram poll worker, whose batch transaction
+	// Raised by 4 for the meeting plan case naming who wrote each claim's source.
+	// Raised by 10 for main's Telegram poll worker, whose batch transaction
 	// records the business links compose/telegramlinks recovers before it opens.
-	composeRootProductionLines = 234_068
+	// Raised by 30 for develop's contact brief case naming who wrote each claim's
+	// source, through the unexported fixture author.
+	composeRootProductionLines = 234_098
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -238,7 +240,10 @@ const (
 	// Raised by 50 for the extension job pause case and the related deals gate
 	// cases, which drive the unexported job worker and the contact handlers.
 	// Raised by 26 for the WhatsApp signup's missing-vault case, which drives the unexported Server fields.
-	composeRootTestLines = 364_650
+	// Raised by 55 for develop's contact brief case on a note no contact wrote,
+	// which reuses the unexported relationship fixture.
+	// Raised by 1 test line measured when that case met main in the sync.
+	composeRootTestLines = 364_706
 )
 
 // A read under these floors stopped early or read the wrong place, and would

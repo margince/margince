@@ -97,17 +97,23 @@ from. Otherwise the code's own `intent` stays. The model is shown each
 message without its quoted thread. With a stated request, the plan drops the
 question about what the meeting is for.
 
-### A colleague's note
+### A note with no known author
 
 Each captured claim was read from one conversation. Someone on the buyer's side
 may have written it (`readRoomClaims` in
 `backend/internal/compose/meetingbrief/buyerside.go`). Only then may a line say
 a contact said, asked, promised or objected to the claim, and it names that
-writer. A line built on any other claim says a colleague noted it, for example
-"Your colleague noted that Ana Roth objected to the cure period". `voice` in
-`backend/internal/compose/meetingbrief/claimfold.go` picks the words for every
+writer. Any other claim may come from a colleague, a sending system or nobody on
+record, so its line says the record notes it, for example "The record notes
+that Ana Roth once objected to the cure period". `Credit` in
+`backend/internal/compose/contactbrief/claimvoice.go` picks the words for every
 such line in the sections and the plan. Both prompts read the same mark as
-`stated_by` on each claim, and treat a claim without it as a colleague's note.
+`stated_by` on each claim, and name no author for a claim without it.
+
+The contact brief and the task explanation follow the same rule.
+`contactbrief.ReadInput` marks a claim with the contact who wrote its source,
+whichever company they work at. The contact brief's fallback text words each
+line built on a claim through `Credit`.
 
 ### A list the model answered is kept as written
 

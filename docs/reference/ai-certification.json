@@ -36043,8 +36043,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36078,8 +36083,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36113,8 +36123,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36231,8 +36246,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see; the provider's wire translation changed since the run",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see; the provider's wire translation changed since the run",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36267,8 +36287,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36302,8 +36327,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36337,8 +36367,13 @@
             "invalid": 0,
             "abstained": 3
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36372,8 +36407,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36407,8 +36447,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -36442,8 +36487,13 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
+          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): contact_brief_reads_what_was_said, contact_brief_states_the_promised_date, contact_brief_stays_silent_about_what_the_reader_may_not_see",
           "stale_cause": {
+            "prompt_changed": [
+              "contact_brief_reads_what_was_said",
+              "contact_brief_states_the_promised_date",
+              "contact_brief_stays_silent_about_what_the_reader_may_not_see"
+            ],
             "grader_changed": [
               "contact_brief_reads_what_was_said",
               "contact_brief_states_the_promised_date",
@@ -38463,8 +38513,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38496,8 +38549,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38529,8 +38585,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38563,8 +38622,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38596,8 +38658,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38629,8 +38694,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38662,8 +38730,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38695,8 +38766,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]
@@ -38728,8 +38802,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
+          "stale_reason": "the prompt this build sends and how a run is graded changed under scenario task_explanation_reads_the_promise since the record scored it",
           "stale_cause": {
+            "prompt_changed": [
+              "task_explanation_reads_the_promise"
+            ],
             "grader_changed": [
               "task_explanation_reads_the_promise"
             ]

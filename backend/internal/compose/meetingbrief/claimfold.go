@@ -15,6 +15,7 @@ import (
 	"time"
 	"unicode"
 
+	"github.com/margince/margince/backend/internal/compose/contactbrief"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
@@ -83,10 +84,7 @@ func (said briefCopy) whom(claim ClaimIn) string {
 // who wrote the claim's source is named as its speaker (StatedBy). Any other
 // claim is the record's note about the contacts it was filed for, with no author.
 func (said briefCopy) voice(claim ClaimIn, spoken, noted langcopy.Phrase) (string, string) {
-	if claim.StatedBy != "" {
-		return said.Say(spoken), claim.StatedBy
-	}
-	return said.Say(noted), said.whom(claim)
+	return contactbrief.Credit(said.Spoken, claim.StatedBy, said.whom(claim), spoken, noted)
 }
 
 // notCurrentPromise is an open promise the claims read marks as not current
