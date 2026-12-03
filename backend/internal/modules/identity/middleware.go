@@ -46,6 +46,9 @@ var publicRequests = map[string]map[string]bool{
 	"/v1/channel-events/teams/bot":         {http.MethodPost: true},
 	"/v1/channel-events/teams/graph":       {http.MethodPost: true},
 	"/v1/channel-providers/slack/callback": {http.MethodGet: true},
+	// Meta's Embedded Signup returns here: the signed state, its nonce cookie
+	// and the admin's live rights authorize the code exchange.
+	"/v1/channel-connections/whatsapp/signup/callback": {http.MethodGet: true},
 	// Zalo's push receiver: the X-ZEvent-Signature MAC with the sealed OA secret
 	// key is the credential, and the handler checks it before reading anything.
 	"/v1/channel-events/zalo-oa": {http.MethodPost: true},

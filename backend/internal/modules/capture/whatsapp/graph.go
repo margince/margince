@@ -390,7 +390,12 @@ func (c *Client) SubscribedApps(ctx context.Context, caller Caller, wabaID strin
 // SubscribeApp subscribes the token's app to the account's webhooks. Meta
 // treats a repeated subscription as a success, so a retry is safe.
 func (c *Client) SubscribeApp(ctx context.Context, caller Caller, wabaID string) error {
-	raw, err := c.do(ctx, http.MethodPost, c.graphURL(wabaID, "subscribed_apps")+caller.query(url.Values{}), caller.Token, nil, maxResponseBytes)
+	return c.post(ctx, caller, c.graphURL(wabaID, "subscribed_apps"), nil)
+}
+
+// post sends one setup call and checks Meta's {"success": true}.
+func (c *Client) post(ctx context.Context, caller Caller, target string, body []byte) error {
+	raw, err := c.do(ctx, http.MethodPost, target+caller.query(url.Values{}), caller.Token, body, maxResponseBytes)
 	if err != nil {
 		return err
 	}
@@ -398,7 +403,12 @@ func (c *Client) SubscribeApp(ctx context.Context, caller Caller, wabaID string)
 		Success bool `json:"success"`
 	}
 	if err := json.Unmarshal(raw, &result); err != nil || !result.Success {
-		return fmt.Errorf("whatsapp: the subscription answer did not confirm success: %w", ErrUnreachable)
+		return fmt.Errorf("whatsapp: the answer did not confirm success: %w", ErrUnreachable)
 	}
 	return nil
+}
+
+// get reads one Graph answer, with token as the bearer when it is set.
+func (c *Client) get(ctx context.Context, target, token string) ([]byte, error) {
+	return c.do(ctx, http.MethodGet, target, token, nil, maxResponseBytes)
 }

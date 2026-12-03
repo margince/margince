@@ -28,6 +28,10 @@ import (
 // the token may not read.
 const graphCodeNoObject = 100
 
+// graphCodePINMismatch is Meta's code for a registration whose PIN is not the
+// two-step PIN the number already has.
+const graphCodePINMismatch = 133005
+
 // WhatsAppSetup is what Meta confirmed about one number.
 type WhatsAppSetup struct {
 	Number whatsapp.PhoneNumber
@@ -48,6 +52,7 @@ const (
 	SetupSubscriptionUnconfirmed = "whatsapp_subscription_unconfirmed"
 	SetupUnreachable             = "whatsapp_unreachable"
 	SetupRefused                 = "whatsapp_setup_refused"
+	SetupTwoStepPINSet           = "whatsapp_two_step_pin_set"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup
@@ -71,6 +76,8 @@ func setupFailure(err error) error {
 		code = SetupPermissionMissing
 	case whatsapp.IsRetryable(err):
 		code = SetupUnreachable
+	case isGraph && graph.Code == graphCodePINMismatch:
+		code = SetupTwoStepPINSet
 	case isGraph && graph.Code == graphCodeNoObject && strings.Contains(graph.Message, "appsecret_proof"):
 		code = SetupAppSecretMismatch
 	case isGraph && graph.Code == graphCodeNoObject:
@@ -114,7 +121,7 @@ func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req Connect
 	if err := s.refuseBeforeMeta(ctx, req); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: req.AccessToken, AppSecret: req.AppSecret}, req.WABAID, req.PhoneNumberID)
+	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: req.AccessToken, AppSecret: req.AppSecret}, req.WABAID, req.PhoneNumberID, nil)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
@@ -126,9 +133,12 @@ func (s *ChannelStore) VerifyAndConnectWhatsApp(ctx context.Context, req Connect
 }
 
 // CheckWhatsAppSetup runs the same check for a live connection with its sealed
-// token, and subscribes the app when the subscription is missing. The
-// connection itself is not changed, whatever Meta answers.
-func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID) (WhatsAppConnection, WhatsAppSetup, error) {
+// token, and subscribes the app when the subscription is missing. The new
+// subscription sends the account's events to webhookURL, checked with the
+// connection's verify token. A shared app's own callback address may be another
+// installation's. The connection itself is not changed, whatever Meta
+// answers.
+func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID, webhookURL string) (WhatsAppConnection, WhatsAppSetup, error) {
 	if err := s.readyForWhatsAppSetup(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, err
 	}
@@ -144,7 +154,11 @@ func (s *ChannelStore) CheckWhatsAppSetup(ctx context.Context, id ids.UUID) (Wha
 	if err := json.Unmarshal(sealed, &events); err != nil {
 		return WhatsAppConnection{}, WhatsAppSetup{}, fmt.Errorf("capture: reading a number's sealed webhook secrets: %w", err)
 	}
-	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}, conn.WABAID, conn.PhoneNumberID)
+	var hook *whatsapp.Webhook
+	if webhookURL != "" {
+		hook = &whatsapp.Webhook{CallbackURL: webhookURL, VerifyToken: events.VerifyToken}
+	}
+	setup, err := s.ensureWhatsAppSetup(ctx, whatsapp.Caller{Token: string(token), AppSecret: events.AppSecret}, conn.WABAID, conn.PhoneNumberID, hook)
 	return conn, setup, err
 }
 
@@ -180,8 +194,9 @@ func (s *ChannelStore) readyForWhatsAppSetup(ctx context.Context, action princip
 
 // ensureWhatsAppSetup confirms the number is in the account, then that the
 // token's app is subscribed to the account. The subscription is per account, so
-// the second number of an account finds it in place.
-func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, caller whatsapp.Caller, wabaID, phoneID string) (WhatsAppSetup, error) {
+// the second number of an account finds it in place. A missing subscription is
+// made with hook as its delivery address when hook is set.
+func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, caller whatsapp.Caller, wabaID, phoneID string, hook *whatsapp.Webhook) (WhatsAppSetup, error) {
 	numbers, err := s.whatsappGraph.PhoneNumbers(ctx, caller, wabaID)
 	if err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
@@ -202,7 +217,11 @@ func (s *ChannelStore) ensureWhatsAppSetup(ctx context.Context, caller whatsapp.
 	if slices.Contains(subscribed, app) {
 		return setup, nil
 	}
-	if err := s.whatsappGraph.SubscribeApp(ctx, caller, wabaID); err != nil {
+	subscribe := func() error { return s.whatsappGraph.SubscribeApp(ctx, caller, wabaID) }
+	if hook != nil {
+		subscribe = func() error { return s.whatsappGraph.SubscribeAppTo(ctx, caller, wabaID, *hook) }
+	}
+	if err := subscribe(); err != nil {
 		return WhatsAppSetup{}, setupFailure(err)
 	}
 	if subscribed, err = s.whatsappGraph.SubscribedApps(ctx, caller, wabaID); err != nil {

@@ -1,0 +1,245 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package whatsappedge_test
+
+// Embedded Signup over a real Postgres, with Meta faked by whatsapptest. The
+// number is connected before the subscription, because Meta checks this
+// installation's webhook address with the connection's verify token. A failed
+// step on Meta's side leaves no live number behind.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+	"strings"
+	"testing"
+
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
+	"github.com/margince/margince/backend/internal/platform/keyvault"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+const signupWebhook = "https://crm.example/v1/channel-events/whatsapp"
+
+var signupApp = whatsapp.SignupApp{ID: "meta-app", Secret: "meta-app-secret", ConfigID: "cfg"}
+
+// withSignup gives the env a fake Meta whose override check calls this
+// installation's webhook route with the verify token. Business A's login code
+// "code-a" trades for a token that manages account w1.
+func withSignup(t *testing.T, e *env) *whatsapptest.Graph {
+	t.Helper()
+	graph := withGraph(t, e)
+	graph.Apps[signupApp.ID] = signupApp.Secret
+	graph.Tokens["biz-a"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w1"}, Secret: signupApp.Secret}
+	graph.Codes["code-a"] = "biz-a"
+	graph.CheckCallback = func(hook whatsapp.Webhook) bool {
+		return hook.CallbackURL == signupWebhook && e.challenge(hook.VerifyToken).Code == http.StatusOK
+	}
+	return graph
+}
+
+func (e *env) signupGrant(t *testing.T, code string) capture.WhatsAppGrant {
+	t.Helper()
+	grant, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, code, "https://crm.example/callback", false)
+	if err != nil {
+		t.Fatalf("exchanging %s: %v", code, err)
+	}
+	return grant
+}
+
+func (e *env) liveWhatsApp(t *testing.T) int {
+	return e.count(t, `SELECT count(*) FROM channel_connection WHERE provider = 'whatsapp' AND archived_at IS NULL`)
+}
+
+// sealedPIN reads the registration PIN sealed with a connection's webhook secrets.
+func (e *env) sealedPIN(t *testing.T, id ids.UUID) string {
+	t.Helper()
+	var ref string
+	if err := e.owner.QueryRow(context.Background(), `SELECT events_credential_ref FROM channel_connection WHERE id = $1`, id).Scan(&ref); err != nil {
+		t.Fatal(err)
+	}
+	raw, err := e.vault.Get(context.Background(), ids.From[ids.WorkspaceKind](e.ws), keyvault.Ref(ref))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var secrets struct {
+		PIN string `json:"registration_pin"`
+	}
+	if err := json.Unmarshal(raw, &secrets); err != nil {
+		t.Fatal(err)
+	}
+	return secrets.PIN
+}
+
+func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testing.T) {
+	e := setup(t)
+	graph := withSignup(t, e)
+
+	grant := e.signupGrant(t, "code-a")
+	numbers, err := e.store.WhatsAppSignupNumbers(e.admin, signupApp, grant)
+	if err != nil || len(numbers) != 3 || numbers[0].WABAID != "w1" {
+		t.Fatalf("numbers = %+v, %v; want the three numbers of w1", numbers, err)
+	}
+	conn, verifyToken, setup, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p2", ReaderTeam: e.team}, signupWebhook)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if conn.DisplayPhone != "+49 30 2" || !setup.SubscribedNow {
+		t.Errorf("connected %q with setup %+v, want Meta's display number and a new subscription", conn.DisplayPhone, setup)
+	}
+	if hook := graph.Overrides["w1"]; hook.CallbackURL != signupWebhook || hook.VerifyToken != verifyToken {
+		t.Errorf("the subscription sends w1's events to %+v, want this installation's address with the number's verify token", hook)
+	}
+	pin, registered := graph.Registration("p2")
+	if !registered || len(pin) != 6 || strings.Trim(pin, "0123456789") != "" || e.sealedPIN(t, conn.ID) != pin {
+		t.Errorf("registered %v with PIN %q, sealed %q; want six digits that match the sealed PIN", registered, pin, e.sealedPIN(t, conn.ID))
+	}
+	body := []byte(strings.Replace(string(batch(change("p2", msg("wamid.ES1", "hello")))), `"id":"waba"`, `"id":"w1"`, 1))
+	if rec := e.post(body, sign(signupApp.Secret, body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
+		t.Errorf("a delivery signed by the shared app answered %d and stored %d items, want one stored", rec.Code, e.rawRows(t))
+	}
+	if _, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, "code-a", "https://crm.example/callback", false); setupCode(err) == "" {
+		t.Errorf("a used login code was traded again: %v", err)
+	}
+}
+
+func TestASignupReachesOnlyTheAccountsItsBusinessGranted(t *testing.T) {
+	e := setup(t)
+	graph := withSignup(t, e)
+	graph.Numbers["w2"] = []whatsapp.PhoneNumber{{ID: "q1", DisplayPhoneNumber: "+84 1"}}
+	graph.Tokens["biz-b"] = whatsapptest.Token{App: signupApp.ID, Accounts: []string{"w2"}, Secret: signupApp.Secret}
+	graph.Codes["code-b"] = "biz-b"
+	graph.Tokens["other-app"] = whatsapptest.Token{App: "another-app", Accounts: []string{"w1"}, Secret: "x"}
+	graph.Codes["code-other"] = "other-app"
+
+	grantB := e.signupGrant(t, "code-b")
+	for _, picked := range []capture.WhatsAppSignupRequest{
+		{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team},
+		{WABAID: "w2", PhoneNumberID: "p1", ReaderTeam: e.team},
+	} {
+		_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grantB, picked, signupWebhook)
+		if code := setupCode(err); code != capture.SetupAccountNotReadable && code != capture.SetupNumberNotInAccount {
+			t.Errorf("business B connecting %s/%s got %v, want a refusal", picked.WABAID, picked.PhoneNumberID, err)
+		}
+	}
+	if _, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, "code-other", "https://crm.example/callback", false); setupCode(err) != capture.SetupTokenRejected {
+		t.Errorf("a token of another app got %v, want whatsapp_token_rejected", err)
+	}
+	if e.whatsappRows(t) != 0 || graph.Subscriptions("w1") != 0 {
+		t.Errorf("refused signups left %d rows and %d subscription calls on w1", e.whatsappRows(t), graph.Subscriptions("w1"))
+	}
+}
+
+func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
+	cases := []struct {
+		name string
+		fail func(*whatsapptest.Graph)
+		want string
+	}{
+		{"an unreachable subscription", func(g *whatsapptest.Graph) { g.FailSubscribe = 1 }, capture.SetupUnreachable},
+		{"a webhook address Meta cannot verify", func(g *whatsapptest.Graph) {
+			check := g.CheckCallback
+			failed := false
+			g.CheckCallback = func(hook whatsapp.Webhook) bool {
+				if !failed {
+					failed = true
+					return false
+				}
+				return check(hook)
+			}
+		}, capture.SetupRefused},
+		{"a number with a two-step PIN set elsewhere", func(g *whatsapptest.Graph) { g.FailRegister = 1 }, capture.SetupTwoStepPINSet},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := setup(t)
+			graph := withSignup(t, e)
+			tc.fail(graph)
+			grant := e.signupGrant(t, "code-a")
+			picked := capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}
+
+			_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+			if got := setupCode(err); got != tc.want {
+				t.Fatalf("got %v (code %q), want %q", err, got, tc.want)
+			}
+			if e.liveWhatsApp(t) != 0 {
+				t.Fatalf("a failed signup left %d live numbers", e.liveWhatsApp(t))
+			}
+			if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook); err != nil {
+				t.Fatalf("the retry got %v, want the number connected", err)
+			}
+			if e.liveWhatsApp(t) != 1 {
+				t.Errorf("%d live numbers after the retry, want 1", e.liveWhatsApp(t))
+			}
+		})
+	}
+}
+
+func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T) {
+	e := setup(t)
+	graph := withSignup(t, e)
+	grant := e.signupGrant(t, "code-a")
+	picked := capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}
+	first, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+	if err != nil {
+		t.Fatal(err)
+	}
+	pin, _ := graph.Registration("p1")
+	if err := e.store.DisconnectWhatsApp(e.admin, first.ID); err != nil {
+		t.Fatal(err)
+	}
+
+	again, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+	if err != nil {
+		t.Fatalf("reconnecting a number registered by the first signup got %v, want it connected", err)
+	}
+	if now, _ := graph.Registration("p1"); now != pin || e.sealedPIN(t, again.ID) != "" {
+		t.Errorf("the reconnect registered PIN %q over %q and sealed %q; want the number left registered and no new PIN", now, pin, e.sealedPIN(t, again.ID))
+	}
+}
+
+func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
+	e := setup(t)
+	graph := withSignup(t, e)
+	grant, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, "code-a", "https://crm.example/callback", true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook); err != nil {
+		t.Fatal(err)
+	}
+	if _, registered := graph.Registration("p1"); registered {
+		t.Error("a number kept in the WhatsApp Business app was registered for the Cloud API")
+	}
+	if graph.Overrides["w1"].CallbackURL != signupWebhook {
+		t.Errorf("the coexistence subscription sends events to %q, want this installation", graph.Overrides["w1"].CallbackURL)
+	}
+}
+
+func TestARepCannotRunASignup(t *testing.T) {
+	e := setup(t)
+	graph := withSignup(t, e)
+	if _, err := e.store.ExchangeWhatsAppSignup(e.rep, signupApp, "code-a", "https://crm.example/callback", false); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("a rep's code exchange got %v, want a permission denial", err)
+	}
+	grant := e.signupGrant(t, "code-a")
+	if _, err := e.store.WhatsAppSignupNumbers(e.rep, signupApp, grant); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("a rep's number list got %v, want a permission denial", err)
+	}
+	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.rep, signupApp, grant,
+		capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}, signupWebhook); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Errorf("a rep's connect got %v, want a permission denial", err)
+	}
+	if e.whatsappRows(t) != 0 || graph.Subscriptions("w1") != 0 {
+		t.Errorf("a rep's signup left %d rows and %d subscription calls", e.whatsappRows(t), graph.Subscriptions("w1"))
+	}
+}

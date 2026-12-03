@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package capture
+
+import (
+	"context"
+	"errors"
+	"net/http"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// ErrWhatsAppSignupExpired is a request with no pending signup of this admin:
+// none was started, it expired, or a connected number used it.
+var ErrWhatsAppSignupExpired = errors.New("capture: no whatsapp signup is pending for this admin")
+
+// WhatsAppSignupSession holds a finished login until the admin connects a
+// number. compose keeps it, because it is tied to the admin's browser and the
+// signed state of the login.
+type WhatsAppSignupSession interface {
+	// Pending answers the Meta app and the grant this admin's browser holds, or
+	// ErrWhatsAppSignupExpired.
+	Pending(r *http.Request) (whatsapp.SignupApp, WhatsAppGrant, error)
+	// Clear ends the pending signup in this browser.
+	Clear(w http.ResponseWriter)
+}
+
+// WithWhatsAppSignup returns a copy whose signup routes read session.
+func (h ChannelHandlers) WithWhatsAppSignup(session WhatsAppSignupSession) ChannelHandlers {
+	h.signup = session
+	return h
+}
+
+// ExchangeWhatsAppSignup trades the login dialog's code for a grant.
+func (h ChannelHandlers) ExchangeWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, code, redirectURI string, coexistence bool) (WhatsAppGrant, error) {
+	if h.store == nil {
+		return WhatsAppGrant{}, ErrChannelWiringIncomplete
+	}
+	return h.store.ExchangeWhatsAppSignup(ctx, app, code, redirectURI, coexistence)
+}
+
+// ListWhatsAppSignupNumbers lists the numbers the pending signup reaches.
+func (h ChannelHandlers) ListWhatsAppSignupNumbers(w http.ResponseWriter, r *http.Request) {
+	w.Header().Set("Cache-Control", "no-store")
+	app, grant, ok := h.pendingSignup(w, r)
+	if !ok {
+		return
+	}
+	numbers, err := h.store.WhatsAppSignupNumbers(r.Context(), app, grant)
+	if err != nil {
+		writeChannelErr(w, r, err)
+		return
+	}
+	data := make([]crmcontracts.WhatsAppSignupNumber, 0, len(numbers))
+	for _, n := range numbers {
+		data = append(data, crmcontracts.WhatsAppSignupNumber{WabaId: n.WABAID, Number: wirePhoneNumber(n.Number)})
+	}
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.WhatsAppSignupNumberList{Data: data})
+}
+
+// CompleteWhatsAppSignup connects the picked number and ends the pending signup.
+func (h ChannelHandlers) CompleteWhatsAppSignup(w http.ResponseWriter, r *http.Request) {
+	app, grant, ok := h.pendingSignup(w, r)
+	if !ok {
+		return
+	}
+	var req crmcontracts.CompleteWhatsAppSignupRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	conn, verifyToken, setup, err := h.store.ConnectWhatsAppSignup(r.Context(), app, grant, WhatsAppSignupRequest{
+		WABAID: req.WabaId, PhoneNumberID: req.PhoneNumberId, ReaderTeam: ids.UUID(req.ReaderTeamId),
+	}, deref(h.webhookURL(whatsappWebhookPath)))
+	if err != nil {
+		writeChannelErr(w, r, err)
+		return
+	}
+	h.signup.Clear(w)
+	wired := wireWhatsAppSetup(setup)
+	httperr.WriteJSON(w, http.StatusCreated, crmcontracts.WhatsAppConnectionCreated{
+		Connection: h.wireWhatsAppConnection(conn), VerifyToken: verifyToken, Setup: &wired,
+	})
+}
+
+func (h ChannelHandlers) pendingSignup(w http.ResponseWriter, r *http.Request) (whatsapp.SignupApp, WhatsAppGrant, bool) {
+	if !h.composed(w, r) {
+		return whatsapp.SignupApp{}, WhatsAppGrant{}, false
+	}
+	if h.signup == nil {
+		writeChannelErr(w, r, ErrChannelWiringIncomplete)
+		return whatsapp.SignupApp{}, WhatsAppGrant{}, false
+	}
+	app, grant, err := h.signup.Pending(r)
+	if errors.Is(err, ErrWhatsAppSignupExpired) {
+		httperr.Write(w, r, &httperr.DetailedError{
+			Status: http.StatusNotFound, Code: "whatsapp_signup_expired",
+			Detail: "No WhatsApp signup is waiting in this browser. It expires after ten minutes and ends once a number is connected. Start Connect with Meta again.",
+		})
+		return whatsapp.SignupApp{}, WhatsAppGrant{}, false
+	}
+	if err != nil {
+		writeChannelErr(w, r, err)
+		return whatsapp.SignupApp{}, WhatsAppGrant{}, false
+	}
+	return app, grant, true
+}
