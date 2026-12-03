@@ -319,24 +319,44 @@ func TestALimitRacingARenewalReachesTheReplacement(t *testing.T) {
 		first.PassportID); err != nil {
 		t.Fatal(err)
 	}
-	minted, release := make(chan ids.PassportID, 1), make(chan struct{})
+	// Every setup exit reports on setup, so a failed setup fails the test
+	// instead of leaving it waiting for an id that never comes.
+	type minted struct {
+		id  ids.PassportID
+		err error
+	}
+	setup, release := make(chan minted, 1), make(chan struct{})
 	renewal := make(chan error, 1)
 	go func() {
-		renewal <- e.svc.db.Tx(e.appCtx(), func(tx pgx.Tx) error {
-			if err := lockAuthorization(e.appCtx(), tx); err != nil {
-				return err
-			}
-			expired, _, err := newestAppBinding(e.appCtx(), tx, caller)
+		err := e.svc.db.Tx(e.appCtx(), func(tx pgx.Tx) error {
+			id, err := func() (ids.PassportID, error) {
+				if err := lockAuthorization(e.appCtx(), tx); err != nil {
+					return ids.PassportID{}, err
+				}
+				expired, _, err := newestAppBinding(e.appCtx(), tx, caller)
+				if err != nil {
+					return ids.PassportID{}, err
+				}
+				return mintAppPassport(e.appCtx(), tx, caller, expired, true)
+			}()
+			setup <- minted{id, err}
 			if err != nil {
 				return err
 			}
-			id, err := mintAppPassport(e.appCtx(), tx, caller, expired, true)
-			minted <- id
 			<-release
-			return err
+			return nil
 		})
+		select {
+		case setup <- minted{err: err}:
+		default:
+		}
+		renewal <- err
 	}()
-	replacement := <-minted
+	ready := <-setup
+	if ready.err != nil {
+		t.Fatalf("setting up the renewal: %v", ready.err)
+	}
+	replacement := ready.id
 	limited := make(chan error, 1)
 	go func() {
 		limit := principal.WorkAreas{Limited: true, Chosen: []string{"business"}}
