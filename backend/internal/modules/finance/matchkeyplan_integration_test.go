@@ -15,8 +15,8 @@ import (
 // A company's suggestions find the customers that carry its keys through the
 // trigram index on the folded name and domain. The index and the query spell
 // that folding apart, so an edit to one leaves the other a scan of the whole
-// directory. The directory is padded and analyzed, so the planner weighs a
-// directory of real size, where one connection holds every customer.
+// directory. The directory is padded and analyzed, so the connection index is no
+// cheaper path than the match-key index.
 func TestACompanysSuggestionsFindTheirCustomersByTheMatchKeyIndex(t *testing.T) {
 	e := setupFinance(t)
 	e.ownerExec(t, `
@@ -30,6 +30,10 @@ func TestACompanysSuggestionsFindTheirCustomersByTheMatchKeyIndex(t *testing.T) 
 	query, args := keyedUnlinkedQuery(e.connection, []string{"northwindtraders", "northwind.example"})
 	var plan string
 	if err := e.store.tx(e.ctx, func(tx pgx.Tx) error {
+		// The question is whether the index can serve the read, not whether this database's costs favour it.
+		if _, err := tx.Exec(e.ctx, `SET LOCAL enable_seqscan = off`); err != nil {
+			return err
+		}
 		return tx.QueryRow(e.ctx, `EXPLAIN (FORMAT JSON) `+query, args...).Scan(&plan)
 	}); err != nil {
 		t.Fatalf("planning the keyed read: %v", err)
