@@ -7,6 +7,7 @@ import "@testing-library/jest-dom/vitest";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
   cleanup,
+  renderHook,
   render as rtlRender,
   screen,
   waitFor,
@@ -16,10 +17,11 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pickOption } from "../../design-system/select-testing";
-import { LocaleProvider } from "../../i18n";
+import { LocaleProvider, useT } from "../../i18n";
 import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { RequestsPanel } from "../settings/settings.privacy";
+import { answerText } from "./privacy.answer";
 import { type DataSubjectRequest, DsrDetail } from "./privacy.requests";
 
 const NAMED: DataSubjectRequest = {
@@ -529,6 +531,29 @@ describe("a request retired while its drawer is open", () => {
     });
   });
 
+  // Mutation: reset only the answer and the address typed before is sent.
+  it("sends no requester address typed before the retirement", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const retire = renderRetiring();
+    const user = userEvent.setup();
+    await user.type(
+      await screen.findByRole("textbox", {
+        name: en["privacy.requesterEmail"],
+      }),
+      "lena.hoffmann@example.com",
+    );
+
+    retire();
+    await user.type(await answerBox(), "Nothing left to send.");
+    await user.click(
+      await screen.findByRole("button", { name: en["privacy.fulfil"] }),
+    );
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).not.toHaveProperty("requester_email");
+  });
+
   // A case with no answer yet keeps none through the retirement. The flag on the
   // subject is then what tells the drawer that a typed draft went stale.
   //
@@ -623,8 +648,10 @@ describe("a colleague's answer saved while a draft is open", () => {
   const moveOn = () =>
     screen.findByRole("button", { name: en["privacy.inProgress"] });
 
-  async function typeOver(text: string) {
-    const user = userEvent.setup();
+  async function typeOver(
+    text: string,
+    user: ReturnType<typeof userEvent.setup> = userEvent.setup(),
+  ) {
     await user.clear(await answerBox());
     await user.type(await answerBox(), text);
     return user;
@@ -683,11 +710,11 @@ describe("a colleague's answer saved while a draft is open", () => {
   it("raises no notice when the saved answer is the typed one, nor after it", async () => {
     stub();
     const refresh = renderRefreshing();
-    await typeOver("Mine. ");
+    const user = await typeOver("Mine. ");
 
     refresh({ ...ANSWERED, resolution: "Mine." });
     expect(await answerBox()).toHaveValue("Mine. ");
-    await typeOver("Mine, edited.");
+    await typeOver("Mine, edited.", user);
 
     expect(screen.queryByRole("status")).toBeNull();
     expect(await moveOn()).toBeEnabled();
@@ -781,4 +808,21 @@ describe("closing a request with the requester's address", () => {
     expect(email).toHaveAttribute("aria-invalid", "true");
     expect(screen.queryByText(/requester_email/)).toBeNull();
   });
+});
+
+// Only a fulfilled erasure writes the fixed words; a rejection's answer is the
+// officer's own, even when it reads "erased".
+it("translates the fixed answer of a fulfilled erasure only", () => {
+  const { result } = renderHook(() => useT(), {
+    wrapper: ({ children }) => (
+      <LocaleProvider initial="en">{children}</LocaleProvider>
+    ),
+  });
+  const erasure = { ...NAMED, kind: "erasure" as const, resolution: "erased" };
+  expect(answerText({ ...erasure, status: "fulfilled" }, result.current)).toBe(
+    en["privacy.erasureAnswer.erased"],
+  );
+  expect(answerText({ ...erasure, status: "rejected" }, result.current)).toBe(
+    "erased",
+  );
 });
