@@ -10,9 +10,6 @@
 # A line dropped by hand changes both pins in the same change.
 # From backend/:
 #   go test ./internal/shared/kernel/langcopy/langcopytest -run '^TestRecutStyleBaseline$' -recut
-en.dash	"A meeting is booked %s — no earlier open task is recorded."
-en.dash	"A meeting is booked %s — read the brief before it."
-en.dash	"This deal is %s — there is no next step to take."
 en.spelling	"Meetings booked in the period you picked for another colleague to host, counted on the day of booking and credited to the colleague who booked. A meeting you host yourself does not count. Neither does one entered after it took place, an imported one, or one from a transcript. A booking cancelled later still counts. Example: on 3 June you book a demo that a teammate hosts on 10 June, so June shows 1 for you."
 en.we	"Our AI provider is busy right now and turned the call away, so the build did not run. Your previous version is unchanged; wait a minute and build again."
 en.we	"Our AI provider refused the call: the account behind it is out of budget or over its quota, so the build never ran. Your previous version is unchanged. Raise the limit on the provider account, then build again."
@@ -20,8 +17,6 @@ en.we	"Our AI provider rejected the build request as malformed, so the build nev
 en.we	"Our AI provider turned the call away, so the build never ran. Your previous version is unchanged. Check the provider's status and account, then build again."
 en.we	"The voice model returned something we could not read as a profile. Your previous version is unchanged; try again, and if it keeps failing the model or its configuration is at fault rather than your samples."
 vi.chung-toi	"Nhà cung cấp AI từ chối yêu cầu tạo vì định dạng sai, nên quá trình tạo chưa chạy. Phiên bản trước không thay đổi. Đây là lỗi phía chúng tôi, không phải ở mẫu viết của bạn; nhật ký máy chủ có lý do từ nhà cung cấp."
-vi.dash	"Cuộc họp đã được lên lịch %s – chưa ghi nhận việc cần làm trước đó."
-vi.dash	"Cuộc họp đã được lên lịch %s – hãy đọc bản chuẩn bị trước đó."
 vi.retired	"Chọn một phễu để so sánh các giai đoạn."
 vi.retired	"Cuộc họp không được phân theo phễu; hãy chọn tất cả phễu."
 vi.retired	"Deal này có hợp đồng thuộc một công ty khác với công ty trong hàng này nên hàng bị bỏ qua. Hợp đồng đã lưu trữ cũng được tính. Hãy nhờ quản trị viên sửa liên kết hợp đồng rồi nhập lại."
