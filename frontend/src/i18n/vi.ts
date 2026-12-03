@@ -1603,8 +1603,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.archiveDone": "Đã chuyển báo cáo vào kho lưu trữ",
   "reporting.restore": "Khôi phục báo cáo",
   "reporting.restoreDone": "Đã khôi phục báo cáo",
-  "reporting.archivedRefused":
-    "Báo cáo này nằm trong kho lưu trữ nên không nhận ảnh chụp hay lịch chạy mới.",
   "reporting.frequency": "Tần suất",
   "reporting.weekly": "Hằng tuần",
   "reporting.monthly": "Hằng tháng",
@@ -3524,7 +3522,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "share.access.readNote":
     "Có thể mở và đọc hồ sơ này, nhưng không thể sửa hay gửi.",
   "share.access.writeNote":
-    "Có thể mở, sửa và bổ sung hồ sơ này, nhưng không thể đổi người chịu trách nhiệm hay chia sẻ.",
+    "Có thể mở, sửa, bổ sung và chia sẻ hồ sơ này, và đổi người chịu trách nhiệm.",
   "share.expiry": "Thời hạn",
   "share.expiry.none": "Không hết hạn (đến khi thu hồi)",
   "share.expiry.day": "Hết hạn sau 24 giờ",
@@ -3845,6 +3843,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản này chỉ có quyền xem. Liên hệ quản trị viên để nâng cấp tài khoản.",
   "common.versionSkew":
     "Hồ sơ này đã thay đổi sau khi bạn mở. Tải lại để xem thay đổi, rồi thực hiện lại thao tác.",
+  "common.recordArchived":
+    "Hồ sơ này nằm trong kho lưu trữ và không thể thay đổi nữa.",
+  "common.recordArchived.restorable":
+    "Hồ sơ này nằm trong kho lưu trữ. Hãy khôi phục hồ sơ trước khi thay đổi.",
   "common.duplicate.email":
     "Một liên hệ hoặc lead khác đã có địa chỉ email này, nên email chưa được lưu ở đây.",
   "common.heldByColleague": "Một đồng nghiệp đã có liên hệ này.",

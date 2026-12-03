@@ -321,7 +321,7 @@ func (s *Store) UpdateSavedView(ctx context.Context, id ids.SavedViewID, in Upda
 		}
 		// An archived view takes no edit, so its filter is not judged either.
 		if current.ArchivedAt != nil {
-			return savedViewRow{}, apperrors.ErrArchived
+			return savedViewRow{}, auth.Archived("saved_view")
 		}
 		// The stored resource, never a caller-supplied one: a view's resource is
 		// immutable (this input carries no Resource), so the vocabulary a filter

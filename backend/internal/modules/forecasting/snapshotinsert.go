@@ -80,9 +80,9 @@ func (s *Store) frozenLanding(ctx context.Context, tx pgx.Tx, in NewSnapshot) (L
 	if in.ForwardMeasure == "" {
 		return Landing{}, nil
 	}
-	// A call covers every pipeline, so a one-pipeline snapshot has none.
+	// A call covers every pipeline, so a snapshot of one of several has none.
 	var call SeenCall
-	if in.ForwardMeasure == MeasureManagerCall && in.PipelineID == nil {
+	if in.ForwardMeasure == MeasureManagerCall && (in.PipelineID == nil || in.PipelineIsOnlyLive) {
 		var err error
 		if _, call, err = CallSeen(ctx, tx, s, true, in.Period, in.Scope); err != nil {
 			return Landing{}, err

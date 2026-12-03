@@ -38,8 +38,9 @@ const (
 type invitation struct{ owner, linker string }
 
 // invitees finds the record's owner and the member linking among the members
-// who may open the record. It runs before the channel is made, so a member the
-// chat could never add is refused without leaving a channel behind.
+// who may open the record. It runs before the channel is made, so a member who
+// may not open the record leaves no channel behind. The chat's own refusal comes
+// later, in invite; that channel stays, and a retried create finds it by its key.
 func (s *Store) invitees(ctx context.Context, kind string, id ids.UUID, facts recordFacts) (invitation, error) {
 	members := []ids.UUID{facts.actor}
 	if facts.owner != nil && *facts.owner != facts.actor {
