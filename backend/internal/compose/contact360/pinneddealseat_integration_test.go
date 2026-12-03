@@ -116,6 +116,7 @@ func TestADraftPinnedToADealItCannotGroundOnAnswersNotFound(t *testing.T) {
 		"a deal without the contact's seat":     {e.Admin(), unseated},
 		"a deal that does not exist":            {e.Admin(), ids.From[ids.DealKind](ids.NewV7())},
 		"a seated deal the caller may not read": {e.As(e.AdminUser, nil, noDealGrant), seated},
+		"a seated deal that is won":             {e.Admin(), won},
 	} {
 		if err := draftOn(attempt.as, attempt.deal); !errors.Is(err, apperrors.ErrNotFound) {
 			t.Errorf("%s: answered %v, want ErrNotFound", name, err)
