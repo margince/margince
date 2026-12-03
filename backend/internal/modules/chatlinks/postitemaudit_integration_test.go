@@ -130,3 +130,41 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 		t.Fatalf("an item whose line posted waits again: %+v %v", pending.Items, err)
 	}
 }
+
+// A later event takes a pending item over with its own type, and the same event
+// again does not put an unfiled item back in the queue.
+func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
+	e := setupLinks(t)
+	link, item := pendingEmailItem(t, e)
+	read, err := e.store.PendingFor(e.system(), link.ID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	updated := Event{
+		EventID: ids.NewV7(), EventType: "activity.updated",
+		ActivityID: read.Items[0].ActivityID, Tier: TierImportant, Deals: []ids.UUID{e.deal},
+	}
+	if err := e.store.RecordEvent(e.system(), updated); err != nil {
+		t.Fatal(err)
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 {
+		t.Fatalf("pending = %+v, %v; want one item", read.Items, err)
+	}
+	if got := read.Items[0]; got.EventID != updated.EventID || got.EventType != updated.EventType {
+		t.Fatalf("the item holds event %s of type %q, want the later %s of type %q", got.EventID, got.EventType, updated.EventID, updated.EventType)
+	}
+	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
+		t.Fatal(err)
+	}
+	audits := e.count(t, `SELECT count(*) FROM audit_log WHERE entity_id=$1`, item)
+
+	if err := e.store.RecordEvent(e.system(), updated); err != nil {
+		t.Fatal(err)
+	}
+	if pending, err := e.store.PendingFor(e.system(), link.ID); err != nil || len(pending.Items) != 0 {
+		t.Fatalf("a replayed event put the unfiled item back: %+v %v", pending.Items, err)
+	}
+	if n := e.count(t, `SELECT count(*) FROM audit_log WHERE entity_id=$1`, item); n != audits {
+		t.Errorf("a replayed event wrote %d audit rows, want none", n-audits)
+	}
+}

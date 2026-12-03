@@ -109,7 +109,7 @@ func (s *Store) RecordEvent(ctx context.Context, ev Event) error {
 // An item whose line a post carried never posts twice.
 func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []byte) error {
 	if ev.ActivityID != nil {
-		taken, err := takeActivityItem(ctx, tx, link.ID, *ev.ActivityID, ev.EventID)
+		taken, err := takeActivityItem(ctx, tx, link.ID, *ev.ActivityID, ev, detail)
 		if taken || err != nil {
 			return err
 		}
@@ -120,11 +120,11 @@ func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []by
 	return err
 }
 
-// takeActivityItem hands the link's item of the activity to a later event, and
-// answers false when the link has none yet. The row lock orders it against a
-// flush consuming the item, and that flush then leaves an item it read under an
-// older event pending.
-func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity, event ids.UUID) (bool, error) {
+// takeActivityItem hands the link's item of the activity to a later event, with
+// that event's type and detail, and answers false when the link has none yet.
+// The row lock orders it against a flush consuming the item, and that flush
+// then leaves an item it read under an older event pending.
+func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID, ev Event, detail []byte) (bool, error) {
 	var item ids.UUID
 	var pending, unfiled bool
 	err := tx.QueryRow(ctx, `SELECT id, posted_at IS NULL, withdrawn_at IS NULL AND `+unfiledItem+` FROM chat_post_item
@@ -135,19 +135,21 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity, event id
 	case err != nil:
 		return false, err
 	case unfiled:
-		return true, reopenUnfiled(ctx, tx, item, event)
+		return true, reopenUnfiled(ctx, tx, item, ev, detail)
 	case pending:
-		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2 WHERE id=$1`, item, event)
+		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=$4 WHERE id=$1`,
+			item, ev.EventID, ev.EventType, detail)
 	}
 	return true, err
 }
 
 // reopenUnfiled puts an item a post consumed without its line back in the
 // queue. The event that found its activity filed on the record now holds it.
-// An item already back in the queue changes nothing and writes no audit row.
-func reopenUnfiled(ctx context.Context, tx pgx.Tx, item, event ids.UUID) error {
-	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, posted_at=NULL, post_id=NULL, detail=detail-$3::text
-		WHERE id=$1 AND posted_at IS NOT NULL AND `+unfiledItem, item, event, unfiledKey)
+// An item already back in the queue, or the same event again, changes nothing
+// and writes no audit row.
+func reopenUnfiled(ctx context.Context, tx pgx.Tx, item ids.UUID, ev Event, detail []byte) error {
+	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, posted_at=NULL, post_id=NULL, detail=$4
+		WHERE id=$1 AND event_id<>$2 AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}
