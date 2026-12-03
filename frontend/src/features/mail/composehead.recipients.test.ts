@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
 import { UTC_ZONE } from "../../format/timezone";
 import { view } from "../../testing/contactpage.testkit";
-import { recipientSuggestions } from "./composehead";
+import { recipientSuggestions } from "./composerecipients";
 
 type Contact = components["schemas"]["Contact"];
 type User = components["schemas"]["User"];

@@ -1,5 +1,12 @@
 import { Ellipsis, Trash2 } from "lucide-react";
-import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import {
+  memo,
+  type ReactNode,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
 import { EntityRef } from "../../components/entityref";
 import { Button } from "../../design-system/atoms";
 import { DockedWindow, type DockState } from "../../design-system/dockedwindow";
@@ -57,7 +64,7 @@ import { NoMailboxLine, SendRefusal } from "./sendrefusal";
  * A folded window shows its bar and not this. That bar is one button, and a
  * link inside a button is markup no reader can use.
  */
-export function ComposeAbout({
+export const ComposeAbout = memo(function ComposeAbout({
   kind,
   id,
   name,
@@ -76,7 +83,7 @@ export function ComposeAbout({
       <EntityRef kind={kind} id={id} name={name} />
     </span>
   );
-}
+});
 
 export function ComposeFrame({
   title,

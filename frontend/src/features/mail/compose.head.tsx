@@ -17,10 +17,10 @@ import type { ComposeRecords } from "./composefiling";
 import {
   AddressBlock,
   type AddressLine,
-  type RecipientOffers,
   SubjectRow,
   TransportRow,
 } from "./composehead";
+import type { RecipientOffers } from "./composerecipients";
 import { useReplyRecipient } from "./composereplyrecipient";
 import { SavedDraftNotices, type useSavedDraft } from "./composesaveddraft";
 import type { MissingField } from "./composesend";
