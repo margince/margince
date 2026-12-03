@@ -29,6 +29,11 @@ func NewProvider(db *database.DB) *Provider {
 	return &Provider{store: NewStore(db)}
 }
 
+// WithFileCopier binds what copies a source room's documents into a new room.
+func (p *Provider) WithFileCopier(files FileCopier) *Provider {
+	return &Provider{store: p.store.WithFileCopier(files)}
+}
+
 const (
 	filterDealID           = "deal_id"
 	filterDealRoomID       = "deal_room_id"

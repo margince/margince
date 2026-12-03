@@ -19,10 +19,17 @@ import (
 // createInput maps the create request onto the store's input, refusing what the
 // store should never have to re-check.
 func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error) {
-	if req.Title == "" {
+	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
+		return CreateRoomInput{}, err
+	}
+	title := ""
+	if req.Title != nil {
+		title = *req.Title
+	}
+	if title == "" && req.SourceRoomId == nil {
 		return CreateRoomInput{}, &fieldError{field: columnTitle, code: codeRequired, msg: "title is required"}
 	}
-	if err := httperr.RequireWithin(columnTitle, req.Title, values.TextLabelCharacters); err != nil {
+	if err := httperr.RequireWithin(columnTitle, title, values.TextLabelCharacters); err != nil {
 		return CreateRoomInput{}, err
 	}
 	source, err := httperr.RequireNonBlank("source", req.Source)
@@ -33,15 +40,19 @@ func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error
 	if err := provenance.RefuseSource(req.Source); err != nil {
 		return CreateRoomInput{}, err
 	}
-	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
-		return CreateRoomInput{}, err
-	}
 	in := CreateRoomInput{
 		DealID:         ids.From[ids.DealKind](ids.UUID(req.DealId)),
-		Title:          req.Title,
+		Title:          title,
 		WelcomeMessage: req.WelcomeMessage,
 		ExpiresAt:      req.ExpiresAt,
 		Source:         req.Source,
+	}
+	if req.SourceRoomId != nil {
+		if err := httperr.RequireBodyID("source_room_id", ids.UUID(*req.SourceRoomId)); err != nil {
+			return CreateRoomInput{}, err
+		}
+		source := ids.From[ids.DealRoomKind](ids.UUID(*req.SourceRoomId))
+		in.SourceRoomID = &source
 	}
 	if req.StewardUserId != nil {
 		u := ids.From[ids.UserKind](ids.UUID(*req.StewardUserId))
