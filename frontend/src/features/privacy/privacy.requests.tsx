@@ -270,6 +270,7 @@ export function DsrDetail({
       onFulfilErasure(dsr, closing);
       return;
     }
+    answer.sending(closing.resolution);
     patch.mutate(
       { id: dsr.id, body: closingBody(next, closing, dsr.kind) },
       { onError: (error) => faults.show(email.refused(error).byField) },

@@ -705,6 +705,25 @@ describe("a colleague's answer saved while a draft is open", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  // The officer saves, types on before the refresh, and their own saved answer
+  // comes back: no colleague saved it, so no notice is raised.
+  //
+  // Mutation: forget what this drawer sent and the notice names a colleague.
+  it("raises no notice for its own save when the officer typed on", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const refresh = renderRefreshing();
+    const user = await typeOver("Mine.");
+    await user.click(await moveOn());
+    await waitFor(() => expect(patched).toHaveLength(1));
+    await user.type(await answerBox(), " More.");
+
+    refresh({ ...ANSWERED, status: "in_progress", resolution: "Mine." });
+
+    expect(await answerBox()).toHaveValue("Mine. More.");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   // This drawer's own save comes back as the held answer, trimmed by the send,
   // and the officer may go on editing it.
   it("raises no notice when the saved answer is the typed one, nor after it", async () => {

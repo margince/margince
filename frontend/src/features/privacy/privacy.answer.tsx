@@ -36,6 +36,9 @@ export type ClosingDraft = Readonly<{
   savedMeanwhile: boolean;
   takeSaved: () => void;
   keepDraft: () => void;
+  // The answer this drawer is about to save. Its own save coming back is no
+  // colleague's answer, even when the officer typed on meanwhile.
+  sending: (resolution: string) => void;
 }>;
 
 // The answer box rests on the answer the server holds and on whether the subject
@@ -48,8 +51,11 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
   const [closing, setClosing] = useState<DsrClosing>(() => requestClosing(dsr));
   const [basis, setBasis] = useState({ held, erased });
   const [unchosen, setUnchosen] = useState(false);
+  const [sent, setSent] = useState<string | null>(null);
   if (basis.held !== held || basis.erased !== erased) {
     setBasis({ held, erased });
+    const own = sent !== null && held.trim() === sent;
+    if (own) setSent(null);
     const typed = closing.resolution.trim();
     if (basis.erased !== erased) {
       setClosing((current) => ({
@@ -62,7 +68,7 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
       setClosing((current) => ({ ...current, resolution: held }));
       setUnchosen(false);
     } else {
-      setUnchosen(typed !== held.trim());
+      setUnchosen(!own && typed !== held.trim());
     }
   }
   return {
@@ -74,6 +80,7 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
       setUnchosen(false);
     },
     keepDraft: () => setUnchosen(false),
+    sending: (resolution) => setSent(resolution.trim()),
   };
 }
 
