@@ -83,6 +83,10 @@ var (
 	// three days", "innerhalb der letzten Woche", "trong vong ba ngay qua".
 	pastWindow = regexp.MustCompile(`\b(?:last|past|previous|letzte[nmrs]?|vergangene[nmrs]?|vorige[nmrs]?)\b`)
 	pastAfter  = regexp.MustCompile(`^\s+(?:vua\s+)?qua\b`)
+	// ofPeriod follows a "last" that ends a named period rather than looking
+	// back: "within the last week of December", "der letzten 3 Tage des Monats".
+	ofPeriod = regexp.MustCompile(`^\s+(?:of|des|der|im)\s+(?:the\s+|this\s+|next\s+|dieses\s+|nachsten\s+)?` +
+		`(?:` + monthNames + `|may|month|quarter|year|monats|quartals|jahres)\b`)
 )
 
 // AskedInWords reports text that asks for something by a day named in words,
@@ -91,7 +95,8 @@ var (
 func AskedInWords(text string) bool {
 	folded := specifics.Fold(text)
 	for _, at := range withinIn.FindAllStringIndex(folded, -1) {
-		if !pastWindow.MatchString(folded[at[0]:at[1]]) && !pastAfter.MatchString(folded[at[1]:]) {
+		window, after := folded[at[0]:at[1]], folded[at[1]:]
+		if (!pastWindow.MatchString(window) || ofPeriod.MatchString(after)) && !pastAfter.MatchString(after) {
 			return true
 		}
 	}
