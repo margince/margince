@@ -37,7 +37,11 @@ const NAMED: DataSubjectRequest = {
   subject_erased: false,
   resolution_removed: false,
   created_at: "2026-07-01T00:00:00Z",
+  updated_at: "2026-07-02T09:00:00.123456Z",
 };
+
+// A newer copy of a request, after a colleague's save.
+const LATER = "2026-07-02T09:05:00.654321Z";
 
 const HIDDEN: DataSubjectRequest = {
   ...NAMED,
@@ -380,7 +384,7 @@ describe("the subject-request drawer", () => {
     await waitFor(() => expect(patched).toHaveLength(1));
     expect(patched[0]).toEqual({
       path: `/v1/data-subject-requests/${NAMED.id}`,
-      body: { assignee_id: null },
+      body: { assignee_id: null, expected_updated_at: NAMED.updated_at },
     });
   });
 });
@@ -508,7 +512,10 @@ describe("a request retired while its drawer is open", () => {
     );
 
     await waitFor(() => expect(patched).toHaveLength(1));
-    expect(patched[0]?.body).toEqual({ status: "in_progress" });
+    expect(patched[0]?.body).toEqual({
+      status: "in_progress",
+      expected_updated_at: NAMED.updated_at,
+    });
   });
 
   it("sends an answer typed after the retirement", async () => {
@@ -528,6 +535,7 @@ describe("a request retired while its drawer is open", () => {
     expect(patched[0]?.body).toEqual({
       status: "in_progress",
       resolution: "Nothing left to send.",
+      expected_updated_at: NAMED.updated_at,
     });
   });
 
@@ -572,7 +580,10 @@ describe("a request retired while its drawer is open", () => {
     );
 
     await waitFor(() => expect(patched).toHaveLength(1));
-    expect(patched[0]?.body).toEqual({ status: "in_progress" });
+    expect(patched[0]?.body).toEqual({
+      status: "in_progress",
+      expected_updated_at: NAMED.updated_at,
+    });
   });
 
   // Another officer answers the retired case. Their answer, never the one drafted
@@ -605,6 +616,7 @@ describe("a request retired while its drawer is open", () => {
     expect(patched[0]?.body).toEqual({
       status: "in_progress",
       resolution: "Nothing held.",
+      expected_updated_at: NAMED.updated_at,
     });
   });
 });
@@ -691,7 +703,39 @@ describe("a colleague's answer saved while a draft is open", () => {
     expect(patched[0]?.body).toEqual({
       status: "in_progress",
       resolution: sent,
+      expected_updated_at: NAMED.updated_at,
     });
+  });
+
+  // The colleague saved before this drawer refreshed, so only the server knows.
+  it("keeps the typed answer when the server refuses a save from an older copy", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched, () =>
+      json({ status: 409, code: "version_skew", title: "Conflict" }, 409),
+    );
+    renderRefreshing();
+    const user = await typeOver("Mine.");
+    await user.click(await moveOn());
+
+    expect(await screen.findByText(en["privacy.movedOn"])).toBeVisible();
+    expect(patched[0]?.body).toMatchObject({
+      resolution: "Mine.",
+      expected_updated_at: ANSWERED.updated_at,
+    });
+    expect(await answerBox()).toHaveValue("Mine.");
+  });
+
+  it("names the refreshed copy's revision on the next save", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched);
+    const refresh = renderRefreshing();
+    await answerBox();
+
+    refresh({ ...ANSWERED, updated_at: LATER });
+    await userEvent.setup().click(await moveOn());
+
+    await waitFor(() => expect(patched).toHaveLength(1));
+    expect(patched[0]?.body).toMatchObject({ expected_updated_at: LATER });
   });
 
   it("takes the saved answer into a box nobody typed in, with no notice", async () => {

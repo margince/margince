@@ -19876,6 +19876,9 @@ export interface paths {
          * @description Fulfilling an erasure runs the erasure and records its own answer, `erased` or
          *     `nothing_held`. Text sent as `resolution` with it is refused with 422 before anything
          *     is erased.
+         *
+         *     An update that sends `expected_updated_at` from an older copy of the request answers
+         *     409 `version_skew`; re-read the request and send the change again.
          */
         patch: operations["updateDataSubjectRequest"];
         trace?: never;
@@ -60280,6 +60283,11 @@ export interface components {
             dispute_open: boolean;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: date-time
+             * @description When the request was last changed. Send it back as `expected_updated_at` on the next update.
+             */
+            updated_at: string;
             /** @description The request arrived through the subject's own confirmation link. */
             identity_verified?: boolean;
             proof?: components["schemas"]["DataSubjectRequestProof"];
@@ -60825,6 +60833,13 @@ export interface components {
             requester_email?: string;
             /** @description Opens (true) or closes (false) a complaint or dispute about the request. Any status takes it. */
             dispute_open?: boolean;
+            /**
+             * Format: date-time
+             * @description The `updated_at` the caller read. When the request has changed since, the update is
+             *     refused with 409 `version_skew` and nothing is written. Leave it out to save over
+             *     whatever is stored.
+             */
+            expected_updated_at?: string;
         };
         BookingReturnPreview: {
             name: string;

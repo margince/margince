@@ -50767,6 +50767,9 @@ type DataSubjectRequest struct {
 
 	// SubjectRef The data subject: a contact id or external identifier.
 	SubjectRef string `json:"subject_ref"`
+
+	// UpdatedAt When the request was last changed. Send it back as `expected_updated_at` on the next update.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // DataSubjectRequestKind defines model for DataSubjectRequest.Kind.
@@ -74213,6 +74216,11 @@ type UpdateDataSubjectRequest struct {
 
 	// DisputeOpen Opens (true) or closes (false) a complaint or dispute about the request. Any status takes it.
 	DisputeOpen *bool `json:"dispute_open,omitempty"`
+
+	// ExpectedUpdatedAt The `updated_at` the caller read. When the request has changed since, the update is
+	// refused with 409 `version_skew` and nothing is written. Leave it out to save over
+	// whatever is stored.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
 
 	// IdentityCheck How the requester's identity was checked, recorded in the proof the request keeps once
 	// it closes. Required on the patch that closes a request, except one that arrived through
