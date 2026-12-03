@@ -105,11 +105,12 @@ The flow:
    the company and is read by no one else. Nothing is written to the database.
 3. `GET /v1/channel-connections/whatsapp/signup/numbers` lists the numbers of those accounts.
 4. `POST /v1/channel-connections/whatsapp/signup/connect` connects the picked number. It refuses an account the token
-   does not manage and a number not in the account. It writes the connection like a hand connect, with the token, the
-   app secret and a random six-digit registration PIN sealed. Then it subscribes the app with
-   `override_callback_uri` set to `<public_base_url>/v1/channel-events/whatsapp` and the number's verify token; Meta
-   checks that address before it answers. It confirms the subscription, and registers the number with the PIN
-   (`POST /{phone-id}/register`) unless the signup was for Coexistence. When a step on Meta's side fails, the
+   does not manage and a number not in the account. It writes the connection like a hand connect, with the token and
+   the app secret sealed. For a number to register, it also seals a random six-digit registration PIN. Then it
+   subscribes the app with `override_callback_uri` set to `<public_base_url>/v1/channel-events/whatsapp` and the
+   number's verify token; Meta checks that address before it answers. It confirms the subscription, and registers the
+   number with the PIN (`POST /{phone-id}/register`). It registers no number when the signup was for Coexistence, or
+   when Meta already lists the number's `platform_type` as `CLOUD_API`. When a step on Meta's side fails, the
    connection is disconnected again and the answer names the step; start the signup again.
 
 Every webhook is signed with the shared app's secret, so the webhook edge checks each item against the number and
