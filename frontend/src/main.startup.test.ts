@@ -26,6 +26,16 @@ afterEach(async () => {
   location.hash = "";
 });
 
+// main.tsx mounts once its language and the startup session settle. Awaiting
+// those promises waits out the module loads behind them instead of timing them.
+async function mountGates(): Promise<void> {
+  const [{ startupSessionReady }, { localeReady }] = await Promise.all([
+    import("./app/startup-session"),
+    import("./i18n/catalogs"),
+  ]);
+  await Promise.all([startupSessionReady(), localeReady("en", "essential")]);
+}
+
 it("registers the prepared session before mounting when the preparation chunk arrives last", async () => {
   location.hash = "#/analytics/performance";
   localStorage.setItem("margince.session.seen", "1");
@@ -61,6 +71,7 @@ it("registers the prepared session before mounting when the preparation chunk ar
   expect(requests[0]?.searchParams.get("prepare")).toBe("analytics");
 
   releaseChunk();
+  await mountGates();
   await vi.waitFor(() => expect(createRoot).toHaveBeenCalledTimes(1));
   const { queryClient } = await import("./app/queryclient.instance");
   expect(queryClient.getQueryState(["me"])?.fetchStatus).toBe("fetching");
@@ -79,6 +90,7 @@ it("asks nothing before mounting another route on a browser that never had a ses
   const fetch = vi.spyOn(globalThis, "fetch");
   await import("./bootstrap");
   await import("./main");
+  await mountGates();
   await vi.waitFor(() => expect(createRoot).toHaveBeenCalledTimes(1));
   expect(fetch).not.toHaveBeenCalled();
 });
@@ -109,6 +121,8 @@ it("starts the shell's reads and the screen's code together, before the language
   });
   try {
     await import("./bootstrap");
+    const { startupSessionReady } = await import("./app/startup-session");
+    await startupSessionReady();
     await vi.waitFor(() => expect(paths).toHaveLength(4));
     expect([...paths].sort(stable)).toEqual([
       "/v1/company/context/capabilities",
@@ -120,8 +134,10 @@ it("starts the shell's reads and the screen's code together, before the language
     await import("./main");
     expect(createRoot).not.toHaveBeenCalled();
     releaseLanguage();
+    await mountGates();
     await vi.waitFor(() => expect(createRoot).toHaveBeenCalledTimes(1));
     expect(paths).toHaveLength(4);
+    await screenCode.mock.results[0]?.value;
   } finally {
     vi.doUnmock("./i18n/essential/en_gen.json");
     vi.doUnmock("./i18n/en");
@@ -144,6 +160,11 @@ it("starts the code and the complete catalog of a record link that arrives as a 
     );
     expect(contactPage).toHaveBeenCalledTimes(1);
     expect(completeRequested("en")).toBe(true);
+    // Bootstrap's own import of main is the cold load of the whole app; left to
+    // a waiter's clock, a slow runner finishes it inside the next test.
+    await import("./main");
+    await contactPage.mock.results[0]?.value;
+    await mountGates();
     await vi.waitFor(() => expect(createRoot).toHaveBeenCalledTimes(1));
   } finally {
     history.replaceState(null, "", "/");
