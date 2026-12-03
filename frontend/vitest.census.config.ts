@@ -7,7 +7,7 @@
 
 import { defineConfig } from "vitest/config";
 import base from "./vite.config.ts";
-import { TEST_TIMEOUT_MS } from "./vitest.budget.ts";
+import { CENSUS_TIMEOUT_MS } from "./vitest.budget.ts";
 
 export default defineConfig({
   ...base,
@@ -16,8 +16,8 @@ export default defineConfig({
     environment: "node",
     include: ["census/**/*.test.ts"],
     pool: "threads",
-    testTimeout: TEST_TIMEOUT_MS,
-    hookTimeout: TEST_TIMEOUT_MS,
+    testTimeout: CENSUS_TIMEOUT_MS,
+    hookTimeout: CENSUS_TIMEOUT_MS,
     // No TEST_SHUFFLE_SEED here: the rules run in a fixed order, and that order
     // is part of their time budget (census/census.test.ts).
   },

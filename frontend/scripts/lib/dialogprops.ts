@@ -193,10 +193,17 @@ function classProps(def: ts.Node): string[] {
   classReads.set(def, out);
   return out;
 }
-const forwardsAll = (def: ts.Node) =>
-  descendants(def).some(
+// Asked for every call of a component, and a fact of its body alone.
+const forwarders = new WeakMap<ts.Node, boolean>();
+function forwardsAll(def: ts.Node) {
+  const known = forwarders.get(def);
+  if (known !== undefined) return known;
+  const found = descendants(def).some(
     (n) => ts.isJsxSpreadAttribute(n) && spreads(def, n.expression),
   );
+  forwarders.set(def, found);
+  return found;
+}
 export function handedAt(at: ts.Node, def: ts.Node, outer?: Handed): Handed {
   const known = new Map<string, Held>();
   const props: Props = (name) => {
