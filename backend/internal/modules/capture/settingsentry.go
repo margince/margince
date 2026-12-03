@@ -156,8 +156,8 @@ func ConfigSettings() []config.Any {
 	}
 }
 
-// CaptureAppProviders are the vendors whose app authorizes a capture connector,
+// MailboxAppProviders are the vendors whose app authorizes a capture connector,
 // so storing one makes a mailbox or calendar connectable.
-func CaptureAppProviders() []AppProvider {
+func MailboxAppProviders() []AppProvider {
 	return slices.DeleteFunc(AppProviders(), func(p AppProvider) bool { return len(appKinds[p].connectors) == 0 })
 }

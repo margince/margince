@@ -244,7 +244,7 @@ func (h installationSetupHandlers) connectorAppConfigured(ctx context.Context) (
 	// raised only if no vendor answered yes, where it is the difference between
 	// "not configured" and "we could not tell".
 	var unreadable error
-	for _, p := range capture.CaptureAppProviders() {
+	for _, p := range capture.MailboxAppProviders() {
 		status, err := h.connectorApps.Read(ctx, p)
 		if err != nil {
 			unreadable = errors.Join(unreadable, err)
