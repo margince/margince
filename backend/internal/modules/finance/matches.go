@@ -213,11 +213,13 @@ const unlinkedSQL = `NOT EXISTS (SELECT 1 FROM finance_customer_link l
 		                      AND l.external_customer_id = c.external_customer_id
 		                      AND l.archived_at IS NULL)`
 
-// matchKeySQL folds a name or domain for a match key comparison: lower case,
-// no accents, no spaces or punctuation. idx_finance_external_customer_match_key
-// holds it over directoryMatchText, so a key is found by its trigrams.
+// matchKeySQL folds a name or domain for a match key comparison: compatibility
+// forms composed as the CJK matcher composes them, lower case with one sigma,
+// no accents, no spaces or punctuation. Both sides of the comparison are folded
+// by it. idx_finance_external_customer_match_key holds it over
+// directoryMatchText, so a key is found by its trigrams.
 func matchKeySQL(expr string) string {
-	return `regexp_replace(f_unaccent(lower(` + expr + `)), '[^[:alnum:]]+', '', 'g')`
+	return `regexp_replace(replace(f_unaccent(lower(normalize(` + expr + `, NFKC))), 'ς', 'σ'), '[^[:alnum:]]+', '', 'g')`
 }
 
 // directoryMatchText is a directory entry's name and domain as one string.

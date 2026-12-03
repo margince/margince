@@ -10,6 +10,6 @@ SET lock_timeout = '3s';
 
 DROP INDEX CONCURRENTLY IF EXISTS idx_finance_external_customer_match_key;
 CREATE INDEX CONCURRENTLY idx_finance_external_customer_match_key ON finance_external_customer
-    USING gin (regexp_replace(f_unaccent(lower(display_name || ' ' || coalesce(domain, ''))), '[^[:alnum:]]+', '', 'g') gin_trgm_ops);
+    USING gin (regexp_replace(replace(f_unaccent(lower(normalize(display_name || ' ' || coalesce(domain, ''), NFKC))), 'ς', 'σ'), '[^[:alnum:]]+', '', 'g') gin_trgm_ops);
 
 RESET lock_timeout;
