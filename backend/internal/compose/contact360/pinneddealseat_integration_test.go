@@ -72,8 +72,8 @@ func TestTheCommercialBandReadsThePinnedDealOnlyWhereTheContactSits(t *testing.T
 	}
 }
 
-// A draft pinned to a deal answers 404 for every deal it cannot ground on, so a
-// deal the caller may not see reads the same as one that does not exist.
+// A draft pinned to a deal it cannot ground on answers 404. A deal the caller
+// may not see reads the same as one that does not exist.
 func TestADraftPinnedToADealItCannotGroundOnAnswersNotFound(t *testing.T) {
 	e := integration.Setup(t)
 	pipeline, stage, _ := integration.DealFixture(t, e)
