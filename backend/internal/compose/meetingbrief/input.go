@@ -214,17 +214,9 @@ type ClaimIn struct {
 	DueAt       *time.Time
 	// OccurredAt is when the claim was made, for ranking the newer first.
 	OccurredAt *Occurred
-	// StatedBy names the buyer-side contact who wrote the conversation the
-	// claim was read from (buyerAuthor). Empty when a colleague, a sending
-	// system or nobody known wrote it, so the claim is no one's own words.
+	// StatedBy names the buyer-side contact who wrote the claim's source
+	// (readRoomClaims); empty when it is no one's own words.
 	StatedBy string `json:"-"`
-}
-
-// markStatedBy names who wrote each claim's source conversation.
-func markStatedBy(claims []ClaimIn, statedBy map[string]string) {
-	for i := range claims {
-		claims[i].StatedBy = statedBy[claims[i].SourceID]
-	}
 }
 
 // ActIn is one recent conversation as the brief reads it. Every field here is
@@ -368,16 +360,6 @@ func foldLooksKept(contactName string, found []crmcontracts.ConversationClaim) [
 		})
 	}
 	return out
-}
-
-// notCurrentPromise is an open promise the claims read marks as not current
-// (needs_review folds in the commitment admission). The commitments card, the
-// worklist and the project rollup list only current promises. A prep must not
-// plan on work they no longer show.
-func notCurrentPromise(claim crmcontracts.ConversationClaim) bool {
-	promise := claim.Kind == crmcontracts.ConversationClaimKindCommitmentOurs ||
-		claim.Kind == crmcontracts.ConversationClaimKindCommitmentTheirs
-	return promise && claim.Status == crmcontracts.ConversationClaimStatusOpen && claim.NeedsReview
 }
 
 // WithCounterpart folds in what the lead attendee's own page already knows:

@@ -55,9 +55,9 @@ type CompanyTopicIn struct {
 }
 
 // readColleagues lists the current contacts at the companies these contacts
-// work at, or at the company named, other than the room, at most limit of them
-// when limit is above 0. The coworker set is an edge, so it takes the same edge
-// and contact row scope as the network's coworker read.
+// work at, or at the company named. It leaves out the room, and reads at most
+// limit of them when limit is above 0. The coworker set is an edge, so it
+// takes the same edge and contact row scope as the network's coworker read.
 func (s *Service) readColleagues(
 	ctx context.Context, tx pgx.Tx, of []ids.UUID, company *ids.UUID, room meeting, limit int,
 ) ([]colleague, error) {

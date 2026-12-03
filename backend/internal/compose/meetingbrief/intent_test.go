@@ -537,7 +537,7 @@ func TestAColleaguesNoteReadsInEveryLanguage(t *testing.T) {
 	}
 }
 
-// A meeting with no deal has no deal of its own, so a request filed under any
+// A meeting with no deal has no deal of its own. A request filed under any
 // deal, a won one included, is that deal's request and not this meeting's.
 func TestARequestUnderAWonDealIsNotTheRequestOfAMeetingWithNoDeal(t *testing.T) {
 	in := bookingInput(buyerMessage(capacity))
@@ -563,7 +563,7 @@ func TestARequestUnderAWonDealIsNotTheRequestOfAMeetingWithNoDeal(t *testing.T) 
 }
 
 // A relationship meeting keeps its own objective when the buyer named a
-// priority, and nothing in it turns the request into a first piece of work.
+// priority. Nothing in it turns the request into a first piece of work.
 func TestARelationshipMeetingWithANamedPriorityKeepsItsObjective(t *testing.T) {
 	in := bookingInput(buyerMessage("Thanks, see you then."))
 	in.Subject = "Coffee with Daniel"

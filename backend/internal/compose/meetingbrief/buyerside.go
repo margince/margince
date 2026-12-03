@@ -37,14 +37,28 @@ func buyerAuthor(voice *crmcontracts.ActivityVoice, speaks map[ids.UUID]bool) st
 	return ""
 }
 
-// claimAuthors names, per claim source conversation, the buyer-side contact who
-// wrote it. A claim whose source is missing here was not written by the buyer.
-func (s *Service) claimAuthors(
-	ctx context.Context, tx pgx.Tx, perAttendee map[ids.UUID][]crmcontracts.ConversationClaim, speaks map[ids.UUID]bool,
-) (map[string]string, error) {
+// roomClaims is what the room's contacts claimed, who speaks for the buyer, and
+// which buyer-side contact wrote each claim's source conversation.
+type roomClaims struct {
+	byAttendee map[ids.UUID][]crmcontracts.ConversationClaim
+	buyerSide  map[ids.UUID]bool
+	statedBy   map[string]string
+}
+
+// readRoomClaims reads the room's claims with their authors named. A claim
+// whose source no buyer-side contact wrote has no statedBy entry.
+func (s *Service) readRoomClaims(ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID) (roomClaims, error) {
+	var out roomClaims
+	var err error
+	if out.byAttendee, err = s.claimsPerAttendee(ctx, tx, room, scope); err != nil {
+		return roomClaims{}, err
+	}
+	if out.buyerSide, err = s.buyerSide(ctx, tx, room); err != nil {
+		return roomClaims{}, err
+	}
 	seen := map[ids.UUID]bool{}
 	var sources []ids.UUID
-	for _, claims := range perAttendee {
+	for _, claims := range out.byAttendee {
 		for _, claim := range claims {
 			if source := ids.UUID(claim.SourceActivityId); !seen[source] {
 				seen[source] = true
@@ -52,20 +66,24 @@ func (s *Service) claimAuthors(
 			}
 		}
 	}
-	if len(sources) == 0 {
-		return nil, nil
-	}
 	voices, err := activities.VoicesByIDBatch(ctx, tx, sources, s.now().UTC())
 	if err != nil {
-		return nil, err
+		return roomClaims{}, err
 	}
-	out := make(map[string]string, len(voices))
+	out.statedBy = make(map[string]string, len(voices))
 	for id, voice := range voices {
-		if name := buyerAuthor(voice, speaks); name != "" {
-			out[id.String()] = name
+		if name := buyerAuthor(voice, out.buyerSide); name != "" {
+			out.statedBy[id.String()] = name
 		}
 	}
 	return out, nil
+}
+
+// markStatedBy names who wrote each claim's source conversation.
+func markStatedBy(claims []ClaimIn, statedBy map[string]string) {
+	for i := range claims {
+		claims[i].StatedBy = statedBy[claims[i].SourceID]
+	}
 }
 
 // buyerSide is who speaks for the buyer: the room, and the contacts who work

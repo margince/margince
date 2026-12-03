@@ -3,9 +3,9 @@
 
 package meetingbrief
 
-// The lead attendee: the contact the brief is about. The buyer's side, the
-// contact page the brief reuses and the account a question names all read it
-// through lead(), so they cannot name different people.
+// The lead attendee: the contact the brief is about. Three readers take it
+// through lead(): the buyer's side, the contact page the brief reuses and the
+// account a question names. So they cannot name different people.
 
 import "slices"
 

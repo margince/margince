@@ -10,7 +10,7 @@ import (
 )
 
 // The lead is the attendee at the deal's company, else the external organiser,
-// else the first by name; whoever leads goes first and the rest keep their order.
+// else the first by name. The lead goes first and the rest keep their order.
 func TestTheLeadIsTheDealsCompanyThenTheOrganiserThenTheFirstName(t *testing.T) {
 	referrer, organiser, buyer, other := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
 	room := func(atDeal, organises ids.UUID) []attendeeRow {
