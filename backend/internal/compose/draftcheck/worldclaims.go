@@ -174,21 +174,38 @@ func negated(clause string) bool {
 }
 
 // frameSpan reports whether clause holds every part of frame as whole words,
-// in order. The span runs from the last comma before the first part to the
-// end of the last part. So "niemandem geschrieben, danach uns getroffen" keeps
-// the writing out of the meeting.
+// in order. The span ends where the last part ends. It starts after a comma
+// only where a subject stands on both sides of it. So "we never, to my
+// knowledge, met you" keeps its negation.
 func frameSpan(clause string, frame []string) (start, end int, found bool) {
-	for i, part := range frame {
+	first := -1
+	for _, part := range frame {
 		at := wordIndex(clause[end:], part)
 		if at < 0 {
 			return 0, 0, false
 		}
-		if i == 0 {
-			start = strings.LastIndex(clause[:end+at], ",") + 1
+		if first < 0 {
+			first = end + at
 		}
 		end += at + len(part)
 	}
-	return start, end, true
+	for comma := strings.LastIndex(clause[:first], ","); comma >= 0; comma = strings.LastIndex(clause[:comma], ",") {
+		before := clause[strings.LastIndex(clause[:comma], ",")+1 : comma]
+		if hasSubject(before) && hasSubject(clause[comma+1:end]) {
+			return comma + 1, end, true
+		}
+	}
+	return 0, end, true
+}
+
+// clauseSubjects can only be a subject. A comma part that holds one is a
+// clause of its own, and one without is an aside: "to my knowledge".
+var clauseSubjects = []string{"i", "we", "he", "she", "they", "ich", "wir", "du", "er", "tôi", "chúng"}
+
+func hasSubject(part string) bool {
+	return slices.ContainsFunc(strings.Fields(part), func(word string) bool {
+		return slices.Contains(clauseSubjects, strings.TrimFunc(word, func(r rune) bool { return !unicode.IsLetter(r) }))
+	})
 }
 
 // inventedConversation is the claim that a conversation took place, where

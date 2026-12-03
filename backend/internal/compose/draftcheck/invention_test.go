@@ -203,6 +203,10 @@ func TestOnlyAnEncounterThatHappenedCounts(t *testing.T) {
 		"Wir haben nicht geschrieben, danach haben wir uns getroffen":     true,
 		"Wir haben uns nicht, wie geplant, getroffen":                     false,
 		"We met nobody, then we spoke to Anna":                            true,
+		"We never, to my knowledge, met you":                              false,
+		"Wir haben uns nicht, wie geplant, kennengelernt":                 false,
+		"Mit niemandem, wie geplant, haben wir uns getroffen":             false,
+		"We had not met before, then we spoke":                            true,
 	} {
 		if got := IntentNamesMeeting(intent); got != want {
 			t.Errorf("IntentNamesMeeting(%q) = %v, want %v", intent, got, want)
