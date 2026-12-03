@@ -204,6 +204,7 @@ const (
 	fieldHasMore       = "has_more"
 	fieldName          = "name"
 	fieldIsActive      = "is_active"
+	fieldEmail         = "email"
 	fieldNextCursor    = "next_cursor"
 	// fieldResponseMetadata holds a page's cursor, under Slack's name.
 	fieldResponseMetadata = "response_metadata"

@@ -56,7 +56,7 @@ func (s *Server) admit(body map[string]any, refused map[string]string, set map[s
 		switch {
 		case !ok:
 		case refused[address] != "":
-			failed = append(failed, map[string]any{"email": address, "reason": refused[address]})
+			failed = append(failed, map[string]any{fieldEmail: address, "reason": refused[address]})
 		case set[address]:
 			already = append(already, address)
 		default:

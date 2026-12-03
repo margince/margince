@@ -13872,11 +13872,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
   "channelLink.refused.memberNotInChat":
-    "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn chưa được thêm vào kênh. Hãy nhờ quản trị viên chat tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
+    "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn chưa được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
   "channelLink.refused.memberNotInAppAudience":
-    "Ứng dụng Margince trong chat không thể thêm bạn vào kênh. Hãy nhờ quản trị viên chat thêm bạn vào phạm vi truy cập của ứng dụng tại Apps, Margince, Audience, rồi thử lại.",
+    "Ứng dụng Margince trong chat không thể thêm bạn vào kênh. Liên hệ quản trị viên chat để được thêm vào phạm vi truy cập của ứng dụng tại Apps, Margince, Audience, rồi thử lại.",
   "channelLink.refused.memberNotAdded":
-    "Chat không thêm bạn vào kênh. Hãy nhờ quản trị viên chat kiểm tra ứng dụng Margince có quyền thêm thành viên kênh, rồi thử lại.",
+    "Chat không thêm bạn vào kênh. Liên hệ quản trị viên chat để kiểm tra ứng dụng Margince có quyền thêm thành viên kênh, rồi thử lại.",
 
   // The workspace's own consumer-mail list (CAP-PARAM-5): what the shipped
   // baseline missed, and what it got wrong. Admin-curated and shared, because

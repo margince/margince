@@ -14232,7 +14232,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.notInAudience_other":
     "{count} eingeladene Mitglieder sind nicht in der Zielgruppe der Margince-App im Chat. Ein Chat-Admin fügt sie unter Apps, Margince, Zielgruppe hinzu.",
   "channelLink.ownerRefused":
-    "Der Verantwortliche des Datensatzes konnte nicht zum Inhaber des Kanals gemacht werden. Ein Chat-Admin kann das nachholen.",
+    "Wer für den Datensatz verantwortlich ist, erhielt keine Verwaltungsrechte für den Kanal. Ein Chat-Admin kann sie vergeben.",
   "channelLink.paused": "Kanal pausiert",
   "channelLink.pausedBody":
     "Der Kanal wurde archiviert, oder der Bot hat den Zugriff verloren. Es wird nichts gepostet, bis du ihn trennst und einen anderen Kanal verknüpfst.",
@@ -14260,11 +14260,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.providerUnreachable":
     "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
   "channelLink.refused.memberNotInChat":
-    "Der Chat hat kein aktives Konto unter deiner Margince-E-Mail, daher konntest du nicht zum Kanal hinzugefügt werden. Bitte einen Chat-Admin, dein Konto anzulegen oder zu reaktivieren, und versuche es dann noch einmal.",
+    "Der Chat hat kein aktives Konto unter deiner Margince-E-Mail. Deshalb konntest du nicht zum Kanal hinzugefügt werden. Ein Chat-Admin kann dein Konto erstellen oder reaktivieren; versuche es danach noch einmal.",
   "channelLink.refused.memberNotInAppAudience":
-    "Die Margince-App im Chat kann dich nicht zu Kanälen hinzufügen. Bitte einen Chat-Admin, dich unter Apps, Margince, Zielgruppe hinzuzufügen, und versuche es dann noch einmal.",
+    "Die Margince-App im Chat kann dich nicht zu Kanälen hinzufügen. Ein Chat-Admin kann dich unter Apps, Margince, Zielgruppe hinzufügen; versuche es danach noch einmal.",
   "channelLink.refused.memberNotAdded":
-    "Der Chat hat dich nicht zum Kanal hinzugefügt. Bitte einen Chat-Admin zu prüfen, ob die Margince-App Kanalmitglieder hinzufügen darf, und versuche es dann noch einmal.",
+    "Der Chat hat dich nicht zum Kanal hinzugefügt. Ein Chat-Admin kann prüfen, ob die Margince-App Kanalmitglieder hinzufügen darf; versuche es danach noch einmal.",
 
   // Die Consumer-Mail-Liste des Workspace (CAP-PARAM-5).
   "consumerMail.title": "Freemail-Domains",

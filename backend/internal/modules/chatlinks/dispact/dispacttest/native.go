@@ -122,7 +122,7 @@ func (s *Server) roster(slug string) map[string]any {
 		roster = append(roster, map[string]any{"id": botID, fieldDisplayName: "margince", fieldIsActive: true, "is_bot": true})
 	}
 	for _, p := range s.members {
-		roster = append(roster, map[string]any{"id": p.ID, fieldDisplayName: p.Name, "email": p.Email, fieldIsActive: true})
+		roster = append(roster, map[string]any{"id": p.ID, fieldDisplayName: p.Name, fieldEmail: p.Email, fieldIsActive: true})
 	}
 	return map[string]any{
 		"ok": true, fieldChannelID: ChannelID(slug), "revision": "1", fieldMembers: roster,
@@ -214,7 +214,7 @@ func (s *Server) memberByID(id string) (Member, bool) {
 
 //craft:ignore naked-any the answer is one member's JSON
 func (s *Server) memberJSON(p Member) map[string]any {
-	return map[string]any{"id": p.ID, "workspace_id": s.teamID, fieldDisplayName: p.Name, "email": p.Email, fieldIsActive: true}
+	return map[string]any{"id": p.ID, "workspace_id": s.teamID, fieldDisplayName: p.Name, fieldEmail: p.Email, fieldIsActive: true}
 }
 
 // memberChannel answers a channel and its member list as a member sees them.
