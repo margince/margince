@@ -106,14 +106,10 @@ func TestARewriteKeepsEachCommitmentWithItsOwnTerms(t *testing.T) {
 		name, source, answer string
 		lang                 textlang.Lang
 	}{
-		{"two promises trade their days", "I will call on Monday. I will ship on Friday.",
-			"I will call on Friday. I will ship on Monday.", textlang.English},
-		{"two German promises trade their days", "Ich werde am Montag anrufen. Ich werde am Freitag liefern.",
-			"Ich werde am Freitag anrufen. Ich werde am Montag liefern.", textlang.German},
-		{"a joined must weakens the second term", "The seats must stay at 40. Payment must arrive within 30 days.",
-			"The seats must stay at 40, and payment should arrive within 30 days.", textlang.English},
-		{"a joined German must weakens the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss in 30 Tagen eingehen.",
-			"Die Plätze müssen bei 40 bleiben, und die Zahlung sollte in 30 Tagen eingehen.", textlang.German},
+		{"two promises trade their days", "I will call on Monday. I will ship on Friday.", "I will call on Friday. I will ship on Monday.", textlang.English},
+		{"two German promises trade their days", "Ich werde am Montag anrufen. Ich werde am Freitag liefern.", "Ich werde am Freitag anrufen. Ich werde am Montag liefern.", textlang.German},
+		{"a joined must weakens the second term", "The seats must stay at 40. Payment must arrive within 30 days.", "The seats must stay at 40, and payment should arrive within 30 days.", textlang.English},
+		{"a joined German must weakens the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss in 30 Tagen eingehen.", "Die Plätze müssen bei 40 bleiben, und die Zahlung sollte in 30 Tagen eingehen.", textlang.German},
 	} {
 		for _, verb := range []Verb{VerbPolish, VerbShorter} {
 			if err := Check(inLanguage(verb, tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
@@ -126,15 +122,11 @@ func TestARewriteKeepsEachCommitmentWithItsOwnTerms(t *testing.T) {
 		verb                 Verb
 		lang                 textlang.Lang
 	}{
-		{"two musts joined, both kept", "The seats must stay at 40. Payment must arrive within 30 days.",
-			"The seats must stay at 40, and payment must arrive within 30 days.", VerbPolish, textlang.English},
-		{"two German musts joined, both kept", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss in 30 Tagen eingehen.",
-			"Die Plätze müssen bei 40 bleiben, und die Zahlung muss in 30 Tagen eingehen.", VerbPolish, textlang.German},
-		{"two objects reordered in one promise", "I will send the offer and the contract.",
-			"I will send the contract and the offer.", VerbPolish, textlang.English},
+		{"two musts joined, both kept", "The seats must stay at 40. Payment must arrive within 30 days.", "The seats must stay at 40, and payment must arrive within 30 days.", VerbPolish, textlang.English},
+		{"two German musts joined, both kept", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss in 30 Tagen eingehen.", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss in 30 Tagen eingehen.", VerbPolish, textlang.German},
+		{"two objects reordered in one promise", "I will send the offer and the contract.", "I will send the contract and the offer.", VerbPolish, textlang.English},
 		{"a lifted obligation reworded", "You are not obliged to sign.", "You do not have to sign.", VerbWarmer, textlang.English},
-		{"a lifted German obligation reworded", "Du bist nicht verpflichtet, das Angebot zu unterschreiben.",
-			"Du musst das Angebot nicht unterschreiben.", VerbWarmer, textlang.German},
+		{"a lifted German obligation reworded", "Du bist nicht verpflichtet, das Angebot zu unterschreiben.", "Du musst das Angebot nicht unterschreiben.", VerbWarmer, textlang.German},
 	} {
 		if err := Check(inLanguage(tc.verb, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
 			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)
@@ -149,12 +141,9 @@ func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
 		name, source, answer string
 		lang                 textlang.Lang
 	}{
-		{"a joined must lifts the second term", "The seats must stay at 40. Payment must arrive early.",
-			"The seats must stay at 40, and payment need not arrive early.", textlang.English},
-		{"a joined German must lifts the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss früh eingehen.",
-			"Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", textlang.German},
-		{"a joined Vietnamese must lifts the second term", "Số ghế phải giữ ở mức 40. Thanh toán phải đến sớm.",
-			"Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", textlang.Vietnamese},
+		{"a joined must lifts the second term", "The seats must stay at 40. Payment must arrive early.", "The seats must stay at 40, and payment need not arrive early.", textlang.English},
+		{"a joined German must lifts the second term", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss früh eingehen.", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", textlang.German},
+		{"a joined Vietnamese must lifts the second term", "Số ghế phải giữ ở mức 40. Thanh toán phải đến sớm.", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", textlang.Vietnamese},
 	} {
 		for _, verb := range []Verb{VerbPolish, VerbShorter} {
 			if err := Check(inLanguage(verb, tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
@@ -166,14 +155,10 @@ func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
 		name, source, answer string
 		lang                 textlang.Lang
 	}{
-		{"a lifted clause split off", "The seats must stay at 40, and payment need not arrive early.",
-			"The seats must stay at 40. Payment need not arrive early.", textlang.English},
-		{"a lifted German clause split off", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.",
-			"Die Plätze müssen bei 40 bleiben. Die Zahlung muss nicht früh eingehen.", textlang.German},
-		{"a lifted Vietnamese clause split off", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.",
-			"Số ghế phải giữ ở mức 40. Thanh toán không cần đến sớm.", textlang.Vietnamese},
-		{"two musts joined by and", "The seats must stay at 40 and payment must arrive within 30 days.",
-			"The seats must stay at 40. Payment must arrive within 30 days.", textlang.English},
+		{"a lifted clause split off", "The seats must stay at 40, and payment need not arrive early.", "The seats must stay at 40. Payment need not arrive early.", textlang.English},
+		{"a lifted German clause split off", "Die Plätze müssen bei 40 bleiben, und die Zahlung muss nicht früh eingehen.", "Die Plätze müssen bei 40 bleiben. Die Zahlung muss nicht früh eingehen.", textlang.German},
+		{"a lifted Vietnamese clause split off", "Số ghế phải giữ ở mức 40, và thanh toán không cần đến sớm.", "Số ghế phải giữ ở mức 40. Thanh toán không cần đến sớm.", textlang.Vietnamese},
+		{"two musts joined by and", "The seats must stay at 40 and payment must arrive within 30 days.", "The seats must stay at 40. Payment must arrive within 30 days.", textlang.English},
 	} {
 		if err := Check(inLanguage(VerbPolish, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
 			t.Errorf("%s: refused %q: %v", tc.name, tc.answer, err)

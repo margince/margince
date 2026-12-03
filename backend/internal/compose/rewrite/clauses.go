@@ -63,7 +63,7 @@ func clausesOf(lang textlang.Lang, sentence string) []string {
 		}
 	}
 	for _, part := range clauseBreak.Split(sentence, -1) {
-		for _, word := range strings.Fields(part) {
+		for word := range strings.FieldsSeq(part) {
 			if joins[strings.ToLower(word)] {
 				flush()
 				continue
