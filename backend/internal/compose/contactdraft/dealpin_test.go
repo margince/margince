@@ -74,18 +74,24 @@ func TestADraftAboutADealIsGroundedOnThatDeal(t *testing.T) {
 	}
 }
 
-func TestADraftAboutADealTheContactIsNotOnIsRefused(t *testing.T) {
+func TestADraftAboutADealTheContactIsNotOnIsNotFound(t *testing.T) {
 	t.Parallel()
 	_, contact := contactAt("ana@customer.test")
 	var asked contact360.AssembleOptions
 	view := seatedContact{contact: contact, seatOn: ids.From[ids.DealKind](ids.NewV7()), asked: &asked}
-	for name, dealID := range map[string]string{
-		"a deal without this contact's seat": ids.NewV7().String(),
-		"the nil id":                         "00000000-0000-0000-0000-000000000000",
-	} {
-		rec := draftAboutDeal(t, view, dealID)
-		if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "deal_id") {
-			t.Errorf("%s: answered %d %s, want 422 naming deal_id", name, rec.Code, rec.Body.String())
-		}
+	rec := draftAboutDeal(t, view, ids.NewV7().String())
+	if rec.Code != http.StatusNotFound {
+		t.Errorf("a deal without this contact's seat answered %d %s, want 404", rec.Code, rec.Body.String())
+	}
+}
+
+func TestADraftAboutTheNilDealIsAClientError(t *testing.T) {
+	t.Parallel()
+	_, contact := contactAt("ana@customer.test")
+	var asked contact360.AssembleOptions
+	view := seatedContact{contact: contact, seatOn: ids.From[ids.DealKind](ids.NewV7()), asked: &asked}
+	rec := draftAboutDeal(t, view, "00000000-0000-0000-0000-000000000000")
+	if rec.Code != http.StatusUnprocessableEntity || !strings.Contains(rec.Body.String(), "deal_id") {
+		t.Errorf("the nil id answered %d %s, want 422 naming deal_id", rec.Code, rec.Body.String())
 	}
 }

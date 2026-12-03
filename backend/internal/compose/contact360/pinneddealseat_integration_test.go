@@ -10,15 +10,20 @@ package contact360_test
 // deal where they hold none.
 
 import (
+	"context"
+	"errors"
+	"maps"
 	"testing"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	"github.com/margince/margince/backend/internal/compose/contact360"
+	"github.com/margince/margince/backend/internal/compose/contactdraft"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -64,5 +69,56 @@ func TestTheCommercialBandReadsThePinnedDealOnlyWhereTheContactSits(t *testing.T
 	}
 	if got := dealOf(&unseated); got != nil {
 		t.Errorf("band pinned to a deal without the contact's seat reads %v, want none", got)
+	}
+}
+
+// A draft pinned to a deal answers 404 for every deal it cannot ground on, so a
+// deal the caller may not see reads the same as one that does not exist.
+func TestADraftPinnedToADealItCannotGroundOnAnswersNotFound(t *testing.T) {
+	e := integration.Setup(t)
+	pipeline, stage, _ := integration.DealFixture(t, e)
+	newDeal := func(name string) ids.DealID {
+		t.Helper()
+		deal, err := e.Deals.CreateDeal(e.Admin(), deals.CreateDealInput{
+			Name: name, PipelineID: pipeline, StageID: stage, Source: "manual",
+		})
+		if err != nil {
+			t.Fatalf("creating %s: %v", name, err)
+		}
+		return ids.From[ids.DealKind](ids.UUID(deal.Id))
+	}
+	seated, won, unseated := newDeal("Seated"), newDeal("Won"), newDeal("Unseated")
+	contact := ids.From[ids.ContactKind](e.SeedContact(t, "Ana Seated", &e.AdminUser))
+	for _, deal := range []ids.DealID{seated, won} {
+		if _, err := e.Contacts.CreateRelationship(e.Admin(), contacts.CreateRelationshipInput{
+			Kind: "deal_stakeholder", ContactID: &contact, DealID: &deal, Source: "manual",
+		}); err != nil {
+			t.Fatalf("seating the contact: %v", err)
+		}
+	}
+	e.WsExec(t, `UPDATE deal SET status = 'won', closed_at = now() WHERE id = $1`, won.UUID)
+	drafts := contactdraft.NewService(contactPageAsOf(e, clocktest.Now(t)), nil)
+	draftOn := func(as context.Context, deal ids.DealID) error {
+		_, _, err := drafts.Draft(as, contact, contactdraft.Request{Intent: "Reminder about the documents", DealID: &deal})
+		return err
+	}
+
+	if err := draftOn(e.Admin(), seated); err != nil {
+		t.Fatalf("drafting on the contact's own deal: %v", err)
+	}
+	noDealGrant := integration.AdminPerms
+	noDealGrant.Objects = maps.Clone(noDealGrant.Objects)
+	delete(noDealGrant.Objects, "deal")
+	for name, attempt := range map[string]struct {
+		as   context.Context
+		deal ids.DealID
+	}{
+		"a deal without the contact's seat":     {e.Admin(), unseated},
+		"a deal that does not exist":            {e.Admin(), ids.From[ids.DealKind](ids.NewV7())},
+		"a seated deal the caller may not read": {e.As(e.AdminUser, nil, noDealGrant), seated},
+	} {
+		if err := draftOn(attempt.as, attempt.deal); !errors.Is(err, apperrors.ErrNotFound) {
+			t.Errorf("%s: answered %v, want ErrNotFound", name, err)
+		}
 	}
 }
