@@ -104,24 +104,30 @@ func loadWorkGivers(ctx context.Context, tx pgx.Tx, p principal.Principal, table
 // rendered before its statement knows which rows it reads.
 func loadEveryWorkGiver(ctx context.Context, tx pgx.Tx, p principal.Principal, table string) (workGivers, error) {
 	return readWorkGivers(ctx, tx, p, table, func(column string, _ func(any) int) string {
-		return "tgl." + column + " IS NOT NULL"
+		return everyLinkedRow(column)
 	})
+}
+
+func everyLinkedRow(column string) string { return "tgl." + column + " IS NOT NULL" }
+
+// handedTaskColumn is the activity_link column that points at table, and
+// whether a task can pass this caller a right over it at all.
+func handedTaskColumn(p principal.Principal, table string) (string, bool) {
+	column, linked := taskLinkColumns[table]
+	return column, linked && memberPrincipals.Load() != nil && p.SeatType != principal.SeatRead && !p.UserID.IsZero()
 }
 
 func readWorkGivers(ctx context.Context, tx pgx.Tx, p principal.Principal, table string, linkedRows func(column string, arg func(any) int) string) (workGivers, error) {
 	none := workGivers{caller: p}
 	load := memberPrincipals.Load()
-	column, linked := taskLinkColumns[table]
-	if load == nil || !linked || p.SeatType == principal.SeatRead || p.UserID.IsZero() {
+	column, handed := handedTaskColumn(p, table)
+	if load == nil || !handed {
 		return none, nil
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	assignee := memberIdentitySQL(arg(p.UserID))
-	query := fmt.Sprintf(`
-		SELECT DISTINCT tgl.work_given_by FROM activity_link tgl JOIN activity tga ON tga.id = tgl.activity_id
-		 WHERE tgl.work_given_by IS NOT NULL AND %s AND %s
-		 LIMIT $%d`, linkedRows(column, arg), openAssignedTaskSQL("tga", assignee), arg(maxWorkGivers+1))
+	query := fmt.Sprintf(`SELECT DISTINCT tgl.work_given_by %s LIMIT $%d`,
+		handedTaskLinksSQL(p, linkedRows(column, arg), arg), arg(maxWorkGivers+1))
 	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return none, fmt.Errorf("auth: reading who gave the caller their tasks: %w", err)
@@ -142,6 +148,30 @@ func readWorkGivers(ctx context.Context, tx pgx.Tx, p principal.Principal, table
 		return none, err
 	}
 	return workGivers{caller: p, givers: live}, nil
+}
+
+// handedTaskLinksSQL is the links, aliased tgl, that a colleague stamped on an
+// open task assigned to the caller, narrowed by linked.
+func handedTaskLinksSQL(p principal.Principal, linked string, arg func(any) int) string {
+	return fmt.Sprintf(`FROM activity_link tgl JOIN activity tga ON tga.id = tgl.activity_id
+		 WHERE tgl.work_given_by IS NOT NULL AND %s AND %s`,
+		linked, openAssignedTaskSQL("tga", memberIdentitySQL(arg(p.UserID))))
+}
+
+// HandedTaskSQL holds when the caller has an open task, handed over by a
+// colleague, linked to some row of table. Where it is false, WithAttachTaskWork
+// finds no giver. So a statement can ask it alongside its own rows and load the
+// givers only when it holds.
+func HandedTaskSQL(ctx context.Context, table string, arg func(any) int) (string, error) {
+	p, err := rbacActor(ctx)
+	if err != nil {
+		return "", err
+	}
+	column, handed := handedTaskColumn(p, table)
+	if !handed {
+		return sqlNoRow, nil
+	}
+	return "EXISTS (SELECT 1 " + handedTaskLinksSQL(p, everyLinkedRow(column), arg) + ")", nil
 }
 
 // openAssignedTaskSQL holds for an open, unarchived task assigned to one of the
@@ -201,10 +231,7 @@ func stampedTaskSQL(p principal.Principal, table, alias string, arg func(any) in
 	if !linked || p.SeatType == principal.SeatRead || p.UserID.IsZero() {
 		return sqlNoRow
 	}
-	return fmt.Sprintf(`EXISTS (
-		   SELECT 1 FROM activity_link tgl JOIN activity tga ON tga.id = tgl.activity_id
-		   WHERE tgl.%[1]s = %[2]s.id AND tgl.work_given_by IS NOT NULL AND %[3]s)`,
-		column, alias, openAssignedTaskSQL("tga", memberIdentitySQL(arg(p.UserID))))
+	return "EXISTS (SELECT 1 " + handedTaskLinksSQL(p, fmt.Sprintf("tgl.%s = %s.id", column, alias), arg) + ")"
 }
 
 // reaches is whether any loaded giver could pass on a right over table.
