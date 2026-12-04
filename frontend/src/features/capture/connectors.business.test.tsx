@@ -547,6 +547,76 @@ describe("business account setup", () => {
   });
 });
 
+it("puts Replace credentials first on a number whose deliveries are refused", async () => {
+  mount("whatsapp", {
+    accounts: [
+      {
+        id: "wa-demo",
+        displayPhoneNumber: "+49 30 2",
+        wabaId: "demo-waba",
+        phoneNumberId: "demo-number",
+        status: "connected",
+        readerTeamId: team.id,
+        mailVisibility: "shared",
+        refusedDeliveries: 12,
+        refusedSince: "2026-11-02T09:00:00Z",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  expect(
+    await screen.findByText(en["connectors.business.refused"]),
+  ).toBeInTheDocument();
+  expect(
+    screen.getByText(/12 deliveries naming this number were refused/),
+  ).toBeVisible();
+  await user.click(
+    screen.getByRole("button", {
+      name: en["connectors.business.replaceCredentials"],
+    }),
+  );
+  expect(
+    within(screen.getByRole("dialog")).getByLabelText(
+      en["connectors.business.appSecret"],
+      { exact: false },
+    ),
+  ).toBeInTheDocument();
+});
+
+it("keeps Change readers in the menu of a number whose deliveries are refused", async () => {
+  mount("whatsapp", {
+    accounts: [
+      {
+        id: "wa-demo",
+        displayPhoneNumber: "+49 30 2",
+        wabaId: "demo-waba",
+        phoneNumberId: "demo-number",
+        status: "connected",
+        readerTeamId: team.id,
+        mailVisibility: "shared",
+        refusedDeliveries: 3,
+        refusedSince: "2026-11-02T09:00:00Z",
+      },
+    ],
+  });
+  const user = userEvent.setup({ delay: null });
+  await screen.findByText(en["connectors.business.refused"]);
+  await user.click(
+    screen.getByRole("button", {
+      name: /Actions.*\+49 30 2|\+49 30 2.*actions/i,
+    }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["connectors.tgbiz.changeReaders"] }),
+  );
+  expect(screen.getByRole("dialog")).toBeInTheDocument();
+  expect(
+    screen.getAllByRole("button", {
+      name: en["connectors.business.replaceCredentials"],
+    }),
+  ).toHaveLength(1);
+});
+
 it("can retrieve the webhook token again from an existing account's setup guide", async () => {
   mount("whatsapp", {
     accounts: [

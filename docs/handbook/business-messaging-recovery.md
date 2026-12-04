@@ -13,6 +13,12 @@ Also called: lost verification token, webhook URL, finish setup.
 **Awaiting first event** means no accepted event has reached that account. Connecting an account in Settings, or replacing its credentials, checks them with Meta or Zalo, but does not prove that webhook events reach Margince. Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
 Also called: connected but no WhatsApp messages, Zalo not receiving.
 
+### Why does an account say Deliveries refused?
+**Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. Choose **Replace credentials** on the row, enter the current secret and send a test message. The count clears once a message is stored.
+
+Anyone can send a delivery that names the account, so send a test message. If it arrives, the count clears and the refusals came from somewhere else. If it does not arrive and the count goes up, the saved secret is wrong.
+Also called: signature did not match, wrong app secret, webhook refused.
+
 ### Why does an account say Events received?
 **Events received** means the account received an event. Check **Last event received** and **Last event processed** separately, then check the customer conversation in **History**. A recent event does not prove that all earlier events were processed. A quiet account does not prove an outage either. An admin checks **System health** for failed background work.
 Also called: capture health, last event processed.

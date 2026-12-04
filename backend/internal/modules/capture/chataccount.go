@@ -307,6 +307,10 @@ func (s *ChannelStore) changeChatAccountVisibility(ctx context.Context, provider
 	return nil
 }
 
+// liveChatEndpointRow selects the accounts of network $1 whose webhook still
+// receives; $2 and $3 are the two statuses that receive.
+const liveChatEndpointRow = "archived_at IS NULL AND status IN ($2, $3) AND events_credential_ref IS NOT NULL AND " + chatAccountRow
+
 // liveChatEndpoint is one live account with the secrets its webhook is checked
 // with. S is the network's own sealed value.
 type liveChatEndpoint[S any] struct {
@@ -335,8 +339,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 	var rows []row
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
 		res, err := tx.Query(ctx, `SELECT id, account_id, channel_id, events_credential_ref FROM channel_connection
-			 WHERE archived_at IS NULL AND status IN ($2, $3) AND events_credential_ref IS NOT NULL AND `+chatAccountRow+`
-			 ORDER BY created_at, id`, provider, channelStatusConnected, channelStatusReauthRequired)
+			 WHERE `+liveChatEndpointRow+` ORDER BY created_at, id`, provider, channelStatusConnected, channelStatusReauthRequired)
 		if err != nil {
 			return err
 		}

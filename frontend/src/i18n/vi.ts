@@ -13664,6 +13664,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
+  "connectors.business.refused": "Sự kiện bị từ chối",
+  "connectors.business.refusedWhatsApp_one":
+    "Từ {date}, {count} lần gửi đến số này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật ứng dụng đã lưu. Nếu khóa đã thay đổi trên Meta, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.business.refusedWhatsApp_other":
+    "Từ {date}, {count} lần gửi đến số này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật ứng dụng đã lưu. Nếu khóa đã thay đổi trên Meta, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.business.refusedZalo_one":
+    "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
+  "connectors.business.refusedZalo_other":
+    "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.delayed": "Bị chậm",
   "connectors.business.delayedHelp":
     "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",

@@ -19,6 +19,8 @@ export type BusinessAccount = Pick<
   | "lastReceivedAt"
   | "lastProcessedAt"
   | "lastErrorClass"
+  | "refusedDeliveries"
+  | "refusedSince"
 > & { name: string };
 // The typed fields only; createBusinessAccount sets `verify` itself.
 export type BusinessDraft = Omit<
@@ -39,6 +41,11 @@ export const blankBusinessDraft: BusinessDraft = {
   oaSecretKey: "",
   refreshToken: "",
 };
+// The refusal sentence names the secret each provider signs its webhook with.
+export const businessRefusalCopy = {
+  whatsapp: "connectors.business.refusedWhatsApp",
+  "zalo-oa": "connectors.business.refusedZalo",
+} as const satisfies Record<BusinessProvider, string>;
 export const businessTitles: Record<BusinessProvider, MessageKey> = {
   whatsapp: "connectors.business.whatsapp",
   "zalo-oa": "connectors.business.zalo",
