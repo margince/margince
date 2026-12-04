@@ -25,8 +25,8 @@ import { blankRequired, problemMessageOf, unwrap } from "../../../lib/problem";
 import { TEXT_LIMITS } from "../../../lib/textlimits_gen";
 import { useCopiedWelcome, useRoomsToCopy } from "./dealroomcopy";
 
-// A deal with no room yet: the one control that opens one, and nothing else —
-// the room's own page draws everything a rep does once it exists.
+// A deal with no room yet: the one control that opens one, and nothing else.
+// The room's own page draws everything a rep does once it exists.
 export function OpenRoomCard({
   dealId,
   dealName,
@@ -83,10 +83,8 @@ export function OpenRoomCard({
         t,
       );
     },
-    // No navigation: the tab is already where a rep landed, and invalidating
-    // the room read is what turns this same tab into the reading it just
-    // opened, rather than sending the reader on to a page they did not ask
-    // for.
+    // No navigation: the tab is already where a rep landed. Invalidating the
+    // room read turns this same tab into the room it just opened.
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["deal-rooms", dealId] });
       setCreating(false);
