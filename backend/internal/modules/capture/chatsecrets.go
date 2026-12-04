@@ -16,6 +16,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -39,7 +40,7 @@ func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UU
 		return WhatsAppConnection{}, err
 	}
 	var out WhatsAppConnection
-	err = s.rotateChatCredentials(ctx, whatsapp.Provider, id, func(original []byte) (string, string, error) {
+	err = s.rotateChatCredentials(ctx, whatsapp.Provider, id, func(_ connectionRefs, original []byte) (string, string, error) {
 		var secrets whatsappSecrets
 		if err := json.Unmarshal(original, &secrets); err != nil {
 			return "", "", err
@@ -90,8 +91,16 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 	}
 	var out ZaloOAConnection
 	err = s.saveRenewedZaloPair(ctx, func(ctx context.Context) error {
+		var secretsBefore keyvault.Ref
 		rotate := func() error {
-			return s.rotateChatCredentials(ctx, zalo.Provider, id, func([]byte) (string, string, error) {
+			return s.rotateChatCredentials(ctx, zalo.Provider, id, func(prior connectionRefs, _ []byte) (string, string, error) {
+				// The commit refuses refs other than prior, so this check holds at commit:
+				// a retry never seals over webhook secrets another admin replaced.
+				if secretsBefore == "" {
+					secretsBefore = prior.events
+				} else if prior.events != secretsBefore {
+					return "", "", apperrors.ErrVersionSkew
+				}
 				token, err := json.Marshal(renewed) // #nosec G117 -- Encoded only for encrypted credential storage.
 				if err != nil {
 					return "", "", err
@@ -104,8 +113,8 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 				return err
 			})
 		}
-		// The renewer may have rotated the row meanwhile; the renewed pair is
-		// still good, so it is sealed again over the renewer's.
+		// The renewer may have rotated the token pair meanwhile; the renewed pair
+		// is still good, so it is sealed again over the renewer's.
 		if err := rotate(); !errors.Is(err, apperrors.ErrVersionSkew) {
 			return err
 		}

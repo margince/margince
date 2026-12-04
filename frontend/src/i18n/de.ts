@@ -14045,6 +14045,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
+  "connectors.business.refused": "Zustellungen abgelehnt",
+  "connectors.business.refusedWhatsApp_one":
+    "Seit {date} wurde {count} Zustellung für diese Nummer abgelehnt, weil sich ihre Signatur mit dem gespeicherten App-Geheimnis nicht prüfen ließ. Wenn es sich bei Meta geändert hat, wähle „Zugangsdaten ersetzen“.",
+  "connectors.business.refusedWhatsApp_other":
+    "Seit {date} wurden {count} Zustellungen für diese Nummer abgelehnt, weil sich ihre Signatur mit dem gespeicherten App-Geheimnis nicht prüfen ließ. Wenn es sich bei Meta geändert hat, wähle „Zugangsdaten ersetzen“.",
+  "connectors.business.refusedZalo_one":
+    "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt, weil sich seine Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
+  "connectors.business.refusedZalo_other":
+    "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt, weil sich ihre Signatur mit dem gespeicherten OA-Geheimschlüssel nicht prüfen ließ. Wenn er sich bei Zalo geändert hat, wähle „Zugangsdaten ersetzen“.",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",

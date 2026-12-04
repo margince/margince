@@ -2805,9 +2805,12 @@ public.capture_sync_state.consecutive_failures integer NOT NULL gen=- def=0
 public.capture_sync_state.failing_since timestamp with time zone gen=- def=-
 public.capture_sync_state.last_delivery_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_error_class text gen=- def=-
+public.capture_sync_state.last_refused_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_success_at timestamp with time zone gen=- def=-
 public.capture_sync_state.last_synced_at timestamp with time zone gen=- def=-
 public.capture_sync_state.next_sync_at timestamp with time zone NOT NULL gen=- def=now()
+public.capture_sync_state.refused_deliveries integer NOT NULL gen=- def=0
+public.capture_sync_state.refused_since timestamp with time zone gen=- def=-
 public.capture_sync_state.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.capture_sync_state FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000}')
 public.capture_sync_state.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.capture_sync_state FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"last_error_class": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"last_error_class":20000}')
 public.capture_sync_state_pkey CREATE UNIQUE INDEX capture_sync_state_pkey ON public.capture_sync_state USING btree (connection_id)

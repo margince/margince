@@ -215,6 +215,9 @@ help: ## List targets with their descriptions (the default goal)
 TEST_LEGS   := test-uncached test-cached test-solo test-extensions
 STATIC_LEGS := lint-base lint-strict lint-untagged lint-modules vet arch-lint
 CHECK_LEGS  := $(TEST_LEGS) $(STATIC_LEGS)
+# How many legs run at once. Each leg already uses every core, so a machine that
+# runs them all, as cache-warm.yml's warm job does, runs fewer at once.
+CHECK_LEG_JOBS ?= 4
 
 check: ## The merge gate: everything a PR must pass
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash ../scripts/phase-timer.sh reset
@@ -225,9 +228,9 @@ ifneq ($(CHECK_TREE_GATES),off)
 else
 	@echo "backend: build skipped (CHECK_TREE_GATES=off): the leg that runs the tree gates builds ./..."
 endif
-	@bash ../scripts/phase-timer.sh start "backend: $(CHECK_LEGS) (-j4)"
+	@bash ../scripts/phase-timer.sh start "backend: $(CHECK_LEGS) (-j$(CHECK_LEG_JOBS))"
 	# -k: one red leg does not stop the others, so a run names every finding.
-	$(MAKE) -k -j4 $(CHECK_LEGS)
+	$(MAKE) -k -j$(CHECK_LEG_JOBS) $(CHECK_LEGS)
 	@bash ../scripts/phase-timer.sh stop
 ifneq ($(CHECK_TREE_GATES),off)
 ifndef CHECK_WRITERS_RAN
