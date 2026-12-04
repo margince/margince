@@ -28,7 +28,7 @@ Also called: connect a company number, WhatsApp Coexistence.
 <!-- opens: settings/integrations -->
 To connect a Zalo OA, have its administrator authorize the Zalo app. Open **Settings → Integrations → Messaging accounts**, choose **Connect account** in the Zalo panel, enter its credentials and choose the reader team.
 
-Margince checks the tokens with Zalo before it saves them. If they belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected comes before the check, so the same tokens still work.
+Margince checks the tokens with Zalo before it saves them. If they belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. After a message that the tokens belong to another OA, connect with a new pair, because Zalo may have used up the refresh token. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected does not use up the tokens, but an earlier connect of this OA may have.
 
 Open **Setup guide** in its menu and have your admin set up the webhook in Zalo. Other tools must not use the same refresh token.
 Also called: connect Zalo OA, Zalo customer chat.
