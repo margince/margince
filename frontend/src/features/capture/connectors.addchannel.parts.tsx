@@ -1,0 +1,123 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useState } from "react";
+import { ActionRow } from "../../design-system/actionrow";
+import { Button } from "../../design-system/atoms";
+import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import { formatDateTime } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
+import { useViewerZone } from "../../lib/viewerzone";
+import type { Arrival } from "./connectors.addchannel.model";
+
+/** How a step moves the flow: one back, one on, and the way out at the end. */
+export type StepNav = Readonly<{
+  back: () => void;
+  next: () => void;
+  done: () => void;
+  last: boolean;
+}>;
+
+/** Back and the way on. `waitFor` says what the step still needs, and holds
+ *  the way on until the product can see it. */
+export function StepActions({
+  nav,
+  waitFor,
+}: Readonly<{ nav: StepNav; waitFor?: string }>) {
+  const t = useT();
+  return (
+    <ActionRow
+      primary={
+        <Button
+          variant="primary"
+          reason={waitFor}
+          onClick={nav.last ? nav.done : nav.next}
+        >
+          {t(nav.last ? "addChannel.done" : "addChannel.next")}
+        </Button>
+      }
+    >
+      <Button onClick={nav.back}>{t("addChannel.back")}</Button>
+    </ActionRow>
+  );
+}
+
+/**
+ * The value `read` gives the first time `ready` holds, kept from then on. A
+ * listening step compares what arrives with it, so a message that came before
+ * the step opened never reads as the test message.
+ */
+export function useBaseline<T>(ready: boolean, read: () => T): T | undefined {
+  const [baseline, setBaseline] = useState<{ value: T }>();
+  if (baseline === undefined && ready) {
+    const value = read();
+    setBaseline({ value });
+    return value;
+  }
+  return baseline?.value;
+}
+
+/**
+ * The last step: what to send, then whether it arrived and was filed. The
+ * list is a polite live region, so a screen reader hears the answer arrive.
+ */
+export function ArrivalSteps({
+  arrival,
+  send,
+  failure,
+  filedNote,
+}: Readonly<{
+  arrival: Arrival;
+  /** Who sends what to where, for the test. */
+  send: string;
+  /** Why an arrival was not filed, and what to do. */
+  failure?: string;
+  /** What the filing decided, when the source says. */
+  filedNote?: string;
+}>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const at =
+    arrival.state === "listening"
+      ? ""
+      : formatDateTime(arrival.at, locale, zone);
+  return (
+    <div aria-live="polite">
+      <Checklist label={t("addChannel.step.firstMessage")}>
+        {arrival.state === "listening" && (
+          <ChecklistStep
+            state="waiting"
+            waitingLabel={t("addChannel.listening")}
+            title={t("addChannel.testTitle")}
+            caption={send}
+          />
+        )}
+        {arrival.state === "received" && (
+          <ChecklistStep
+            state="waiting"
+            waitingLabel={t("addChannel.filing")}
+            title={t("addChannel.received", { time: at })}
+            caption={t("addChannel.filingHelp")}
+          />
+        )}
+        {arrival.state === "filed" && (
+          <ChecklistStep
+            state="done"
+            title={t("addChannel.filed", { time: at })}
+            caption={[filedNote, t("addChannel.filedHelp")]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+        )}
+        {arrival.state === "failed" && (
+          <ChecklistStep
+            state="current"
+            title={t("addChannel.notFiled", { time: at })}
+            caption={failure}
+          />
+        )}
+      </Checklist>
+    </div>
+  );
+}

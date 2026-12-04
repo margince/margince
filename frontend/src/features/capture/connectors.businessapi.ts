@@ -87,6 +87,11 @@ export const businessFields: Record<
   ],
 };
 
+/** The cache key every reader of one provider's accounts shares. */
+export function businessAccountsKey(provider: BusinessProvider) {
+  return ["business-accounts", provider] as const;
+}
+
 export async function listBusinessAccounts(
   provider: BusinessProvider,
 ): Promise<{ notConfigured: boolean; data: BusinessAccount[] }> {
@@ -140,14 +145,18 @@ export async function checkWhatsAppSetup(id: string): Promise<WhatsAppSetup> {
   );
 }
 
-export async function createBusinessAccount(
-  provider: BusinessProvider,
-  draft: BusinessDraft,
-): Promise<{
+/** What a connect answers: the new account, and what its setup needs. */
+export type CreatedBusinessAccount = Readonly<{
+  id: string;
   verifyToken?: string;
   webhookUrl?: string;
   setup?: WhatsAppSetup;
-}> {
+}>;
+
+export async function createBusinessAccount(
+  provider: BusinessProvider,
+  draft: BusinessDraft,
+): Promise<CreatedBusinessAccount> {
   if (provider === "whatsapp") {
     const {
       readerTeamId,
@@ -171,6 +180,7 @@ export async function createBusinessAccount(
       }),
     );
     return {
+      id: created.connection.id,
       verifyToken: created.verifyToken,
       webhookUrl: created.connection.webhookUrl,
       setup: created.setup,
@@ -200,7 +210,7 @@ export async function createBusinessAccount(
       },
     }),
   );
-  return { webhookUrl: created.webhookUrl };
+  return { id: created.id, webhookUrl: created.webhookUrl };
 }
 
 export async function disconnectBusinessAccount(

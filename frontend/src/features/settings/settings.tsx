@@ -306,7 +306,12 @@ export const SETTINGS_PAGE_VIEWS = {
       [
         { FinanceSourceCard },
         { WebhooksCard },
-        { WorkspaceBotPanel, TelegramBusinessPanel, BusinessAccountsPanel },
+        {
+          WorkspaceBotPanel,
+          TelegramBusinessPanel,
+          BusinessAccountsPanel,
+          AddCustomerChannel,
+        },
         { MessagingAccountGroups },
         { SharedMailboxesCard },
         { ExtensionUnitsCard },
@@ -326,6 +331,7 @@ export const SETTINGS_PAGE_VIEWS = {
                 onlyWhenConnected={!selected}
               />
             )}
+            addCustomerChannel={<AddCustomerChannel />}
             customerPanels={
               <>
                 <WorkspaceBotPanel provider="telegram" />

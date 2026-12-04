@@ -1,0 +1,260 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useQuery } from "@tanstack/react-query";
+import {
+  Briefcase,
+  type LucideIcon,
+  MessageCircle,
+  MessagesSquare,
+  Plus,
+  Send,
+} from "lucide-react";
+import { type ReactNode, useEffect, useId, useRef, useState } from "react";
+import { ActionRow } from "../../design-system/actionrow";
+import { Button, Modal } from "../../design-system/atoms";
+import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import { type Choice, ChoiceList } from "../../design-system/choicelist";
+import { Heading } from "../../design-system/heading";
+import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { useCanWrite } from "../../lib/capability";
+import { WhatsAppFlow, ZaloFlow } from "./connectors.addchannel.business";
+import {
+  CHANNEL_STEPS,
+  CUSTOMER_CHANNELS,
+  type CustomerChannel,
+} from "./connectors.addchannel.model";
+import type { StepNav } from "./connectors.addchannel.parts";
+import { AccountFlow, BotFlow } from "./connectors.addchannel.telegram";
+import {
+  type BusinessProvider,
+  businessAccountsKey,
+  listBusinessAccounts,
+} from "./connectors.businessapi";
+import { useChannelConnections } from "./connectors.telegram";
+
+// Each card says where customers write, who reads it and where staff reply,
+// so the choice is made on what changes for the team.
+const CHANNEL_COPY: Readonly<
+  Record<
+    CustomerChannel,
+    Readonly<{ name: MessageKey; choice: MessageKey; mark: LucideIcon }>
+  >
+> = {
+  bot: {
+    name: "connectors.telegramTitle",
+    choice: "addChannel.bot.choice",
+    mark: Send,
+  },
+  account: {
+    name: "addChannel.account.name",
+    choice: "addChannel.account.choice",
+    mark: Briefcase,
+  },
+  whatsapp: {
+    name: "connectors.business.whatsapp",
+    choice: "addChannel.whatsapp.choice",
+    mark: MessageCircle,
+  },
+  zalo: {
+    name: "connectors.business.zalo",
+    choice: "addChannel.zalo.choice",
+    mark: MessagesSquare,
+  },
+};
+
+const FLOWS: Readonly<
+  Record<
+    CustomerChannel,
+    (props: Readonly<{ step: number; nav: StepNav }>) => ReactNode
+  >
+> = {
+  bot: BotFlow,
+  account: AccountFlow,
+  whatsapp: WhatsAppFlow,
+  zalo: ZaloFlow,
+};
+
+/** The one way into adding a customer channel: it asks which, then walks
+ *  that channel's own connect dialogs and checks in the order that works.
+ *  Only a reader who may connect and check accounts is offered it. */
+export function AddCustomerChannel() {
+  const t = useT();
+  const canCreate = useCanWrite("channel_connection", "create");
+  const canCheck = useCanWrite("channel_connection", "update");
+  const [open, setOpen] = useState(false);
+  if (!canCreate || !canCheck) return null;
+  return (
+    <>
+      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        <Plus aria-hidden /> {t("addChannel.open")}
+      </Button>
+      {open && <AddChannelDialog onClose={() => setOpen(false)} />}
+    </>
+  );
+}
+
+export function AddChannelDialog({
+  onClose,
+  startWith,
+}: Readonly<{
+  onClose: () => void;
+  /** Opens on that channel's first step, for a story or a test. */
+  startWith?: CustomerChannel;
+}>) {
+  const t = useT();
+  const titleId = useId();
+  const [picked, setPicked] = useState<CustomerChannel | "">(startWith ?? "");
+  const [channel, setChannel] = useState<CustomerChannel | null>(
+    startWith ?? null,
+  );
+  const [step, setStep] = useState(0);
+  // Each step replaces the controls under the press that moved it, so focus
+  // goes to the title, as in the mail connect flow.
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const seen = useRef(`${channel}:${step}`);
+  useEffect(() => {
+    const now = `${channel}:${step}`;
+    if (seen.current !== now) headingRef.current?.focus();
+    seen.current = now;
+  }, [channel, step]);
+  const Flow = channel && FLOWS[channel];
+  const steps = channel ? CHANNEL_STEPS[channel] : [];
+  const nav: StepNav = {
+    back: () => {
+      if (step === 0) setChannel(null);
+      else setStep(step - 1);
+    },
+    next: () => setStep(step + 1),
+    done: onClose,
+    last: step === steps.length - 1,
+  };
+  return (
+    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+      <Heading
+        size="large"
+        id={titleId}
+        ref={headingRef}
+        tabIndex={-1}
+        className="t-h2 modal-title"
+      >
+        {channel ? t(CHANNEL_COPY[channel].name) : t("addChannel.title")}
+      </Heading>
+      <div className="form-stack">
+        {Flow ? (
+          <>
+            <StepTrail steps={steps} step={step} />
+            <Flow step={step} nav={nav} />
+          </>
+        ) : (
+          <ChannelChoice
+            value={picked}
+            onChange={setPicked}
+            onCancel={onClose}
+            onNext={(chosen) => {
+              setChannel(chosen);
+              setStep(0);
+            }}
+          />
+        )}
+      </div>
+    </Modal>
+  );
+}
+
+/** Where the reader is. A trail, not a control: Back and Next walk it. */
+function StepTrail({
+  steps,
+  step,
+}: Readonly<{ steps: readonly MessageKey[]; step: number }>) {
+  const t = useT();
+  return (
+    <Checklist variant="inline" label={t("addChannel.progress")}>
+      {steps.map((key, index) => {
+        let state: "done" | "current" | "open" = "open";
+        if (index < step) state = "done";
+        else if (index === step) state = "current";
+        return <ChecklistStep key={key} state={state} title={t(key)} />;
+      })}
+    </Checklist>
+  );
+}
+
+function useBusinessAvailable(provider: BusinessProvider) {
+  const query = useQuery({
+    queryKey: businessAccountsKey(provider),
+    queryFn: () => listBusinessAccounts(provider),
+  });
+  return query.data ? !query.data.notConfigured : undefined;
+}
+
+/** Which channels this installation can connect. `undefined` while unknown. */
+function useChannelAvailability(): Record<
+  CustomerChannel,
+  boolean | undefined
+> {
+  const bots = useChannelConnections();
+  const whatsapp = useBusinessAvailable("whatsapp");
+  const zalo = useBusinessAvailable("zalo-oa");
+  const chat = bots.data ? !bots.data.notConfigured : undefined;
+  return { bot: chat, account: chat, whatsapp, zalo };
+}
+
+function ChannelChoice({
+  value,
+  onChange,
+  onCancel,
+  onNext,
+}: Readonly<{
+  value: CustomerChannel | "";
+  onChange: (next: CustomerChannel) => void;
+  onCancel: () => void;
+  onNext: (chosen: CustomerChannel) => void;
+}>) {
+  const t = useT();
+  const available = useChannelAvailability();
+  const choices: Choice<CustomerChannel>[] = CUSTOMER_CHANNELS.map(
+    (channel) => {
+      const { name, choice, mark: Mark } = CHANNEL_COPY[channel];
+      const off = available[channel] === false;
+      return {
+        value: channel,
+        label: t(name),
+        description: off
+          ? t("connectors.telegramNotConfiguredTitle")
+          : t(choice),
+        disabled: off,
+        mark: <Mark />,
+      };
+    },
+  );
+  const ready = value !== "" && available[value] !== false;
+  return (
+    <>
+      <ChoiceList
+        legend={t("addChannel.title")}
+        hideLegend
+        layout="cards"
+        choices={choices}
+        value={value}
+        onChange={onChange}
+      />
+      <ActionRow
+        primary={
+          <Button
+            variant="primary"
+            reason={ready ? undefined : t("addChannel.pick")}
+            onClick={() => {
+              if (value !== "") onNext(value);
+            }}
+          >
+            {t("addChannel.next")}
+          </Button>
+        }
+      >
+        <Button onClick={onCancel}>{t("create.cancel")}</Button>
+      </ActionRow>
+    </>
+  );
+}

@@ -187,12 +187,7 @@ function EntryContent({ entry }: Readonly<{ entry: TraceEntry }>) {
 // other outcome is the reason the reader opened this page.
 function EntryOutcome({ entry }: Readonly<{ entry: TraceEntry }>) {
   const t = useT();
-  const reason = knownReason(entry.reason);
-  const resolution = knownResolution(entry.resolution?.status);
-  const words = t(`captureActivity.outcome.${outcomeLabel(entry, reason)}`);
-  const caption = reason
-    ? t(`captureActivity.reason.${reason}`)
-    : resolution && t(`captureActivity.resolution.${resolution}`);
+  const { words, caption } = entryOutcomeWords(entry, t);
   return (
     <CellStack>
       {entry.outcome_now === "captured" ? (
@@ -211,6 +206,21 @@ function EntryOutcome({ entry }: Readonly<{ entry: TraceEntry }>) {
       )}
     </CellStack>
   );
+}
+
+/** What the pipeline did with a message, and what qualifies it, in the
+ *  words the activity list uses. */
+export function entryOutcomeWords(
+  entry: TraceEntry,
+  t: ReturnType<typeof useT>,
+): { words: string; caption: string | null } {
+  const reason = knownReason(entry.reason);
+  const resolution = knownResolution(entry.resolution?.status);
+  const words = t(`captureActivity.outcome.${outcomeLabel(entry, reason)}`);
+  let caption: string | null = null;
+  if (reason) caption = t(`captureActivity.reason.${reason}`);
+  else if (resolution) caption = t(`captureActivity.resolution.${resolution}`);
+  return { words, caption };
 }
 
 // Only `pending` leaves a question open: a capped deferral never asked, and an

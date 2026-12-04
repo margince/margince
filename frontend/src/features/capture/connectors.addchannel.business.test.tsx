@@ -1,0 +1,238 @@
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import type userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { pickOption } from "../../design-system/select-testing";
+import { en, type MessageKey } from "../../i18n/en";
+import {
+  button,
+  copy,
+  fakeServer,
+  findButton,
+  metaNumber,
+  mountDialog,
+  nextButton,
+  team,
+  updateAccount,
+  WEBHOOK,
+} from "./connectors.addchannel.testkit";
+import { businessTitles } from "./connectors.businessapi";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+type User = ReturnType<typeof userEvent.setup>;
+
+const WHATSAPP_FIELDS: readonly MessageKey[] = [
+  "connectors.business.wabaId",
+  "connectors.business.accessToken",
+  "connectors.business.appSecret",
+];
+
+const ZALO_FIELDS: readonly MessageKey[] = [
+  "connectors.business.oaId",
+  "connectors.business.appId",
+  "connectors.business.name",
+  "connectors.business.accessToken",
+  "connectors.business.refreshToken",
+  "connectors.business.appSecret",
+  "connectors.business.oaSecretKey",
+];
+
+/** Fills the provider's existing connect dialog and submits it. */
+async function connectInDialog(
+  user: User,
+  fields: readonly MessageKey[],
+  confirm: MessageKey,
+) {
+  const provider = fields === WHATSAPP_FIELDS ? "whatsapp" : "zalo-oa";
+  // The flow's own dialog carries the provider's name too; the connect
+  // dialog is stacked on top of it.
+  const named = await screen.findAllByRole("dialog", {
+    name: en[businessTitles[provider]],
+  });
+  const dialog = within(named[named.length - 1]);
+  for (const [index, label] of fields.entries()) {
+    await user.type(
+      dialog.getByLabelText(en[label], { exact: false }),
+      `demo-${index}`,
+    );
+  }
+  if (fields === WHATSAPP_FIELDS) {
+    await user.click(
+      dialog.getByRole("button", {
+        name: en["connectors.whatsapp.findNumbers"],
+      }),
+    );
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+  }
+  await pickOption(
+    user,
+    dialog.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
+    team.name,
+  );
+  await user.click(dialog.getByRole("button", { name: en[confirm] }));
+}
+
+async function connectWhatsApp(server: ReturnType<typeof fakeServer>) {
+  const mounted = mountDialog(server, "whatsapp");
+  await mounted.user.click(await findButton("addChannel.whatsapp.manual"));
+  await connectInDialog(
+    mounted.user,
+    WHATSAPP_FIELDS,
+    "connectors.whatsapp.verifyAndConnect",
+  );
+  await screen.findByText(en["connectors.whatsapp.checkAgain"]);
+  return mounted;
+}
+
+describe("connecting a WhatsApp number", () => {
+  it("offers Connect with Meta once the Meta app is set up", async () => {
+    mountDialog(
+      fakeServer({ meta: { configured: true, config_id: "cfg-1" } }),
+      "whatsapp",
+    );
+    expect(
+      await screen.findByText(en["addChannel.whatsapp.metaHelp"]),
+    ).toBeVisible();
+    expect(button("connectors.whatsapp.signup")).toBeVisible();
+    expect(button("addChannel.whatsapp.manual")).toBeVisible();
+  });
+
+  it("falls back to manual entry without a Meta app", async () => {
+    mountDialog(fakeServer(), "whatsapp");
+    expect(
+      await screen.findByText(en["addChannel.whatsapp.metaMissing"]),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: en["connectors.whatsapp.signup"] }),
+    ).not.toBeInTheDocument();
+    expect(nextButton()).toBeDisabled();
+    expect(
+      screen.getByText(en["addChannel.whatsapp.connectFirst"]),
+    ).toBeInTheDocument();
+  });
+
+  it("shows what Meta confirmed and checks it again on request", async () => {
+    const server = fakeServer();
+    const { user } = await connectWhatsApp(server);
+    const confirmed = screen.getByRole("list", {
+      name: en["addChannel.whatsapp.checkLabel"],
+    });
+    expect(within(confirmed).getAllByRole("listitem")).toHaveLength(2);
+    expect(nextButton()).toBeEnabled();
+    await user.click(button("connectors.whatsapp.checkAgain"));
+    await waitFor(() =>
+      expect(server.writes).toContain(
+        "POST /channel-connections/whatsapp/wa-new/setup",
+      ),
+    );
+    expect(
+      await within(confirmed).findByText(
+        en["connectors.whatsapp.subscribedAlready"],
+      ),
+    ).toBeVisible();
+  });
+
+  it("says when the check again is refused", async () => {
+    const server = fakeServer({ whatsappSetup: 502 });
+    const { user } = await connectWhatsApp(server);
+    await user.click(button("connectors.whatsapp.checkAgain"));
+    expect(
+      await screen.findByText(en["channelLink.refused.providerUnreachable"]),
+    ).toBeVisible();
+  });
+
+  it("gives the webhook values, then waits for the test message", async () => {
+    const server = fakeServer();
+    const { user, poll, onClose } = await connectWhatsApp(server);
+    await user.click(nextButton());
+    expect(
+      await screen.findByRole("textbox", {
+        name: en["connectors.business.callbackUrl"],
+      }),
+    ).toHaveTextContent(`${WEBHOOK}/whatsapp`);
+    expect(
+      screen.getByRole("textbox", {
+        name: en["connectors.business.verifyToken"],
+      }),
+    ).toHaveTextContent("demo-verification-once");
+    await user.click(nextButton());
+    expect(
+      await screen.findByText(
+        copy("addChannel.whatsapp.send", {
+          number: metaNumber.displayPhoneNumber,
+        }),
+      ),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    updateAccount(server, "whatsapp", {
+      lastReceivedAt: "2026-03-04T09:30:00Z",
+      lastProcessedAt: "2026-03-04T09:30:05Z",
+    });
+    await poll();
+    expect(await screen.findByText(/^Received .* and filed$/)).toBeVisible();
+    await user.click(nextButton());
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("says why a test message was not filed", async () => {
+    const server = fakeServer();
+    const { user, poll } = await connectWhatsApp(server);
+    await user.click(nextButton());
+    await user.click(await findButton("addChannel.next"));
+    await screen.findByText(en["addChannel.listening"]);
+    updateAccount(server, "whatsapp", {
+      lastReceivedAt: "2026-03-04T09:30:00Z",
+      lastErrorClass: "provider_error",
+    });
+    await poll();
+    expect(await screen.findByText(/^Received .*, not filed$/)).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.business.processingError"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
+});
+
+describe("connecting a Zalo OA", () => {
+  it("walks the console, the values, the webhook and the test", async () => {
+    const server = fakeServer();
+    const { user, poll } = mountDialog(server, "zalo");
+    const console = await screen.findByRole("link", {
+      name: new RegExp(en["addChannel.zalo.consoleLink"]),
+    });
+    expect(console).toHaveAttribute("href", "https://developers.zalo.me/");
+    await user.click(nextButton());
+    expect(nextButton()).toBeDisabled();
+    await user.click(await findButton("addChannel.zalo.enter"));
+    await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
+    expect(
+      await screen.findByText(en["addChannel.zalo.accepted"]),
+    ).toBeVisible();
+    await user.click(nextButton());
+    expect(
+      await screen.findByText(en["connectors.business.zaloEvents"]),
+    ).toBeVisible();
+    expect(
+      screen.getByRole("textbox", {
+        name: en["connectors.business.webhookUrl"],
+      }),
+    ).toHaveTextContent(`${WEBHOOK}/zalo`);
+    await user.click(nextButton());
+    expect(
+      await screen.findByText(
+        copy("addChannel.zalo.send", { name: "Demo OA" }),
+      ),
+    ).toBeVisible();
+    updateAccount(server, "zalo", { lastReceivedAt: "2026-03-04T09:30:00Z" });
+    await poll();
+    expect(await screen.findByText(en["addChannel.filing"])).toBeVisible();
+    expect(server.writes).toEqual(["POST /channel-connections/zalo-oa"]);
+  });
+});

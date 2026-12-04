@@ -13917,6 +13917,8 @@ export const en = {
     "From a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
   "connectors.business.zaloSetup":
     "Authorize the Zalo app for this Official Account. Configure this webhook URL and enable incoming customer messages and outgoing OA Admin messages in the Zalo developer console. Give token renewal exclusive use of the pasted refresh token.",
+  "connectors.business.zaloEvents":
+    "Turn on every event whose name starts with user_send_ (customer messages) or oa_send_ (replies from OA Admin).",
   "connectors.business.testSetup":
     "Send a customer test message, reply in the provider app, and check that both appear once on the correct contact in History.",
   "connectors.business.historyLimit":
@@ -14140,6 +14142,109 @@ export const en = {
   "connectors.tgbiz.disconnectTitle": "Disconnect {owner}’s account?",
   "connectors.tgbiz.disconnectBody":
     "Margince stops capturing from this account. What it already captured stays in the CRM. If the owner links the bot again, the account waits for approval.",
+
+  // Add customer channel: one question, then the setup steps of the chosen
+  // channel with a check at each step and a test message at the end.
+  "addChannel.open": "Add customer channel",
+  "addChannel.title": "How do customers reach you?",
+  "addChannel.pick": "Choose how customers reach you",
+  "addChannel.next": "Next",
+  "addChannel.back": "Back",
+  "addChannel.done": "Done",
+  "addChannel.progress": "Setup steps",
+  "addChannel.step.token": "Bot token",
+  "addChannel.step.checks": "Checks",
+  "addChannel.step.firstMessage": "First message",
+  "addChannel.step.before": "Before you start",
+  "addChannel.step.ownerLinks": "Owner links the bot",
+  "addChannel.step.approve": "Approve",
+  "addChannel.step.connect": "Connect",
+  "addChannel.step.webhook": "Webhook",
+  "addChannel.step.console": "Zalo console",
+  "addChannel.step.values": "Values",
+  "addChannel.testTitle": "Send a test message",
+  "addChannel.listening": "Listening…",
+  "addChannel.filing": "Filing…",
+  "addChannel.received": "Received {time}",
+  "addChannel.filingHelp":
+    "The message arrived. It shows here as filed once the worker files it.",
+  "addChannel.filed": "Received {time} and filed",
+  "addChannel.filedHelp": "Open the sender’s contact and check History.",
+  "addChannel.notFiled": "Received {time}, not filed",
+  "addChannel.waitMessage": "Done once the test message is filed",
+  "addChannel.bot.choice":
+    "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages. Staff reply in Margince.",
+  "addChannel.bot.tokenHelp":
+    "Create a bot in BotFather with /newbot, then paste the token it gives you.",
+  "addChannel.bot.paste": "Paste bot token",
+  "addChannel.bot.connected": "Bot @{username} is connected",
+  "addChannel.bot.connectFirst": "Connect the bot first",
+  "addChannel.bot.fixFirst": "Fix what the check found, then check again",
+  "addChannel.bot.send": "From your phone, send /start to @{username}.",
+  "addChannel.bot.noActivityAccess":
+    "This role cannot read the capture activity of company channels, so the test message is not confirmed here. Check the sender’s History.",
+  "addChannel.account.name": "Telegram account",
+  "addChannel.account.choice":
+    "Customers write to a staff member’s or the company’s Telegram account, which the bot reads through Chat Automation. A team you choose reads the messages. Staff reply in Telegram.",
+  "addChannel.account.order":
+    "Connect the bot here before the owner links it, so Margince sees the link.",
+  "addChannel.account.readyFirst": "Fix what is missing first",
+  "addChannel.account.botOk": "Bot @{username} is connected and reads messages",
+  "addChannel.account.botMissing": "No Telegram bot is connected",
+  "addChannel.account.botMissingHelp":
+    "An account links to the company’s bot. Connect the bot first.",
+  "addChannel.account.connectBot": "Connect bot",
+  "addChannel.account.botStopped": "Bot @{username} does not read messages",
+  "addChannel.account.businessUnchecked":
+    "Business Mode is checked once the bot is connected",
+  "addChannel.account.businessUnread": "Business Mode was not checked",
+  "addChannel.account.teamsLoading": "Loading teams…",
+  "addChannel.account.teamsOk": "A team can read the account",
+  "addChannel.account.teamsNone": "No team exists yet",
+  "addChannel.account.teamsNoneHelp":
+    "A team reads a company account. Create one in Settings, Teams, then come back.",
+  "addChannel.account.botName": "Bot name",
+  "addChannel.account.waitLink": "Waiting for the owner to link the bot",
+  "addChannel.account.whichLink": "Account to approve",
+  "addChannel.account.linkReceived": "Link received: {owner}",
+  "addChannel.account.linkReceivedHelp": "Next, approve it.",
+  "addChannel.account.linkFirst": "Wait for the owner’s link first",
+  "addChannel.account.approved": "{owner} is approved",
+  "addChannel.account.approveFirst": "Approve the account first",
+  "addChannel.account.send":
+    "From a second Telegram account, write to {owner}.",
+  "addChannel.whatsapp.choice":
+    "Customers write to your WhatsApp Business number. A team you choose reads the messages. Staff reply in the WhatsApp Business app.",
+  "addChannel.whatsapp.metaHelp":
+    "Connect with Meta is the shorter way: Meta sends the messages to Margince, so there is no webhook to paste. Meta returns to this page, where you pick the number.",
+  "addChannel.whatsapp.metaMissing":
+    "Connect with Meta needs the Meta app for WhatsApp on this page. Until it is set up, enter the details by hand.",
+  "addChannel.whatsapp.manualHelp":
+    "By hand: the account ID, the access token and the app secret. Meta checks them before anything is saved.",
+  "addChannel.whatsapp.manual": "Enter details",
+  "addChannel.whatsapp.checkLabel": "What Meta confirmed",
+  "addChannel.whatsapp.connectFirst": "Connect a number first",
+  "addChannel.whatsapp.send":
+    "From another phone, send a WhatsApp message to {number}.",
+  "addChannel.zalo.choice":
+    "Customers write to your Zalo Official Account. A team you choose reads the messages. Staff reply in OA Admin.",
+  "addChannel.zalo.console1": "Create an app in the Zalo developer console.",
+  "addChannel.zalo.consoleLink": "Zalo developer console",
+  "addChannel.zalo.console2":
+    "Link the app to your Official Account and authorize it.",
+  "addChannel.zalo.console3":
+    "Exchange the authorization code for an access token and a refresh token. The code expires within minutes.",
+  "addChannel.zalo.console4":
+    "Keep the refresh token out of every other tool. Margince renews it, and each renewal spends it.",
+  "addChannel.zalo.valuesHelp":
+    "Paste the IDs, tokens and secrets, and choose the team that reads the account. Zalo checks them before anything is saved.",
+  "addChannel.zalo.enter": "Enter values",
+  "addChannel.zalo.accepted":
+    "Zalo accepted the tokens of this Official Account",
+  "addChannel.zalo.acceptedHelp":
+    "Margince renewed them once and keeps the new pair.",
+  "addChannel.zalo.connectFirst": "Connect the account first",
+  "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
 
   // The Dispact bot: the self-hosted team chat a deal or project links a
   // private channel in. Words it shares with the Telegram bot stay on those keys.
