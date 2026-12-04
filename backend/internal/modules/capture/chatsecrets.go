@@ -61,8 +61,8 @@ type ZaloReplacement struct {
 }
 
 // ReplaceZaloCredentials checks the pasted grant with Zalo against the OA and
-// app the connection already names, then seals the renewed pair and the
-// webhook secrets in place of its own.
+// app the connection already names. It then seals the renewed pair and the
+// webhook secrets in place of the connection's own.
 func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, in ZaloReplacement) (ZaloOAConnection, error) {
 	pair := zaloTokens{AccessToken: in.AccessToken, RefreshToken: in.RefreshToken}
 	secrets := zaloSecrets{AppSecret: in.AppSecret, OASecretKey: in.OASecretKey}

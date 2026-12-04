@@ -130,8 +130,8 @@ func (s *ChannelStore) refuseLiveAccount(ctx context.Context, a chatAccount) err
 // errSeatRehearsed rolls back rehearseChatSeat's transaction.
 var errSeatRehearsed = errors.New("capture: the seat rehearsal rolls back")
 
-// rehearseChatSeat runs the seat step of a connect and rolls it back, so a
-// reader team the connect would refuse is refused before a provider call.
+// rehearseChatSeat runs the seat step of a connect and rolls it back. A reader
+// team the connect would refuse is then refused before a provider call.
 func (s *ChannelStore) rehearseChatSeat(ctx context.Context, a chatAccount) error {
 	by, err := channelActor(ctx)
 	if err != nil {

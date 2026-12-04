@@ -57,11 +57,26 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["import_source_busy", "import.sourceBusy"],
   // The provider checks of a chat account's credentials; each detail is English.
   ["whatsapp_token_rejected", "connectors.business.refused.tokenRejected"],
-  ["whatsapp_app_secret_mismatch", "connectors.business.refused.appSecretMismatch"],
-  ["whatsapp_permission_missing", "connectors.business.refused.permissionMissing"],
-  ["whatsapp_account_not_readable", "connectors.business.refused.accountNotReadable"],
-  ["whatsapp_number_not_in_account", "connectors.business.refused.numberNotInAccount"],
-  ["whatsapp_subscription_unconfirmed", "connectors.business.refused.subscriptionUnconfirmed"],
+  [
+    "whatsapp_app_secret_mismatch",
+    "connectors.business.refused.appSecretMismatch",
+  ],
+  [
+    "whatsapp_permission_missing",
+    "connectors.business.refused.permissionMissing",
+  ],
+  [
+    "whatsapp_account_not_readable",
+    "connectors.business.refused.accountNotReadable",
+  ],
+  [
+    "whatsapp_number_not_in_account",
+    "connectors.business.refused.numberNotInAccount",
+  ],
+  [
+    "whatsapp_subscription_unconfirmed",
+    "connectors.business.refused.subscriptionUnconfirmed",
+  ],
   ["whatsapp_unreachable", "connectors.business.refused.metaUnreachable"],
   ["whatsapp_setup_refused", "connectors.business.refused.metaRefused"],
   ["whatsapp_two_step_pin_set", "connectors.business.refused.twoStepPinSet"],

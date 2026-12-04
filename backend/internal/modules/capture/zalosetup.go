@@ -6,8 +6,8 @@ package capture
 // The check of a Zalo Official Account's credentials before they are saved.
 // The pasted access token must read the OA being connected, and the refresh
 // token must renew with the app id and app secret. A refresh token is single
-// use, so the OA is checked with the pasted access token first: tokens of
-// another OA are then refused before Zalo spends them.
+// use. So the OA is checked with the pasted access token first, and tokens of
+// another OA are refused before Zalo spends them.
 
 import (
 	"context"
@@ -95,7 +95,7 @@ type zaloGrant struct {
 	AccessToken, RefreshToken string
 }
 
-// checkZaloGrant confirms the grant reads OAID and renews, and returns the
+// checkZaloGrant confirms the grant reads OAID and renews. It returns the
 // renewed pair to seal in place of the pasted one, whose refresh token Zalo
 // has spent.
 func (s *ChannelStore) checkZaloGrant(ctx context.Context, grant zaloGrant) (zaloTokens, error) {

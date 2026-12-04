@@ -96,7 +96,7 @@ func zaloAuditImage(c ZaloOAConnection) map[string]any {
 
 // ConnectZaloOA checks the pasted grant with Zalo, then seals the OA's secrets
 // and writes its live row, its seat and its audit row. Zalo spends the pasted
-// refresh token in the check, so every refusal Margince can decide comes
+// refresh token in the check. So every refusal Margince can decide comes
 // before it, and the renewed pair is what is sealed.
 func (s *ChannelStore) ConnectZaloOA(ctx context.Context, req ConnectZaloOARequest) (ZaloOAConnection, error) {
 	account := chatAccount{

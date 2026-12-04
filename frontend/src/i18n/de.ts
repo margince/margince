@@ -14107,7 +14107,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.twoStepPinSet":
     "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Schalte sie im WhatsApp Manager aus und verbinde die Nummer dann erneut.",
   "connectors.business.refused.zaloOAMismatch":
-    "Diese Tokens gehören zu einem anderen Official Account. Erstelle in der Zalo-Entwicklerkonsole Tokens für diesen Official Account. Es wurde nichts gespeichert.",
+    "Dieses Tokenpaar gehört zu einem anderen Official Account. Erstelle in der Zalo-Entwicklerkonsole ein Tokenpaar für diesen Official Account. Es wurde nichts gespeichert.",
   "connectors.business.refused.zaloGrantRefused":
     "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar. Es wurde nichts gespeichert.",
   "connectors.business.refused.zaloTokenSpent":

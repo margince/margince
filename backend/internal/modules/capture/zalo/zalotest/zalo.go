@@ -39,12 +39,13 @@ type Zalo struct {
 	refreshes         int
 	// latest is the access token the last refresh of each OA issued.
 	latest map[string]string
+	t      *testing.T
 }
 
 // New starts the fake and returns it with a client that reaches it.
 func New(t *testing.T) (*Zalo, *zalo.Client) {
 	t.Helper()
-	z := &Zalo{Access: map[string]string{}, Refresh: map[string]Grant{}, ExpiresIn: 90000, latest: map[string]string{}}
+	z := &Zalo{Access: map[string]string{}, Refresh: map[string]Grant{}, ExpiresIn: 90000, latest: map[string]string{}, t: t}
 	srv := httptest.NewServer(http.HandlerFunc(z.serve))
 	t.Cleanup(srv.Close)
 	return z, zalo.NewClient(srv.Client(), srv.URL, srv.URL)
@@ -77,7 +78,7 @@ func (z *Zalo) serve(w http.ResponseWriter, r *http.Request) {
 	z.mu.Lock()
 	defer z.mu.Unlock()
 	if z.Down {
-		hangUp()
+		z.hangUp(w)
 		return
 	}
 	switch r.URL.Path {
@@ -85,7 +86,7 @@ func (z *Zalo) serve(w http.ResponseWriter, r *http.Request) {
 		z.profile(w, r)
 	case "/v4/oa/access_token":
 		if z.RefreshDown {
-			hangUp()
+			z.hangUp(w)
 			return
 		}
 		z.refresh(w, r)
@@ -125,9 +126,15 @@ func (z *Zalo) refresh(w http.ResponseWriter, r *http.Request) {
 }
 
 // hangUp drops the connection without an answer, as an unreachable Zalo does.
-// net/http closes the connection on this panic and logs nothing.
-func hangUp() {
-	panic(http.ErrAbortHandler)
+func (z *Zalo) hangUp(w http.ResponseWriter) {
+	conn, _, err := http.NewResponseController(w).Hijack()
+	if err != nil {
+		z.t.Errorf("zalotest: taking over the connection to drop it: %v", err)
+		return
+	}
+	if err := conn.Close(); err != nil {
+		z.t.Errorf("zalotest: dropping the connection: %v", err)
+	}
 }
 
 func writeJSON(w http.ResponseWriter, v map[string]any) {
