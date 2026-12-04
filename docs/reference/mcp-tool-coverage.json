@@ -12909,7 +12909,7 @@
     },
     {
       "name": "create_record",
-      "tokens": 909,
+      "tokens": 911,
       "agents": [],
       "required_by_cases": [
         "case56_not_the_same"

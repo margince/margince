@@ -13749,7 +13749,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Đã kết nối với tên @{username}.",
   "connectors.telegramConnectFailed": "Không thể kết nối bot",
   "connectors.telegramRivalReason":
-    "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một script dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
+    "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
   "connectors.telegramSetup.check": "Kiểm tra thiết lập",
@@ -13775,7 +13775,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.backlog_other":
     "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince lấy chúng ở lần lấy tin tiếp theo. Nếu con số tiếp tục tăng, kiểm tra rằng tác vụ nền đang chạy và không có chương trình nào khác đọc bot.",
+    "Margince lấy chúng ở lần lấy tin tiếp theo. Con số tăng khi tin nhắn đến nhanh hơn tác vụ nền lấy chúng. Nếu con số tiếp tục tăng, kiểm tra rằng tác vụ nền đang chạy và không có chương trình nào khác đọc bot.",
   "connectors.telegramSetup.businessOn": "Business Mode đang bật",
   "connectors.telegramSetup.businessOff": "Business Mode đang tắt",
   "connectors.telegramSetup.businessOffHelp":
