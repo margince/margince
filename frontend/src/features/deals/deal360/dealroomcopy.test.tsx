@@ -18,7 +18,6 @@ import type { components } from "../../../api/schema";
 import { LocaleProvider, translate } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
 import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
-import { OpenRoomCard } from "./dealroomopen";
 import { DealRoomTab } from "./dealroomtab";
 
 // Opening a Deal Room as a copy of another deal's room: the picker, and the
@@ -175,24 +174,27 @@ describe("copying a Deal Room", () => {
 
   // The search cannot leave this deal out. A page of its own rooms must not
   // hide the rooms of other deals on the next page.
-  it("reads on past a page of this deal's own rooms", async () => {
-    let page = 0;
+  it("reads on past pages of this deal's own rooms, carrying each cursor", async () => {
+    // Six pages hold only this deal's rooms; the seventh holds another deal's.
+    const cursors: (string | null)[] = [];
     stubWithSession(
       {
         "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
-        "GET /search": () => {
-          page += 1;
-          return page === 1
+        "GET /search": (_body, url) => {
+          const cursor = url.searchParams.get("cursor");
+          cursors.push(cursor);
+          const page = cursor === null ? 1 : Number(cursor.slice(1)) + 1;
+          return page < 7
             ? jsonResponse({
                 data: [
                   {
                     type: "deal_room",
-                    id: "room-own",
+                    id: `room-own-${page}`,
                     title: "Partner kit",
                     deal_id: "deal-1",
                   },
                 ],
-                page: { has_more: true, next_cursor: "next" },
+                page: { has_more: true, next_cursor: `p${page}` },
               })
             : jsonResponse({
                 data: [
@@ -227,6 +229,15 @@ describe("copying a Deal Room", () => {
     expect(
       await within(dialog).findByRole("button", { name: "Partner kit 2" }),
     ).toBeVisible();
+    expect(cursors.slice(-7)).toEqual([
+      null,
+      "p1",
+      "p2",
+      "p3",
+      "p4",
+      "p5",
+      "p6",
+    ]);
   });
 
   // The copy waits for the welcome the rep has to see; a failed read offers to
@@ -417,8 +428,8 @@ describe("copying a Deal Room", () => {
     );
   });
 
-  // The card stays mounted when the deal changes. The pick goes, and the title
-  // starts again as the new deal's name.
+  // A new deal starts the open-room card fresh: no copied room, and the title
+  // is the new deal's name.
   it("starts the title again as the new deal's name when the deal changes", async () => {
     stubWithSession(
       {
@@ -430,14 +441,118 @@ describe("copying a Deal Room", () => {
     );
     const user = userEvent.setup();
     const view = withProviders(
-      <OpenRoomCard dealId="deal-1" dealName="Acme Expansion" />,
+      <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />,
     );
-    const { dialog } = await openDialogAndPick(user, "Kit A");
-    const title = within(dialog).getByLabelText(/Room title/);
-    expect(title).toHaveValue("");
+    await openDialogAndPick(user, "Kit A");
 
-    view.rerender(<OpenRoomCard dealId="deal-2" dealName="Initech Rollout" />);
+    view.rerender(
+      <DealRoomTab dealWritable dealId="deal-2" dealName="Initech Rollout" />,
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["room.create.open"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
 
-    await waitFor(() => expect(title).toHaveValue("Initech Rollout"));
+    expect(within(dialog).getByLabelText(/Room title/)).toHaveValue(
+      "Initech Rollout",
+    );
+    expect(
+      within(dialog).queryByRole("button", {
+        name: englishCopy["room.create.copyClear"],
+      }),
+    ).toBeNull();
+  });
+
+  // A retry of one create sends the same idempotency key, so a room a lost
+  // answer already opened is replayed. A changed request is a new attempt.
+  it("sends one idempotency key per create attempt and a new one once the request changes", async () => {
+    let fail = true;
+    const create = vi.fn((_body: unknown) =>
+      fail
+        ? jsonResponse({ title: "Server error", status: 500 }, 500)
+        : jsonResponse(room(), 201),
+    );
+    stubWithSession(
+      {
+        "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
+        "POST /deal-rooms": create,
+      },
+      { deal_room: ["read", "create"] },
+    );
+    const keys: (string | null)[] = [];
+    const served = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input instanceof Request && input.method === "POST") {
+        keys.push(input.headers.get("Idempotency-Key"));
+      }
+      return served(input, init);
+    });
+    const user = userEvent.setup();
+    withProviders(
+      <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />,
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["room.create.open"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const open = within(dialog).getByRole("button", {
+      name: translate("en", "room.create.confirm"),
+    });
+    await user.click(open);
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await user.click(open);
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
+    fail = false;
+    await user.type(within(dialog).getByLabelText(/Room title/), " Room");
+    await user.click(open);
+    await waitFor(() => expect(create).toHaveBeenCalledTimes(3));
+
+    expect(keys[0]).toBeTruthy();
+    expect(keys[1]).toBe(keys[0]);
+    expect(keys[2]).not.toBe(keys[0]);
+  });
+
+  // A failed create is not shown again once the dialog was closed and opened.
+  it("forgets a failed create when the dialog is closed", async () => {
+    stubWithSession(
+      {
+        "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
+        "POST /deal-rooms": () =>
+          jsonResponse(
+            {
+              title: "Server error",
+              status: 500,
+              detail: "The room could not be opened.",
+            },
+            500,
+          ),
+      },
+      { deal_room: ["read", "create"] },
+    );
+    const user = userEvent.setup();
+    withProviders(
+      <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />,
+    );
+    const openCard = await screen.findByRole("button", {
+      name: englishCopy["room.create.open"],
+    });
+    await user.click(openCard);
+    let dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: translate("en", "room.create.confirm"),
+      }),
+    );
+    expect(await within(dialog).findByRole("alert")).toBeVisible();
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+
+    await user.click(openCard);
+    dialog = await screen.findByRole("dialog");
+    expect(within(dialog).queryByRole("alert")).toBeNull();
   });
 });

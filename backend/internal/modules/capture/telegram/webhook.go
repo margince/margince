@@ -29,7 +29,8 @@ type WebhookInfo struct {
 	// Registered is a webhook URL being set. Telegram answers an EMPTY url for a
 	// bot with none rather than refusing, so false is a definite "none".
 	Registered bool
-	// PendingUpdates counts updates Telegram holds and nobody has read yet.
+	// PendingUpdates counts updates Telegram holds unconfirmed. It grows while
+	// updates arrive faster than a reader takes them, or when nobody reads them.
 	PendingUpdates int
 }
 

@@ -9,7 +9,7 @@
 #   pip install pip-tools
 #   pip-compile --generate-hashes --no-header --strip-extras -o spdx-tools-requirements.txt spdx-tools.in
 #
-# Direct requirements: spdx-tools==0.8.5 and pyyaml==6.0.3 (everything else below
+# Direct requirements: spdx-tools==0.8.5 and pyyaml==6.0.4 (everything else below
 # is transitive).
 
 beartype==0.22.9 \

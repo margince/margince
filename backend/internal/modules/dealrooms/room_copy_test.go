@@ -19,6 +19,7 @@ func TestACopiedTitleReplacesTheDealNameOnlyAsWholeWords(t *testing.T) {
 		{"IT and IT", "IT", "IT Services", "IT Services and IT Services"},
 		{"Acme: proposal", "Acme", "Initech", "Initech: proposal"},
 		{"Agreement", "Acme", "Initech", "Agreement"},
+		{"IT\u0301 rollout", "IT", "Globex", "IT\u0301 rollout"},
 	} {
 		if got := replaceName(tc.title, tc.from, tc.to); got != tc.want {
 			t.Errorf("replaceName(%q, %q, %q) = %q, want %q", tc.title, tc.from, tc.to, got, tc.want)
