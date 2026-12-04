@@ -1603,8 +1603,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "reporting.archiveDone": "Đã chuyển báo cáo vào kho lưu trữ",
   "reporting.restore": "Khôi phục báo cáo",
   "reporting.restoreDone": "Đã khôi phục báo cáo",
-  "reporting.archivedRefused":
-    "Báo cáo này nằm trong kho lưu trữ nên không nhận ảnh chụp hay lịch chạy mới.",
   "reporting.frequency": "Tần suất",
   "reporting.weekly": "Hằng tuần",
   "reporting.monthly": "Hằng tháng",
@@ -3531,7 +3529,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "share.access.readNote":
     "Có thể mở và đọc hồ sơ này, nhưng không thể sửa hay gửi.",
   "share.access.writeNote":
-    "Có thể mở, sửa và bổ sung hồ sơ này, nhưng không thể đổi người chịu trách nhiệm hay chia sẻ.",
+    "Có thể mở, sửa, bổ sung và chia sẻ hồ sơ này, và đổi người chịu trách nhiệm.",
   "share.expiry": "Thời hạn",
   "share.expiry.none": "Không hết hạn (đến khi thu hồi)",
   "share.expiry.day": "Hết hạn sau 24 giờ",
@@ -3852,6 +3850,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tài khoản này chỉ có quyền xem. Liên hệ quản trị viên để nâng cấp tài khoản.",
   "common.versionSkew":
     "Hồ sơ này đã thay đổi sau khi bạn mở. Tải lại để xem thay đổi, rồi thực hiện lại thao tác.",
+  "common.recordArchived":
+    "Hồ sơ này nằm trong kho lưu trữ và không thể thay đổi nữa.",
+  "common.recordArchived.restorable":
+    "Hồ sơ này nằm trong kho lưu trữ. Hãy khôi phục hồ sơ trước khi thay đổi.",
   "common.duplicate.email":
     "Một liên hệ hoặc lead khác đã có địa chỉ email này, nên email chưa được lưu ở đây.",
   "common.heldByColleague": "Một đồng nghiệp đã có liên hệ này.",
@@ -4578,6 +4580,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "room.create.titleLabel": "Tiêu đề Deal Room",
   "room.create.titleHint": "Tiêu đề người mua nhìn thấy. Có thể đổi sau.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Sao chép từ Deal Room",
+  "room.create.copySearch": "Tìm Deal Room theo tiêu đề",
+  "room.create.copyHint":
+    "Không bắt buộc. Lấy tiêu đề, lời chào và các tài liệu người mua của Deal Room đó nhìn thấy, sao chép vào mục Tệp của deal này. Văn bản được giữ nguyên và có thể nêu tên khách hàng kia, hãy kiểm tra trước khi người mua vào. Người mua và các cuộc trao đổi không được sao chép.",
+  "room.create.copyClear": "Không sao chép",
+  "room.create.copyTitleHint":
+    "Để trống để lấy tiêu đề của Deal Room được sao chép. Nếu tiêu đề có tên deal kia, tên deal này sẽ thay vào.",
+  "room.create.copyWelcomeReading":
+    "Đang đọc lời chào của Deal Room được sao chép để bạn kiểm tra.",
+  "room.create.copyWelcomeFailed":
+    "Không thể đọc lời chào của Deal Room được sao chép. Hãy thử lại, hoặc mở Deal Room mà không sao chép.",
+  "room.create.copyWelcomeRetry": "Đọc lại lời chào",
+  "room.create.copyWelcomeHint":
+    "Lời chào của Deal Room được sao chép, giữ nguyên. Hãy sửa nếu lời chào nêu tên khách hàng kia.",
   "roompage.none":
     "Deal này chưa có Deal Room. Bấm “Mở Deal Room” trên trang deal để tạo.",
   "roompage.backToDeal": "← Quay lại deal",
@@ -12496,7 +12512,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.openDispute": "Ghi nhận khiếu nại",
   "privacy.closeDispute": "Đóng khiếu nại",
   "privacy.movedOn":
-    "Một thành viên khác đã quyết định yêu cầu này trước. Xem lại trạng thái hiện tại.",
+    "Một thành viên khác đã thay đổi yêu cầu này trước. Xem lại trạng thái hiện tại.",
   "privacy.inProgress": "Đang xử lý",
   "privacy.fulfil": "Đáp ứng",
   "privacy.reject": "Từ chối",
@@ -12594,6 +12610,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.erasureAnswer.erased": "Đã xóa",
   "privacy.erasureAnswer.nothing_held": "Không có dữ liệu (đã xóa trước đó)",
   "privacy.answerRemoved": "Đã gỡ câu trả lời cùng thông tin người yêu cầu",
+  "privacy.answerSavedMeanwhile": "Một đồng nghiệp đã lưu câu trả lời khác",
+  "privacy.answerSavedMeanwhileHelp":
+    "Câu trả lời của bạn chưa được lưu. Hãy chọn câu trả lời cần giữ trước khi tiếp tục xử lý yêu cầu.",
+  "privacy.answerUseSaved": "Dùng câu trả lời của họ",
+  "privacy.answerKeepMine": "Giữ câu trả lời của tôi",
   "privacy.legalHoldTitle": "Bị chặn do lưu trữ pháp lý",
   "privacy.legalHold":
     "Liên hệ này đang trong thời hạn lưu trữ theo luật định, nên quyền xóa không được ưu tiên ở đây (Điều 17(3)(b)). Lệnh chặn áp dụng cho mọi vai trò, kể cả quản trị viên, và không thể vượt qua. Lần thử xóa này đã được ghi vào nhật ký hoạt động.",
@@ -13641,6 +13662,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
+  "connectors.business.delayed": "Bị chậm",
+  "connectors.business.delayedHelp":
+    "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",
   "connectors.whatsapp.findHelp":
     "Nhập ID tài khoản và mã truy cập, sau đó tìm các số của tài khoản trên Meta và chọn một số.",
   "connectors.whatsapp.findNumbers": "Tìm số",
@@ -13731,6 +13755,38 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramReplaceCta": "Thay token",
   "connectors.telegramConnectedAs": "Đã kết nối với tên @{username}.",
   "connectors.telegramConnectFailed": "Không thể kết nối bot",
+  "connectors.telegramRivalReason":
+    "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
+  "connectors.telegramTokenReason":
+    "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+  "connectors.telegramSetup.check": "Kiểm tra thiết lập",
+  "connectors.telegramSetup.title": "Kiểm tra thiết lập của @{username}",
+  "connectors.telegramSetup.label": "Những gì Telegram cho biết về bot này",
+  "connectors.telegramSetup.checking": "Đang kiểm tra với Telegram…",
+  "connectors.telegramSetup.checkAgain": "Kiểm tra lại",
+  "connectors.telegramSetup.changesNothing":
+    "Lần kiểm tra chỉ hỏi Telegram. Nó không đọc tin nhắn và không thay đổi gì.",
+  "connectors.telegramSetup.tokenOk":
+    "Telegram chấp nhận token của @{username}",
+  "connectors.telegramSetup.tokenRefused": "Telegram đã từ chối token",
+  "connectors.telegramSetup.tokenRefusedHelp":
+    "Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+  "connectors.telegramSetup.webhookNone": "Không có webhook chặn việc lấy tin",
+  "connectors.telegramSetup.webhookSet": "Bot này đang có webhook",
+  "connectors.telegramSetup.webhookSetHelp":
+    "Telegram từ chối việc lấy tin khi có webhook. Margince thử xóa webhook ở lần tiếp theo Telegram từ chối. Nếu webhook xuất hiện lại, một chương trình khác đang đặt nó: hãy dừng chương trình đó.",
+  "connectors.telegramSetup.backlogNone":
+    "Không có tin nhắn nào chờ ở Telegram",
+  "connectors.telegramSetup.backlog_one":
+    "{count} cập nhật đang chờ ở Telegram",
+  "connectors.telegramSetup.backlog_other":
+    "{count} cập nhật đang chờ ở Telegram",
+  "connectors.telegramSetup.backlogHelp":
+    "Margince lấy chúng ở lần lấy tin tiếp theo. Con số tăng khi không có gì lấy tin nhắn, hoặc khi tin nhắn đến nhanh hơn tác vụ nền lấy chúng. Nếu con số tiếp tục tăng, kiểm tra rằng tác vụ nền đang chạy và không có chương trình nào khác đọc bot.",
+  "connectors.telegramSetup.businessOn": "Business Mode đang bật",
+  "connectors.telegramSetup.businessOff": "Business Mode đang tắt",
+  "connectors.telegramSetup.businessOffHelp":
+    "Chỉ cần khi liên kết tài khoản Telegram qua Chat Automation. Trong BotFather: bot của bạn, Bot Settings, Business Mode.",
 
   "connectors.tgbiz.replyPermissionMissing":
     "Bot chưa được phép hỏi đồng nghiệp ai là tác giả tin nhắn chuyển tiếp. Cho phép trả lời trong Telegram rồi duyệt lại kết nối đã thay đổi.",
@@ -13750,6 +13806,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây. Tài khoản đã liên kết trước khi kết nối bot sẽ xuất hiện sau khi tài khoản đó gửi thêm tin nhắn. Tin nhắn trước khi được duyệt không được lưu.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
+  "connectors.tgbiz.statusPaused": "Tạm dừng",
+  "connectors.tgbiz.botStopped":
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Khắc phục bot ở trên, rồi chọn Thay token trên dòng của bot. Sau đó tài khoản này sẽ chạy lại.",
+  "connectors.tgbiz.approveAgain":
+    "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
   "connectors.tgbiz.offReason":

@@ -52,6 +52,10 @@ type AttachmentInput struct {
 	// HoldForChatCapture stores a chat screenshot held for its capture
 	// (chatcapturehold.go) instead of a document on the record.
 	HoldForChatCapture bool
+	// Title and Category are set by a copy of another file; an upload sets
+	// them afterwards through the metadata update.
+	Title    *string
+	Category string
 }
 
 // EmptyUploadError refuses an upload carrying no bytes. It maps to 422: the
@@ -204,12 +208,13 @@ func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput
 	if _, err := tx.Exec(ctx, `
 			INSERT INTO attachment (id, entity_type, entity_id, filename,
 				content_type, byte_size, storage_key, checksum, source, captured_by,
-				contract_id, archived_at)
+				contract_id, archived_at, title, category)
 			VALUES (@id, @parent_type, @parent, @filename, @media, @size, @storage, @checksum, @source, @by,
-				@agreement, CASE WHEN @on_hold THEN now() END)`, pgx.StrictNamedArgs{
+				@agreement, CASE WHEN @on_hold THEN now() END, @title, @category)`, pgx.StrictNamedArgs{
 		"id": id, "parent_type": in.EntityType, "parent": in.EntityID, "filename": in.Filename,
 		"media": nullIfEmpty(in.ContentType), "size": size, "storage": key, "checksum": checksum,
 		fieldSource: source, "by": by, "agreement": in.ContractID, "on_hold": in.HoldForChatCapture,
+		fieldTitle: in.Title, fieldCategory: storedCategory(in.Category),
 	}); err != nil {
 		return crmcontracts.Attachment{}, err
 	}

@@ -35,12 +35,12 @@ func TestAnArchivedReportIsListedApartAndTakesNoNewWork(t *testing.T) {
 	}
 
 	var refused crmcontracts.Problem
-	if status := e.Call(t, "POST", path+"/editions", nil, map[string]string{"Idempotency-Key": "after-archive"}, &refused); status != http.StatusConflict || refused.Code != "report_archived" {
-		t.Errorf("a snapshot of an archived report → %d %q, want 409 report_archived", status, refused.Code)
+	if status := e.Call(t, "POST", path+"/editions", nil, map[string]string{"Idempotency-Key": "after-archive"}, &refused); status != http.StatusConflict || refused.Code != "record_archived" {
+		t.Errorf("a snapshot of an archived report → %d %q, want 409 record_archived", status, refused.Code)
 	}
 	schedule := AnyMap{"report_revision": 1, "frequency": "monthly", "day": 1, "local_time": "09:00", "enabled": false}
-	if status := e.Call(t, "POST", path+"/schedules", schedule, nil, &refused); status != http.StatusConflict || refused.Code != "report_archived" {
-		t.Errorf("a schedule of an archived report → %d %q, want 409 report_archived", status, refused.Code)
+	if status := e.Call(t, "POST", path+"/schedules", schedule, nil, &refused); status != http.StatusConflict || refused.Code != "record_archived" {
+		t.Errorf("a schedule of an archived report → %d %q, want 409 record_archived", status, refused.Code)
 	}
 }
 
@@ -83,7 +83,7 @@ func TestAFailedSnapshotOfAnArchivedReportCannotBeRetried(t *testing.T) {
 	mustCall(t, e, "DELETE", path, nil, http.StatusOK, nil)
 
 	var refused crmcontracts.Problem
-	if status := e.Call(t, "POST", "/v1/analytics/executions/"+queued.Id.String()+"/retry", nil, nil, &refused); status != http.StatusConflict || refused.Code != "report_archived" {
-		t.Errorf("a retry for an archived report → %d %q, want 409 report_archived", status, refused.Code)
+	if status := e.Call(t, "POST", "/v1/analytics/executions/"+queued.Id.String()+"/retry", nil, nil, &refused); status != http.StatusConflict || refused.Code != "record_archived" {
+		t.Errorf("a retry for an archived report → %d %q, want 409 record_archived", status, refused.Code)
 	}
 }

@@ -118,3 +118,12 @@ func TestThePromptCarriesWhoWroteEachClaim(t *testing.T) {
 		}
 	}
 }
+
+// A claim another contact wrote is credited to that writer as a report, never
+// to this contact as their own words.
+func TestTheSpeakerRuleKeepsAReportOutOfThisContactsMouth(t *testing.T) {
+	t.Parallel()
+	if !strings.Contains(ClaimSpeakerRule, "never that this contact said, promised or objected to it") {
+		t.Error("the claim speaker rule lets a report by another contact read as this contact's words")
+	}
+}

@@ -1644,8 +1644,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "reporting.archiveDone": "Bericht archiviert",
   "reporting.restore": "Bericht wiederherstellen",
   "reporting.restoreDone": "Bericht wiederhergestellt",
-  "reporting.archivedRefused":
-    "Dieser Bericht ist archiviert und nimmt keine neuen Snapshots oder Zeitpläne an.",
   "reporting.frequency": "Häufigkeit",
   "reporting.weekly": "Wöchentlich",
   "reporting.monthly": "Monatlich",
@@ -3645,7 +3643,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "share.access.readNote":
     "Kann diesen Datensatz öffnen und lesen, aber nicht bearbeiten oder senden.",
   "share.access.writeNote":
-    "Kann diesen Datensatz öffnen, bearbeiten und ergänzen, aber weder die Verantwortung noch das Teilen ändern.",
+    "Kann diesen Datensatz öffnen, bearbeiten, ergänzen und teilen und die Verantwortung ändern.",
   "share.expiry": "Ablauf",
   "share.expiry.none": "Kein Ablauf (bis zum Widerruf)",
   "share.expiry.day": "Läuft in 24 Stunden ab",
@@ -3973,6 +3971,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Anfrage wurde abgelehnt, da dieser Platz nur Lesezugriff hat. Lass den Platz von einem Admin hochstufen.",
   "common.versionSkew":
     "Dieser Datensatz wurde geändert, nachdem du ihn geöffnet hast. Lade ihn neu, um die Änderung zu sehen, und nimm deine dann erneut vor.",
+  "common.recordArchived":
+    "Dieser Datensatz ist archiviert und lässt sich nicht mehr ändern.",
+  "common.recordArchived.restorable":
+    "Dieser Datensatz ist archiviert. Stelle ihn wieder her, bevor du ihn änderst.",
   "common.duplicate.email":
     "Die E-Mail-Adresse wurde hier nicht gespeichert, da ein anderer Kontakt oder Lead sie schon hat.",
   "common.heldByColleague": "Ein anderes Mitglied hat diesen Kontakt schon.",
@@ -4724,6 +4726,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.titleHint":
     "Die Überschrift, die die Käuferseite sieht. Du kannst die Überschrift später ändern.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Von Raum kopieren",
+  "room.create.copySearch": "Räume nach Titel suchen",
+  "room.create.copyHint":
+    "Optional. Übernimmt Titel und Begrüßungstext dieses Raums. Die Dokumente, die die Käuferseite sieht, werden in die Dateien dieses Deals kopiert. Texte werden wörtlich übernommen und können den anderen Kunden nennen. Prüfe sie, bevor die Käuferseite den Raum öffnet. Die Käuferseite und Unterhaltungen werden nicht kopiert.",
+  "room.create.copyClear": "Nicht kopieren",
+  "room.create.copyTitleHint":
+    "Leer lassen, um den Titel des kopierten Raums zu übernehmen. Steht darin der Name des anderen Deals, tritt der Name dieses Deals an seine Stelle.",
+  "room.create.copyWelcomeReading":
+    "Der Begrüßungstext des kopierten Raums wird gelesen, damit du ihn prüfen kannst.",
+  "room.create.copyWelcomeFailed":
+    "Der Begrüßungstext des kopierten Raums konnte nicht gelesen werden. Versuche es erneut oder öffne den Raum ohne Kopie.",
+  "room.create.copyWelcomeRetry": "Begrüßungstext erneut lesen",
+  "room.create.copyWelcomeHint":
+    "Der Begrüßungstext des kopierten Raums im Wortlaut. Ändere ihn, wenn er den anderen Kunden nennt.",
   "roompage.none":
     "Dieser Deal hat noch keinen Deal Room. Eröffne einen Deal Room auf der Deal-Seite.",
   "roompage.backToDeal": "← Zurück zum Deal",
@@ -12854,7 +12870,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.openDispute": "Beschwerde erfassen",
   "privacy.closeDispute": "Beschwerde abschließen",
   "privacy.movedOn":
-    "Jemand anders hat zuerst über diese Anfrage entschieden. Prüfe ihren aktuellen Stand.",
+    "Jemand anders hat diese Anfrage zuerst geändert. Prüfe ihren aktuellen Stand.",
   "privacy.inProgress": "In Bearbeitung",
   "privacy.fulfil": "Erfüllen",
   "privacy.reject": "Ablehnen",
@@ -12953,6 +12969,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.erasureAnswer.nothing_held": "Nichts vorhanden (bereits gelöscht)",
   "privacy.answerRemoved":
     "Antwort mit den Angaben zur anfragenden Person entfernt",
+  "privacy.answerSavedMeanwhile":
+    "Ein Teammitglied hat eine andere Antwort gespeichert",
+  "privacy.answerSavedMeanwhileHelp":
+    "Deine Antwort ist nicht gespeichert. Wähle, welche bleibt, bevor du die Anfrage weiterführst.",
+  "privacy.answerUseSaved": "Deren Antwort übernehmen",
+  "privacy.answerKeepMine": "Deine Antwort behalten",
   "privacy.legalHoldTitle": "Durch Legal Hold blockiert",
   "privacy.legalHold":
     "Die Löschung hat hier keinen Vorrang, da für diesen Kontakt eine gesetzliche Aufbewahrungsfrist läuft (Art. 17 Abs. 3 lit. b). Die Sperre gilt für jede Rolle, auch für Admins, und lässt sich nicht übersteuern. Der Versuch wurde im Audit-Log festgehalten.",
@@ -14023,6 +14045,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
+  "connectors.business.delayed": "Verzögert",
+  "connectors.business.delayedHelp":
+    "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
   "connectors.whatsapp.findHelp":
     "Gib die Konto-ID und das Zugriffstoken ein, suche dann die Nummern des Kontos bei Meta und wähle eine aus.",
   "connectors.whatsapp.findNumbers": "Nummern suchen",
@@ -14114,6 +14139,38 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramReplaceCta": "Token ersetzen",
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",
   "connectors.telegramConnectFailed": "Bot nicht verbunden",
+  "connectors.telegramRivalReason":
+    "Telegram lehnt Margince ab. Ein anderes Programm liest die Nachrichten dieses Bots. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
+  "connectors.telegramTokenReason":
+    "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
+  "connectors.telegramSetup.check": "Einrichtung prüfen",
+  "connectors.telegramSetup.title": "Einrichtung von @{username} prüfen",
+  "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",
+  "connectors.telegramSetup.checking": "Wird bei Telegram geprüft…",
+  "connectors.telegramSetup.checkAgain": "Erneut prüfen",
+  "connectors.telegramSetup.changesNothing":
+    "Die Prüfung fragt nur Telegram, liest keine Nachrichten und ändert nichts.",
+  "connectors.telegramSetup.tokenOk":
+    "Telegram akzeptiert das Token von @{username}",
+  "connectors.telegramSetup.tokenRefused": "Telegram hat das Token abgelehnt",
+  "connectors.telegramSetup.tokenRefusedHelp":
+    "Erstelle in BotFather mit /token ein neues Token und wähle dann „Token ersetzen“.",
+  "connectors.telegramSetup.webhookNone": "Kein Webhook blockiert den Abruf",
+  "connectors.telegramSetup.webhookSet":
+    "Für diesen Bot ist ein Webhook gesetzt",
+  "connectors.telegramSetup.webhookSetHelp":
+    "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince versucht, ihn zu entfernen, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
+  "connectors.telegramSetup.backlogNone":
+    "Bei Telegram warten keine Nachrichten",
+  "connectors.telegramSetup.backlog_one": "{count} Update wartet bei Telegram",
+  "connectors.telegramSetup.backlog_other":
+    "{count} Updates warten bei Telegram",
+  "connectors.telegramSetup.backlogHelp":
+    "Margince holt sie beim nächsten Abruf. Die Zahl wächst, wenn niemand die Nachrichten abholt oder wenn sie schneller eintreffen, als der Hintergrunddienst sie abholt. Wächst sie weiter, prüfe, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
+  "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
+  "connectors.telegramSetup.businessOff": "Business Mode ist deaktiviert",
+  "connectors.telegramSetup.businessOffHelp":
+    "Nur nötig, um Telegram-Konten über Chat Automation zu verknüpfen. In BotFather: dein Bot, Bot Settings, Business Mode.",
 
   "connectors.tgbiz.replyPermissionMissing":
     "Der Bot darf Teammitglieder nicht fragen, wer eine Nachricht geschrieben hat. Erlaube Antworten in Telegram und gib die geänderte Verbindung erneut frei.",
@@ -14133,6 +14190,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
+  "connectors.tgbiz.statusPaused": "Pausiert",
+  "connectors.tgbiz.botStopped":
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben und wähle dort „Token ersetzen“. Danach läuft dieses Konto wieder.",
+  "connectors.tgbiz.approveAgain":
+    "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":

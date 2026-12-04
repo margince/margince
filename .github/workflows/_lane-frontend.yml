@@ -108,7 +108,7 @@ jobs:
       # vanilla lane alone cannot catch a descriptor shape the SPA no longer
       # compiles against. This is the only one of the three that composes, which
       # is why the unit and bundle jobs below carry no Go setup.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ inputs.ci-image == '' && 'backend/go.mod' || '' }}
           cache: false

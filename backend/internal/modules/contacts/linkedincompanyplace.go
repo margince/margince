@@ -56,7 +56,7 @@ func matchGhostCompanies(ctx context.Context, tx pgx.Tx) error {
 		// companyKeys already drops every ambiguous key — so a looser lookup can
 		// widen what is FOUND without ever widening what is GUESSED.
 		employerForm := companyLegalForm(cleanLinkedInCompany(company))
-		for _, key := range companyMatchKeys(company) {
+		for _, key := range companyStringKeys(company) {
 			company, known := companies[key]
 			if !known {
 				continue

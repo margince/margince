@@ -12,12 +12,15 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
@@ -30,6 +33,10 @@ import (
 // and a duplicate on the dedupe queue follow one set of rules.
 type CompanyMatcher interface {
 	MatchCompanies(ctx context.Context, tx pgx.Tx, name, domain string) ([]CompanyCandidate, error)
+	// MatchKeys answers the strings one of which a customer's name or domain
+	// contains, folded by matchKeySQL, whenever MatchCompanies may answer the
+	// company for that customer. No keys means no customer may select it.
+	MatchKeys(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]string, error)
 }
 
 // CompanyCandidate is one company a customer may be, and why.
@@ -97,7 +104,7 @@ func (s *Store) SuggestMatches(
 	size := storekit.ClampLimit(limit)
 	out := []crmcontracts.FinanceCustomerMatch{}
 	var page crmcontracts.PageInfo
-	err = s.tx(ctx, func(tx pgx.Tx) error {
+	err = s.matchTx(ctx, func(tx pgx.Tx) error {
 		conn, connected, err := readConnection(ctx, tx)
 		if err != nil || !connected {
 			return err
@@ -195,12 +202,55 @@ func readUnlinkedEntries(
 		SELECT c.external_customer_id, c.display_name, coalesce(c.domain, '')
 		  FROM finance_external_customer c
 		 WHERE c.connection_id = $1 `+keyset+`
-		   AND NOT EXISTS (SELECT 1 FROM finance_customer_link l
-		                    WHERE l.connection_id = c.connection_id
-		                      AND l.external_customer_id = c.external_customer_id
-		                      AND l.archived_at IS NULL)
+		   AND `+unlinkedSQL+`
 		 ORDER BY c.display_name, c.external_customer_id
 		 LIMIT $2`, args...))
+}
+
+// unlinkedSQL holds for a directory entry c with no live link.
+const unlinkedSQL = `NOT EXISTS (SELECT 1 FROM finance_customer_link l
+		                    WHERE l.connection_id = c.connection_id
+		                      AND l.external_customer_id = c.external_customer_id
+		                      AND l.archived_at IS NULL)`
+
+// matchKeySQL folds a name or domain for a match key comparison. It composes
+// compatibility forms as the CJK matcher does. It lowers the case, folds the
+// final sigma, and drops accents, spaces and punctuation. Both sides of the
+// comparison are folded by it. idx_finance_external_customer_match_key holds
+// it over directoryMatchText, so a key is found by its trigrams.
+func matchKeySQL(expr string) string {
+	return `regexp_replace(replace(f_unaccent(lower(normalize(` + expr + `, NFKC))), 'ς', 'σ'), '[^[:alnum:]]+', '', 'g')`
+}
+
+// directoryMatchText is a directory entry's name and domain as one string.
+const directoryMatchText = `c.display_name || ' ' || coalesce(c.domain, '')`
+
+// readKeyedUnlinked answers the unlinked entries whose name or domain contains
+// one of the keys, in name order. A key that folds to nothing matches nothing.
+func readKeyedUnlinked(ctx context.Context, tx pgx.Tx, connectionID ids.UUID, keys []string) ([]unlinkedEntry, error) {
+	if len(keys) == 0 {
+		return nil, nil
+	}
+	query, args := keyedUnlinkedQuery(connectionID, keys)
+	return scanUnlinked(tx.Query(ctx, query, args...))
+}
+
+// keyedUnlinkedQuery is readKeyedUnlinked's statement, one arm for each key.
+func keyedUnlinkedQuery(connectionID ids.UUID, keys []string) (string, []any) {
+	args := []any{connectionID}
+	arms := make([]string, 0, len(keys))
+	for _, key := range keys {
+		args = append(args, key)
+		arms = append(arms, matchKeySQL(directoryMatchText)+
+			` LIKE '%' || `+storekit.EscapeLikeSQL(`nullif(`+matchKeySQL("$"+strconv.Itoa(len(args)))+`, '')`)+` || '%'`)
+	}
+	return `
+		SELECT c.external_customer_id, c.display_name, coalesce(c.domain, '')
+		  FROM finance_external_customer c
+		 WHERE c.connection_id = $1
+		   AND (` + strings.Join(arms, " OR ") + `)
+		   AND ` + unlinkedSQL + `
+		 ORDER BY c.display_name, c.external_customer_id`, args
 }
 
 func scanUnlinked(rows pgx.Rows, err error) ([]unlinkedEntry, error) {
@@ -259,15 +309,15 @@ func visibleCompanies(
 }
 
 // CompanyMatches answers the settings page's suggestions whose company is this
-// one, and none when the caller may not write it. It walks the whole unlinked
-// directory, because only the matcher can say which entries select this
-// company. A prefilter of its own would disagree with the settings page.
+// one, and none when the caller may not write it. The matcher's keys narrow
+// the unlinked directory to the entries that may select this company. The
+// matcher decides each of those as the settings page does.
 func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]crmcontracts.FinanceCustomerMatch, error) {
 	if err := requireMatchReader(ctx); err != nil {
 		return nil, err
 	}
 	out := []crmcontracts.FinanceCustomerMatch{}
-	err := s.tx(ctx, func(tx pgx.Tx) error {
+	err := s.matchTx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisible(ctx, tx, "company", companyID.UUID); err != nil {
 			return err
 		}
@@ -279,18 +329,35 @@ func (s *Store) CompanyMatches(ctx context.Context, companyID ids.CompanyID) ([]
 		if err != nil || !connected {
 			return err
 		}
-		return walkUnlinked(ctx, tx, conn.id, nil, func(entry unlinkedEntry) (bool, error) {
+		keys, err := s.matcher.MatchKeys(ctx, tx, companyID)
+		if err != nil {
+			return err
+		}
+		entries, err := readKeyedUnlinked(ctx, tx, conn.id, keys)
+		if err != nil {
+			return err
+		}
+		for _, entry := range entries {
 			match, found, err := s.suggestionFor(ctx, tx, entry)
+			if err != nil {
+				return err
+			}
 			if found && ids.UUID(match.Company.Id) == companyID.UUID {
 				out = append(out, match)
 			}
-			return false, err
-		})
+		}
+		return nil
 	})
 	slices.SortStableFunc(out, func(a, b crmcontracts.FinanceCustomerMatch) int {
 		return cmp.Compare(reasonRank(a.Reason), reasonRank(b.Reason))
 	})
 	return out, err
+}
+
+// matchTx bounds every statement of a suggestion read, because a member waits
+// on it. The matcher runs several statements for each entry it is asked about.
+func (s *Store) matchTx(ctx context.Context, fn func(pgx.Tx) error) error {
+	return s.db.Bounded(database.CallerPredicateBudget).Tx(ctx, fn)
 }
 
 // walkUnlinked visits the unlinked directory in name order after the

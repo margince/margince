@@ -171,3 +171,74 @@ func TestALiftedClauseAfterAMustBindsNobody(t *testing.T) {
 		}
 	}
 }
+
+// A "nicht" after a comma negates its own clause and leaves the must before it.
+func TestAGermanNichtAfterACommaKeepsTheMustBeforeIt(t *testing.T) {
+	source := "Du musst es ausfüllen, nicht nur ansehen."
+	if err := Check(inLanguage(VerbPolish, textlang.German, source), Reply{Body: "Du solltest es ausfüllen, nicht nur ansehen."}); err == nil {
+		t.Error("a must weakened to sollte was accepted")
+	}
+	if err := Check(inLanguage(VerbPolish, textlang.German, source), Reply{Body: "Du musst es ausfüllen und nicht nur ansehen."}); err != nil {
+		t.Errorf("a kept must was refused: %v", err)
+	}
+}
+
+// A polite ask holds the clauses it joins only until one names a weaker modal.
+func TestAPoliteAskEndsAtAWeakerModal(t *testing.T) {
+	source := "You must sign the offer and return it."
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer, and you may return it?"}); err == nil {
+		t.Error("a second must weakened to may inside a polite ask was accepted")
+	}
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer and return it?"}); err != nil {
+		t.Errorf("a polite ask that keeps both clauses was refused: %v", err)
+	}
+}
+
+// A polite ask opened by "Please," or asked twice keeps every clause it joins.
+func TestAPoliteAskKeepsItsClausesAfterPleaseOrAskedTwice(t *testing.T) {
+	for _, tc := range []struct {
+		answer string
+		lang   textlang.Lang
+		source string
+	}{
+		{"Please, could you sign the offer and return it?", textlang.English, "You must sign the offer and return it."},
+		{"Could you sign the offer, and could you return it?", textlang.English, "You must sign the offer and return it."},
+		{"Bitte, könntest du das Angebot unterschreiben und zurückschicken?", textlang.German, "Du musst das Angebot unterschreiben und zurückschicken."},
+	} {
+		if err := Check(inLanguage(VerbWarmer, tc.lang, tc.source), Reply{Body: tc.answer}); err != nil {
+			t.Errorf("refused %q: %v", tc.answer, err)
+		}
+	}
+}
+
+// Only the ask's own modal carries it on. A second weaker modal in the same
+// clause, or a German "sie" (they), ends it.
+func TestAPoliteAskEndsAtAWeakerModalBesideItsOwn(t *testing.T) {
+	for _, tc := range []struct {
+		answer string
+		lang   textlang.Lang
+		source string
+	}{
+		{"Could you sign the offer or you may return it?", textlang.English, "You must sign the offer and return it."},
+		{"Könntest du das Angebot unterschreiben, und können sie es zurückschicken?", textlang.German, "Du musst das Angebot unterschreiben und zurückschicken."},
+	} {
+		if err := Check(inLanguage(VerbWarmer, tc.lang, tc.source), Reply{Body: tc.answer}); err == nil {
+			t.Errorf("accepted %q", tc.answer)
+		}
+	}
+}
+
+// A weaker modal inside a relative clause is not the reader's, so the ask holds.
+// One that weakens the reader's own action still ends it.
+func TestAPoliteAskHoldsPastAModalInARelativeClause(t *testing.T) {
+	source := "You must sign the offer that I can send today."
+	if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: "Could you sign the offer that I can send today?"}); err != nil {
+		t.Errorf("a polite ask with a relative clause was refused: %v", err)
+	}
+	source = "You must sign the offer and return it."
+	for _, answer := range []string{"Could you sign the offer so that you may return it?", "Could you sign the offer or you may return it?"} {
+		if err := Check(inLanguage(VerbWarmer, textlang.English, source), Reply{Body: answer}); err == nil {
+			t.Errorf("accepted %q", answer)
+		}
+	}
+}

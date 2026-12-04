@@ -135,7 +135,7 @@ func TestAddADeadlineAddsOneSentenceWithOneDateAndNothingElse(t *testing.T) {
 		{"the named reader spoken to", in, body + " Anna, please answer by 2026-12-04.", true},
 		{"a greeting word in front", in, body + " Hello, please answer by 2026-12-04.", true},
 		{"an ISO date", in, body + " Please answer by 2026-12-04.", true},
-		{"nothing but the source", in, body, true},
+		{"nothing but the source", in, body, false},
 	})
 }
 

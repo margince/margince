@@ -122,6 +122,50 @@ func TestGetMeReportsTheBotBehindTheToken(t *testing.T) {
 	}
 }
 
+func TestGetMeReportsBusinessMode(t *testing.T) {
+	api, _ := serve(t, http.StatusOK, `{"ok":true,"result":{"id":7,"username":"biz_bot","can_connect_to_business":true}}`)
+
+	bot, err := api.GetMe(context.Background(), "7:x")
+	if err != nil {
+		t.Fatalf("GetMe: %v", err)
+	}
+	if !bot.CanConnectToBusiness {
+		t.Error("Business Mode on in getMe, but the bot reports it off")
+	}
+}
+
+func TestWebhookInfoReportsTheRegistrationAndTheBacklog(t *testing.T) {
+	cases := []struct {
+		name, body string
+		want       WebhookInfo
+	}{
+		{"none", `{"ok":true,"result":{"url":"","pending_update_count":0}}`, WebhookInfo{}},
+		{"set with a backlog", `{"ok":true,"result":{"url":"https://other.example/hook","pending_update_count":12}}`, WebhookInfo{Registered: true, PendingUpdates: 12}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			api, rec := serve(t, http.StatusOK, tc.body)
+			got, err := api.WebhookInfo(context.Background(), "7:x")
+			if err != nil {
+				t.Fatalf("WebhookInfo: %v", err)
+			}
+			if got != tc.want {
+				t.Errorf("got %+v, want %+v", got, tc.want)
+			}
+			if path := rec.lastPath(t); !strings.HasSuffix(path, "/getWebhookInfo") {
+				t.Errorf("asked %q, want getWebhookInfo", path)
+			}
+		})
+	}
+}
+
+func TestWebhookInfoPassesOnARefusedToken(t *testing.T) {
+	api, _ := serve(t, http.StatusUnauthorized, `{"ok":false,"error_code":401,"description":"Unauthorized"}`)
+	if _, err := api.WebhookInfo(context.Background(), "7:x"); !errors.Is(err, ErrTokenRejected) {
+		t.Errorf("got %v, want ErrTokenRejected", err)
+	}
+}
+
 // A 2xx getMe with no bot id is not something a connection can be keyed on, so
 // it must not read as success — the row would end up keyed on "0".
 func TestGetMeRefusesAResultWithoutABotID(t *testing.T) {

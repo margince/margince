@@ -17,6 +17,7 @@ import (
 )
 
 // A handoff inherits its prospect's scope; assigning work never grants access.
+// An archived prospect is frozen, so a handoff of it is refused as archived.
 func ensureHandoffSubjectWritable(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
 	_, _, err := handoffSubject(ctx, tx, id)
 	return err
@@ -35,7 +36,10 @@ func handoffSubject(ctx context.Context, tx pgx.Tx, id ids.UUID) (string, ids.UU
 	if err := auth.Require(ctx, entity, principal.ActionUpdate); err != nil {
 		return "", ids.UUID{}, err
 	}
-	return entity, subject, auth.EnsureWritable(ctx, tx, entity, subject)
+	if err := auth.EnsureWritable(ctx, tx, entity, subject); err != nil {
+		return "", ids.UUID{}, err
+	}
+	return entity, subject, auth.RefuseArchived(ctx, tx, entity, subject)
 }
 
 func readableHandoffSubject(ctx context.Context, tx pgx.Tx, id ids.UUID) error {

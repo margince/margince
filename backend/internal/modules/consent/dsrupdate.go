@@ -6,6 +6,7 @@ package consent
 import (
 	"context"
 	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
@@ -27,6 +28,9 @@ type UpdateDSRInput struct {
 	DisputeOpen *bool
 	// Proof is what the closing patch states for the request's proof.
 	Proof ProofStatement
+	// ExpectedUpdatedAt is the updated_at the caller read; nil saves over
+	// whatever is stored.
+	ExpectedUpdatedAt *time.Time
 }
 
 // hasResolution reports whether an update carries (or the row already
@@ -121,7 +125,7 @@ func (s *Store) UpdateDSR(ctx context.Context, id ids.UUID, in UpdateDSRInput) (
 		if err := requireDSRAssignee(ctx, tx, in); err != nil {
 			return err
 		}
-		current, err := lockDSR(ctx, tx, id)
+		current, err := lockDSR(ctx, tx, id, in.ExpectedUpdatedAt)
 		if err != nil {
 			return err
 		}

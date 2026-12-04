@@ -17,7 +17,9 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/multitracer"
 	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/jackc/pgx/v5/tracelog"
 
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -25,6 +27,8 @@ import (
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
@@ -149,7 +153,7 @@ func TestAnEnsuresAfterCommitWorkWaitsForTheCaptureToCommit(t *testing.T) {
 }
 
 // meetAtTheEnsure holds the first capture at its ensure until the second gets
-// there too or waits on a lock. A lock-cycle retry shows as a third call.
+// there too or waits on a lock.
 type meetAtTheEnsure struct {
 	delegate capture.CounterpartyEnsurer
 	pool     *pgxpool.Pool
@@ -183,8 +187,8 @@ func (m *meetAtTheEnsure) EnsureCounterpartyTx(ctx context.Context, tx pgx.Tx, i
 // Two seats' mails name one pair in swapped roles: to A with B copied, and to
 // B with A copied. Each files the copied contact through the participant
 // filing and the addressed one through the ensure. Both lock the pair in one
-// order first, so neither waits on the other in a cycle. Two seats, because
-// one seat's captures queue behind each other.
+// order first. The ensure's lock does not wait on the other mail's participant
+// rows. Two seats, because one seat's captures queue behind each other.
 func TestMailsNamingOnePairInSwappedRolesCommitWithoutALockCycle(t *testing.T) {
 	e := integration.Setup(t)
 	const a, b = "pair-a@supplier.test", "pair-b@supplier.test"
@@ -199,7 +203,21 @@ func TestMailsNamingOnePairInSwappedRolesCommitWithoutALockCycle(t *testing.T) {
 	}
 	judgeAsCustomers(t, e, 2)
 	meet := &meetAtTheEnsure{delegate: realEnsurer(t, e), pool: e.Pool, both: make(chan struct{})}
-	sink := newCaptureSink(e.Pool, CaptureConfig{}).WithEnsurer(meet, capture.NewTransactionalList(nil, nil))
+	// A cycle's victim may abort before its ensure and the retry hides it, so
+	// the pool reports every statement Postgres aborted.
+	config := e.Pool.Config()
+	report := tracelog.LoggerFunc(func(_ context.Context, _ tracelog.LogLevel, _ string, data map[string]any) {
+		if err, ok := data["err"].(error); ok && storekit.IsLockCycle(err) {
+			t.Errorf("a lock cycle aborted a statement of the pair's captures, which then ran again: %v", err)
+		}
+	})
+	config.ConnConfig.Tracer = multitracer.New(config.ConnConfig.Tracer, &tracelog.TraceLog{LogLevel: tracelog.LogLevelError, Logger: report})
+	traced, err := testdb.OwnPoolFromConfig(t.Context(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(traced.Close)
+	sink := newCaptureSink(traced, CaptureConfig{}).WithEnsurer(meet, capture.NewTransactionalList(nil, nil))
 	seats, to, copied := []ids.UUID{e.AdminUser, e.Rep1}, []string{a, b}, []string{b, a}
 	pair := make([]connector.NormalizedRecord, len(seats))
 	for i, seat := range seats {
@@ -207,7 +225,6 @@ func TestMailsNamingOnePairInSwappedRolesCommitWithoutALockCycle(t *testing.T) {
 		owner := seatAddress(t, e, seat)
 		pair[i] = ensureMail(t, owner, owner, to[i], copied[i], ids.NewV7().String()+"@ws.example", "", true)
 	}
-
 	errs := make([]error, len(pair))
 	var wg sync.WaitGroup
 	for i, record := range pair {
@@ -216,9 +233,6 @@ func TestMailsNamingOnePairInSwappedRolesCommitWithoutALockCycle(t *testing.T) {
 	wg.Wait()
 	if err := errors.Join(errs...); err != nil {
 		t.Fatalf("capturing the pair: %v", err)
-	}
-	if meet.calls != 2 {
-		t.Errorf("the ensure ran %d times for two mails: a lock cycle aborted one and it ran again", meet.calls)
 	}
 	if n := e.WsCount(t, `SELECT count(*) FROM activity_link l JOIN activity act ON act.id = l.activity_id
 		JOIN contact_email ce ON ce.contact_id = l.contact_id WHERE act.source_id = ANY($1) AND ce.email IN ($2, $3)`,

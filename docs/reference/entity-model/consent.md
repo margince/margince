@@ -721,7 +721,7 @@ The 23 tables owned by `consent`, as the migrations build them. [Back to the ent
 | `status` | `text`, default `'open'::text` | yes | One of `open`, `in_progress`, `fulfilled`, `rejected`. |
 | `subject_ref` | `text` | yes | The data subject: a contact id or external identifier. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
-| `updated_at` | `timestamp with time zone`, default `now()` | yes | When the row last changed. Refreshed on every write. |
+| `updated_at` | `timestamp with time zone`, default `now()` | yes | When the request was last changed. |
 
 **Points at**
 

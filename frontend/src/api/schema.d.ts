@@ -1976,6 +1976,7 @@ export interface paths {
          * Choose a colleague who can work a waiting prospect handoff.
          * @description Requires write access to the prospect and an active colleague with the same
          *     access. Accepted handoffs retain their original decision and attribution.
+         *     A handoff of an archived prospect is refused with `409 record_archived`.
          */
         patch: operations["reassignHandoff"];
         trace?: never;
@@ -11412,7 +11413,7 @@ export interface paths {
         put?: never;
         /**
          * Create reporting schedule
-         * @description An archived report refuses with 409 and the code `report_archived`.
+         * @description An archived report refuses with 409 and the code `record_archived`.
          */
         post: operations["createReportingSchedule"];
         delete?: never;
@@ -11459,7 +11460,7 @@ export interface paths {
         put?: never;
         /**
          * Freeze reporting edition
-         * @description An archived report refuses with 409 and the code `report_archived`.
+         * @description An archived report refuses with 409 and the code `record_archived`.
          */
         post: operations["freezeReportingEdition"];
         delete?: never;
@@ -11755,6 +11756,34 @@ export interface paths {
          *     Does not fetch history from the provider or recreate erased originals.
          */
         post: operations["retryChatConnectionEvents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/channel-connections/{id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Ask Telegram about a connected bot, changing nothing.
+         * @description Calls `getMe` and `getWebhookInfo` with the connection's sealed token. It clears no webhook
+         *     and reads no updates, so the check never takes a message Margince has not filed. A token
+         *     Telegram refuses answers `200` with `tokenAccepted: false`, because that is a finding of the
+         *     check. Admin only, in a signed-in session. Only a Telegram bot has this check; a bot of
+         *     another provider answers `400`. A Telegram Business account is not a bot connection, so its
+         *     id answers `404`, as on the other `/channel-connections/{id}` routes.
+         */
+        get: operations["checkTelegramBotSetup"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -19875,6 +19904,9 @@ export interface paths {
          * @description Fulfilling an erasure runs the erasure and records its own answer, `erased` or
          *     `nothing_held`. Text sent as `resolution` with it is refused with 422 before anything
          *     is erased.
+         *
+         *     An update that sends `expected_updated_at` from an older copy of the request answers
+         *     409 `version_skew`; re-read the request and send the change again.
          */
         patch: operations["updateDataSubjectRequest"];
         trace?: never;
@@ -35142,6 +35174,19 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        /** @description What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again. */
+        TelegramBotSetup: {
+            /** @description Whether `getMe` accepted the sealed token. When false, the other fields are absent. */
+            tokenAccepted: boolean;
+            /** @description The username Telegram reports for the token now. */
+            botUsername?: string;
+            /** @description BotFather's Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation. */
+            businessMode?: boolean;
+            /** @description A webhook is set on the bot. Telegram refuses polling while it is set. */
+            webhookRegistered?: boolean;
+            /** @description Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all. */
+            pendingUpdates?: number;
         };
         UpdateBusinessChatCaptureRequest: {
             enabled: boolean;
@@ -52750,9 +52795,12 @@ export interface components {
              *     is not `this_quarter`, or its target interval is not the current
              *     fiscal quarter. `scope`: the forecast
              *     does not read this scope as one population. `pipeline`: only a
-             *     target for the whole scope exists, and it is not split across
-             *     pipelines. `manager_call_pipeline`: the landing is a manager call,
-             *     which covers every pipeline. `currency`: the target that would
+             *     target for the whole scope exists, it is not split across
+             *     pipelines, and the selection names one of several live pipelines.
+             *     `manager_call_pipeline`: the landing is a manager call, which
+             *     covers every pipeline, and the selection names one of several live
+             *     pipelines. With one live pipeline, naming it reads every pipeline,
+             *     so neither refusal applies. `currency`: the target that would
              *     apply, for this pipeline or else for every pipeline, was set in
              *     another currency than the base currency.
              * @enum {string}
@@ -60284,6 +60332,11 @@ export interface components {
             dispute_open: boolean;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: date-time
+             * @description When the request was last changed. Send it back as `expected_updated_at` on the next update.
+             */
+            updated_at: string;
             /** @description The request arrived through the subject's own confirmation link. */
             identity_verified?: boolean;
             proof?: components["schemas"]["DataSubjectRequestProof"];
@@ -60829,6 +60882,13 @@ export interface components {
             requester_email?: string;
             /** @description Opens (true) or closes (false) a complaint or dispute about the request. Any status takes it. */
             dispute_open?: boolean;
+            /**
+             * Format: date-time
+             * @description The `updated_at` the caller read. When the request has changed since, the update is
+             *     refused with 409 `version_skew` and nothing is written. Leave it out to save over
+             *     whatever is stored.
+             */
+            expected_updated_at?: string;
         };
         BookingReturnPreview: {
             name: string;
@@ -61983,10 +62043,24 @@ export interface components {
             data: components["schemas"]["DealRoom"][];
             page: components["schemas"]["PageInfo"];
         };
+        /**
+         * @description With `source_room_id` the new room is a copy of that room: its title,
+         *     with the source deal's name replaced by this deal's name, its welcome
+         *     message, and each document the source hands its buyers, copied into this
+         *     deal's Files in the same group and order. A `title` or `welcome_message`
+         *     given here wins over the copied one. Participants, invitations, threads
+         *     and releases are never copied. Without a source, `title` is required.
+         */
         CreateDealRoomRequest: {
             /** Format: uuid */
             deal_id: string;
-            title: string;
+            /**
+             * Format: uuid
+             * @description A room on a deal the caller can read, to copy. A room the caller
+             *     cannot read answers 404.
+             */
+            source_room_id?: string;
+            title?: string;
             welcome_message?: string | null;
             /**
              * Format: uuid
@@ -68371,7 +68445,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision, or `record_archived`, a change to an archived record). */
+        /** @description State conflict (duplicate key, concurrent edit, already-decided, default-pipeline collision, or `record_archived`, a change to an archived record). A `record_archived` answer carries `details.restorable`: true when the record's kind has a restore, false when it stays frozen. */
         Conflict: {
             headers: {
                 "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
@@ -88763,6 +88837,60 @@ export interface operations {
             };
         };
     };
+    checkTelegramBotSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Telegram said. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramBotSetup"];
+                };
+            };
+            /** @description The connection is not a Telegram bot (`code: invalid_argument`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Telegram could not be reached (`code: channel_provider_unreachable`) or refused the request (`code: channel_provider_rejected`). Nothing was changed; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store to read the token from (`code: channel_credentials_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     disconnectChannel: {
         parameters: {
             query?: never;
@@ -106286,6 +106414,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description A copy was asked for, and the installation has no object store to copy files in. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             503: components["responses"]["RetryLater"];
         };
     };

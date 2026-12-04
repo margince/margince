@@ -20,6 +20,23 @@ To create a Deal Room in Margince, open the deal, choose its **Deal Room** tab a
 A deal holds one room at a time. Without the Create permission on Deal Rooms the button is not shown.
 Also called: buyer portal, data room, customer portal, microsite.
 
+### How do I copy a deal room from another deal?
+To copy a Deal Room in Margince, open the new deal's **Deal Room** tab and click **Open a Deal Room**.
+1. In **Copy from room**, type part of the room's title and pick it. Rooms on this deal are not listed.
+2. Only rooms on deals you can read are listed. Any other room answers that it was not found.
+3. Leave **Room title** empty to take the copied room's title. Where that title names the other deal, the new room names this deal.
+4. Check the **Welcome message**. It is copied as written and may name the other customer.
+5. Click **Open**.
+
+The new room takes the documents the copied room's buyers see, each in its group and order.
+A document marked **Buyers do not see this**, or one no longer in the other deal's Files, is left out.
+Document titles are copied as written, so check that none names the other customer before you invite buyers.
+
+Each document becomes a new file in this deal's Files, so deleting it here leaves the other deal alone.
+Invited buyers and conversations are not copied.
+If one file cannot be copied, no room is opened and no file is added.
+Also called: room template, duplicate a deal room, copy documents to another deal.
+
 ### How do I share a deal room with a buyer?
 To share a Deal Room with a buyer in Margince, open the deal's **Deal Room** tab and click **Invite** in the **Who may enter** panel.
 1. In **Invite to Deal Room**, fill **Name** and **Email** (both required).

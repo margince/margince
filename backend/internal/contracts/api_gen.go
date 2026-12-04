@@ -49577,7 +49577,12 @@ type CreateDealRequestPartnerAttribution string
 // CreateDealRequestPriority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium" — new deals are born null and closing one preserves what it held.
 type CreateDealRequestPriority string
 
-// CreateDealRoomRequest defines model for CreateDealRoomRequest.
+// CreateDealRoomRequest With `source_room_id` the new room is a copy of that room: its title,
+// with the source deal's name replaced by this deal's name, its welcome
+// message, and each document the source hands its buyers, copied into this
+// deal's Files in the same group and order. A `title` or `welcome_message`
+// given here wins over the copied one. Participants, invitations, threads
+// and releases are never copied. Without a source, `title` is required.
 type CreateDealRoomRequest struct {
 	DealId openapi_types.UUID `json:"deal_id"`
 
@@ -49586,9 +49591,13 @@ type CreateDealRoomRequest struct {
 	ExpiresAt *time.Time `json:"expires_at,omitempty"`
 	Source    string     `json:"source"`
 
+	// SourceRoomId A room on a deal the caller can read, to copy. A room the caller
+	// cannot read answers 404.
+	SourceRoomId *openapi_types.UUID `json:"source_room_id,omitempty"`
+
 	// StewardUserId Defaults to the deal's owner when omitted.
 	StewardUserId  *openapi_types.UUID `json:"steward_user_id,omitempty"`
-	Title          string              `json:"title" singleline:"true"`
+	Title          *string             `json:"title,omitempty" singleline:"true"`
 	WelcomeMessage *string             `json:"welcome_message,omitempty"`
 }
 
@@ -50758,6 +50767,9 @@ type DataSubjectRequest struct {
 
 	// SubjectRef The data subject: a contact id or external identifier.
 	SubjectRef string `json:"subject_ref"`
+
+	// UpdatedAt When the request was last changed. Send it back as `expected_updated_at` on the next update.
+	UpdatedAt time.Time `json:"updated_at"`
 }
 
 // DataSubjectRequestKind defines model for DataSubjectRequest.Kind.
@@ -67999,9 +68011,12 @@ type ReportingTargetComparison struct {
 	// is not `this_quarter`, or its target interval is not the current
 	// fiscal quarter. `scope`: the forecast
 	// does not read this scope as one population. `pipeline`: only a
-	// target for the whole scope exists, and it is not split across
-	// pipelines. `manager_call_pipeline`: the landing is a manager call,
-	// which covers every pipeline. `currency`: the target that would
+	// target for the whole scope exists, it is not split across
+	// pipelines, and the selection names one of several live pipelines.
+	// `manager_call_pipeline`: the landing is a manager call, which
+	// covers every pipeline, and the selection names one of several live
+	// pipelines. With one live pipeline, naming it reads every pipeline,
+	// so neither refusal applies. `currency`: the target that would
 	// apply, for this pipeline or else for every pipeline, was set in
 	// another currency than the base currency.
 	Incompatibility *ReportingTargetComparisonIncompatibility `json:"incompatibility,omitempty"`
@@ -68047,9 +68062,12 @@ type ReportingTargetComparisonBasis string
 // is not `this_quarter`, or its target interval is not the current
 // fiscal quarter. `scope`: the forecast
 // does not read this scope as one population. `pipeline`: only a
-// target for the whole scope exists, and it is not split across
-// pipelines. `manager_call_pipeline`: the landing is a manager call,
-// which covers every pipeline. `currency`: the target that would
+// target for the whole scope exists, it is not split across
+// pipelines, and the selection names one of several live pipelines.
+// `manager_call_pipeline`: the landing is a manager call, which
+// covers every pipeline, and the selection names one of several live
+// pipelines. With one live pipeline, naming it reads every pipeline,
+// so neither refusal applies. `currency`: the target that would
 // apply, for this pipeline or else for every pipeline, was set in
 // another currency than the base currency.
 type ReportingTargetComparisonIncompatibility string
@@ -73373,6 +73391,24 @@ type TechnicalEnrichStatus struct {
 	Lanes     []TechnicalEnrichLane `json:"lanes"`
 }
 
+// TelegramBotSetup What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again.
+type TelegramBotSetup struct {
+	// BotUsername The username Telegram reports for the token now.
+	BotUsername *string `json:"botUsername,omitempty"`
+
+	// BusinessMode BotFather's Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation.
+	BusinessMode *bool `json:"businessMode,omitempty"`
+
+	// PendingUpdates Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all.
+	PendingUpdates *int `json:"pendingUpdates,omitempty" minimum:"0"`
+
+	// TokenAccepted Whether `getMe` accepted the sealed token. When false, the other fields are absent.
+	TokenAccepted bool `json:"tokenAccepted"`
+
+	// WebhookRegistered A webhook is set on the bot. Telegram refuses polling while it is set.
+	WebhookRegistered *bool `json:"webhookRegistered,omitempty"`
+}
+
 // TelegramBusinessConnection One Telegram Business account the owner linked to your company's bot. Nothing from the account is stored until an admin approves it.
 type TelegramBusinessConnection struct {
 	// AccountId The owner's Telegram user id, the key a repeated link keeps its row by.
@@ -74205,6 +74241,11 @@ type UpdateDataSubjectRequest struct {
 
 	// DisputeOpen Opens (true) or closes (false) a complaint or dispute about the request. Any status takes it.
 	DisputeOpen *bool `json:"dispute_open,omitempty"`
+
+	// ExpectedUpdatedAt The `updated_at` the caller read. When the request has changed since, the update is
+	// refused with 409 `version_skew` and nothing is written. Leave it out to save over
+	// whatever is stored.
+	ExpectedUpdatedAt *time.Time `json:"expected_updated_at,omitempty"`
 
 	// IdentityCheck How the requester's identity was checked, recorded in the proof the request keeps once
 	// it closes. Required on the patch that closes a request, except one that arrived through
@@ -105912,6 +105953,9 @@ type ServerInterface interface {
 	// Retry failed chat events whose originals are still retained.
 	// (POST /channel-connections/{id}/retry)
 	RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id)
+	// Ask Telegram about a connected bot, changing nothing.
+	// (GET /channel-connections/{id}/setup)
+	CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id Id)
 	// Take a signed notice of new talk in a linked Dispact channel (anonymous).
 	// (POST /channel-events/dispact)
 	ReceiveDispactChannelEvent(w http.ResponseWriter, r *http.Request)
@@ -110493,6 +110537,12 @@ func (_ Unimplemented) UpdateBusinessChatCapture(w http.ResponseWriter, r *http.
 // Retry failed chat events whose originals are still retained.
 // (POST /channel-connections/{id}/retry)
 func (_ Unimplemented) RetryChatConnectionEvents(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Ask Telegram about a connected bot, changing nothing.
+// (GET /channel-connections/{id}/setup)
+func (_ Unimplemented) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -129363,6 +129413,38 @@ func (siw *ServerInterfaceWrapper) RetryChatConnectionEvents(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.RetryChatConnectionEvents(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CheckTelegramBotSetup operation middleware
+func (siw *ServerInterfaceWrapper) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CheckTelegramBotSetup(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170593,6 +170675,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-connections/{id}/retry", wrapper.RetryChatConnectionEvents)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/channel-connections/{id}/setup", wrapper.CheckTelegramBotSetup)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/channel-events/dispact", wrapper.ReceiveDispactChannelEvent)
