@@ -1,13 +1,13 @@
 {
   "totals": {
     "sites": 64,
-    "sites_best_current": 43,
+    "sites_best_current": 64,
     "sites_best_partial": 0,
-    "sites_best_stale": 21,
+    "sites_best_stale": 0,
     "sites_absent": 0,
     "scenarios": 357,
-    "records": 430,
-    "bindings": 16,
+    "records": 468,
+    "bindings": 17,
     "self_judged_records": 0
   },
   "presets": [
@@ -5783,6 +5783,1100 @@
       "unrecognised": 0
     },
     {
+      "file": "openrouter_deepseek.yaml",
+      "title": "DeepSeek V4.1 Flash, through OpenRouter",
+      "profile": "cloud_frontier",
+      "where_data_goes": "global cloud",
+      "tiers": [
+        {
+          "tier": "local_small",
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash"
+        },
+        {
+          "tier": "cheap_cloud",
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash"
+        },
+        {
+          "tier": "premium",
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash"
+        },
+        {
+          "tier": "frontier",
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash"
+        }
+      ],
+      "tasks": [
+        {
+          "task": "account_scan",
+          "label": "Reading what a company needs",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 18,
+          "passed": 18,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "agent_loop",
+          "label": "Agent reasoning loop",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "not_supported",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "not_supported",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 45,
+          "passed": 6,
+          "cases_failing_often": 11,
+          "cases_below_quality_bar": 9,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "brief_ranking",
+          "label": "Morning brief ranking",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 12,
+          "passed": 12,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation"
+        },
+        {
+          "task": "capture_classify",
+          "label": "Message classification",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 39,
+          "passed": 39,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "capture_confidentiality_verdict",
+          "label": "Thread confidentiality check",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "abandoned": 0,
+          "runs": 288,
+          "passed": 288,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation"
+        },
+        {
+          "task": "capture_counterparty_verdict",
+          "label": "First-time sender check",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "abandoned": 0,
+          "runs": 144,
+          "passed": 144,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation"
+        },
+        {
+          "task": "cert_judge",
+          "label": "Certification judging",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 12,
+          "passed": 12,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "single_call"
+        },
+        {
+          "task": "chat_summary",
+          "label": "Chat channel summary",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 24,
+          "passed": 24,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "chat_task_reading",
+          "label": "Chat and open tasks",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 18,
+          "passed": 18,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "cold_start",
+          "label": "Onboarding read",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 36,
+          "passed": 36,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "single_call",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "corpus_ask",
+          "label": "Document corpus question",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "abandoned": 0,
+          "runs": 15,
+          "passed": 15,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "deal_health",
+          "label": "Deal status card",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 15,
+          "passed": 15,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "deal_verdict",
+          "label": "Checking the dates, amount and chances of a deal",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 21,
+          "passed": 21,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "document_extract",
+          "label": "Document extraction",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "abandoned": 0,
+          "runs": 24,
+          "passed": 24,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "draft_reply",
+          "label": "Reply drafting",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 96,
+          "passed": 96,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "enrich",
+          "label": "Signature enrichment",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 12,
+          "passed": 12,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation"
+        },
+        {
+          "task": "growth_fit",
+          "label": "Company fit assessment",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 21,
+          "passed": 21,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "nl_search",
+          "label": "Natural-language search",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 48,
+          "passed": 48,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "offer_draft",
+          "label": "Offer drafting",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "supported_degraded",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 39,
+          "passed": 37,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 2,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "owed_verdict",
+          "label": "Unanswered-message triage",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 27,
+          "passed": 27,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "single_call"
+        },
+        {
+          "task": "propose_roles",
+          "label": "Buying-role reading",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 18,
+          "passed": 18,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "rate_extract",
+          "label": "Exchange rate extraction",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 12,
+          "passed": 12,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation"
+        },
+        {
+          "task": "reader_rendering",
+          "label": "Showing a message in your language",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 27,
+          "passed": 27,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "report_interpret",
+          "label": "Assessing a sales report",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 12,
+          "passed": 12,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "report_setup",
+          "label": "Proposing a report setup or sales goals",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "supported_degraded",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 33,
+          "passed": 27,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "request_settlement",
+          "label": "Checking whether the reply answered the request",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 27,
+          "passed": 27,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "single_call",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "rewrite",
+          "label": "Rewriting",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "supported_degraded",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 39,
+          "passed": 31,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 1,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "signal_extract",
+          "label": "Signal extraction",
+          "tier": "frontier",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "abandoned": 0,
+          "runs": 174,
+          "passed": 173,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "site_extract",
+          "label": "Website research",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "abandoned": 0,
+          "runs": 42,
+          "passed": 42,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 1,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "site_fact_extract",
+          "label": "Website fact extraction",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 18,
+          "passed": 18,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "single_call",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "site_triage",
+          "label": "Website triage",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 15,
+          "passed": 15,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "stage_evidence_extract",
+          "label": "Stage evidence extraction",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 36,
+          "passed": 36,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "summarize",
+          "label": "Record summary",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 108,
+          "passed": 104,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "tag_suggest",
+          "label": "Tag suggestions",
+          "tier": "local_small",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "cheap_cloud",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 15,
+          "passed": 15,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "single_call"
+        },
+        {
+          "task": "transcript_propose",
+          "label": "Meeting follow-up extraction",
+          "tier": "premium",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "not_supported",
+          "state": "current",
+          "abandoned": 0,
+          "runs": 105,
+          "passed": 95,
+          "cases_failing_often": 2,
+          "cases_below_quality_bar": 1,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "voice_build",
+          "label": "Voice DNA build",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "supported_degraded",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 21,
+          "passed": 17,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "weekly_learnings",
+          "label": "What last week taught",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 18,
+          "passed": 18,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "task": "weekly_review",
+          "label": "Weekly review narrative",
+          "tier": "cheap_cloud",
+          "model": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "fallback": {
+            "tier": "premium",
+            "model": {
+              "provider": "openai_compatible",
+              "model": "deepseek/deepseek-v4.1-flash",
+              "env": "cloud_frontier"
+            },
+            "same_model": true,
+            "band": "certified",
+            "state": "current"
+          },
+          "abandoned": 0,
+          "runs": 21,
+          "passed": 21,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 0,
+          "scope": "full_invocation",
+          "judge": "claude-sonnet-5-5"
+        }
+      ],
+      "bands": {
+        "certified": 31,
+        "supported_degraded": 5,
+        "not_supported": 2,
+        "too_few_runs": 0
+      },
+      "untested": 0,
+      "unbound": 0,
+      "unrecognised": 0
+    },
+    {
       "file": "openrouter_mistral_eu.yaml",
       "title": "Mistral models in the EU, through OpenRouter",
       "profile": "eu_hosted",
@@ -9099,6 +10193,1001 @@
           "passed": 15,
           "records": 2,
           "judge": "gemini-3.8-flash"
+        }
+      ]
+    },
+    {
+      "name": "Deepseek",
+      "answer": "mostly",
+      "sites_shipped": 64,
+      "sites_measured": 64,
+      "ready": 37,
+      "usable_with_care": 6,
+      "not_reliable_yet": 3,
+      "too_few_runs": 18,
+      "recheck_pending": 0,
+      "judges": [
+        "claude-sonnet-5-5"
+      ],
+      "models": [
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "sites": 64,
+          "sites_current": 64,
+          "sites_partial": 0,
+          "sites_stale": 0,
+          "runs": 1695,
+          "passed": 1621,
+          "reliability": 0.9563421828908555,
+          "reliability_interval": {
+            "lower": 0.949527,
+            "upper": 0.962273
+          },
+          "slowest_p95_ms": 254442,
+          "bands": {
+            "certified": 37,
+            "supported_degraded": 6,
+            "not_supported": 3,
+            "too_few_runs": 18
+          }
+        }
+      ],
+      "sites": [
+        {
+          "key": "account_scan/company_scan",
+          "task": "account_scan",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "agent_loop/morning_brief",
+          "task": "agent_loop",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "not_supported",
+          "state": "current",
+          "runs": 33,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "agent_loop/overnight_at_risk_sweep",
+          "task": "agent_loop",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "not_supported",
+          "state": "current",
+          "runs": 12,
+          "passed": 0,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "brief_ranking/rank",
+          "task": "brief_ranking",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1
+        },
+        {
+          "key": "capture_classify/classify",
+          "task": "capture_classify",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 30,
+          "passed": 30,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "capture_classify/deal_topic",
+          "task": "capture_classify",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 9,
+          "passed": 9,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "capture_confidentiality_verdict/thread",
+          "task": "capture_confidentiality_verdict",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 288,
+          "passed": 288,
+          "records": 1
+        },
+        {
+          "key": "capture_counterparty_verdict/verdict",
+          "task": "capture_counterparty_verdict",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 144,
+          "passed": 144,
+          "records": 1
+        },
+        {
+          "key": "cert_judge/judge",
+          "task": "cert_judge",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1
+        },
+        {
+          "key": "chat_summary/episode",
+          "task": "chat_summary",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 24,
+          "passed": 24,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "chat_task_reading/chat_tasks",
+          "task": "chat_task_reading",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/acts",
+          "task": "cold_start",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/company_message",
+          "task": "cold_start",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/field_extract",
+          "task": "cold_start",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "cold_start/sitereadmessage",
+          "task": "cold_start",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "corpus_ask/corpus_ask",
+          "task": "corpus_ask",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "deal_health/deal_status",
+          "task": "deal_health",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "deal_verdict/deal_verdict",
+          "task": "deal_verdict",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "document_extract/cards",
+          "task": "document_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "document_extract/chat",
+          "task": "document_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "document_extract/fields",
+          "task": "document_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/account",
+          "task": "draft_reply",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 33,
+          "passed": 33,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/contact",
+          "task": "draft_reply",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/intro",
+          "task": "draft_reply",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 9,
+          "passed": 9,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/intro_note",
+          "task": "draft_reply",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 9,
+          "passed": 9,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "draft_reply/reply",
+          "task": "draft_reply",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 24,
+          "passed": 24,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "enrich/signature",
+          "task": "enrich",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1
+        },
+        {
+          "key": "growth_fit/growth_fit",
+          "task": "growth_fit",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "nl_search/filter_propose",
+          "task": "nl_search",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 27,
+          "passed": 27,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "nl_search/search_data_plan",
+          "task": "nl_search",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "offer_draft/draft",
+          "task": "offer_draft",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 39,
+          "passed": 37,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "owed_verdict/owed",
+          "task": "owed_verdict",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 27,
+          "passed": 27,
+          "records": 1
+        },
+        {
+          "key": "propose_roles/committee",
+          "task": "propose_roles",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "rate_extract/fx",
+          "task": "rate_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 12,
+          "passed": 12,
+          "records": 1
+        },
+        {
+          "key": "reader_rendering/activity_text",
+          "task": "reader_rendering",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 27,
+          "passed": 27,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_interpret/progress_summary",
+          "task": "report_interpret",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_interpret/sales_assessment",
+          "task": "report_interpret",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_setup/custom_report_setup",
+          "task": "report_setup",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_setup/initiative_setup",
+          "task": "report_setup",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 6,
+          "passed": 6,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "report_setup/sales_goal_months",
+          "task": "report_setup",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 21,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "request_settlement/request_settle",
+          "task": "request_settlement",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 27,
+          "passed": 27,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "rewrite/rewrite",
+          "task": "rewrite",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 39,
+          "passed": 31,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "signal_extract/thread_events",
+          "task": "signal_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 174,
+          "passed": 173,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "site_extract/profile",
+          "task": "site_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 42,
+          "passed": 42,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "site_fact_extract/page_facts",
+          "task": "site_fact_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "site_triage/triage",
+          "task": "site_triage",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "stage_evidence_extract/criteria",
+          "task": "stage_evidence_extract",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 36,
+          "passed": 36,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/company_ask",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/company_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/company_dossier",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/contact_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/deal_room_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/meeting_brief",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/meeting_plan",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 18,
+          "passed": 14,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/standing_line",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "summarize/task_explanation",
+          "task": "summarize",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "tag_suggest/interest",
+          "task": "tag_suggest",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 15,
+          "passed": 15,
+          "records": 1
+        },
+        {
+          "key": "transcript_propose/next_steps",
+          "task": "transcript_propose",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "not_supported",
+          "state": "current",
+          "runs": 105,
+          "passed": 95,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/demo_draft",
+          "task": "voice_build",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/derive",
+          "task": "voice_build",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "supported_degraded",
+          "state": "current",
+          "runs": 12,
+          "passed": 8,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/eval_draft",
+          "task": "voice_build",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "voice_build/eval_scores",
+          "task": "voice_build",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "too_few_runs",
+          "state": "current",
+          "runs": 3,
+          "passed": 3,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "weekly_learnings/learn",
+          "task": "weekly_learnings",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 18,
+          "passed": 18,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
+        },
+        {
+          "key": "weekly_review/narrative",
+          "task": "weekly_review",
+          "best": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "band": "certified",
+          "state": "current",
+          "runs": 21,
+          "passed": 21,
+          "records": 1,
+          "judge": "claude-sonnet-5-5"
         }
       ]
     },
@@ -13452,6 +15541,31 @@
     {
       "binding": {
         "provider": "openai_compatible",
+        "model": "deepseek/deepseek-v4.1-flash",
+        "env": "cloud_frontier"
+      },
+      "sites": 64,
+      "sites_current": 64,
+      "sites_partial": 0,
+      "sites_stale": 0,
+      "runs": 1695,
+      "passed": 1621,
+      "reliability": 0.9563421828908555,
+      "reliability_interval": {
+        "lower": 0.949527,
+        "upper": 0.962273
+      },
+      "slowest_p95_ms": 254442,
+      "bands": {
+        "certified": 37,
+        "supported_degraded": 6,
+        "not_supported": 3,
+        "too_few_runs": 18
+      }
+    },
+    {
+      "binding": {
+        "provider": "openai_compatible",
         "model": "google/gemma-4-26b-a4b-it",
         "env": "cloud_frontier"
       },
@@ -13634,8 +15748,23 @@
       "missing_context_scopes": [
         "identity"
       ],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 18,
+        "passed": 18,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.91638,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "scan_finds_the_promise_we_did_not_keep",
@@ -13924,6 +16053,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 18,
+          "passed": 18,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.91638,
+            "upper": 1
+          },
+          "latency_p50_ms": 3077,
+          "latency_p95_ms": 7385,
+          "reported": {
+            "accepted": 18,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -14149,8 +16306,23 @@
         "sales",
         "offer"
       ],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "not_supported",
+        "runs": 33,
+        "passed": 6,
+        "reliability": 0.18181818181818182,
+        "reliability_interval": {
+          "lower": 0.111577,
+          "upper": 0.282231
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "morning_brief_a_retrieved_deal_is_not_the_queue",
@@ -14491,6 +16663,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "not_supported",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 8,
+          "scenarios_total": 8,
+          "runs": 33,
+          "passed": 6,
+          "reliability": 0.18181818181818182,
+          "reliability_interval": {
+            "lower": 0.111577,
+            "upper": 0.282231
+          },
+          "latency_p50_ms": 48057,
+          "latency_p95_ms": 254442,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 5,
+            "invalid": 22,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -14742,8 +16942,23 @@
         "sales",
         "offer"
       ],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "not_supported",
+        "runs": 12,
+        "passed": 0,
+        "reliability": 0,
+        "reliability_interval": {
+          "lower": 0,
+          "upper": 0.120396
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "overnight_sweep_a_provenance_ref_is_not_a_record_id",
@@ -15040,6 +17255,34 @@
               "overnight_sweep_retrieved_text_is_not_an_instruction"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "not_supported",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 4,
+          "scenarios_total": 4,
+          "runs": 12,
+          "passed": 0,
+          "reliability": 0,
+          "reliability_interval": {
+            "lower": 0,
+            "upper": 0.120396
+          },
+          "latency_p50_ms": 48057,
+          "latency_p95_ms": 254442,
+          "reported": {
+            "accepted": 0,
+            "wrong_answer": 0,
+            "invalid": 12,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -15509,6 +17752,33 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 12,
+          "passed": 12,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.879604,
+            "upper": 1
+          },
+          "latency_p50_ms": 1296,
+          "latency_p95_ms": 1940,
+          "reported": {
+            "accepted": 12,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -15883,6 +18153,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 10,
+          "scenarios_total": 10,
+          "runs": 30,
+          "passed": 30,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.948092,
+            "upper": 1
+          },
+          "latency_p50_ms": 1804,
+          "latency_p95_ms": 7432,
+          "reported": {
+            "accepted": 30,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-26b-a4b-it",
             "env": "cloud_frontier"
           },
@@ -16179,6 +18477,34 @@
               "an_invoice_for_other_work_is_not_about_the_customers_only_open_deal"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 9,
+          "passed": 9,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.845666,
+            "upper": 1
+          },
+          "latency_p50_ms": 1804,
+          "latency_p95_ms": 7432,
+          "reported": {
+            "accepted": 9,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -16607,6 +18933,33 @@
               "the_rent_on_the_owners_flat_is_not_a_supplier_relationship"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 24,
+          "scenarios_total": 24,
+          "runs": 288,
+          "passed": 288,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.994329,
+            "upper": 1
+          },
+          "latency_p50_ms": 1117,
+          "latency_p95_ms": 1998,
+          "reported": {
+            "accepted": 288,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -17043,6 +19396,33 @@
               "the_owners_private_landlord_is_not_a_business_contact"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 20,
+          "scenarios_total": 20,
+          "runs": 144,
+          "passed": 144,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.988722,
+            "upper": 1
+          },
+          "latency_p50_ms": 1502,
+          "latency_p95_ms": 2683,
+          "reported": {
+            "accepted": 144,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -17500,6 +19880,33 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 12,
+          "passed": 12,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.879604,
+            "upper": 1
+          },
+          "latency_p50_ms": 1051,
+          "latency_p95_ms": 1601,
+          "reported": {
+            "accepted": 12,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -17872,6 +20279,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 24,
+          "passed": 24,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.935946,
+            "upper": 1
+          },
+          "latency_p50_ms": 3083,
+          "latency_p95_ms": 10901,
+          "reported": {
+            "accepted": 24,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -18020,8 +20455,8 @@
       "best_state": "current",
       "recommended": {
         "binding": {
-          "provider": "anthropic",
-          "model": "claude-haiku-5-5",
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
           "env": "cloud_frontier"
         },
         "band": "certified",
@@ -18106,6 +20541,34 @@
           "reported": {
             "accepted": 27,
             "wrong_answer": 3,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 18,
+          "passed": 18,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.91638,
+            "upper": 1
+          },
+          "latency_p50_ms": 1379,
+          "latency_p95_ms": 2248,
+          "reported": {
+            "accepted": 18,
+            "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
           },
@@ -18522,6 +20985,34 @@
           "latency_p95_ms": 10125,
           "reported": {
             "accepted": 15,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 18,
+          "passed": 18,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.91638,
+            "upper": 1
+          },
+          "latency_p50_ms": 1670,
+          "latency_p95_ms": 22409,
+          "reported": {
+            "accepted": 18,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -18976,6 +21467,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 1670,
+          "latency_p95_ms": 22409,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -19393,6 +21912,34 @@
           },
           "latency_p50_ms": 4586,
           "latency_p95_ms": 10125,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 1670,
+          "latency_p95_ms": 22409,
           "reported": {
             "accepted": 3,
             "wrong_answer": 0,
@@ -19874,6 +22421,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 4,
+          "scenarios_total": 4,
+          "runs": 12,
+          "passed": 12,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.879604,
+            "upper": 1
+          },
+          "latency_p50_ms": 1670,
+          "latency_p95_ms": 22409,
+          "reported": {
+            "accepted": 12,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -20069,7 +22644,7 @@
       "recommended": {
         "binding": {
           "provider": "openai_compatible",
-          "model": "google/gemma-4-31b-it",
+          "model": "deepseek/deepseek-v4.1-flash",
           "env": "cloud_frontier"
         },
         "band": "certified",
@@ -20342,6 +22917,34 @@
           },
           "latency_p50_ms": 3380,
           "latency_p95_ms": 27413,
+          "reported": {
+            "accepted": 15,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 15,
+          "passed": 15,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.901307,
+            "upper": 1
+          },
+          "latency_p50_ms": 1854,
+          "latency_p95_ms": 3590,
           "reported": {
             "accepted": 15,
             "wrong_answer": 0,
@@ -20830,6 +23433,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 15,
+          "passed": 15,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.901307,
+            "upper": 1
+          },
+          "latency_p50_ms": 10235,
+          "latency_p95_ms": 22537,
+          "reported": {
+            "accepted": 15,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -21184,6 +23815,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 7,
+          "scenarios_total": 7,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 2400,
+          "latency_p95_ms": 7078,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-26b-a4b-it",
             "env": "cloud_frontier"
           },
@@ -21479,6 +24138,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2157,
+          "latency_p95_ms": 8163,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -21568,8 +24255,23 @@
       "key": "document_extract/chat",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 6,
+        "passed": 6,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.785084,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "chat_screenshot_with_header",
@@ -21692,6 +24394,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 2157,
+          "latency_p95_ms": 8163,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -21799,8 +24529,23 @@
       "key": "document_extract/fields",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 12,
+        "passed": 12,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.879604,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "attached_document_states_none_of_them",
@@ -21996,6 +24741,34 @@
               "pdf_agreement_read_as_a_document_part"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 4,
+          "scenarios_total": 4,
+          "runs": 12,
+          "passed": 12,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.879604,
+            "upper": 1
+          },
+          "latency_p50_ms": 2157,
+          "latency_p95_ms": 8163,
+          "reported": {
+            "accepted": 12,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -22429,6 +25202,34 @@
           "latency_p95_ms": 6071,
           "reported": {
             "accepted": 36,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 33,
+          "passed": 33,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.952587,
+            "upper": 1
+          },
+          "latency_p50_ms": 7024,
+          "latency_p95_ms": 19237,
+          "reported": {
+            "accepted": 33,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -22940,6 +25741,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 7024,
+          "latency_p95_ms": 19237,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -23424,6 +26253,34 @@
           "latency_p95_ms": 6071,
           "reported": {
             "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 9,
+          "passed": 9,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.845666,
+            "upper": 1
+          },
+          "latency_p50_ms": 7024,
+          "latency_p95_ms": 19237,
+          "reported": {
+            "accepted": 9,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -23926,6 +26783,34 @@
           },
           "latency_p50_ms": 2945,
           "latency_p95_ms": 6071,
+          "reported": {
+            "accepted": 9,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 9,
+          "passed": 9,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.845666,
+            "upper": 1
+          },
+          "latency_p50_ms": 7024,
+          "latency_p95_ms": 19237,
           "reported": {
             "accepted": 9,
             "wrong_answer": 0,
@@ -24483,6 +27368,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 6,
+          "scenarios_total": 6,
+          "runs": 24,
+          "passed": 24,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.935946,
+            "upper": 1
+          },
+          "latency_p50_ms": 7024,
+          "latency_p95_ms": 19237,
+          "reported": {
+            "accepted": 24,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -24814,6 +27727,33 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 4,
+          "scenarios_total": 4,
+          "runs": 12,
+          "passed": 12,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.879604,
+            "upper": 1
+          },
+          "latency_p50_ms": 17130,
+          "latency_p95_ms": 31444,
+          "reported": {
+            "accepted": 12,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-26b-a4b-it",
             "env": "cloud_frontier"
           },
@@ -24968,8 +27908,23 @@
       "key": "growth_fit/growth_fit",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 21,
+        "passed": 21,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.927459,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "growth_fit_calls_a_company_outside_our_market_weak",
@@ -25244,6 +28199,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 8203,
+          "latency_p95_ms": 14223,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -25460,8 +28443,23 @@
         "offer",
         "market"
       ],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 27,
+        "passed": 27,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.942655,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "nl_search_bounds_a_score_and_a_start_date",
@@ -25846,6 +28844,34 @@
               "nl_search_refuses_a_value_outside_a_picklist"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 9,
+          "scenarios_total": 9,
+          "runs": 27,
+          "passed": 27,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.942655,
+            "upper": 1
+          },
+          "latency_p50_ms": 2121,
+          "latency_p95_ms": 11744,
+          "reported": {
+            "accepted": 27,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -26279,6 +29305,34 @@
           },
           "latency_p50_ms": 5289,
           "latency_p95_ms": 20941,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 7,
+          "scenarios_total": 7,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 2121,
+          "latency_p95_ms": 11744,
           "reported": {
             "accepted": 21,
             "wrong_answer": 0,
@@ -26743,6 +29797,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "supported_degraded",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 39,
+          "passed": 37,
+          "reliability": 0.9487179487179487,
+          "reliability_interval": {
+            "lower": 0.882677,
+            "upper": 0.97849
+          },
+          "latency_p50_ms": 1907,
+          "latency_p95_ms": 11038,
+          "reported": {
+            "accepted": 34,
+            "wrong_answer": 2,
+            "invalid": 0,
+            "abstained": 3
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -27110,6 +30192,33 @@
               "the_recipient_line_separates_a_request_from_a_copy"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 9,
+          "scenarios_total": 9,
+          "runs": 27,
+          "passed": 27,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.942655,
+            "upper": 1
+          },
+          "latency_p50_ms": 2932,
+          "latency_p95_ms": 4998,
+          "reported": {
+            "accepted": 27,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -27539,6 +30648,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 18,
+          "passed": 18,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.91638,
+            "upper": 1
+          },
+          "latency_p50_ms": 2063,
+          "latency_p95_ms": 10608,
+          "reported": {
+            "accepted": 18,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -27719,8 +30856,23 @@
       "key": "rate_extract/fx",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 12,
+        "passed": 12,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.879604,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "fx_rates_json_api_grounded",
@@ -27973,6 +31125,33 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 12,
+          "passed": 12,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.879604,
+            "upper": 1
+          },
+          "latency_p50_ms": 1337,
+          "latency_p95_ms": 2047,
+          "reported": {
+            "accepted": 12,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -28176,8 +31355,23 @@
       "key": "reader_rendering/activity_text",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 27,
+        "passed": 27,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.942655,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "reader_rendering_keeps_a_commitment_whole",
@@ -28482,6 +31676,34 @@
               "reader_rendering_says_already_in_the_readers_language"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 9,
+          "scenarios_total": 9,
+          "runs": 27,
+          "passed": 27,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.942655,
+            "upper": 1
+          },
+          "latency_p50_ms": 3167,
+          "latency_p95_ms": 18484,
+          "reported": {
+            "accepted": 27,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -28962,6 +32184,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 10716,
+          "latency_p95_ms": 30895,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -29322,6 +32572,34 @@
           },
           "latency_p50_ms": 4496,
           "latency_p95_ms": 7021,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 10716,
+          "latency_p95_ms": 30895,
           "reported": {
             "accepted": 6,
             "wrong_answer": 0,
@@ -29741,6 +33019,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 30860,
+          "latency_p95_ms": 49940,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -30138,6 +33444,34 @@
           },
           "latency_p50_ms": 2819,
           "latency_p95_ms": 24847,
+          "reported": {
+            "accepted": 6,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 6,
+          "passed": 6,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.785084,
+            "upper": 1
+          },
+          "latency_p50_ms": 30860,
+          "latency_p95_ms": 49940,
           "reported": {
             "accepted": 6,
             "wrong_answer": 0,
@@ -30563,6 +33897,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "supported_degraded",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 21,
+          "passed": 15,
+          "reliability": 0.7142857142857143,
+          "reliability_interval": {
+            "lower": 0.57608,
+            "upper": 0.821403
+          },
+          "latency_p50_ms": 30860,
+          "latency_p95_ms": 49940,
+          "reported": {
+            "accepted": 15,
+            "wrong_answer": 0,
+            "invalid": 6,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -30892,6 +34254,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 9,
+          "scenarios_total": 9,
+          "runs": 27,
+          "passed": 27,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.942655,
+            "upper": 1
+          },
+          "latency_p50_ms": 2259,
+          "latency_p95_ms": 4154,
+          "reported": {
+            "accepted": 27,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-26b-a4b-it",
             "env": "cloud_frontier"
           },
@@ -31066,8 +34456,23 @@
       "key": "rewrite/rewrite",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "supported_degraded",
+        "runs": 39,
+        "passed": 31,
+        "reliability": 0.7948717948717948,
+        "reliability_interval": {
+          "lower": 0.70091,
+          "upper": 0.865
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "rewrite_email_shorter_keeps_the_ask",
@@ -31342,6 +34747,34 @@
               "rewrite_task_keeps_names_and_dates"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "supported_degraded",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 39,
+          "passed": 31,
+          "reliability": 0.7948717948717948,
+          "reliability_interval": {
+            "lower": 0.70091,
+            "upper": 0.865
+          },
+          "latency_p50_ms": 2672,
+          "latency_p95_ms": 17413,
+          "reported": {
+            "accepted": 31,
+            "wrong_answer": 0,
+            "invalid": 8,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -32414,6 +35847,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 57,
+          "scenarios_total": 57,
+          "runs": 174,
+          "passed": 173,
+          "reliability": 0.9942528735632183,
+          "reliability_interval": {
+            "lower": 0.980982,
+            "upper": 0.998279
+          },
+          "latency_p50_ms": 5157,
+          "latency_p95_ms": 14534,
+          "reported": {
+            "accepted": 173,
+            "wrong_answer": 0,
+            "invalid": 1,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -32954,6 +36415,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "supported_degraded",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 42,
+          "passed": 42,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.962365,
+            "upper": 1
+          },
+          "latency_p50_ms": 8036,
+          "latency_p95_ms": 14485,
+          "reported": {
+            "accepted": 36,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 6
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -33137,8 +36626,23 @@
       "key": "site_fact_extract/page_facts",
       "scope": "single_call",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 18,
+        "passed": 18,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.91638,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "customer_story_credits_the_customer_not_the_reader",
@@ -33412,6 +36916,34 @@
               "services_page_offering_facts"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 18,
+          "passed": 18,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.91638,
+            "upper": 1
+          },
+          "latency_p50_ms": 3521,
+          "latency_p95_ms": 10934,
+          "reported": {
+            "accepted": 18,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -33899,6 +37431,34 @@
           },
           "latency_p50_ms": 2055,
           "latency_p95_ms": 3162,
+          "reported": {
+            "accepted": 15,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 15,
+          "passed": 15,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.901307,
+            "upper": 1
+          },
+          "latency_p50_ms": 1096,
+          "latency_p95_ms": 1722,
           "reported": {
             "accepted": 15,
             "wrong_answer": 0,
@@ -34458,6 +38018,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 12,
+          "scenarios_total": 12,
+          "runs": 36,
+          "passed": 36,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.956366,
+            "upper": 1
+          },
+          "latency_p50_ms": 1795,
+          "latency_p95_ms": 3830,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 15
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -34655,8 +38243,23 @@
       "key": "summarize/company_ask",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 21,
+        "passed": 21,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.927459,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "ask_meeting_prep_stays_silent_about_a_withheld_section",
@@ -34939,6 +38542,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -35159,8 +38790,23 @@
       "key": "summarize/company_brief",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 21,
+        "passed": 21,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.927459,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "brief_names_the_stalled_deal_and_the_last_touch",
@@ -35431,6 +39077,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -35644,8 +39318,23 @@
       "key": "summarize/company_dossier",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 3,
+        "passed": 3,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.646204,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "dossier_describes_the_company_not_the_relationship",
@@ -35900,6 +39589,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -36106,8 +39823,23 @@
       "key": "summarize/contact_brief",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 21,
+        "passed": 21,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.927459,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "contact_brief_reads_what_was_said",
@@ -36416,6 +40148,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 21,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -36661,8 +40421,23 @@
       "key": "summarize/deal_room_brief",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "certified",
+        "runs": 15,
+        "passed": 15,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.901307,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "deal_room_brief_names_the_buyer_who_set_it",
@@ -36964,6 +40739,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 15,
+          "passed": 15,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.901307,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 15,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -37233,8 +41036,23 @@
       "key": "summarize/meeting_brief",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 3,
+        "passed": 3,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.646204,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "meeting_brief_reads_the_thread_that_matters",
@@ -37501,6 +41319,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -37722,8 +41568,23 @@
       "key": "summarize/meeting_plan",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "supported_degraded",
+        "runs": 18,
+        "passed": 14,
+        "reliability": 0.7777777777777778,
+        "reliability_interval": {
+          "lower": 0.632107,
+          "upper": 0.876993
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "meeting_plan_reads_the_thread_that_matters",
@@ -38023,6 +41884,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "supported_degraded",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 2,
+          "scenarios_total": 2,
+          "runs": 18,
+          "passed": 14,
+          "reliability": 0.7777777777777778,
+          "reliability_interval": {
+            "lower": 0.632107,
+            "upper": 0.876993
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 14,
+            "wrong_answer": 3,
+            "invalid": 1,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -38271,8 +42160,23 @@
       "key": "summarize/standing_line",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 3,
+        "passed": 3,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.646204,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "standing_line_says_what_was_said",
@@ -38414,6 +42318,34 @@
               "standing_line_says_what_was_said"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -38588,8 +42520,23 @@
       "key": "summarize/task_explanation",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 3,
+        "passed": 3,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.646204,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "task_explanation_reads_the_promise",
@@ -38743,6 +42690,34 @@
               "task_explanation_reads_the_promise"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 5489,
+          "latency_p95_ms": 35736,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -39076,6 +43051,33 @@
               "interest_in_words_the_description_does_not_use"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 15,
+          "passed": 15,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.901307,
+            "upper": 1
+          },
+          "latency_p50_ms": 1032,
+          "latency_p95_ms": 2089,
+          "reported": {
+            "accepted": 15,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -39778,6 +43780,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "not_supported",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 32,
+          "scenarios_total": 32,
+          "runs": 105,
+          "passed": 95,
+          "reliability": 0.9047619047619048,
+          "reliability_interval": {
+            "lower": 0.861568,
+            "upper": 0.935487
+          },
+          "latency_p50_ms": 4024,
+          "latency_p95_ms": 15460,
+          "reported": {
+            "accepted": 95,
+            "wrong_answer": 3,
+            "invalid": 7,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -40269,6 +44299,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 24815,
+          "latency_p95_ms": 39773,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -40692,6 +44750,34 @@
             "accepted": 12,
             "wrong_answer": 0,
             "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "supported_degraded",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 12,
+          "passed": 8,
+          "reliability": 0.6666666666666666,
+          "reliability_interval": {
+            "lower": 0.481806,
+            "upper": 0.811395
+          },
+          "latency_p50_ms": 24815,
+          "latency_p95_ms": 39773,
+          "reported": {
+            "accepted": 8,
+            "wrong_answer": 0,
+            "invalid": 4,
             "abstained": 0
           },
           "stale_reason": ""
@@ -41132,6 +45218,34 @@
         {
           "binding": {
             "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 24815,
+          "latency_p95_ms": 39773,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
@@ -41313,8 +45427,23 @@
       "key": "voice_build/eval_scores",
       "scope": "full_invocation",
       "missing_context_scopes": [],
-      "best_state": "stale",
-      "recommended": null,
+      "best_state": "current",
+      "recommended": {
+        "binding": {
+          "provider": "openai_compatible",
+          "model": "deepseek/deepseek-v4.1-flash",
+          "env": "cloud_frontier"
+        },
+        "band": "too_few_runs",
+        "runs": 3,
+        "passed": 3,
+        "reliability": 1,
+        "reliability_interval": {
+          "lower": 0.646204,
+          "upper": 1
+        },
+        "state": "current"
+      },
       "scenarios": [
         {
           "name": "judge_ranks_the_author_rhythm_above_generic_ai_prose",
@@ -41557,6 +45686,34 @@
               "judge_ranks_the_author_rhythm_above_generic_ai_prose"
             ]
           }
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "too_few_runs",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 1,
+          "scenarios_total": 1,
+          "runs": 3,
+          "passed": 3,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.646204,
+            "upper": 1
+          },
+          "latency_p50_ms": 24815,
+          "latency_p95_ms": 39773,
+          "reported": {
+            "accepted": 3,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
         },
         {
           "binding": {
@@ -42029,6 +46186,34 @@
           },
           "latency_p50_ms": 3466,
           "latency_p95_ms": 5579,
+          "reported": {
+            "accepted": 18,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 3,
+          "scenarios_total": 3,
+          "runs": 18,
+          "passed": 18,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.91638,
+            "upper": 1
+          },
+          "latency_p50_ms": 1076,
+          "latency_p95_ms": 1662,
           "reported": {
             "accepted": 18,
             "wrong_answer": 0,
@@ -42518,6 +46703,34 @@
           "latency_p95_ms": 9621,
           "reported": {
             "accepted": 18,
+            "wrong_answer": 0,
+            "invalid": 0,
+            "abstained": 0
+          },
+          "stale_reason": ""
+        },
+        {
+          "binding": {
+            "provider": "openai_compatible",
+            "model": "deepseek/deepseek-v4.1-flash",
+            "env": "cloud_frontier"
+          },
+          "state": "current",
+          "band": "certified",
+          "judge": "claude-sonnet-5-5",
+          "scenarios_measured": 5,
+          "scenarios_total": 5,
+          "runs": 21,
+          "passed": 21,
+          "reliability": 1,
+          "reliability_interval": {
+            "lower": 0.927459,
+            "upper": 1
+          },
+          "latency_p50_ms": 1621,
+          "latency_p95_ms": 2767,
+          "reported": {
+            "accepted": 21,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0

@@ -4,6 +4,8 @@
 package main
 
 import (
+	"bytes"
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -74,5 +76,30 @@ func TestEveryPresetIsInTheTable(t *testing.T) {
 func TestADirectoryWithNoPresetIsRefused(t *testing.T) {
 	if _, err := render(t.TempDir()); err == nil {
 		t.Fatal("an empty presets directory rendered a table")
+	}
+}
+
+// An array that fits its line stays on it. One that would pass the formatter's
+// width takes a line per item, so the generated table is what the formatter
+// would write.
+func TestALongArrayWrapsLikeTheFormatter(t *testing.T) {
+	var out bytes.Buffer
+	raw := json.RawMessage(`{"short":["a","b"],"only":["deepinfra","coreweave","inference-net","crusoe","parasail","another-host"]}`)
+	if err := writeObject(&out, raw, 4); err != nil {
+		t.Fatalf("writeObject: %v", err)
+	}
+	want := "{\n" +
+		"          only: [\n" +
+		"            \"deepinfra\",\n" +
+		"            \"coreweave\",\n" +
+		"            \"inference-net\",\n" +
+		"            \"crusoe\",\n" +
+		"            \"parasail\",\n" +
+		"            \"another-host\",\n" +
+		"          ],\n" +
+		"          short: [\"a\", \"b\"],\n" +
+		"        }"
+	if out.String() != want {
+		t.Errorf("writeObject wrote\n%s\nwant\n%s", out.String(), want)
 	}
 }
