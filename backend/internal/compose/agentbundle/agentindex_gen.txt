@@ -310,7 +310,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `POST /projects/{id}/advance` | advanceProjectPhase | Move a project along the phase ladder (audit-logged with prior + next phase). | Change records | at once |
 | `GET /projects/{id}/handoff` | prepareProjectHandoff | What delivery needs to take this project over. | Read records | at once |
 | `GET /projects/{id}/360` | getProject360 | The whole project page in one round trip: the project, its company, its phase history, its deals, stakeholders, contracts, documents, commitments, timeline and filing coverage. | Read records | at once |
-| `GET /projects/{id}/health-assessments` | listProjectHealthAssessments | How this project has been going, newest judgement first. | Read records | at once |
+| `GET /projects/{id}/health-assessments` | listProjectHealthAssessments | How this project has been going, newest judgment first. | Read records | at once |
 | `POST /projects/{id}/health-assessments` | createProjectHealthAssessment | Record how this project is going. | Change records | at once |
 | `POST /projects/{id}/health-assessments/{assessment_id}/corrections` | correctProjectHealthAssessment | Correct one reading, keeping when it was said. | Change records | at once |
 | `GET /projects/{id}/stakeholders` | listProjectStakeholders | List a project's stakeholders (project↔contact relationships). | Read records | at once |
@@ -466,7 +466,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /tags` | listTags | List tags. | Read records | at once |
 | `POST /tags` | createTag | Create a tag. | Change records | at once |
 | `GET /tags/{id}` | getTag | Read one tag, with how much of your company carries it. | Read records | at once |
-| `PATCH /tags/{id}` | updateTag | Rename, recolour or describe a tag. | Change records | at once |
+| `PATCH /tags/{id}` | updateTag | Rename, recolor or describe a tag. | Change records | at once |
 | `DELETE /tags/{id}` | archiveTag | Archive a tag. | Change records | at once |
 | `POST /tags/{id}/restore` | restoreTag | Bring an archived tag back into the vocabulary. | Change records | at once |
 | `POST /tags/{id}/merge` | mergeTags | Fold this tag into another, moving every record that carries it. | Change records | waits for approval |
@@ -683,7 +683,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /admin/system-health` | getSystemHealth | Scoped capability readings and evidence coverage for System health. | Read records | at once |
 | `GET /admin/job-health` | getJobHealth | What the background system is holding, and whose work failed. | Read records | at once |
 | `GET /admin/job-health/history` | getJobHealthHistory | Grouped totals and a bounded page of retained job failures. | Read records | at once |
-| `GET /admin/capture-health` | getCaptureHealth | What capture's judgement queues are holding, and in whose mailbox. | Read records | at once |
+| `GET /admin/capture-health` | getCaptureHealth | What capture's judgment queues are holding, and in whose mailbox. | Read records | at once |
 | `GET /admin/extension-ingest-health` | getExtensionIngestHealth | Which composed units are handing the core records it cannot express. | Read records | at once |
 | `GET /admin/recovery-health` | getRecoveryHealth | When the restore procedure was last rehearsed, and what it measured. | Read records | at once |
 | `GET /admin/automatic-work-health` | getAutomaticWorkHealth | Per colleague and day, how much work automation handed out and what became of it. | Read records | at once |

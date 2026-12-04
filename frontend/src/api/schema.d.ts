@@ -521,7 +521,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * What capture's judgement queues are holding, and in whose mailbox.
+         * What capture's judgment queues are holding, and in whose mailbox.
          * @description Gated by the `job_health` read grant (admin and ops hold it by default). Reports how much is waiting on a sender decision or a thread result, by mailbox, plus the classifier queue as a whole. COUNTS AND AGES ONLY: never a subject, a body, or the reason a thread was held: those describe the correspondence, and an operational page is not an exemption from the capture-privacy boundary.
          *
          *     The contacts it counts are owner-private and invisible to an administrator by design (the importing user only, not even Admin), which is exactly why a count is worth serving: nobody could otherwise tell that a backlog exists.
@@ -1796,7 +1796,7 @@ export interface paths {
         };
         /**
          * The asks about this contact that the caller is party to.
-         * @description One rep asking a colleague to open a door is a favour between two contacts, so an ask is
+         * @description One rep asking a colleague to open a door is a favor between two contacts, so an ask is
          *     visible to the two of them and to nobody else. A rep who is neither the requester nor
          *     the introducer sees an empty list rather than a refusal: whether a colleague was asked
          *     about this contact is exactly the fact the row protects.
@@ -2688,7 +2688,7 @@ export interface paths {
          *     amount then id, companies by name then id), so two reads of an unchanged
          *     account return the same nodes. `dropped_count` says how many nodes the caps left
          *     out, counted over each group's whole membership: a truncated graph with no count
-         *     reads as the whole neighbourhood, and a count taken from a bounded read would
+         *     reads as the whole neighborhood, and a count taken from a bounded read would
          *     understate it. Stakeholder contacts have no cap of their own (they are bounded by
          *     the deals already selected), so they are the one node kind that number does not
          *     speak for.
@@ -2743,7 +2743,7 @@ export interface paths {
          *
          *     A message to a COLLEAGUE, not to a counterparty. Every other draft here writes
          *     outward: to a buyer, in the register a customer is owed. This one asks somebody
-         *     on your own side for a favour, which is a different register, a different length
+         *     on your own side for a favor, which is a different register, a different length
          *     and a different ask, so it carries its own phrasing rather than bending the
          *     outward table into a shape it was not written for.
          *
@@ -5599,7 +5599,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * How this project has been going, newest judgement first.
+         * How this project has been going, newest judgment first.
          * @description The whole history, corrections included, so a delivery review can read what was said
          *     in March rather than only what is true now. A superseded reading stays in the list and
          *     says so.
@@ -5608,7 +5608,7 @@ export interface paths {
         put?: never;
         /**
          * Record how this project is going.
-         * @description Appends a judgement. Nothing is overwritten: an earlier reading stays exactly as it
+         * @description Appends a judgment. Nothing is overwritten: an earlier reading stays exactly as it
          *     was, which is what makes the history worth reading.
          */
         post: operations["createProjectHealthAssessment"];
@@ -6741,7 +6741,7 @@ export interface paths {
          *     judged had no way to leave, so it returned every morning and the count above it stayed
          *     wrong.
          *
-         *     FOUR JUDGEMENTS, TWO REACHES.
+         *     FOUR JUDGMENTS, TWO REACHES.
          *
          *     `not_sales` is a fact about the THREAD: recognizing the procurement newsletter settles
          *     what the message is, for everybody. `handled`, `snooze` and `not_mine` belong to the ONE
@@ -6758,7 +6758,7 @@ export interface paths {
          *     A snooze names a moment still ahead and lifts on its own. `not_mine` names no moment: it
          *     stands until the reader picks the message back up, or until the record it is filed under
          *     CHANGES HANDS. A hand-off clears it for every reader who is not the incoming owner
-         *     ("somebody else must still see it" was a judgement about the arrangement that just ended)
+         *     ("somebody else must still see it" was a judgment about the arrangement that just ended)
          *     and leaves the incoming owner's own alone, because being handed a record does not withdraw
          *     a statement they made about it themselves.
          *
@@ -6770,7 +6770,7 @@ export interface paths {
         /**
          * Pick the message back up (the undo behind every set-aside verb).
          * @description Clears what THIS reader set aside, and, with `scope=thread`, your company-wide `not_sales`
-         *     judgement. The two are separate because their reach is: a rep undoing their own snooze must
+         *     judgment. The two are separate because their reach is: a rep undoing their own snooze must
          *     not also re-admit a thread a colleague ruled out.
          *
          *     Idempotent: picking up a message nobody set down is the same success, because the reader's
@@ -7341,7 +7341,7 @@ export interface paths {
         };
         /**
          * What filing this activity under a project did to its retention, and whether it can be undone.
-         * @description Answers from the same judgement the undo applies, so the screen offering the undo and the
+         * @description Answers from the same judgment the undo applies, so the screen offering the undo and the
          *     write refusing it cannot disagree: `undoable` is true only when the project filing is the
          *     SOLE reason the correspondence is kept, no statutory hold has started, and no qualifying deal
          *     is linked. When it is not, `refusal` says which rule stands in the way. `undone` lists the
@@ -9731,7 +9731,7 @@ export interface paths {
          *     at read time: behavioral factors decay continuously, so a recomputed breakdown would
          *     explain a number the record does not carry.
          *
-         *     While a Commercial Judgement override is in force the factors sum to `score_computed`,
+         *     While a Commercial Judgment override is in force the factors sum to `score_computed`,
          *     NOT to the displayed `score`; the response names both and carries the override's
          *     reason, because presenting a machine breakdown as the explanation of a human's number
          *     would be a lie (ADR-0105 §1).
@@ -9835,7 +9835,7 @@ export interface paths {
          *     non-empty `reason` is required. Setting a factor the model already fetches
          *     automatically is refused 422 `factor_auto_sourced`: the auto value wins (ADR-0105 §4),
          *     and a rep who disagrees with a fetched fact is overruling the model, which is what the
-         *     Commercial Judgement override on `updateLead` is for.
+         *     Commercial Judgment override on `updateLead` is for.
          */
         put: operations["setLeadManualSignal"];
         post?: never;
@@ -9992,7 +9992,7 @@ export interface paths {
         /**
          * Relabel, reorder or retire an acquisition source.
          * @description Retirement is `active: false`, and there is no delete: a key a deal has ever
-         *     carried must stay resolvable, or that deal's history stops rendering. Relabelling
+         *     carried must stay resolvable, or that deal's history stops rendering. Relabeling
          *     changes what readers see and never rewrites the stored key, so reports keyed on it
          *     stay comparable across the rename.
          */
@@ -10041,7 +10041,7 @@ export interface paths {
         /**
          * Relabel, reorder or retire a loss reason.
          * @description Retirement is `active: false`, and there is no delete: a key a lost deal carries must
-         *     stay resolvable. Relabelling never rewrites the stored key, so a report keyed on it
+         *     stay resolvable. Relabeling never rewrites the stored key, so a report keyed on it
          *     stays comparable across the rename.
          */
         patch: operations["updateLossReason"];
@@ -13516,7 +13516,7 @@ export interface paths {
         delete: operations["archiveTag"];
         options?: never;
         head?: never;
-        /** Rename, recolour or describe a tag. */
+        /** Rename, recolor or describe a tag. */
         patch: operations["updateTag"];
         trace?: never;
     };
@@ -14180,7 +14180,7 @@ export interface paths {
          * Read a company back from a website (or text) to PRE-FILL the company form. Stages nothing.
          * @description The same extraction + no-guess gate as POST /coldstart, with no staging: the fields are returned
          *     for a human to check and correct in the company form, and NOTHING is written or queued. For a
-         *     HUMAN, confirm-first (🟡) is honoured by the form itself: the unsaved form IS the staged state,
+         *     HUMAN, confirm-first (🟡) is honored by the form itself: the unsaved form IS the staged state,
          *     and PUT /company is the human's confirmation. That reasoning presupposes someone at the screen,
          *     and on the agent path there is nobody: the EGRESS effect is the same one POST /coldstart performs
          *     (an outbound GET to a caller-chosen host, with the caller's path and query, from the server's
@@ -15576,7 +15576,7 @@ export interface paths {
         /**
          * OAuth redirect callback: completes a mail/calendar connect.
          * @description The redirect URI the OAuth provider returns to after user consent. The `state` parameter is
-         *     the signed, single-use binding to the initiating user + provider (CSRF defence; the session
+         *     the signed, single-use binding to the initiating user + provider (CSRF defense; the session
          *     cookie is not sent on this cross-site redirect). On success the authorization `code` is
          *     exchanged for tokens server-side, the tokens are stored in the vault, and the user's
          *     connection flips to `connected` with its initial sync cursor.
@@ -16555,7 +16555,7 @@ export interface paths {
          *     never saw.
          *
          *     The pin does not make a row exist. A pinned row that the day no longer assembles
-         *     is simply absent, and the pin waits: nothing is fabricated to honour it, because a
+         *     is simply absent, and the pin waits: nothing is fabricated to honor it, because a
          *     queue that invented rows to satisfy a pin would be answering with something other
          *     than the day.
          *
@@ -16925,7 +16925,7 @@ export interface paths {
          *     the last 14 days.
          *
          *     Counted under the CALLER's own visibility, all four figures. A conversation this
-         *     caller may not open contributes to no median, and a judgement recorded against one
+         *     caller may not open contributes to no median, and a judgment recorded against one
          *     counts in neither disposal figure.
          *
          *     With ONE exception, on the reply side of the median, worth stating rather than
@@ -17392,7 +17392,7 @@ export interface paths {
          *
          *     422 for a half-supplied pair, and for a client id that is not one. Google's ids end in
          *     `.apps.googleusercontent.com`, and Microsoft's are GUIDs; a value that is neither is
-         *     almost always a neighbouring field copied from the same console screen. Refusing it here
+         *     almost always a neighboring field copied from the same console screen. Refusing it here
          *     names the mistake, where accepting it would surface much later as an opaque
          *     `invalid_client` from the vendor on somebody's first connect attempt.
          *
@@ -18515,7 +18515,7 @@ export interface paths {
                 tier?: string;
                 /**
                  * @description Return only the best N under the vendor's own published measure, and name that measure in `ranked_by`. For the surface that has to OFFER a choice rather than accept one: a routing form binds an id its reader already knows, while a first run puts a shortlist in front of somebody who has never seen these names, and four hundred rows is not a shortlist.
-                 *     Omitted, the vendor's whole list comes back in the vendor's own order. A vendor that publishes no such measure cannot honour this: it answers with the full list and no `ranked_by`, rather than inventing an order and calling it a ranking.
+                 *     Omitted, the vendor's whole list comes back in the vendor's own order. A vendor that publishes no such measure cannot honor this: it answers with the full list and no `ranked_by`, rather than inventing an order and calling it a ranking.
                  */
                 top?: number;
                 /** @description The Vertex AI location being edited, for `gemini_vertex` only; which models are served differs by location, and the location is where Google processes the call. Omitted, the lane's stored location is used. Ignored by every other vendor. */
@@ -19094,7 +19094,7 @@ export interface paths {
          * Turn automatic application on or off for one kind.
          * @description Sets the caller's own mode for ONE kind. A kind that cannot apply automatically
          *     has no setting to write and answers `404` rather than storing a preference the
-         *     product will not honour.
+         *     product will not honor.
          *
          *     Turning a kind on means proposals of that kind stop waiting: they apply when
          *     raised and appear as a receipt with Undo. Turning it off stops future applies
@@ -20447,7 +20447,7 @@ export interface paths {
          * @description UNPAGED, deliberately. A company's consent purposes are configuration (a handful of
          *     them, set up once), so the answer is the whole set and `page` reports `has_more: false`.
          *
-         *     It used to declare `cursor` and `limit` and honour neither: `?limit=5` returned the
+         *     It used to declare `cursor` and `limit` and honor neither: `?limit=5` returned the
          *     catalog, and a caller who sized a page got everything. Nothing was hidden, and nothing
          *     was kept either. Removing the dial makes the surface true rather than adding paging
          *     machinery with no user.
@@ -20502,7 +20502,7 @@ export interface paths {
          *
          *     `disputed` counts the messages whose claimed kind differs from the one the engine resolved:
          *     for example a campaign claimed as customer service with nothing on record behind it. That is
-         *     where a mislabelled send shows.
+         *     where a mislabeled send shows.
          *
          *     A key that names no live purpose, and a message that named none, count under the purpose
          *     key `unknown`, without a class. The answer holds at most 200 entries.
@@ -23033,7 +23033,7 @@ export interface paths {
          *     profile's corpus sources are configuration rather than accumulated data, so the answer
          *     is the whole manifest.
          *
-         *     It declared `cursor` and `limit` and honoured neither. Removing the dial is free now
+         *     It declared `cursor` and `limit` and honored neither. Removing the dial is free now
          *     and stops being free once a client depends on the parameter being accepted.
          */
         get: operations["listVoiceCorpusSources"];
@@ -29278,7 +29278,7 @@ export interface components {
              * @description How many proposals a contact must have answered before the rates
              *     mean anything. It also bounds suspension: the volume at which a
              *     record is worth trusting and the volume at which it is worth
-             *     distrusting are one judgement.
+             *     distrusting are one judgment.
              */
             min_reviewed: number;
             /**
@@ -30729,7 +30729,7 @@ export interface components {
             stages: components["schemas"]["PipelineStageRung"][];
         };
         PipelineStageRung: {
-            /** @description The stage's stable key. NOT an enum: the pipeline grows, and a client that refused an unrecognised stage would hide exactly the new step nobody has explained yet. Render an unknown key from `label`. */
+            /** @description The stage's stable key. NOT an enum: the pipeline grows, and a client that refused an unrecognized stage would hide exactly the new step nobody has explained yet. Render an unknown key from `label`. */
             stage: string;
             /** @description Position on the ladder. Gaps are deliberate. */
             order: number;
@@ -33030,7 +33030,7 @@ export interface components {
             occurred_precision: components["schemas"]["OccurredPrecision"];
             summary: components["schemas"]["EmailSummary"];
             /**
-             * @description The message as plain text, normalised. Null when withheld. Provider payloads are
+             * @description The message as plain text, normalized. Null when withheld. Provider payloads are
              *     never handed to a browser to parse.
              */
             body?: string | null;
@@ -37548,7 +37548,7 @@ export interface components {
              * @enum {string|null}
              */
             email_type_source?: "provider" | "requested_cascade" | null;
-            /** @description Surfe's returned validation status, displayed without relabelling every value ‘verified’. */
+            /** @description Surfe's returned validation status, displayed without relabeling every value ‘verified’. */
             validation_status?: string | null;
         };
         ContactProviderPhone: {
@@ -40205,7 +40205,7 @@ export interface components {
             suggestions_dropped?: number;
         };
         /**
-         * @description One record in the account's one-hop neighbourhood. `id` is the record's own id,
+         * @description One record in the account's one-hop neighborhood. `id` is the record's own id,
          *     so a client routes to it with the same route it uses everywhere else.
          */
         CompanyGraphNode: {
@@ -41560,7 +41560,7 @@ export interface components {
              * @description Required for `through_contact` and refused for `direct`: a route that names an intermediary and one that does not are different routes, and either half alone describes one nobody can act on.
              */
             through_contact_id?: string;
-            /** @description Why this is worth asking. An ask without one is a favour with no case behind it. */
+            /** @description Why this is worth asking. An ask without one is a favor with no case behind it. */
             internal_reason: string;
             value_for_target?: string;
             forwardable_note?: string;
@@ -42018,7 +42018,7 @@ export interface components {
              */
             buyer?: components["schemas"]["DealStatusCardSection"];
             /**
-             * @description Whether this deal is real, and what that judgement rests on.
+             * @description Whether this deal is real, and what that judgment rests on.
              *     Includes being willing to say it looks dead.
              */
             verdict?: components["schemas"]["DealStatusCardVerdict"];
@@ -43657,7 +43657,7 @@ export interface components {
             edges: components["schemas"]["CompanyGraphEdge"][];
             /**
              * @description How many nodes the per-group caps left out, summed across the groups that were
-             *     read. Zero means the graph is the whole one-hop neighbourhood this caller can
+             *     read. Zero means the graph is the whole one-hop neighborhood this caller can
              *     see; anything else means the card is showing a deterministic top slice.
              */
             dropped_count: number;
@@ -45315,7 +45315,7 @@ export interface components {
          * @enum {string}
          */
         ProjectHealthState: "on_track" | "at_risk" | "off_track";
-        /** @description One judgement of how a project is going, on the day it applies to. Assessments are never edited: a mistake is corrected by superseding the row, so what was said and when it was said both survive the correction. */
+        /** @description One judgment of how a project is going, on the day it applies to. Assessments are never edited: a mistake is corrected by superseding the row, so what was said and when it was said both survive the correction. */
         ProjectHealthAssessment: {
             /** Format: uuid */
             id: string;
@@ -45326,7 +45326,7 @@ export interface components {
             note?: string;
             /**
              * Format: date-time
-             * @description When the judgement APPLIES, which is not when it was written: a lead catching up on Monday records Friday's reading, and the timeline shows it on Friday.
+             * @description When the judgment APPLIES, which is not when it was written: a lead catching up on Monday records Friday's reading, and the timeline shows it on Friday.
              */
             assessed_at: string;
             /** @description What recorded this assessment: `human` for a user, `agent` for the agent acting for a user, `ai` for the health job, which judges from the project's quiet and overdue state and says why in `note`, and `undo` for a user undoing an AI reading. An `undo` row never counts as the current reading. */
@@ -45361,7 +45361,7 @@ export interface components {
             note?: string;
             /**
              * Format: date-time
-             * @description When the judgement applies. Defaults to now; a future time is refused, because a reading nobody could have taken yet would become current the moment it landed.
+             * @description When the judgment applies. Defaults to now; a future time is refused, because a reading nobody could have taken yet would become current the moment it landed.
              */
             assessed_at?: string;
             /** @description Who judged it, when that is not the caller. */
@@ -47951,7 +47951,7 @@ export interface components {
          *
          *     `not_connected` means the reader has no live calendar connection: none was made, or every
          *     one is parked or disconnected. `unreadable` means a calendar connection exists but needs
-         *     reauthorisation, has errored, or its sync is failing. `connected` otherwise.
+         *     reauthorization, has errored, or its sync is failing. `connected` otherwise.
          * @enum {string}
          */
         ReaderCalendar: "connected" | "not_connected" | "unreadable";
@@ -48078,7 +48078,7 @@ export interface components {
             /** @description What a reader looks for. Absent or blank lists the link under its host. */
             title?: string | null;
             /**
-             * @description What the document is. Absent leaves it uncategorised, as an upload is.
+             * @description What the document is. Absent leaves it uncategorized, as an upload is.
              * @enum {string}
              */
             category?: "contract" | "offer" | "legal" | "other";
@@ -48634,7 +48634,7 @@ export interface components {
             /**
              * @description What kind of communication this is. The caller CLAIMS a category; the engine
              *     resolves the one the evidence actually supports and records both, so a claim
-             *     that the evidence does not carry is visible rather than silently honoured.
+             *     that the evidence does not carry is visible rather than silently honored.
              *
              *     Omit it and the engine resolves the category from the send's origin: a reply
              *     to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -49504,7 +49504,7 @@ export interface components {
             /**
              * @description What kind of communication this is. The caller CLAIMS a category; the engine
              *     resolves the one the evidence actually supports and records both, so a claim
-             *     that the evidence does not carry is visible rather than silently honoured.
+             *     that the evidence does not carry is visible rather than silently honored.
              *
              *     Omit it and the engine resolves the category from the send's origin: a reply
              *     to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -49612,7 +49612,7 @@ export interface components {
             /**
              * @description What kind of communication this is. The caller CLAIMS a category; the engine
              *     resolves the one the evidence actually supports and records both, so a claim
-             *     that the evidence does not carry is visible rather than silently honoured.
+             *     that the evidence does not carry is visible rather than silently honored.
              *
              *     Omit it and the engine resolves the category from the send's origin: a reply
              *     to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -49750,7 +49750,7 @@ export interface components {
              * @default 0
              */
             score: number;
-            /** @description Non-null ⇒ `score` is a human Commercial-Judgement override and recompute is suppressed; the machine value is retained in `score_computed`. */
+            /** @description Non-null ⇒ `score` is a human Commercial-Judgment override and recompute is suppressed; the machine value is retained in `score_computed`. */
             readonly score_override_reason?: string | null;
             /** @description Server-derived. The latest machine-computed §3 score, retained ONLY while an override is in force (else null, because score itself is the machine value). */
             readonly score_computed?: number | null;
@@ -49989,7 +49989,7 @@ export interface components {
             origin_detail?: string | null;
             /** @description Manual human score override (formulas §3.1, AC-S1). Omit to keep the computed lead-local score. Setting it REQUIRES `score_override_reason`; passing null clears the override and resumes recompute. */
             score?: number | null;
-            /** @description Written reason for the Commercial Judgement override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared. */
+            /** @description Written reason for the Commercial Judgment override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared. */
             score_override_reason?: string | null;
             /**
              * Format: uuid
@@ -50337,7 +50337,7 @@ export interface components {
         AcquisitionSource: {
             /** Format: uuid */
             id: string;
-            /** @description The stable identifier stored on the deal. Lowercase, never changes once created: relabelling edits `label`, so a report keyed on the key survives the rename. */
+            /** @description The stable identifier stored on the deal. Lowercase, never changes once created: relabeling edits `label`, so a report keyed on the key survives the rename. */
             key: string;
             /** @description What readers see. */
             label: string;
@@ -50466,7 +50466,7 @@ export interface components {
         RecordRole: {
             /** Format: uuid */
             id: string;
-            /** @description The stable identifier. Lowercase, never changes once created: relabelling edits `label`, so a report keyed on the role survives the rename. */
+            /** @description The stable identifier. Lowercase, never changes once created: relabeling edits `label`, so a report keyed on the role survives the rename. */
             key: string;
             /** @description What readers see. */
             label: string;
@@ -50745,7 +50745,7 @@ export interface components {
             score: number;
             /** @description The machine value the factors below reconcile to. */
             score_computed: number;
-            /** @description The Commercial Judgement reason in force at this point; null when the score is machine-computed. */
+            /** @description The Commercial Judgment reason in force at this point; null when the score is machine-computed. */
             override_reason?: string | null;
             /** @description The fractional sum of the factors, before rounding. */
             raw_sum: number;
@@ -51642,7 +51642,7 @@ export interface components {
             language: "en" | "de" | "vi";
             about: components["schemas"]["RewriteAbout"];
         };
-        /** @description The record the words are written on. Its contacts' restriction of processing is honoured, and for a lead the lead's own address. */
+        /** @description The record the words are written on. Its contacts' restriction of processing is honored, and for a lead the lead's own address. */
         RewriteAbout: {
             /** @enum {string} */
             entity_type: "contact" | "company" | "deal" | "lead" | "project" | "activity";
@@ -52040,7 +52040,7 @@ export interface components {
          *     Clearing is spelled as a VALUE, not as null. `color: "none"` removes the color and
          *     `description: ""` removes the text, because a decoded absent field and a decoded null
          *     are the same thing in the generated request type: a contract that agreed the two
-         *     meant different things would be promising something no server can honour.
+         *     meant different things would be promising something no server can honor.
          *
          *     The name cannot be cleared. A tag without one cannot be applied or read.
          */
@@ -54161,7 +54161,7 @@ export interface components {
             /** @description How many carried an amount. The gap to eligible_count is what the money readings do not cover: an unpriced deal is real pipeline contributing zero. */
             priced_count: number;
             confirmed_date_count: number;
-            /** @description Priced deals no rate could convert. Counted rather than silently totalled as zero, which would read as a smaller pipeline instead of an unconverted one. */
+            /** @description Priced deals no rate could convert. Counted rather than silently totaled as zero, which would read as a smaller pipeline instead of an unconverted one. */
             fx_missing_count: number;
             /** Format: date-time */
             as_of: string;
@@ -55759,7 +55759,7 @@ export interface components {
             extensions: components["schemas"]["ComposedExtension"][];
         };
         /**
-         * @description What capture's judgement queues are holding, for an administrator asking whether
+         * @description What capture's judgment queues are holding, for an administrator asking whether
          *     anything is stuck.
          *
          *     COUNTS AND AGES ONLY. Never a subject, a body, or the reason a thread was held:
@@ -57363,7 +57363,7 @@ export interface components {
             name: string;
             /** @description The written display name a client shows in place of the name. */
             title: string;
-            /** @description What the tool is for, as an MCP client is told it: the outcome it produces, its limits, when a neighbouring tool is the better call, and what to keep from its result, followed by this server's own governance clause, which is absent for a tool that runs immediately and needs only the read scope. */
+            /** @description What the tool is for, as an MCP client is told it: the outcome it produces, its limits, when a neighboring tool is the better call, and what to keep from its result, followed by this server's own governance clause, which is absent for a tool that runs immediately and needs only the read scope. */
             description: string;
             /** @description Passport scope required to call it. */
             required_scope?: string;
@@ -57949,7 +57949,7 @@ export interface components {
             updated_at: string;
             /**
              * Format: int64
-             * @description The row's version, for the `If-Match` a correction sends. The write path has always honoured the precondition; without the version on the read, no client could supply one, and two contacts correcting the same claim overwrote each other with no conflict and no trace.
+             * @description The row's version, for the `If-Match` a correction sends. The write path has always honored the precondition; without the version on the read, no client could supply one, and two contacts correcting the same claim overwrote each other with no conflict and no trace.
              */
             readonly version?: number;
         };
@@ -58015,7 +58015,7 @@ export interface components {
             updated_at: string;
             /**
              * Format: int64
-             * @description The row's version, for the `If-Match` a correction or a removal sends. The write path has always honoured the precondition; without the version on the read no client could send one, so two readers editing the same fact silently overwrote each other. Spelled inline rather than as a $ref to RowVersion: a $ref with sibling keys drops them under OpenAPI 3.0, and the generator then emitted no property at all; the field was in the contract and absent from every client that reads it.
+             * @description The row's version, for the `If-Match` a correction or a removal sends. The write path has always honored the precondition; without the version on the read no client could send one, so two readers editing the same fact silently overwrote each other. Spelled inline rather than as a $ref to RowVersion: a $ref with sibling keys drops them under OpenAPI 3.0, and the generator then emitted no property at all; the field was in the contract and absent from every client that reads it.
              */
             readonly version?: number;
         };
@@ -62137,7 +62137,7 @@ export interface components {
          */
         DealRoomParticipantCapability: string;
         /**
-         * @description What happened to the credential last sent to this contact: delivery, modelled
+         * @description What happened to the credential last sent to this contact: delivery, modeled
          *     apart from access. A bounced invitation and a revoked one look identical
          *     otherwise, and a seller chasing silence needs to tell them apart.
          *
@@ -63687,7 +63687,7 @@ export interface components {
             agenda: string[];
         };
         TeamWeeklyCounts: {
-            /** @description Members whose week was read and totalled. */
+            /** @description Members whose week was read and totaled. */
             reps_counted: number;
             deals_won: number;
             deals_lost: number;
@@ -63898,7 +63898,7 @@ export interface components {
             label: string;
         };
         /**
-         * @description One week's judgement of one rep's work, frozen with the review. Both blocks are optional
+         * @description One week's judgment of one rep's work, frozen with the review. Both blocks are optional
          *     and each is absent when the rep had no such work that week.
          */
         WeeklyReviewScorecard: {
@@ -64850,7 +64850,7 @@ export interface components {
              *     PER-READER, and it does not widen. An ask is addressed to one
              *     colleague the way a notice is, so `team` and `all` do not reach a
              *     colleague's asks: the wider scopes are for shared record-bearing
-             *     work, not for reading whose favour somebody else was asked for. A
+             *     work, not for reading whose favor somebody else was asked for. A
              *     manager who needs the team's picture reads it on the contact.
              *
              *     Withheld (named in `lanes_omitted`) for a caller with no human
@@ -66352,7 +66352,7 @@ export interface components {
          *     first arm that matches takes the row. Without a precedence the same item would be
          *     counted twice and the sentence would add up to more than the day holds.
          *
-         *     `review` is every row whose `destination` is not `today`: a judgement to make, a
+         *     `review` is every row whose `destination` is not `today`: a judgment to make, a
          *     source to restore, a receipt to read. It is counted from that field rather than from
          *     the source, so the sentence and the screens cannot disagree about which rows are
          *     seller work.
@@ -66562,7 +66562,7 @@ export interface components {
              *
              *     The hidden figures are differences between runs of THIS query, so they
              *     are counted the same way and the proportions hold. It is the absolute figure
-             *     that is a near neighbour of the page's own count rather than equal to it.
+             *     that is a near neighbor of the page's own count rather than equal to it.
              */
             shown: number;
             /**
@@ -66576,7 +66576,7 @@ export interface components {
             set_aside: number;
             /**
              * @description Work somebody judged to be no business of the queue's. SOMEBODY'S CHOICE, and
-             *     the judgement worth watching: it hides the thread from the WHOLE company and
+             *     the judgment worth watching: it hides the thread from the WHOLE company and
              *     never lifts, so one rep's mistake removes a customer from everybody's day
              *     permanently.
              */
@@ -66694,7 +66694,7 @@ export interface components {
              *     Counted from the audit record rather than from what is set aside now. A snooze
              *     that lifted and a not_mine somebody withdrew leave no trace in the current
              *     state, so a figure read from there would FALL as readers tidied up, reporting
-             *     less judgement the more of it happened.
+             *     less judgment the more of it happened.
              *
              *     Over the conversations THIS caller may open, like every figure beside it. Two
              *     readers of the same company can therefore see different totals here, and each
@@ -66702,7 +66702,7 @@ export interface components {
              */
             disposed: number;
             /**
-             * @description How many of those were your company-wide judgement. Its own figure because it
+             * @description How many of those were your company-wide judgment. Its own figure because it
              *     is the one that costs everybody: the other two hide a row from one reader, this
              *     one hides the conversation from all of them and does not lift.
              */
@@ -66822,7 +66822,7 @@ export interface components {
              *     fold and page in this response is computed from the same value the row carries,
              *     so a client that groups by it cannot disagree with the figures above it.
              *
-             *     `today` is work a seller executes. `review` is a judgement somebody must make
+             *     `today` is work a seller executes. `review` is a judgment somebody must make
              *     before work continues: an approval, a duplicate pair, an introduction.
              *     `system_health` is a source or automation an administrator must restore.
              *     `receipt` is deprecated and retained only for published-client compatibility
@@ -66894,7 +66894,7 @@ export interface components {
             consequence: "buyer_waits" | "promise_breaks" | "deal_drifts" | "deal_slips_past_close" | "meeting_unprepared" | "task_slips" | "work_blocked" | "customer_never_received" | "you_believe_it_happened" | "legal_deadline_missed" | "mailbox_blind" | "data_drifts" | "none";
             subject?: components["schemas"]["AttentionSubject"];
             acquisition?: components["schemas"]["NoticeAcquisition"];
-            /** @description The canonical email row, on a `customer_waiting` row whose message is an EMAIL this reader may read. The waiting lane spans email and channel messages, and only an email has an email's shape: a chat drawn as one would carry a mail icon and an email's access badge over a message that never travelled on one. Null on a channel message, null on every other source, and null when the message's content is not this reader's, though such a message produces no waiting row at all. A client renders the canonical row when this is present and falls back to `title` when it is not. */
+            /** @description The canonical email row, on a `customer_waiting` row whose message is an EMAIL this reader may read. The waiting lane spans email and channel messages, and only an email has an email's shape: a chat drawn as one would carry a mail icon and an email's access badge over a message that never traveled on one. Null on a channel message, null on every other source, and null when the message's content is not this reader's, though such a message produces no waiting row at all. A client renders the canonical row when this is present and falls back to `title` when it is not. */
             readonly email_summary?: components["schemas"]["EmailSummary"] | null;
             deal?: components["schemas"]["WorklistDealFacts"];
             batch?: components["schemas"]["WorklistBatch"];
@@ -67648,7 +67648,7 @@ export interface components {
              *
              *     ABSENT on a `brief_finding` line, which is prose about the deal and not one
              *     of these four calls. A word invented for it would be the queue deciding a
-             *     judgement the deal card owns.
+             *     judgment the deal card owns.
              * @enum {string}
              */
             standing?: "live" | "drifting" | "blocked" | "cold";
@@ -67657,7 +67657,7 @@ export interface components {
              *     cited when it was written.
              *
              *     Never composed here from parts. A line assembled on this side would be a
-             *     second author of the same judgement, in one language, over facts this pass
+             *     second author of the same judgment, in one language, over facts this pass
              *     did not gather.
              */
             line: string;
@@ -67741,7 +67741,7 @@ export interface components {
             count?: number;
             level?: number;
             /**
-             * @description A ranking judgement between 0 and 1: today, the overnight brief's composite
+             * @description A ranking judgment between 0 and 1: today, the overnight brief's composite
              *     for a deal.
              *
              *     Drawn as a BAND rather than as a number. The value orders the queue, and a
@@ -68227,7 +68227,7 @@ export interface components {
          */
         NothingYet: {
             headers: {
-                /** @description `absent=204`, the preference this answer honours. */
+                /** @description `absent=204`, the preference this answer honors. */
                 "Preference-Applied"?: string;
                 /** @description `Prefer`: the answer depends on that request header. */
                 Vary?: string;
@@ -72983,7 +72983,7 @@ export interface operations {
                     contact_id?: string | null;
                     /**
                      * Format: uuid
-                     * @description The colleague being asked. Must hold a recorded route to that contact: asking somebody with no relationship to trade on is a favour they cannot do, and a draft that claims one would be describing a closeness the company's own page does not show. With no `contact_id`, must be a colleague with LinkedIn reach into this company, or it is `404`.
+                     * @description The colleague being asked. Must hold a recorded route to that contact: asking somebody with no relationship to trade on is a favor they cannot do, and a draft that claims one would be describing a closeness the company's own page does not show. With no `contact_id`, must be a colleague with LinkedIn reach into this company, or it is `404`.
                      */
                     via_user_id: string;
                     /** @description Only with no `contact_id`, and optional there: the function the somebody works in. Must be one of the colleague's `functions` on the reach answer, or it is `422`, because the draft would ask for an introduction the colleague's connections cannot give. */
@@ -79852,8 +79852,8 @@ export interface operations {
             query?: {
                 /**
                  * @description `mine` clears this reader's own snooze or not-mine. `thread` withdraws the
-                 *     company-wide not-sales judgement, which anybody who can read the message may do:
-                 *     the judgement was never one contact's property.
+                 *     company-wide not-sales judgment, which anybody who can read the message may do:
+                 *     the judgment was never one contact's property.
                  */
                 scope?: "mine" | "thread";
             };
@@ -93002,9 +93002,9 @@ export interface operations {
                 exclude_ids?: string[];
                 /** @description Answer GROUPED instead of as one ranked list: up to this many hits of EACH type, each type's best first. Relevance is not comparable across types (a message naming an account ten times outranks the account itself), so a short ranked list can hold nothing but messages, while a grouped answer carries every type that matched. `data` holds each type's hits together, best first. The page is the whole answer, so it takes no `cursor` and no `limit`; `types_with_more` names the types holding more than it carries, and asking again without `per_type`, with `types` set to one of them, pages through the rest. A type the time budget stopped is left out of `data` and named in `types_timed_out`. */
                 per_type?: number;
-                /** @description Also find the contacts who currently work at a company the query matches, each carrying that company as `works_at`. A contact the query matches by its own text is returned once, as itself; one found only through its employer ranks after every contact matched by its own text. Staff are read from the best-matching companies only, as many as a grouped page can show (20), so a word matching hundreds of accounts reaches the contacts at its strongest matches rather than at all of them. It needs the caller to read contacts, companies and the employment between them, and finds no one through the installation's own company or through a query using the websearch operators (`or`, `-word`, quotes), where `-acme` would reach other companies in your records. Honoured by both page shapes, so a contact a grouped page shows is also on the ranked list narrowed to `types=contact`. */
+                /** @description Also find the contacts who currently work at a company the query matches, each carrying that company as `works_at`. A contact the query matches by its own text is returned once, as itself; one found only through its employer ranks after every contact matched by its own text. Staff are read from the best-matching companies only, as many as a grouped page can show (20), so a word matching hundreds of accounts reaches the contacts at its strongest matches rather than at all of them. It needs the caller to read contacts, companies and the employment between them, and finds no one through the installation's own company or through a query using the websearch operators (`or`, `-word`, quotes), where `-acme` would reach other companies in your records. Honored by both page shapes, so a contact a grouped page shows is also on the ranked list narrowed to `types=contact`. */
                 with_employees?: boolean;
-                /** @description The caller is a search box answering each keystroke. Messages (`activity`) are left out of the answer while the word being typed is under 4 letters, because a short prefix matches a large share of all messages and ranking them is the slow part. Every other type is searched from the first letter as usual. A query that ends in a finished word, or uses the websearch operators, has no word being typed and keeps its messages, and so does a request whose `types` names messages alone. Only a human caller's flag is honoured. */
+                /** @description The caller is a search box answering each keystroke. Messages (`activity`) are left out of the answer while the word being typed is under 4 letters, because a short prefix matches a large share of all messages and ranking them is the slow part. Every other type is searched from the first letter as usual. A query that ends in a finished word, or uses the websearch operators, has no word being typed and keeps its messages, and so does a request whose `types` names messages alone. Only a human caller's flag is honored. */
                 typeahead?: boolean;
                 /**
                  * @description Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
@@ -96191,7 +96191,7 @@ export interface operations {
                 filter?: "all" | "urgent" | "customer_waiting" | "leads" | "prospecting" | "deals_at_risk" | "meetings" | "tasks" | "decisions" | "relationships" | "system" | "except_decisions" | "changed_since_brief" | "upcoming" | "website_inquiries";
                 /**
                  * @description Which work view to answer. `today` is work a seller executes: every category
-                 *     except `decisions` and `system`. `decisions` is judgements somebody owes, and
+                 *     except `decisions` and `system`. `decisions` is judgments somebody owes, and
                  *     `system` is problems the product reports about itself. A view narrows the
                  *     queue before the page is cut, so paging never reaches another view's rows.
                  *
@@ -96219,7 +96219,7 @@ export interface operations {
                  *     ranking, and the next page re-assembles the day, ranks it the same way, and starts
                  *     there.
                  *
-                 *     It encodes the `scope`, `view`, `filter` and `owner` it was minted under, NORMALISED, so
+                 *     It encodes the `scope`, `view`, `filter` and `owner` it was minted under, NORMALIZED, so
                  *     that two spellings of one question share a cursor: an omitted `filter` and
                  *     `filter=all` weigh the same candidates, and naming yourself as `owner` is the
                  *     question the default already answers. Sending a cursor alongside a genuinely
@@ -96241,7 +96241,7 @@ export interface operations {
                  *
                  *     Guaranteed: the walk TERMINATES, and over a day that does not move it reaches
                  *     every row exactly once. The offset advances on every page and the ranked candidate
-                 *     set is bounded, so no arrangement of arrivals, answers and reprioritisations makes a
+                 *     set is bounded, so no arrangement of arrivals, answers and reprioritizations makes a
                  *     client paging to exhaustion loop. Past the ranked rows, each tail source resumes
                  *     from its own position in its own order, which also only moves forward.
                  *
@@ -98510,7 +98510,7 @@ export interface operations {
                 tier?: string;
                 /**
                  * @description Return only the best N under the vendor's own published measure, and name that measure in `ranked_by`. For the surface that has to OFFER a choice rather than accept one: a routing form binds an id its reader already knows, while a first run puts a shortlist in front of somebody who has never seen these names, and four hundred rows is not a shortlist.
-                 *     Omitted, the vendor's whole list comes back in the vendor's own order. A vendor that publishes no such measure cannot honour this: it answers with the full list and no `ranked_by`, rather than inventing an order and calling it a ranking.
+                 *     Omitted, the vendor's whole list comes back in the vendor's own order. A vendor that publishes no such measure cannot honor this: it answers with the full list and no `ranked_by`, rather than inventing an order and calling it a ranking.
                  */
                 top?: number;
                 /** @description The Vertex AI location being edited, for `gemini_vertex` only; which models are served differs by location, and the location is where Google processes the call. Omitted, the lane's stored location is used. Ignored by every other vendor. */

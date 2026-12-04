@@ -34880,7 +34880,7 @@ type AcquisitionSource struct {
 	DealCount *int               `json:"deal_count,omitempty" minimum:"0"`
 	Id        openapi_types.UUID `json:"id"`
 
-	// Key The stable identifier stored on the deal. Lowercase, never changes once created: relabelling edits `label`, so a report keyed on the key survives the rename.
+	// Key The stable identifier stored on the deal. Lowercase, never changes once created: relabeling edits `label`, so a report keyed on the key survives the rename.
 	Key string `json:"key"`
 
 	// Label What readers see.
@@ -35516,7 +35516,7 @@ type ActivityVoiceContactRole string
 
 // AddAttachmentLinkRequest defines model for AddAttachmentLinkRequest.
 type AddAttachmentLinkRequest struct {
-	// Category What the document is. Absent leaves it uncategorised, as an upload is.
+	// Category What the document is. Absent leaves it uncategorized, as an upload is.
 	Category *AddAttachmentLinkRequestCategory `json:"category,omitempty"`
 
 	// ContractId The agreement this document is about, as on the upload.
@@ -35531,7 +35531,7 @@ type AddAttachmentLinkRequest struct {
 	Url string `json:"url"`
 }
 
-// AddAttachmentLinkRequestCategory What the document is. Absent leaves it uncategorised, as an upload is.
+// AddAttachmentLinkRequestCategory What the document is. Absent leaves it uncategorized, as an upload is.
 type AddAttachmentLinkRequestCategory string
 
 // AddAttachmentLinkRequestEntityType defines model for AddAttachmentLinkRequest.EntityType.
@@ -36084,7 +36084,7 @@ type AgentTool struct {
 	// Actions A router's choices. Each runs one verb and is admitted at that verb's tier, so a router whose actions differ lists its own tier as dynamic. Absent on a tool that is not a router.
 	Actions *[]AgentToolAction `json:"actions,omitempty"`
 
-	// Description What the tool is for, as an MCP client is told it: the outcome it produces, its limits, when a neighbouring tool is the better call, and what to keep from its result, followed by this server's own governance clause, which is absent for a tool that runs immediately and needs only the read scope.
+	// Description What the tool is for, as an MCP client is told it: the outcome it produces, its limits, when a neighboring tool is the better call, and what to keep from its result, followed by this server's own governance clause, which is absent for a tool that runs immediately and needs only the read scope.
 	Description string `json:"description"`
 
 	// Egress True if the tool reaches outside your company.
@@ -39160,7 +39160,7 @@ type Attention struct {
 	// PER-READER, and it does not widen. An ask is addressed to one
 	// colleague the way a notice is, so `team` and `all` do not reach a
 	// colleague's asks: the wider scopes are for shared record-bearing
-	// work, not for reading whose favour somebody else was asked for. A
+	// work, not for reading whose favor somebody else was asked for. A
 	// manager who needs the team's picture reads it on the contact.
 	//
 	// Withheld (named in `lanes_omitted`) for a caller with no human
@@ -41956,7 +41956,7 @@ type CaptureExclusionListResponse struct {
 // CaptureExclusionScope Whose rule it is: the installation's, or the caller's own for the mailbox they connected.
 type CaptureExclusionScope string
 
-// CaptureHealth What capture's judgement queues are holding, for an administrator asking whether
+// CaptureHealth What capture's judgment queues are holding, for an administrator asking whether
 // anything is stuck.
 //
 // COUNTS AND AGES ONLY. Never a subject, a body, or the reason a thread was held:
@@ -44967,7 +44967,7 @@ type CompanyFact struct {
 	// VerifiedBy The human who confirmed the claim. Server-stamped, never accepted from a request body.
 	VerifiedBy *string `json:"verified_by,omitempty"`
 
-	// Version The row's version, for the `If-Match` a correction or a removal sends. The write path has always honoured the precondition; without the version on the read no client could send one, so two readers editing the same fact silently overwrote each other. Spelled inline rather than as a $ref to RowVersion: a $ref with sibling keys drops them under OpenAPI 3.0, and the generator then emitted no property at all; the field was in the contract and absent from every client that reads it.
+	// Version The row's version, for the `If-Match` a correction or a removal sends. The write path has always honored the precondition; without the version on the read no client could send one, so two readers editing the same fact silently overwrote each other. Spelled inline rather than as a $ref to RowVersion: a $ref with sibling keys drops them under OpenAPI 3.0, and the generator then emitted no property at all; the field was in the contract and absent from every client that reads it.
 	Version *int64 `json:"version,omitempty"`
 }
 
@@ -45088,7 +45088,7 @@ type CompanyGraph struct {
 	AsOf time.Time `json:"as_of"`
 
 	// DroppedCount How many nodes the per-group caps left out, summed across the groups that were
-	// read. Zero means the graph is the whole one-hop neighbourhood this caller can
+	// read. Zero means the graph is the whole one-hop neighborhood this caller can
 	// see; anything else means the card is showing a deterministic top slice.
 	DroppedCount int                `json:"dropped_count" minimum:"0"`
 	Edges        []CompanyGraphEdge `json:"edges"`
@@ -45231,7 +45231,7 @@ type CompanyGraphEdgeKind string
 // different facts about an account.
 type CompanyGraphEdgeStrengthBucket string
 
-// CompanyGraphNode One record in the account's one-hop neighbourhood. `id` is the record's own id,
+// CompanyGraphNode One record in the account's one-hop neighborhood. `id` is the record's own id,
 // so a client routes to it with the same route it uses everywhere else.
 type CompanyGraphNode struct {
 	// Detail One short line of context the node cannot be read without: a contact's title,
@@ -45618,7 +45618,7 @@ type CompanyProfileField struct {
 	// VerifiedBy The human who confirmed the claim. Server-stamped, never accepted from a request body.
 	VerifiedBy *string `json:"verified_by,omitempty"`
 
-	// Version The row's version, for the `If-Match` a correction sends. The write path has always honoured the precondition; without the version on the read, no client could supply one, and two contacts correcting the same claim overwrote each other with no conflict and no trace.
+	// Version The row's version, for the `If-Match` a correction sends. The write path has always honored the precondition; without the version on the read, no client could supply one, and two contacts correcting the same claim overwrote each other with no conflict and no trace.
 	Version *int64 `json:"version,omitempty"`
 }
 
@@ -48376,7 +48376,7 @@ type ContactProviderEmail struct {
 	// EmailTypeSource Prevents a request-context label from masquerading as a provider-returned type.
 	EmailTypeSource *ContactProviderEmailEmailTypeSource `json:"email_type_source,omitempty"`
 
-	// ValidationStatus Surfe's returned validation status, displayed without relabelling every value ‘verified’.
+	// ValidationStatus Surfe's returned validation status, displayed without relabeling every value ‘verified’.
 	ValidationStatus *string             `json:"validation_status,omitempty"`
 	Value            openapi_types.Email `json:"value"`
 }
@@ -50066,7 +50066,7 @@ type CreateProductRequestTaxCategory string
 
 // CreateProjectHealthAssessmentRequest defines model for CreateProjectHealthAssessmentRequest.
 type CreateProjectHealthAssessmentRequest struct {
-	// AssessedAt When the judgement applies. Defaults to now; a future time is refused, because a reading nobody could have taken yet would become current the moment it landed.
+	// AssessedAt When the judgment applies. Defaults to now; a future time is refused, because a reading nobody could have taken yet would become current the moment it landed.
 	AssessedAt *time.Time `json:"assessed_at,omitempty"`
 	Note       *string    `json:"note,omitempty"`
 
@@ -51932,7 +51932,7 @@ type DealRoomCredentialRequest struct {
 	Credential string `json:"credential"`
 }
 
-// DealRoomDeliveryState What happened to the credential last sent to this contact: delivery, modelled
+// DealRoomDeliveryState What happened to the credential last sent to this contact: delivery, modeled
 // apart from access. A bounced invitation and a revoked one look identical
 // otherwise, and a seller chasing silence needs to tell them apart.
 //
@@ -52058,7 +52058,7 @@ type DealRoomParticipant struct {
 	// CredentialExpiresAt When the standing credential lapses. Null when none stands.
 	CredentialExpiresAt *time.Time `json:"credential_expires_at,omitempty"`
 
-	// DeliveryState What happened to the credential last sent to this contact: delivery, modelled
+	// DeliveryState What happened to the credential last sent to this contact: delivery, modeled
 	// apart from access. A bounced invitation and a revoked one look identical
 	// otherwise, and a seller chasing silence needs to tell them apart.
 	//
@@ -52262,7 +52262,7 @@ type DealStatusCard struct {
 	// happened. The section a reader with no memory of the deal starts at.
 	Story DealStatusCardSection `json:"story"`
 
-	// Verdict Whether this deal is real, and what that judgement rests on.
+	// Verdict Whether this deal is real, and what that judgment rests on.
 	// Includes being willing to say it looks dead.
 	Verdict *DealStatusCardVerdict `json:"verdict,omitempty"`
 }
@@ -53422,7 +53422,7 @@ type EmailPresentation struct {
 	// that they exist rather than showing an empty list that reads as none.
 	BccWithheld bool `json:"bcc_withheld"`
 
-	// Body The message as plain text, normalised. Null when withheld. Provider payloads are
+	// Body The message as plain text, normalized. Null when withheld. Provider payloads are
 	// never handed to a browser to parse.
 	Body *string `json:"body,omitempty"`
 
@@ -55157,7 +55157,7 @@ type ForecastReadings struct {
 	// EvidenceMinor Likely: open deals at `likely_threshold` percent or more whose close date somebody confirmed, counted in full. A provisional date is a guess, so it is excluded here and included in open_minor.
 	EvidenceMinor int64 `json:"evidence_minor"`
 
-	// FxMissingCount Priced deals no rate could convert. Counted rather than silently totalled as zero, which would read as a smaller pipeline instead of an unconverted one.
+	// FxMissingCount Priced deals no rate could convert. Counted rather than silently totaled as zero, which would read as a smaller pipeline instead of an unconverted one.
 	FxMissingCount int `json:"fx_missing_count"`
 
 	// Landing Where the period finishes if nothing changes, and what that answer rests on.
@@ -55915,7 +55915,7 @@ type HiddenBacklog struct {
 	InformsUs int `json:"informs_us" minimum:"0"`
 
 	// NotSales Work somebody judged to be no business of the queue's. SOMEBODY'S CHOICE, and
-	// the judgement worth watching: it hides the thread from the WHOLE company and
+	// the judgment worth watching: it hides the thread from the WHOLE company and
 	// never lifts, so one rep's mistake removes a customer from everybody's day
 	// permanently.
 	NotSales int `json:"not_sales" minimum:"0"`
@@ -55964,7 +55964,7 @@ type HiddenBacklog struct {
 	//
 	// The hidden figures are differences between runs of THIS query, so they
 	// are counted the same way and the proportions hold. It is the absolute figure
-	// that is a near neighbour of the page's own count rather than equal to it.
+	// that is a near neighbor of the page's own count rather than equal to it.
 	Shown int `json:"shown" minimum:"0"`
 
 	// Truncated True when a read stopped at its own scan bound, which makes every figure above
@@ -57941,7 +57941,7 @@ type IntroRequestInput struct {
 	FallbackPolicy  *IntroFallbackPolicy `json:"fallback_policy,omitempty"`
 	ForwardableNote *string              `json:"forwardable_note,omitempty"`
 
-	// InternalReason Why this is worth asking. An ask without one is a favour with no case behind it.
+	// InternalReason Why this is worth asking. An ask without one is a favor with no case behind it.
 	InternalReason string `json:"internal_reason"`
 
 	// IntroducerUserId The colleague being asked.
@@ -58845,7 +58845,7 @@ type Lead struct {
 	// ScoreComputed Server-derived. The latest machine-computed §3 score, retained ONLY while an override is in force (else null, because score itself is the machine value).
 	ScoreComputed *int `json:"score_computed,omitempty"`
 
-	// ScoreOverrideReason Non-null ⇒ `score` is a human Commercial-Judgement override and recompute is suppressed; the machine value is retained in `score_computed`.
+	// ScoreOverrideReason Non-null ⇒ `score` is a human Commercial-Judgment override and recompute is suppressed; the machine value is retained in `score_computed`.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
 
 	// ScoreReason The highest-impact factor in the retained current score explanation, for a compact queue reason.
@@ -59102,7 +59102,7 @@ type LeadScoreEntry struct {
 	ComputedAt time.Time          `json:"computed_at"`
 	Factors    *[]LeadScoreFactor `json:"factors,omitempty"`
 
-	// OverrideReason The Commercial Judgement reason in force at this point; null when the score is machine-computed.
+	// OverrideReason The Commercial Judgment reason in force at this point; null when the score is machine-computed.
 	OverrideReason *string `json:"override_reason,omitempty"`
 
 	// RawSum The fractional sum of the factors, before rounding.
@@ -63820,7 +63820,7 @@ type PipelineStageRung struct {
 	// ReasonText Server-rendered fallback sentence for `reason`, on the same contract as `label`.
 	ReasonText *string `json:"reason_text,omitempty"`
 
-	// Stage The stage's stable key. NOT an enum: the pipeline grows, and a client that refused an unrecognised stage would hide exactly the new step nobody has explained yet. Render an unknown key from `label`.
+	// Stage The stage's stable key. NOT an enum: the pipeline grows, and a client that refused an unrecognized stage would hide exactly the new step nobody has explained yet. Render an unknown key from `label`.
 	Stage string `json:"stage"`
 
 	// Status `not_applicable` says the stage did not apply. `unknown` says this surface cannot establish what happened; past the retention window those are different claims and only one is honest. `unknown` is also what a non-owner gets, unconditionally, so that its presence discloses nothing: a swept window and rows that are not yours produce the same absence, and the reader is frequently the message's own owner whose rows were deleted rather than hidden. `not_reported` says this surface does not report the stage at all; `reason` says which kind.
@@ -64589,7 +64589,7 @@ type Project360Coverage struct {
 
 // Project360Health How the project is going now. `current` is absent when nobody has judged it yet, which is different from a project judged and found healthy.
 type Project360Health struct {
-	// Current One judgement of how a project is going, on the day it applies to. Assessments are never edited: a mistake is corrected by superseding the row, so what was said and when it was said both survive the correction.
+	// Current One judgment of how a project is going, on the day it applies to. Assessments are never edited: a mistake is corrected by superseding the row, so what was said and when it was said both survive the correction.
 	Current *ProjectHealthAssessment `json:"current,omitempty"`
 }
 
@@ -64795,9 +64795,9 @@ type ProjectHandoff struct {
 	TargetEndDate *string `json:"target_end_date,omitempty"`
 }
 
-// ProjectHealthAssessment One judgement of how a project is going, on the day it applies to. Assessments are never edited: a mistake is corrected by superseding the row, so what was said and when it was said both survive the correction.
+// ProjectHealthAssessment One judgment of how a project is going, on the day it applies to. Assessments are never edited: a mistake is corrected by superseding the row, so what was said and when it was said both survive the correction.
 type ProjectHealthAssessment struct {
-	// AssessedAt When the judgement APPLIES, which is not when it was written: a lead catching up on Monday records Friday's reading, and the timeline shows it on Friday.
+	// AssessedAt When the judgment APPLIES, which is not when it was written: a lead catching up on Monday records Friday's reading, and the timeline shows it on Friday.
 	AssessedAt time.Time          `json:"assessed_at"`
 	CreatedAt  *time.Time         `json:"created_at,omitempty"`
 	Id         openapi_types.UUID `json:"id"`
@@ -65559,7 +65559,7 @@ type ReadViewsCatalog struct {
 //
 // `not_connected` means the reader has no live calendar connection: none was made, or every
 // one is parked or disconnected. `unreadable` means a calendar connection exists but needs
-// reauthorisation, has errored, or its sync is failing. `connected` otherwise.
+// reauthorization, has errored, or its sync is failing. `connected` otherwise.
 type ReaderCalendar string
 
 // Receipt One completed act, and the record it was about.
@@ -66208,7 +66208,7 @@ type RecordRole struct {
 	CreatedAt     *time.Time              `json:"created_at,omitempty"`
 	Id            openapi_types.UUID      `json:"id"`
 
-	// Key The stable identifier. Lowercase, never changes once created: relabelling edits `label`, so a report keyed on the role survives the rename.
+	// Key The stable identifier. Lowercase, never changes once created: relabeling edits `label`, so a report keyed on the role survives the rename.
 	Key string `json:"key"`
 
 	// Label What readers see.
@@ -68281,14 +68281,14 @@ type ResponseMetrics struct {
 	// Counted from the audit record rather than from what is set aside now. A snooze
 	// that lifted and a not_mine somebody withdrew leave no trace in the current
 	// state, so a figure read from there would FALL as readers tidied up, reporting
-	// less judgement the more of it happened.
+	// less judgment the more of it happened.
 	//
 	// Over the conversations THIS caller may open, like every figure beside it. Two
 	// readers of the same company can therefore see different totals here, and each
 	// is answering "how much of the visible work is being put down".
 	Disposed int `json:"disposed" minimum:"0"`
 
-	// DisposedNotSales How many of those were your company-wide judgement. Its own figure because it
+	// DisposedNotSales How many of those were your company-wide judgment. Its own figure because it
 	// is the one that costs everybody: the other two hide a row from one reader, this
 	// one hides the conversation from all of them and does not lift.
 	DisposedNotSales int `json:"disposed_not_sales" minimum:"0"`
@@ -68576,7 +68576,7 @@ type Rewrite struct {
 // RewriteLanguage The language the words are written in, and the notice below.
 type RewriteLanguage string
 
-// RewriteAbout The record the words are written on. Its contacts' restriction of processing is honoured, and for a lead the lead's own address.
+// RewriteAbout The record the words are written on. Its contacts' restriction of processing is honored, and for a lead the lead's own address.
 type RewriteAbout struct {
 	EntityId   openapi_types.UUID     `json:"entity_id"`
 	EntityType RewriteAboutEntityType `json:"entity_type"`
@@ -68587,7 +68587,7 @@ type RewriteAboutEntityType string
 
 // RewriteRequest defines model for RewriteRequest.
 type RewriteRequest struct {
-	// About The record the words are written on. Its contacts' restriction of processing is honoured, and for a lead the lead's own address.
+	// About The record the words are written on. Its contacts' restriction of processing is honored, and for a lead the lead's own address.
 	About RewriteAbout `json:"about"`
 
 	// Body The words on screen: an email body as plain text, a note's details as markdown.
@@ -70664,7 +70664,7 @@ type SendCompanyEmailRequest struct {
 
 	// CommunicationContext What kind of communication this is. The caller CLAIMS a category; the engine
 	// resolves the one the evidence actually supports and records both, so a claim
-	// that the evidence does not carry is visible rather than silently honoured.
+	// that the evidence does not carry is visible rather than silently honored.
 	//
 	// Omit it and the engine resolves the category from the send's origin: a reply
 	// to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -70789,7 +70789,7 @@ type SendCompanyEmailRequest struct {
 
 // SendCompanyEmailRequestCommunicationContext What kind of communication this is. The caller CLAIMS a category; the engine
 // resolves the one the evidence actually supports and records both, so a claim
-// that the evidence does not carry is visible rather than silently honoured.
+// that the evidence does not carry is visible rather than silently honored.
 //
 // Omit it and the engine resolves the category from the send's origin: a reply
 // to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -70875,7 +70875,7 @@ type SendEmailRequest struct {
 
 	// CommunicationContext What kind of communication this is. The caller CLAIMS a category; the engine
 	// resolves the one the evidence actually supports and records both, so a claim
-	// that the evidence does not carry is visible rather than silently honoured.
+	// that the evidence does not carry is visible rather than silently honored.
 	//
 	// Omit it and the engine resolves the category from the send's origin: a reply
 	// to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -70999,7 +70999,7 @@ type SendEmailRequest struct {
 
 // SendEmailRequestCommunicationContext What kind of communication this is. The caller CLAIMS a category; the engine
 // resolves the one the evidence actually supports and records both, so a claim
-// that the evidence does not carry is visible rather than silently honoured.
+// that the evidence does not carry is visible rather than silently honored.
 //
 // Omit it and the engine resolves the category from the send's origin: a reply
 // to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -71056,7 +71056,7 @@ type SendMessageRequest struct {
 
 	// CommunicationContext What kind of communication this is. The caller CLAIMS a category; the engine
 	// resolves the one the evidence actually supports and records both, so a claim
-	// that the evidence does not carry is visible rather than silently honoured.
+	// that the evidence does not carry is visible rather than silently honored.
 	//
 	// Omit it and the engine resolves the category from the send's origin: a reply
 	// to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -71100,7 +71100,7 @@ type SendMessageRequest struct {
 
 // SendMessageRequestCommunicationContext What kind of communication this is. The caller CLAIMS a category; the engine
 // resolves the one the evidence actually supports and records both, so a claim
-// that the evidence does not carry is visible rather than silently honoured.
+// that the evidence does not carry is visible rather than silently honored.
 //
 // Omit it and the engine resolves the category from the send's origin: a reply
 // to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -73066,7 +73066,7 @@ type TeamWeeklyCounts struct {
 	MeetingsHeld          int `json:"meetings_held" minimum:"0"`
 	MeetingsWithNextStep  int `json:"meetings_with_next_step" minimum:"0"`
 
-	// RepsCounted Members whose week was read and totalled.
+	// RepsCounted Members whose week was read and totaled.
 	RepsCounted int `json:"reps_counted" minimum:"0"`
 }
 
@@ -73628,7 +73628,7 @@ type TransitionPolicy struct {
 	// MinReviewed How many proposals a contact must have answered before the rates
 	// mean anything. It also bounds suspension: the volume at which a
 	// record is worth trusting and the volume at which it is worth
-	// distrusting are one judgement.
+	// distrusting are one judgment.
 	MinReviewed int `json:"min_reviewed"`
 
 	// Mode What the admin has asked for. `auto` is a request, not a state:
@@ -74843,7 +74843,7 @@ type UpdateLeadRequest struct {
 	// Score Manual human score override (formulas §3.1, AC-S1). Omit to keep the computed lead-local score. Setting it REQUIRES `score_override_reason`; passing null clears the override and resumes recompute.
 	Score *int `json:"score,omitempty" maximum:"100" minimum:"0"`
 
-	// ScoreOverrideReason Written reason for the Commercial Judgement override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared.
+	// ScoreOverrideReason Written reason for the Commercial Judgment override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
 
 	// Source Deprecated and read-only. How the row reached Margince, which Margince writes. Sending the stored value is accepted; any other value is 422 on `source`. Set `origin` to say where the lead came from.
@@ -75259,7 +75259,7 @@ type UpdateStageRequestSemantic string
 // Clearing is spelled as a VALUE, not as null. `color: "none"` removes the color and
 // `description: ""` removes the text, because a decoded absent field and a decoded null
 // are the same thing in the generated request type: a contract that agreed the two
-// meant different things would be promising something no server can honour.
+// meant different things would be promising something no server can honor.
 //
 // The name cannot be cleared. A tag without one cannot be applied or read.
 type UpdateTagRequest struct {
@@ -77165,7 +77165,7 @@ type WeeklyReviewPrior struct {
 	Pipeline *WeeklyReviewPipeline `json:"pipeline,omitempty"`
 }
 
-// WeeklyReviewScorecard One week's judgement of one rep's work, frozen with the review. Both blocks are optional
+// WeeklyReviewScorecard One week's judgment of one rep's work, frozen with the review. Both blocks are optional
 // and each is absent when the rep had no such work that week.
 type WeeklyReviewScorecard struct {
 	// Deal The pipeline slice. ABSENT when the rep had no open deal and no stage change in the
@@ -77550,7 +77550,7 @@ type Worklist struct {
 	//
 	// `not_connected` means the reader has no live calendar connection: none was made, or every
 	// one is parked or disconnected. `unreadable` means a calendar connection exists but needs
-	// reauthorisation, has errored, or its sync is failing. `connected` otherwise.
+	// reauthorization, has errored, or its sync is failing. `connected` otherwise.
 	Calendar *ReaderCalendar `json:"calendar,omitempty"`
 
 	// Counts The same accounting per KIND of work rather than per producer: what a filter
@@ -77832,7 +77832,7 @@ type WorklistBatchKey string
 // first arm that matches takes the row. Without a precedence the same item would be
 // counted twice and the sentence would add up to more than the day holds.
 //
-// `review` is every row whose `destination` is not `today`: a judgement to make, a
+// `review` is every row whose `destination` is not `today`: a judgment to make, a
 // source to restore, a receipt to read. It is counted from that field rather than from
 // the source, so the sentence and the screens cannot disagree about which rows are
 // seller work.
@@ -78087,7 +78087,7 @@ type WorklistDealVerdict struct {
 	// cited when it was written.
 	//
 	// Never composed here from parts. A line assembled on this side would be a
-	// second author of the same judgement, in one language, over facts this pass
+	// second author of the same judgment, in one language, over facts this pass
 	// did not gather.
 	Line string `json:"line"`
 
@@ -78116,7 +78116,7 @@ type WorklistDealVerdict struct {
 	//
 	// ABSENT on a `brief_finding` line, which is prose about the deal and not one
 	// of these four calls. A word invented for it would be the queue deciding a
-	// judgement the deal card owns.
+	// judgment the deal card owns.
 	Standing *WorklistDealVerdictStanding `json:"standing,omitempty"`
 }
 
@@ -78145,7 +78145,7 @@ type WorklistDealVerdictSource string
 //
 // ABSENT on a `brief_finding` line, which is prose about the deal and not one
 // of these four calls. A word invented for it would be the queue deciding a
-// judgement the deal card owns.
+// judgment the deal card owns.
 type WorklistDealVerdictStanding string
 
 // WorklistDoneRequest defines model for WorklistDoneRequest.
@@ -78366,7 +78366,7 @@ type WorklistItem struct {
 	// fold and page in this response is computed from the same value the row carries,
 	// so a client that groups by it cannot disagree with the figures above it.
 	//
-	// `today` is work a seller executes. `review` is a judgement somebody must make
+	// `today` is work a seller executes. `review` is a judgment somebody must make
 	// before work continues: an approval, a duplicate pair, an introduction.
 	// `system_health` is a source or automation an administrator must restore.
 	// `receipt` is deprecated and retained only for published-client compatibility
@@ -78428,7 +78428,7 @@ type WorklistItem struct {
 	// language. `detail` keeps the English sentence.
 	EffectFailureCode *string `json:"effect_failure_code,omitempty"`
 
-	// EmailSummary The canonical email row, on a `customer_waiting` row whose message is an EMAIL this reader may read. The waiting lane spans email and channel messages, and only an email has an email's shape: a chat drawn as one would carry a mail icon and an email's access badge over a message that never travelled on one. Null on a channel message, null on every other source, and null when the message's content is not this reader's, though such a message produces no waiting row at all. A client renders the canonical row when this is present and falls back to `title` when it is not.
+	// EmailSummary The canonical email row, on a `customer_waiting` row whose message is an EMAIL this reader may read. The waiting lane spans email and channel messages, and only an email has an email's shape: a chat drawn as one would carry a mail icon and an email's access badge over a message that never traveled on one. Null on a channel message, null on every other source, and null when the message's content is not this reader's, though such a message produces no waiting row at all. A client renders the canonical row when this is present and falls back to `title` when it is not.
 	EmailSummary *EmailSummary `json:"email_summary,omitempty"`
 
 	// Host Who hosted the meeting a `meeting` or `meeting_outcome` row is about. That
@@ -78679,7 +78679,7 @@ type WorklistItemConsequence string
 // fold and page in this response is computed from the same value the row carries,
 // so a client that groups by it cannot disagree with the figures above it.
 //
-// `today` is work a seller executes. `review` is a judgement somebody must make
+// `today` is work a seller executes. `review` is a judgment somebody must make
 // before work continues: an approval, a duplicate pair, an introduction.
 // `system_health` is a source or automation an administrator must restore.
 // `receipt` is deprecated and retained only for published-client compatibility
@@ -79189,7 +79189,7 @@ type WorklistSummary struct {
 	// first arm that matches takes the row. Without a precedence the same item would be
 	// counted twice and the sentence would add up to more than the day holds.
 	//
-	// `review` is every row whose `destination` is not `today`: a judgement to make, a
+	// `review` is every row whose `destination` is not `today`: a judgment to make, a
 	// source to restore, a receipt to read. It is counted from that field rather than from
 	// the source, so the sentence and the screens cannot disagree about which rows are
 	// seller work.
@@ -79237,7 +79237,7 @@ type WorklistValue struct {
 	// Minor Money in minor units of `currency`.
 	Minor *int64 `json:"minor,omitempty"`
 
-	// Score A ranking judgement between 0 and 1: today, the overnight brief's composite
+	// Score A ranking judgment between 0 and 1: today, the overnight brief's composite
 	// for a deal.
 	//
 	// Drawn as a BAND rather than as a number. The value orders the queue, and a
@@ -79943,8 +79943,8 @@ type SetActivityAudienceParams struct {
 // ClearActivityDispositionParams defines parameters for ClearActivityDisposition.
 type ClearActivityDispositionParams struct {
 	// Scope `mine` clears this reader's own snooze or not-mine. `thread` withdraws the
-	// company-wide not-sales judgement, which anybody who can read the message may do:
-	// the judgement was never one contact's property.
+	// company-wide not-sales judgment, which anybody who can read the message may do:
+	// the judgment was never one contact's property.
 	Scope *ClearActivityDispositionParamsScope `form:"scope,omitempty" json:"scope,omitempty"`
 }
 
@@ -80216,7 +80216,7 @@ type ListAvailableModelsParams struct {
 	Tier *string `form:"tier,omitempty" json:"tier,omitempty"`
 
 	// Top Return only the best N under the vendor's own published measure, and name that measure in `ranked_by`. For the surface that has to OFFER a choice rather than accept one: a routing form binds an id its reader already knows, while a first run puts a shortlist in front of somebody who has never seen these names, and four hundred rows is not a shortlist.
-	// Omitted, the vendor's whole list comes back in the vendor's own order. A vendor that publishes no such measure cannot honour this: it answers with the full list and no `ranked_by`, rather than inventing an order and calling it a ranking.
+	// Omitted, the vendor's whole list comes back in the vendor's own order. A vendor that publishes no such measure cannot honor this: it answers with the full list and no `ranked_by`, rather than inventing an order and calling it a ranking.
 	Top *int `form:"top,omitempty" json:"top,omitempty" maximum:"100" minimum:"1"`
 
 	// Location The Vertex AI location being edited, for `gemini_vertex` only; which models are served differs by location, and the location is where Google processes the call. Omitted, the lane's stored location is used. Ignored by every other vendor.
@@ -82343,7 +82343,7 @@ type DraftIntroRequestJSONBody struct {
 	// Function Only with no `contact_id`, and optional there: the function the somebody works in. Must be one of the colleague's `functions` on the reach answer, or it is `422`, because the draft would ask for an introduction the colleague's connections cannot give.
 	Function *LinkedInReachFunction `json:"function,omitempty"`
 
-	// ViaUserId The colleague being asked. Must hold a recorded route to that contact: asking somebody with no relationship to trade on is a favour they cannot do, and a draft that claims one would be describing a closeness the company's own page does not show. With no `contact_id`, must be a colleague with LinkedIn reach into this company, or it is `404`.
+	// ViaUserId The colleague being asked. Must hold a recorded route to that contact: asking somebody with no relationship to trade on is a favor they cannot do, and a draft that claims one would be describing a closeness the company's own page does not show. With no `contact_id`, must be a colleague with LinkedIn reach into this company, or it is `404`.
 	ViaUserId openapi_types.UUID `json:"via_user_id"`
 }
 
@@ -88231,10 +88231,10 @@ type SearchParams struct {
 	// PerType Answer GROUPED instead of as one ranked list: up to this many hits of EACH type, each type's best first. Relevance is not comparable across types (a message naming an account ten times outranks the account itself), so a short ranked list can hold nothing but messages, while a grouped answer carries every type that matched. `data` holds each type's hits together, best first. The page is the whole answer, so it takes no `cursor` and no `limit`; `types_with_more` names the types holding more than it carries, and asking again without `per_type`, with `types` set to one of them, pages through the rest. A type the time budget stopped is left out of `data` and named in `types_timed_out`.
 	PerType *int `form:"per_type,omitempty" json:"per_type,omitempty" maximum:"20" minimum:"1"`
 
-	// WithEmployees Also find the contacts who currently work at a company the query matches, each carrying that company as `works_at`. A contact the query matches by its own text is returned once, as itself; one found only through its employer ranks after every contact matched by its own text. Staff are read from the best-matching companies only, as many as a grouped page can show (20), so a word matching hundreds of accounts reaches the contacts at its strongest matches rather than at all of them. It needs the caller to read contacts, companies and the employment between them, and finds no one through the installation's own company or through a query using the websearch operators (`or`, `-word`, quotes), where `-acme` would reach other companies in your records. Honoured by both page shapes, so a contact a grouped page shows is also on the ranked list narrowed to `types=contact`.
+	// WithEmployees Also find the contacts who currently work at a company the query matches, each carrying that company as `works_at`. A contact the query matches by its own text is returned once, as itself; one found only through its employer ranks after every contact matched by its own text. Staff are read from the best-matching companies only, as many as a grouped page can show (20), so a word matching hundreds of accounts reaches the contacts at its strongest matches rather than at all of them. It needs the caller to read contacts, companies and the employment between them, and finds no one through the installation's own company or through a query using the websearch operators (`or`, `-word`, quotes), where `-acme` would reach other companies in your records. Honored by both page shapes, so a contact a grouped page shows is also on the ranked list narrowed to `types=contact`.
 	WithEmployees *bool `form:"with_employees,omitempty" json:"with_employees,omitempty"`
 
-	// Typeahead The caller is a search box answering each keystroke. Messages (`activity`) are left out of the answer while the word being typed is under 4 letters, because a short prefix matches a large share of all messages and ranking them is the slow part. Every other type is searched from the first letter as usual. A query that ends in a finished word, or uses the websearch operators, has no word being typed and keeps its messages, and so does a request whose `types` names messages alone. Only a human caller's flag is honoured.
+	// Typeahead The caller is a search box answering each keystroke. Messages (`activity`) are left out of the answer while the word being typed is under 4 letters, because a short prefix matches a large share of all messages and ranking them is the slow part. Every other type is searched from the first letter as usual. A query that ends in a finished word, or uses the websearch operators, has no word being typed and keeps its messages, and so does a request whose `types` names messages alone. Only a human caller's flag is honored.
 	Typeahead *bool `form:"typeahead,omitempty" json:"typeahead,omitempty"`
 
 	// Cursor Opaque keyset cursor from a prior response's `page.next_cursor`. The cursor encodes the
@@ -89367,7 +89367,7 @@ type GetWorklistParams struct {
 	Filter *GetWorklistParamsFilter `form:"filter,omitempty" json:"filter,omitempty"`
 
 	// View Which work view to answer. `today` is work a seller executes: every category
-	// except `decisions` and `system`. `decisions` is judgements somebody owes, and
+	// except `decisions` and `system`. `decisions` is judgments somebody owes, and
 	// `system` is problems the product reports about itself. A view narrows the
 	// queue before the page is cut, so paging never reaches another view's rows.
 	//
@@ -89395,7 +89395,7 @@ type GetWorklistParams struct {
 	// ranking, and the next page re-assembles the day, ranks it the same way, and starts
 	// there.
 	//
-	// It encodes the `scope`, `view`, `filter` and `owner` it was minted under, NORMALISED, so
+	// It encodes the `scope`, `view`, `filter` and `owner` it was minted under, NORMALIZED, so
 	// that two spellings of one question share a cursor: an omitted `filter` and
 	// `filter=all` weigh the same candidates, and naming yourself as `owner` is the
 	// question the default already answers. Sending a cursor alongside a genuinely
@@ -89417,7 +89417,7 @@ type GetWorklistParams struct {
 	//
 	// Guaranteed: the walk TERMINATES, and over a day that does not move it reaches
 	// every row exactly once. The offset advances on every page and the ranked candidate
-	// set is bounded, so no arrangement of arrivals, answers and reprioritisations makes a
+	// set is bounded, so no arrangement of arrivals, answers and reprioritizations makes a
 	// client paging to exhaustion loop. Past the ranked rows, each tail source resumes
 	// from its own position in its own order, which also only moves forward.
 	//
@@ -105170,7 +105170,7 @@ type ServerInterface interface {
 	// Per colleague and day, how much work automation handed out and what became of it.
 	// (GET /admin/automatic-work-health)
 	GetAutomaticWorkHealth(w http.ResponseWriter, r *http.Request, params GetAutomaticWorkHealthParams)
-	// What capture's judgement queues are holding, and in whose mailbox.
+	// What capture's judgment queues are holding, and in whose mailbox.
 	// (GET /admin/capture-health)
 	GetCaptureHealth(w http.ResponseWriter, r *http.Request)
 	// Read background correction progress.
@@ -107849,7 +107849,7 @@ type ServerInterface interface {
 	// What delivery needs to take this project over.
 	// (GET /projects/{id}/handoff)
 	PrepareProjectHandoff(w http.ResponseWriter, r *http.Request, id Id)
-	// How this project has been going, newest judgement first.
+	// How this project has been going, newest judgment first.
 	// (GET /projects/{id}/health-assessments)
 	ListProjectHealthAssessments(w http.ResponseWriter, r *http.Request, id Id, params ListProjectHealthAssessmentsParams)
 	// Record how this project is going.
@@ -108356,7 +108356,7 @@ type ServerInterface interface {
 	// Read one tag, with how much of your company carries it.
 	// (GET /tags/{id})
 	GetTag(w http.ResponseWriter, r *http.Request, id Id)
-	// Rename, recolour or describe a tag.
+	// Rename, recolor or describe a tag.
 	// (PATCH /tags/{id})
 	UpdateTag(w http.ResponseWriter, r *http.Request, id Id, params UpdateTagParams)
 	// Take one tag off one entity, leaving the tag itself in place.
@@ -108974,7 +108974,7 @@ func (_ Unimplemented) GetAutomaticWorkHealth(w http.ResponseWriter, r *http.Req
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// What capture's judgement queues are holding, and in whose mailbox.
+// What capture's judgment queues are holding, and in whose mailbox.
 // (GET /admin/capture-health)
 func (_ Unimplemented) GetCaptureHealth(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -114332,7 +114332,7 @@ func (_ Unimplemented) PrepareProjectHandoff(w http.ResponseWriter, r *http.Requ
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// How this project has been going, newest judgement first.
+// How this project has been going, newest judgment first.
 // (GET /projects/{id}/health-assessments)
 func (_ Unimplemented) ListProjectHealthAssessments(w http.ResponseWriter, r *http.Request, id Id, params ListProjectHealthAssessmentsParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -115346,7 +115346,7 @@ func (_ Unimplemented) GetTag(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Rename, recolour or describe a tag.
+// Rename, recolor or describe a tag.
 // (PATCH /tags/{id})
 func (_ Unimplemented) UpdateTag(w http.ResponseWriter, r *http.Request, id Id, params UpdateTagParams) {
 	w.WriteHeader(http.StatusNotImplemented)

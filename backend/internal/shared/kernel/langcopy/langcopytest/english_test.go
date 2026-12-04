@@ -4,6 +4,7 @@
 package langcopytest
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 
@@ -73,6 +74,32 @@ func TestEnglishTextHoldsTheMechanicalRules(t *testing.T) {
 		{"Open “R&D” in the other product", ""},
 		{"Moved %[1]s to {us}", ""},
 	}, func(r reporter, text string) { EnglishText(r, "Field", text) })
+}
+
+func TestEnglishMarkdownReadsACodeSpanAsWireText(t *testing.T) {
+	t.Parallel()
+	assertStyle(t, []styleCase{
+		{"Moves the run to `cancelled`", ""},
+		{"Moves the run to cancelled", ruleEnSpelling},
+		{"Repeat it: `kind=email&kind=message`", ""},
+		{"Set `--config-file` first", ""},
+		{"One of `us` or `eu`; we pick", ruleEnWe},
+		{"Set ``a ` b`` — then retry", ruleEnDash},
+		{"The `status — an open span is text", ruleEnDash},
+		{"```\nwe -- cancelled\n```", ""},
+		{"- `name_twin`: the same name.\n  * Nested item\n+ Last item", ""},
+		{"Two cases:\n- one\n- two", ""},
+		{"The site redirects - then stops", ruleEnDash},
+		{"- the site redirects - then stops", ruleEnDash},
+		{"-- not a list item", ruleEnDash},
+		{"| Lane | Means |\n|---|:---:|\n| due | Today |", ""},
+		{"| Lane | Means |\n|---|:---:|\n| due -- now | Today |", ruleEnDash},
+		{"| Lane | Means |\n| --- | --- |\n| due — now | Today |", ruleEnDash},
+	}, func(r reporter, text string) { EnglishMarkdown(r, "Field", text) })
+	const markdown = "Moves `pending` on — then stops"
+	if s := run(func(r reporter) { EnglishMarkdown(r, "Field", markdown) }); !reports(s.errors, strconv.Quote(markdown)) {
+		t.Errorf("a finding does not quote the Markdown as written: %v", s.errors)
+	}
 }
 
 func TestEachRegisterHoldsItsOwnEnglishVoice(t *testing.T) {

@@ -10889,7 +10889,7 @@
           "body": {
             "properties": {
               "category": {
-                "description": "What the document is. Absent leaves it uncategorised, as an upload is.",
+                "description": "What the document is. Absent leaves it uncategorized, as an upload is.",
                 "enum": [
                   "contract",
                   "offer",
@@ -16454,7 +16454,7 @@
                     "type": "string"
                   },
                   "internal_reason": {
-                    "description": "Why this is worth asking. An ask without one is a favour with no case behind it.",
+                    "description": "Why this is worth asking. An ask without one is a favor with no case behind it.",
                     "maxLength": 2000,
                     "minLength": 1,
                     "type": "string"
@@ -16556,7 +16556,7 @@
                 "type": "string"
               },
               "internal_reason": {
-                "description": "Why this is worth asking. An ask without one is a favour with no case behind it.",
+                "description": "Why this is worth asking. An ask without one is a favor with no case behind it.",
                 "maxLength": 2000,
                 "minLength": 1,
                 "type": "string"
@@ -22524,7 +22524,7 @@
           "body": {
             "properties": {
               "assessed_at": {
-                "description": "When the judgement applies. Defaults to now; a future time is refused, because a reading nobody could have taken yet would become current the moment it landed.",
+                "description": "When the judgment applies. Defaults to now; a future time is refused, because a reading nobody could have taken yet would become current the moment it landed.",
                 "format": "date-time",
                 "type": "string"
               },
@@ -27168,7 +27168,7 @@
         },
         {
           "action": "capture_health",
-          "does": "What capture's judgement queues are holding, and in whose mailbox.",
+          "does": "What capture's judgment queues are holding, and in whose mailbox.",
           "route": "GET /v1/admin/capture-health"
         },
         {
@@ -28921,7 +28921,7 @@
                 "x-extensible-enum": true
               },
               "via_user_id": {
-                "description": "The colleague being asked. Must hold a recorded route to that contact: asking somebody with no relationship to trade on is a favour they cannot do, and a draft that claims one would be describing a closeness the company's own page does not show. With no `contact_id`, must be a colleague with LinkedIn reach into this company, or it is `404`.",
+                "description": "The colleague being asked. Must hold a recorded route to that contact: asking somebody with no relationship to trade on is a favor they cannot do, and a draft that claims one would be describing a closeness the company's own page does not show. With no `contact_id`, must be a colleague with LinkedIn reach into this company, or it is `404`.",
                 "format": "uuid",
                 "type": "string"
               }

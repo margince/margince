@@ -1026,7 +1026,7 @@ paths:
       operationId: getCaptureHealth
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       x-mcp-tool: { verb: read_capture_health, router: read_workspace, action: capture_health, tier: auto_execute, scope: read, served_by: route }
-      summary: What capture's judgement queues are holding, and in whose mailbox.
+      summary: What capture's judgment queues are holding, and in whose mailbox.
       description: >
         Gated by the `job_health` read grant (admin and ops hold it by default). Reports how much is waiting on a sender decision or a thread result,
         by mailbox, plus the classifier queue as a whole. COUNTS AND AGES ONLY: never a
@@ -2966,7 +2966,7 @@ paths:
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: The asks about this contact that the caller is party to.
       description: |
-        One rep asking a colleague to open a door is a favour between two contacts, so an ask is
+        One rep asking a colleague to open a door is a favor between two contacts, so an ask is
         visible to the two of them and to nobody else. A rep who is neither the requester nor
         the introducer sees an empty list rather than a refusal: whether a colleague was asked
         about this contact is exactly the fact the row protects.
@@ -4295,7 +4295,7 @@ paths:
         amount then id, companies by name then id), so two reads of an unchanged
         account return the same nodes. `dropped_count` says how many nodes the caps left
         out, counted over each group's whole membership: a truncated graph with no count
-        reads as the whole neighbourhood, and a count taken from a bounded read would
+        reads as the whole neighborhood, and a count taken from a bounded read would
         understate it. Stakeholder contacts have no cap of their own (they are bounded by
         the deals already selected), so they are the one node kind that number does not
         speak for.
@@ -4348,7 +4348,7 @@ paths:
 
         A message to a COLLEAGUE, not to a counterparty. Every other draft here writes
         outward: to a buyer, in the register a customer is owed. This one asks somebody
-        on your own side for a favour, which is a different register, a different length
+        on your own side for a favor, which is a different register, a different length
         and a different ask, so it carries its own phrasing rather than bending the
         outward table into a shape it was not written for.
 
@@ -4399,7 +4399,7 @@ paths:
                   format: uuid
                   description: >-
                     The colleague being asked. Must hold a recorded route to that contact:
-                    asking somebody with no relationship to trade on is a favour they cannot
+                    asking somebody with no relationship to trade on is a favor they cannot
                     do, and a draft that claims one would be describing a closeness the
                     company's own page does not show. With no `contact_id`, must be a
                     colleague with LinkedIn reach into this company, or it is `404`.
@@ -8580,7 +8580,7 @@ paths:
       tags: [Projects]
       operationId: listProjectHealthAssessments
       x-mcp-tool: { verb: read_view, tier: auto_execute, scope: read }
-      summary: How this project has been going, newest judgement first.
+      summary: How this project has been going, newest judgment first.
       description: |
         The whole history, corrections included, so a delivery review can read what was said
         in March rather than only what is true now. A superseded reading stays in the list and
@@ -8604,7 +8604,7 @@ paths:
       x-mcp-tool: { verb: create_project_health_assessment, router: change_state, action: record_project_health, tier: auto_execute, scope: write, served_by: route }
       summary: Record how this project is going.
       description: |
-        Appends a judgement. Nothing is overwritten: an earlier reading stays exactly as it
+        Appends a judgment. Nothing is overwritten: an earlier reading stays exactly as it
         was, which is what makes the history worth reading.
       parameters:
         - $ref: '#/components/parameters/IdempotencyKey'
@@ -10271,7 +10271,7 @@ paths:
         judged had no way to leave, so it returned every morning and the count above it stayed
         wrong.
 
-        FOUR JUDGEMENTS, TWO REACHES.
+        FOUR JUDGMENTS, TWO REACHES.
 
         `not_sales` is a fact about the THREAD: recognizing the procurement newsletter settles
         what the message is, for everybody. `handled`, `snooze` and `not_mine` belong to the ONE
@@ -10288,7 +10288,7 @@ paths:
         A snooze names a moment still ahead and lifts on its own. `not_mine` names no moment: it
         stands until the reader picks the message back up, or until the record it is filed under
         CHANGES HANDS. A hand-off clears it for every reader who is not the incoming owner
-        ("somebody else must still see it" was a judgement about the arrangement that just ended)
+        ("somebody else must still see it" was a judgment about the arrangement that just ended)
         and leaves the incoming owner's own alone, because being handed a record does not withdraw
         a statement they made about it themselves.
 
@@ -10312,7 +10312,7 @@ paths:
       summary: Pick the message back up (the undo behind every set-aside verb).
       description: |
         Clears what THIS reader set aside, and, with `scope=thread`, your company-wide `not_sales`
-        judgement. The two are separate because their reach is: a rep undoing their own snooze must
+        judgment. The two are separate because their reach is: a rep undoing their own snooze must
         not also re-admit a thread a colleague ruled out.
 
         Idempotent: picking up a message nobody set down is the same success, because the reader's
@@ -10324,8 +10324,8 @@ paths:
           schema: { type: string, enum: [mine, thread], default: mine }
           description: |
             `mine` clears this reader's own snooze or not-mine. `thread` withdraws the
-            company-wide not-sales judgement, which anybody who can read the message may do:
-            the judgement was never one contact's property.
+            company-wide not-sales judgment, which anybody who can read the message may do:
+            the judgment was never one contact's property.
       responses:
         '204': { description: 'Picked up, or was never put down.' }
         '403': { $ref: '#/components/responses/Forbidden' }
@@ -11004,7 +11004,7 @@ paths:
       x-mcp-tool: { verb: get_activity_project_filing, router: read_details, action: project_filing, tier: auto_execute, scope: read, served_by: route }
       summary: What filing this activity under a project did to its retention, and whether it can be undone.
       description: |
-        Answers from the same judgement the undo applies, so the screen offering the undo and the
+        Answers from the same judgment the undo applies, so the screen offering the undo and the
         write refusing it cannot disagree: `undoable` is true only when the project filing is the
         SOLE reason the correspondence is kept, no statutory hold has started, and no qualifying deal
         is linked. When it is not, `refusal` says which rule stands in the way. `undone` lists the
@@ -14710,7 +14710,7 @@ paths:
         at read time: behavioral factors decay continuously, so a recomputed breakdown would
         explain a number the record does not carry.
 
-        While a Commercial Judgement override is in force the factors sum to `score_computed`,
+        While a Commercial Judgment override is in force the factors sum to `score_computed`,
         NOT to the displayed `score`; the response names both and carries the override's
         reason, because presenting a machine breakdown as the explanation of a human's number
         would be a lie (ADR-0105 §1).
@@ -14835,7 +14835,7 @@ paths:
         non-empty `reason` is required. Setting a factor the model already fetches
         automatically is refused 422 `factor_auto_sourced`: the auto value wins (ADR-0105 §4),
         and a rep who disagrees with a fetched fact is overruling the model, which is what the
-        Commercial Judgement override on `updateLead` is for.
+        Commercial Judgment override on `updateLead` is for.
       requestBody:
         required: true
         content:
@@ -15055,7 +15055,7 @@ paths:
       summary: Relabel, reorder or retire an acquisition source.
       description: |
         Retirement is `active: false`, and there is no delete: a key a deal has ever
-        carried must stay resolvable, or that deal's history stops rendering. Relabelling
+        carried must stay resolvable, or that deal's history stops rendering. Relabeling
         changes what readers see and never rewrites the stored key, so reports keyed on it
         stay comparable across the rename.
       parameters:
@@ -15130,7 +15130,7 @@ paths:
       summary: Relabel, reorder or retire a loss reason.
       description: |
         Retirement is `active: false`, and there is no delete: a key a lost deal carries must
-        stay resolvable. Relabelling never rewrites the stored key, so a report keyed on it
+        stay resolvable. Relabeling never rewrites the stored key, so a report keyed on it
         stays comparable across the rename.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
@@ -21331,7 +21331,7 @@ paths:
       # workspace-wide vocabulary change; a door closed to agents would not
       # have made the effect smaller, only harder to reach.
       x-mcp-tool: { verb: update_tag, record_type: tag, tier: auto_execute, scope: write }
-      summary: Rename, recolour or describe a tag.
+      summary: Rename, recolor or describe a tag.
       parameters:
         - $ref: '#/components/parameters/IfMatch'
       requestBody:
@@ -22084,7 +22084,7 @@ paths:
             to read contacts, companies and the employment between them, and finds no one through
             the installation's own company or through a query using the websearch operators (`or`,
             `-word`, quotes), where `-acme` would reach other companies in your records.
-            Honoured by both page shapes, so a contact a grouped page shows is also on the ranked
+            Honored by both page shapes, so a contact a grouped page shows is also on the ranked
             list narrowed to `types=contact`.
         - name: typeahead
           x-agent-hidden: true
@@ -22097,7 +22097,7 @@ paths:
             Every other type is searched from the first letter as usual. A query that ends in a
             finished word, or uses the websearch operators, has no word being typed and keeps its
             messages, and so does a request whose `types` names messages alone. Only a human
-            caller's flag is honoured.
+            caller's flag is honored.
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -22346,7 +22346,7 @@ paths:
       description: |
         The same extraction + no-guess gate as POST /coldstart, with no staging: the fields are returned
         for a human to check and correct in the company form, and NOTHING is written or queued. For a
-        HUMAN, confirm-first (🟡) is honoured by the form itself: the unsaved form IS the staged state,
+        HUMAN, confirm-first (🟡) is honored by the form itself: the unsaved form IS the staged state,
         and PUT /company is the human's confirmation. That reasoning presupposes someone at the screen,
         and on the agent path there is nobody: the EGRESS effect is the same one POST /coldstart performs
         (an outbound GET to a caller-chosen host, with the caller's path and query, from the server's
@@ -24225,7 +24225,7 @@ paths:
       summary: 'OAuth redirect callback: completes a mail/calendar connect.'
       description: |
         The redirect URI the OAuth provider returns to after user consent. The `state` parameter is
-        the signed, single-use binding to the initiating user + provider (CSRF defence; the session
+        the signed, single-use binding to the initiating user + provider (CSRF defense; the session
         cookie is not sent on this cross-site redirect). On success the authorization `code` is
         exchanged for tokens server-side, the tokens are stored in the vault, and the user's
         connection flips to `connected` with its initial sync cursor.
@@ -25243,7 +25243,7 @@ paths:
           schema: { type: string, enum: [today, decisions, system] }
           description: |
             Which work view to answer. `today` is work a seller executes: every category
-            except `decisions` and `system`. `decisions` is judgements somebody owes, and
+            except `decisions` and `system`. `decisions` is judgments somebody owes, and
             `system` is problems the product reports about itself. A view narrows the
             queue before the page is cut, so paging never reaches another view's rows.
 
@@ -25274,7 +25274,7 @@ paths:
             ranking, and the next page re-assembles the day, ranks it the same way, and starts
             there.
 
-            It encodes the `scope`, `view`, `filter` and `owner` it was minted under, NORMALISED, so
+            It encodes the `scope`, `view`, `filter` and `owner` it was minted under, NORMALIZED, so
             that two spellings of one question share a cursor: an omitted `filter` and
             `filter=all` weigh the same candidates, and naming yourself as `owner` is the
             question the default already answers. Sending a cursor alongside a genuinely
@@ -25296,7 +25296,7 @@ paths:
 
             Guaranteed: the walk TERMINATES, and over a day that does not move it reaches
             every row exactly once. The offset advances on every page and the ranked candidate
-            set is bounded, so no arrangement of arrivals, answers and reprioritisations makes a
+            set is bounded, so no arrangement of arrivals, answers and reprioritizations makes a
             client paging to exhaustion loop. Past the ranked rows, each tail source resumes
             from its own position in its own order, which also only moves forward.
 
@@ -25424,7 +25424,7 @@ paths:
         never saw.
 
         The pin does not make a row exist. A pinned row that the day no longer assembles
-        is simply absent, and the pin waits: nothing is fabricated to honour it, because a
+        is simply absent, and the pin waits: nothing is fabricated to honor it, because a
         queue that invented rows to satisfy a pin would be answering with something other
         than the day.
 
@@ -25847,7 +25847,7 @@ paths:
         the last 14 days.
 
         Counted under the CALLER's own visibility, all four figures. A conversation this
-        caller may not open contributes to no median, and a judgement recorded against one
+        caller may not open contributes to no median, and a judgment recorded against one
         counts in neither disposal figure.
 
         With ONE exception, on the reply side of the median, worth stating rather than
@@ -26474,7 +26474,7 @@ paths:
 
         422 for a half-supplied pair, and for a client id that is not one. Google's ids end in
         `.apps.googleusercontent.com`, and Microsoft's are GUIDs; a value that is neither is
-        almost always a neighbouring field copied from the same console screen. Refusing it here
+        almost always a neighboring field copied from the same console screen. Refusing it here
         names the mistake, where accepting it would surface much later as an opaque
         `invalid_client` from the vendor on somebody's first connect attempt.
 
@@ -27912,7 +27912,7 @@ paths:
           somebody who has never seen these names, and four hundred rows is not a shortlist.
 
           Omitted, the vendor's whole list comes back in the vendor's own order. A vendor that
-          publishes no such measure cannot honour this: it answers with the full list and no
+          publishes no such measure cannot honor this: it answers with the full list and no
           `ranked_by`, rather than inventing an order and calling it a ranking.
       - name: location
         in: query
@@ -28665,7 +28665,7 @@ paths:
       description: |
         Sets the caller's own mode for ONE kind. A kind that cannot apply automatically
         has no setting to write and answers `404` rather than storing a preference the
-        product will not honour.
+        product will not honor.
 
         Turning a kind on means proposals of that kind stop waiting: they apply when
         raised and appear as a receipt with Undo. Turning it off stops future applies
@@ -30663,7 +30663,7 @@ paths:
         UNPAGED, deliberately. A company's consent purposes are configuration (a handful of
         them, set up once), so the answer is the whole set and `page` reports `has_more: false`.
 
-        It used to declare `cursor` and `limit` and honour neither: `?limit=5` returned the
+        It used to declare `cursor` and `limit` and honor neither: `?limit=5` returned the
         catalog, and a caller who sized a page got everything. Nothing was hidden, and nothing
         was kept either. Removing the dial makes the surface true rather than adding paging
         machinery with no user.
@@ -30758,7 +30758,7 @@ paths:
 
         `disputed` counts the messages whose claimed kind differs from the one the engine resolved:
         for example a campaign claimed as customer service with nothing on record behind it. That is
-        where a mislabelled send shows.
+        where a mislabeled send shows.
 
         A key that names no live purpose, and a message that named none, count under the purpose
         key `unknown`, without a class. The answer holds at most 200 entries.
@@ -34525,7 +34525,7 @@ paths:
         profile's corpus sources are configuration rather than accumulated data, so the answer
         is the whole manifest.
 
-        It declared `cursor` and `limit` and honoured neither. Removing the dial is free now
+        It declared `cursor` and `limit` and honored neither. Removing the dial is free now
         and stops being free once a client depends on the parameter being accepted.
       responses:
         '200':
@@ -43506,7 +43506,7 @@ components:
         case answers `404`.
       headers:
         Preference-Applied:
-          description: '`absent=204`, the preference this answer honours.'
+          description: '`absent=204`, the preference this answer honors.'
           schema: { type: string }
         Vary:
           description: '`Prefer`: the answer depends on that request header.'
@@ -44147,7 +44147,7 @@ components:
             How many proposals a contact must have answered before the rates
             mean anything. It also bounds suspension: the volume at which a
             record is worth trusting and the volume at which it is worth
-            distrusting are one judgement.
+            distrusting are one judgment.
         min_observation_days:
           type: integer
           description: |
@@ -45905,7 +45905,7 @@ components:
           type: string
           description: >-
             The stage's stable key. NOT an enum: the pipeline grows, and a client that refused an
-            unrecognised stage would hide exactly the new step nobody has explained yet. Render an
+            unrecognized stage would hide exactly the new step nobody has explained yet. Render an
             unknown key from `label`.
         order: { type: integer, description: 'Position on the ladder. Gaps are deliberate.' }
         subject_kind:
@@ -48873,7 +48873,7 @@ components:
         body:
           type: [string, 'null']
           description: |
-            The message as plain text, normalised. Null when withheld. Provider payloads are
+            The message as plain text, normalized. Null when withheld. Provider payloads are
             never handed to a browser to parse.
         body_completeness:
           allOf: [{ $ref: '#/components/schemas/BodyCompleteness' }]
@@ -53868,7 +53868,7 @@ components:
           description: Prevents a request-context label from masquerading as a provider-returned type.
         validation_status:
           type: [string, 'null']
-          description: "Surfe's returned validation status, displayed without relabelling every value ‘verified’."
+          description: "Surfe's returned validation status, displayed without relabeling every value ‘verified’."
 
     ContactProviderPhone:
       type: object
@@ -57509,7 +57509,7 @@ components:
     CompanyGraphNode:
       type: object
       description: |
-        One record in the account's one-hop neighbourhood. `id` is the record's own id,
+        One record in the account's one-hop neighborhood. `id` is the record's own id,
         so a client routes to it with the same route it uses everywhere else.
       required: [id, kind, label, root]
       properties:
@@ -59429,7 +59429,7 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
-          description: Why this is worth asking. An ask without one is a favour with no case behind it.
+          description: Why this is worth asking. An ask without one is a favor with no case behind it.
         value_for_target:
           type: string
           maxLength: 2000
@@ -60011,7 +60011,7 @@ components:
         verdict:
           allOf: [{ $ref: '#/components/schemas/DealStatusCardVerdict' }]
           description: |
-            Whether this deal is real, and what that judgement rests on.
+            Whether this deal is real, and what that judgment rests on.
             Includes being willing to say it looks dead.
         next:
           allOf: [{ $ref: '#/components/schemas/DealStatusCardMove' }]
@@ -61993,7 +61993,7 @@ components:
           minimum: 0
           description: |
             How many nodes the per-group caps left out, summed across the groups that were
-            read. Zero means the graph is the whole one-hop neighbourhood this caller can
+            read. Zero means the graph is the whole one-hop neighborhood this caller can
             see; anything else means the card is showing a deterministic top slice.
         groups_omitted:
           type: array
@@ -63707,7 +63707,7 @@ components:
     ProjectHealthAssessment:
       type: object
       description: >-
-        One judgement of how a project is going, on the day it applies to. Assessments are
+        One judgment of how a project is going, on the day it applies to. Assessments are
         never edited: a mistake is corrected by superseding the row, so what was said and
         when it was said both survive the correction.
       required: [id, project_id, state, assessed_at, source, created_at, superseded]
@@ -63724,7 +63724,7 @@ components:
           type: string
           format: date-time
           description: >-
-            When the judgement APPLIES, which is not when it was written: a lead catching up
+            When the judgment APPLIES, which is not when it was written: a lead catching up
             on Monday records Friday's reading, and the timeline shows it on Friday.
         source:
           type: string
@@ -63779,7 +63779,7 @@ components:
           type: string
           format: date-time
           description: >-
-            When the judgement applies. Defaults to now; a future time is refused, because a
+            When the judgment applies. Defaults to now; a future time is refused, because a
             reading nobody could have taken yet would become current the moment it landed.
         source_author:
           type: string
@@ -66974,7 +66974,7 @@ components:
 
         `not_connected` means the reader has no live calendar connection: none was made, or every
         one is parked or disconnected. `unreadable` means a calendar connection exists but needs
-        reauthorisation, has errored, or its sync is failing. `connected` otherwise.
+        reauthorization, has errored, or its sync is failing. `connected` otherwise.
 
     UpdateAttachmentMetadataRequest:
       type: object
@@ -67127,7 +67127,7 @@ components:
         category:
           type: string
           enum: [contract, offer, legal, other]
-          description: What the document is. Absent leaves it uncategorised, as an upload is.
+          description: What the document is. Absent leaves it uncategorized, as an upload is.
         contract_id:
           type: string
           format: uuid
@@ -67871,7 +67871,7 @@ components:
           description: |
             What kind of communication this is. The caller CLAIMS a category; the engine
             resolves the one the evidence actually supports and records both, so a claim
-            that the evidence does not carry is visible rather than silently honoured.
+            that the evidence does not carry is visible rather than silently honored.
 
             Omit it and the engine resolves the category from the send's origin: a reply
             to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -68905,7 +68905,7 @@ components:
           description: |
             What kind of communication this is. The caller CLAIMS a category; the engine
             resolves the one the evidence actually supports and records both, so a claim
-            that the evidence does not carry is visible rather than silently honoured.
+            that the evidence does not carry is visible rather than silently honored.
 
             Omit it and the engine resolves the category from the send's origin: a reply
             to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -69027,7 +69027,7 @@ components:
           description: |
             What kind of communication this is. The caller CLAIMS a category; the engine
             resolves the one the evidence actually supports and records both, so a claim
-            that the evidence does not carry is visible rather than silently honoured.
+            that the evidence does not carry is visible rather than silently honored.
 
             Omit it and the engine resolves the category from the send's origin: a reply
             to an inbound message is a reply whether or not anybody said so. Omitting is
@@ -69158,7 +69158,7 @@ components:
         project_id: { type: [string, 'null'], format: uuid, description: 'The body of work this lead belongs to; a lead has at most one. NO same-company guard exists on this arm: a lead''s company_id is an optional link a human confirms, so the deal_project_same_company trigger has no lead twin. Promotion is where a mismatch becomes visible.' }
         status: { type: string, enum: [new, contacted, engaged, promoted, disqualified], x-extensible-enum: true, default: new, description: 'The activity-driven ladder: new → contacted (your team reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.' }
         score: { type: integer, default: 0, description: 'Lead-local scoring; never reads the contact graph. While an override is in force this is the human-set value (see score_override_reason).' }
-        score_override_reason: { type: [string, 'null'], readOnly: true, description: 'Non-null ⇒ `score` is a human Commercial-Judgement override and recompute is suppressed; the machine value is retained in `score_computed`.' }
+        score_override_reason: { type: [string, 'null'], readOnly: true, description: 'Non-null ⇒ `score` is a human Commercial-Judgment override and recompute is suppressed; the machine value is retained in `score_computed`.' }
         score_computed: { type: [integer, 'null'], readOnly: true, description: 'Server-derived. The latest machine-computed §3 score, retained ONLY while an override is in force (else null, because score itself is the machine value).' }
         owner_id: { type: [string, 'null'], format: uuid }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product the lead is interested in, set by hand or by the web form that captured it. Product reports count the lead under it.' }
@@ -69353,7 +69353,7 @@ components:
         origin: { type: [string, 'null'], description: 'Where the lead came from: an ACTIVE key from `/lead-origins`, or the key the lead already carries (a retired key is 422 only for a new value). Changing it recomputes the score. Null clears it, and the lead scores neutral.' }
         origin_detail: { type: [string, 'null'], maxLength: 500, description: 'A short note beside `origin`. Null clears it.' }
         score: { type: [integer, 'null'], minimum: 0, maximum: 100, description: 'Manual human score override (formulas §3.1, AC-S1). Omit to keep the computed lead-local score. Setting it REQUIRES `score_override_reason`; passing null clears the override and resumes recompute.' }
-        score_override_reason: { type: [string, 'null'], minLength: 1, description: 'Written reason for the Commercial Judgement override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared.' }
+        score_override_reason: { type: [string, 'null'], minLength: 1, description: 'Written reason for the Commercial Judgment override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared.' }
         product_id: { type: [string, 'null'], format: uuid, description: 'The product the lead is interested in. Send null to clear it.' }
         owner_id:
           type: [string, 'null']
@@ -69701,7 +69701,7 @@ components:
           type: string
           description: >-
             The stable identifier stored on the deal. Lowercase, never changes once created:
-            relabelling edits `label`, so a report keyed on the key survives the rename.
+            relabeling edits `label`, so a report keyed on the key survives the rename.
         label: { type: string, description: What readers see. }
         label_key: { $ref: '#/components/schemas/ShippedLabelKey' }
         sort_order: { type: integer, description: Display order in pickers and settings. }
@@ -69887,7 +69887,7 @@ components:
         key:
           type: string
           description: >-
-            The stable identifier. Lowercase, never changes once created: relabelling
+            The stable identifier. Lowercase, never changes once created: relabeling
             edits `label`, so a report keyed on the role survives the rename.
         label: { type: string, description: What readers see. }
         label_key: { $ref: '#/components/schemas/ShippedLabelKey' }
@@ -70251,7 +70251,7 @@ components:
       properties:
         score: { type: integer, description: 'The DISPLAYED score at this point: the human''s number under an override, else the machine value.' }
         score_computed: { type: integer, description: 'The machine value the factors below reconcile to.' }
-        override_reason: { type: [string, 'null'], description: 'The Commercial Judgement reason in force at this point; null when the score is machine-computed.' }
+        override_reason: { type: [string, 'null'], description: 'The Commercial Judgment reason in force at this point; null when the score is machine-computed.' }
         raw_sum: { type: number, description: 'The fractional sum of the factors, before rounding.' }
         rounded_sum: { type: integer, description: 'raw_sum rounded half-up, before clamping. Differs from score_computed only when the 0..100 clamp fired.' }
         factors: { type: array, items: { $ref: '#/components/schemas/LeadScoreFactor' } }
@@ -71191,7 +71191,7 @@ components:
       additionalProperties: false
       required: [entity_type, entity_id]
       description: >-
-        The record the words are written on. Its contacts' restriction of processing is honoured,
+        The record the words are written on. Its contacts' restriction of processing is honored,
         and for a lead the lead's own address.
       properties:
         entity_type: { type: string, enum: [contact, company, deal, lead, project, activity] }
@@ -71656,7 +71656,7 @@ components:
         Clearing is spelled as a VALUE, not as null. `color: "none"` removes the color and
         `description: ""` removes the text, because a decoded absent field and a decoded null
         are the same thing in the generated request type: a contract that agreed the two
-        meant different things would be promising something no server can honour.
+        meant different things would be promising something no server can honor.
 
         The name cannot be cleared. A tag without one cannot be applied or read.
       properties:
@@ -74927,7 +74927,7 @@ components:
         fx_missing_count:
           type: integer
           description: >-
-            Priced deals no rate could convert. Counted rather than silently totalled as
+            Priced deals no rate could convert. Counted rather than silently totaled as
             zero, which would read as a smaller pipeline instead of an unconverted one.
         as_of: { type: string, format: date-time }
         timezone:
@@ -77563,7 +77563,7 @@ components:
       type: object
       additionalProperties: false
       description: |
-        What capture's judgement queues are holding, for an administrator asking whether
+        What capture's judgment queues are holding, for an administrator asking whether
         anything is stuck.
 
         COUNTS AND AGES ONLY. Never a subject, a body, or the reason a thread was held:
@@ -79841,7 +79841,7 @@ components:
           type: string
           description: >
             What the tool is for, as an MCP client is told it: the outcome it produces, its
-            limits, when a neighbouring tool is the better call, and what to keep from its
+            limits, when a neighboring tool is the better call, and what to keep from its
             result, followed by this server's own governance clause, which is absent for a
             tool that runs immediately and needs only the read scope.
         required_scope: { type: string, description: Passport scope required to call it. }
@@ -80506,7 +80506,7 @@ components:
           readOnly: true
           description: >-
             The row's version, for the `If-Match` a correction sends. The write path has
-            always honoured the precondition; without the version on the read, no client
+            always honored the precondition; without the version on the read, no client
             could supply one, and two contacts correcting the same claim overwrote each
             other with no conflict and no trace.
 
@@ -80594,7 +80594,7 @@ components:
           readOnly: true
           description: >-
             The row's version, for the `If-Match` a correction or a removal sends. The write path
-            has always honoured the precondition; without the version on the read no client could
+            has always honored the precondition; without the version on the read no client could
             send one, so two readers editing the same fact silently overwrote each other.
             Spelled inline rather than as a $ref to RowVersion: a $ref with sibling keys drops
             them under OpenAPI 3.0, and the generator then emitted no property at all; the field
@@ -85311,7 +85311,7 @@ components:
     DealRoomDeliveryState:
       type: string
       description: |
-        What happened to the credential last sent to this contact: delivery, modelled
+        What happened to the credential last sent to this contact: delivery, modeled
         apart from access. A bounced invitation and a revoked one look identical
         otherwise, and a seller chasing silence needs to tell them apart.
 
@@ -86872,7 +86872,7 @@ components:
                  leads_breached, meetings_held, meetings_with_next_step,
                  commitments_due, commitments_kept]
       properties:
-        reps_counted: { type: integer, minimum: 0, description: 'Members whose week was read and totalled.' }
+        reps_counted: { type: integer, minimum: 0, description: 'Members whose week was read and totaled.' }
         deals_won: { type: integer, minimum: 0 }
         deals_lost: { type: integer, minimum: 0 }
         deals_moved:
@@ -87134,7 +87134,7 @@ components:
       type: object
       additionalProperties: false
       description: |
-        One week's judgement of one rep's work, frozen with the review. Both blocks are optional
+        One week's judgment of one rep's work, frozen with the review. Both blocks are optional
         and each is absent when the rep had no such work that week.
       properties:
         lead:
@@ -88200,7 +88200,7 @@ components:
             PER-READER, and it does not widen. An ask is addressed to one
             colleague the way a notice is, so `team` and `all` do not reach a
             colleague's asks: the wider scopes are for shared record-bearing
-            work, not for reading whose favour somebody else was asked for. A
+            work, not for reading whose favor somebody else was asked for. A
             manager who needs the team's picture reads it on the contact.
 
             Withheld (named in `lanes_omitted`) for a caller with no human
@@ -89954,7 +89954,7 @@ components:
         first arm that matches takes the row. Without a precedence the same item would be
         counted twice and the sentence would add up to more than the day holds.
 
-        `review` is every row whose `destination` is not `today`: a judgement to make, a
+        `review` is every row whose `destination` is not `today`: a judgment to make, a
         source to restore, a receipt to read. It is counted from that field rather than from
         the source, so the sentence and the screens cannot disagree about which rows are
         seller work.
@@ -90175,7 +90175,7 @@ components:
 
             The hidden figures are differences between runs of THIS query, so they
             are counted the same way and the proportions hold. It is the absolute figure
-            that is a near neighbour of the page's own count rather than equal to it.
+            that is a near neighbor of the page's own count rather than equal to it.
         set_aside:
           type: integer
           minimum: 0
@@ -90191,7 +90191,7 @@ components:
           minimum: 0
           description: |
             Work somebody judged to be no business of the queue's. SOMEBODY'S CHOICE, and
-            the judgement worth watching: it hides the thread from the WHOLE company and
+            the judgment worth watching: it hides the thread from the WHOLE company and
             never lifts, so one rep's mistake removes a customer from everybody's day
             permanently.
         past_horizon:
@@ -90311,7 +90311,7 @@ components:
             Counted from the audit record rather than from what is set aside now. A snooze
             that lifted and a not_mine somebody withdrew leave no trace in the current
             state, so a figure read from there would FALL as readers tidied up, reporting
-            less judgement the more of it happened.
+            less judgment the more of it happened.
 
             Over the conversations THIS caller may open, like every figure beside it. Two
             readers of the same company can therefore see different totals here, and each
@@ -90320,7 +90320,7 @@ components:
           type: integer
           minimum: 0
           description: |
-            How many of those were your company-wide judgement. Its own figure because it
+            How many of those were your company-wide judgment. Its own figure because it
             is the one that costs everybody: the other two hide a row from one reader, this
             one hides the conversation from all of them and does not lift.
         at_risk_judged:
@@ -90460,7 +90460,7 @@ components:
             fold and page in this response is computed from the same value the row carries,
             so a client that groups by it cannot disagree with the figures above it.
 
-            `today` is work a seller executes. `review` is a judgement somebody must make
+            `today` is work a seller executes. `review` is a judgment somebody must make
             before work continues: an approval, a duplicate pair, an introduction.
             `system_health` is a source or automation an administrator must restore.
             `receipt` is deprecated and retained only for published-client compatibility
@@ -90544,7 +90544,7 @@ components:
             The canonical email row, on a `customer_waiting` row whose message is an EMAIL
             this reader may read. The waiting lane spans email and channel messages, and only
             an email has an email's shape: a chat drawn as one would carry a mail icon and an
-            email's access badge over a message that never travelled on one. Null on a channel
+            email's access badge over a message that never traveled on one. Null on a channel
             message, null on every other source, and null when the message's content is not
             this reader's, though such a message produces no waiting row at all. A client
             renders the canonical row when this is present and falls back to `title` when it
@@ -91531,7 +91531,7 @@ components:
 
             ABSENT on a `brief_finding` line, which is prose about the deal and not one
             of these four calls. A word invented for it would be the queue deciding a
-            judgement the deal card owns.
+            judgment the deal card owns.
         line:
           type: string
           description: |
@@ -91539,7 +91539,7 @@ components:
             cited when it was written.
 
             Never composed here from parts. A line assembled on this side would be a
-            second author of the same judgement, in one language, over facts this pass
+            second author of the same judgment, in one language, over facts this pass
             did not gather.
         source:
           type: string
@@ -91629,7 +91629,7 @@ components:
           minimum: 0
           maximum: 1
           description: |
-            A ranking judgement between 0 and 1: today, the overnight brief's composite
+            A ranking judgment between 0 and 1: today, the overnight brief's composite
             for a deal.
 
             Drawn as a BAND rather than as a number. The value orders the queue, and a
