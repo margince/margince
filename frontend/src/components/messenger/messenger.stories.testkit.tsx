@@ -3,6 +3,7 @@ import {
   installFetchStub,
   jsonResponse,
   meRoute,
+  type RouteMap,
   refuseUnrouted,
   StoryProviders,
 } from "../../testing/story-utils";
@@ -14,12 +15,14 @@ export function MessengerStory({
   manageProviders = false,
   dispactConfigured = true,
   linked = false,
+  routes = {},
 }: Readonly<{
   children: ReactNode;
   provider?: "dispact" | "slack" | "teams";
   manageProviders?: boolean;
   dispactConfigured?: boolean;
   linked?: boolean;
+  routes?: RouteMap;
 }>) {
   const path = `/messenger/slack/deal/${messengerScope.id}`;
   installFetchStub(
@@ -199,6 +202,7 @@ export function MessengerStory({
           state: "accepted",
           updated_at: "2026-06-01T10:06:00Z",
         }),
+      ...routes,
     },
     refuseUnrouted,
   );

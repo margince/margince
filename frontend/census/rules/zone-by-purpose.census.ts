@@ -344,6 +344,34 @@ const pinnedZones: { file: string; why: string }[] = [
     why: "A promise 35 hours late is one elapsed day and two midnights only in a named zone; the contact's badge and sentence must both say two.",
   },
   {
+    file: "components/opentaskrow.stories.tsx",
+    why: "Draws a date-only task whose Berlin due day ends on 4 Dec in Ho Chi Minh City, and days picked on a named clock, so each row prints the same day in every browser.",
+  },
+  {
+    file: "features/privacy/legalreviewpack.stories.tsx",
+    why: "Draws a date-only task whose Berlin due day ends on 4 Dec in Ho Chi Minh City, and one picked on Los Angeles's clock, so the pack prints the same days in every browser.",
+  },
+  {
+    file: "components/opentaskrow.test.tsx",
+    why: "A date-only task's due day reads on the company's clock, while the reader's is already the next day. Only two named zones a day apart show that.",
+  },
+  {
+    file: "components/taskassignee.test.tsx",
+    why: "A date-only task's due day reads on the company's clock, while the reader's is already the next day. Only two named zones a day apart show that.",
+  },
+  {
+    file: "features/records/activityfollowups.test.tsx",
+    why: "A date-only task's due day reads on the company's clock, while the reader's is already the next day. Only two named zones a day apart show that.",
+  },
+  {
+    file: "features/voice-knowledge/activitydrawer.test.tsx",
+    why: "A date-only task's due day reads on the company's clock, while the reader's is already the next day. Only two named zones a day apart show that.",
+  },
+  {
+    file: "features/deals/deal360/dealfigures.test.tsx",
+    why: "A date-only task's due day reads on the company's clock, while the reader's is already the next day. Only two named zones a day apart show that.",
+  },
+  {
     file: "features/deals/deals.columns.test.tsx",
     why: "The close column draws its day in the zone it is given; the fixture pins UTC so the expected day does not move with the test machine.",
   },

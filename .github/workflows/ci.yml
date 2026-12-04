@@ -1504,9 +1504,9 @@ jobs:
   # times decide whether it may. Pull requests and dispatches only, like
   # repeat-changed-tests: the merge queue's entry is a tree this job judged.
   # Runner load: the run's concurrency group cancels a superseded pull request
-  # run, this job with it. 1,053 stories took 11m44s: 609 s of rendering, about
-  # 0.58 s a story, and 95 s of set-up. So twenty minutes renders about 1,900
-  # stories, about 1,800 at the all-in 0.67 s. A wider diff times out, blocking nothing.
+  # run, this job with it. A run takes about 88 s of set-up plus 0.64 s a story,
+  # so 1,200 stories take about 14 minutes, which leaves the rest of the 20 for
+  # a slow runner. A diff reaching more skips its captures, with a note.
   story-plays:
     name: story-plays (advisory)
     timeout-minutes: 20
@@ -1551,6 +1551,7 @@ jobs:
           FE_UAT_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
           # The runner is this job's alone, so every core renders.
           FE_UAT_WORKERS: "4"
+          FE_UAT_MAX_STORIES: "1200"
         run: make fe-plays
       - name: Report what ran and how long it took
         if: always()

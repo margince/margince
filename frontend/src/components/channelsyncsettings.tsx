@@ -5,7 +5,7 @@ import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
-import { Button, Disclosure, Modal } from "../design-system/atoms";
+import { Button, Checkbox, Disclosure, Modal } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
 import { Heading } from "../design-system/heading";
 import { Select } from "../design-system/select";
@@ -14,6 +14,7 @@ import { Switch } from "../design-system/switch";
 import { useToast } from "../design-system/toast";
 import { useT } from "../i18n";
 import { problemMessageOf, unwrap } from "../lib/problem";
+import { ChannelConversationPicker } from "./channelconversationpicker";
 import { ChannelDeliveryRecovery } from "./channeldeliveryreview";
 import { ChannelHistoryProfile } from "./channelhistoryprofile";
 import { isVerbosity, type Verbosity } from "./channellinkdialog";
@@ -153,6 +154,14 @@ export function ChannelSyncSettings({
           canEdit={!paused}
           onSaved={onSaved}
         />
+        <ConversationSetting
+          channel={channel}
+          recordType={recordType}
+          recordId={recordId}
+          canEdit={!paused}
+          busy={mutation.isPending}
+          onChoose={(root) => patch({ root_id: root })}
+        />
         {children}
         {mutation.isError && (
           <Callout tone="danger" title={t("channelLink.verbosityFailed")}>
@@ -238,5 +247,85 @@ function VerbositySetting({
         </Callout>
       )}
     </>
+  );
+}
+
+// A whole-channel link may narrow to one conversation, once, when it was made
+// through a chat that reads single conversations: the server's native_identity.
+function ConversationSetting({
+  channel,
+  recordType,
+  recordId,
+  canEdit,
+  busy,
+  onChoose,
+}: Readonly<{
+  channel: Link;
+  recordType: Kind;
+  recordId: string;
+  canEdit: boolean;
+  busy: boolean;
+  onChoose: (root: string) => void;
+}>) {
+  const t = useT();
+  const [open, setOpen] = useState(false);
+  const [root, setRoot] = useState("");
+  const chosen = Boolean(channel.root_id);
+  if (!chosen && !channel.native_identity) return null;
+  const choosing = !chosen && canEdit;
+  return (
+    <SettingList>
+      <SettingRow
+        label={t("channelLink.conversation")}
+        description={t(
+          chosen
+            ? "channelLink.conversationChosen"
+            : "channelLink.conversationHint",
+        )}
+        value={
+          choosing
+            ? undefined
+            : t(
+                chosen
+                  ? "channelLink.oneConversation"
+                  : "channelLink.wholeChannel",
+              )
+        }
+        layout={choosing ? "stack" : "inline"}
+        control={
+          choosing && (
+            <div className="form-stack">
+              <Checkbox
+                label={t("channelLink.followOne")}
+                checked={open}
+                onChange={(event) => {
+                  setOpen(event.target.checked);
+                  setRoot("");
+                }}
+              />
+              {open && (
+                <>
+                  <ChannelConversationPicker
+                    provider={channel.provider}
+                    recordType={recordType}
+                    recordId={recordId}
+                    channel={channel.channel_slug}
+                    value={root}
+                    onChange={setRoot}
+                  />
+                  <Button
+                    disabled={!root}
+                    pending={busy}
+                    onClick={() => onChoose(root)}
+                  >
+                    {t("channelLink.followConversation")}
+                  </Button>
+                </>
+              )}
+            </div>
+          )
+        }
+      />
+    </SettingList>
   );
 }

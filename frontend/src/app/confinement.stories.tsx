@@ -1,6 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, waitFor, within } from "storybook/test";
-import { INTRO_MS } from "../design-system/motion";
+import { expect, within } from "storybook/test";
 import { StoryProviders } from "../testing/story-utils";
 import { ConfinedAccountScreen } from "./confinement";
 
@@ -24,10 +23,21 @@ async function ready({ canvasElement }: { canvasElement: HTMLElement }) {
   const button = await within(canvasElement).findByRole("button", {
     name: "Set up",
   });
-  // The button arrives with the page's intro, which takes longer than the
-  // default wait.
-  await waitFor(() => expect(button).toBeVisible(), {
-    timeout: INTRO_MS + 1000,
+  // Waited for on the intro's own clock, which a loaded browser runs seconds
+  // behind the wall clock. A cancelled intro renders its end state.
+  await Promise.allSettled(introOf(button).map((intro) => intro.finished));
+  await expect(button).toBeVisible();
+}
+
+/** The finite animations on the button or around it: the ones that bring it in. */
+function introOf(button: Element): Animation[] {
+  return document.getAnimations().filter((animation) => {
+    const effect = animation.effect;
+    return (
+      effect instanceof KeyframeEffect &&
+      effect.target?.contains(button) === true &&
+      effect.getComputedTiming().endTime !== Infinity
+    );
   });
 }
 export const MfaRequired: Story = { play: ready };

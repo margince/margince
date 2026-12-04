@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -80,6 +81,22 @@ func TestASecondConnectOfAConnectedOAIsRefusedBeforeZalo(t *testing.T) {
 	}
 }
 
+// A connect that loses the OA to another connect after Zalo renewed its pair
+// is not a 409. Its pasted refresh token is spent, so the admin needs a new pair.
+func TestAConnectThatLosesAfterZaloAnswersTokenSpent(t *testing.T) {
+	e := setup(t)
+	e.grant("9992010", "app-secret", "access", "refresh")
+	e.hook.beforePut = func() { e.connect(t, "9992010", "theirs") }
+
+	_, err := e.store.ConnectZaloOA(e.admin, e.connectRequest("9992010", e.team))
+	if zaloCode(err) != capture.ZaloTokenSpent || !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("a connect that lost after Zalo got %v, want %s over the conflict", err, capture.ZaloTokenSpent)
+	}
+	if e.zaloRows(t) != 1 {
+		t.Errorf("the OA has %d connections, want the winner's alone", e.zaloRows(t))
+	}
+}
+
 func TestAConnectSealsThePairZaloRenewed(t *testing.T) {
 	e := setup(t)
 	a := e.connect(t, "9992004", "k")
@@ -123,42 +140,110 @@ func TestReplacedZaloCredentialsAreCheckedAgainstTheConnectedOA(t *testing.T) {
 	}
 }
 
-// A replacement whose save meets another admin's replacement leaves that one
-// standing: the renewer's rotation alone is sealed over.
-func TestAZaloReplacementDoesNotOverwriteAnotherAdminsReplacement(t *testing.T) {
-	e := setup(t)
-	a := e.connect(t, "9992007", "old-key")
-	var theirs [2]string
-	e.hook.beforePut = func() {
-		ws := ids.From[ids.WorkspaceKind](e.ws)
-		token, err := e.hook.Vault.Put(context.Background(), ws, []byte(`{"access_token":"theirs","refresh_token":"theirs"}`))
+// sealOver seals token and events in the vault and points the connection at
+// them, as a competing writer's commit does.
+func (e *env) sealOver(t *testing.T, id ids.UUID, token, events string) {
+	t.Helper()
+	ws := ids.From[ids.WorkspaceKind](e.ws)
+	var refs [2]string
+	for i, secret := range []string{token, events} {
+		ref, err := e.hook.Vault.Put(context.Background(), ws, []byte(secret))
 		if err != nil {
 			t.Fatal(err)
 		}
-		events, err := e.hook.Vault.Put(context.Background(), ws, []byte(`{"app_secret":"theirs","oa_secret_key":"their-key"}`))
-		if err != nil {
-			t.Fatal(err)
-		}
-		theirs = [2]string{string(token), string(events)}
-		if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET credential_ref = $2, events_credential_ref = $3 WHERE id = $1`,
-			a.conn.ID, theirs[0], theirs[1]); err != nil {
-			t.Fatal(err)
-		}
+		refs[i] = string(ref)
 	}
-	e.grant(a.oaID, "app-secret-new", "access-new", "refresh-new")
+	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET credential_ref = $2, events_credential_ref = $3 WHERE id = $1`,
+		id, refs[0], refs[1]); err != nil {
+		t.Fatal(err)
+	}
+}
 
+// sealedNow reads the two secrets the connection points at.
+func (e *env) sealedNow(t *testing.T, id ids.UUID) [2]string {
+	t.Helper()
+	var refs [2]string
+	if err := e.owner.QueryRow(context.Background(), `SELECT credential_ref, events_credential_ref FROM channel_connection WHERE id = $1`,
+		id).Scan(&refs[0], &refs[1]); err != nil {
+		t.Fatal(err)
+	}
+	var secrets [2]string
+	for i, ref := range refs {
+		secret, err := e.hook.Get(context.Background(), ids.From[ids.WorkspaceKind](e.ws), keyvault.Ref(ref))
+		if err != nil {
+			t.Fatalf("the connection points at %s, which the vault cannot read: %v", ref, err)
+		}
+		secrets[i] = string(secret)
+	}
+	return secrets
+}
+
+// renewerRotates seals a new token pair alone, as the renewer does.
+func (e *env) renewerRotates(t *testing.T, id ids.UUID) {
+	t.Helper()
+	ref, err := e.hook.Vault.Put(context.Background(), ids.From[ids.WorkspaceKind](e.ws), []byte(`{"access_token":"renewer","refresh_token":"renewer"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET credential_ref = $2 WHERE id = $1`, id, string(ref)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+const (
+	theirTokens  = `{"access_token":"theirs","refresh_token":"theirs"}`
+	theirSecrets = `{"app_secret":"theirs","oa_secret_key":"their-key"}`
+)
+
+func (e *env) replaceWithNewPair(a account) error {
+	e.grant(a.oaID, "app-secret-new", "access-new", "refresh-new")
 	_, err := e.store.ReplaceZaloCredentials(e.admin, a.conn.ID, capture.ZaloReplacement{
 		AccessToken: "access-new", RefreshToken: "refresh-new", AppSecret: "app-secret-new", OASecretKey: "new-key",
 	})
+	return err
+}
+
+func (e *env) wantTheirReplacementStands(t *testing.T, a account, err error) {
+	t.Helper()
 	if zaloCode(err) != capture.ZaloTokenSpent {
 		t.Fatalf("a replacement that lost to another got %v, want %s", err, capture.ZaloTokenSpent)
 	}
-	var token, events string
-	if err := e.owner.QueryRow(context.Background(), `SELECT credential_ref, events_credential_ref FROM channel_connection WHERE id = $1`,
-		a.conn.ID).Scan(&token, &events); err != nil {
-		t.Fatal(err)
+	if got := e.sealedNow(t, a.conn.ID); got != [2]string{theirTokens, theirSecrets} {
+		t.Errorf("the connection holds %v, want the other admin's replacement", got)
 	}
-	if token != theirs[0] || events != theirs[1] {
-		t.Errorf("the connection holds %s/%s, want the other admin's replacement %s/%s", token, events, theirs[0], theirs[1])
+}
+
+// A replacement whose save meets another admin's replacement leaves that one
+// standing.
+func TestAZaloReplacementDoesNotOverwriteAnotherAdminsReplacement(t *testing.T) {
+	e := setup(t)
+	a := e.connect(t, "9992007", "old-key")
+	e.hook.beforePut = func() { e.sealOver(t, a.conn.ID, theirTokens, theirSecrets) }
+
+	e.wantTheirReplacementStands(t, a, e.replaceWithNewPair(a))
+}
+
+// The renewer's rotation sends the replacement to its retry; another admin's
+// replacement that lands before the retry stands too.
+func TestAZaloReplacementRetryDoesNotOverwriteAReplacementAfterTheRenewer(t *testing.T) {
+	e := setup(t)
+	a := e.connect(t, "9992008", "old-key")
+	e.hook.beforePut = func() { e.renewerRotates(t, a.conn.ID) }
+	e.hook.beforeDelete = func() { e.sealOver(t, a.conn.ID, theirTokens, theirSecrets) }
+
+	e.wantTheirReplacementStands(t, a, e.replaceWithNewPair(a))
+}
+
+// The renewer rotates the token pair alone, so the replacement is sealed over it.
+func TestAZaloReplacementIsSealedOverTheRenewersRotation(t *testing.T) {
+	e := setup(t)
+	a := e.connect(t, "9992009", "old-key")
+	e.hook.beforePut = func() { e.renewerRotates(t, a.conn.ID) }
+
+	if err := e.replaceWithNewPair(a); err != nil {
+		t.Fatalf("a replacement that met the renewer got %v, want it saved", err)
+	}
+	if got := e.sealedNow(t, a.conn.ID)[1]; got != `{"app_secret":"app-secret-new","oa_secret_key":"new-key"}` {
+		t.Errorf("the connection's webhook secrets are %s, want the replacement's", got)
 	}
 }

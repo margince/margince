@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { useMemo } from "react";
 import type { Activity } from "./compose";
 import { ComposeDeal, type DealChoiceState } from "./composedeal";
 import type { ComposeFields } from "./composefields";
-import type { Meeting, MeetingSubject } from "./composemeeting";
+import type { Meeting, MeetingPick, MeetingSubject } from "./composemeeting";
 import type { ComposeSend } from "./composesend";
 import { ComposeWhy } from "./composewhy";
 import { pickReason } from "./reasonanchor";
@@ -24,6 +25,16 @@ export function ComposeQuestions({
   anchorActivity: Activity | undefined;
   dealChoice: DealChoiceState;
 }>) {
+  const { setContext, setMeetingEvidence, setReasonFromDraft } = fields;
+  const onContextChange = useMemo(
+    () => pickReason({ setContext, setMeetingEvidence, setReasonFromDraft }),
+    [setContext, setMeetingEvidence, setReasonFromDraft],
+  );
+  const { on, setOn, canRecord, failed, refusal } = meeting;
+  const meetingPick = useMemo<MeetingPick>(
+    () => ({ on, setOn, canRecord, failed, refusal }),
+    [on, setOn, canRecord, failed, refusal],
+  );
   return (
     <>
       <ComposeWhy
@@ -31,8 +42,8 @@ export function ComposeQuestions({
         needsReason={fields.context !== ""}
         flagged={send.flagged}
         context={fields.context}
-        onContextChange={pickReason(fields)}
-        meeting={meeting}
+        onContextChange={onContextChange}
+        meeting={meetingPick}
       />
       <ComposeDeal
         choice={dealChoice}

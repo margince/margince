@@ -37,7 +37,7 @@
 button.co-taskrow-title {
   cursor: pointer;
 }
-button.co-taskrow-title:hover {
+button.co-taskrow-title:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

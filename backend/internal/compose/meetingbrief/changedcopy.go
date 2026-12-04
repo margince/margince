@@ -36,7 +36,7 @@ var changedWords = struct {
 	One:            langcopy.Phrase{En: "1 conversation since then, the latest “%s”.", De: "Seitdem gab es ein Gespräch, zuletzt „%s“.", Vi: "Có một cuộc trao đổi kể từ đó, gần nhất là “%s”."},
 	Many:           langcopy.Phrase{En: "%d conversations since then, the latest “%s”.", De: "Seitdem gab es %d Gespräche, zuletzt „%s“.", Vi: "Có %d cuộc trao đổi kể từ đó, gần nhất là “%s”."},
 	Unchanged:      langcopy.Phrase{En: "Nothing captured has changed since.", De: "Seitdem wurde keine Änderung erfasst.", Vi: "Không có thay đổi nào được ghi nhận kể từ đó."},
-	Ours:           langcopy.Phrase{En: "Since then we promised %s: %s", De: "Seitdem haben wir %s zugesagt: %s", Vi: "Kể từ đó, chúng ta đã hứa với %s: %s"},
+	Ours:           langcopy.Phrase{En: "Since then your team promised %s: %s", De: "Seitdem hat dein Team %s zugesagt: %s", Vi: "Kể từ đó, nhóm của bạn đã hứa với %s: %s"},
 	Theirs:         langcopy.Phrase{En: "Since then %s promised: %s", De: "Seitdem hat %s zugesagt: %s", Vi: "Kể từ đó, %s đã hứa: %s"},
 	TheirsNoted:    langcopy.Phrase{En: "Since then, the record notes that %s promised: %s", De: "Seitdem ist in den Unterlagen notiert, dass %s zugesagt hat: %s", Vi: "Kể từ đó, hồ sơ ghi nhận %s đã hứa: %s"},
 	Objection:      langcopy.Phrase{En: "Since then %s objected: %s", De: "Seitdem hat %s eingewandt: %s", Vi: "Kể từ đó, %s đã phản đối: %s"},

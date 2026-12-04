@@ -37,6 +37,21 @@ describe("the deal status badge", () => {
     expect(screen.getByText("Lost")).toBeTruthy();
   });
 
+  it("draws won in green and a lost or open deal as a grey result", () => {
+    render(
+      <LocaleProvider initial="en">
+        <DealStatusBadge status="open" />
+        <DealStatusBadge status="won" />
+        <DealStatusBadge status="lost" />
+      </LocaleProvider>,
+    );
+    const toneOf = (label: string) =>
+      screen.getByText(label).closest(".badge")?.className;
+    expect(toneOf("Won")).toBe("badge badge-success badge-status");
+    expect(toneOf("Lost")).toBe("badge badge-status");
+    expect(toneOf("Open")).toBe("badge badge-status");
+  });
+
   it("reads a status this build has no word for as sent", () => {
     render(
       <LocaleProvider initial="vi">

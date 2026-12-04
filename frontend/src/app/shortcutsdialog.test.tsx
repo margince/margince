@@ -75,6 +75,7 @@ function capsBeside(scope: HTMLElement, label: string): string[] {
 const GROUP_TITLES = {
   anywhere: en["shell.shortcuts.anywhere"],
   goto: en["shell.shortcuts.goto"],
+  list: en["shell.shortcuts.inList"],
   record: en["shell.shortcuts.record"],
   editing: en["shell.shortcuts.editing"],
 } as const;

@@ -13,7 +13,7 @@ export type BindingKeys =
   | Readonly<{ kind: "sequence"; keys: readonly [string, string] }>
   | Readonly<{ kind: "named"; key: string }>;
 
-export type BindingGroup = "anywhere" | "goto" | "record" | "editing";
+export type BindingGroup = "anywhere" | "goto" | "list" | "record" | "editing";
 
 type BindingRow = Readonly<{
   id: string;
@@ -33,6 +33,7 @@ const GO_TO_LEAD = "g";
 
 const chord = (key: string) => ({ kind: "chord", key }) as const;
 const single = (key: string) => ({ kind: "single", key }) as const;
+const named = (key: string) => ({ kind: "named", key }) as const;
 const goTo = (key: string) =>
   ({ kind: "sequence", keys: [GO_TO_LEAD, key] }) as const;
 
@@ -107,7 +108,7 @@ const BINDING_ROWS = [
   },
   {
     id: "dismiss",
-    keys: { kind: "named", key: "Escape" },
+    keys: named("Escape"),
     group: "anywhere",
     labelKey: "shell.shortcuts.dismiss",
     answeredBy: "control",
@@ -116,6 +117,64 @@ const BINDING_ROWS = [
     goToRow(screen, letter, labelKey),
   ),
   goToRow("settings", "s", "nav.settings", settingsHref()),
+  // Before the list's J and K. The dispatcher runs the first answered binding,
+  // so a record's J walks records, not a list drawn on the record.
+  {
+    id: "record.next",
+    keys: single("j"),
+    group: "record",
+    labelKey: "shell.shortcuts.nextRecord",
+    answeredBy: "dispatcher",
+  },
+  {
+    id: "record.previous",
+    keys: single("k"),
+    group: "record",
+    labelKey: "shell.shortcuts.previousRecord",
+    answeredBy: "dispatcher",
+  },
+  {
+    id: "list.down",
+    keys: single("j"),
+    group: "list",
+    labelKey: "shell.shortcuts.nextRow",
+    answeredBy: "dispatcher",
+  },
+  {
+    id: "list.downArrow",
+    keys: named("ArrowDown"),
+    group: "list",
+    labelKey: "shell.shortcuts.nextRow",
+    answeredBy: "control",
+  },
+  {
+    id: "list.up",
+    keys: single("k"),
+    group: "list",
+    labelKey: "shell.shortcuts.previousRow",
+    answeredBy: "dispatcher",
+  },
+  {
+    id: "list.upArrow",
+    keys: named("ArrowUp"),
+    group: "list",
+    labelKey: "shell.shortcuts.previousRow",
+    answeredBy: "control",
+  },
+  {
+    id: "list.open",
+    keys: named("Enter"),
+    group: "list",
+    labelKey: "shell.shortcuts.openRow",
+    answeredBy: "control",
+  },
+  {
+    id: "list.select",
+    keys: single("x"),
+    group: "list",
+    labelKey: "shell.shortcuts.selectRow",
+    answeredBy: "control",
+  },
   {
     id: "record.logActivity",
     keys: single("n"),

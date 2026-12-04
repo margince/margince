@@ -200,10 +200,19 @@ func (e *env) post(body []byte, signature string) *httptest.ResponseRecorder {
 	return rec
 }
 
-// hookVault is the memory vault with one hook run before the next Put.
+// hookVault is the memory vault with one hook run before the next Put and one
+// before the next Delete.
 type hookVault struct {
 	keyvault.Vault
-	beforePut func()
+	beforePut, beforeDelete func()
+}
+
+func (h *hookVault) Delete(ctx context.Context, ws ids.WorkspaceID, ref keyvault.Ref) error {
+	if hook := h.beforeDelete; hook != nil {
+		h.beforeDelete = nil
+		hook()
+	}
+	return h.Vault.Delete(ctx, ws, ref)
 }
 
 func (h *hookVault) Put(ctx context.Context, ws ids.WorkspaceID, secret []byte) (keyvault.Ref, error) {

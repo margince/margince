@@ -211,8 +211,6 @@ export function LinkRecordChannelAction({
       <LinkExistingDialog
         key={provider}
         provider={provider}
-        recordType={record.recordType}
-        recordId={record.recordId}
         open={open}
         channels={linkable.data}
         onClose={() => {

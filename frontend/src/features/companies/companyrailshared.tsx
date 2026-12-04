@@ -39,7 +39,9 @@ export function SectionSummary({
       <Heading size="medium" className="co-sect-title">
         {title}
       </Heading>
-      {count != null && <Badge>{formatNumber(count, locale)}</Badge>}
+      {count != null && (
+        <Badge job="count">{formatNumber(count, locale)}</Badge>
+      )}
     </span>
   );
 }

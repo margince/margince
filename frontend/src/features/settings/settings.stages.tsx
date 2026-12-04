@@ -15,13 +15,15 @@ import {
   MissingTranslationsLine,
   TranslationsLine,
 } from "../../components/labeltranslations";
-import { Badge, EmptyState } from "../../design-system/atoms";
+import { EmptyState } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { PanelBody, PanelGroupHead } from "../../design-system/panel";
 import { useLastSubject } from "../../design-system/presence";
 import { Meter } from "../../design-system/readings";
+import { StatusBadge } from "../../design-system/statusbadge";
 import { foldForMatch } from "../../format/collate";
+import { dealOutcomeKind } from "../../format/dealstatus";
 import { formatNumber, formatPercent } from "../../format/format";
 import { type PluralTranslator, useLocale, usePlural, useT } from "../../i18n";
 import type { Locale } from "../../i18n/locale";
@@ -58,9 +60,7 @@ function ClosingName({ stage }: Readonly<{ stage: Stage }>) {
     <span className="stage-name">
       {stage.name}
       {!said && (
-        <Badge tone={stage.semantic === "won" ? "success" : "danger"}>
-          {outcome}
-        </Badge>
+        <StatusBadge kind={dealOutcomeKind(stage.semantic)} label={outcome} />
       )}
     </span>
   );

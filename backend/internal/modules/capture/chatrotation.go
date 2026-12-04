@@ -16,7 +16,7 @@ import (
 )
 
 func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider string, id ids.UUID,
-	build func([]byte) (string, string, error), read func(pgx.Tx) error,
+	build func(connectionRefs, []byte) (string, string, error), read func(pgx.Tx) error,
 ) error {
 	if err := requireBusinessAdmin(ctx, principal.ActionUpdate); err != nil {
 		return err
@@ -41,7 +41,7 @@ func (s *ChannelStore) rotateChatCredentials(ctx context.Context, provider strin
 		if err != nil {
 			return err
 		}
-		token, events, err = build(original)
+		token, events, err = build(prior, original)
 		return err
 	})
 	if errors.Is(err, pgx.ErrNoRows) {

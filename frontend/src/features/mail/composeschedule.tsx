@@ -1,7 +1,9 @@
 import { ChevronUp, Clock } from "lucide-react";
 import {
   type ComponentProps,
+  memo,
   Suspense,
+  useCallback,
   useEffect,
   useRef,
   useState,
@@ -150,7 +152,7 @@ export function scheduledSendLabel(
 // datetime field between the consent purpose and the recipient warnings, which
 // is where a rep reads the message rather than where they decide to release
 // it.
-export function ScheduleMenu({
+export const ScheduleMenu = memo(function ScheduleMenu({
   onOpen,
   reasonId,
 }: Readonly<{
@@ -194,7 +196,7 @@ export function ScheduleMenu({
       </Button>
     </Popover>
   );
-}
+});
 
 const LazyScheduleDialog = lazy(async () => ({
   default: (await import("./composescheduledialog")).ScheduleDialog,
@@ -213,4 +215,30 @@ export function ScheduleDialogOnDemand({
       <LazyScheduleDialog open={open} {...dialog} />
     </Suspense>
   );
+}
+
+// Whether the moment picker is up, apart from whether a moment is chosen.
+// Null until it first opens: its code loads then.
+export function useMomentPicker() {
+  const [open, setOpen] = useState<boolean | null>(null);
+  const pick = useCallback(() => setOpen(true), []);
+  const close = useCallback(() => setOpen(false), []);
+  return { open, pick, close };
+}
+
+// An edited scheduled message is sent once its new moment is chosen. The send
+// waits a render, so it reads the moment that was just set.
+export function useSendAfterPick(
+  confirm: () => void,
+  editing: boolean,
+): (() => void) | undefined {
+  const [chosen, setChosen] = useState(0);
+  const sentFor = useRef(0);
+  useEffect(() => {
+    if (chosen !== sentFor.current) {
+      sentFor.current = chosen;
+      confirm();
+    }
+  }, [chosen, confirm]);
+  return editing ? () => setChosen((n) => n + 1) : undefined;
 }

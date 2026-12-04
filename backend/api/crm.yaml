@@ -19020,9 +19020,11 @@ paths:
         renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
         `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished, and
         the connection may be saved; retry with a new pair, which a saved connection refuses with a
-        `409` before Zalo spends it). The refusals Margince decides itself, such as a `409`, come before the call to
-        Zalo, so they leave the refresh token unspent. A connect of the same Official Account that wins in the
-        meantime still answers `409` after Zalo spent the refresh token, so get a new pair after any `409`.
+        `409` before Zalo spends it). Only the refusals decided before the call to Zalo, such as a
+        `409` or a missing value, spend nothing. The response does not say which check found
+        `zalo_oa_mismatch`, so after it, as after `zalo_token_spent`, the refresh token may be spent:
+        get a new pair. A connect that loses to a connect of the same Official Account after the call
+        to Zalo answers `zalo_token_spent`.
 
         One live connection exists per Official Account: connecting one that is already connected
         is a `409`. An account that comes back to a seat it already
@@ -20197,14 +20199,56 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/ChannelLinkState' }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '403': { $ref: '#/components/responses/Forbidden' }
-        '404':
-          description: 'The record is not visible, or it has no channel (`code: channel_link_not_found`).'
+        '400':
+          description: 'The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`).'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
-        '422': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404':
+          description: 'The record is not visible, it has no channel (`code: channel_link_not_found`), or the chosen conversation''s channel is gone from the chat (`code: channel_not_found`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '409':
+          description: 'The link changed since `expected_link_id` or `expected_version` was read, or `send_crm_updates` is turned on for a link that needs posting review without both of them (`code: conflict`); the link already follows one conversation (`code: channel_conversation_already_chosen`), the channel must be chosen again to confirm its identity (`code: channel_identity_needs_review`), or no bot is connected (`code: channel_bot_not_connected`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '422':
+          description: 'The body is empty, is not JSON, or names a field the schema lacks (`code: validation_error`, with field-level `details.errors`); the chat cannot follow one conversation apart from the rest (`code: channel_conversations_unsupported`); or the bot is not in the channel (`code: channel_bot_not_member`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+              examples:
+                emptyBody:
+                  value:
+                    type: 'https://errors.gradion.com/validation_error'
+                    title: Validation failed
+                    status: 422
+                    code: validation_error
+                    detail: send at least one field to change
+                    details:
+                      errors:
+                        - { field: body, code: required }
+        '429':
+          description: 'The chat asked Margince to wait while it checked the chosen conversation (`code: messenger_rate_limited`, with `Retry-After`); nothing was written.'
+          headers:
+            Retry-After: { schema: { $ref: '#/components/schemas/RetryAfterSeconds' } }
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '502':
+          description: 'The chat could not be reached to check the chosen conversation (`code: channel_provider_unreachable`); nothing was written.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: 'This deployment serves no chat channel links (`code: channel_links_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
     delete:
       tags: [Connectors]
       operationId: unlinkChannel
@@ -52016,6 +52060,17 @@ components:
         verbosity: { $ref: '#/components/schemas/ChannelVerbosity' }
         save_channel_updates: { type: boolean }
         send_crm_updates: { type: boolean }
+        root_id:
+          type: string
+          minLength: 1
+          maxLength: 1024
+          x-human-only: true
+          description: |
+            Narrows a link that follows the whole channel to this one conversation of it, once.
+            It needs `expected_link_id`. A link that already follows a conversation answers 409
+            `channel_conversation_already_chosen`, and a chat that cannot read one conversation
+            apart from the rest answers 422 `channel_conversations_unsupported`. Only a member may
+            choose; an agent is refused with 403 `permission_denied`.
 
     FileChannelMessageRequest:
       type: object

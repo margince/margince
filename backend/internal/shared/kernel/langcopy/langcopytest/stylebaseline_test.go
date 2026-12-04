@@ -29,9 +29,9 @@ var recut = flag.Bool("recut", false, "drop the stylebaseline.txt lines whose se
 
 // wantStyleWaivers and wantStyleDigest pin the lines of stylebaseline.txt, so
 // a line added, dropped or swapped by hand moves a value review sees.
-const wantStyleWaivers = 151
+const wantStyleWaivers = 15
 
-const wantStyleDigest = "aea79feb4b3509f45c948b48eaab147f09750f12a4fab0a45786fd83d2202b72"
+const wantStyleDigest = "066e752e00a9d33fdc230bf2a1253a991be2eb5327a017d65b8824c6a3169d50"
 
 var (
 	styleWaiverPin = regexp.MustCompile(`(?m)^const wantStyleWaivers = \d+$`)

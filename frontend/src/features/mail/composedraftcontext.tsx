@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { components } from "../../api/schema";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
@@ -168,7 +169,7 @@ const NEED_COPY = {
 //
 // Rejecting a draft sits beside the disclosure instead. It is a verdict on the
 // finished words.
-export function DraftOffer({
+export const DraftOffer = memo(function DraftOffer({
   replying = false,
   intent,
   onIntentChange,
@@ -241,4 +242,4 @@ export function DraftOffer({
       {!unavailable && draft.error && <ErrorLine>{draft.error}</ErrorLine>}
     </div>
   );
-}
+});
