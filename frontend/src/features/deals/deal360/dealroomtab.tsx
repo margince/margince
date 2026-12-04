@@ -43,7 +43,7 @@ import { buyerLink, DealRoomAccess } from "../dealroomaccess";
 import { InviteDialog } from "../dealroomaccess.dialogs";
 import { DealRoomConversation } from "../dealroomconversation";
 import { RoomBrief } from "./dealroombrief";
-import { readWelcome, useRoomsToCopy } from "./dealroomcopy";
+import { useCopiedWelcome, useRoomsToCopy } from "./dealroomcopy";
 import {
   RoomBand,
   RoomSetup,
@@ -273,10 +273,23 @@ function OpenRoomCard({
   const defaultTitle = t("room.create.defaultTitle", { deal: dealName });
   const [title, setTitle] = useState(defaultTitle);
   const [copyFrom, setCopyFrom] = useState<RecordPickerCandidate | null>(null);
-  // The copied room's welcome, read once a room is picked, so the rep sees and
-  // may change it before it reaches this deal's buyers. null until read.
-  const [welcome, setWelcome] = useState<string | null>(null);
+  // The copied room's welcome, which the rep sees and may change before it
+  // reaches this deal's buyers. A copy is not opened until it was read.
+  const copied = useCopiedWelcome();
+  const [forDeal, setForDeal] = useState(dealId);
+  if (forDeal !== dealId) {
+    setForDeal(dealId);
+    setCopyFrom(null);
+    copied.clear();
+  }
   const searchRooms = useRoomsToCopy(dealId);
+  const welcomeReason = !copyFrom
+    ? undefined
+    : copied.welcome?.state === "failed"
+      ? t("room.create.copyWelcomeFailed")
+      : copied.welcome?.state !== "ready"
+        ? t("room.create.copyWelcomeReading")
+        : undefined;
   const create = useMutation({
     mutationFn: async ({
       roomTitle,
@@ -344,6 +357,7 @@ function OpenRoomCard({
         confirmLabel={t("room.create.confirm")}
         bodyRef={faultsRoot}
         pending={create.isPending}
+        confirmReason={welcomeReason}
         error={create.isError ? problemMessageOf(create.error, t) : null}
         onConfirm={() => {
           // A copy may leave the title empty: it takes the source's.
@@ -354,7 +368,10 @@ function OpenRoomCard({
             create.mutate({
               roomTitle: title.trim(),
               sourceRoomId: copyFrom?.id,
-              welcomeMessage: welcome,
+              welcomeMessage:
+                copyFrom && copied.welcome?.roomId === copyFrom.id
+                  ? copied.welcome.text
+                  : null,
             });
         }}
       >
@@ -373,9 +390,8 @@ function OpenRoomCard({
               onPick={(room) => {
                 setCopyFrom(room);
                 setTitle("");
-                setWelcome(null);
                 faults.edited("title");
-                void readWelcome(room.id).then(setWelcome);
+                copied.read(room.id);
               }}
             />
           )}
@@ -385,7 +401,7 @@ function OpenRoomCard({
             variant="link"
             onClick={() => {
               setCopyFrom(null);
-              setWelcome(null);
+              copied.clear();
               setTitle(defaultTitle);
             }}
           >
@@ -412,7 +428,12 @@ function OpenRoomCard({
             />
           )}
         </Field>
-        {copyFrom && welcome !== null && (
+        {copyFrom && copied.welcome?.state === "failed" && (
+          <Button variant="link" onClick={() => copied.read(copyFrom.id)}>
+            {t("room.create.copyWelcomeRetry")}
+          </Button>
+        )}
+        {copyFrom && copied.welcome && copied.welcome.state === "ready" && (
           <Field
             label={t("roompage.text.welcomeLabel")}
             hint={t("room.create.copyWelcomeHint")}
@@ -420,8 +441,8 @@ function OpenRoomCard({
             {(control) => (
               <Textarea
                 {...control}
-                value={welcome}
-                onChange={(e) => setWelcome(e.target.value)}
+                value={copied.welcome?.text ?? ""}
+                onChange={(e) => copied.edit(e.target.value)}
               />
             )}
           </Field>

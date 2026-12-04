@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import type { RecordPickerCandidate } from "../../../design-system/recordpicker";
@@ -16,13 +16,46 @@ type SearchHit = components["schemas"]["SearchResponse"]["data"][number];
 const ROOMS_TO_COPY = 10;
 const ROOM_PAGES = 5;
 
-// readWelcome is the picked room's welcome message, "" for none. A room that
-// cannot be read leaves the welcome to the server's copy.
-export async function readWelcome(roomId: string): Promise<string | null> {
+// readWelcome is the picked room's welcome message, "" for none, and null for
+// a room that could not be read.
+async function readWelcome(roomId: string): Promise<string | null> {
   const { data } = await api.GET("/deal-rooms/{id}", {
     params: { path: { id: roomId } },
   });
   return data ? (data.welcome_message ?? "") : null;
+}
+
+// CopiedWelcome is the welcome of the room picked to copy, as the rep reviews
+// it. The read answers for the room it was asked for and no other.
+export type CopiedWelcome = Readonly<{
+  roomId: string;
+  state: "reading" | "ready" | "failed";
+  text: string;
+}>;
+
+// useCopiedWelcome reads the welcome of the room picked to copy. A read that
+// comes back after another room was picked, or the pick cleared, is dropped,
+// so the copy never takes one room's welcome for another.
+export function useCopiedWelcome() {
+  const [welcome, setWelcome] = useState<CopiedWelcome | null>(null);
+  const read = useCallback((roomId: string) => {
+    setWelcome({ roomId, state: "reading", text: "" });
+    const settle = (text: string | null) =>
+      setWelcome((current) => {
+        if (current?.roomId !== roomId) return current;
+        return text === null
+          ? { roomId, state: "failed", text: "" }
+          : { roomId, state: "ready", text };
+      });
+    readWelcome(roomId).then(settle, () => settle(null));
+  }, []);
+  const edit = useCallback(
+    (text: string) =>
+      setWelcome((current) => (current ? { ...current, text } : current)),
+    [],
+  );
+  const clear = useCallback(() => setWelcome(null), []);
+  return { welcome, read, edit, clear };
 }
 
 // otherDealsRooms are the hits that are rooms on a deal other than dealId.

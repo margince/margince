@@ -4648,6 +4648,11 @@ export const en = {
   "room.create.copyClear": "Do not copy",
   "room.create.copyTitleHint":
     "Leave empty to take the copied room’s title. Where it holds the other deal’s name, this deal’s name takes its place.",
+  "room.create.copyWelcomeReading":
+    "Reading the copied room’s welcome so you can check it.",
+  "room.create.copyWelcomeFailed":
+    "The copied room’s welcome could not be read. Try again, or open the room without copying.",
+  "room.create.copyWelcomeRetry": "Read the welcome again",
   "room.create.copyWelcomeHint":
     "The copied room’s welcome, as written. Change it if it names the other customer.",
   "roompage.none":
