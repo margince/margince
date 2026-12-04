@@ -4,6 +4,7 @@
   text-decoration: underline;
   text-underline-offset: 2px;
 }
-.co-headline-way .entity-link:hover {
+.co-headline-way
+  .entity-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration-thickness: 2px;
 }

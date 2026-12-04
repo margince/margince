@@ -57,7 +57,7 @@
   text-underline-offset: 3px;
   cursor: pointer;
 }
-.standing-ring-peek:hover,
+.standing-ring-peek:hover:where(:not(:disabled, [aria-disabled="true"])),
 .standing-ring-peek[aria-expanded="true"] {
   text-decoration-color: currentColor;
 }

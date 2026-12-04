@@ -194,7 +194,10 @@ export function createShortcutDispatcher(
     }
     run(
       DISPATCHED.find(
-        (entry) => entry.keys.kind === "single" && entry.keys.key === key,
+        (entry) =>
+          entry.keys.kind === "single" &&
+          entry.keys.key === key &&
+          handlerFor(entry.id) !== undefined,
       ),
       event,
     );

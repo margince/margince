@@ -89,7 +89,11 @@
   color: var(--textSecondary);
 }
 
-:is(button:hover, button[aria-expanded="true"]) > .visibility-opens {
+:is(
+    button:hover:where(:not(:disabled, [aria-disabled="true"])),
+    button[aria-expanded="true"]
+  )
+  > .visibility-opens {
   border-color: var(--accent);
 }
 

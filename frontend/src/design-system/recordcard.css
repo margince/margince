@@ -40,7 +40,8 @@
   text-decoration: none;
 }
 
-.record-card-open:hover .record-card-name {
+.record-card-open:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .record-card-name {
   text-decoration: underline;
 }
 

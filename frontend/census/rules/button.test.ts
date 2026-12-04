@@ -26,6 +26,19 @@ describe("the .iconbtn and .btn.btn-bare pair", () => {
     expect(bareTwinOf(".btn.btn-bare svg")).toBe(".iconbtn svg");
     expect(bareTwinOf(".iconbtnx")).toBeUndefined();
   });
+
+  it("pairs twins the formatter broke over lines in different places", () => {
+    const findings = plantedFindings(rule, [
+      {
+        path: join(srcDir, "features", "planted.css"),
+        area: "src",
+        text:
+          ".row\n  .iconbtn:where(:not(:disabled)),\n" +
+          ".row .btn.btn-bare:where(\n  :not(:disabled)\n) { color: red; }\n",
+      },
+    ]);
+    expect(findings).toEqual([]);
+  });
 });
 
 describe("a glyph inside a control", () => {

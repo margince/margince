@@ -3143,6 +3143,13 @@ export const en = {
   "shell.shortcuts.goto": "Go to",
   "shell.shortcuts.gotoHint": "Press G, then the letter.",
   "shell.shortcuts.record": "On a record",
+  "shell.shortcuts.inList": "In a list",
+  "shell.shortcuts.nextRow": "Next row",
+  "shell.shortcuts.previousRow": "Previous row",
+  "shell.shortcuts.openRow": "Open row",
+  "shell.shortcuts.selectRow": "Select row",
+  "shell.shortcuts.nextRecord": "Next record in list",
+  "shell.shortcuts.previousRecord": "Previous record in list",
   "shell.shortcuts.logActivity": "Log activity",
   "shell.shortcuts.addTask": "Add task",
   "shell.shortcuts.writeEmail": "Write message",
@@ -14165,9 +14172,16 @@ export const en = {
   "channelLink.postsPaused": "CRM posts paused",
   "channelLink.privateTeamsReadOnly":
     "This channel can send summaries to History. Automatic CRM posts are unavailable for this channel.",
-  "channelLink.chooseConversation": "Conversation to link",
-  "channelLink.specificConversation":
-    "Link one conversation in a shared channel",
+  "channelLink.chooseConversation": "Conversation to follow",
+  "channelLink.conversation": "Conversation",
+  "channelLink.wholeChannel": "Whole channel",
+  "channelLink.oneConversation": "One conversation",
+  "channelLink.followOne": "Follow one conversation",
+  "channelLink.followConversation": "Follow conversation",
+  "channelLink.conversationHint":
+    "Recaps and CRM posts can keep to one conversation, chosen once.",
+  "channelLink.conversationChosen":
+    "To follow another conversation, unlink the channel and link it again.",
   "channelLink.title": "Team chat",
   "channelLink.none": "No channel yet",
   "channelLink.noneSub":
@@ -14240,6 +14254,10 @@ export const en = {
     "This record already has a channel.",
   "channelLink.refused.providerUnreachable":
     "The chat could not be reached. Nothing was changed, so try again.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "This link already follows one conversation. To follow another, unlink the channel and link it again.",
+  "channelLink.refused.conversationsUnsupported":
+    "This chat cannot follow a single conversation, so the link keeps the whole channel.",
   "channelLink.refused.memberNotInChat":
     "The chat has no active account under your Margince email, so you could not be added to the channel. Ask a chat admin to add or reactivate your account, then try again.",
   "channelLink.refused.memberNotInAppAudience":

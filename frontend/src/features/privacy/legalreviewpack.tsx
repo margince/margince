@@ -26,6 +26,7 @@ import {
 import { type Locale, useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { attachmentTitle } from "../../lib/attachmentlink";
+import { useTaskDueClocks } from "../../lib/companyzone";
 import { CONTRACT_STATUS_LABEL } from "../../lib/contractstatus";
 import { labelFor } from "../../lib/labelfor";
 import type { LegalReview } from "../../lib/legalreviews.queries";
@@ -439,7 +440,7 @@ function PackTouches({ packet }: Readonly<{ packet: Packet }>) {
 function PackTasks({ packet }: Readonly<{ packet: Packet }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
+  const dueClocks = useTaskDueClocks();
   return (
     <Panel title={t("legalReview.packTasks")}>
       {(packet.tasks ?? []).map((task) => (
@@ -451,7 +452,7 @@ function PackTasks({ packet }: Readonly<{ packet: Packet }>) {
                   task.due_at,
                   task.due_has_time,
                   locale,
-                  zone,
+                  dueClocks(task.due_has_time, task.due_intent).print,
                   task.due_intent,
                 ),
               })}

@@ -5,8 +5,8 @@ import type { ReactNode } from "react";
 import type { components } from "../api/schema";
 import { formatDue } from "../format/format";
 import { useLocale, useT } from "../i18n";
+import { useTaskDueClocks } from "../lib/companyzone";
 import { useMe } from "../lib/session";
-import { useViewerZone } from "../lib/viewerzone";
 import { EntityRef } from "./entityref";
 
 /**
@@ -73,7 +73,7 @@ type TaskFacts = Pick<
 export function TaskTerms({ task }: Readonly<{ task: TaskFacts }>) {
   const t = useT();
   const { locale } = useLocale();
-  const zone = useViewerZone();
+  const { print } = useTaskDueClocks()(task.due_has_time, task.due_intent);
   const holder = useTaskHolder(task.assignee_id);
   return taskLine([
     holder,
@@ -83,7 +83,7 @@ export function TaskTerms({ task }: Readonly<{ task: TaskFacts }>) {
             task.due_at,
             task.due_has_time,
             locale,
-            zone,
+            print,
             task.due_intent,
           ),
         })
