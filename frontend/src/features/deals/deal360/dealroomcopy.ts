@@ -12,9 +12,8 @@ import { unwrap } from "../../../lib/problem";
 
 type SearchHit = components["schemas"]["SearchResponse"]["data"][number];
 
-// How many rooms the picker offers, and how many pages it reads to find them.
+// How many rooms the picker offers.
 const ROOMS_TO_COPY = 10;
-const ROOM_PAGES = 5;
 
 // readWelcome is the picked room's welcome message, "" for none, and null for
 // a room that could not be read.
@@ -80,17 +79,15 @@ function otherDealsRooms(
 }
 
 // The rooms a reader may copy: those found by title, except this deal's own.
-// The search cannot leave a deal out, so pages are read until enough remain.
+// The search cannot leave a deal out, so pages are read until enough remain or
+// the search has none left. A cursor seen before ends the reading too.
 export function useRoomsToCopy(dealId: string) {
   return useCallback(
     async (q: string): Promise<RecordPickerCandidate[]> => {
       const rooms: RecordPickerCandidate[] = [];
+      const seen = new Set<string>();
       let cursor: string | undefined;
-      for (
-        let page = 0;
-        page < ROOM_PAGES && rooms.length < ROOMS_TO_COPY;
-        page++
-      ) {
+      do {
         const found = unwrap(
           await api.GET("/search", {
             params: {
@@ -102,8 +99,9 @@ export function useRoomsToCopy(dealId: string) {
         cursor = found.page.has_more
           ? (found.page.next_cursor ?? undefined)
           : undefined;
-        if (!cursor) break;
-      }
+        if (cursor && seen.has(cursor)) break;
+        if (cursor) seen.add(cursor);
+      } while (cursor && rooms.length < ROOMS_TO_COPY);
       return rooms.slice(0, ROOMS_TO_COPY);
     },
     [dealId],

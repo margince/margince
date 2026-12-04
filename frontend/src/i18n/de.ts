@@ -4722,7 +4722,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.copyLabel": "Von Raum kopieren",
   "room.create.copySearch": "Räume nach Titel suchen",
   "room.create.copyHint":
-    "Optional. Übernimmt Titel, Begrüßungstext und die Dokumente, die die Käuferseite dieses Raums sieht, in die Dateien dieses Deals. Texte werden wörtlich übernommen und können den anderen Kunden nennen. Prüfe sie, bevor die Käuferseite den Raum öffnet. Die Käuferseite und Unterhaltungen werden nicht kopiert.",
+    "Optional. Übernimmt Titel und Begrüßungstext dieses Raums. Die Dokumente, die die Käuferseite sieht, werden in die Dateien dieses Deals kopiert. Texte werden wörtlich übernommen und können den anderen Kunden nennen. Prüfe sie, bevor die Käuferseite den Raum öffnet. Die Käuferseite und Unterhaltungen werden nicht kopiert.",
   "room.create.copyClear": "Nicht kopieren",
   "room.create.copyTitleHint":
     "Leer lassen, um den Titel des kopierten Raums zu übernehmen. Steht darin der Name des anderen Deals, tritt der Name dieses Deals an seine Stelle.",
@@ -4732,7 +4732,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Begrüßungstext des kopierten Raums konnte nicht gelesen werden. Versuche es erneut oder öffne den Raum ohne Kopie.",
   "room.create.copyWelcomeRetry": "Begrüßungstext erneut lesen",
   "room.create.copyWelcomeHint":
-    "Der Begrüßungstext des kopierten Raums, wörtlich. Ändere ihn, wenn er den anderen Kunden nennt.",
+    "Der Begrüßungstext des kopierten Raums im Wortlaut. Ändere ihn, wenn er den anderen Kunden nennt.",
   "roompage.none":
     "Dieser Deal hat noch keinen Deal Room. Eröffne einen Deal Room auf der Deal-Seite.",
   "roompage.backToDeal": "← Zurück zum Deal",
@@ -14133,7 +14133,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",
   "connectors.telegramConnectFailed": "Bot nicht verbunden",
   "connectors.telegramRivalReason":
-    "Telegram lehnt Margince ab, weil ein anderes Programm die Nachrichten dieses Bots liest. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
+    "Telegram lehnt Margince ab. Ein anderes Programm liest die Nachrichten dieses Bots. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
   "connectors.telegramTokenReason":
     "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
@@ -14159,7 +14159,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.backlog_other":
     "{count} Updates warten bei Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince holt sie beim nächsten Abruf. Wächst die Zahl weiter, prüfe, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
+    "Margince holt sie beim nächsten Abruf. Die Zahl wächst, wenn niemand die Nachrichten abholt oder wenn sie schneller eintreffen, als der Hintergrunddienst sie abholt. Wächst sie weiter, prüfe, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
   "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
   "connectors.telegramSetup.businessOff": "Business Mode ist deaktiviert",
   "connectors.telegramSetup.businessOffHelp":
@@ -14187,7 +14187,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben und wähle dort „Token ersetzen“. Danach läuft dieses Konto wieder.",
   "connectors.tgbiz.approveAgain":
-    "Telegram hat diese Verknüpfung erneut gesendet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
+    "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":

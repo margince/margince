@@ -109,6 +109,16 @@ func (l outboundLines) delivered() (delivered, unfiled []ids.UUID) {
 	return delivered, unfiled
 }
 
+// postID names a post by its first delivered item. A post that carried only
+// unfiled items takes the first carried one. An item preparation left pending
+// is never carried, so it never names the post.
+func (l outboundLines) postID() ids.UUID {
+	if delivered, _ := l.delivered(); len(delivered) > 0 {
+		return delivered[0]
+	}
+	return l.carried[0]
+}
+
 type outboundLineState uint8
 
 const (
