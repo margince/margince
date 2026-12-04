@@ -183,9 +183,9 @@ Commands that only read (`git status`, `diff`, `log`) can run in the sandbox.
 6. Merge only when all checks are green: `gh pr merge <n> --squash`, then remove the branch.
 
 **Commit only product.** Before `git add`, check `git status` for files the build leaves behind
-(`node_modules/`, `.pnpm-store/`, built programs), working notes and screen images. Working notes go
-in the session scratchpad. `.gitignore` already covers the files we know about; a new path of this
-kind is still yours to keep out, and to add there.
+(`node_modules/`, `.pnpm-store/`, built programs), working notes and screen images. Notes go in the
+session scratchpad; a recording or screen image that proves a change goes on its PR, never in the tree
+(`backend/gates/committedrecording_test.go`). `.gitignore` covers the known files; a new one is yours.
 
 **Paid lanes are optional in a PR.** Never run `make e2e-ai` or `make e2e-llm` to finish one, and never stop to ask if
 you may: a loop has no one to answer. In the PR body, list each record and its state that `make e2e-ai-report` shows as
