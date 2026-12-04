@@ -41,8 +41,8 @@ it would refuse. Then it checks the tokens with Zalo:
 
 A refusal names what to fix in its `code`, and saves nothing unless it is a failure while saving. The codes are
 listed in the description of `POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair
-after `zalo_oa_mismatch` found in step 3, or after `zalo_token_spent`: the renewal has then spent, or may have spent,
-the pasted refresh token. A failure while saving also answers `zalo_token_spent`, though the save may have finished. Retry with a
+after any `zalo_oa_mismatch` or `zalo_token_spent`. The response does not say whether step 1 or step 3 found the
+mismatch, and after step 3 or a spent token the renewal has used up the pasted refresh token. A failure while saving also answers `zalo_token_spent`, though the save may have finished. Retry with a
 new pair either way: a connect that did save is refused as already connected before Zalo spends it, and a replace
 can be repeated, since a reload cannot show which secrets it saved. The OA
 secret key cannot be checked this way; signed events check it.
@@ -138,7 +138,8 @@ confirm that OA's account. Do not assume confirmation on one OA recognizes the c
 
 `PATCH /v1/channel-connections/zalo-oa/{id}/credentials` replaces the access token, refresh token, app secret and
 OA secret key without disconnecting. It runs the connect's check against the OA and app id the connection already
-names, and a refusal leaves the connection on the credentials it had. The account and reader team stay. The optional `readerTeamId` on its
+names. A refusal leaves the connection on the credentials it had, except `zalo_token_spent`, after which the
+replacement may have been saved. The account and reader team stay. The optional `readerTeamId` on its
 visibility request moves that seat to another team. Follow [recovery](recover-business-messaging.md) for retained
 failures and [qualification](qualify-business-messaging.md) for the live procedure.
 
