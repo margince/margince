@@ -12,13 +12,18 @@ import (
 	"testing"
 )
 
-func TestEveryZaloRefusalTellsTheAdminNothingWasSaved(t *testing.T) {
-	for code, status := range map[string]int{
-		ZaloOAMismatch:   http.StatusUnprocessableEntity,
-		ZaloGrantRefused: http.StatusUnprocessableEntity,
-		ZaloRefused:      http.StatusUnprocessableEntity,
-		ZaloUnreachable:  http.StatusBadGateway,
-		ZaloTokenSpent:   http.StatusBadGateway,
+func TestEveryZaloRefusalSaysWhatWasSaved(t *testing.T) {
+	// A save that failed after Zalo spent the refresh token may still have
+	// committed, so that refusal sends the admin to look instead of promising.
+	for code, want := range map[string]struct {
+		status int
+		saved  string
+	}{
+		ZaloOAMismatch:   {http.StatusUnprocessableEntity, "Nothing was saved"},
+		ZaloGrantRefused: {http.StatusUnprocessableEntity, "Nothing was saved"},
+		ZaloRefused:      {http.StatusUnprocessableEntity, "Nothing was saved"},
+		ZaloUnreachable:  {http.StatusBadGateway, "Nothing was saved"},
+		ZaloTokenSpent:   {http.StatusBadGateway, "Reload the page to see what was saved"},
 	} {
 		t.Run(code, func(t *testing.T) {
 			rec := httptest.NewRecorder()
@@ -27,8 +32,8 @@ func TestEveryZaloRefusalTellsTheAdminNothingWasSaved(t *testing.T) {
 			if err := json.Unmarshal(rec.Body.Bytes(), &problem); err != nil {
 				t.Fatal(err)
 			}
-			if rec.Code != status || problem.Code != code || !strings.Contains(problem.Detail, "Nothing was saved") {
-				t.Errorf("answered %d %+v, want %d with code %s and a detail that says nothing was saved", rec.Code, problem, status, code)
+			if rec.Code != want.status || problem.Code != code || !strings.Contains(problem.Detail, want.saved) {
+				t.Errorf("answered %d %+v, want %d with code %s and a detail that says %q", rec.Code, problem, want.status, code, want.saved)
 			}
 			if strings.Contains(problem.Detail, "zalo said no") {
 				t.Error("Zalo's own error reached the client")

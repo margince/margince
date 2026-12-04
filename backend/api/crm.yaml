@@ -19013,12 +19013,13 @@ paths:
         Set the webhook URL of the Zalo app to `<public_base_url>/v1/channel-events/zalo-oa`. A
         background job replaces the token pair before the access token expires.
 
-        A refusal saves nothing. Zalo's refusals answer with a `code`: `zalo_oa_mismatch` (the
+        A refusal saves nothing, except that after `zalo_token_spent` the save may have finished.
+        Zalo's refusals answer with a `code`: `zalo_oa_mismatch` (the
         pasted access token reads another Official Account, and the refresh token is unspent; or the
         pair Zalo renewed does, and the refresh token is spent), `zalo_grant_refused` (the refresh token does not
         renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
-        `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished;
-        create a new pair). The refusals Margince decides itself, such as a `409`, come before the call to
+        `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished, and
+        the connection may be saved; if it is not listed, create a new pair). The refusals Margince decides itself, such as a `409`, come before the call to
         Zalo, so they leave the refresh token unspent.
 
         One live connection exists per Official Account: connecting one that is already connected
@@ -19041,7 +19042,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
-          description: 'Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved.'
+          description: 'Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved after `zalo_unreachable`; after `zalo_token_spent` the save may have finished.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -19102,7 +19103,7 @@ paths:
         Admin only. Checks the pasted tokens and app secret with Zalo as the connect does, against
         the Official Account and app the connection already names, then seals the renewed pair in
         place of the connection's own. A refusal answers with the connect's `code`s and leaves the
-        connection on the credentials it had. Keeps the account, reader team and conversation keys.
+        connection on the credentials it had; after `zalo_token_spent` the renewed pair may be saved. Keeps the account, reader team and conversation keys.
         Processing retries can use the new credentials.
       requestBody:
         required: true
@@ -19121,7 +19122,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
-          description: 'Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved.'
+          description: 'Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved after `zalo_unreachable`; after `zalo_token_spent` the save may have finished.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

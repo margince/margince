@@ -133,7 +133,7 @@ func writeZaloSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
 			"Zalo refused the refresh token with this app id and app secret. Check the app secret, or create a new token pair. Nothing was saved.")
 	case ZaloTokenSpent:
 		writeSetupProblem(w, r, http.StatusBadGateway, ZaloTokenSpent,
-			"Zalo may have used up the refresh token you entered before Margince could finish. Nothing was saved. Create a new token pair, then try again.")
+			"Zalo may have used up the refresh token you entered before Margince could finish saving. Reload the page to see what was saved; if the Official Account is not connected, create a new token pair.")
 	case ZaloUnreachable:
 		writeSetupProblem(w, r, http.StatusBadGateway, ZaloUnreachable,
 			"Zalo could not be reached. Nothing was saved. Try again in a minute.")

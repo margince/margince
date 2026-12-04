@@ -42,7 +42,8 @@ it would refuse. Then it checks the tokens with Zalo:
 A refusal saves nothing, and its `code` names what to fix. The codes are listed in the description of
 `POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair after `zalo_token_spent`, or
 after `zalo_oa_mismatch` found in step 3: the renewal has then already spent the pasted refresh token. A failure
-while saving answers `zalo_token_spent` for the same reason. The OA secret key cannot be checked this way; signed
+while saving answers `zalo_token_spent` for the same reason, though the save may have finished: reload the list
+before you create a new pair. The OA secret key cannot be checked this way; signed
 events check it.
 
 When Zalo accepts, the server does four things in one transaction:

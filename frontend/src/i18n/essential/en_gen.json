@@ -4095,7 +4095,7 @@
   "connectors.business.refused.twoStepPinSet": "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
   "connectors.business.refused.zaloOAMismatch": "This token pair is not for this Official Account, and nothing was saved. Zalo may have used up its refresh token: create a new pair in the Zalo developer console.",
   "connectors.business.refused.zaloGrantRefused": "Zalo refused the refresh token with this app ID and app secret, and nothing was saved. Check the app secret, or create a new token pair.",
-  "connectors.business.refused.zaloTokenSpent": "Zalo may have used up the refresh token before Margince could finish, and nothing was saved. Create a new token pair, then try again.",
+  "connectors.business.refused.zaloTokenSpent": "Zalo may have used up the refresh token before Margince could finish saving. Reload the page, and if the Official Account is not connected, create a new token pair.",
   "connectors.business.refused.zaloUnreachable": "Zalo could not be reached, and nothing was saved. Try again in a minute.",
   "connectors.business.refused.zaloRefused": "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
   "connectors.tgbiz.title": "Telegram Business",
