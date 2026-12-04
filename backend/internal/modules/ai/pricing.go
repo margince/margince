@@ -371,6 +371,8 @@ func brokerSheetRates(day time.Time) []ModelRate {
 		// Embedding lanes have no output and no cache — only input is nonzero.
 		embedOn(day, providerOpenAICompatible, "mistralai/mistral-embed-2312", 100_000),
 		embedOn(day, providerOpenAICompatible, "baai/bge-m3", 10_000),
+		// The spelling the grounding-floor registry measured, priced like the one above.
+		embedOn(day, providerOpenAICompatible, "BAAI/bge-m3", 10_000),
 		embedOn(day, providerOpenAICompatible, "openai/text-embedding-3-small", 20_000),
 		embedOn(day, providerOpenAICompatible, "openai/text-embedding-3-large", 130_000),
 		// Read 2026-09-25 from the decisions endpoint's own usage.cost: one call

@@ -31,7 +31,7 @@
   "mean_tokens_out": 1261,
   "mean_cached_tokens": 2986,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 896,
   "judge_served_model": "claude-sonnet-5-5",
   "judge_provider": "claude_cli",
   "self_judged": false,

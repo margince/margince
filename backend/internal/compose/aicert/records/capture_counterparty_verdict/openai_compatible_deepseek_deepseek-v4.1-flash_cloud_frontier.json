@@ -24,7 +24,7 @@
   "mean_tokens_out": 160,
   "mean_cached_tokens": 2130,
   "mean_cache_write_tokens": 0,
-  "est_cost_microusd": 0,
+  "est_cost_microusd": 157,
   "judge_served_model": "",
   "judge_provider": "claude_cli",
   "self_judged": false,

@@ -256,4 +256,4 @@ fi
 
 # Counted from the numbered properties below rather than written down, because
 # a total somebody keeps in step by hand is a total that stops being true.
-echo "PASS — check-fe-file-length.sh holds on all $(grep -c '^# [0-9][0-9]*\.' "$0") properties"
+echo "PASS — check-fe-file-length.sh holds on all $(grep -c '^# [0-9][0-9]*[a-z]*\.' "$0") properties"

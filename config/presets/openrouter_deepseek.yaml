@@ -42,6 +42,10 @@ seeds:
     providers:
       openai_compatible:
         base_url: https://openrouter.ai/api
+        upstream:
+          provider:
+            only: [deepinfra, coreweave, inference-net, crusoe, parasail]
+            data_collection: deny
     tiers:
       local_small:
         provider: openai_compatible
@@ -49,10 +53,8 @@ seeds:
         input: [text, image]
         routing: &deepseek_serving
           provider:
-            only: [deepinfra, coreweave, inference-net, crusoe, parasail]
             quantizations: [fp8]
             sort: price
-            data_collection: deny
             require_parameters: true
           reasoning:
             effort: low
@@ -71,7 +73,7 @@ seeds:
         model: deepseek/deepseek-v4.1-flash
         input: [text, image]
         routing: *deepseek_serving
-    # The host list above is shared by every lane of the connection, so the
+    # The host list on the provider is shared by every lane of the connection, so the
     # embedding model is one those hosts serve. Mistral's own embedding model
     # is served by Mistral alone, and the list would refuse it.
     embeddings:
