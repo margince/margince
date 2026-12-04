@@ -267,8 +267,8 @@ describe("a colleague's answer saved while a draft is open", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
-  // An uncertain save of an answer, then a refused retry of the same answer:
-  // the retry clears its own mark only, so the first save coming back is ours.
+  // An uncertain save of an answer, then a refused retry of the same answer. The
+  // retry clears its own mark only, so the first save coming back is ours.
   //
   // Mutation: keep one mark for all saves and the notice names a colleague.
   it("keeps an uncertain save's mark when a retry of the same answer is refused", async () => {

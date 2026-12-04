@@ -34,8 +34,8 @@ export type CopiedWelcome = Readonly<{
 }>;
 
 // useCopiedWelcome reads the welcome of the room picked to copy. A read that
-// comes back after another room was picked, or the pick cleared, is dropped,
-// so the copy never takes one room's welcome for another.
+// comes back after another pick, or after the pick was cleared, is dropped. So
+// the copy never takes one room's welcome for another.
 export function useCopiedWelcome() {
   const [welcome, setWelcome] = useState<CopiedWelcome | null>(null);
   const read = useCallback((roomId: string) => {
