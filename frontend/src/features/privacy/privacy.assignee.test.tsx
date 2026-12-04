@@ -53,6 +53,7 @@ function dsrAssignedTo(assigneeId: string): DataSubjectRequest {
     subject_erased: false,
     resolution_removed: false,
     created_at: "2026-07-01T00:00:00Z",
+    updated_at: "2026-07-01T00:00:00Z",
   };
 }
 

@@ -281,11 +281,14 @@ func activityLine(item chatlinks.Item, shared sharedText) string {
 	} else {
 		subject = chatSafe(textcut.Runes(subject, maxSubjectRunes))
 	}
-	if item.EventType == "activity.updated" {
-		if fields, ok := item.Detail[detailFields].(map[string]any); ok && fields["meeting_status"] == "held" {
+	// A filing of the activity on the record is also an update; it reads as new.
+	if fields, ok := item.Detail[detailFields].(map[string]any); ok && item.EventType == "activity.updated" {
+		switch {
+		case fields["meeting_status"] == "held":
 			return "Meeting held: " + subject
+		case fields["is_done"] == true:
+			return "Done: " + subject
 		}
-		return "Done: " + subject
 	}
 	return fmt.Sprintf("New %s: %s", shared.kind, subject)
 }

@@ -4573,6 +4573,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "room.create.titleLabel": "Tiêu đề Deal Room",
   "room.create.titleHint": "Tiêu đề người mua nhìn thấy. Có thể đổi sau.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Sao chép từ Deal Room",
+  "room.create.copySearch": "Tìm Deal Room theo tiêu đề",
+  "room.create.copyHint":
+    "Không bắt buộc. Lấy tiêu đề, lời chào và các tài liệu người mua của Deal Room đó nhìn thấy, sao chép vào mục Tệp của deal này. Văn bản được giữ nguyên và có thể nêu tên khách hàng kia, hãy kiểm tra trước khi người mua vào. Người mua và các cuộc trao đổi không được sao chép.",
+  "room.create.copyClear": "Không sao chép",
+  "room.create.copyTitleHint":
+    "Để trống để lấy tiêu đề của Deal Room được sao chép. Nếu tiêu đề có tên deal kia, tên deal này sẽ thay vào.",
+  "room.create.copyWelcomeReading":
+    "Đang đọc lời chào của Deal Room được sao chép để bạn kiểm tra.",
+  "room.create.copyWelcomeFailed":
+    "Không thể đọc lời chào của Deal Room được sao chép. Hãy thử lại, hoặc mở Deal Room mà không sao chép.",
+  "room.create.copyWelcomeRetry": "Đọc lại lời chào",
+  "room.create.copyWelcomeHint":
+    "Lời chào của Deal Room được sao chép, giữ nguyên. Hãy sửa nếu lời chào nêu tên khách hàng kia.",
   "roompage.none":
     "Deal này chưa có Deal Room. Bấm “Mở Deal Room” trên trang deal để tạo.",
   "roompage.backToDeal": "← Quay lại deal",
@@ -12491,7 +12505,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "privacy.openDispute": "Ghi nhận khiếu nại",
   "privacy.closeDispute": "Đóng khiếu nại",
   "privacy.movedOn":
-    "Một thành viên khác đã quyết định yêu cầu này trước. Xem lại trạng thái hiện tại.",
+    "Một thành viên khác đã thay đổi yêu cầu này trước. Xem lại trạng thái hiện tại.",
   "privacy.inProgress": "Đang xử lý",
   "privacy.fulfil": "Đáp ứng",
   "privacy.reject": "Từ chối",

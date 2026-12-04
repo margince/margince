@@ -69,7 +69,7 @@ func (s *Store) FulfilErasure(ctx context.Context, id ids.UUID, in UpdateDSRInpu
 		if err := requireDSRAssignee(ctx, tx, in); err != nil {
 			return err
 		}
-		current, err := lockDSR(ctx, tx, id)
+		current, err := lockDSR(ctx, tx, id, in.ExpectedUpdatedAt)
 		if err != nil {
 			return err
 		}

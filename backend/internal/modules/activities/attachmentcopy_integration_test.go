@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+//go:build integration
+
+package activities
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"testing"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/margince/margince/backend/internal/platform/blobstore"
+	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+)
+
+// asDealWriter is a rep who may read and change every deal and its files.
+func (e *sendEnv) asDealWriter() context.Context {
+	ctx := principal.WithCorrelationID(context.Background(), ids.NewV7())
+	return principal.WithActor(ctx, principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,
+		Permissions: principal.Permissions{
+			Objects:  map[string]principal.ObjectGrant{"deal": {Read: true, Update: true}},
+			RowScope: principal.RowScopeAll,
+		},
+	})
+}
+
+func (e *sendEnv) ownedDeal(t *testing.T, name string) ids.UUID {
+	t.Helper()
+	deal := e.seedDeal(t, name)
+	e.exec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, deal, e.rep)
+	return deal
+}
+
+func (e *sendEnv) fileStore(blob blobstore.Store) *Store {
+	return NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))).WithBlobstore(blob)
+}
+
+// A copied file is a new row on the target with its own bytes under its own
+// key, written with its audit row. The source keeps its row and bytes.
+func TestACopiedFileHasItsOwnBytesOnTheOtherDeal(t *testing.T) {
+	e := setupSend(t)
+	ctx := e.asDealWriter()
+	blob := blobstore.NewMemory()
+	store := e.fileStore(blob)
+	from, to := e.ownedDeal(t, "Acme rollout"), e.ownedDeal(t, "Globex rollout")
+	source, err := store.UploadAttachment(ctx, AttachmentInput{
+		EntityType: "deal", EntityID: from, Filename: "terms.pdf", ContentType: "application/pdf",
+		Content: bytes.NewReader([]byte("%PDF-1.4 terms")),
+	})
+	if err != nil {
+		t.Fatalf("upload the source: %v", err)
+	}
+
+	copied, err := store.CopyFile(ctx, ids.UUID(source.Id))
+	if err != nil {
+		t.Fatalf("copy: %v", err)
+	}
+	var id ids.UUID
+	if err := database.WithTx(ctx, e.pool, func(tx pgx.Tx) error {
+		id, err = FileCopyTx(ctx, tx, copied, "deal", to)
+		return err
+	}); err != nil {
+		t.Fatalf("file the copy: %v", err)
+	}
+
+	var sourceKey, copyKey, owner string
+	var audits int
+	if err := e.owner.QueryRow(context.Background(), `SELECT
+		(SELECT storage_key FROM attachment WHERE id = $1), c.storage_key, c.entity_id::text,
+		(SELECT count(*) FROM audit_log WHERE entity_type = 'attachment' AND entity_id = $2 AND action = 'create')
+		FROM attachment c WHERE c.id = $2`, source.Id, id).Scan(&sourceKey, &copyKey, &owner, &audits); err != nil {
+		t.Fatalf("read the two files: %v", err)
+	}
+	if owner != to.String() || copyKey == sourceKey || audits != 1 {
+		t.Fatalf("copy on %s under %s (source %s) with %d audit rows; want its own key on the target, audited once",
+			owner, copyKey, sourceKey, audits)
+	}
+	if err := blob.Delete(context.Background(), copyKey); err != nil {
+		t.Fatal(err)
+	}
+	if body := readObject(t, blob, sourceKey); body != "%PDF-1.4 terms" {
+		t.Errorf("the source's bytes after the copy's were removed = %q", body)
+	}
+}
+
+// A copy no transaction filed is removed with its bytes.
+func TestAnUnfiledCopyIsDiscarded(t *testing.T) {
+	e := setupSend(t)
+	ctx := e.asDealWriter()
+	blob := blobstore.NewMemory()
+	store := e.fileStore(blob)
+	source, err := store.UploadAttachment(ctx, AttachmentInput{
+		EntityType: "deal", EntityID: e.ownedDeal(t, "Acme rollout"), Filename: "terms.pdf",
+		ContentType: "application/pdf", Content: bytes.NewReader([]byte("%PDF-1.4 terms")),
+	})
+	if err != nil {
+		t.Fatalf("upload the source: %v", err)
+	}
+	copied, err := store.CopyFile(ctx, ids.UUID(source.Id))
+	if err != nil {
+		t.Fatalf("copy: %v", err)
+	}
+
+	if err := store.DiscardFileCopy(ctx, copied); err != nil {
+		t.Fatalf("discard: %v", err)
+	}
+	if _, _, err := blob.Get(context.Background(), copied.key); !errors.Is(err, blobstore.ErrNotFound) {
+		t.Errorf("the discarded copy's bytes are still stored (%v)", err)
+	}
+	var declared bool
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT EXISTS (SELECT 1 FROM stored_object_intent WHERE storage_key = $1)`, copied.key).Scan(&declared); err != nil {
+		t.Fatal(err)
+	}
+	if declared {
+		t.Error("the discarded copy's key is still declared provisional")
+	}
+}
+
+// A listed link has no bytes, so it cannot be copied as a file.
+func TestALinkIsNotCopiedAsAFile(t *testing.T) {
+	e := setupSend(t)
+	ctx := e.asDealWriter()
+	store := e.fileStore(blobstore.NewMemory())
+	link, err := store.AddAttachmentLink(ctx, LinkInput{
+		EntityType: "deal", EntityID: e.ownedDeal(t, "Acme rollout"), URL: "https://docs.example/terms",
+	})
+	if err != nil {
+		t.Fatalf("list the link: %v", err)
+	}
+
+	if _, err := store.CopyFile(ctx, ids.UUID(link.Id)); !errors.Is(err, ErrBytesWithheld) {
+		t.Errorf("copying a link = %v, want ErrBytesWithheld", err)
+	}
+}
+
+func readObject(t *testing.T, blob blobstore.Store, key string) string {
+	t.Helper()
+	body, _, err := blob.Get(context.Background(), key)
+	if err != nil {
+		t.Fatalf("read %s: %v", key, err)
+	}
+	defer func() {
+		if err := body.Close(); err != nil {
+			t.Error(err)
+		}
+	}()
+	data, err := io.ReadAll(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(data)
+}

@@ -25,6 +25,7 @@ import { formatDate } from "../../format/format";
 import { ruleText } from "../../format/jurisdiction";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { ConnectivityError } from "../../lib/connectivity";
 import { useMemberName } from "../../lib/membernames";
 import {
   closingBody,
@@ -34,11 +35,11 @@ import {
   DSR_STATUS_LABEL,
   type DsrClosing,
   type DsrStatus,
-  isIllegalTransition,
+  isMovedOn,
   isOverdue,
   isTerminal,
 } from "../../lib/privacy.logic";
-import { ProblemError, unwrap } from "../../lib/problem";
+import { ProblemError, refusedForGood, unwrap } from "../../lib/problem";
 import { dsrsKey } from "../../lib/workkeys";
 import { RequestProof } from "./privacy.proofreading";
 import "./privacy.css";
@@ -255,10 +256,17 @@ export function DsrDetail({
     onSuccess: () => queryClient.invalidateQueries({ queryKey: dsrsKey }),
     // Only the moved-on race re-reads; a 403 or a 500 stays explained.
     onError: (error) => {
-      if (error instanceof ProblemError && isIllegalTransition(error.problem)) {
+      if (error instanceof ProblemError && isMovedOn(error.problem)) {
         void queryClient.invalidateQueries({ queryKey: dsrsKey });
       }
     },
+  });
+
+  // Every save names the copy it was made from, so one made before a
+  // colleague's save is refused instead of writing over it.
+  const save = (body: UpdateDataSubjectRequest) => ({
+    id: dsr.id,
+    body: { ...body, expected_updated_at: dsr.updated_at },
   });
 
   function transition(next: DsrStatus) {
@@ -270,11 +278,22 @@ export function DsrDetail({
       onFulfilErasure(dsr, closing);
       return;
     }
-    answer.sending(closing.resolution);
-    patch.mutate(
-      { id: dsr.id, body: closingBody(next, closing, dsr.kind) },
-      { onError: (error) => faults.show(email.refused(error).byField) },
-    );
+    const attempted = closing.resolution;
+    answer.sending(attempted);
+    patch.mutate(save(closingBody(next, closing, dsr.kind)), {
+      onError: (error) => {
+        // A refusal for good, an older copy's included, or a request that left an
+        // offline device did not save. A 5xx or a connection cut in flight may
+        // follow a save that committed, so its marker stays.
+        if (
+          refusedForGood(error) ||
+          (error instanceof ConnectivityError && error.unsent)
+        ) {
+          answer.refused(attempted);
+        }
+        faults.show(email.refused(error).byField);
+      },
+    });
   }
 
   function draft(change: Partial<DsrClosing>) {
@@ -285,7 +304,7 @@ export function DsrDetail({
 
   const problem =
     patch.error instanceof ProblemError ? patch.error.problem : null;
-  const movedOn = problem !== null && isIllegalTransition(problem);
+  const movedOn = problem !== null && isMovedOn(problem);
   const open = canWork && !isTerminal(dsr.status);
   const rest = email.refused(patch.error).rest;
   const refusal = movedOn ? t("privacy.movedOn") : rest;
@@ -311,7 +330,7 @@ export function DsrDetail({
               dsr={dsr}
               pending={patch.isPending}
               onAssign={(assignee) =>
-                patch.mutate({ id: dsr.id, body: { assignee_id: assignee } })
+                patch.mutate(save({ assignee_id: assignee }))
               }
             />
           )}
@@ -324,9 +343,7 @@ export function DsrDetail({
             <DsrDispute
               open={dsr.dispute_open}
               pending={patch.isPending}
-              onChange={(next) =>
-                patch.mutate({ id: dsr.id, body: { dispute_open: next } })
-              }
+              onChange={(next) => patch.mutate(save({ dispute_open: next }))}
             />
           )}
           {open && <DsrAnswer dsr={dsr} answer={answer} onDraft={draft} />}

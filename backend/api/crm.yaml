@@ -29688,6 +29688,9 @@ paths:
         Fulfilling an erasure runs the erasure and records its own answer, `erased` or
         `nothing_held`. Text sent as `resolution` with it is refused with 422 before anything
         is erased.
+
+        An update that sends `expected_updated_at` from an older copy of the request answers
+        409 `version_skew`; re-read the request and send the change again.
       requestBody:
         required: true
         content:
@@ -35144,6 +35147,11 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
+        '501':
+          description: A copy was asked for, and the installation has no object store to copy files in.
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
         '503': { $ref: '#/components/responses/RetryLater' }
 
   /deal-rooms/{id}:
@@ -83246,7 +83254,7 @@ components:
     DataSubjectRequest:
       type: object
       description: A GDPR data-subject request (Art. 15/16/17/18) tracked to completion.
-      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, subject_erased, resolution_removed, created_at]
+      required: [id, kind, subject_ref, status, due_at, due_overridden, dispute_open, subject_erased, resolution_removed, created_at, updated_at]
       properties:
         id: { type: string, format: uuid }
         kind: { type: string, enum: [access, rectify, erasure, restriction], x-extensible-enum: true }
@@ -83296,6 +83304,7 @@ components:
             with both the year and that date read in the installation's time zone
             (`installation.timezone`), and past that date until this is false again.
         created_at: { type: string, format: date-time }
+        updated_at: { type: string, format: date-time, description: When the request was last changed. Send it back as `expected_updated_at` on the next update. }
         identity_verified: { type: boolean, description: The request arrived through the subject's own confirmation link. }
         proof: { $ref: '#/components/schemas/DataSubjectRequestProof' }
         # no `version`/If-Match: data_subject_request has no version column (data-model §12.5) and is a
@@ -83884,6 +83893,13 @@ components:
         dispute_open:
           type: boolean
           description: 'Opens (true) or closes (false) a complaint or dispute about the request. Any status takes it.'
+        expected_updated_at:
+          type: string
+          format: date-time
+          description: |
+            The `updated_at` the caller read. When the request has changed since, the update is
+            refused with 409 `version_skew` and nothing is written. Leave it out to save over
+            whatever is stored.
 
     BookingReturnPreview:
       type: object
@@ -85121,9 +85137,22 @@ components:
 
     CreateDealRoomRequest:
       type: object
-      required: [deal_id, title, source]
+      description: |
+        With `source_room_id` the new room is a copy of that room: its title,
+        with the source deal's name replaced by this deal's name, its welcome
+        message, and each document the source hands its buyers, copied into this
+        deal's Files in the same group and order. A `title` or `welcome_message`
+        given here wins over the copied one. Participants, invitations, threads
+        and releases are never copied. Without a source, `title` is required.
+      required: [deal_id, source]
       properties:
         deal_id: { type: string, format: uuid }
+        source_room_id:
+          type: string
+          format: uuid
+          description: |
+            A room on a deal the caller can read, to copy. A room the caller
+            cannot read answers 404.
         title: { x-single-line: true, type: string, minLength: 1 }
         welcome_message: { type: [string, 'null'] }
         steward_user_id:

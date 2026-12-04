@@ -42,12 +42,21 @@ const columnTitle = "title"
 type Store struct {
 	// db binds the workspace this store runs for.
 	db *database.DB
+	// files copies a source room's documents; nil refuses a copied room.
+	files FileCopier
 }
 
 // NewStore opens this module's store on a handle already bound to the
 // workspace it serves.
 func NewStore(db *database.DB) *Store {
 	return &Store{db: db}
+}
+
+// WithFileCopier binds what copies a source room's documents into a new room.
+func (s *Store) WithFileCopier(files FileCopier) *Store {
+	clone := *s
+	clone.files = files
+	return &clone
 }
 
 func (s *Store) tx(ctx context.Context, fn func(pgx.Tx) error) error {

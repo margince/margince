@@ -19904,6 +19904,9 @@ export interface paths {
          * @description Fulfilling an erasure runs the erasure and records its own answer, `erased` or
          *     `nothing_held`. Text sent as `resolution` with it is refused with 422 before anything
          *     is erased.
+         *
+         *     An update that sends `expected_updated_at` from an older copy of the request answers
+         *     409 `version_skew`; re-read the request and send the change again.
          */
         patch: operations["updateDataSubjectRequest"];
         trace?: never;
@@ -60321,6 +60324,11 @@ export interface components {
             dispute_open: boolean;
             /** Format: date-time */
             created_at: string;
+            /**
+             * Format: date-time
+             * @description When the request was last changed. Send it back as `expected_updated_at` on the next update.
+             */
+            updated_at: string;
             /** @description The request arrived through the subject's own confirmation link. */
             identity_verified?: boolean;
             proof?: components["schemas"]["DataSubjectRequestProof"];
@@ -60866,6 +60874,13 @@ export interface components {
             requester_email?: string;
             /** @description Opens (true) or closes (false) a complaint or dispute about the request. Any status takes it. */
             dispute_open?: boolean;
+            /**
+             * Format: date-time
+             * @description The `updated_at` the caller read. When the request has changed since, the update is
+             *     refused with 409 `version_skew` and nothing is written. Leave it out to save over
+             *     whatever is stored.
+             */
+            expected_updated_at?: string;
         };
         BookingReturnPreview: {
             name: string;
@@ -62020,10 +62035,24 @@ export interface components {
             data: components["schemas"]["DealRoom"][];
             page: components["schemas"]["PageInfo"];
         };
+        /**
+         * @description With `source_room_id` the new room is a copy of that room: its title,
+         *     with the source deal's name replaced by this deal's name, its welcome
+         *     message, and each document the source hands its buyers, copied into this
+         *     deal's Files in the same group and order. A `title` or `welcome_message`
+         *     given here wins over the copied one. Participants, invitations, threads
+         *     and releases are never copied. Without a source, `title` is required.
+         */
         CreateDealRoomRequest: {
             /** Format: uuid */
             deal_id: string;
-            title: string;
+            /**
+             * Format: uuid
+             * @description A room on a deal the caller can read, to copy. A room the caller
+             *     cannot read answers 404.
+             */
+            source_room_id?: string;
+            title?: string;
             welcome_message?: string | null;
             /**
              * Format: uuid
@@ -106323,6 +106352,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description A copy was asked for, and the installation has no object store to copy files in. */
+            501: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             503: components["responses"]["RetryLater"];
         };
     };

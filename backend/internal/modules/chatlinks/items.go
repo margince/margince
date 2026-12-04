@@ -126,6 +126,14 @@ func recordItem(ctx context.Context, tx pgx.Tx, link Link, ev Event, detail []by
 const takenDetail = `(CASE WHEN jsonb_typeof($4::jsonb)='object' THEN $4::jsonb ELSE '{}'::jsonb END) || jsonb_strip_nulls(jsonb_build_object('` +
 	holdsKey + `', ` + objectDetail + `->'` + holdsKey + `', '` + judgementKey + `', ` + objectDetail + `->'` + judgementKey + `'))`
 
+// laterEvent holds when event $2 is proven later than the event an item holds.
+// The outbox numbers events in one sequence across every instance, so with both
+// rows present their numbers decide. Without either row the UUIDv7 ids decide,
+// which order events to the millisecond; an unprovable order never takes over.
+const laterEvent = `coalesce((SELECT held.seq < incoming.seq FROM event_outbox held, event_outbox incoming
+	WHERE held.envelope->>'event_id' = chat_post_item.event_id::text AND incoming.envelope->>'event_id' = ($2::uuid)::text
+	LIMIT 1), chat_post_item.event_id < $2::uuid)`
+
 // takeActivityItem hands the link's item of the activity to a later event, with
 // its type and detail. It answers false when the link has none yet.
 // The row lock orders it against a flush consuming the item, and that flush
@@ -143,7 +151,7 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 	case unfiled:
 		return true, reopenUnfiled(ctx, tx, item, ev, detail)
 	case pending:
-		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=`+takenDetail+` WHERE id=$1`,
+		_, err = tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, detail=`+takenDetail+` WHERE id=$1 AND `+laterEvent,
 			item, ev.EventID, ev.EventType, detail)
 	}
 	return true, err
@@ -151,11 +159,11 @@ func takeActivityItem(ctx context.Context, tx pgx.Tx, linkID, activity ids.UUID,
 
 // reopenUnfiled puts an item a post consumed without its line back in the
 // queue. The event that found its activity filed on the record now holds it.
-// An item already back in the queue, or the same event again, changes nothing
-// and writes no audit row.
+// An item already back in the queue, or an event not later than the one it
+// holds, changes nothing and writes no audit row.
 func reopenUnfiled(ctx context.Context, tx pgx.Tx, item ids.UUID, ev Event, detail []byte) error {
 	tag, err := tx.Exec(ctx, `UPDATE chat_post_item SET event_id=$2, event_type=$3, posted_at=NULL, post_id=NULL, detail=`+takenDetail+`
-		WHERE id=$1 AND event_id<>$2 AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
+		WHERE id=$1 AND `+laterEvent+` AND posted_at IS NOT NULL AND `+unfiledItem, item, ev.EventID, ev.EventType, detail)
 	if err != nil || tag.RowsAffected() == 0 {
 		return err
 	}
@@ -290,14 +298,26 @@ func (s *Store) MarkPosted(ctx context.Context, linkID, postID ids.UUID, message
 }
 
 // MarkRewritten clears the message of the withdrawn items once their post was
-// rewritten without them, so the rewrite is not done twice.
-func (s *Store) MarkRewritten(ctx context.Context, linkID ids.UUID, messageID string) error {
+// rewritten without them, so the rewrite is not done twice. An unfiled item the
+// rewrite left out loses its message and is marked, as a post marks one, so
+// filing its activity back reopens it.
+func (s *Store) MarkRewritten(ctx context.Context, linkID ids.UUID, messageID string, unfiled []Item) error {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return err
 	}
+	unfiledIDs, unfiledEvents := make([]ids.UUID, 0, len(unfiled)), make([]ids.UUID, 0, len(unfiled))
+	for _, item := range unfiled {
+		unfiledIDs, unfiledEvents = append(unfiledIDs, item.ID), append(unfiledEvents, item.EventID)
+	}
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
-		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET message_id = NULL, redacted_at = now()
-			WHERE link_id = $1 AND message_id = $2 AND withdrawn_at IS NOT NULL`, linkID, messageID)
+		if _, err := tx.Exec(ctx, `UPDATE chat_post_item SET message_id = NULL, redacted_at = now()
+			WHERE link_id = $1 AND message_id = $2 AND withdrawn_at IS NOT NULL`, linkID, messageID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE chat_post_item SET message_id = NULL, detail = `+objectDetail+` || jsonb_build_object($5::text, true)
+			FROM unnest($3::uuid[], $4::uuid[]) AS seen(id, event)
+			WHERE link_id = $1 AND message_id = $2 AND chat_post_item.id = seen.id AND chat_post_item.event_id = seen.event`,
+			linkID, messageID, unfiledIDs, unfiledEvents, unfiledKey)
 		return err
 	})
 }
