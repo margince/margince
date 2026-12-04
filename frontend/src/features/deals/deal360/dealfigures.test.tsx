@@ -342,6 +342,34 @@ describe("what the axis marks", () => {
     ]);
   });
 
+  it("dates a task with only a date on the company's day, as it counts it late", () => {
+    // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+    const task = timelineEvents(
+      {
+        deal: deal({ expected_close_date: "2026-12-30" }),
+        stages,
+        asOf: "2026-12-04T00:30:00Z",
+        activities: [
+          row({
+            id: "task",
+            kind: "task",
+            due_at: "2026-12-03T22:59:59Z",
+            due_has_time: false,
+          }),
+        ],
+        offers: [],
+        coverage: { withheld: false, pending: false },
+        ladder: {
+          advancing: false,
+          advanceRefused: false,
+          onAdvance: () => {},
+        },
+      },
+      { ...words, zone: "Asia/Ho_Chi_Minh", companyZone: "Europe/Berlin" },
+    ).find((event) => event.key === "task");
+    expect(task).toMatchObject({ sub: "3 Dec", kind: "late" });
+  });
+
   it("marks the buyer's last word the server dated, though no loaded row holds it", () => {
     expect(
       marks({

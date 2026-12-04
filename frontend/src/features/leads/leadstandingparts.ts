@@ -474,11 +474,7 @@ export function leadNext(lead: Lead, ctx: ReadingContext): LeadNext {
         ctx.record,
       )
     : undefined;
-  // A date with no time prints as its picked day, so it reads in the zone it
-  // was counted in. A timed task reads on the reader's clock.
-  const dueZone = lead.next_task_due_intent
-    ? taskDueZone(lead.next_task_due_has_time, zone, ctx.record)
-    : zone;
+  const dueZone = taskDueZone(lead.next_task_due_has_time, zone, ctx.record);
   const late = due
     ? daysPast(Date.parse(due), Date.parse(ctx.asOf)).late
     : false;

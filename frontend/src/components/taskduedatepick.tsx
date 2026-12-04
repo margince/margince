@@ -15,6 +15,7 @@ import { useNow } from "../format/now";
 import { useLocale, useT } from "../i18n";
 import { taskDueChoice, taskDueFields } from "../lib/activitybody";
 import { blankRequired } from "../lib/blankrequired";
+import { useTaskDueClocks } from "../lib/companyzone";
 import { useViewerZone } from "../lib/viewerzone";
 import { dueDayChange, TaskTimeField } from "./followuptaskfields";
 import type { useTaskUpdate } from "./taskwrite";
@@ -51,7 +52,7 @@ export function useMoveTask(update: ReturnType<typeof useTaskUpdate>) {
   const t = useT();
   const toast = useToast();
   const { locale } = useLocale();
-  const readerZone = useViewerZone();
+  const dueClocks = useTaskDueClocks();
   return (move: TaskMove) =>
     update
       .mutateAsync({ id: move.id, version: move.version, body: move.to })
@@ -61,7 +62,7 @@ export function useMoveTask(update: ReturnType<typeof useTaskUpdate>) {
           move.to.due_at,
           move.to.due_has_time,
           locale,
-          readerZone,
+          dueClocks(move.to.due_has_time, move.to.due_intent).print,
           move.to.due_intent,
         );
         toast.show(t("tasks.movedTo", { when }), {

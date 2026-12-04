@@ -9,7 +9,7 @@ const meta = {
   component: ChannelConversationPicker,
   decorators: [
     (Story) => (
-      <MessengerStory>
+      <MessengerStory linked>
         <Story />
       </MessengerStory>
     ),

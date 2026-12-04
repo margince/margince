@@ -348,7 +348,7 @@
   text-align: start;
   font: var(--fontBodySmall);
 }
-.stage-ladder-bar-step.btn:hover:not(:disabled) {
+.stage-ladder-bar-step.btn:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--groundHover);
 }
 .stage-ladder-bar-step.btn:disabled {

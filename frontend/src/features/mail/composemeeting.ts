@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { api } from "../../api/client";
 import { contact360Query } from "../../lib/contact.queries";
 import { problemStatus, unwrap } from "../../lib/problem";
@@ -44,6 +44,10 @@ export function useMeeting(
     }
   }
   const canRecord = subject !== null && access.mayWrite;
+  const pick = useCallback((next: boolean) => {
+    setOn(next);
+    setRefused("");
+  }, []);
   const record = async () => {
     if (!subject || !on) return;
     const key = `${subject.kind}:${subject.id}`;
@@ -81,10 +85,7 @@ export function useMeeting(
     // A failed re-read of the row is no answer, so a pick made while the row
     // allowed it stands. The row's explicit "no" ends it.
     on: on && subject !== null && !access.readOnly,
-    setOn: (next: boolean) => {
-      setOn(next);
-      setRefused("");
-    },
+    setOn: pick,
     failed,
     refusal,
     record,
@@ -109,3 +110,9 @@ function postMeeting(subject: MeetingSubject) {
 export const MEETING_NOTE = "Met in person, as stated by the sender.";
 
 export type Meeting = ReturnType<typeof useMeeting>;
+
+/** What the reason pick reads and sets of the meeting. */
+export type MeetingPick = Pick<
+  Meeting,
+  "on" | "setOn" | "canRecord" | "failed" | "refusal"
+>;

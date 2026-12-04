@@ -189,7 +189,9 @@
 }
 .worklist-row:has(.task-meta)
   .worklist-row-title
-  > :is(.entity-link, .btn-valuelabel):hover {
+  > :is(.entity-link, .btn-valuelabel):hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  ) {
   color: var(--accentText);
 }
 /* A flex item's floor is its content's width, which would hold a long

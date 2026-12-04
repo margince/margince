@@ -13,13 +13,11 @@ import { Badge } from "../../design-system/atoms";
 import { PanelBody, PanelRow } from "../../design-system/panel";
 import { Chip } from "../../design-system/readings";
 import { sectionState } from "../../design-system/surfacestate";
-import { taskDueZone } from "../../format/calendarday";
 import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, useT } from "../../i18n";
 import { taskWriteKeys } from "../../lib/activitykeys";
-import { useCompanyZone } from "../../lib/companyzone";
+import { useTaskDueClocks } from "../../lib/companyzone";
 import { taskTypeOf } from "../../lib/tasktype";
-import { useViewerZone } from "../../lib/viewerzone";
 import "../../components/taskmeta.css";
 import "./companytabs.css";
 
@@ -128,11 +126,7 @@ function TaskRowMeta({
 }: Readonly<{ step: NextStep; asOf: string }>) {
   const { locale } = useLocale();
   // A date-only task falls on the company's calendar, as the Worklist groups it.
-  const zone = taskDueZone(
-    step.due_has_time,
-    useViewerZone(),
-    useCompanyZone(),
-  );
+  const { print } = useTaskDueClocks()(step.due_has_time, step.due_intent);
   const holder = useTaskHolder(step.assignee_id, step.assignee_name);
   const links: ActivityLink[] = [];
   if (step.linked_contact_id) {
@@ -149,7 +143,7 @@ function TaskRowMeta({
             step.due_at,
             step.due_has_time,
             locale,
-            zone,
+            print,
             step.due_intent,
             new Date(asOf),
           )}

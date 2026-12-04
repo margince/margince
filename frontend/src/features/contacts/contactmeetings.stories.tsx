@@ -2,6 +2,13 @@ import type { Decorator, Meta, StoryObj } from "@storybook/react-vite";
 import type { components } from "../../api/schema";
 import { bookingProfile, bookingProposals } from "../../testing/book.testkit";
 import {
+  MEETINGS,
+  meeting,
+  NEXT_INVITATION,
+  NEXT_MEETING_ID,
+  OLDER_MEETINGS,
+} from "../../testing/meetingfixture";
+import {
   installFetchStub,
   jsonResponse,
   meRoute,
@@ -52,6 +59,7 @@ const meta: Meta<typeof ContactMeetingsTab> = {
 };
 export default meta;
 type Story = StoryObj<typeof ContactMeetingsTab>;
+type Activity = components["schemas"]["Activity"];
 export const Empty: Story = {
   decorators: [withRoutes({})],
   args: {
@@ -82,82 +90,11 @@ export const WaitingOnReplyPhone: Story = {
   tags: ["uat-phone"],
 };
 
-// A contact with a week in motion. The next meeting is booked through Margince
-// with its Meet link and a prep moment, and a second one follows it. Two are
-// held (with the colleague who hosted them), one was missed by the contact,
-// and two invitations are still unanswered.
-type Activity = components["schemas"]["Activity"];
-function meeting(
-  id: string,
-  occurredAt: string,
-  subject: string,
-  status: NonNullable<Activity["meeting_status"]>,
-  more: Partial<Activity> = {},
-): Activity {
-  return {
-    occurred_precision: "instant",
-    offers_email: false,
-    id,
-    kind: "meeting",
-    subject,
-    occurred_at: occurredAt,
-    duration_seconds: 1800,
-    meeting_status: status,
-    is_done: false,
-    source: "manual",
-    captured_by: "human:host",
-    content_state: "available",
-    created_at: "2026-09-01T09:00:00Z",
-    updated_at: "2026-09-01T09:00:00Z",
-    ...more,
-  };
-}
-const nextMeetingId = "0198f011-bbbb-7000-8000-000000000001";
-const meetings: Activity[] = [
-  meeting(
-    "0198f011-bbbb-7000-8000-000000000002",
-    "2026-10-09T09:00:00Z",
-    "Weekly call: rollout planning",
-    "booked",
-    { invitation_status: "confirmed" },
-  ),
-  meeting(
-    nextMeetingId,
-    "2026-10-02T09:00:00Z",
-    "Weekly call: rollout planning",
-    "booked",
-    { invitation_status: "confirmed" },
-  ),
-  meeting(
-    "0198f011-bbbb-7000-8000-000000000003",
-    "2026-09-24T08:00:00Z",
-    "Weekly call: rollout planning",
-    "held",
-    {
-      duration_seconds: 3600,
-      invitation_status: "confirmed",
-      host_user_id: "u-host",
-    },
-  ),
-  meeting(
-    "0198f011-bbbb-7000-8000-000000000004",
-    "2026-09-17T07:00:00Z",
-    "Discovery call: scheduling tool",
-    "held",
-    { host_user_id: "u-host" },
-  ),
-  meeting(
-    "0198f011-bbbb-7000-8000-000000000005",
-    "2026-09-10T08:00:00Z",
-    "Intro call",
-    "no_show",
-  ),
-];
 const bookedView: components["schemas"]["Contact360"] = {
   ...view,
   as_of: "2026-10-01T09:00:00Z",
   next_meeting: {
-    activity_id: nextMeetingId,
+    activity_id: NEXT_MEETING_ID,
     starts_at: "2026-10-02T09:00:00Z",
     occurred_precision: "instant",
     subject: "Weekly call: rollout planning",
@@ -167,7 +104,7 @@ const bookedView: components["schemas"]["Contact360"] = {
     ],
   },
   moment: {
-    claim_key: `meeting_prep:contact-1:${nextMeetingId}`,
+    claim_key: `meeting_prep:contact-1:${NEXT_MEETING_ID}`,
     evidence_fingerprint: "fp-meeting-1",
     rule: "meeting_prep",
     headline: "Nina's weekly call is tomorrow.",
@@ -176,7 +113,7 @@ const bookedView: components["schemas"]["Contact360"] = {
     evidence: [
       {
         type: "activity",
-        id: nextMeetingId,
+        id: NEXT_MEETING_ID,
         label: "Weekly call: rollout planning, 2 Oct",
         observed_at: "2026-10-02T09:00:00Z",
       },
@@ -192,27 +129,6 @@ const bookedView: components["schemas"]["Contact360"] = {
     ],
   },
 };
-const nextInvitation: components["schemas"]["MeetingInvitation"] = {
-  id: nextMeetingId,
-  status: "confirmed",
-  start: "2026-10-02T09:00:00Z",
-  end: "2026-10-02T09:30:00Z",
-  subject: "Weekly call: rollout planning",
-  location: "",
-  version: 2,
-  provider: "gcal",
-  video_call: true,
-  video_url: "https://meet.google.com/abc-defg-hij",
-};
-// What Load more reads after the first page.
-const olderMeetings: Activity[] = [
-  meeting(
-    "0198f011-bbbb-7000-8000-000000000006",
-    "2026-08-27T08:00:00Z",
-    "Kick-off",
-    "held",
-  ),
-];
 export const Booked: Story = {
   decorators: [
     withRoutes(() => {
@@ -224,15 +140,15 @@ export const Booked: Story = {
         "GET /activities": () =>
           read++ === 0
             ? jsonResponse({
-                data: meetings,
+                data: MEETINGS,
                 page: { has_more: true, next_cursor: "c2" },
               })
             : jsonResponse({
-                data: olderMeetings,
+                data: OLDER_MEETINGS,
                 page: { has_more: false },
               }),
-        [`GET /scheduling/invitations/${nextMeetingId}`]: () =>
-          jsonResponse(nextInvitation),
+        [`GET /scheduling/invitations/${NEXT_MEETING_ID}`]: () =>
+          jsonResponse(NEXT_INVITATION),
         "GET /users/names": () =>
           jsonResponse({
             data: [{ id: "u-host", display_name: "Lena Fischer" }],

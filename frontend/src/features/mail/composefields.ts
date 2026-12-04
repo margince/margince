@@ -146,6 +146,7 @@ export function useComposeFields({
   // Copy rows holding a value may not be hidden, so they stay open once opened.
   const [bcc, setBcc] = useState<string[]>(edit?.bcc ?? []);
   const [copiesOpen, setCopiesOpen] = useState(() => holdsCopies(edit));
+  const openCopies = useCallback(() => setCopiesOpen(true), []);
   const [subject, setSubject] = useState(
     edit?.subject ?? initialMessage?.subject ?? "",
   );
@@ -435,7 +436,7 @@ export function useComposeFields({
     bcc,
     setBcc,
     copiesOpen,
-    openCopies: () => setCopiesOpen(true),
+    openCopies,
     subject,
     setSubject,
     from: useFromMailbox(),

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useRoster } from "../../components/entityref";
@@ -20,8 +20,8 @@ import { useMe } from "../../lib/session";
 import { useCompany360 } from "../companies/company360";
 import { useContact360 } from "../contacts/contact360";
 import { useProjectRecord } from "../projects/projectrecord";
-import { recipientSuggestions } from "./composehead";
 import { deadRecipientsAmong } from "./composereachability";
+import { useRecipientSuggestions } from "./composerecipients";
 import type { RelinkKind } from "./composerelink";
 import { stripSubjectTag, subjectTag, withSubjectTag } from "./subjecttag";
 
@@ -409,7 +409,7 @@ export function useComposeRecords({
   answering: string | undefined;
   subject: string;
   setSubject: (next: string) => void;
-  /** Everybody on the message: To, Cc and Bcc. */
+  /** Everybody on the message: To, Cc and Bcc; a new list only when one changes. */
   addressed: readonly string[];
   initialProjectId?: string;
 }>) {
@@ -462,6 +462,18 @@ export function useComposeRecords({
     setSubject,
     open,
   });
+  // Held across renders, so the address fields skip the body's keystrokes.
+  const deadRecipients = useMemo(
+    () => deadRecipientsAmong(contact.data, [...addressed]),
+    [contact.data, addressed],
+  );
+  const recipients = useRecipientSuggestions({
+    contact: contact.data,
+    related: related.data,
+    company: anchorCompany.data,
+    colleagues: colleagues.data,
+    senderAddress,
+  });
   return {
     // Whose conversations the rail lists, where the page's own read says.
     recordName:
@@ -471,14 +483,8 @@ export function useComposeRecords({
     reachableProjects,
     projectFiling,
     // Addresses known not to arrive, warned under the fields.
-    deadRecipients: deadRecipientsAmong(contact.data, [...addressed]),
-    recipients: recipientSuggestions({
-      contact: contact.data,
-      related: related.data,
-      company: anchorCompany.data,
-      colleagues: colleagues.data,
-      senderAddress,
-    }),
+    deadRecipients,
+    recipients,
   };
 }
 

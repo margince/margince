@@ -3267,6 +3267,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "shell.shortcuts.goto": "Wechseln zu",
   "shell.shortcuts.gotoHint": "Drücke G, dann den Buchstaben.",
   "shell.shortcuts.record": "In einem Datensatz",
+  "shell.shortcuts.inList": "In einer Liste",
+  "shell.shortcuts.nextRow": "Nächste Zeile",
+  "shell.shortcuts.previousRow": "Vorherige Zeile",
+  "shell.shortcuts.openRow": "Zeile öffnen",
+  "shell.shortcuts.selectRow": "Zeile auswählen",
+  "shell.shortcuts.nextRecord": "Nächster Datensatz",
+  "shell.shortcuts.previousRecord": "Vorheriger Datensatz",
   "shell.shortcuts.logActivity": "Aktivität erfassen",
   "shell.shortcuts.addTask": "Aufgabe hinzufügen",
   "shell.shortcuts.writeEmail": "Nachricht schreiben",
@@ -14283,9 +14290,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.postsPaused": "CRM-Beiträge pausiert",
   "channelLink.privateTeamsReadOnly":
     "Dieser Kanal kann Zusammenfassungen im Verlauf speichern. Automatische CRM-Beiträge sind für diesen Kanal nicht verfügbar.",
-  "channelLink.chooseConversation": "Zu verknüpfende Unterhaltung",
-  "channelLink.specificConversation":
-    "Eine Unterhaltung in einem gemeinsam genutzten Kanal verknüpfen",
+  "channelLink.chooseConversation": "Zu verfolgende Unterhaltung",
+  "channelLink.conversation": "Unterhaltung",
+  "channelLink.wholeChannel": "Ganzer Kanal",
+  "channelLink.oneConversation": "Eine Unterhaltung",
+  "channelLink.followOne": "Einer Unterhaltung folgen",
+  "channelLink.followConversation": "Unterhaltung folgen",
+  "channelLink.conversationHint":
+    "Zusammenfassungen und CRM-Beiträge lassen sich einmalig auf eine Unterhaltung beschränken.",
+  "channelLink.conversationChosen":
+    "Für eine andere Unterhaltung trenne den Kanal und verknüpfe ihn erneut.",
   "channelLink.title": "Team-Chat",
   "channelLink.none": "Noch kein Kanal",
   "channelLink.noneSub":
@@ -14360,6 +14374,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Datensatz hat schon einen Kanal.",
   "channelLink.refused.providerUnreachable":
     "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "Diese Verknüpfung verfolgt schon eine Unterhaltung. Um einer anderen zu folgen, hebe die Verknüpfung des Kanals auf und verknüpfe ihn neu.",
+  "channelLink.refused.conversationsUnsupported":
+    "Dieser Chat kann keiner einzelnen Unterhaltung folgen, daher bleibt der ganze Kanal verknüpft.",
   "channelLink.refused.memberNotInChat":
     "Du konntest nicht zum Kanal hinzugefügt werden, da der Chat kein aktives Konto unter deiner Margince-E-Mail hat. Ein Chat-Admin kann dein Konto erstellen oder reaktivieren. Versuche es danach noch einmal.",
   "channelLink.refused.memberNotInAppAudience":

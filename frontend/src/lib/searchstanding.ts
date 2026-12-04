@@ -5,13 +5,14 @@ import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
 import { activityDayNearYear, activitySince } from "../format/activitywhen";
-import { taskDueOnDay, taskDueZone } from "../format/calendarday";
+import { taskDueOnDay } from "../format/calendarday";
 import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import { LEAD_STATUS_LABEL } from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
 import type { Locale, PluralTranslator, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
+import { taskDueClocks } from "./companyzone";
 import { labelFor, valueFor } from "./labelfor";
 import { latePromise } from "./latepromise";
 import { searchHitGroup } from "./searchkinds";
@@ -181,13 +182,20 @@ function describeActivity(
     activity.kind === "task" && activity.is_done === false
       ? activity.due_at
       : undefined;
+  const clocks = taskDueClocks(
+    activity.due_has_time,
+    activity.due_intent,
+    zone,
+    companyZone,
+  );
+  const dayZone = clocks.day;
   const day = due
     ? t("co.next.due", {
         when: formatDueCompact(
           due,
           activity.due_has_time,
           locale,
-          zone,
+          clocks.print,
           activity.due_intent,
           now,
         ),
@@ -199,7 +207,6 @@ function describeActivity(
         zone,
         now,
       );
-  const dayZone = taskDueZone(activity.due_has_time, zone, companyZone);
   const late =
     due &&
     latePromise(

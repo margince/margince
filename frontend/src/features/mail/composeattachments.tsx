@@ -17,7 +17,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Paperclip, X } from "lucide-react";
-import { useState } from "react";
+import { memo, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, PendingBody } from "../../design-system/atoms";
@@ -136,7 +136,7 @@ type ShelfProps = Readonly<{
  * It sits in the composer's foot beside the send. Attaching is something you
  * do to the message you are writing, so it needs no labelled row of its own.
  */
-export function AttachAction({
+export const AttachAction = memo(function AttachAction({
   entityType,
   entityId,
   chosen,
@@ -167,7 +167,7 @@ export function AttachAction({
       />
     </Popover>
   );
-}
+});
 
 /**
  * What the message carries, under the words it is about.
@@ -177,7 +177,11 @@ export function AttachAction({
  * footer above (see {@link AttachAction}), so the way IN is always on screen
  * whether or not this is.
  */
-export function AttachedFiles({ chosen, onChange, disabled }: ShelfProps) {
+export const AttachedFiles = memo(function AttachedFiles({
+  chosen,
+  onChange,
+  disabled,
+}: ShelfProps) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
@@ -226,7 +230,7 @@ export function AttachedFiles({ chosen, onChange, disabled }: ShelfProps) {
       )}
     </div>
   );
-}
+});
 
 /**
  * The picker behind the paperclip: the record's paper, then an upload.

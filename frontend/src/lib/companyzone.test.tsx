@@ -7,6 +7,7 @@ import { FALLBACK_COMPANY_ZONE } from "../format/timezone";
 import {
   CompanyZoneProvider,
   renderableCompanyZone,
+  taskDueClocks,
   useCompanyZone,
   useConfiguredCompanyZone,
 } from "./companyzone";
@@ -163,3 +164,30 @@ function ConfiguredRoot() {
     </CompanyZoneProvider>
   );
 }
+
+describe("the clocks a task's due day reads on", () => {
+  const reader = "Asia/Ho_Chi_Minh";
+  const company = "Europe/Berlin";
+
+  it("counts and prints a date-only task on the company's clock", () => {
+    expect(taskDueClocks(false, undefined, reader, company)).toEqual({
+      day: company,
+      print: company,
+    });
+  });
+
+  it("prints a chosen clock against the reader's own zone", () => {
+    const intent = { wall_clock: "2026-12-05T23:59:59", timezone: reader };
+    expect(taskDueClocks(false, intent, reader, company)).toEqual({
+      day: company,
+      print: reader,
+    });
+  });
+
+  it("counts and prints a timed task on the reader's clock", () => {
+    expect(taskDueClocks(true, undefined, reader, company)).toEqual({
+      day: reader,
+      print: reader,
+    });
+  });
+});

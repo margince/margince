@@ -241,7 +241,9 @@ export function RecordMeetings({
         title={t("contact.meetings.upcoming")}
         titleAction={
           upcoming === "ready" &&
-          booked !== null && <Badge>{formatNumber(booked, locale)}</Badge>
+          booked !== null && (
+            <Badge job="count">{formatNumber(booked, locale)}</Badge>
+          )
         }
       >
         {upcoming === "ready" ? (

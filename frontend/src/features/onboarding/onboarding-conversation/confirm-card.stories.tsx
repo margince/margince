@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import type { components } from "../../../api/schema";
+import { SITE_FACTS } from "../../../testing/sitefacts.fixtures";
 import { StoryProviders } from "../../../testing/story-utils";
 import {
   type CompanyDraft,
@@ -54,35 +55,7 @@ const proposal: Proposal = {
       source_url: `${SITE}/about`,
     },
   ],
-  facts: [
-    {
-      category: "company",
-      field: "location",
-      value: "Munich, Germany",
-      value_key: "location:munich-germany",
-      evidence_snippet: "Our team works from Munich.",
-      evidence_url: `${SITE}/about`,
-      confidence: 0.88,
-    },
-    {
-      category: "offering",
-      field: "service",
-      value: "Pipeline coaching",
-      value_key: "service:pipeline-coaching",
-      evidence_snippet: "Pipeline coaching for mid-market sales teams.",
-      evidence_url: `${SITE}/product`,
-      confidence: 0.62,
-    },
-    {
-      category: "market",
-      field: "served_industry",
-      value: "Freight forwarding",
-      value_key: "served_industry:freight-forwarding",
-      evidence_snippet: "Trusted by freight forwarders across the EU.",
-      evidence_url: `${SITE}/customers`,
-      confidence: 0.55,
-    },
-  ],
+  facts: SITE_FACTS,
   open_questions: [],
   remaining_required_fields: ["icp"],
   draft_version: 1,

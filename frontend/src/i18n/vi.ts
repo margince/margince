@@ -3163,6 +3163,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "shell.shortcuts.goto": "Đi tới",
   "shell.shortcuts.gotoHint": "Nhấn G, rồi nhấn chữ cái.",
   "shell.shortcuts.record": "Trong hồ sơ",
+  "shell.shortcuts.inList": "Trong danh sách",
+  "shell.shortcuts.nextRow": "Dòng tiếp theo",
+  "shell.shortcuts.previousRow": "Dòng trước",
+  "shell.shortcuts.openRow": "Mở dòng",
+  "shell.shortcuts.selectRow": "Chọn dòng",
+  "shell.shortcuts.nextRecord": "Hồ sơ tiếp theo trong danh sách",
+  "shell.shortcuts.previousRecord": "Hồ sơ trước trong danh sách",
   "shell.shortcuts.logActivity": "Ghi nhận hoạt động",
   "shell.shortcuts.addTask": "Thêm việc cần làm",
   "shell.shortcuts.writeEmail": "Viết tin nhắn",
@@ -13896,9 +13903,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.postsPaused": "Đã tạm dừng bài đăng CRM",
   "channelLink.privateTeamsReadOnly":
     "Kênh này có thể lưu bản tóm tắt vào Lịch sử. Không thể đăng cập nhật CRM tự động vào kênh này.",
-  "channelLink.chooseConversation": "Cuộc trò chuyện cần liên kết",
-  "channelLink.specificConversation":
-    "Liên kết một cuộc trò chuyện trong kênh dùng chung",
+  "channelLink.chooseConversation": "Cuộc trò chuyện cần theo dõi",
+  "channelLink.conversation": "Cuộc trò chuyện",
+  "channelLink.wholeChannel": "Cả kênh",
+  "channelLink.oneConversation": "Một cuộc trò chuyện",
+  "channelLink.followOne": "Chỉ theo dõi một cuộc trò chuyện",
+  "channelLink.followConversation": "Theo dõi cuộc trò chuyện",
+  "channelLink.conversationHint":
+    "Tóm tắt và bài đăng CRM có thể chỉ dùng một cuộc trò chuyện, chọn một lần.",
+  "channelLink.conversationChosen":
+    "Để theo dõi cuộc trò chuyện khác, hủy liên kết kênh rồi liên kết lại.",
   "channelLink.title": "Kênh trao đổi",
 
   "channelLink.none": "Chưa có kênh",
@@ -13971,6 +13985,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.recordAlreadyLinked": "Hồ sơ này đã có kênh.",
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "Liên kết này đã theo dõi một cuộc trò chuyện. Để theo dõi cuộc trò chuyện khác, hãy hủy liên kết kênh rồi liên kết lại.",
+  "channelLink.refused.conversationsUnsupported":
+    "Không thể theo dõi riêng một cuộc trò chuyện trong chat này, nên liên kết giữ cả kênh.",
   "channelLink.refused.memberNotInChat":
     "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn không được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
   "channelLink.refused.memberNotInAppAudience":

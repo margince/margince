@@ -82,6 +82,9 @@ async function sendFrom(args: SendRequest, keyed: IntentKeys) {
 // field on the field, so the button never refuses by going grey.
 export type MissingField = "to" | "subject" | "body" | "context" | "deal";
 
+// One set for the unpressed state, so the fields it reaches keep their props.
+const NOTHING_FLAGGED: ReadonlySet<MissingField> = new Set();
+
 export function missingToSend(
   isChannelReply: boolean,
   fields: {
@@ -306,7 +309,7 @@ export function useComposeSend({
   }, [open]);
   const flagged: ReadonlySet<MissingField> = attempted
     ? new Set(missing)
-    : new Set<MissingField>();
+    : NOTHING_FLAGGED;
   const fieldsRef = useRef<HTMLDivElement | null>(null);
   const focusFirstMissing = () => focusFirstRefused(fieldsRef.current);
   const submit = (outgoing: SendRequest) => {

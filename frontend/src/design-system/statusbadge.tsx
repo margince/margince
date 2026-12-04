@@ -30,14 +30,23 @@ export function statusTone(kind: StatusKind): StatusTone {
   return TONE_OF[kind];
 }
 
-/** One status as a Badge; `live` adds the dot for running or syncing. */
+/**
+ * One status as a Badge; `live` adds the dot for running or syncing, `dot` a
+ * resting one for a status that waits on the reader's move. `live` wins.
+ */
 export function StatusBadge({
   kind,
   label,
   live,
-}: Readonly<{ kind: StatusKind; label: ReactNode; live?: boolean }>) {
+  dot,
+}: Readonly<{
+  kind: StatusKind;
+  label: ReactNode;
+  live?: boolean;
+  dot?: boolean;
+}>) {
   return (
-    <Badge tone={statusTone(kind)} live={live}>
+    <Badge job="status" tone={statusTone(kind)} live={live} dot={dot}>
       {label}
     </Badge>
   );

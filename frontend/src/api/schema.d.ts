@@ -36024,6 +36024,14 @@ export interface components {
             verbosity?: components["schemas"]["ChannelVerbosity"];
             save_channel_updates?: boolean;
             send_crm_updates?: boolean;
+            /**
+             * @description Narrows a link that follows the whole channel to this one conversation of it, once.
+             *     It needs `expected_link_id`. A link that already follows a conversation answers 409
+             *     `channel_conversation_already_chosen`, and a chat that cannot read one conversation
+             *     apart from the rest answers 422 `channel_conversations_unsupported`. Only a member may
+             *     choose; an agent is refused with 403 `permission_denied`.
+             */
+            root_id?: string;
         };
         FileChannelMessageRequest: {
             /**
@@ -91045,9 +91053,18 @@ export interface operations {
                     "application/json": components["schemas"]["ChannelLinkState"];
                 };
             };
+            /** @description The body names no option to change, only `expected_link_id` or `expected_version`; `verbosity` or `message_detail` is not a known value; `root_id` is empty, longer than 1024 characters, or sent without `expected_link_id`; or `send_crm_updates` is turned on for a chat that cannot post (`code: invalid_argument`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-            /** @description The record is not visible, or it has no channel (`code: channel_link_not_found`). */
+            /** @description The record is not visible, it has no channel (`code: channel_link_not_found`), or the chosen conversation's channel is gone from the chat (`code: channel_not_found`). */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -91056,7 +91073,52 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            422: components["responses"]["ValidationError"];
+            /** @description The link changed since `expected_link_id` or `expected_version` was read, or `send_crm_updates` is turned on for a link that needs posting review without both of them (`code: conflict`); the link already follows one conversation (`code: channel_conversation_already_chosen`), the channel must be chosen again to confirm its identity (`code: channel_identity_needs_review`), or no bot is connected (`code: channel_bot_not_connected`). */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The body is empty, is not JSON, or names a field the schema lacks (`code: validation_error`, with field-level `details.errors`); the chat cannot follow one conversation apart from the rest (`code: channel_conversations_unsupported`); or the bot is not in the channel (`code: channel_bot_not_member`). */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chat asked Margince to wait while it checked the chosen conversation (`code: messenger_rate_limited`, with `Retry-After`); nothing was written. */
+            429: {
+                headers: {
+                    "Retry-After"?: components["schemas"]["RetryAfterSeconds"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description The chat could not be reached to check the chosen conversation (`code: channel_provider_unreachable`); nothing was written. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This deployment serves no chat channel links (`code: channel_links_not_configured`). */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
         };
     };
     listLinkableChannels: {
