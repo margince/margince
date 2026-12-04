@@ -267,6 +267,36 @@ describe("a colleague's answer saved while a draft is open", () => {
     expect(screen.queryByRole("status")).toBeNull();
   });
 
+  // An uncertain save of an answer, then a refused retry of the same answer:
+  // the retry clears its own mark only, so the first save coming back is ours.
+  //
+  // Mutation: keep one mark for all saves and the notice names a colleague.
+  it("keeps an uncertain save's mark when a retry of the same answer is refused", async () => {
+    const patched: Patched[] = [];
+    const answers = [
+      () => Promise.reject(new TypeError("network")),
+      () => json({ status: 409, code: "version_skew", title: "Conflict" }, 409),
+    ];
+    stub(undefined, patched, () =>
+      (answers[patched.length - 1] ?? answers[1])(),
+    );
+    const refresh = renderRefreshing();
+    const user = userEvent.setup();
+    const [box, move] = [await answerBox(), await moveOn()];
+    await user.clear(box);
+    await user.type(box, "Mine.");
+    await user.click(move);
+    await waitFor(() => expect(patched).toHaveLength(1));
+    await user.click(move);
+    await waitFor(() => expect(patched).toHaveLength(2));
+    await user.type(box, " More.");
+
+    refresh({ ...ANSWERED, resolution: "Mine." });
+
+    expect(await answerBox()).toHaveValue("Mine. More.");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
   // A move with an empty answer saves no answer, so a colleague who then clears
   // theirs is no save of this drawer's.
   //
@@ -314,9 +344,9 @@ describe("a colleague's answer saved while a draft is open", () => {
     );
   });
 
-  // This drawer's own save comes back as the held answer, trimmed by the send,
-  // and the officer may go on editing it.
-  it("raises no notice when the saved answer is the typed one, nor after it", async () => {
+  // A saved answer that is the typed one, trailing space aside, is no conflict,
+  // and the officer may go on editing it without a notice.
+  it("raises no notice when the saved answer is the typed one, nor while the officer edits on", async () => {
     stub();
     const refresh = renderRefreshing();
     const user = await typeOver("Mine. ");

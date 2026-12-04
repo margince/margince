@@ -54,11 +54,13 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
   const [closing, setClosing] = useState<DsrClosing>(() => requestClosing(dsr));
   const [basis, setBasis] = useState({ held, erased });
   const [unchosen, setUnchosen] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
+  // How many saves of each answer this drawer sent and has not seen settle. Two
+  // saves of one answer each hold a mark, so refusing the second keeps the first.
+  const [sent, setSent] = useState<Readonly<Record<string, number>>>({});
   if (basis.held !== held || basis.erased !== erased) {
     setBasis({ held, erased });
-    const own = sent !== null && held.trim() === sent;
-    if (own) setSent(null);
+    const own = (sent[held.trim()] ?? 0) > 0;
+    if (own) setSent((current) => withCount(current, held.trim(), 0));
     const typed = closing.resolution.trim();
     if (basis.erased !== erased) {
       setClosing((current) => ({
@@ -86,11 +88,27 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
     sending: (resolution) => {
       // Only an answer the save carries, and that changes the held one, is ours.
       const text = resolution.trim();
-      if (text !== "" && text !== held.trim()) setSent(text);
+      if (text !== "" && text !== held.trim()) {
+        setSent((current) =>
+          withCount(current, text, (current[text] ?? 0) + 1),
+        );
+      }
     },
-    refused: (resolution) =>
-      setSent((current) => (current === resolution.trim() ? null : current)),
+    refused: (resolution) => {
+      const text = resolution.trim();
+      setSent((current) => withCount(current, text, (current[text] ?? 0) - 1));
+    },
   };
+}
+
+// withCount is marks with text held count times; at zero or below it drops text.
+function withCount(
+  marks: Readonly<Record<string, number>>,
+  text: string,
+  count: number,
+): Readonly<Record<string, number>> {
+  const { [text]: _, ...rest } = marks;
+  return count > 0 ? { ...rest, [text]: count } : rest;
 }
 
 function requestClosing(dsr: DataSubjectRequest): DsrClosing {

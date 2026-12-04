@@ -41,6 +41,7 @@ export const EXTERNAL: DataSubjectRequest = {
   kind: "rectify",
   subject_ref: "partner-ref-0042@acme.test",
   subject_label: null,
+  subject_kind: null,
   status: "rejected",
 };
 
