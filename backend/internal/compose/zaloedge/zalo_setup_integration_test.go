@@ -45,6 +45,9 @@ type env struct {
 	pool  *pgxpool.Pool
 	ws    ids.UUID
 	vault keyvault.Vault
+	// hook runs once before the next secret is sealed, as a writer racing a
+	// rotation would land.
+	hook  *hookVault
 	store *capture.ChannelStore
 	// zalo answers the credential check of every connect.
 	zalo     *zalotest.Zalo
@@ -88,7 +91,8 @@ func setup(t *testing.T) *env {
 	if err := testdb.Reset(ctx, owner); err != nil {
 		t.Fatal(err)
 	}
-	e := &env{owner: owner, ws: ids.NewV7(), vault: keyvault.NewMemory(), team: ids.NewV7()}
+	e := &env{owner: owner, ws: ids.NewV7(), hook: &hookVault{Vault: keyvault.NewMemory()}, team: ids.NewV7()}
+	e.vault = e.hook
 	adminID, repID := ids.NewV7(), ids.NewV7()
 	for _, q := range []struct {
 		sql  string
@@ -194,4 +198,26 @@ func (e *env) post(body []byte, signature string) *httptest.ResponseRecorder {
 	rec := httptest.NewRecorder()
 	e.handlers.ReceiveZaloOAWebhook(rec, req)
 	return rec
+}
+
+// hookVault is the memory vault with one hook run before the next Put.
+type hookVault struct {
+	keyvault.Vault
+	beforePut func()
+}
+
+func (h *hookVault) Put(ctx context.Context, ws ids.WorkspaceID, secret []byte) (keyvault.Ref, error) {
+	if hook := h.beforePut; hook != nil {
+		h.beforePut = nil
+		hook()
+	}
+	return h.Vault.Put(ctx, ws, secret)
+}
+
+func (h *hookVault) Count() int {
+	counted, ok := h.Vault.(interface{ Count() int })
+	if !ok {
+		return 0
+	}
+	return counted.Count()
 }

@@ -10,6 +10,7 @@ package zaloedge_test
 // comes before Zalo spends the pasted refresh token.
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"testing"
@@ -119,5 +120,45 @@ func TestReplacedZaloCredentialsAreCheckedAgainstTheConnectedOA(t *testing.T) {
 	}
 	if _, err := e.store.ReplaceZaloCredentials(e.admin, ids.NewV7(), replacement); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("replacing the credentials of no connection got %v, want not found", err)
+	}
+}
+
+// A replacement whose save meets another admin's replacement leaves that one
+// standing: the renewer's rotation alone is sealed over.
+func TestAZaloReplacementDoesNotOverwriteAnotherAdminsReplacement(t *testing.T) {
+	e := setup(t)
+	a := e.connect(t, "9992007", "old-key")
+	var theirs [2]string
+	e.hook.beforePut = func() {
+		ws := ids.From[ids.WorkspaceKind](e.ws)
+		token, err := e.hook.Vault.Put(context.Background(), ws, []byte(`{"access_token":"theirs","refresh_token":"theirs"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		events, err := e.hook.Vault.Put(context.Background(), ws, []byte(`{"app_secret":"theirs","oa_secret_key":"their-key"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		theirs = [2]string{string(token), string(events)}
+		if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET credential_ref = $2, events_credential_ref = $3 WHERE id = $1`,
+			a.conn.ID, theirs[0], theirs[1]); err != nil {
+			t.Fatal(err)
+		}
+	}
+	e.grant(a.oaID, "app-secret-new", "access-new", "refresh-new")
+
+	_, err := e.store.ReplaceZaloCredentials(e.admin, a.conn.ID, capture.ZaloReplacement{
+		AccessToken: "access-new", RefreshToken: "refresh-new", AppSecret: "app-secret-new", OASecretKey: "new-key",
+	})
+	if zaloCode(err) != capture.ZaloTokenSpent {
+		t.Fatalf("a replacement that lost to another got %v, want %s", err, capture.ZaloTokenSpent)
+	}
+	var token, events string
+	if err := e.owner.QueryRow(context.Background(), `SELECT credential_ref, events_credential_ref FROM channel_connection WHERE id = $1`,
+		a.conn.ID).Scan(&token, &events); err != nil {
+		t.Fatal(err)
+	}
+	if token != theirs[0] || events != theirs[1] {
+		t.Errorf("the connection holds %s/%s, want the other admin's replacement %s/%s", token, events, theirs[0], theirs[1])
 	}
 }

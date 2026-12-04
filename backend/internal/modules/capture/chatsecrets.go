@@ -90,6 +90,10 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 	}
 	var out ZaloOAConnection
 	err = s.saveRenewedZaloPair(ctx, func(ctx context.Context) error {
+		secretsBefore, err := s.zaloEventsRef(ctx, id)
+		if err != nil {
+			return err
+		}
 		rotate := func() error {
 			return s.rotateChatCredentials(ctx, zalo.Provider, id, func([]byte) (string, string, error) {
 				token, err := json.Marshal(renewed) // #nosec G117 -- Encoded only for encrypted credential storage.
@@ -104,14 +108,29 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 				return err
 			})
 		}
-		// The renewer may have rotated the row meanwhile; the renewed pair is
-		// still good, so it is sealed again over the renewer's.
+		// The renewer may have rotated the token pair meanwhile; the renewed pair
+		// is still good, so it is sealed again over the renewer's. Changed webhook
+		// secrets are another admin's replacement, which stands.
 		if err := rotate(); !errors.Is(err, apperrors.ErrVersionSkew) {
 			return err
+		}
+		if now, err := s.zaloEventsRef(ctx, id); err != nil || now != secretsBefore {
+			return errors.Join(apperrors.ErrVersionSkew, err)
 		}
 		return rotate()
 	})
 	return out, err
+}
+
+// zaloEventsRef reads the ref of an OA's sealed webhook secrets. Only an admin
+// replacement changes it; the renewer rotates the token pair alone.
+func (s *ChannelStore) zaloEventsRef(ctx context.Context, id ids.UUID) (string, error) {
+	var ref string
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT events_credential_ref FROM channel_connection WHERE provider = $1 AND id = $2`,
+			zalo.Provider, id).Scan(&ref)
+	})
+	return ref, err
 }
 
 // liveZaloOA reads one live Official Account, or ErrNotFound.
