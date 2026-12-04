@@ -191,6 +191,16 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 || read.Items[0].EventID != skewed {
 		t.Fatalf("pending = %+v, %v; want the event the outbox numbered last, whatever its id", read.Items, err)
 	}
+	// A newer event with no outbox row falls back to its id, minted after the
+	// held event's, and takes the item.
+	unnumbered := updated
+	unnumbered.EventID, unnumbered.EventType = ids.NewV7(), "activity.filed"
+	if err := e.store.RecordEvent(e.system(), unnumbered); err != nil {
+		t.Fatal(err)
+	}
+	if read, err = e.store.PendingFor(e.system(), link.ID); err != nil || len(read.Items) != 1 || read.Items[0].EventID != unnumbered.EventID {
+		t.Fatalf("pending = %+v, %v; want the newer event with no outbox row, by its id", read.Items, err)
+	}
 	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, read.Items, MessageDetailBrief); err != nil {
 		t.Fatal(err)
 	}
