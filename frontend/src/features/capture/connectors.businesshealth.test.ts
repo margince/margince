@@ -204,9 +204,10 @@ describe("an account whose deliveries fail their signature check", () => {
     refusedDeliveries: 12,
     refusedSince: "2026-11-02T09:00:00Z",
   };
+  type RefusalCopy = Parameters<typeof refusalReason>[1];
   const reason = (
     account: typeof refused,
-    base = "connectors.business.refusedWhatsApp" as const,
+    base: RefusalCopy = "connectors.business.refusedWhatsApp",
   ) => refusalReason(account, base, plural, String, (instant) => instant);
 
   it("warns instead of reporting events received", () => {
