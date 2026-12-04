@@ -250,13 +250,16 @@ describe("a colleague's answer saved while a draft is open", () => {
       (answers[patched.length - 1] ?? answers[1])(),
     );
     const refresh = renderRefreshing();
-    const user = await typeOver("Mine.");
-    await user.click(await moveOn());
+    const user = userEvent.setup();
+    const [box, move] = [await answerBox(), await moveOn()];
+    await user.clear(box);
+    await user.type(box, "Mine.");
+    await user.click(move);
     await waitFor(() => expect(patched).toHaveLength(1));
-    await user.clear(await answerBox());
-    await user.click(await moveOn());
+    await user.clear(box);
+    await user.click(move);
     await waitFor(() => expect(patched).toHaveLength(2));
-    await user.type(await answerBox(), "Mine. More.");
+    await user.type(box, "Mine. More.");
 
     refresh({ ...ANSWERED, resolution: "Mine." });
 
