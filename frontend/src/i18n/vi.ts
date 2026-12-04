@@ -13888,9 +13888,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
   "channelLink.refused.conversationAlreadyChosen":
-    "Liên kết này đã theo dõi một cuộc trò chuyện. Để theo dõi cuộc khác, hãy hủy liên kết kênh rồi liên kết lại.",
+    "Liên kết này đã theo dõi một cuộc trò chuyện. Để theo dõi cuộc trò chuyện khác, hãy hủy liên kết kênh rồi liên kết lại.",
   "channelLink.refused.conversationsUnsupported":
-    "Chat này không theo dõi được riêng một cuộc trò chuyện, nên liên kết giữ cả kênh.",
+    "Không thể theo dõi riêng một cuộc trò chuyện trong chat này, nên liên kết giữ cả kênh.",
   "channelLink.refused.memberNotInChat":
     "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn không được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
   "channelLink.refused.memberNotInAppAudience":

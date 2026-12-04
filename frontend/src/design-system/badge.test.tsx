@@ -93,11 +93,16 @@ describe("Badge", () => {
   });
 
   it("refuses a category in the solid fill, and a job outside the three", () => {
+    const maybeCategory = BADGE_JOBS.find((job) => job !== "count");
     render(
       <>
         {/* @ts-expect-error a category sorts and never warns */}
         <Badge job="category" variant="primary">
           Filled
+        </Badge>
+        {/* @ts-expect-error a job that may be a category is one */}
+        <Badge job={maybeCategory} variant="primary">
+          Maybe filled
         </Badge>
         {/* @ts-expect-error a fourth job is a fourth pill */}
         <Badge job="lozenge">Fourth</Badge>
@@ -321,12 +326,18 @@ describe("Badge", () => {
     });
 
     // A type declaration beside a whole rung is that rung half worn. A job may
-    // swap in its own whole rung, and a count may line up its digits.
+    // swap in the rung named below, and a count may line up its digits.
     it("wears one whole rung per rule and declares nothing else about type", () => {
       const type =
         /^(font-|letter-spacing|word-spacing|line-height|text-transform|text-decoration)/;
-      const jobs = BADGE_JOBS.map((job) => `.badge-${job}`);
-      expect(declared(".badge", "font")).toBe("var(--fontBodySmall)");
+      // Which rung each rule wears is a decision, so it is named.
+      const rungs = new Map([
+        [".badge", "var(--fontBodySmall)"],
+        [".badge-status", "var(--fontHeadingXXSmall)"],
+      ]);
+      for (const [selector, rung] of rungs) {
+        expect(declared(selector, "font"), selector).toBe(rung);
+      }
       // S's 1rem line in two 1px edges stands 18px; 20px gives mixed variants one height.
       expect(declared(".badge", "min-block-size")).toBe("20px");
       expect(declared(".badge-count", "font-variant-numeric")).toBe(
@@ -336,10 +347,7 @@ describe("Badge", () => {
         [...declarations]
           .filter(([name, value]) =>
             name === "font"
-              ? !(
-                  (selector === ".badge" || jobs.includes(selector)) &&
-                  /^var\(--font[A-Za-z]+\)$/.test(value)
-                )
+              ? rungs.get(selector) !== value
               : type.test(name) &&
                 !(
                   selector === ".badge-count" && name === "font-variant-numeric"

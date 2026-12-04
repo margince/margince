@@ -52,7 +52,7 @@ it("opens a row from the keyboard where a click opens it", async () => {
   expect(opened).toHaveBeenCalledExactlyOnceWith(INVOICES[2]);
 });
 
-it("keeps a row it was told does not open from opening on Enter", async () => {
+it("keeps a row it was told does not open out of the keyboard's rows", async () => {
   const user = userEvent.setup();
   const opened = vi.fn();
   render(
@@ -65,11 +65,13 @@ it("keeps a row it was told does not open from opening on Enter", async () => {
       rowOpens={(row) => row.id !== "i1"}
     />,
   );
-  act(() => rowOf("First").focus());
+  expect(rowOf("First")).not.toHaveAttribute("tabindex");
+  expect(rowOf("Second")).toHaveAttribute("tabindex", "0");
 
-  await user.keyboard("{Enter}");
+  act(() => rowOf("Second").focus());
+  await user.keyboard("{ArrowUp}{Enter}");
 
-  expect(opened).not.toHaveBeenCalled();
+  expect(opened).toHaveBeenCalledExactlyOnceWith(INVOICES[1]);
 });
 
 it("gives a table whose rows do not open no row focus", () => {

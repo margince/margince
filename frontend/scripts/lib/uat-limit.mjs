@@ -3,12 +3,13 @@
 
 export function storyLimit(override) {
   if (override === undefined || override === "") return null;
-  if (!/^[1-9]\d*$/.test(override)) {
+  const limit = /^[1-9]\d*$/.test(override) ? Number(override) : NaN;
+  if (!Number.isSafeInteger(limit)) {
     throw new Error(
       `FE_UAT_MAX_STORIES must be a positive integer, got "${override}"`,
     );
   }
-  return Number(override);
+  return limit;
 }
 
 // Only a diff run is cut short: an every-story run is the daily job's, and it

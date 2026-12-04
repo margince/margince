@@ -104,3 +104,5 @@ export const RowFocus: Story = {
     await expect(name && getComputedStyle(name).outlineStyle).toBe("solid");
   },
 };
+
+export const RowFocusDark: Story = { ...RowFocus, globals: { theme: "dark" } };

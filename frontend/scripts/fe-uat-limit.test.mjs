@@ -14,7 +14,7 @@ describe("storyLimit", () => {
     expect(storyLimit("1200")).toBe(1200);
   });
 
-  it.each(["0", "-5", "12.5", "many", " 7"])("refuses %j", (value) => {
+  it.each(["0", "-5", "12.5", "many", " 7", "9".repeat(400), "9007199254740993"])("refuses %j", (value) => {
     expect(() => storyLimit(value)).toThrow(/FE_UAT_MAX_STORIES/);
   });
 });

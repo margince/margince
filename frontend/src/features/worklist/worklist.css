@@ -380,7 +380,8 @@
    control on the row that opens the pane. Lit in the accent under the pointer,
    so a rank that can be pressed answers the pointer where a bare digit would
    not. */
-.worklist-rank-select:hover .worklist-rank {
+.worklist-rank-select:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .worklist-rank {
   background: var(--accentLight);
   color: var(--accentText);
 }

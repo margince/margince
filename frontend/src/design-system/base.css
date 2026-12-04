@@ -200,7 +200,11 @@
   background: var(--btnFill);
   color: var(--btnInk);
 }
-.btn-primary:hover {
+/* Every hover response belongs to a control inviting a press, so each hover on
+   a button skips both refusals: `:disabled`, and `[aria-disabled="true"]` for a
+   busy or waiting one. `:where()` keeps a rule's specificity where it had no
+   `:not()` to extend; `button.test.tsx` holds every sheet the app ships to it. */
+.btn-primary:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
 /* The READING red, not the base hue. A destructive button is chrome carrying a
@@ -218,7 +222,7 @@
   background: var(--btnFill);
   color: var(--btnInk);
 }
-.btn-danger:hover {
+.btn-danger:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
 /* The agent's own verb as the one filled control of its screen, panel or
@@ -231,7 +235,7 @@
   background: var(--btnFill);
   color: var(--btnInk);
 }
-.btn-ai:hover {
+.btn-ai:hover:where(:not(:disabled, [aria-disabled="true"])) {
   filter: brightness(1.06);
 }
 /* Every other agent verb is a ghost that also carries this class (see
@@ -255,12 +259,12 @@
   --ghostEdge: var(--borderSubtle);
   border-color: var(--ghostEdge);
 }
-.btn-ghost:hover {
+.btn-ghost:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--bgHover);
 }
 /* Hover recolours the variable, not the border: a ghost drawn borderless or
    with its own edge keeps it under the pointer. */
-.btn-ghost:hover:not(:disabled, [aria-disabled="true"], [aria-busy="true"]) {
+.btn-ghost:hover:not(:disabled, [aria-disabled="true"]) {
   --ghostEdge: var(--accent);
 }
 /* A button that TOGGLES has to show which way it is set, from `aria-pressed`:
@@ -508,22 +512,6 @@
 .btn[aria-busy="true"] {
   cursor: progress;
 }
-/* Every hover response belongs to a control inviting a press. This one has
-   already been pressed and is not accepting another, so nothing about it moves
-   under the pointer — not the lift the filled variants take, and not the
-   ground and ink the ghost variant swaps, which is the DEFAULT and was still
-   lighting up when only transform and filter were reset here. */
-.btn[aria-busy="true"]:hover {
-  transform: none;
-  filter: none;
-}
-/* The ghost variant is the one whose hover is a colour change rather than a
-   lift, and it is also the default, so it needs saying separately — back to its
-   resting ground and ink. It comes after `[aria-pressed="true"]:hover` at equal
-   specificity on purpose: a busy toggle should look busy, not hovered. */
-.btn-ghost[aria-busy="true"]:hover {
-  background: transparent;
-}
 /* An icon-only button is one control's width, and two 16px marks do not fit in
    it. The GLYPH gives way, in CSS rather than by dropping the button's children
    — a caller may have named this control with visually-hidden text instead of
@@ -672,10 +660,8 @@ a:not([class]):focus-visible {
   block-size: var(--controlIcon);
   flex: none;
 }
-/* A control refusing the press keeps its resting ground; `:where` keeps the
-   specificity the rules after this one were written against. */
-.iconbtn:hover:where(:not([aria-disabled="true"])),
-.btn.btn-bare:hover:where(:not([aria-disabled="true"])) {
+.iconbtn:hover:where(:not(:disabled, [aria-disabled="true"])),
+.btn.btn-bare:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }

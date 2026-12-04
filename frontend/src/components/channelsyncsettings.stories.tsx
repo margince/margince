@@ -117,3 +117,13 @@ export const FollowsOneConversation: Story = {
     recordId: messengerScope.id,
   },
 };
+
+export const OneConversationChoiceDark: Story = {
+  ...OneConversationChoice,
+  globals: { theme: "dark" },
+};
+
+export const FollowsOneConversationDark: Story = {
+  ...FollowsOneConversation,
+  globals: { theme: "dark" },
+};

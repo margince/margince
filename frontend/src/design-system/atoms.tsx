@@ -67,8 +67,11 @@ export const BADGE_JOBS = ["count", "status", "category"] as const;
 type BadgeJob = (typeof BADGE_JOBS)[number];
 
 // `soft` tints a label in prose or a column; `primary` fills a must-see. A
-// category sorts and never warns, so it takes no fill of the whole tone.
-type BadgeVariant<Job> = Job extends "category" ? "soft" : "soft" | "primary";
+// category sorts and never warns, so it takes no fill of the whole tone. Nor
+// does a job that may turn out to be one.
+type BadgeVariant<Job> = [Extract<Job, "category">] extends [never]
+  ? "soft" | "primary"
+  : "soft";
 
 // One leading mark, a glyph, the `live` dot or a caller's own `mark` (a tag's
 // tone dot); an `ai` badge's is Sparkles. Every mark sits outside the label, so

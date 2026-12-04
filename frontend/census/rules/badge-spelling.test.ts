@@ -204,6 +204,9 @@ describe("the detector", () => {
         'import { Badge as Pill } from "../design-system/atoms";\n<Pill {...{ className: "x" }}>x</Pill>',
       ),
     ).toEqual(["<Badge> is handed {...{ className }}"]);
+    expect(
+      markup('<Badge {...({ className: "x" } as Props)}>x</Badge>'),
+    ).toEqual(["<Badge> is handed {...{ className }}"]);
     expect(markup('<Badge tone="warning">x</Badge>')).toEqual([]);
   });
 
@@ -217,10 +220,16 @@ describe("the detector", () => {
     expect(markup('<Badge {...{ job: "chip" }}>x</Badge>')).toEqual([
       '<Badge> is handed job "chip"',
     ]);
+    expect(markup('<Badge job={"tag" as BadgeJob}>x</Badge>')).toEqual([
+      '<Badge> is handed job "tag"',
+    ]);
+    expect(
+      markup('<Badge {...({ job: "chip" } satisfies Props)}>x</Badge>'),
+    ).toEqual(['<Badge> is handed job "chip"']);
     expect(markup('<Badge job="lozenge">x</Badge>', false)).toEqual([]);
     expect(
       markup(
-        '<><Badge job="count">7</Badge><Badge job={j}>x</Badge><Badge job={on ? "status" : "category"}>y</Badge></>',
+        '<><Badge job="count">7</Badge><Badge job={j}>x</Badge><Badge {...props}>z</Badge><Badge job={on ? "status" : "category"}>y</Badge></>',
       ),
     ).toEqual([]);
   });
@@ -242,17 +251,18 @@ describe("the detector", () => {
         "x.tsx",
         'const c = ["badge", on && "badge-primary"]; <span className="badge-label" />;',
       ),
-      [["count"], ["danger"]],
+      [["count"], ["default", "danger"]],
     );
     expect(
       unreachableLooks(
         ".badge, .badge-label, .badge-primary.badge-danger { color: red; }\n" +
           ".badge-count { min-inline-size: 20px; }\n" +
           ".badge-lozenge { font: var(--fontHeadingXXSmall); }\n" +
+          ".badge-default { color: red; }\n" +
           ".x:not(.badge-ghost) { color: red; }",
         minted,
       ),
-    ).toEqual(["badge-lozenge"]);
+    ).toEqual(["badge-lozenge", "badge-default"]);
   });
 });
 

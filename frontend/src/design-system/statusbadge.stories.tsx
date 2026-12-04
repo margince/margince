@@ -71,3 +71,21 @@ export const Live: Story = {
     </div>
   ),
 };
+
+export const RestingDot: Story = {
+  parameters: docs(
+    "A status that waits on the reader's move: the resting dot in the kind's tone, still. `live` wins over it.",
+  ),
+  render: () => (
+    <div style={row}>
+      <StatusBadge kind="attention" label="Your move" dot />
+      <StatusBadge kind="neutral" label="Invited" dot />
+      <StatusBadge kind="neutral" label="Syncing" live dot />
+    </div>
+  ),
+};
+
+export const RestingDotDark: Story = {
+  ...RestingDot,
+  globals: { theme: "dark" },
+};

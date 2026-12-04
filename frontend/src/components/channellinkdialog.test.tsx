@@ -6,15 +6,25 @@ import {
   QueryClientProvider,
   useMutation,
 } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import {
+  cleanup,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { LocaleProvider } from "../i18n";
 import { en as englishCopy } from "../i18n/en";
 import { LinkExistingDialog } from "./channellinkdialog";
+import { LinkRecordChannelAction } from "./channelpanel";
 
 type LinkChannelRequest = components["schemas"]["LinkChannelRequest"];
+
+const DEAL_ID = "018f3a1b-0000-7000-8000-00000000c001";
+const LINK_PATH = `/v1/channel-links/deal/${DEAL_ID}`;
 
 const OFFERED = [
   { slug: "0190-uuid-one", name: "Deal-Example-One" },
@@ -74,7 +84,10 @@ async function typeAndLink(
   return send.mock.calls[0][0];
 }
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
 
 describe("LinkExistingDialog", () => {
   it("sends the offered channel's value when the typed text is its name", async () => {
@@ -101,19 +114,72 @@ describe("LinkExistingDialog", () => {
     expect((await typeAndLink("c0123abc")).channel).toBe("C0123ABC");
   });
 
-  it("links a Slack channel whole, with no conversation to choose", async () => {
-    const request = await typeAndLink("#deal-example-one", "slack");
-    expect(request).toEqual({
+  it("links a Slack channel whole from a record, with no conversation to choose", async () => {
+    const posted: unknown[] = [];
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        if (path === "/v1/messenger/service")
+          return Response.json({
+            active_provider: "slack",
+            providers: ["slack"],
+          });
+        if (path === `${LINK_PATH}/channels`)
+          return Response.json({ channels: OFFERED });
+        if (path === LINK_PATH && request.method === "POST") {
+          posted.push(await request.json());
+          return Response.json({ state: "none" }, { status: 201 });
+        }
+        if (path === LINK_PATH) return Response.json({ state: "none" });
+        throw new Error(`unstubbed: ${request.method} ${path}`);
+      }),
+    );
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <LinkRecordChannelAction
+            record={{ recordType: "deal", recordId: DEAL_ID }}
+            label={englishCopy["channelLink.linkExisting"]}
+          />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["channelLink.linkExisting"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByRole("combobox", {
+        name: englishCopy["channelLink.channelField"],
+      }),
+      "#deal-example-one",
+    );
+    expect(within(dialog).getAllByRole("checkbox")).toEqual([
+      within(dialog).getByRole("checkbox", {
+        name: englishCopy["channelLink.summarize"],
+      }),
+    ]);
+    expect(
+      within(dialog).queryByRole("combobox", {
+        name: englishCopy["channelLink.chooseConversation"],
+      }),
+    ).toBeNull();
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["channelLink.linkCta"],
+      }),
+    );
+    await waitFor(() => expect(posted).toHaveLength(1));
+    expect(posted[0]).toEqual({
       mode: "existing",
       provider: "slack",
       channel: "0190-uuid-one",
       verbosity: "important",
       summarize_history: true,
     });
-    expect(
-      screen.queryByRole("combobox", {
-        name: englishCopy["channelLink.chooseConversation"],
-      }),
-    ).toBeNull();
   });
 });

@@ -185,8 +185,8 @@ export function Button({
   pending?: boolean;
   /**
    * The data this button acts on is still loading, and nothing is in flight.
-   * Refused through `aria-disabled` so focus stays put, with no mark and no
-   * sentence. Its fill and ink fade to half; its focus ring does not.
+   * Refused through `aria-disabled` so focus stays put, with no busy mark and
+   * no sentence. Its fill and ink fade to half; its focus ring does not.
    * `reason`, `disabled`, `unavailable` and `pending` all outrank it.
    */
   waiting?: boolean;

@@ -249,8 +249,12 @@ export function GridBody<Row>({
   }>) {
   const colSpan = row.shown.length + 1;
   const { rowKey, rowHref, onRowClick, selection } = row;
+  // Only a row a key can open or tick takes focus; any other is no target.
+  const acts = (one: Row) =>
+    onRowClick !== undefined ||
+    (selection !== undefined && selection.selectable?.(one) !== false);
   const focus = useRowFocus<Row>({
-    rows: pending ? [] : pageRows,
+    rows: pending ? [] : pageRows.filter(acts),
     rowKey,
     onOpen: onRowClick,
     onSelect: selection && ((one) => toggleSelected(one, rowKey, selection)),
@@ -279,7 +283,12 @@ export function GridBody<Row>({
         ))}
       {!pending &&
         pageRows.map((one) => (
-          <DataRow key={rowKey(one)} row={one} focus={focus(one)} {...row} />
+          <DataRow
+            key={rowKey(one)}
+            row={one}
+            focus={acts(one) ? focus(one) : undefined}
+            {...row}
+          />
         ))}
       {!pending && problem && (
         <tr className="lt-empty" role="row">
@@ -325,7 +334,7 @@ function DataRow<Row>({
   rowHref,
   selection,
   phone,
-}: RowProps<Row> & Readonly<{ row: Row; focus: RowFocusProps }>) {
+}: RowProps<Row> & Readonly<{ row: Row; focus?: RowFocusProps }>) {
   const identity = (column: ListColumn<Row>) => (
     <td key={column.key} role="cell" className={cellClass(column)}>
       <IdentityCell

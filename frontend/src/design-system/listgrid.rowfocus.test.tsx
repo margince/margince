@@ -37,13 +37,16 @@ function Listening() {
   return <input aria-label="Search" />;
 }
 
+// Rows that open unless a test says otherwise: a row no key acts on takes no focus.
 function Rows({
   rows = testRows(4),
-  onRowClick,
+  onRowClick = () => undefined,
+  opens = true,
   selecting = false,
 }: Readonly<{
   rows?: Row[];
   onRowClick?: (row: Row) => void;
+  opens?: boolean;
   selecting?: boolean;
 }>) {
   const chosen = useRowSelection({ rows, keyOf: (row) => row.id });
@@ -55,7 +58,7 @@ function Rows({
         columns={columns}
         rowKey={(row) => row.id}
         unit="rows"
-        onRowClick={onRowClick}
+        onRowClick={opens ? onRowClick : undefined}
         rowHref={(row) => `#/deals/${row.id}`}
         selection={
           selecting
@@ -152,6 +155,19 @@ describe("a list's rows from the keyboard", () => {
     ).not.toBeChecked();
   });
 
+  it("gives a list that only selects a tab stop, and ticks the focused row with X", async () => {
+    const user = userEvent.setup();
+    render(<Rows opens={false} selecting />);
+    expect(rowOf("Row 01")).toHaveAttribute("tabindex", "0");
+    act(() => rowOf("Row 01").focus());
+
+    await user.keyboard("x");
+
+    expect(
+      screen.getByRole("checkbox", { name: "Select Row 01" }),
+    ).toBeChecked();
+  });
+
   it("does nothing with X where the list does not select", async () => {
     const user = userEvent.setup();
     render(<Rows />);
@@ -161,6 +177,26 @@ describe("a list's rows from the keyboard", () => {
 
     expect(screen.queryByRole("checkbox")).not.toBeInTheDocument();
     expect(rowOf("Row 02")).toHaveFocus();
+  });
+
+  it("gives a list whose rows neither open nor tick no tab stop and no J target", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Listening />
+        <ListTable<Row>
+          rows={testRows(2)}
+          columns={columns}
+          rowKey={(row) => row.id}
+          unit="rows"
+        />
+      </>,
+    );
+
+    expect(rowOf("Row 01")).not.toHaveAttribute("tabindex");
+    expect(rowOf("Row 02")).not.toHaveAttribute("tabindex");
+    await user.keyboard("j");
+    expect(document.body).toHaveFocus();
   });
 
   it("leaves J, K and X alone while single-key shortcuts are off, and keeps the arrows", async () => {

@@ -48,7 +48,7 @@
   cursor: pointer;
 }
 
-.tagresult-row:hover {
+.tagresult-row:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 

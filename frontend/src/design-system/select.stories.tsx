@@ -278,6 +278,11 @@ export const AtPhoneWidth: Story = {
   },
 };
 
+export const AtPhoneWidthDark: Story = {
+  ...AtPhoneWidth,
+  globals: { viewport: { value: "phone" }, theme: "dark" },
+};
+
 /** A list past the popup's height cap, which then scrolls inside its own box. */
 export const LongList: Story = {
   render: () => (

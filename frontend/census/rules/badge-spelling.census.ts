@@ -318,16 +318,34 @@ function isBadgeTag(tag: ts.JsxTagNameExpression, names: Set<string>): boolean {
   return ts.isPropertyAccessExpression(tag) && tag.name.text === "Badge";
 }
 
+/** The expression under its parentheses, casts and non-null marks. */
+function uncast(node: ts.Expression): ts.Expression {
+  let inner = node;
+  while (
+    ts.isParenthesizedExpression(inner) ||
+    ts.isAsExpression(inner) ||
+    ts.isSatisfiesExpression(inner) ||
+    ts.isTypeAssertionExpression(inner) ||
+    ts.isNonNullExpression(inner)
+  ) {
+    inner = inner.expression;
+  }
+  return inner;
+}
+
 /** `style` or `className` handed to Badge, as an attribute or a literal spread. */
 function styledBadge(attributes: ts.JsxAttributes): string | undefined {
   for (const property of attributes.properties) {
+    const spread = ts.isJsxSpreadAttribute(property)
+      ? uncast(property.expression)
+      : undefined;
     if (ts.isJsxAttribute(property)) {
       const name = property.name.getText();
       if (name === "style" || name === "className") {
         return name;
       }
-    } else if (ts.isObjectLiteralExpression(property.expression)) {
-      const named = property.expression.properties.find((member) =>
+    } else if (spread && ts.isObjectLiteralExpression(spread)) {
+      const named = spread.properties.find((member) =>
         /^(style|className)$/.test(member.name?.getText() ?? ""),
       );
       if (named?.name) {
@@ -339,12 +357,10 @@ function styledBadge(attributes: ts.JsxAttributes): string | undefined {
 }
 
 /** The string values an expression can take: its literals and both branches. */
-function literalValues(node: ts.Expression): string[] {
+function literalValues(expression: ts.Expression): string[] {
+  const node = uncast(expression);
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) {
     return [node.text];
-  }
-  if (ts.isParenthesizedExpression(node)) {
-    return literalValues(node.expression);
   }
   if (ts.isConditionalExpression(node)) {
     return [...literalValues(node.whenTrue), ...literalValues(node.whenFalse)];
@@ -370,10 +386,11 @@ function jobsHanded(attributes: ts.JsxAttributes): string[] {
         ? literalValues(value.expression)
         : [];
     }
-    if (!ts.isObjectLiteralExpression(property.expression)) {
+    const spread = uncast(property.expression);
+    if (!ts.isObjectLiteralExpression(spread)) {
       return [];
     }
-    return property.expression.properties.flatMap((member) =>
+    return spread.properties.flatMap((member) =>
       ts.isPropertyAssignment(member) && member.name.getText() === "job"
         ? literalValues(member.initializer)
         : [],
@@ -523,7 +540,11 @@ export function mintedClasses(
     .filter(isClassList)
     .flatMap((list) => list.trim().split(/\s+/))
     .filter((name) => badgeClass.test(name));
-  const worded = vocabularies.flat().map((word) => `badge-${word}`);
+  // The plain tone draws as `.badge` alone: the atom mints no `badge-default`.
+  const worded = vocabularies
+    .flat()
+    .filter((word) => word !== "default")
+    .map((word) => `badge-${word}`);
   return new Set([...literal, ...worded]);
 }
 

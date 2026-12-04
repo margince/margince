@@ -590,21 +590,33 @@ describe("base.css draws the federated door without touching the mark", () => {
     }
   });
 
-  // These hovers tie or beat the waiting rule, so each must exclude it itself.
-  it("keeps a waiting bare, federated or link button out of its hover", () => {
-    const sheets = ["base.css", "atoms.css"]
-      .map((sheet) => stripComments(readFileSync(join(here, sheet), "utf8")))
-      .join("\n");
-    const hovers = [...sheets.matchAll(/([^{}]*)\{[^}]*\}/g)]
-      .flatMap(([, list]) => list.split(/,(?![^(]*\))/))
-      .map((selector) => selector.trim())
-      .filter((selector) =>
-        /^\.(btn\.btn-bare|btn-federated|btn\.btn-link):hover\b/.test(selector),
+  // The tile rule ties the waiting fade on specificity, so only a tile paint
+  // that skips a waiting tile lets the fade win in either sheet order.
+  it("leaves a waiting verb-row tile to the fade whatever the sheet order", () => {
+    const css = stripComments(
+      readFileSync(join(here, "recordview.css"), "utf8"),
+    );
+    const tilePaints = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)]
+      .map(([, selector, body]) => [selector.replace(/\s+/g, ""), body])
+      .filter(
+        ([selector, body]) =>
+          selector.startsWith(".record-split-verbs.btn:not(.btn-primary)") &&
+          !selector.includes(":hover") &&
+          /(^|;)\s*(background|color):/.test(body),
       );
-    expect(hovers).toHaveLength(3);
-    for (const selector of hovers) {
-      expect(selector).toMatch(/:not\([^)]*\[aria-disabled="true"\]/);
-    }
+    expect(tilePaints).toHaveLength(1);
+    const [selector, body] = tilePaints[0];
+    expect(selector).toContain(
+      ':where(:not([aria-disabled="true"]:not([aria-busy="true"])))',
+    );
+    expect(body).toMatch(/(^|;)\s*background:\s*var\(--btnFill\);/);
+    expect(body).toMatch(/(^|;)\s*color:\s*var\(--btnInk\);/);
+    const rest =
+      /(?:^|\n)\.record-split-verbs \.btn:not\(\.btn-primary\)\s*\{([^}]*)\}/.exec(
+        css,
+      );
+    expect(rest?.[1]).toMatch(/--btnFill:\s*var\(--ground\);/);
+    expect(rest?.[1]).toMatch(/--btnInk:\s*var\(--textSecondary\);/);
   });
 
   // A variant painted without the tokens would keep full paint while waiting.

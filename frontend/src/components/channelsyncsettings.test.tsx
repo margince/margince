@@ -11,7 +11,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import userEvent, { type UserEvent } from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../api/schema";
 import { en } from "../i18n/en";
@@ -172,8 +172,7 @@ function mountSlack(followed: string | undefined, answer?: () => Response) {
   return patch;
 }
 
-async function chooseFirstConversation() {
-  const user = userEvent.setup();
+async function chooseFirstConversation(user: UserEvent) {
   await user.click(
     screen.getByRole("checkbox", { name: en["channelLink.followOne"] }),
   );
@@ -193,11 +192,12 @@ async function chooseFirstConversation() {
 }
 
 it("narrows a whole-channel link to a conversation the channel's list offers", async () => {
+  const user = userEvent.setup();
   const patch = mountSlack(undefined);
   expect(
     screen.getByRole("checkbox", { name: en["channelLink.followOne"] }),
   ).not.toBeChecked();
-  await chooseFirstConversation();
+  await chooseFirstConversation(user);
   await waitFor(() =>
     expect(patch.mock.calls[0]?.[0]).toEqual({
       root_id: "1",
@@ -207,6 +207,7 @@ it("narrows a whole-channel link to a conversation the channel's list offers", a
 });
 
 it("says why a link that already follows a conversation keeps it", async () => {
+  const user = userEvent.setup();
   mountSlack(undefined, () =>
     jsonResponse(
       {
@@ -216,7 +217,7 @@ it("says why a link that already follows a conversation keeps it", async () => {
       409,
     ),
   );
-  await chooseFirstConversation();
+  await chooseFirstConversation(user);
   expect(
     await screen.findByText(en["channelLink.verbosityFailed"]),
   ).toBeVisible();

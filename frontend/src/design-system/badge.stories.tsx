@@ -317,7 +317,7 @@ export const Count: Story = {
 
 export const Status: Story = {
   parameters: badgeDocs(
-    '`job="status"` across the tones, soft over primary: a label a reader acts on.',
+    '`job="status"` across every tone, soft over primary: how the bold type sits on each fill. A status itself takes only the four tones `StatusBadge` gives it, never `info` or `accent`.',
   ),
   render: () => <JobAcrossTones job="status" />,
 };

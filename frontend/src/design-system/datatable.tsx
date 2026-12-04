@@ -79,9 +79,11 @@ export function DataTable<Row>({
     return disclosure?.has(row) ? disclosure.toggleRow : undefined;
   };
   const shownRows = reorder ? sortable.shown : rows;
-  // Only a table whose rows open takes row focus; elsewhere the row is no target.
+  // Only a row a key can open takes focus; any other is no target.
+  const takesFocus = (row: Row) =>
+    onRowClick !== undefined && press(row) !== undefined;
   const focus = useRowFocus({
-    rows: onRowClick ? shownRows : [],
+    rows: shownRows.filter(takesFocus),
     rowKey,
     onOpen: (row) => press(row)?.(row),
   });
@@ -120,7 +122,7 @@ export function DataTable<Row>({
             const opens = press(row);
             const key = rowKey(row);
             const sortRef = reorder ? sortable.rowRef(key) : undefined;
-            const { ref: focusRef, ...rowFocus } = onRowClick
+            const { ref: focusRef, ...rowFocus } = takesFocus(row)
               ? focus(row)
               : { ref: undefined };
             return (

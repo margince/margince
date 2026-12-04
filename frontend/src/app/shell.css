@@ -622,7 +622,7 @@
   background: transparent;
   text-decoration: none;
 }
-.rail .navitem:hover {
+.rail .navitem:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--railHover);
   color: var(--accentText);
 }
@@ -762,7 +762,7 @@
 .rail .navback svg {
   transition: transform var(--dur-state) var(--ease-out);
 }
-.rail .navback:hover svg,
+.rail .navback:hover:where(:not(:disabled, [aria-disabled="true"])) svg,
 .rail .navback:focus-visible svg {
   transform: translateX(-2px);
   color: var(--accentText);
@@ -893,7 +893,7 @@
   text-align: left;
   cursor: pointer;
 }
-.pageswitch:hover {
+.pageswitch:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 /* Pressed, it says so before the sheet arrives — the one frame of feedback a
@@ -1038,7 +1038,7 @@
   text-align: left;
 }
 .palette-row.selected,
-.palette-row:hover {
+.palette-row:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }
@@ -1104,7 +1104,11 @@
   visibility: hidden;
 }
 .palette-row.selected .palette-chevron,
-.palette-ask:is(:hover, :focus-visible) .palette-chevron {
+.palette-ask:is(
+    :hover:where(:not(:disabled, [aria-disabled="true"])),
+    :focus-visible
+  )
+  .palette-chevron {
   visibility: visible;
 }
 /* The kind a run of hits is, over the first of them, on the rows' own text

@@ -27,9 +27,9 @@ import (
 // signalSummaryCopy is one language's set. Every field is required — a partial
 // set is a silent English fallback in miniature, and the census refuses one.
 type signalSummaryCopy struct {
-	// ghostedThread says we wrote and nobody answered. %d is the rule's
-	// threshold in days. The summary is stored once, so it says what the
-	// finding proves and never an age that goes stale.
+	// ghostedThread: the team made the last contact and nobody answered. %d is the
+	// rule's threshold in days, the one age the finding proves. Its parts are stored once
+	// and worded on each read (signals.SummaryWords.ForReader), so a real age would go stale.
 	ghostedThread string
 	// projectQuiet says a project has had nothing filed on it. %s is the
 	// project's name, %d the rule's threshold in days, in that order.
@@ -40,15 +40,15 @@ type signalSummaryCopy struct {
 // walk textlang.Shipped and ask this map directly.
 var signalSummaryByLang = map[textlang.Lang]signalSummaryCopy{
 	textlang.English: {
-		ghostedThread: "The last message went out at least %d days ago and nobody has answered.",
+		ghostedThread: "Your team last reached out at least %d days ago and nobody has answered.",
 		projectQuiet:  "Nothing has been filed on %s for at least %d days.",
 	},
 	textlang.German: {
-		ghostedThread: "Wir haben vor mindestens %d Tagen geschrieben und niemand hat geantwortet.",
+		ghostedThread: "Dein Team hat sich vor mindestens %d Tagen zuletzt gemeldet. Seitdem hat niemand geantwortet.",
 		projectQuiet:  "Zu %s wurde seit mindestens %d Tagen nichts abgelegt.",
 	},
 	textlang.Vietnamese: {
-		ghostedThread: "Tin nhắn gần nhất đã gửi đi cách đây ít nhất %d ngày và chưa ai trả lời.",
+		ghostedThread: "Nhóm của bạn liên hệ lần gần nhất cách đây ít nhất %d ngày và chưa ai trả lời.",
 		projectQuiet:  "%s không có cập nhật nào trong ít nhất %d ngày.",
 	},
 }

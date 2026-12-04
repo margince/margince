@@ -70,7 +70,9 @@
   color: inherit;
   opacity: 0.8;
 }
-.docked-head .icon-action > .btn:hover,
+.docked-head
+  .icon-action
+  > .btn:hover:where(:not(:disabled, [aria-disabled="true"])),
 .docked-head .icon-action > .btn:focus-visible {
   background: color-mix(in srgb, currentcolor 14%, transparent);
   opacity: 1;

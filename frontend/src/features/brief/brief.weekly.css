@@ -231,7 +231,7 @@
   text-align: start;
   cursor: pointer;
 }
-.brief-weekly-week:hover {
+.brief-weekly-week:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--bgHover);
 }
 .brief-weekly-week[aria-current="true"] {

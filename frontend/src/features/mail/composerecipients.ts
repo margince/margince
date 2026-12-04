@@ -76,6 +76,9 @@ export function recipientSuggestions({
   });
   const subject = contact?.contact;
   for (const address of subject?.emails ?? []) {
+    if (address.archived_at) {
+      continue;
+    }
     offer(
       address.email,
       subject?.full_name ?? address.email,

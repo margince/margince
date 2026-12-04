@@ -276,7 +276,7 @@ function EveryVariant({ waiting }: Readonly<{ waiting: boolean }>) {
 }
 
 /** The data a press needs is still loading and nothing was pressed: fill and
- *  ink at half, no mark, still focusable. The last one started a write. */
+ *  ink at half, no busy mark, still focusable. The last one started a write. */
 export const WaitingOnItsData: Story = {
   render: () => (
     <div style={stack}>

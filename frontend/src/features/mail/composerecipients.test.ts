@@ -138,4 +138,29 @@ describe("recipientSuggestions", () => {
     });
     expect(offered.colleagues).toHaveLength(1);
   });
+
+  it("leaves out an archived address of the record's contact", () => {
+    const [live] = view.contact.emails ?? [];
+    const offered = recipientSuggestions({
+      contact: {
+        ...view,
+        contact: {
+          ...view.contact,
+          emails: [
+            live,
+            {
+              ...live,
+              id: "pe-2",
+              email: "old@brandt.example",
+              is_primary: false,
+              archived_at: "2026-08-01T09:00:00Z",
+            },
+          ],
+        },
+      },
+    });
+    expect(offered.contacts.map((row) => row.value)).toEqual([
+      "dana@brandt.example",
+    ]);
+  });
 });

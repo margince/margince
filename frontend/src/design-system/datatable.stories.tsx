@@ -639,6 +639,11 @@ export const RowFocusPinned: Story = {
   },
 };
 
+export const RowFocusPinnedDark: Story = {
+  ...RowFocusPinned,
+  globals: { theme: "dark" },
+};
+
 // A pinned table that scrolls, with a row open. The detail spans every column,
 // so its content pins to the box's start at the box's width.
 export const PinnedWithDetailOpen: Story = {
