@@ -23,9 +23,8 @@ func (r Register) EnglishText(t reporter, name, english string) {
 	judge(t, named(t, []Register{r}), textlang.English, name, english, english)
 }
 
-// EnglishMarkdown is EnglishText for Markdown. Its code spans hold wire text such
-// as an enum value or a flag. Its list markers and table delimiter rows are no
-// dash. A finding quotes the Markdown as written.
+// EnglishMarkdown is EnglishText for Markdown. A code span holds wire text such
+// as an enum value or a flag. A list marker, a rule or a table row of dashes is no dash.
 func EnglishMarkdown(t reporter, name, markdown string) {
 	t.Helper()
 	prose := withoutMarkdownStructure(withoutCodeSpans(markdown))
@@ -35,9 +34,8 @@ func EnglishMarkdown(t reporter, name, markdown string) {
 // codeStandIn takes a code span's place, so the words around it stay apart.
 const codeStandIn = "code"
 
-// withoutCodeSpans puts codeStandIn in place of each code span. A span closes on
-// the next run of as many backticks as opened it. As in CommonMark, a run that
-// never closes is text.
+// withoutCodeSpans follows CommonMark: a backtick run that never closes is text,
+// so its dashes are read.
 func withoutCodeSpans(markdown string) string {
 	var out strings.Builder
 	rest := markdown
@@ -74,13 +72,15 @@ func closingRun(text string, n int) int {
 	return -1
 }
 
-// withoutMarkdownStructure blanks the -, * or + that opens a list item and each
-// table delimiter row, which the dash rule would read as a hyphen or a --.
+// withoutMarkdownStructure blanks the marks that only shape a line. The dash rule
+// would read them as a hyphen or a --.
 func withoutMarkdownStructure(markdown string) string {
 	lines := strings.Split(markdown, "\n")
 	for i, line := range lines {
 		item := strings.TrimLeft(line, " \t")
 		switch {
+		case thematicBreak(item):
+			lines[i] = ""
 		case len(item) >= 2 && strings.ContainsRune("-*+", rune(item[0])) && item[1] == ' ':
 			lines[i] = line[:len(line)-len(item)] + " " + item[1:]
 		case strings.Contains(item, "|") && strings.Contains(item, "-") && strings.Trim(item, "|-: \t") == "":
@@ -88,6 +88,13 @@ func withoutMarkdownStructure(markdown string) string {
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// thematicBreak is a line of three or more of one of -, * or _, spaces between.
+func thematicBreak(line string) bool {
+	marks := strings.Join(strings.Fields(line), "")
+	return len(marks) >= 3 && strings.ContainsRune("-*_", rune(marks[0])) &&
+		strings.Trim(marks, marks[:1]) == ""
 }
 
 // asWrittenIn quotes the Markdown a finding was read from in place of its prose.

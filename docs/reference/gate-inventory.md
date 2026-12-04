@@ -670,7 +670,7 @@ The eight shapes, what each is for, and how each one silently passes:
 | `constraintnameleak_test.go` | H2 | A constraint's name goes in the operator's log, never in the caller's refusal. |
 | `contactvocabulary_test.go` | H1 | The record is called a contact, and its retired name fails here. |
 | `contentionprobe_test.go` | H2 | A contention probe that cannot see the backend it is waiting for. |
-| `crmyamlcopystyle_test.go` | H2 | Every summary and description in api/crm.yaml is written in the English of ui-copy-style.md. |
+| `crmyamlcopystyle_test.go` | H2 | Every summary, description and prose x- member of api/crm.yaml is written in the English of ui-copy-style.md. |
 | `dealmoneypairwriters_test.go` | H2 | The deal money pairing rule is decided in one function, and this fails when a second place decides it. |
 | `dealvaluationspelling_test.go` | H2 | A frozen-only sum loses open foreign-currency and legacy won values. |
 | `docsplainwords_test.go` | H2 | A page whose first line is \<!-- prose:plain --> or \<!-- prose:plain max-words=N --> is written in plain words: short sentences and a vocabulary of fewer than 1,000 general words plus named technical terms, and with the optional limit, at most N words. |

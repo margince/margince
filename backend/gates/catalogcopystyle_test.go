@@ -777,31 +777,27 @@ func plantText(subtree any, text, plant string) bool {
 	return false
 }
 
-// contractWords are the summaries and descriptions of api/crm.yaml, with their
-// whitespace collapsed as gen-agentpolicy writes a body field's description.
-func contractWords(t *testing.T) map[string]bool {
-	t.Helper()
-	words := map[string]bool{}
-	for _, said := range walkContractCopy(readCopyContract(t), "", nil) {
-		words[strings.Join(strings.Fields(said.Text), " ")] = true
-	}
-	return words
-}
-
-// checkContractActionWords fails a contract action's sentence that is not
-// api/crm.yaml's own, which the walk above leaves unread. A head the catalog
-// puts before a contract sentence is its own copy.
+// checkContractActionWords fails a contract action's sentence that its own
+// api/crm.yaml operation does not say, which the walk above leaves unread. A
+// head the catalog puts before a contract sentence is its own copy. A sentence
+// is read again as printed, since a Markdown list collapsed onto one line
+// prints its markers as spaced hyphens.
 //
 //craft:ignore naked-any the catalog is decoded JSON, as readPublishedCatalog answers it
-func checkContractActionWords(t testing.TB, catalog any, contract map[string]bool) {
+func checkContractActionWords(t testing.TB, catalog any, contract operationWords) {
 	t.Helper()
 	actions, routed, described := catalogActions(catalog), 0, 0
 	for _, router := range slices.Sorted(maps.Keys(actions)) {
 		for _, action := range actions[router] {
-			if route, _ := action["route"].(string); !contractRoute.MatchString(route) {
+			route, _ := action["route"].(string)
+			if !contractRoute.MatchString(route) {
 				continue
 			}
 			routed++
+			own, served := contract.of(route)
+			if !served {
+				t.Errorf(".action_catalog.%s[%v] routes to %s, which no operation of %s serves", router, action["action"], route, copyContract)
+			}
 			for _, member := range contractMembers {
 				words := contractActionWords(action[member], member)
 				if member == "does" && len(words) > 0 {
@@ -811,11 +807,13 @@ func checkContractActionWords(t testing.TB, catalog any, contract map[string]boo
 					where := fmt.Sprintf(".action_catalog.%s[%v].%s", router, action["action"], member)
 					head, tail, cut := strings.Cut(said, ": ")
 					switch {
-					case contract[said]:
-					case cut && contract[tail]:
+					case own[said]:
+						langcopytest.EnglishMarkdown(t, where, said)
+					case cut && own[tail]:
 						langcopytest.EnglishText(t, where, head)
+						langcopytest.EnglishMarkdown(t, where, tail)
 					default:
-						t.Errorf("%s says %q, which no summary or description of api/crm.yaml says, so no gate reads it", where, said)
+						t.Errorf("%s says %q, which its operation in %s does not say, so no gate reads it as this action's", where, said, copyContract)
 					}
 				}
 			}
@@ -848,34 +846,75 @@ func contractActionWords(node any, key string) []string {
 
 func TestTheCatalogTakesAContractActionsWordsFromTheContract(t *testing.T) {
 	t.Parallel()
-	checkContractActionWords(t, readPublishedCatalog(t), contractWords(t))
+	checkContractActionWords(t, readPublishedCatalog(t), readOperationWords(t))
+}
+
+// borrowDoesLine gives a contract action the does line of another.
+func borrowDoesLine(catalog, action map[string]any) bool {
+	own, _ := action["does"].(string)
+	for _, actions := range catalogActions(catalog) {
+		for _, other := range actions {
+			route, _ := other["route"].(string)
+			if does, said := other["does"].(string); said && contractRoute.MatchString(route) && does != own {
+				action["does"] = does
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// printListInBody gives the operation of action a Markdown list, and prints it
+// in action's body collapsed onto one line, as the catalog prints a description.
+func printListInBody(contract operationWords, action map[string]any) bool {
+	route, _ := action["route"].(string)
+	_, operation := contract.operation(route)
+	if operation == nil {
+		return false
+	}
+	for _, said := range walkContractCopy(operation, "", nil) {
+		if said.Field == "description" {
+			said.node.Value += "\n\n- One choice.\n- Another."
+			printed := strings.Join(strings.Fields(said.node.Value), " ")
+			action["body"] = map[string]any{"properties": map[string]any{"note": map[string]any{"description": printed}}}
+			return true
+		}
+	}
+	return false
 }
 
 // A sentence of the catalog's own is read in a contract action's body or before
-// its does line. A contract action with no words is short.
+// its does line. A contract sentence is read as printed. A contract action with
+// no words is short.
 func TestAContractActionsOwnWordsAreRead(t *testing.T) {
 	t.Parallel()
-	contract := contractWords(t)
 	for _, tc := range []struct {
 		name  string
-		plant func(action map[string]any) bool
+		plant func(catalog, action map[string]any, contract operationWords) bool
 		want  string
 	}{
-		{"body description", func(action map[string]any) bool {
+		{"body description", func(_, action map[string]any, _ operationWords) bool {
 			action["body"] = map[string]any{"properties": map[string]any{"note": map[string]any{"description": plantedDash}}}
 			return true
-		}, "no summary or description of api/crm.yaml says"},
-		{"head before the does line", func(action map[string]any) bool {
+		}, "its operation in api/crm.yaml does not say"},
+		{"another operation's does line", func(catalog, action map[string]any, _ operationWords) bool {
+			return borrowDoesLine(catalog, action)
+		}, "its operation in api/crm.yaml does not say"},
+		{"head before the does line", func(_, action map[string]any, _ operationWords) bool {
 			does, ok := action["does"].(string)
 			action["does"] = "Gone — soon: " + does
 			return ok
 		}, "uses a dash"},
-		{"no does line", func(action map[string]any) bool { delete(action, "does"); return true }, ""},
+		{"list printed on one line", func(_, action map[string]any, contract operationWords) bool {
+			return printListInBody(contract, action)
+		}, "uses a dash"},
+		{"no does line", func(_, action map[string]any, _ operationWords) bool { delete(action, "does"); return true }, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
+			contract := readOperationWords(t)
 			catalog, ok := readPublishedCatalog(t).(map[string]any)
-			if !ok || !plantInContractAction(catalog, tc.plant) {
+			if !ok || !plantInContractAction(catalog, func(action map[string]any) bool { return tc.plant(catalog, action, contract) }) {
 				t.Fatalf("the catalog has no contract action to plant %s in", tc.name)
 			}
 			findings := &parityFindings{TB: t}

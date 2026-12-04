@@ -5,17 +5,16 @@
 
 package gates
 
-// Every summary and description in api/crm.yaml is written in the English of ui-copy-style.md.
+// Every summary, description and prose x- member of api/crm.yaml is written in the English of ui-copy-style.md.
 //
 // A summary is a route verb's MCP title and its action's does line; a
-// description reaches the agent bundle and the generated docs.
+// description reaches the agent bundle and the generated docs. An x- note is
+// read by whoever changes the contract.
 
 import (
-	"encoding/json"
-	"flag"
 	"fmt"
 	"maps"
-	"os"
+	"net/url"
 	"regexp"
 	"slices"
 	"strings"
@@ -27,25 +26,21 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
-var dumpContractCopy = flag.String("dump-crm-copy", "",
-	"write each api/crm.yaml summary and description that breaks the English copy style to this JSON file")
-
 const copyContract = "api/crm.yaml"
 
-var copyFields = []string{"summary", "description"}
-
-type contractCopy struct {
-	Path  string   `json:"path"`
-	Field string   `json:"field"`
-	Line  int      `json:"line"`
-	Rules []string `json:"rules"`
-	Text  string   `json:"text"`
-	node  *yaml.Node
+// copyFields are the members that hold a sentence. A sentence anywhere under an
+// x- member and missing here makes the census short.
+var copyFields = []string{
+	"summary", "description",
+	"x-deprecated-reason", "x-extension-note", "x-email-presentation-reason", "x-constraint", "x-consent-note",
+	"confirmation_required_when",
 }
 
-var operationSummary = regexp.MustCompile(`^paths\..+\.(?:` + strings.Join(slices.Sorted(maps.Keys(httpMethods)), "|") + `)\.summary$`)
-
-var styleRuleID = regexp.MustCompile(`\((en\.[a-z-]+), `)
+type contractCopy struct {
+	Path, Field, Text string
+	Line              int
+	node              *yaml.Node
+}
 
 func readCopyContract(t *testing.T) *yaml.Node {
 	t.Helper()
@@ -61,14 +56,31 @@ func readCopyContract(t *testing.T) *yaml.Node {
 }
 
 // contractCopyCensus is read from the decoded contract, without the walk's code.
+// summaries holds the walk path of each operation's summary, and whether it has one.
+// unwalked names each x- member that holds a sentence the walk does not read.
 type contractCopyCensus struct {
-	copies     int
-	operations []map[string]any
+	copies    int
+	summaries map[string]bool
+	unwalked  []string
 }
 
 func readContractCopyCensus(t *testing.T) contractCopyCensus {
 	t.Helper()
-	return contractCopyCensus{copies: censusContractCopy(loadContractDocument(t)), operations: contractOperations(t)}
+	doc := loadContractDocument(t)
+	census := contractCopyCensus{
+		copies: censusContractCopy(doc), summaries: map[string]bool{}, unwalked: unwalkedContractProse(doc, ""),
+	}
+	paths, _ := doc["paths"].(map[string]any)
+	for path, item := range paths {
+		methods, _ := item.(map[string]any)
+		for method, operation := range methods {
+			if fields, isOperation := operation.(map[string]any); isOperation && httpMethods[method] {
+				summary, _ := fields["summary"].(string)
+				census.summaries["paths."+path+"."+method+".summary"] = summary != ""
+			}
+		}
+	}
+	return census
 }
 
 // walkContractCopy reads an alias where it is used, so its path names the place an agent meets it.
@@ -102,22 +114,29 @@ func walkContractCopy(node *yaml.Node, where string, found []contractCopy) []con
 }
 
 func aliased(node *yaml.Node) *yaml.Node {
-	if node.Kind == yaml.AliasNode {
+	if node != nil && node.Kind == yaml.AliasNode {
 		return node.Alias
 	}
 	return node
 }
 
 // contractLabel names a list element by its name member, which a reader can
-// grep, and by its index otherwise.
+// grep, and by its index otherwise. A parameter's name is unique only with its in.
 func contractLabel(element *yaml.Node, index int) string {
 	element = aliased(element)
+	members := map[string]string{}
 	if element.Kind == yaml.MappingNode {
 		for i := 0; i+1 < len(element.Content); i += 2 {
-			if element.Content[i].Value == "name" && element.Content[i+1].Kind == yaml.ScalarNode {
-				return element.Content[i+1].Value
+			if value := aliased(element.Content[i+1]); value.Kind == yaml.ScalarNode {
+				members[element.Content[i].Value] = value.Value
 			}
 		}
+	}
+	switch name, in := members["name"], members["in"]; {
+	case name != "" && in != "":
+		return in + ":" + name
+	case name != "":
+		return name
 	}
 	return fmt.Sprint(index)
 }
@@ -150,69 +169,81 @@ func censusContractCopy(node any) int {
 	return count
 }
 
+// unwalkedContractProse names each x- member, nested ones by their outer
+// member, that holds a string with a space and is not in copyFields.
+//
+//craft:ignore naked-any the node is any part of the decoded contract
+func unwalkedContractProse(node any, extension string) []string {
+	var found []string
+	member := func(key, child any) {
+		name, _ := key.(string)
+		if slices.Contains(copyFields, name) {
+			return
+		}
+		within := extension
+		if strings.HasPrefix(name, "x-") && within == "" {
+			within = name
+		}
+		found = append(found, unwalkedContractProse(child, within)...)
+	}
+	switch value := node.(type) {
+	case map[string]any:
+		for key, child := range value {
+			member(key, child)
+		}
+	case map[any]any:
+		for key, child := range value {
+			member(key, child)
+		}
+	case []any:
+		for _, child := range value {
+			found = append(found, unwalkedContractProse(child, extension)...)
+		}
+	case string:
+		if extension != "" && strings.Contains(strings.TrimSpace(value), " ") {
+			found = append(found, extension)
+		}
+	}
+	slices.Sort(found)
+	return slices.Compact(found)
+}
+
 func contractCopyShort(census contractCopyCensus, copies []contractCopy) []string {
 	var short []string
 	if len(copies) != census.copies {
-		short = append(short, fmt.Sprintf("the walk read %d summaries and descriptions, and %s holds %d; "+
+		short = append(short, fmt.Sprintf("the walk read %d prose members, and %s holds %d; "+
 			"it passed over part of the contract", len(copies), copyContract, census.copies))
 	}
-	for _, operation := range census.operations {
-		if summary, _ := operation["summary"].(string); summary == "" {
-			short = append(short, fmt.Sprintf("%s operation %v has no summary, which is the title of its MCP verb",
-				copyContract, operation["operationId"]))
+	for _, member := range census.unwalked {
+		short = append(short, fmt.Sprintf("%s holds a sentence under %s, which is not in copyFields", copyContract, member))
+	}
+	for _, summary := range slices.Sorted(maps.Keys(census.summaries)) {
+		if !census.summaries[summary] {
+			short = append(short, fmt.Sprintf("%s has no %s, which is the title of its MCP verb", copyContract, summary))
 		}
 	}
-	read := len(slices.DeleteFunc(slices.Clone(copies), func(said contractCopy) bool {
-		return !operationSummary.MatchString(said.Path)
-	}))
-	if read < max(1, len(census.operations)) {
+	read := len(slices.DeleteFunc(slices.Clone(copies), func(said contractCopy) bool { return !census.summaries[said.Path] }))
+	if read < max(1, len(census.summaries)) {
 		short = append(short, fmt.Sprintf("the walk read %d operation summaries, and %s has %d operations",
-			read, copyContract, len(census.operations)))
+			read, copyContract, len(census.summaries)))
 	}
 	return short
 }
 
-func judgeContractCopy(t testing.TB, copies []contractCopy) []contractCopy {
-	t.Helper()
-	var failing []contractCopy
-	for _, said := range copies {
-		findings := &parityFindings{TB: t}
-		langcopytest.EnglishMarkdown(findings, fmt.Sprintf("%s:%d %s", copyContract, said.Line, said.Path), said.Text)
-		for _, message := range findings.messages {
-			t.Errorf("%s", message)
-			if rule := styleRuleID.FindStringSubmatch(message); rule != nil {
-				said.Rules = append(said.Rules, rule[1])
-			}
-		}
-		if len(findings.messages) > 0 {
-			failing = append(failing, said)
-		}
-	}
-	return failing
-}
-
-func checkContractCopy(t testing.TB, root *yaml.Node, census contractCopyCensus) []contractCopy {
+func checkContractCopy(t testing.TB, root *yaml.Node, census contractCopyCensus) {
 	t.Helper()
 	copies := walkContractCopy(root, "", nil)
 	for _, short := range contractCopyShort(census, copies) {
 		t.Errorf("%s", short)
 	}
-	return judgeContractCopy(t, copies)
+	for _, said := range copies {
+		langcopytest.EnglishMarkdown(t, fmt.Sprintf("%s:%d %s", copyContract, said.Line, said.Path), said.Text)
+	}
 }
 
-func TestEverySummaryAndDescriptionOfTheContractIsWrittenInTheEnglishOfTheStylePage(t *testing.T) {
+func TestEveryProseMemberOfTheContractIsWrittenInTheEnglishOfTheStylePage(t *testing.T) {
 	t.Parallel()
-	failing := checkContractCopy(t, readCopyContract(t), readContractCopyCensus(t))
-	if *dumpContractCopy == "" {
-		return
-	}
-	out, err := json.MarshalIndent(failing, "", "  ")
-	if err != nil {
-		t.Fatalf("encoding the failing copy: %v", err)
-	}
-	if err := os.WriteFile(*dumpContractCopy, append(out, '\n'), 0o644); err != nil {
-		t.Fatalf("writing %s: %v", *dumpContractCopy, err)
-	}
+	checkContractCopy(t, readCopyContract(t), readContractCopyCensus(t))
 }
 
 // A walk that passes over one summary or description, or over the operations,
@@ -224,7 +255,7 @@ func TestAWalkThatPassesOverContractCopyIsShort(t *testing.T) {
 	if short := contractCopyShort(census, copies); len(short) != 0 {
 		t.Fatalf("the whole walk is already short: %v", short)
 	}
-	notOperation := func(said contractCopy) bool { return !operationSummary.MatchString(said.Path) }
+	notOperation := func(said contractCopy) bool { return !census.summaries[said.Path] }
 	for _, tc := range []struct {
 		name  string
 		drop  func(said contractCopy) bool
@@ -232,7 +263,9 @@ func TestAWalkThatPassesOverContractCopyIsShort(t *testing.T) {
 	}{
 		{"one description", func(said contractCopy) bool { return said.Path == firstDescription(copies) }, []string{"passed over part"}},
 		{"every operation summary", func(said contractCopy) bool { return !notOperation(said) }, []string{"passed over part", "operation summaries"}},
-		{"all but one operation summary", func(said contractCopy) bool { return !notOperation(said) && said.Path != firstOperation(copies) },
+		{"all but one operation summary", func(said contractCopy) bool {
+			return !notOperation(said) && said.Path != firstOperation(census, copies)
+		},
 			[]string{"operation summaries"}},
 	} {
 		short := strings.Join(contractCopyShort(census, slices.DeleteFunc(slices.Clone(copies), tc.drop)), "\n")
@@ -242,9 +275,9 @@ func TestAWalkThatPassesOverContractCopyIsShort(t *testing.T) {
 			}
 		}
 	}
-	unsummarised := contractCopyCensus{copies: census.copies, operations: slices.Clone(census.operations)}
-	unsummarised.operations[0] = map[string]any{"operationId": "plantedOperation"}
-	if short := strings.Join(contractCopyShort(unsummarised, copies), "\n"); !strings.Contains(short, "plantedOperation has no summary") {
+	unsummarised := contractCopyCensus{copies: census.copies, summaries: maps.Clone(census.summaries)}
+	unsummarised.summaries[firstOperation(census, copies)] = false
+	if short := strings.Join(contractCopyShort(unsummarised, copies), "\n"); !strings.Contains(short, "has no "+firstOperation(census, copies)) {
 		t.Errorf("an operation with no summary was not named: %s", short)
 	}
 }
@@ -258,9 +291,9 @@ func firstDescription(copies []contractCopy) string {
 	return ""
 }
 
-func firstOperation(copies []contractCopy) string {
+func firstOperation(census contractCopyCensus, copies []contractCopy) string {
 	for _, said := range copies {
-		if operationSummary.MatchString(said.Path) {
+		if census.summaries[said.Path] {
 			return said.Path
 		}
 	}
@@ -279,7 +312,7 @@ func TestTheContractCopyWalkReportsWhatItIsGiven(t *testing.T) {
 		{"nested schema property", " The plant — a dash.", "en.dash", nestedProperty},
 		{"response", " Then we retry.", "en.we", pathMatches(`^paths\..*\.responses\.[^.]+\.description$`)},
 		{"parameter", " The plant is colour.", "en.spelling", pathMatches(`^paths\..*\.parameters\[[^\]]+\]\.description$`)},
-		{"operation summary", " It can't.", "en.contraction", operationSummary.MatchString},
+		{"operation summary", " It can't.", "en.contraction", func(path string) bool { return census.summaries[path] }},
 		{"response named default", " The plant — a dash.", "en.dash", pathMatches(`\.responses\.default\.description$`)},
 		{"property named description", " The plant — a dash.", "en.dash", pathMatches(`\.properties\.description\.description$`)},
 		{"composed schema", " The plant — a dash.", "en.dash", pathMatches(`\.(?:allOf|oneOf|anyOf)\[\d+\]\..*description$`)},
@@ -292,6 +325,11 @@ func TestTheContractCopyWalkReportsWhatItIsGiven(t *testing.T) {
 		{"table row with a dash", "\n\n| Lane | Means |\n|---|:---:|\n| due -- now | Today |", "en.dash",
 			pathMatches(`^components\.schemas\.[^.]+\.description$`)},
 		{"list item with a spaced hyphen", "\n- It stops - then goes.", "en.dash", pathMatches(`^components\.schemas\.[^.]+\.description$`)},
+		{"deprecation reason", " The plant — a dash.", "en.dash", pathMatches(`\.x-deprecated-reason$`)},
+		{"extension note", " The plant — a dash.", "en.dash", pathMatches(`\.x-extension-note$`)},
+		{"email presentation reason", " Then we retry.", "en.we", pathMatches(`\.x-email-presentation-reason$`)},
+		{"confirmation rule of an MCP verb", " The plant — a dash.", "en.dash",
+			pathMatches(`\.x-mcp-tool\.confirmation_required_when$`)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -319,6 +357,35 @@ func TestTheContractCopyWalkReportsWhatItIsGiven(t *testing.T) {
 	}
 }
 
+// A sentence under an x- member that copyFields does not name is reported by
+// that member, nested or not. A word, a walked member and a member that is no
+// extension are not.
+func TestTheCensusNamesAnExtensionSentenceTheWalkDoesNotRead(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name string
+		doc  map[string]any
+		want []string
+	}{
+		{"x- member", map[string]any{"paths": map[string]any{"/plant": map[string]any{"x-plant-note": "Some words here."}}},
+			[]string{"x-plant-note"}},
+		{"member nested in an x- mapping", map[string]any{"x-mcp-tool": map[string]any{"when": "the target is won"}},
+			[]string{"x-mcp-tool"}},
+		{"x- list", map[string]any{"x-plant-list": []any{"one", "two words"}}, []string{"x-plant-list"}},
+		{"one word", map[string]any{"x-human-only-reason": "covered"}, nil},
+		{"walked member", map[string]any{"x-deprecated-reason": "Retired with its behavior."}, nil},
+		{"no extension", map[string]any{"title": "Two words"}, nil},
+	} {
+		if got := unwalkedContractProse(tc.doc, ""); !slices.Equal(got, tc.want) {
+			t.Errorf("%s: the census named %v, want %v", tc.name, got, tc.want)
+		}
+	}
+	census := contractCopyCensus{unwalked: []string{"x-plant-note"}}
+	if short := strings.Join(contractCopyShort(census, nil), "\n"); !strings.Contains(short, "under x-plant-note") {
+		t.Errorf("an unread x- sentence was not reported: %s", short)
+	}
+}
+
 func pathMatches(pattern string) func(string) bool { return regexp.MustCompile(pattern).MatchString }
 
 func nestedProperty(path string) bool {
@@ -342,4 +409,95 @@ func plantContractCopy(t testing.TB, root *yaml.Node, at func(string) bool, plan
 		}
 	}
 	return "", false
+}
+
+// operationWords answers, by catalog route, the prose members its api/crm.yaml
+// operation reaches. They are its own, its path's parameters' and
+// those of every component it refers to. Whitespace is collapsed as
+// gen-agentpolicy writes a body field's description.
+type operationWords struct {
+	doc  *yaml.Node
+	base string
+}
+
+func readOperationWords(t *testing.T) operationWords {
+	t.Helper()
+	doc := aliased(readCopyContract(t).Content[0])
+	servers := aliased(yamlMember(doc, "servers"))
+	if servers == nil || len(servers.Content) == 0 {
+		t.Fatalf("%s names no server, so no route can be read against its paths", copyContract)
+	}
+	address, err := url.Parse(yamlMember(aliased(servers.Content[0]), "url").Value)
+	if err != nil {
+		t.Fatalf("%s names a server address that does not parse: %v", copyContract, err)
+	}
+	return operationWords{doc: doc, base: address.Path}
+}
+
+// operation answers the path item and the operation that serve route.
+func (w operationWords) operation(route string) (item, operation *yaml.Node) {
+	method, pattern, _ := strings.Cut(route, " ")
+	path, based := strings.CutPrefix(pattern, w.base)
+	if !based {
+		return nil, nil
+	}
+	item = yamlMember(yamlMember(w.doc, "paths"), path)
+	return item, yamlMember(item, strings.ToLower(method))
+}
+
+// of answers the words of route, and false when no operation serves it.
+func (w operationWords) of(route string) (map[string]bool, bool) {
+	item, operation := w.operation(route)
+	if operation == nil {
+		return nil, false
+	}
+	words, seen := map[string]bool{}, map[*yaml.Node]bool{}
+	var visit func(node *yaml.Node)
+	visit = func(node *yaml.Node) {
+		if node = aliased(node); node == nil || seen[node] {
+			return
+		}
+		seen[node] = true
+		for _, said := range walkContractCopy(node, "", nil) {
+			words[strings.Join(strings.Fields(said.Text), " ")] = true
+		}
+		for _, ref := range yamlRefs(node) {
+			kind, name, _ := strings.Cut(strings.TrimPrefix(ref, "#/components/"), "/")
+			visit(yamlMember(yamlMember(yamlMember(w.doc, "components"), kind), name))
+		}
+	}
+	visit(operation)
+	visit(yamlMember(item, "parameters"))
+	return words, true
+}
+
+func yamlMember(node *yaml.Node, key string) *yaml.Node {
+	if node = aliased(node); node == nil || node.Kind != yaml.MappingNode {
+		return nil
+	}
+	for i := 0; i+1 < len(node.Content); i += 2 {
+		if node.Content[i].Value == key {
+			return aliased(node.Content[i+1])
+		}
+	}
+	return nil
+}
+
+func yamlRefs(node *yaml.Node) []string {
+	var refs []string
+	switch node = aliased(node); node.Kind {
+	case yaml.MappingNode:
+		for i := 0; i+1 < len(node.Content); i += 2 {
+			if value := aliased(node.Content[i+1]); node.Content[i].Value == "$ref" && value.Kind == yaml.ScalarNode {
+				refs = append(refs, value.Value)
+				continue
+			}
+			refs = append(refs, yamlRefs(node.Content[i+1])...)
+		}
+	case yaml.SequenceNode:
+		for _, child := range node.Content {
+			refs = append(refs, yamlRefs(child)...)
+		}
+	}
+	return refs
 }

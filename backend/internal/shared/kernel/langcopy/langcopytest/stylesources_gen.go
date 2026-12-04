@@ -4,7 +4,7 @@ package langcopytest
 
 var ownerSnapshot = styleSnapshot{
 	patterns: map[string]jsRegex{
-		"dash":                {`[–—]|--|\s-\s`, ""},
+		"dash":                {`[–—‒―⸺⸻﹘﹣－]|--|\s-\s`, ""},
 		"en.ampersand":        {`&`, ""},
 		"en.contraction":      {`\b(?:can|won|don|isn|aren|didn|doesn|couldn|wasn|hasn|haven)['’]t\b|\b(?:it|that|there|let)['’]s\b|\b(?:you|we|they)['’]re\b|\byou['’]ve\b`, "i"},
 		"en.i":                {`\bI\b|\b[Mm]yself\b`, ""},

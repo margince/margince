@@ -116,7 +116,7 @@ function vocabularyNeverColumn(): string {
 
 describe("en copy style", () => {
   it("uses no em dash or en dash", () => {
-    expect(offenders(/[—–]/)).toEqual([]);
+    expect(offenders(/[–—‒―⸺⸻﹘﹣－]/)).toEqual([]);
   });
 
   it("uses no exclamation mark", () => {
