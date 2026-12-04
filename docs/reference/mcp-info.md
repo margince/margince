@@ -15,9 +15,9 @@ input and output schema in folds below it. What a tool may do and whether a huma
 |---|---:|
 | Tools | 48 |
 | Resources | 14 |
-| Tool catalog | 244.8 KB |
+| Tool catalog | 244.9 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64084 |
+| Approx. wire tokens | 64101 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -83,7 +83,7 @@ descriptions and input schemas are what each step pays for.
 | [`change_tags`](#change_tags) | Change tags |  |  | 647 |
 | [`check_availability`](#check_availability) | Check calendar availability | yes |  | 375 |
 | [`commit_import`](#commit_import) | Commit an import |  |  | 274 |
-| [`create_record`](#create_record) | Create a record |  | [`ui://margince/create-followups.html`](#create_followups_view) | 892 |
+| [`create_record`](#create_record) | Create a record |  | [`ui://margince/create-followups.html`](#create_followups_view) | 909 |
 | [`decide_approvals`](#decide_approvals) | Approve or reject staged actions |  |  | 486 |
 | [`draft_outbound`](#draft_outbound) | Draft an email or follow-ups |  |  | 523 |
 | [`enrich`](#enrich) | Enrich a company from its website |  |  | 445 |
@@ -2650,24 +2650,25 @@ Rows from a file, a CSV or a pasted list, each a company, lead, contact, deal, a
 product, go through preview_import and then commit_import, never one create_record each: the preview
 checks every row, duplicates included, and its counts are what the user weighs. Creating a deal
 requires a pipeline_id and a stage_id, and the company's pipeline list is what yields them for a
-deal that does not exist yet. Only the fields the chosen record_type actually stores are accepted,
-and a field belonging to a neighboring type is refused rather than dropped. A CONTACT created here
-is visible to everyone in your company, the same as one a human types in. No occurred_at means now;
-a past day with no time: its date, occurred_precision "day". Set meeting_status held only when the
-user says the meeting took place. Record a signed contract with change_offers action
-record_contract, never as a deal. A vCard file goes through change_capture. Before creating one
-contact or company that might already exist, ask find_records engine identify: it runs the duplicate
-check a create runs, on name spellings, emails, phones and domains. A second copy is a problem that
-then needs resolve_duplicates to undo. A record that shares only a name, with a different email,
-phone or employer, is not proof of a duplicate. When the check finds a contact with the same name at
-the same employer, ask the human whether it is the same contact before you link anything to it; two
-colleagues can share a name. Giving a contact its employer by creating an employment relationship
-files any same-name contact at that employer for review: the result carries it as
-duplicate_candidates, and you report the pair as filed, unresolved until the reviewer decides. When
-the user says where they met the contact, pass that word as offer_tag, also when they want to decide
-on the tag themselves: it puts no tag on the record and stores nothing, the answer says whether that
-tag already exists, and change_tags still needs their yes. The new record's id comes back in the
-result; keep it for anything that links to it.
+deal that does not exist yet. A deal_room needs a title unless source_room_id names a room to copy.
+Only the fields the chosen record_type actually stores are accepted, and a field belonging to a
+neighboring type is refused rather than dropped. A CONTACT created here is visible to everyone in
+your company, the same as one a human types in. No occurred_at means now; a past day with no time:
+its date, occurred_precision "day". Set meeting_status held only when the user says the meeting took
+place. Record a signed contract with change_offers action record_contract, never as a deal. A vCard
+file goes through change_capture. Before creating one contact or company that might already exist,
+ask find_records engine identify: it runs the duplicate check a create runs, on name spellings,
+emails, phones and domains. A second copy is a problem that then needs resolve_duplicates to undo. A
+record that shares only a name, with a different email, phone or employer, is not proof of a
+duplicate. When the check finds a contact with the same name at the same employer, ask the human
+whether it is the same contact before you link anything to it; two colleagues can share a name.
+Giving a contact its employer by creating an employment relationship files any same-name contact at
+that employer for review: the result carries it as duplicate_candidates, and you report the pair as
+filed, unresolved until the reviewer decides. When the user says where they met the contact, pass
+that word as offer_tag, also when they want to decide on the tag themselves: it puts no tag on the
+record and stores nothing, the answer says whether that tag already exists, and change_tags still
+needs their yes. The new record's id comes back in the result; keep it for anything that links to
+it.
 ```
 
 Renders its result in [`ui://margince/create-followups.html`](#create_followups_view), visible to `model`.

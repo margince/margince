@@ -371,6 +371,7 @@ var agentPolicies = map[string]agentPolicy{
 	"GET /v1/channel-connections/whatsapp/signup/numbers":                      {Op: "listWhatsAppSignupNumbers", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"GET /v1/channel-connections/whatsapp/{id}/verification":                   {Op: "getWhatsAppConnectionVerification", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"GET /v1/channel-connections/zalo-oa":                                      {Op: "listZaloOAConnections", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
+	"GET /v1/channel-connections/{id}/setup":                                   {Op: "checkTelegramBotSetup", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "security"},
 	"GET /v1/channel-events/whatsapp":                                          {Op: "verifyWhatsAppWebhook", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: ""},
 	"GET /v1/channel-links/{record_type}/{id}":                                 {Op: "getChannelLink", Access: "tool", Tool: "channel_link", RecordType: "", Tier: "auto_execute", Scope: "read", ServedBy: "route", Router: "read_details", Action: "channel_link"},
 	"GET /v1/channel-links/{record_type}/{id}/channels":                        {Op: "listLinkableChannels", Access: "human-only", Tool: "", RecordType: "", Tier: "", Scope: "", HumanOnlyReason: "covered"},

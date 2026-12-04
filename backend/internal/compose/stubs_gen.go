@@ -1251,6 +1251,10 @@ func (stubs) RetryChatConnectionEvents(w nethttp.ResponseWriter, r *nethttp.Requ
 	httperr.NotImplemented(w, r, "RetryChatConnectionEvents")
 }
 
+func (stubs) CheckTelegramBotSetup(w nethttp.ResponseWriter, r *nethttp.Request, id crmcontracts.Id) {
+	httperr.NotImplemented(w, r, "CheckTelegramBotSetup")
+}
+
 func (stubs) ReceiveDispactChannelEvent(w nethttp.ResponseWriter, r *nethttp.Request) {
 	httperr.NotImplemented(w, r, "ReceiveDispactChannelEvent")
 }

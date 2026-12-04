@@ -23,17 +23,6 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/workforce"
 )
 
-// CreateRoomInput opens a room on a deal.
-type CreateRoomInput struct {
-	DealID         ids.DealID
-	Title          string
-	WelcomeMessage *string
-	StewardUserID  *ids.UserID
-	ExpiresAt      *time.Time
-	Source         string
-	SourceRoomID   *ids.DealRoomID
-}
-
 // UpdateRoomInput edits a room's working copy. Every field is optional; a nil
 // pointer leaves the column unchanged.
 type UpdateRoomInput struct {

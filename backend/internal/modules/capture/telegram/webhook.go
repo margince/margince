@@ -24,17 +24,23 @@ func (a *httpAPI) DeleteWebhook(ctx context.Context, token string) error {
 	return a.call(ctx, token, "deleteWebhook", nil, nil)
 }
 
-// WebhookRegistered asks getWebhookInfo whether this bot has one.
-//
-// The URL is the registration: Telegram answers getWebhookInfo for every bot,
-// and reports an EMPTY url for one that has no webhook rather than refusing.
-// So an empty url is a definite "none", not a missing answer.
-func (a *httpAPI) WebhookRegistered(ctx context.Context, token string) (bool, error) {
+// WebhookInfo is what getWebhookInfo says about a bot.
+type WebhookInfo struct {
+	// Registered is a webhook URL being set. Telegram answers an EMPTY url for a
+	// bot with none rather than refusing, so false is a definite "none".
+	Registered bool
+	// PendingUpdates counts updates Telegram holds and nobody has read yet.
+	PendingUpdates int
+}
+
+// WebhookInfo asks getWebhookInfo about this bot's webhook and backlog.
+func (a *httpAPI) WebhookInfo(ctx context.Context, token string) (WebhookInfo, error) {
 	var out struct {
-		URL string `json:"url"`
+		URL            string `json:"url"`
+		PendingUpdates int    `json:"pending_update_count"`
 	}
 	if err := a.call(ctx, token, "getWebhookInfo", nil, &out); err != nil {
-		return false, err
+		return WebhookInfo{}, err
 	}
-	return out.URL != "", nil
+	return WebhookInfo{Registered: out.URL != "", PendingUpdates: out.PendingUpdates}, nil
 }

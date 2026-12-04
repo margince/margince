@@ -159,7 +159,9 @@ type ChannelStore struct {
 	db    *database.DB
 	vault keyvault.Vault
 	bots  map[string]ChannelBotCheck
-	log   *slog.Logger
+	// telegram answers the Telegram setup check, which reads and never connects.
+	telegram telegram.API
+	log      *slog.Logger
 	// whatsappGraph checks a WhatsApp number with Meta before and after it is
 	// connected. Nil leaves those checks unavailable.
 	whatsappGraph *whatsapp.Client
@@ -174,7 +176,7 @@ func NewChannelStore(db *database.DB, vault keyvault.Vault, api telegram.API, lo
 		log = slog.Default()
 	}
 	bots := map[string]ChannelBotCheck{ProviderTelegram: telegramBotCheck{api: api}}
-	return &ChannelStore{db: db, vault: vault, bots: bots, log: log}
+	return &ChannelStore{db: db, vault: vault, bots: bots, telegram: api, log: log}
 }
 
 // withVault returns a copy of the store carrying the credential custodian. The

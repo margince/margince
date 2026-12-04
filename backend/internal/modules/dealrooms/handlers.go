@@ -88,7 +88,7 @@ func (h Handlers) CreateDealRoom(w http.ResponseWriter, r *http.Request, _ crmco
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	in, err := createInput(req)
+	in, err := createInput(req, httperr.ClearedFields(r))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return

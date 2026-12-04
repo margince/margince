@@ -6,6 +6,7 @@ package dealrooms
 import (
 	"slices"
 	"strings"
+	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -16,14 +17,27 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
+// CreateRoomInput opens a room on a deal.
+type CreateRoomInput struct {
+	DealID         ids.DealID
+	Title          string
+	WelcomeMessage *string
+	StewardUserID  *ids.UserID
+	ExpiresAt      *time.Time
+	Source         string
+	SourceRoomID   *ids.DealRoomID
+	// WelcomeCleared is a welcome sent as null; a copy then takes none.
+	WelcomeCleared bool
+}
+
 // createInput maps the create request onto the store's input, refusing what the
-// store should never have to re-check.
-func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error) {
+// store should never have to re-check. cleared names the fields sent as null.
+func createInput(req crmcontracts.CreateDealRoomRequest, cleared []string) (CreateRoomInput, error) {
 	if err := httperr.RequireBodyID("deal_id", ids.UUID(req.DealId)); err != nil {
 		return CreateRoomInput{}, err
 	}
 	title := ""
-	if req.Title != nil {
+	if req.Title != nil && strings.TrimSpace(*req.Title) != "" {
 		title = *req.Title
 	}
 	if title == "" && req.SourceRoomId == nil {
@@ -46,6 +60,7 @@ func createInput(req crmcontracts.CreateDealRoomRequest) (CreateRoomInput, error
 		WelcomeMessage: req.WelcomeMessage,
 		ExpiresAt:      req.ExpiresAt,
 		Source:         req.Source,
+		WelcomeCleared: slices.Contains(cleared, "welcome_message"),
 	}
 	if req.SourceRoomId != nil {
 		if err := httperr.RequireBodyID("source_room_id", ids.UUID(*req.SourceRoomId)); err != nil {

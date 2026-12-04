@@ -9,8 +9,8 @@
 // dialog; the room's page keeps them for a mailed link.
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { DoorOpen, ExternalLink, Settings2 } from "lucide-react";
-import { useCallback, useState } from "react";
+import { ExternalLink, Settings2 } from "lucide-react";
+import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import { ifMatch, requireVersion } from "../../../api/version";
@@ -21,23 +21,17 @@ import {
 } from "../../../components/dealroom";
 import {
   Button,
-  EmptyState,
   Field,
   Textarea,
   TextInput,
 } from "../../../design-system/atoms";
-import { ConfirmModal } from "../../../design-system/confirmmodal";
 import { ErrorLine } from "../../../design-system/errorline";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { QueryStates } from "../../../design-system/querystates";
-import {
-  RecordPicker,
-  type RecordPickerCandidate,
-} from "../../../design-system/recordpicker";
 import { useFieldFaults } from "../../../design-system/savepage";
 import { useLocale, useT } from "../../../i18n";
-import { useCanWrite, useCanWriteRecord } from "../../../lib/capability";
-import { blankRequired, problemMessageOf, unwrap } from "../../../lib/problem";
+import { useCanWriteRecord } from "../../../lib/capability";
+import { blankRequired, unwrap } from "../../../lib/problem";
 import { TEXT_LIMITS } from "../../../lib/textlimits_gen";
 import { buyerLink, DealRoomAccess } from "../dealroomaccess";
 import { InviteDialog } from "../dealroomaccess.dialogs";
@@ -51,6 +45,7 @@ import {
   StewardNotice,
 } from "./dealroomdeck";
 import { ManageRoomDialog } from "./dealroommanage";
+import { OpenRoomCard } from "./dealroomopen";
 import "./dealroomtab.css";
 
 type DealRoom = components["schemas"]["DealRoom"];
@@ -253,175 +248,6 @@ export function RoomText({
         </div>
       </PanelBody>
     </Panel>
-  );
-}
-
-// A deal with no room yet: the one control that opens one, and nothing else —
-// the room's own page draws everything a rep does once it exists.
-function OpenRoomCard({
-  dealId,
-  dealName,
-}: Readonly<{ dealId: string; dealName: string }>) {
-  const t = useT();
-  const { locale } = useLocale();
-  const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
-  const titleLabel = t("room.create.titleLabel");
-  const mayCreate = useCanWrite("deal_room", "create");
-  const queryClient = useQueryClient();
-  const [creating, setCreating] = useState(false);
-  const defaultTitle = t("room.create.defaultTitle", { deal: dealName });
-  const [title, setTitle] = useState(defaultTitle);
-  const [copyFrom, setCopyFrom] = useState<RecordPickerCandidate | null>(null);
-  const searchRooms = useRoomsToCopy(dealId);
-  const create = useMutation({
-    mutationFn: async ({
-      roomTitle,
-      sourceRoomId,
-    }: {
-      roomTitle: string;
-      sourceRoomId: string | undefined;
-    }) => {
-      return unwrap(
-        await api.POST("/deal-rooms", {
-          body: {
-            deal_id: dealId,
-            source: "manual",
-            ...(roomTitle ? { title: roomTitle } : {}),
-            ...(sourceRoomId ? { source_room_id: sourceRoomId } : {}),
-          },
-        }),
-        t,
-      );
-    },
-    // No navigation: the tab is already where a rep landed, and invalidating
-    // the room read is what turns this same tab into the reading it just
-    // opened, rather than sending the reader on to a page they did not ask
-    // for.
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["deal-rooms", dealId] });
-      setCreating(false);
-    },
-  });
-  if (!mayCreate) {
-    return null;
-  }
-  return (
-    <Panel title={t("room.card.title")}>
-      <PanelBody>
-        {/* The tab a reader opened on a deal with no room is a state, not a
-            missing card: it says what a room is for and carries the one verb
-            that opens one, the way every other empty surface on this product
-            invites the thing it lacks. */}
-        <EmptyState
-          title={t("room.create.open")}
-          action={
-            <Button onClick={() => setCreating(true)}>
-              <DoorOpen aria-hidden />
-              {t("room.create.open")}
-            </Button>
-          }
-        >
-          {t("room.create.sub")}
-        </EmptyState>
-      </PanelBody>
-      <ConfirmModal
-        open={creating}
-        onClose={() => {
-          setCreating(false);
-          faults.show(new Map());
-        }}
-        title={t("room.create.open")}
-        intent="form"
-        confirmLabel={t("room.create.confirm")}
-        bodyRef={faultsRoot}
-        pending={create.isPending}
-        error={create.isError ? problemMessageOf(create.error, t) : null}
-        onConfirm={() => {
-          // A copy may leave the title empty: it takes the source's.
-          const blank = copyFrom
-            ? new Map()
-            : blankRequired(locale, { title: [titleLabel, title] });
-          if (!faults.show(blank))
-            create.mutate({
-              roomTitle: title.trim(),
-              sourceRoomId: copyFrom?.id,
-            });
-        }}
-      >
-        <Field
-          label={t("room.create.copyLabel")}
-          hint={t("room.create.copyHint")}
-        >
-          {(control) => (
-            <RecordPicker
-              id={control.id}
-              aria-describedby={control["aria-describedby"]}
-              placeholder={t("room.create.copySearch")}
-              searchTargets={searchRooms}
-              selected={copyFrom}
-              disabled={create.isPending}
-              onPick={(room) => {
-                setCopyFrom(room);
-                setTitle("");
-                faults.edited("title");
-              }}
-            />
-          )}
-        </Field>
-        {copyFrom && (
-          <Button
-            variant="link"
-            onClick={() => {
-              setCopyFrom(null);
-              setTitle(defaultTitle);
-            }}
-          >
-            {t("room.create.copyClear")}
-          </Button>
-        )}
-        <Field
-          label={titleLabel}
-          hint={t(
-            copyFrom ? "room.create.copyTitleHint" : "room.create.titleHint",
-          )}
-          required={!copyFrom}
-          error={faults.of("title")}
-        >
-          {(control) => (
-            <TextInput
-              {...control}
-              value={title}
-              maxLength={TEXT_LIMITS.label}
-              onChange={(e) => {
-                setTitle(e.target.value);
-                faults.edited("title");
-              }}
-            />
-          )}
-        </Field>
-      </ConfirmModal>
-    </Panel>
-  );
-}
-
-// The rooms a reader may copy: those found by title, except this deal's own.
-function useRoomsToCopy(dealId: string) {
-  return useCallback(
-    async (q: string): Promise<RecordPickerCandidate[]> => {
-      const found = unwrap(
-        await api.GET("/search", {
-          params: { query: { q, types: ["deal_room"], limit: 10 } },
-        }),
-      );
-      return found.data
-        .filter((hit) => hit.type === "deal_room" && hit.deal_id !== dealId)
-        .map((hit) => ({
-          id: hit.id,
-          name: hit.title ?? "",
-          ...(hit.snippet ? { detail: hit.snippet } : {}),
-        }));
-    },
-    [dealId],
   );
 }
 

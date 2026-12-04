@@ -202,6 +202,58 @@ func TestARoomCopiedFromAnotherDealTakesItsWordingAndDocumentsAsNewFiles(t *test
 			t.Errorf("deal A's file %s after its copy was archived = %d, want 200", file, status)
 		}
 	}
+	if status := e.Call(t, "GET", "/v1/deal-rooms/"+m.room, nil, nil, nil); status != http.StatusOK {
+		t.Errorf("deal A's room after its copy's file was archived = %d, want 200", status)
+	}
+}
+
+// A welcome message sent as null leaves the copy with none, and a blank title
+// takes the source's.
+func TestACopyWithANullWelcomeTakesNone(t *testing.T) {
+	blob := newHeldObjects()
+	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
+	e.BootstrapWorkspace(t)
+	m := openMasterRoom(t, e)
+	dealB := openDealB(t, e, m)
+
+	var room AnyMap
+	if status := e.Call(t, "POST", "/v1/deal-rooms", AnyMap{
+		"deal_id": dealB, "source_room_id": m.room, "welcome_message": nil, "title": "  ",
+	}, nil, &room); status != http.StatusCreated {
+		t.Fatalf("copy the room = %d %v", status, room)
+	}
+	if welcome, set := room["welcome_message"]; set && welcome != nil {
+		t.Errorf("welcome = %v, want none", welcome)
+	}
+	if room["title"] != "Globex rollout" {
+		t.Errorf("title = %v, want the source's with deal B's name", room["title"])
+	}
+}
+
+// A copy onto an archived deal is refused before any file is copied.
+func TestACopyOntoAnArchivedDealCopiesNoFile(t *testing.T) {
+	blob := newHeldObjects()
+	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(blob))
+	e.BootstrapWorkspace(t)
+	m := openMasterRoom(t, e)
+	dealB := openDealB(t, e, m)
+	if status := e.Call(t, "DELETE", "/v1/deals/"+dealB, nil, nil, nil); status != http.StatusOK {
+		t.Fatalf("archive deal B = %d", status)
+	}
+	blob.mu.Lock()
+	puts := blob.puts
+	blob.mu.Unlock()
+
+	if status := e.Call(t, "POST", "/v1/deal-rooms", AnyMap{
+		"deal_id": dealB, "source_room_id": m.room,
+	}, nil, nil); status < http.StatusBadRequest || status >= http.StatusInternalServerError {
+		t.Fatalf("copy onto an archived deal = %d, want a refusal", status)
+	}
+	blob.mu.Lock()
+	defer blob.mu.Unlock()
+	if blob.puts != puts {
+		t.Errorf("a copy onto an archived deal stored %d files before it was refused", blob.puts-puts)
+	}
 }
 
 func roomParticipants(t *testing.T, e *apptest.AppEnv, room string) int {

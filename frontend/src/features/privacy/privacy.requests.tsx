@@ -25,6 +25,7 @@ import { formatDate } from "../../format/format";
 import { ruleText } from "../../format/jurisdiction";
 import { type Translator, useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import { ConnectivityError } from "../../lib/connectivity";
 import { useMemberName } from "../../lib/membernames";
 import {
   closingBody,
@@ -38,7 +39,7 @@ import {
   isOverdue,
   isTerminal,
 } from "../../lib/privacy.logic";
-import { ProblemError, unwrap } from "../../lib/problem";
+import { ProblemError, refusedForGood, unwrap } from "../../lib/problem";
 import { dsrsKey } from "../../lib/workkeys";
 import { RequestProof } from "./privacy.proofreading";
 import "./privacy.css";
@@ -277,11 +278,19 @@ export function DsrDetail({
       onFulfilErasure(dsr, closing);
       return;
     }
-    answer.sending(closing.resolution);
+    const attempted = closing.resolution;
+    answer.sending(attempted);
     patch.mutate(save(closingBody(next, closing, dsr.kind)), {
       onError: (error) => {
-        // A refusal is a known outcome; a lost connection may still have saved.
-        if (error instanceof ProblemError) answer.refused();
+        // A refusal for good, an older copy's included, or a request that left an
+        // offline device did not save. A 5xx or a connection cut in flight may
+        // follow a save that committed, so its marker stays.
+        if (
+          refusedForGood(error) ||
+          (error instanceof ConnectivityError && error.unsent)
+        ) {
+          answer.refused(attempted);
+        }
         faults.show(email.refused(error).byField);
       },
     });

@@ -1035,6 +1035,7 @@
     "changePublicMeetingInvitation": "booking_pages",
     "changeUserRole": "members",
     "checkLicenseNow": "system_facts",
+    "checkTelegramBotSetup": "connectors",
     "checkWhatsAppConnectionSetup": "connectors",
     "claimRecord": "sharing",
     "claimTaskReminderDelivery": "activities",

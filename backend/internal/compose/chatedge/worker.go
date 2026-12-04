@@ -110,9 +110,11 @@ func (w *Worker[T]) Work(ctx context.Context, job *river.Job[T]) (result error) 
 	switch decoded.Outcome {
 	case Discard:
 		w.Log.InfoContext(bound, w.Name+": discarded a stored item that is no message")
-		return jobs.FaultContext(ctx, database.WithTx(bound, w.Pool, func(tx pgx.Tx) error {
-			return capture.DeleteRawCaptureTx(bound, tx, rawID)
-		}))
+		// Through the live link, so a reaction counts as processed only on an
+		// account that captures; a paused link drops it and records nothing.
+		_, err := capture.FileThroughLiveChatLink(principal.WithActor(bound, w.Actor), w.Pool, job.Args.Connection().String(), rawID,
+			func(pgx.Tx, capture.LiveChatLink) error { return capture.ErrDiscardOriginal })
+		return jobs.FaultContext(ctx, err)
 	case Change:
 		return jobs.FaultContext(ctx, w.change(bound, job.Args.Connection(), rawID, decoded))
 	}
