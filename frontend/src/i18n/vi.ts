@@ -13742,7 +13742,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.zaloGrantRefused":
     "Zalo từ chối mã làm mới với ID ứng dụng và khóa bí mật ứng dụng này, nên không lưu gì. Kiểm tra khóa bí mật ứng dụng, hoặc tạo cặp mã mới.",
   "connectors.business.refused.zaloTokenSpent":
-    "Zalo có thể đã dùng mất mã làm mới trước khi Margince lưu xong. Tải lại trang, và nếu Official Account chưa kết nối, tạo cặp mã mới.",
+    "Zalo có thể đã dùng mất mã làm mới trước khi lưu xong. Tải lại trang: nếu Official Account chưa kết nối hoặc vẫn cần gia hạn quyền truy cập, tạo cặp mã mới.",
   "connectors.business.refused.zaloUnreachable":
     "Không thể kết nối Zalo, nên không lưu gì. Thử lại sau một phút.",
   "connectors.business.refused.zaloRefused":

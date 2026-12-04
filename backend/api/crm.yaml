@@ -19103,7 +19103,8 @@ paths:
         Admin only. Checks the pasted tokens and app secret with Zalo as the connect does, against
         the Official Account and app the connection already names, then seals the renewed pair in
         place of the connection's own. A refusal answers with the connect's `code`s and leaves the
-        connection on the credentials it had; after `zalo_token_spent` the renewed pair may be saved. Keeps the account, reader team and conversation keys.
+        connection on the credentials it had; after `zalo_token_spent` the renewed pair may be saved, so
+        create a new pair only if the connection still needs renewal. Keeps the account, reader team and conversation keys.
         Processing retries can use the new credentials.
       requestBody:
         required: true

@@ -39,12 +39,12 @@ it would refuse. Then it checks the tokens with Zalo:
    token, so the renewed pair is the one sealed, with the expiry Zalo stated.
 3. It reads the OA profile with the renewed access token, so a refresh token of another OA is refused as well.
 
-A refusal saves nothing, and its `code` names what to fix. The codes are listed in the description of
-`POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair after `zalo_token_spent`, or
-after `zalo_oa_mismatch` found in step 3: the renewal has then already spent the pasted refresh token. A failure
-while saving answers `zalo_token_spent` for the same reason, though the save may have finished: reload the list
-before you create a new pair. The OA secret key cannot be checked this way; signed
-events check it.
+A refusal names what to fix in its `code`, and saves nothing unless it is a failure while saving. The codes are
+listed in the description of `POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair
+after `zalo_oa_mismatch` found in step 3, or after `zalo_token_spent`: the renewal has then already spent the pasted
+refresh token. A failure while saving also answers `zalo_token_spent`, though the save may have finished. So reload
+the list first, and create a new pair only if the OA is not connected or its access still needs renewal. The OA
+secret key cannot be checked this way; signed events check it.
 
 When Zalo accepts, the server does four things in one transaction:
 

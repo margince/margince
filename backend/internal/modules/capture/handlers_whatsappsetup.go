@@ -114,7 +114,7 @@ func writeSetupProblem(w http.ResponseWriter, r *http.Request, status int, code,
 }
 
 // writeZaloSetupErr answers a refused Zalo check with its code and the value
-// the admin fixes. Every refusal saved nothing.
+// the admin fixes. Only ZaloTokenSpent can follow a save that committed.
 func writeZaloSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
 	refused, ok := errors.AsType[*ZaloSetupError](err)
 	if !ok {
@@ -133,7 +133,7 @@ func writeZaloSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
 			"Zalo refused the refresh token with this app id and app secret. Check the app secret, or create a new token pair. Nothing was saved.")
 	case ZaloTokenSpent:
 		writeSetupProblem(w, r, http.StatusBadGateway, ZaloTokenSpent,
-			"Zalo may have used up the refresh token you entered before Margince could finish saving. Reload the page to see what was saved; if the Official Account is not connected, create a new token pair.")
+			"Zalo may have used up the refresh token you entered before the save finished. Reload the page to see what was saved: if the Official Account is not connected or its access still needs renewal, create a new token pair.")
 	case ZaloUnreachable:
 		writeSetupProblem(w, r, http.StatusBadGateway, ZaloUnreachable,
 			"Zalo could not be reached. Nothing was saved. Try again in a minute.")
