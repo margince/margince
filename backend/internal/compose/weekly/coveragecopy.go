@@ -17,6 +17,6 @@ var coverageNouns = map[string]langcopy.Phrase{
 	coverageDealNoun: {En: coverageDealNoun, De: "Deal", Vi: coverageDealNoun},
 	"task":           {En: "task", De: "Aufgabe", Vi: "công việc"},
 	"meeting":        {En: "meeting", De: "Besprechung", Vi: "cuộc họp"},
-	"inbound lead":   {En: "inbound lead", De: "eingehender Lead", Vi: "khách hàng tiềm năng đến"},
+	"inbound lead":   {En: "inbound lead", De: "eingehender Lead", Vi: "lead đến"},
 	planNoun:         {En: "weekly plan", De: "Wochenplan", Vi: "kế hoạch tuần"},
 }
