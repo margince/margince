@@ -13775,7 +13775,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.backlog_other":
     "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince lấy chúng ở lần lấy tin tiếp theo. Con số tăng khi tin nhắn đến nhanh hơn tác vụ nền lấy chúng. Nếu con số tiếp tục tăng, kiểm tra rằng tác vụ nền đang chạy và không có chương trình nào khác đọc bot.",
+    "Margince lấy chúng ở lần lấy tin tiếp theo. Con số tăng khi không có gì lấy tin nhắn, hoặc khi tin nhắn đến nhanh hơn tác vụ nền lấy chúng. Nếu con số tiếp tục tăng, kiểm tra rằng tác vụ nền đang chạy và không có chương trình nào khác đọc bot.",
   "connectors.telegramSetup.businessOn": "Business Mode đang bật",
   "connectors.telegramSetup.businessOff": "Business Mode đang tắt",
   "connectors.telegramSetup.businessOffHelp":

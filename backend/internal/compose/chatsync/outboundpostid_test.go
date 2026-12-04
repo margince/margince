@@ -10,8 +10,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// A post is named by an item it carried and that is filed. An item the batch
-// left pending, or one filed elsewhere, never names it.
+// A post is named by its first delivered item. A post that carried only items
+// filed elsewhere takes the first one it carried. An item left pending never names it.
 func TestANativePostIsNamedByItsFirstFiledCarriedItem(t *testing.T) {
 	unfiled, filed, alone := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	for name, tc := range map[string]struct {
