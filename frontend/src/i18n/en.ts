@@ -14077,7 +14077,7 @@ export const en = {
   "connectors.telegramSetup.backlog_one": "{count} update waits at Telegram",
   "connectors.telegramSetup.backlog_other": "{count} updates wait at Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince takes them at its next poll. If the number keeps growing, check that the background worker runs and that no other program reads the bot.",
+    "Margince takes them at its next poll. The number grows when nothing takes the updates, or when they arrive faster than the background worker takes them. If it keeps growing, check that the worker runs and that no other program reads the bot.",
   "connectors.telegramSetup.businessOn": "Business Mode is on",
   "connectors.telegramSetup.businessOff": "Business Mode is off",
   "connectors.telegramSetup.businessOffHelp":

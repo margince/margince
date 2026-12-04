@@ -101,7 +101,7 @@ describe("a worker that stopped filing", () => {
     ["a message never filed for eleven minutes", ago(11), undefined, true],
     ["a message never filed for five minutes", ago(5), undefined, false],
     ["nothing received yet", undefined, undefined, false],
-  ])("%s: delayed is %s", (_case, received, processed, delayed) => {
+  ])("%s", (_case, received, processed, delayed) => {
     expect(
       filingDelayed(
         {

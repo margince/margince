@@ -181,7 +181,7 @@ func replaceName(title, from, to string) string {
 }
 
 func wordRune(r rune) bool {
-	return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsDigit(r))
+	return r != utf8.RuneError && (unicode.IsLetter(r) || unicode.IsDigit(r) || unicode.IsMark(r))
 }
 
 // copiedTitle is the source's title with the source deal's name replaced by

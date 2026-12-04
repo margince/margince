@@ -82,7 +82,7 @@ export function DealRoomTab({
             onInvite={() => setInviting(true)}
           />
         ) : roomQuery.isSuccess && dealWritable ? (
-          <OpenRoomCard dealId={dealId} dealName={dealName} />
+          <OpenRoomCard key={dealId} dealId={dealId} dealName={dealName} />
         ) : null}
       </QueryStates>
       {room && mayWrite ? (
