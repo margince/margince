@@ -14015,7 +14015,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaTestHelp":
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
   "connectors.business.zaloSetup":
-    "Erteile der Zalo-App Zugriff auf dieses Zalo-OA-Konto. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Aktualisierungstoken verwenden.",
+    "Erteile der Zalo-App Zugriff auf dieses Zalo OA. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Erneuerungstoken verwenden.",
   "connectors.business.testSetup":
     "Sende eine Kundentestnachricht und antworte in der Anbieter-App. Prüfe, ob beide einmal beim richtigen Kontakt im Verlauf erscheinen.",
   "connectors.business.historyLimit":
@@ -14023,7 +14023,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.showVerifyToken": "Bestätigungscode anzeigen",
   "connectors.business.replaceCredentials": "Zugangsdaten ersetzen",
   "connectors.business.replaceHelp":
-    "Gib neue Zugangsdaten für dasselbe Konto ein. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
+    "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft sie zuerst bei Meta oder Zalo und speichert nichts, was dort abgelehnt wird. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
   "connectors.business.awaiting": "Wartet auf erstes Ereignis",
   "connectors.business.receiving": "Ereignisse empfangen",
   "connectors.business.capture": "Nachrichten erfassen",
@@ -14111,6 +14111,34 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
+  "connectors.business.refused.tokenRejected":
+    "Meta hat das Zugriffstoken abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle ein neues System-User-Token und versuche es dann erneut.",
+  "connectors.business.refused.appSecretMismatch":
+    "Das App-Geheimnis gehört nicht zu der App, die das Zugriffstoken ausgestellt hat. Kopiere das Geheimnis dieser App aus dem Meta App Dashboard.",
+  "connectors.business.refused.permissionMissing":
+    "Dem Zugriffstoken fehlt eine Berechtigung für dieses Konto. Erteile whatsapp_business_management und whatsapp_business_messaging und versuche es dann erneut.",
+  "connectors.business.refused.accountNotReadable":
+    "Dieses Zugriffstoken kann das WhatsApp Business-Konto nicht lesen. Prüfe die Konto-ID und ob das Token zu dem Unternehmen gehört, dem das Konto gehört.",
+  "connectors.business.refused.numberNotInAccount":
+    "Diese Telefonnummer ist nicht in diesem WhatsApp Business-Konto. Suche die Nummern erneut und wähle eine aus der Liste.",
+  "connectors.business.refused.subscriptionUnconfirmed":
+    "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
+  "connectors.business.refused.metaUnreachable":
+    "Meta ist nicht erreichbar. Ein Abonnement, das Meta vorher angenommen hat, bleibt womöglich bestehen. Versuche es in einer Minute erneut.",
+  "connectors.business.refused.metaRefused":
+    "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
+  "connectors.business.refused.twoStepPinSet":
+    "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
+  "connectors.business.refused.zaloOAMismatch":
+    "Dieses Tokenpaar gehört nicht zu diesem Zalo OA, und es wurde nichts gespeichert. Zalo hat das Erneuerungstoken womöglich verbraucht: Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar.",
+  "connectors.business.refused.zaloGrantRefused":
+    "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt, und es wurde nichts gespeichert. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar.",
+  "connectors.business.refused.zaloTokenSpent":
+    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor das Speichern abgeschlossen war. Die Änderung ist also vielleicht gespeichert. Erstelle ein neues Tokenpaar und versuche es gefahrlos erneut.",
+  "connectors.business.refused.zaloUnreachable":
+    "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
+  "connectors.business.refused.zaloRefused":
+    "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",

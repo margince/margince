@@ -32,6 +32,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -62,13 +63,15 @@ func setupWhatsApp(t *testing.T) *telegramEnv {
 	if err != nil {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
+	graph, client := whatsapptest.New(t)
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
+		compose.WithChatProviderAPIsForTest(client, nil),
 		compose.WithKeyvault(vault),
 		compose.WithWhatsAppEdge(inserter),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
-	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet}
+	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, graph: graph}
 	c.resolveActors(t)
 	return c
 }

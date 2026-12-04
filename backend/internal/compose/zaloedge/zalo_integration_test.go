@@ -25,6 +25,7 @@ import (
 func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
 	e := setup(t)
 	req := capture.ConnectZaloOARequest{OAID: "9990001", AppID: appID, DisplayName: "Shop", AppSecret: "s1", OASecretKey: "k1", AccessToken: "a1", RefreshToken: "r1", ReaderTeam: e.team}
+	e.grant("9990001", "s1", "a1", "r1")
 
 	if _, err := e.store.ConnectZaloOA(e.rep, req); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a rep connecting got %v, want a permission denial", err)
@@ -48,6 +49,9 @@ func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
 	}
 	if _, err := e.store.ConnectZaloOA(e.admin, req); !errors.Is(err, apperrors.ErrConflict) {
 		t.Errorf("connecting the same OA twice got %v, want a conflict", err)
+	}
+	if e.zalo.Refreshes() != 1 {
+		t.Errorf("Zalo renewed %d pairs, want the first connect's one: a refused connect spends no token", e.zalo.Refreshes())
 	}
 	if n := e.vault.(interface{ Count() int }).Count(); n != 2 {
 		t.Errorf("the vault holds %d secrets, want 2: the refused second connect must leave none", n)
@@ -231,6 +235,7 @@ func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
 	if left := e.vault.(interface{ Count() int }).Count(); left != 0 {
 		t.Errorf("the vault still holds %d secrets, want none", left)
 	}
+	e.grant(a.oaID, "s", "t", "r")
 	if _, err := e.store.ConnectZaloOA(e.admin, capture.ConnectZaloOARequest{
 		OAID: a.oaID, AppID: appID, DisplayName: "d", AppSecret: "s", OASecretKey: "k", AccessToken: "t", RefreshToken: "r", ReaderTeam: e.team,
 	}); err != nil {

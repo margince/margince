@@ -22,7 +22,7 @@ func TestAChatAccountReconnectNamingAnotherTeamNamesTheTeamThatReadsIt(t *testin
 		name, route string
 		setup       func(t *testing.T) *telegramEnv
 		connect     func(t *testing.T, c *telegramEnv) (id, team string)
-		body        func(team string) integration.AnyMap
+		body        func(c *telegramEnv, team string) integration.AnyMap
 	}{
 		{
 			name: "whatsapp", route: "whatsapp", setup: setupWhatsApp,
@@ -30,7 +30,7 @@ func TestAChatAccountReconnectNamingAnotherTeamNamesTheTeamThatReadsIt(t *testin
 				n := c.connectNumber(t, "7001")
 				return n.id, n.team
 			},
-			body: func(team string) integration.AnyMap { return waConnectBody("7001", team) },
+			body: func(_ *telegramEnv, team string) integration.AnyMap { return waConnectBody("7001", team) },
 		},
 		{
 			name: "zalo", route: "zalo-oa", setup: setupZalo,
@@ -38,7 +38,7 @@ func TestAChatAccountReconnectNamingAnotherTeamNamesTheTeamThatReadsIt(t *testin
 				oa := c.connectOA(t, "7002")
 				return oa.id, oa.team
 			},
-			body: func(team string) integration.AnyMap { return zaloConnectBody("7002", team) },
+			body: func(c *telegramEnv, team string) integration.AnyMap { return c.zaloConnectBody("7002", team) },
 		},
 	} {
 		t.Run(network.name, func(t *testing.T) {
@@ -46,9 +46,9 @@ func TestAChatAccountReconnectNamingAnotherTeamNamesTheTeamThatReadsIt(t *testin
 			id, team := network.connect(t, c)
 			c.disconnectConnection(t, network.route, id)
 
-			c.assertOtherTeamRefused(t, "/v1/channel-connections/"+network.route, network.body(c.readerTeam(t).String()), ids.MustParse(team))
+			c.assertOtherTeamRefused(t, "/v1/channel-connections/"+network.route, network.body(c, c.readerTeam(t).String()), ids.MustParse(team))
 
-			if status := c.Call(t, http.MethodPost, "/v1/channel-connections/"+network.route, network.body(team), nil, nil); status != http.StatusCreated {
+			if status := c.Call(t, http.MethodPost, "/v1/channel-connections/"+network.route, network.body(c, team), nil, nil); status != http.StatusCreated {
 				t.Errorf("reconnecting with the seat's own team → %d, want 201", status)
 			}
 		})

@@ -36,6 +36,9 @@ function mount(
     accounts?: unknown[];
     teams?: (typeof team)[];
     setupRefused?: boolean;
+    // The code a replacement of credentials is refused with.
+    credentialsRefused?: string;
+    locale?: "en" | "de";
     // The team whose seat already reads the account a connect names.
     seatTeam?: string;
   } = {},
@@ -110,6 +113,16 @@ function mount(
         return new Response(null, { status: 204 });
       if (path.endsWith("/retry"))
         return json({ retried: options.retryCount ?? 0 });
+      if (path.endsWith("/credentials") && options.credentialsRefused)
+        return json(
+          {
+            status: 422,
+            code: options.credentialsRefused,
+            title: "Unprocessable",
+            detail: "An English sentence from the server.",
+          },
+          422,
+        );
       if (options.failure)
         return json({ status: 409, code: "conflict", title: "Conflict" }, 409);
       const asked = writes.at(-1) as { readerTeamId?: string };
@@ -139,7 +152,7 @@ function mount(
   );
   render(
     <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">
+      <LocaleProvider initial={options.locale ?? "en"}>
         <BusinessAccountsPanel provider={provider} />
       </LocaleProvider>
     </QueryClientProvider>,
@@ -734,12 +747,70 @@ describe("checking a connected WhatsApp number", () => {
     const user = userEvent.setup({ delay: null });
     await openCheck(user);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "Meta rejected the access token.",
+      en["connectors.business.refused.tokenRejected"],
     );
     expect(
       screen.getByRole("button", {
         name: en["connectors.whatsapp.checkAgain"],
       }),
     ).toBeEnabled();
+  });
+});
+
+describe("replacing the credentials of a Zalo Official Account", () => {
+  const oa = {
+    id: "oa-live",
+    oaId: "2958193800373016066",
+    appId: "app-1",
+    displayName: "Shop",
+    status: "connected",
+    readerTeamId: team.id,
+    mailVisibility: "held",
+  };
+  async function replace(
+    user: ReturnType<typeof userEvent.setup>,
+    actions: string,
+    labels: Record<string, string>,
+  ) {
+    await user.click(await screen.findByRole("button", { name: actions }));
+    await user.click(
+      screen.getByRole("button", { name: labels.replaceCredentials }),
+    );
+    const dialog = screen.getByRole("dialog");
+    for (const field of [
+      labels.accessToken,
+      labels.refreshToken,
+      labels.appSecret,
+      labels.oaSecretKey,
+    ])
+      await user.type(
+        within(dialog).getByLabelText(field, { exact: false }),
+        "pasted",
+      );
+    await user.click(
+      within(dialog).getByRole("button", { name: labels.replaceCredentials }),
+    );
+  }
+
+  it("says the tokens belong to another Official Account, in the reader's language", async () => {
+    const { de } = await import("../../i18n/de");
+    const writes = mount("zalo-oa", {
+      accounts: [oa],
+      credentialsRefused: "zalo_oa_mismatch",
+      locale: "de",
+    });
+    const user = userEvent.setup({ delay: null });
+    await replace(user, "Aktionen für Shop", {
+      replaceCredentials: de["connectors.business.replaceCredentials"],
+      accessToken: de["connectors.business.accessToken"],
+      refreshToken: de["connectors.business.refreshToken"],
+      appSecret: de["connectors.business.appSecret"],
+      oaSecretKey: de["connectors.business.oaSecretKey"],
+    });
+    expect(await screen.findByRole("alert")).toHaveTextContent(
+      de["connectors.business.refused.zaloOAMismatch"],
+    );
+    expect(writes).toHaveLength(1);
+    expect(screen.getByRole("dialog")).toBeVisible();
   });
 });
