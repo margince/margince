@@ -19021,7 +19021,8 @@ paths:
         `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished, and
         the connection may be saved; retry with a new pair, which a saved connection refuses with a
         `409` before Zalo spends it). The refusals Margince decides itself, such as a `409`, come before the call to
-        Zalo, so they leave the refresh token unspent.
+        Zalo, so they leave the refresh token unspent. A connect of the same Official Account that wins in the
+        meantime still answers `409` after Zalo spent the refresh token, so get a new pair after any `409`.
 
         One live connection exists per Official Account: connecting one that is already connected
         is a `409`. An account that comes back to a seat it already

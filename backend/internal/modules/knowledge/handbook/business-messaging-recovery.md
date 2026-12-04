@@ -29,7 +29,7 @@ Also called: Telegram Business paused, Telegram bot stopped.
 <!-- opens: settings/integrations -->
 To renew WhatsApp or Zalo access, open the account's menu in **Settings → Integrations** and choose **Replace credentials**. Enter new credentials for the same account and confirm.
 
-Margince checks them with Meta or Zalo first. If they are refused, Margince saves nothing, and the message says what to fix or to try again. The account, readers, conversation keys and WhatsApp verification token stay.
+Margince checks them with Meta or Zalo first. If they are refused, Margince saves nothing, and the message says what to fix or to try again. Only a Zalo message that the refresh token may be used up can follow a finished save; try again with a new pair. The account, readers, conversation keys and WhatsApp verification token stay.
 
 For Zalo, get a new access and refresh token pair together, because a refused check may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
 Also called: renew Zalo token, new WhatsApp credentials.
