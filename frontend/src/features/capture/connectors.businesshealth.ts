@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ProviderRowTone } from "../../design-system/providerrow";
-import type { useT } from "../../i18n";
+import type { PluralTranslator, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 
 type BusinessHealth = Readonly<{
@@ -11,6 +11,8 @@ type BusinessHealth = Readonly<{
   lastReceivedAt?: string | null;
   lastProcessedAt?: string | null;
   lastErrorClass?: string | null;
+  refusedDeliveries?: number;
+  refusedSince?: string | null;
   canAskColleagues?: boolean | null;
   readerTeamId?: string | null;
 }>;
@@ -20,6 +22,8 @@ type BusinessHealth = Readonly<{
 export type BusinessHealthContext = Readonly<{
   now?: number;
   botStopped?: boolean;
+  /** The sentence `refusalReason` wrote, which leads the row's reason. */
+  refusal?: string | null;
 }>;
 
 // The worker files a message within seconds. Two minutes leaves room for a
@@ -46,6 +50,31 @@ export function filingDelayed(
   );
 }
 
+/** Whether deliveries naming the account fail their signature check. A stored
+ *  message sets the server's count back to zero, so any count is current. */
+export function deliveriesRefused(account: BusinessHealth): boolean {
+  return (account.refusedDeliveries ?? 0) > 0;
+}
+
+/** The sentence that counts the refused deliveries, or null when none are.
+ *  `base` names the secret the provider signs with. */
+export function refusalReason(
+  account: BusinessHealth,
+  base:
+    | "connectors.business.refusedWhatsApp"
+    | "connectors.business.refusedZalo",
+  plural: PluralTranslator,
+  formatCount: (count: number) => string,
+  date: (instant: string) => string,
+): string | null {
+  if (!deliveriesRefused(account) || !account.refusedSince) return null;
+  const count = account.refusedDeliveries ?? 0;
+  return plural(base, count, {
+    count: formatCount(count),
+    date: date(account.refusedSince),
+  });
+}
+
 export function businessAccountState(
   account: BusinessHealth,
   context: BusinessHealthContext = {},
@@ -63,6 +92,8 @@ export function businessAccountState(
     account.canAskColleagues === false
   )
     return { tone: "warning", label: "connectors.business.attention" };
+  if (deliveriesRefused(account))
+    return { tone: "warning", label: "connectors.business.refused" };
   if (account.captureEnabled === false)
     return { tone: "default", label: "connectors.business.captureOff" };
   if (context.botStopped)
@@ -94,6 +125,7 @@ function progressExplanation(
   if (account.lastErrorClass === "forbidden")
     return "connectors.business.permissionHelp";
   if (account.lastErrorClass) return "connectors.business.processingError";
+  if (deliveriesRefused(account)) return undefined;
   if (!paused && context.botStopped) return "connectors.tgbiz.botStopped";
   if (paused) return undefined;
   return filingDelayed(account, context.now)
@@ -112,6 +144,7 @@ export function businessAccountProgress(
   const explanation = progressExplanation(account, paused, context);
   return [
     paused ? t("connectors.business.captureOffReason") : null,
+    context.refusal ?? null,
     explanation ? t(explanation) : null,
     account.lastReceivedAt
       ? t("connectors.business.lastReceived", {

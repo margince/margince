@@ -29,6 +29,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import {
   type BusinessAccount,
   type BusinessProvider,
+  businessRefusalCopy,
   businessTitles,
   disconnectBusinessAccount,
   listBusinessAccounts,
@@ -42,6 +43,8 @@ import {
 import {
   businessAccountProgress,
   businessAccountState,
+  deliveriesRefused,
+  refusalReason,
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
@@ -146,6 +149,7 @@ export function BusinessAccountsPanel({
                   captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
                   checkable={checkable}
+                  refusalCopy={businessRefusalCopy[provider]}
                   canManage={canManage}
                   onRetry={
                     canManage && account.captureEnabled !== false
@@ -268,6 +272,7 @@ function BusinessAccountRow({
   onDisconnect,
   onSetup,
   checkable,
+  refusalCopy,
   canManage,
   onRetry,
   retrying,
@@ -283,6 +288,7 @@ function BusinessAccountRow({
   onSetup: () => void;
   /** The provider offers Check setup, which asks Meta about the number again. */
   checkable: boolean;
+  refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
   canManage: boolean;
   onRetry?: () => void;
   retrying: boolean;
@@ -291,7 +297,18 @@ function BusinessAccountRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const health = { now };
+  const plural = usePlural();
+  const date = (instant: string) => formatDateTime(instant, locale, zone);
+  const health = {
+    now,
+    refusal: refusalReason(
+      account,
+      refusalCopy,
+      plural,
+      (count) => formatNumber(count, locale),
+      date,
+    ),
+  };
   const status = businessAccountState(account, health);
   const [checking, setChecking] = useState(false);
   return (
@@ -305,14 +322,13 @@ function BusinessAccountRow({
           labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
         ),
       })}
-      reason={businessAccountProgress(
-        account,
-        t,
-        (instant) => formatDateTime(instant, locale, zone),
-        health,
-      )}
+      reason={businessAccountProgress(account, t, date, health)}
       action={
-        onReaders ? (
+        onCredentials && deliveriesRefused(account) ? (
+          <Button aria-haspopup="dialog" onClick={onCredentials}>
+            {t("connectors.business.replaceCredentials")}
+          </Button>
+        ) : onReaders ? (
           <Button aria-haspopup="dialog" onClick={onReaders}>
             {t("connectors.tgbiz.changeReaders")}
           </Button>

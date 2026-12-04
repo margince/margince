@@ -32,7 +32,7 @@ Also called: connect Zalo OA, Zalo customer chat.
 ### How do I check that setup worked?
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
 
-Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
+Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. **Deliveries refused** means events arrive but do not match the saved secret, so replace the credentials. Check with teammates inside and outside the reader team too.
 Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?

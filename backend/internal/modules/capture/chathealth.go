@@ -23,6 +23,17 @@ type ChatHealth struct {
 	LastReceivedAt  *time.Time
 	LastProcessedAt *time.Time
 	LastErrorClass  *string
+	// RefusedDeliveries counts deliveries naming the account that no saved secret
+	// signed, since RefusedSince. A delivery that verifies sets it back to zero.
+	RefusedDeliveries int
+	RefusedSince      *time.Time
+	LastRefusedAt     *time.Time
+}
+
+// scanTargets lines up with chatHealthColumns, column for column.
+func (h *ChatHealth) scanTargets() []any {
+	return []any{&h.CaptureEnabled, &h.LastReceivedAt, &h.LastProcessedAt, &h.LastErrorClass,
+		&h.RefusedDeliveries, &h.RefusedSince, &h.LastRefusedAt}
 }
 
 var chatHealthColumns = `, capture_enabled,
@@ -39,13 +50,29 @@ var chatHealthColumns = `, capture_enabled,
  SELECT 1 FROM raw_capture r JOIN activity a ON a.raw_capture_id=r.id
  WHERE r.held_connection=channel_connection.id AND r.ask_attempts>0 AND r.ask_sent_at IS NULL
  AND ` + auth.ActivityAvailableClause("a") + ` AND ` + pendingforward.Predicate("a") + `
- ) THEN 'retained_events' END)`
+ ) THEN 'retained_events' END),
+ coalesce((SELECT refused_deliveries FROM capture_sync_state WHERE connection_id = channel_connection.seat_id), 0),
+ (SELECT refused_since FROM capture_sync_state WHERE connection_id = channel_connection.seat_id),
+ (SELECT last_refused_at FROM capture_sync_state WHERE connection_id = channel_connection.seat_id)`
 
 // RecordChatDeliveryTx records receipt independently of filing; queued work can still fail.
 func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, last_delivery_at)
  SELECT seat_id, now() FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
- ON CONFLICT (connection_id) DO UPDATE SET last_delivery_at=EXCLUDED.last_delivery_at`, pgx.NamedArgs{"id": connection})
+ ON CONFLICT (connection_id) DO UPDATE SET last_delivery_at=EXCLUDED.last_delivery_at,
+ refused_deliveries=0, refused_since=NULL`, pgx.NamedArgs{"id": connection})
+	return err
+}
+
+// RecordChatRefusalTx counts one delivery that names the connection but that no
+// saved secret signed. The body is not trusted, so only the count and its times
+// are kept, on the one row the account already has.
+func RecordChatRefusalTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
+	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, refused_deliveries, refused_since, last_refused_at)
+ SELECT seat_id, 1, now(), now() FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ ON CONFLICT (connection_id) DO UPDATE SET refused_deliveries=least(capture_sync_state.refused_deliveries, 2147483646)+1,
+ refused_since=coalesce(capture_sync_state.refused_since, EXCLUDED.refused_since), last_refused_at=EXCLUDED.last_refused_at`,
+		pgx.NamedArgs{"id": connection})
 	return err
 }
 

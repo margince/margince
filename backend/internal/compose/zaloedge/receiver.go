@@ -44,8 +44,8 @@ type Receiver struct {
 //
 // The secret key is per connection. The body is checked against every connected
 // account's key. An account whose key verifies is trusted for its own OA id and
-// app id only. A body that no key signs is refused before any field beyond the
-// two the signature covers is read.
+// app id only. A body that no key signs is refused, and is decoded only to count
+// the refusal on the account it names.
 func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (crmcontracts.ZaloWebhookReceipt, error) {
 	var none crmcontracts.ZaloWebhookReceipt
 	endpoints, err := r.Endpoints.LiveEndpoints(ctx)
@@ -59,6 +59,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		}
 	}
 	if len(verified) == 0 {
+		r.countRefusal(ctx, endpoints, body)
 		return none, capture.ErrChannelEventRejected
 	}
 	skipped := crmcontracts.ZaloWebhookReceipt{Skipped: 1}
@@ -89,6 +90,26 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		return skipped, nil
 	}
 	return crmcontracts.ZaloWebhookReceipt{Stored: 1}, nil
+}
+
+// countRefusal counts a refused event on the live account whose OA id and app id
+// it names. Naming them proves nothing, so the count only says that events naming
+// the account fail. A stored message sets it back to zero. A failure to count
+// still refuses the event.
+func (r *Receiver) countRefusal(ctx context.Context, endpoints []capture.ZaloEndpoint, body []byte) {
+	ev, err := zalo.Decode(body)
+	if err != nil {
+		return
+	}
+	var named []ids.UUID
+	for _, endpoint := range endpoints {
+		if endpoint.OAID == ev.OAID && endpoint.AppID == ev.AppID {
+			named = append(named, endpoint.ConnectionID)
+		}
+	}
+	if err := chatedge.RecordRefusals(ctx, r.DB, named); err != nil {
+		r.Log.WarnContext(ctx, "zalo: a refused event could not be counted", "err", err)
+	}
 }
 
 // owner finds the verified connection the event belongs to: the OA id and the

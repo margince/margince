@@ -172,8 +172,12 @@ Subscribing to them changes nothing.
 
 ## What the webhook does with a delivery
 
-- It checks `X-Hub-Signature-256` against the app secret of every connected number before it decodes anything. A
-  body that no secret signs answers `403` and stores nothing.
+- It checks `X-Hub-Signature-256` against the app secret of every connected number before it trusts anything in
+  the body. A body that no secret signs answers `403` and stores nothing of itself. It is decoded only to find the
+  live numbers it names, under the business account each was connected with. Each of those counts one refused
+  delivery: `refusedDeliveries`, `refusedSince` and `lastRefusedAt` on the connection. The count sits on the one
+  `capture_sync_state` row the number already has, so a caller cannot grow a table. A stored message sets it back
+  to `0`. Anyone can name a number, so a count only shows that deliveries naming it fail.
 - A secret covers only its own numbers. Items for a number that the verified secrets do not cover are skipped, so
   two numbers under two Meta apps cannot file under each other.
 - Each message, echo, edit and revoke that passes is one `raw_capture` row (`source_system = whatsapp`) and one
@@ -216,7 +220,8 @@ builds a chat record, writes its activity row or calls a provider's send API.
 ## Observe and recover
 
 The API status `connected` means configured and admitted for capture. The screen shows **Awaiting first event**
-until an authenticated event arrives. It shows event arrival and processing separately. Neither proves complete
+until an authenticated event arrives, and **Deliveries refused** while `refusedDeliveries` is above `0`. Replace the
+app secret then. It shows event arrival and processing separately. Neither proves complete
 coverage. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 
 `PATCH /v1/channel-connections/whatsapp/{id}/credentials` replaces `accessToken` and `appSecret` in place.

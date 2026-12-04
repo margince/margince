@@ -69,7 +69,8 @@ func (r *Receiver) Challenge(ctx context.Context, query url.Values) (string, err
 // The app secret is per connection, because two numbers may sit under two Meta
 // apps. The body is checked against every connected number's secret. A number
 // whose secret verifies is trusted for its own items only. Numbers that share an
-// app verify together. A body that no secret signs is refused before decoding.
+// app verify together. A body that no secret signs is refused, and is decoded
+// only to count the refusal on the numbers it names.
 func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (crmcontracts.WhatsAppWebhookReceipt, error) {
 	var none crmcontracts.WhatsAppWebhookReceipt
 	endpoints, err := r.Endpoints.LiveEndpoints(ctx)
@@ -83,6 +84,7 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		}
 	}
 	if len(trusted) == 0 {
+		r.countRefusal(ctx, endpoints, body)
 		return none, capture.ErrWhatsAppEventRejected
 	}
 	split, err := whatsapp.SplitItems(body)
@@ -110,6 +112,28 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		Stored:  stored,
 		Skipped: foreign + dropped + len(split.Errors) + len(split.UnhandledFields),
 	}, nil
+}
+
+// countRefusal counts a refused delivery on each live number it names, under the
+// business account that number was connected with. Naming a number proves nothing,
+// so the count only says that deliveries naming it fail. A stored message of the
+// number sets it back to zero. A failure to count still refuses the delivery.
+func (r *Receiver) countRefusal(ctx context.Context, endpoints []capture.WhatsAppEndpoint, body []byte) {
+	split, err := whatsapp.SplitItems(body)
+	if err != nil {
+		return
+	}
+	var named []ids.UUID
+	for _, item := range split.Items {
+		for _, endpoint := range endpoints {
+			if endpoint.PhoneNumberID == item.PhoneNumberID && endpoint.WABAID == item.WABAID {
+				named = append(named, endpoint.ConnectionID)
+			}
+		}
+	}
+	if err := chatedge.RecordRefusals(ctx, r.DB, named); err != nil {
+		r.Log.WarnContext(ctx, "whatsapp: a refused delivery could not be counted", "err", err)
+	}
 }
 
 // number is a connected number whose app secret verified a delivery.

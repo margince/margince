@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { translate, type useT } from "../../i18n";
+import { translate, translatePlural, type useT } from "../../i18n";
 import { en } from "../../i18n/en";
 import {
   businessAccountProgress,
   businessAccountState,
+  deliveriesRefused,
   filingDelayed,
+  refusalReason,
 } from "./connectors.businesshealth";
 
 describe("business connection evidence", () => {
@@ -185,5 +187,78 @@ describe("a business account whose bot stopped", () => {
       businessAccountState({ status: "pending_approval" }, { botStopped: true })
         .label,
     ).toBe("connectors.tgbiz.statusPending");
+  });
+});
+
+describe("an account whose deliveries fail their signature check", () => {
+  const say: ReturnType<typeof useT> = (key, params) =>
+    translate("en", key, params);
+  const plural = (
+    base: Parameters<typeof translatePlural>[1],
+    count: number,
+    params?: Record<string, string>,
+  ) => translatePlural("en", base, count, params);
+  const refused = {
+    status: "connected",
+    lastReceivedAt: "2026-11-01T10:00:00Z",
+    refusedDeliveries: 12,
+    refusedSince: "2026-11-02T09:00:00Z",
+  };
+  const reason = (
+    account: typeof refused,
+    base = "connectors.business.refusedWhatsApp" as const,
+  ) => refusalReason(account, base, plural, String, (instant) => instant);
+
+  it("warns instead of reporting events received", () => {
+    expect(businessAccountState(refused)).toEqual({
+      tone: "warning",
+      label: "connectors.business.refused",
+    });
+  });
+
+  it("says how many were refused since when, and names the secret to replace", () => {
+    const sentence = reason(refused);
+    expect(sentence).toBe(
+      "Since 2026-11-02T09:00:00Z, 12 deliveries naming this number were refused because their signature did not match the saved app secret. Replace credentials with the current app secret.",
+    );
+    expect(
+      businessAccountProgress(refused, say, (instant) => instant, {
+        refusal: sentence,
+      }),
+    ).toBe(`${sentence} · Last event received 2026-11-01T10:00:00Z`);
+  });
+
+  it("counts one refusal in the singular, and a Zalo one names its key", () => {
+    expect(
+      reason(
+        { ...refused, refusedDeliveries: 1 },
+        "connectors.business.refusedZalo",
+      ),
+    ).toBe(
+      "Since 2026-11-02T09:00:00Z, 1 event naming this account was refused because its signature did not match the saved Official Account secret key. Replace credentials with the current key.",
+    );
+  });
+
+  it("is quiet once a stored message set the count back to zero", () => {
+    const cleared = { ...refused, refusedDeliveries: 0, refusedSince: null };
+    expect(deliveriesRefused(cleared)).toBe(false);
+    expect(
+      reason({ ...cleared, refusedSince: "2026-11-02T09:00:00Z" }),
+    ).toBeNull();
+    expect(businessAccountState(cleared).label).toBe(
+      "connectors.business.receiving",
+    );
+  });
+
+  it("keeps a fault the server reported ahead of the refusals", () => {
+    expect(
+      businessAccountState({ ...refused, lastErrorClass: "auth" }).label,
+    ).toBe("connectors.business.attention");
+  });
+
+  it("still warns while capture is off, since the secret is wrong either way", () => {
+    expect(
+      businessAccountState({ ...refused, captureEnabled: false }).label,
+    ).toBe("connectors.business.refused");
   });
 });

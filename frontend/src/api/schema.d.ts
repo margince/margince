@@ -35212,6 +35212,18 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
+            /** @description Events naming this Official Account and app that no saved OA secret key signed, since `refusedSince`. They were answered `403` and nothing of them was kept. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored is the sign of a wrong OA secret key. */
+            readonly refusedDeliveries?: number;
+            /**
+             * Format: date-time
+             * @description First refused event counted in `refusedDeliveries`.
+             */
+            readonly refusedSince?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent refused event naming this Official Account.
+             */
+            readonly lastRefusedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35391,6 +35403,18 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
+            /** @description Deliveries naming this number that no saved app secret signed, since `refusedSince`. They were answered `403` and nothing of them was kept. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored is the sign of a wrong app secret. */
+            readonly refusedDeliveries?: number;
+            /**
+             * Format: date-time
+             * @description First refused delivery counted in `refusedDeliveries`.
+             */
+            readonly refusedSince?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent refused delivery naming this number.
+             */
+            readonly lastRefusedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The WhatsApp Business Account id. */

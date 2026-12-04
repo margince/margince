@@ -13932,6 +13932,15 @@ export const en = {
     "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
+  "connectors.business.refused": "Deliveries refused",
+  "connectors.business.refusedWhatsApp_one":
+    "Since {date}, {count} delivery naming this number was refused because its signature did not match the saved app secret. Replace credentials with the current app secret.",
+  "connectors.business.refusedWhatsApp_other":
+    "Since {date}, {count} deliveries naming this number were refused because their signature did not match the saved app secret. Replace credentials with the current app secret.",
+  "connectors.business.refusedZalo_one":
+    "Since {date}, {count} event naming this account was refused because its signature did not match the saved Official Account secret key. Replace credentials with the current key.",
+  "connectors.business.refusedZalo_other":
+    "Since {date}, {count} events naming this account were refused because their signature did not match the saved Official Account secret key. Replace credentials with the current key.",
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
     "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",

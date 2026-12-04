@@ -61,8 +61,13 @@ message events. Zalo expects a `200` within two seconds and retries a failed del
   Whether Zalo sends this shape when the webhook URL is saved is unconfirmed. The route checks readiness, the
   rate limit and the body size first.
 
-- It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it reads anything but the
-  `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing.
+- It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it trusts anything but the
+  `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing of
+  itself. It is decoded only to find the live account whose OA id and app id it names. That account counts one
+  refused event: `refusedDeliveries`, `refusedSince` and `lastRefusedAt` on the connection, on the one
+  `capture_sync_state` row it already has. A stored message sets the count back to `0`. Anyone can name an OA, so a
+  count only shows that events naming it fail. The row then says **Deliveries refused** and offers
+  **Replace credentials**.
 - A key covers only its own OA: the event's OA id and app id must both be those of the connection whose key
   verified. Any other event is skipped.
 - The OA id is the recipient of a `user_send_*` event and the sender of an `oa_send_*` event.
