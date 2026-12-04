@@ -44,13 +44,10 @@ export function OpenRoomCard({
   // The copied room's welcome, which the rep sees and may change before it
   // reaches this deal's buyers. A copy is not opened until it was read.
   const copied = useCopiedWelcome();
-  const [forDeal, setForDeal] = useState(dealId);
-  if (forDeal !== dealId) {
-    setForDeal(dealId);
-    setCopyFrom(null);
-    setTitle(defaultTitle);
-    copied.clear();
-  }
+  // One key per attempt: a retry of the same request replays the room a lost
+  // answer already opened. Any change to what is sent starts a new attempt.
+  const [attempt, setAttempt] = useState(() => crypto.randomUUID());
+  const freshAttempt = () => setAttempt(crypto.randomUUID());
   const searchRooms = useRoomsToCopy(dealId);
   const welcomeReason = !copyFrom
     ? undefined
@@ -61,18 +58,23 @@ export function OpenRoomCard({
         : undefined;
   const create = useMutation({
     mutationFn: async ({
+      deal,
+      idempotencyKey,
       roomTitle,
       sourceRoomId,
       welcomeMessage,
     }: {
+      deal: string;
+      idempotencyKey: string;
       roomTitle: string;
       sourceRoomId: string | undefined;
       welcomeMessage: string | null;
     }) => {
       return unwrap(
         await api.POST("/deal-rooms", {
+          params: { header: { "Idempotency-Key": idempotencyKey } },
           body: {
-            deal_id: dealId,
+            deal_id: deal,
             source: "manual",
             ...(roomTitle ? { title: roomTitle } : {}),
             ...(sourceRoomId ? { source_room_id: sourceRoomId } : {}),
@@ -86,8 +88,8 @@ export function OpenRoomCard({
     },
     // No navigation: the tab is already where a rep landed. Invalidating the
     // room read turns this same tab into the room it just opened.
-    onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: ["deal-rooms", dealId] });
+    onSuccess: async (_room, { deal }) => {
+      await queryClient.invalidateQueries({ queryKey: ["deal-rooms", deal] });
       setCreating(false);
     },
   });
@@ -118,6 +120,8 @@ export function OpenRoomCard({
         onClose={() => {
           setCreating(false);
           faults.show(new Map());
+          create.reset();
+          freshAttempt();
         }}
         title={t("room.create.open")}
         intent="form"
@@ -133,6 +137,8 @@ export function OpenRoomCard({
             : blankRequired(locale, { title: [titleLabel, title] });
           if (!faults.show(blank))
             create.mutate({
+              deal: dealId,
+              idempotencyKey: attempt,
               roomTitle: title.trim(),
               sourceRoomId: copyFrom?.id,
               welcomeMessage:
@@ -158,6 +164,7 @@ export function OpenRoomCard({
                 setCopyFrom(room);
                 setTitle("");
                 faults.edited("title");
+                freshAttempt();
                 copied.read(room.id);
               }}
             />
@@ -170,6 +177,7 @@ export function OpenRoomCard({
               setCopyFrom(null);
               copied.clear();
               setTitle(defaultTitle);
+              freshAttempt();
             }}
           >
             {t("room.create.copyClear")}
@@ -191,6 +199,7 @@ export function OpenRoomCard({
               onChange={(e) => {
                 setTitle(e.target.value);
                 faults.edited("title");
+                freshAttempt();
               }}
             />
           )}
@@ -209,7 +218,10 @@ export function OpenRoomCard({
               <Textarea
                 {...control}
                 value={copied.welcome?.text ?? ""}
-                onChange={(e) => copied.edit(e.target.value)}
+                onChange={(e) => {
+                  copied.edit(e.target.value);
+                  freshAttempt();
+                }}
               />
             )}
           </Field>
