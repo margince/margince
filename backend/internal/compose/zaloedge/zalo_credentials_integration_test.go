@@ -141,8 +141,8 @@ func TestReplacedZaloCredentialsAreCheckedAgainstTheConnectedOA(t *testing.T) {
 }
 
 // sealOver seals token and events in the vault and points the connection at
-// them, as a competing writer's commit does, and returns the two refs.
-func (e *env) sealOver(t *testing.T, id ids.UUID, token, events string) [2]string {
+// them, as a competing writer's commit does.
+func (e *env) sealOver(t *testing.T, id ids.UUID, token, events string) {
 	t.Helper()
 	ws := ids.From[ids.WorkspaceKind](e.ws)
 	var refs [2]string
@@ -157,7 +157,6 @@ func (e *env) sealOver(t *testing.T, id ids.UUID, token, events string) [2]strin
 		id, refs[0], refs[1]); err != nil {
 		t.Fatal(err)
 	}
-	return refs
 }
 
 // sealedNow reads the two secrets the connection points at.
@@ -170,7 +169,7 @@ func (e *env) sealedNow(t *testing.T, id ids.UUID) [2]string {
 	}
 	var secrets [2]string
 	for i, ref := range refs {
-		secret, err := e.hook.Vault.Get(context.Background(), ids.From[ids.WorkspaceKind](e.ws), keyvault.Ref(ref))
+		secret, err := e.hook.Get(context.Background(), ids.From[ids.WorkspaceKind](e.ws), keyvault.Ref(ref))
 		if err != nil {
 			t.Fatalf("the connection points at %s, which the vault cannot read: %v", ref, err)
 		}
