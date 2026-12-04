@@ -50,7 +50,7 @@ for why it does not run on each push.
 
 It writes on `main` and on `develop`, so a pull request reads the entry of the branch it merges into.
 `integration` and `integration-timing` run on `main` only, and gate binaries are saved on `main` only.
-Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`).
+Its `prune` job then deletes the older entries of its own ref (`REF=<ref> scripts/reap-build-caches.sh`). Its `plain` job runs all of `make check-backend` on one runner, so it runs two legs at a time (`CHECK_LEG_JOBS=2`).
 
 GitHub runs a cron only on the default branch, and drops some of those runs. So `pace.yml` starts it
 from a push to `main` or `develop` once that branch's newest run is three hours old. It does the same
