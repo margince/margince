@@ -224,7 +224,8 @@ builds a chat record, writes its activity row or calls a provider's send API.
 The API status `connected` means configured and admitted for capture. The screen shows **Awaiting first event**
 until an authenticated event arrives. It shows event arrival and processing separately. Neither proves complete
 coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
-above `0`; choose **Replace credentials** then. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
+above `0`. A count alone does not prove the secret is wrong: choose **Replace credentials** only if the app secret
+changed at Meta, then send a test message. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 
 `PATCH /v1/channel-connections/whatsapp/{id}/credentials` replaces `accessToken` and `appSecret` in place.
 It first runs the checks of a verified connect: the token reads the number's account, the app secret belongs to
