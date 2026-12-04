@@ -257,9 +257,13 @@ export function nextButton() {
 }
 
 /** The copy of `key` with its placeholders filled. */
-export function copy(key: MessageKey, values: Record<string, string> = {}) {
-  return Object.entries(values).reduce(
-    (text, [name, value]) => text.replace(`{${name}}`, value),
-    en[key],
-  );
+export function copy(
+  key: MessageKey,
+  values: Record<string, string> = {},
+): string {
+  let text: string = en[key];
+  for (const [name, value] of Object.entries(values)) {
+    text = text.replace(`{${name}}`, value);
+  }
+  return text;
 }

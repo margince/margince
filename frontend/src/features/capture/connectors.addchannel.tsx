@@ -19,6 +19,7 @@ import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
+import { AccountFlow } from "./connectors.addchannel.account";
 import { WhatsAppFlow, ZaloFlow } from "./connectors.addchannel.business";
 import {
   CHANNEL_STEPS,
@@ -26,7 +27,7 @@ import {
   type CustomerChannel,
 } from "./connectors.addchannel.model";
 import type { StepNav } from "./connectors.addchannel.parts";
-import { AccountFlow, BotFlow } from "./connectors.addchannel.telegram";
+import { BotFlow } from "./connectors.addchannel.telegram";
 import {
   type BusinessProvider,
   businessAccountsKey,

@@ -14143,8 +14143,8 @@ export const en = {
   "connectors.tgbiz.disconnectBody":
     "Margince stops capturing from this account. What it already captured stays in the CRM. If the owner links the bot again, the account waits for approval.",
 
-  // Add customer channel: one question, then the setup steps of the chosen
-  // channel with a check at each step and a test message at the end.
+  // Add customer channel: one question, then the chosen channel's steps.
+  // Each step has a check, and a test message ends the flow.
   "addChannel.open": "Add customer channel",
   "addChannel.title": "How do customers reach you?",
   "addChannel.pick": "Choose how customers reach you",
