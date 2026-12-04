@@ -63,10 +63,11 @@ func (s *Store) adoptAddressRoutedIncumbent(
 	ctx context.Context, tx pgx.Tx, in EnsureChannelCounterpartyInput,
 	match ContactResolution, res *EnsureChannelCounterpartyResult,
 ) error {
-	// A merge can retire the address match before binding, so settle under lock.
+	// A merge can retire the address match before binding, so settle under
+	// lock, at the strength linkActivityToContact takes.
 	var canonical ids.ContactID
 	if err := tx.QueryRow(ctx,
-		`SELECT coalesce(merged_into_id, id) FROM contact WHERE id = $1 FOR UPDATE`,
+		`SELECT coalesce(merged_into_id, id) FROM contact WHERE id = $1 FOR NO KEY UPDATE`,
 		match.ContactID).Scan(&canonical); err != nil {
 		return fmt.Errorf("contacts: settling the contact this channel account belongs to: %w", err)
 	}
