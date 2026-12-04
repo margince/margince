@@ -13668,9 +13668,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refusedWhatsApp_other":
     "Từ {date}, {count} lần gửi đến số này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật ứng dụng đã lưu. Nếu khóa đã thay đổi trên Meta, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.refusedZalo_one":
-    "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật OA đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
+    "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.refusedZalo_other":
-    "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật OA đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
+    "Từ {date}, {count} sự kiện của tài khoản này bị từ chối vì không thể xác minh chữ ký bằng khóa bí mật Official Account đã lưu. Nếu khóa đã thay đổi trên Zalo, hãy chọn “Thay thông tin xác thực”.",
   "connectors.business.delayed": "Bị chậm",
   "connectors.business.delayedHelp":
     "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",

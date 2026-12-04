@@ -236,7 +236,7 @@ describe("an account whose deliveries fail their signature check", () => {
         "connectors.business.refusedZalo",
       ),
     ).toBe(
-      "Since 2026-11-02T09:00:00Z, 1 event naming this account was refused: its signature could not be verified with the saved OA secret key. If the key changed in Zalo, choose Replace credentials.",
+      "Since 2026-11-02T09:00:00Z, 1 event naming this account was refused: its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, choose Replace credentials.",
     );
   });
 
