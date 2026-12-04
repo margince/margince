@@ -12,7 +12,7 @@ Keep the account connected while diagnosing capture. Disconnecting rejects new e
 
 ## Replace credentials in place
 
-Choose **Replace credentials** in the WhatsApp or Zalo account's menu. On a row that says **Deliveries refused**, it is the row's own button instead. Supply fresh credentials for the same account. Margince preserves the account, seat, conversation keys and WhatsApp verification token. Configure a changed signing secret in the provider console too.
+Choose **Replace credentials** in the WhatsApp or Zalo account's menu. On a row that says **Deliveries refused**, it is the row's own button instead. Use it there only if the WhatsApp app secret or the Zalo OA secret key changed at the provider: a count alone does not prove the saved one wrong. Supply fresh credentials for the same account. Margince preserves the account, seat, conversation keys and WhatsApp verification token. Configure a changed signing secret in the provider console too.
 
 For Zalo, obtain a fresh access and refresh token pair together. Do not spend its single-use refresh token in another tool. If renewal fails after the provider issued a replacement but before it was stored, obtain a fresh grant. Reusing the old pair cannot repair that failure.
 
