@@ -65,6 +65,20 @@ func TestAConnectTheSeatWouldRefuseIsRefusedBeforeZalo(t *testing.T) {
 	}
 }
 
+func TestASecondConnectOfAConnectedOAIsRefusedBeforeZalo(t *testing.T) {
+	e := setup(t)
+	e.connect(t, "9992006", "k")
+	spent := e.zalo.Refreshes()
+
+	_, err := e.store.ConnectZaloOA(e.admin, e.connectRequest("9992006", e.team))
+	if !errors.Is(err, apperrors.ErrConflict) {
+		t.Fatalf("got %v, want a conflict: the OA is connected", err)
+	}
+	if e.zalo.Refreshes() != spent || e.zaloRows(t) != 1 {
+		t.Errorf("a refused second connect reached Zalo %d more times and left %d rows, want none and 1", e.zalo.Refreshes()-spent, e.zaloRows(t))
+	}
+}
+
 func TestAConnectSealsThePairZaloRenewed(t *testing.T) {
 	e := setup(t)
 	a := e.connect(t, "9992004", "k")

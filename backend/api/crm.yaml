@@ -19019,7 +19019,8 @@ paths:
         pair Zalo renewed does, and the refresh token is spent), `zalo_grant_refused` (the refresh token does not
         renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
         `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished, and
-        the connection may be saved; if it is not listed, create a new pair). The refusals Margince decides itself, such as a `409`, come before the call to
+        the connection may be saved; retry with a new pair, which a saved connection refuses with a
+        `409` before Zalo spends it). The refusals Margince decides itself, such as a `409`, come before the call to
         Zalo, so they leave the refresh token unspent.
 
         One live connection exists per Official Account: connecting one that is already connected
@@ -19103,8 +19104,8 @@ paths:
         Admin only. Checks the pasted tokens and app secret with Zalo as the connect does, against
         the Official Account and app the connection already names, then seals the renewed pair in
         place of the connection's own. A refusal answers with the connect's `code`s and leaves the
-        connection on the credentials it had; after `zalo_token_spent` the renewed pair may be saved, so
-        create a new pair only if the connection still needs renewal. Keeps the account, reader team and conversation keys.
+        connection on the credentials it had; after `zalo_token_spent` the renewed pair and the secrets may
+        be saved, and no read tells which; replace again with a new pair. Keeps the account, reader team and conversation keys.
         Processing retries can use the new credentials.
       requestBody:
         required: true

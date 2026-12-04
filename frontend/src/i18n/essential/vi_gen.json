@@ -4095,7 +4095,7 @@
   "connectors.business.refused.twoStepPinSet": "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
   "connectors.business.refused.zaloOAMismatch": "Cặp mã này không thuộc Official Account này, nên không lưu gì. Zalo có thể đã dùng mất mã làm mới: tạo cặp mã mới trong trang nhà phát triển Zalo.",
   "connectors.business.refused.zaloGrantRefused": "Zalo từ chối mã làm mới với ID ứng dụng và khóa bí mật ứng dụng này, nên không lưu gì. Kiểm tra khóa bí mật ứng dụng, hoặc tạo cặp mã mới.",
-  "connectors.business.refused.zaloTokenSpent": "Zalo có thể đã dùng mất mã làm mới trước khi lưu xong. Tải lại trang: nếu Official Account chưa kết nối hoặc vẫn cần gia hạn quyền truy cập, tạo cặp mã mới.",
+  "connectors.business.refused.zaloTokenSpent": "Zalo có thể đã dùng mất mã làm mới trước khi lưu xong, nên thay đổi có thể đã lưu hoặc chưa. Tạo cặp mã mới rồi thử lại; thử lại vẫn an toàn.",
   "connectors.business.refused.zaloUnreachable": "Không thể kết nối Zalo, nên không lưu gì. Thử lại sau một phút.",
   "connectors.business.refused.zaloRefused": "Zalo từ chối việc kiểm tra, nên không lưu gì. Kiểm tra các giá trị đã nhập rồi thử lại.",
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",

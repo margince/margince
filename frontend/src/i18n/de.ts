@@ -14125,7 +14125,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.zaloGrantRefused":
     "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt, und es wurde nichts gespeichert. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar.",
   "connectors.business.refused.zaloTokenSpent":
-    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor das Speichern fertig war. Lade die Seite neu: Ist das Zalo OA nicht verbunden oder muss sein Zugriff erneuert werden, erstelle ein neues Tokenpaar.",
+    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor das Speichern fertig war, die Änderung ist also vielleicht gespeichert. Erstelle ein neues Tokenpaar und versuche es erneut; das ist gefahrlos.",
   "connectors.business.refused.zaloUnreachable":
     "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused":

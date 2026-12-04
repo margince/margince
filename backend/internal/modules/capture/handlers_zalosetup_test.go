@@ -23,7 +23,7 @@ func TestEveryZaloRefusalSaysWhatWasSaved(t *testing.T) {
 		ZaloGrantRefused: {http.StatusUnprocessableEntity, "Nothing was saved"},
 		ZaloRefused:      {http.StatusUnprocessableEntity, "Nothing was saved"},
 		ZaloUnreachable:  {http.StatusBadGateway, "Nothing was saved"},
-		ZaloTokenSpent:   {http.StatusBadGateway, "Reload the page to see what was saved"},
+		ZaloTokenSpent:   {http.StatusBadGateway, "may or may not be saved"},
 	} {
 		t.Run(code, func(t *testing.T) {
 			rec := httptest.NewRecorder()
