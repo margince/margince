@@ -35240,6 +35240,18 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
+            /** @description Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded. */
+            readonly refusedDeliveries?: number;
+            /**
+             * Format: date-time
+             * @description First recorded refusal counted in `refusedDeliveries`.
+             */
+            readonly refusedSince?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent recorded refusal naming this Official Account.
+             */
+            readonly lastRefusedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35419,6 +35431,18 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
+            /** @description Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded. */
+            readonly refusedDeliveries?: number;
+            /**
+             * Format: date-time
+             * @description First recorded refusal counted in `refusedDeliveries`.
+             */
+            readonly refusedSince?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent recorded refusal naming this number.
+             */
+            readonly lastRefusedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The WhatsApp Business Account id. */

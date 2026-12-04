@@ -374,8 +374,7 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 ### Run it in production
 
 - [deploy-margince.md](how-to/deploy-margince.md): run Margince on your own servers.
-- [install-on-a-server.md](how-to/install-on-a-server.md): run a release on one Linux server, from its
-  files.
+- [install-on-a-server.md](how-to/install-on-a-server.md): run a release on one Linux server, from its files.
 - [change-a-setting.md](how-to/change-a-setting.md): change a setting, check it before a start, and see
   where each value comes from.
 - [self-hosting.md](explanation/self-hosting.md): why it runs the way it does, and what it does when something fails.
@@ -386,6 +385,7 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 - [evidence/extension-tier/README.md](evidence/extension-tier/README.md): proof that the extension tier worked, kept from 2026-08-28. Its extension is not in the tree today.
 - [evidence/messaging-account-health/README.md](evidence/messaging-account-health/README.md): a recording, kept from 2026-12-03, of the Telegram setup check and of what an account says when it stops.
 - [evidence/checked-chat-credentials/README.md](evidence/checked-chat-credentials/README.md): a recording, kept from 2026-12-04, of Zalo and WhatsApp credentials that the provider checks before Margince stores them.
+- [evidence/refused-webhook-deliveries/README.md](evidence/refused-webhook-deliveries/README.md): a recording, kept from 2026-12-04, of WhatsApp and Zalo deliveries refused for a wrong signature, and the row that shows them.
 
 ## Reading order for a new developer
 
