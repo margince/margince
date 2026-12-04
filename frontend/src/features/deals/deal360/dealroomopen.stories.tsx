@@ -11,8 +11,8 @@ import {
 } from "../../../testing/story-utils";
 import { OpenRoomCard } from "./dealroomopen";
 
-// The card a deal with no room shows a rep who may open one: what a room is
-// for, and the verb that opens the form naming it.
+// The card a deal with no room shows a rep who may open one. It says what a
+// room is for, and its verb opens the form that names the room.
 
 const meta: Meta = {
   title: "Records/Deal 360/Open a room",
