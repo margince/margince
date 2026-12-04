@@ -4090,7 +4090,7 @@
   "connectors.business.refused.accountNotReadable": "Mã truy cập này không đọc được tài khoản WhatsApp Business đó. Kiểm tra ID tài khoản, và mã có thuộc doanh nghiệp sở hữu tài khoản không.",
   "connectors.business.refused.numberNotInAccount": "Số điện thoại đó không thuộc tài khoản WhatsApp Business này. Tìm lại các số và chọn một số trong danh sách.",
   "connectors.business.refused.subscriptionUnconfirmed": "Meta đã nhận đăng ký nhưng chưa liệt kê. Thử lại sau một phút.",
-  "connectors.business.refused.metaUnreachable": "Không thể kết nối Meta. Thử lại sau một phút.",
+  "connectors.business.refused.metaUnreachable": "Không thể kết nối Meta, và Meta có thể vẫn giữ đăng ký đã nhận trước đó. Thử lại sau một phút.",
   "connectors.business.refused.metaRefused": "Meta từ chối yêu cầu. Kiểm tra ID tài khoản và quyền của mã, rồi thử lại.",
   "connectors.business.refused.twoStepPinSet": "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
   "connectors.business.refused.zaloOAMismatch": "Cặp mã này không thuộc Official Account này, nên không lưu gì. Zalo có thể đã dùng mất mã làm mới: tạo cặp mã mới trong trang nhà phát triển Zalo.",

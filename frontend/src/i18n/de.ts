@@ -14115,7 +14115,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaUnreachable":
-    "Meta ist nicht erreichbar. Versuche es in einer Minute erneut.",
+    "Meta ist nicht erreichbar und behält womöglich ein Abonnement, das es vorher angenommen hat. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaRefused":
     "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
   "connectors.business.refused.twoStepPinSet":

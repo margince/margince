@@ -14009,7 +14009,7 @@ export const en = {
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta accepted the subscription but does not list it yet. Try again in a minute.",
   "connectors.business.refused.metaUnreachable":
-    "Meta could not be reached. Try again in a minute.",
+    "Meta could not be reached, and may keep a subscription it accepted before. Try again in a minute.",
   "connectors.business.refused.metaRefused":
     "Meta refused the request. Check the account ID and the token’s permissions, then try again.",
   "connectors.business.refused.twoStepPinSet":

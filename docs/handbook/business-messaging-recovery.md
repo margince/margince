@@ -10,7 +10,7 @@ To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integ
 Also called: lost verification token, webhook URL, finish setup.
 
 ### Why does an account say Awaiting first event?
-**Awaiting first event** means no accepted event has reached that account. Saving credentials does not test provider access or turn webhook events on. Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
+**Awaiting first event** means no accepted event has reached that account. Connecting an account or replacing its credentials checks them with Meta or Zalo, but does not prove that webhook events reach Margince. Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
 Also called: connected but no WhatsApp messages, Zalo not receiving.
 
 ### Why does an account say Events received?

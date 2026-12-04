@@ -101,7 +101,7 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 			"This number already has a two-step verification PIN. Turn off two-step verification for the number in WhatsApp Manager, then connect it again. Nothing stays connected.")
 	case SetupUnreachable:
 		writeSetupProblem(w, r, http.StatusBadGateway, SetupUnreachable,
-			"Meta could not be reached. Try again in a minute.")
+			"Meta could not be reached, and may keep a subscription it accepted before. Try again in a minute.")
 	default:
 		writeSetupProblem(w, r, unprocessable, SetupRefused,
 			"Meta refused the setup request. Check the account id and the token's permissions, then try again.")

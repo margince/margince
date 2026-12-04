@@ -13732,7 +13732,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta đã nhận đăng ký nhưng chưa liệt kê. Thử lại sau một phút.",
   "connectors.business.refused.metaUnreachable":
-    "Không thể kết nối Meta. Thử lại sau một phút.",
+    "Không thể kết nối Meta, và Meta có thể vẫn giữ đăng ký đã nhận trước đó. Thử lại sau một phút.",
   "connectors.business.refused.metaRefused":
     "Meta từ chối yêu cầu. Kiểm tra ID tài khoản và quyền của mã, rồi thử lại.",
   "connectors.business.refused.twoStepPinSet":

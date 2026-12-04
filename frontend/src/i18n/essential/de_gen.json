@@ -4090,7 +4090,7 @@
   "connectors.business.refused.accountNotReadable": "Dieses Zugriffstoken kann das WhatsApp Business-Konto nicht lesen. Prüfe die Konto-ID und ob das Token zu dem Unternehmen gehört, dem das Konto gehört.",
   "connectors.business.refused.numberNotInAccount": "Diese Telefonnummer ist nicht in diesem WhatsApp Business-Konto. Suche die Nummern erneut und wähle eine aus der Liste.",
   "connectors.business.refused.subscriptionUnconfirmed": "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
-  "connectors.business.refused.metaUnreachable": "Meta ist nicht erreichbar. Versuche es in einer Minute erneut.",
+  "connectors.business.refused.metaUnreachable": "Meta ist nicht erreichbar und behält womöglich ein Abonnement, das es vorher angenommen hat. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaRefused": "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
   "connectors.business.refused.twoStepPinSet": "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
   "connectors.business.refused.zaloOAMismatch": "Dieses Tokenpaar gehört nicht zu diesem Zalo OA, und es wurde nichts gespeichert. Zalo hat das Erneuerungstoken womöglich verbraucht: Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar.",
