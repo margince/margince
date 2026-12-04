@@ -220,7 +220,7 @@ describe("an account whose deliveries fail their signature check", () => {
   it("says how many were refused since when, and names the secret to replace", () => {
     const sentence = reason(refused);
     expect(sentence).toBe(
-      "Since 2026-11-02T09:00:00Z, 12 deliveries naming this number were refused because their signature could not be verified with the saved app secret. If the app secret changed in Meta, replace credentials and send a test message. The count clears once a message is stored.",
+      "Since 2026-11-02T09:00:00Z, 12 deliveries naming this number were refused: their signature could not be verified with the saved app secret. If the app secret changed in Meta, choose Replace credentials.",
     );
     expect(
       businessAccountProgress(refused, say, (instant) => instant, {
@@ -236,7 +236,7 @@ describe("an account whose deliveries fail their signature check", () => {
         "connectors.business.refusedZalo",
       ),
     ).toBe(
-      "Since 2026-11-02T09:00:00Z, 1 event naming this account was refused because its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, replace credentials and send a test message. The count clears once a message is stored.",
+      "Since 2026-11-02T09:00:00Z, 1 event naming this account was refused: its signature could not be verified with the saved OA secret key. If the key changed in Zalo, choose Replace credentials.",
     );
   });
 
