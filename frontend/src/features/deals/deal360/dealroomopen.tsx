@@ -48,6 +48,7 @@ export function OpenRoomCard({
   if (forDeal !== dealId) {
     setForDeal(dealId);
     setCopyFrom(null);
+    setTitle(defaultTitle);
     copied.clear();
   }
   const searchRooms = useRoomsToCopy(dealId);

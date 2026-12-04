@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useCallback, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
 import type { RecordPickerCandidate } from "../../../design-system/recordpicker";
@@ -33,20 +33,24 @@ export type CopiedWelcome = Readonly<{
   text: string;
 }>;
 
-// useCopiedWelcome reads the welcome of the room picked to copy. A read that
-// comes back after another pick, or after the pick was cleared, is dropped. So
-// the copy never takes one room's welcome for another.
+// useCopiedWelcome reads the welcome of the room picked to copy. Only the
+// latest read settles: one that comes back after a newer read, a new pick or
+// a cleared pick is dropped, even for the same room, so it never overwrites
+// the rep's edit or a newer answer.
 export function useCopiedWelcome() {
   const [welcome, setWelcome] = useState<CopiedWelcome | null>(null);
+  const latest = useRef(0);
   const read = useCallback((roomId: string) => {
+    const asked = ++latest.current;
     setWelcome({ roomId, state: "reading", text: "" });
-    const settle = (text: string | null) =>
-      setWelcome((current) => {
-        if (current?.roomId !== roomId) return current;
-        return text === null
+    const settle = (text: string | null) => {
+      if (asked !== latest.current) return;
+      setWelcome(
+        text === null
           ? { roomId, state: "failed", text: "" }
-          : { roomId, state: "ready", text };
-      });
+          : { roomId, state: "ready", text },
+      );
+    };
     readWelcome(roomId).then(settle, () => settle(null));
   }, []);
   const edit = useCallback(
@@ -54,7 +58,10 @@ export function useCopiedWelcome() {
       setWelcome((current) => (current ? { ...current, text } : current)),
     [],
   );
-  const clear = useCallback(() => setWelcome(null), []);
+  const clear = useCallback(() => {
+    latest.current++;
+    setWelcome(null);
+  }, []);
   return { welcome, read, edit, clear };
 }
 

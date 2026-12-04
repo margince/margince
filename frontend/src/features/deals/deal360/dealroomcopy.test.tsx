@@ -18,6 +18,7 @@ import type { components } from "../../../api/schema";
 import { LocaleProvider, translate } from "../../../i18n";
 import { en as englishCopy } from "../../../i18n/en";
 import { jsonResponse, stubWithSession } from "../../../testing/story-utils";
+import { OpenRoomCard } from "./dealroomopen";
 import { DealRoomTab } from "./dealroomtab";
 
 // Opening a Deal Room as a copy of another deal's room: the picker, and the
@@ -34,11 +35,13 @@ function withProviders(node: ReactNode) {
   const client = new QueryClient({
     defaultOptions: { queries: { retry: false } },
   });
-  return render(
-    <QueryClientProvider client={client}>
-      <LocaleProvider initial="en">{node}</LocaleProvider>
-    </QueryClientProvider>,
-  );
+  return render(node, {
+    wrapper: ({ children }) => (
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">{children}</LocaleProvider>
+      </QueryClientProvider>
+    ),
+  });
 }
 
 function room(over: Partial<DealRoom> = {}): DealRoom {
@@ -351,5 +354,90 @@ describe("copying a Deal Room", () => {
       ),
     );
     expect(welcome).toHaveValue("Welcome, Initech.");
+  });
+
+  // Two reads of one room overlap: picked, cleared and picked again. Only the
+  // newer read settles, so the older one never overwrites the rep's edit.
+  it("lets only the newest welcome read settle, for the same room too", async () => {
+    const create = vi.fn((_body: unknown) => jsonResponse(room(), 201));
+    const reads: ((response: Response) => void)[] = [];
+    stubWithSession(
+      {
+        "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
+        "GET /search": () => jsonResponse(TWO_ROOMS),
+        "GET /deal-rooms/room-a": () =>
+          reads.length === 0
+            ? new Promise<Response>((resolve) => reads.push(resolve))
+            : jsonResponse(
+                room({ id: "room-a", welcome_message: "Welcome, newer." }),
+              ),
+        "POST /deal-rooms": create,
+      },
+      { deal_room: ["read", "create"] },
+    );
+    const user = userEvent.setup();
+    withProviders(
+      <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />,
+    );
+
+    const { dialog, picker } = await openDialogAndPick(user, "Kit A");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["room.create.copyClear"],
+      }),
+    );
+    await user.type(picker, "Kit");
+    await user.click(
+      await within(dialog).findByRole("button", { name: "Kit A" }),
+    );
+    const welcome = await within(dialog).findByLabelText(
+      englishCopy["roompage.text.welcomeLabel"],
+    );
+    await user.clear(welcome);
+    await user.type(welcome, "Edited.");
+    reads[0]?.(
+      jsonResponse(room({ id: "room-a", welcome_message: "Welcome, older." })),
+    );
+    // The click lets the older read settle first; what the copy sends shows
+    // whether it overwrote the edit.
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: translate("en", "room.create.confirm"),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          source_room_id: "room-a",
+          welcome_message: "Edited.",
+        }),
+        expect.anything(),
+      ),
+    );
+  });
+
+  // The card stays mounted when the deal changes. The pick goes, and the title
+  // starts again as the new deal's name.
+  it("starts the title again as the new deal's name when the deal changes", async () => {
+    stubWithSession(
+      {
+        "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
+        "GET /search": () => jsonResponse(TWO_ROOMS),
+        "GET /deal-rooms/room-a": () => jsonResponse(room({ id: "room-a" })),
+      },
+      { deal_room: ["read", "create"] },
+    );
+    const user = userEvent.setup();
+    const view = withProviders(
+      <OpenRoomCard dealId="deal-1" dealName="Acme Expansion" />,
+    );
+    const { dialog } = await openDialogAndPick(user, "Kit A");
+    const title = within(dialog).getByLabelText(/Room title/);
+    expect(title).toHaveValue("");
+
+    view.rerender(<OpenRoomCard dealId="deal-2" dealName="Initech Rollout" />);
+
+    await waitFor(() => expect(title).toHaveValue("Initech Rollout"));
   });
 });
