@@ -34,8 +34,8 @@ export type CopiedWelcome = Readonly<{
 }>;
 
 // useCopiedWelcome reads the welcome of the room picked to copy. Only the
-// latest read settles: one that comes back after a newer read, a new pick or
-// a cleared pick is dropped, even for the same room, so it never overwrites
+// latest read settles, even for the same room. A read that comes back after a
+// newer read or pick, or a cleared pick, is dropped. So it never overwrites
 // the rep's edit or a newer answer.
 export function useCopiedWelcome() {
   const [welcome, setWelcome] = useState<CopiedWelcome | null>(null);
