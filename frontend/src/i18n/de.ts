@@ -14047,13 +14047,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
   "connectors.business.refusedWhatsApp_one":
-    "Seit {date} wurde {count} Zustellung für diese Nummer abgelehnt. Ihre Signatur passt nicht zum gespeicherten App-Geheimnis. Ersetze die Zugangsdaten mit dem aktuellen App-Geheimnis.",
+    "Seit {date} wurde {count} Zustellung für diese Nummer abgelehnt. Die Signatur passt nicht zum gespeicherten App-Geheimnis. Ersetze die Zugangsdaten mit dem aktuellen App-Geheimnis.",
   "connectors.business.refusedWhatsApp_other":
-    "Seit {date} wurden {count} Zustellungen für diese Nummer abgelehnt. Ihre Signatur passt nicht zum gespeicherten App-Geheimnis. Ersetze die Zugangsdaten mit dem aktuellen App-Geheimnis.",
+    "Seit {date} wurden {count} Zustellungen für diese Nummer abgelehnt. Die Signatur passt nicht zum gespeicherten App-Geheimnis. Ersetze die Zugangsdaten mit dem aktuellen App-Geheimnis.",
   "connectors.business.refusedZalo_one":
-    "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt. Seine Signatur passt nicht zum gespeicherten OA-Geheimschlüssel. Ersetze die Zugangsdaten mit dem aktuellen Schlüssel.",
+    "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt. Die Signatur passt nicht zum gespeicherten OA-Geheimschlüssel. Ersetze die Zugangsdaten mit dem aktuellen Schlüssel.",
   "connectors.business.refusedZalo_other":
-    "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt. Ihre Signatur passt nicht zum gespeicherten OA-Geheimschlüssel. Ersetze die Zugangsdaten mit dem aktuellen Schlüssel.",
+    "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt. Die Signatur passt nicht zum gespeicherten OA-Geheimschlüssel. Ersetze die Zugangsdaten mit dem aktuellen Schlüssel.",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",

@@ -32,8 +32,10 @@ type ChatHealth struct {
 
 // scanTargets lines up with chatHealthColumns, column for column.
 func (h *ChatHealth) scanTargets() []any {
-	return []any{&h.CaptureEnabled, &h.LastReceivedAt, &h.LastProcessedAt, &h.LastErrorClass,
-		&h.RefusedDeliveries, &h.RefusedSince, &h.LastRefusedAt}
+	return []any{
+		&h.CaptureEnabled, &h.LastReceivedAt, &h.LastProcessedAt, &h.LastErrorClass,
+		&h.RefusedDeliveries, &h.RefusedSince, &h.LastRefusedAt,
+	}
 }
 
 var chatHealthColumns = `, capture_enabled,
