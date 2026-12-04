@@ -82,7 +82,7 @@ func TestASecondConnectOfAConnectedOAIsRefusedBeforeZalo(t *testing.T) {
 }
 
 // A connect that loses the OA to another connect after Zalo renewed its pair
-// is not a 409: the pasted refresh token is spent, so the admin needs a new pair.
+// is not a 409. Its pasted refresh token is spent, so the admin needs a new pair.
 func TestAConnectThatLosesAfterZaloAnswersTokenSpent(t *testing.T) {
 	e := setup(t)
 	e.grant("9992010", "app-secret", "access", "refresh")
