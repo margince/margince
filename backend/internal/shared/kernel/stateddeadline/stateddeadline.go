@@ -90,7 +90,7 @@ var (
 	// ofPeriod is the named period such a "last" ends: "within the last week of
 	// December", "in December", "der letzten 3 Tage des Monats", "im Monat".
 	ofPeriod = regexp.MustCompile(`^\s+(?:of|in|des|der|im)\s+(?:the\s+|this\s+|next\s+|dieses\s+|nachsten\s+)?` +
-		`(?:` + monthNames + `|may|month|quarter|year|monats?|quartals?|jahres|jahr)\b`)
+		`(?:` + monthNames + `|month|quarter|year|monats?|quartals?|jahres|jahr)\b`)
 )
 
 // AskedInWords reports text that asks for something by a day named in words,

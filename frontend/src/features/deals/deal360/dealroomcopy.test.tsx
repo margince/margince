@@ -174,24 +174,27 @@ describe("copying a Deal Room", () => {
 
   // The search cannot leave this deal out. A page of its own rooms must not
   // hide the rooms of other deals on the next page.
-  it("reads on past a page of this deal's own rooms", async () => {
-    let page = 0;
+  it("reads on past pages of this deal's own rooms, carrying each cursor", async () => {
+    // Six pages hold only this deal's rooms; the seventh holds another deal's.
+    const cursors: (string | null)[] = [];
     stubWithSession(
       {
         "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
-        "GET /search": () => {
-          page += 1;
-          return page === 1
+        "GET /search": (_body, url) => {
+          const cursor = url.searchParams.get("cursor");
+          cursors.push(cursor);
+          const page = cursor === null ? 1 : Number(cursor.slice(1)) + 1;
+          return page < 7
             ? jsonResponse({
                 data: [
                   {
                     type: "deal_room",
-                    id: "room-own",
+                    id: `room-own-${page}`,
                     title: "Partner kit",
                     deal_id: "deal-1",
                   },
                 ],
-                page: { has_more: true, next_cursor: "next" },
+                page: { has_more: true, next_cursor: `p${page}` },
               })
             : jsonResponse({
                 data: [
@@ -226,6 +229,15 @@ describe("copying a Deal Room", () => {
     expect(
       await within(dialog).findByRole("button", { name: "Partner kit 2" }),
     ).toBeVisible();
+    expect(cursors.slice(-7)).toEqual([
+      null,
+      "p1",
+      "p2",
+      "p3",
+      "p4",
+      "p5",
+      "p6",
+    ]);
   });
 
   // The copy waits for the welcome the rep has to see; a failed read offers to
