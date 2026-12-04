@@ -34844,7 +34844,7 @@ type AccountCoverageThresholds struct {
 
 // AccountDraftReason One thing the draft was written from, named so the reader can check it rather than
 // take the draft on trust. Structured rather than a phrase, because the composer
-// renders the same reason twice: once in the "Based on" line and once as a chip),
+// renders the same reason twice (once in the "Based on" line and once as a chip),
 // and a string would have to be parsed to do that.
 type AccountDraftReason struct {
 	// EvidenceRef One record a brief sentence was written from.
@@ -34853,7 +34853,7 @@ type AccountDraftReason struct {
 	// Kind Which grounding input this came from, in the grounding order.
 	//
 	// `intent`: the caller's own steering. `recipient` / `relationship`: who they are
-	// and how your team stands with them. `deal`: the open opportunity the message is about.
+	// and how your company stands with them. `deal`: the open opportunity the message is about.
 	// `commitment`: something one side said they would do. `conversation`: what was
 	// recently said. `dossier`: what the company is, from its own recorded facts.
 	Kind AccountDraftReasonKind `json:"kind"`
@@ -34865,7 +34865,7 @@ type AccountDraftReason struct {
 // AccountDraftReasonKind Which grounding input this came from, in the grounding order.
 //
 // `intent`: the caller's own steering. `recipient` / `relationship`: who they are
-// and how your team stands with them. `deal`: the open opportunity the message is about.
+// and how your company stands with them. `deal`: the open opportunity the message is about.
 // `commitment`: something one side said they would do. `conversation`: what was
 // recently said. `dossier`: what the company is, from its own recorded facts.
 type AccountDraftReasonKind string
@@ -35041,7 +35041,7 @@ type Activity struct {
 	// GuestsLeftOut Meeting only: how many outside guests of a meeting past the party cap are not listed, because a crowded meeting keeps at most 200 by address. Filled and withheld like `guests`.
 	GuestsLeftOut *int `json:"guests_left_out,omitempty" minimum:"0"`
 
-	// HostUserId Meeting only: the member of this company who held it. It is the one place an activity names your team's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
+	// HostUserId Meeting only: the member of this company who held it. It is the one place an activity names your company's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
 	HostUserId *openapi_types.UUID `json:"host_user_id,omitempty"`
 	Id         openapi_types.UUID  `json:"id"`
 
@@ -39679,7 +39679,7 @@ type AttentionItem struct {
 	// Kind The producer's own sub-type (an approval kind, a dedupe entity type), for the icon and the label, never for authority.
 	Kind *string `json:"kind,omitempty"`
 
-	// MayBeDone A later mail from your team on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
+	// MayBeDone A later mail from your company on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
 	MayBeDone *WorklistMayBeDone `json:"may_be_done,omitempty"`
 
 	// NoticeOrigin The original change behind a notification, distinct from the automation delivering it. Historical origins are recovered only through an exact event causation link.
@@ -41872,8 +41872,8 @@ type CaptureConsent struct {
 	// PolicyVersion Version id of the consent wording shown to the subject.
 	PolicyVersion string `json:"policy_version"`
 
-	// PurposeId The purpose the grant lands on. OMIT IT on a surface that is confined to one purpose:
-	// the booking doors are, to the `transactional` lane), and the server resolves that
+	// PurposeId The purpose the grant lands on. OMIT IT on a surface that is confined to one purpose
+	// (the booking doors are, to the `transactional` lane), and the server resolves that
 	// lane's own id for this installation.
 	//
 	// Omitting it is the right answer for a published page, not a shortcut. Purpose ids are
@@ -43081,10 +43081,10 @@ type ColdStartReadback struct {
 	Fields []ColdStartField `json:"fields"`
 }
 
-// ColdStartRequest EXACTLY ONE input source (B-E01.2b/.13): `url` (fetch+parse a website, ADR-0006), `text` (the
+// ColdStartRequest EXACTLY ONE input source: `url` (fetch+parse a website, ADR-0006), `text` (the
 // manual paste-text fallback: a robots-disallowed / unreadable site degrades to "paste the text",
 // never an error wall), or `self_description` (the user's own dictated/typed description of their
-// ICP; B-E01.13 speech input). Provide one; supplying more than one is `422`.
+// ICP). Provide one; supplying more than one is `422`.
 type ColdStartRequest struct {
 	// SelfDescription The user's own words describing their business/ICP (typed or dictated). Grounded in the user's own statement (source_kind=self_description); still 🟡-staged, never auto-written.
 	SelfDescription *string `json:"self_description,omitempty"`
@@ -43400,7 +43400,7 @@ type Company struct {
 
 	// IsAnchor True only for this installation's own company.
 	// It is one ordinary company, reachable by id everywhere, but the surfaces that answer
-	// *which companies is your team selling to* exclude it unless `include_anchor` is set, and it
+	// *which companies is your company selling to* exclude it unless `include_anchor` is set, and it
 	// cannot be archived or merged. A caller that offers company actions should tell it apart.
 	IsAnchor *bool `json:"is_anchor,omitempty"`
 
@@ -43451,7 +43451,7 @@ type Company struct {
 	Phone *string                 `json:"phone,omitempty"`
 	Raw   *map[string]interface{} `json:"raw,omitempty"`
 
-	// RelationshipTypes WHAT THE COMPANY IS to your team (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
+	// RelationshipTypes WHAT THE COMPANY IS to your company (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422).
 	RelationshipTypes *[]CompanyRelationshipTypes `json:"relationship_types,omitempty"`
 	SizeBand          *CompanySizeBand            `json:"size_band,omitempty"`
 
@@ -43461,7 +43461,7 @@ type Company struct {
 	// SourceSystem The system or connector the company came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.
 	SourceSystem *string `json:"source_system,omitempty"`
 
-	// Status Where the account stands with your team. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
+	// Status Where the account stands with your company. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
 	Status *CompanyStatus `json:"status,omitempty"`
 
 	// Strength Deterministic company-level relationship-strength roll-up (features/07 §4). Read-only derived view; NULL until capture has interactions.
@@ -43495,7 +43495,7 @@ type CompanyRelationshipTypes string
 // CompanySizeBand defines model for Company.SizeBand.
 type CompanySizeBand string
 
-// CompanyStatus Where the account stands with your team. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
+// CompanyStatus Where the account stands with your company. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
 type CompanyStatus string
 
 // CompanyVisibility Who this record is for. `workspace` is every seat that holds the read grant. `owner` is capture privacy: a connector made this record from a message nothing had judged yet, and it belongs to the mailbox owner alone until something does (not to their team, their manager, or an admin). You are only ever sent a row you may already read, so this discloses nothing new; it says WHY you can see it, which is what lets a page tell "private to you" from "shared with everybody" instead of leaving the owner to guess. An `owner` row reaches your company through a sender result, or through `visibility` on `PATCH /companies/{id}`, which moves it BOTH ways for anybody the write gate admits. Read-only HERE, on the read schema, the same as the contact column beside it: the update request carries the writable copy.
@@ -43545,13 +43545,13 @@ type Company360 struct {
 	// LastContact The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
 	LastContact *Company360LastContact `json:"last_contact,omitempty"`
 
-	// LastInboundAt When one of the account's current contacts last wrote to your team: the newest of their own last_inbound_at, over the activities the timeline walks. Mail a colleague sent, and activity filed on the account alone, does not move it. Null means none of them ever wrote, which is a fact about the account, not a missing field. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
+	// LastInboundAt When one of the account's current contacts last wrote to your company: the newest of their own last_inbound_at, over the activities the timeline walks. Mail a colleague sent, and activity filed on the account alone, does not move it. Null means none of them ever wrote, which is a fact about the account, not a missing field. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
 	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
 
 	// LastInboundPrecision How to read `last_inbound_at`, from the row it names. Absent when that is null or absent.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
-	// LastOutboundAt When your team last wrote to one of the account's current contacts. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question: an account your team mailed a fortnight ago with no reply is not the same as one that just wrote to your team.
+	// LastOutboundAt When your company last wrote to one of the account's current contacts. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question: an account your company mailed a fortnight ago with no reply is not the same as one that just wrote to your company.
 	LastOutboundAt *time.Time `json:"last_outbound_at,omitempty"`
 
 	// LastOutboundPrecision How to read `last_outbound_at`, from the row it names. Absent when that is null or absent.
@@ -43563,7 +43563,7 @@ type Company360 struct {
 	// ListMemberships The Shortlists this company is on that the caller may find. Absent while the installation has not switched lists on.
 	ListMemberships *[]List `json:"list_memberships,omitempty"`
 
-	// Moment The ONE thing this account needs today, selected server-side by the same rule the contact page uses. Today it fires on what your team OWES the account's contacts (a commitment past its date, or the next one coming due), read from both places a commitment is recorded: a task somebody filed, and a commitment an extractor read out of a conversation. Absent when the caller lacks a grant the rule needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
+	// Moment The ONE thing this account needs today, selected server-side by the same rule the contact page uses. Today it fires on what your company OWES the account's contacts (a commitment past its date, or the next one coming due), read from both places a commitment is recorded: a task somebody filed, and a commitment an extractor read out of a conversation. Absent when the caller lacks a grant the rule needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
 	// The schema is `ContactMoment` because the card is the same card: same evidence, same dismissal, same verb. What differs is the subject, and the headline says whose commitment it is.
 	Moment *ContactMoment `json:"moment,omitempty"`
 
@@ -43591,7 +43591,7 @@ type Company360 struct {
 		Page PageInfo             `json:"page"`
 	} `json:"next_steps,omitempty"`
 
-	// OpenCommitments The commitments read out of conversations that are still open, your team's and theirs. Absent,
+	// OpenCommitments The commitments read out of conversations that are still open, your company's and theirs. Absent,
 	// with `commitments` named in `sections_omitted`, when the caller lacks the contact or
 	// activity grant. Never an empty list standing in for a refusal. Claims carry no
 	// project, so a project-narrowed page lists them account-wide. `attention_withheld` is
@@ -43611,7 +43611,7 @@ type Company360 struct {
 	// ProjectsPage Whether `projects` was cut short. The list is capped, and a card that counted the rows and said "3 in flight" would state a number the account does not have. Absent exactly when `projects` is.
 	ProjectsPage *PageInfo `json:"projects_page,omitempty"`
 
-	// RelationshipDirection Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your team has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
+	// RelationshipDirection Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your company has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
 	RelationshipDirection *RelationshipDirection `json:"relationship_direction,omitempty"`
 
 	// Scope What a read narrowed to one project reports about the narrowing, so a surface can
@@ -43675,8 +43675,8 @@ type Company360SectionsOmitted string
 // Company360Commitment One open commitment read out of a conversation with a contact at this account, in the order
 // overdue, then dated, then undated.
 //
-// `kind` says whose commitment it is. An `ours` commitment was made by your team and names no
-// owner: nothing on file says who holds it, so the reader says it is your team's and nothing
+// `kind` says whose commitment it is. An `ours` commitment was made by your company and names no
+// owner: nothing on file says who holds it, so the reader says it is your company's and nothing
 // more. A `theirs` commitment names the contact who made it.
 type Company360Commitment struct {
 	// ActivityId The message the commitment was read from, which is what a citation opens.
@@ -43717,7 +43717,7 @@ type Company360Contact struct {
 	// ProviderTitle A provider-sourced job title, populated ONLY where the canonical title is empty (PO-EXT-9): a bought title fills a blank, never overwrites or seconds one a human typed.
 	ProviderTitle *string `json:"provider_title,omitempty"`
 
-	// Routes Who on your team can actually reach this contact, strongest first (ADR-0089).
+	// Routes Which colleagues can actually reach this contact, strongest first (ADR-0089).
 	//
 	// The company page answers this per CONTACT rather than as a contact x
 	// every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -43733,7 +43733,7 @@ type Company360Contact struct {
 	// Salutation Explicitly supplied by the contact, an import or an API caller. Never inferred from a name or signature. Null means unset; none means no gendered form.
 	Salutation *Salutation `json:"salutation,omitempty"`
 
-	// Strength Deterministic relationship-strength (features/07 §4): a transparent function over captured
+	// Strength Deterministic relationship-strength: a transparent function over captured
 	// interaction features (recency, frequency, direction, reciprocity), NOT a trained model. A fixed
 	// interaction set + fixed clock yields a stable value (P6/P12). The `factors` decompose the score and
 	// `contributing_activity_ids` are the receipts, so the UI can show its inputs: no mystery number.
@@ -43753,7 +43753,7 @@ type Company360ContactGreetingRegister string
 // Company360ContactTitleSource Which title the roster is showing: the installation's own record, or the provider fallback. Null when there is no title at all.
 type Company360ContactTitleSource string
 
-// Company360ContactRoutes Who on your team can actually reach this contact, strongest first (ADR-0089).
+// Company360ContactRoutes Which colleagues can actually reach this contact, strongest first (ADR-0089).
 //
 // The company page answers this per CONTACT rather than as a contact x
 // every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -43771,7 +43771,7 @@ type Company360ContactRoutes struct {
 	// Top The strongest routes, ordered by the per-colleague relationship projection.
 	Top []Company360Route `json:"top"`
 
-	// Untried True when nobody on your team has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your team never reached out, "cold" says your team did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried.
+	// Untried True when no colleague has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried.
 	Untried bool `json:"untried"`
 }
 
@@ -43789,7 +43789,7 @@ type Company360Deal struct {
 	// exactly the defect it exists to replace.
 	//
 	// At most one per deal or project, in this order: an overdue task beats an overdue
-	// commitment they made to your team, which beats the newest such commitment.
+	// commitment they made to your company, which beats the newest such commitment.
 	Attention         *Company360WorkAttention `json:"attention,omitempty"`
 	DealId            openapi_types.UUID       `json:"deal_id"`
 	ExpectedCloseDate *openapi_types.Date      `json:"expected_close_date,omitempty"`
@@ -43858,10 +43858,10 @@ type Company360Health struct {
 	// Payment Whether they pay, and on time. Absent on an account with no finance connection or too few settled invoices to say, which is different from paying badly.
 	Payment *HealthDimension `json:"payment,omitempty"`
 
-	// Relationship Whether your team is in contact and both sides are talking. Read from the strength roll-up and the reply balance below (PO-AC-N-10).
+	// Relationship Whether your company is in contact and both sides are talking. Read from the strength roll-up and the reply balance below (PO-AC-N-10).
 	Relationship *HealthDimension `json:"relationship,omitempty"`
 
-	// ReplyBalance Of the interactions in the strength window, the share that came from them. 0.5 is an even exchange; near 0 is your team talking to itself. Null when nothing was captured.
+	// ReplyBalance Of the interactions in the strength window, the share that came from them. 0.5 is an even exchange; near 0 is your company talking to itself. Null when nothing was captured.
 	ReplyBalance *float32 `json:"reply_balance,omitempty" maximum:"1" minimum:"0"`
 
 	// SingleThreaded The relationship rests on no more contacts in touch than the published `account_coverage.max_engaged_seats` allows, the rule a deal's single-threaded finding follows too. Named as a fact rather than scored, because it is the one shape a rep can fix before it costs them the account.
@@ -43950,9 +43950,9 @@ type Company360NextStep struct {
 	LinkedContactId *openapi_types.UUID `json:"linked_contact_id,omitempty"`
 	LinkedDealId    *openapi_types.UUID `json:"linked_deal_id,omitempty"`
 
-	// MayBeDone The question whether a commitment task is done, asked because your team wrote to a recipient on its thread after the commitment.
+	// MayBeDone The question whether a commitment task is done, asked because your company wrote to a recipient on its thread after the commitment.
 	// The contact page asks the same question under the same `claim_key`. Not yet is answered by
-	// `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until your team writes again.
+	// `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until your company writes again.
 	MayBeDone *WorklistMayBeDone `json:"may_be_done,omitempty"`
 	Overdue   bool               `json:"overdue"`
 
@@ -44048,7 +44048,7 @@ type Company360StateStrip struct {
 		// ConvertedCount How many of `priced_count` needed a currency conversion to enter the sum; the rest were already in the base. Zero means the total is a same-currency sum and no rate stands behind it.
 		ConvertedCount int `json:"converted_count" minimum:"0"`
 
-		// FxAsOf The OLDEST rate date among the converted deals. An open deal has frozen no rate (that happens on close), so each converts at the latest rate stored on or before this read's day, and an installation does not hold every currency's rate for every day: the dates behind one total can differ, and this is the furthest back any part of the figure reaches. §4.2 forbids a cross-currency sum without an explicit conversion source and as-of date, and this is that date. Null when nothing needed converting.
+		// FxAsOf The OLDEST rate date among the converted deals. An open deal has frozen no rate (that happens on close), so each converts at the latest rate stored on or before this read's day, and an installation does not hold every currency's rate for every day: the dates behind one total can differ, and this is the furthest back any part of the figure reaches. A cross-currency sum is never shown without an explicit conversion source and as-of date, and this is that date. Null when nothing needed converting.
 		FxAsOf *openapi_types.Date `json:"fx_as_of,omitempty"`
 
 		// NextCloseOn The nearest expected close date among the open deals; null when none names one.
@@ -44221,9 +44221,9 @@ type Company360Suggestion struct {
 	// model read in the account's own exchanges, quoted on the citation so the reader
 	// checks the claim against them:
 	//
-	// `commitment_unmet`: your team said it would do something in an exchange and nothing on
+	// `commitment_unmet`: your company said it would do something in an exchange and nothing on
 	// the record says it happened.
-	// `question_unanswered`: they asked something and no later exchange from your team answers it.
+	// `question_unanswered`: they asked something and no later exchange from your company answers it.
 	// `risk_raised`: they wrote something that puts the relationship or a deal at risk:
 	// a budget cut, a competitor, a decision-maker leaving.
 	// `need_raised`: they wrote about a need or a plan nothing on the record has picked up.
@@ -44275,9 +44275,9 @@ type Company360SuggestionActionKind string
 // model read in the account's own exchanges, quoted on the citation so the reader
 // checks the claim against them:
 //
-// `commitment_unmet`: your team said it would do something in an exchange and nothing on
+// `commitment_unmet`: your company said it would do something in an exchange and nothing on
 // the record says it happened.
-// `question_unanswered`: they asked something and no later exchange from your team answers it.
+// `question_unanswered`: they asked something and no later exchange from your company answers it.
 // `risk_raised`: they wrote something that puts the relationship or a deal at risk:
 // a budget cut, a competitor, a decision-maker leaving.
 // `need_raised`: they wrote about a need or a plan nothing on the record has picked up.
@@ -44295,7 +44295,7 @@ type Company360SuggestionSubjectType string
 // exactly the defect it exists to replace.
 //
 // At most one per deal or project, in this order: an overdue task beats an overdue
-// commitment they made to your team, which beats the newest such commitment.
+// commitment they made to your company, which beats the newest such commitment.
 type Company360WorkAttention struct {
 	// DueAt When it was due. Null on a commitment that named no date.
 	DueAt *time.Time `json:"due_at,omitempty"`
@@ -44390,7 +44390,7 @@ type CompanyBrief struct {
 	Scope *ProjectScope `json:"scope,omitempty"`
 
 	// Sections The brief, in the order a reader asks its questions: what this company is and why it
-	// matters to your team, how the relationship stands, what happened lately, and what to do next.
+	// matters to your company, how the relationship stands, what happened lately, and what to do next.
 	// A section with nothing to say is ABSENT rather than empty: a heading over silence
 	// reads as a finding of nothing, which is a different claim.
 	Sections []CompanyBriefSection `json:"sections"`
@@ -44467,7 +44467,7 @@ type CompanyBriefSentence struct {
 	//
 	// `fact`: the summary said it; the sentence restates it and cites the record.
 	// `assessment`: a judgment drawn by combining the account with your own company
-	// profile ("their hosting base matches who your team sells to"). Labeled, and still cites the
+	// profile ("their hosting base matches who your company sells to"). Labeled, and still cites the
 	// records that support it.
 	// `recommendation`: a concrete next move. Labeled, and cites the ACCOUNT-side record
 	// that motivates it; the "why your company" half cites nothing, because your own company profile is not a
@@ -44481,7 +44481,7 @@ type CompanyBriefSentence struct {
 //
 // `fact`: the summary said it; the sentence restates it and cites the record.
 // `assessment`: a judgment drawn by combining the account with your own company
-// profile ("their hosting base matches who your team sells to"). Labeled, and still cites the
+// profile ("their hosting base matches who your company sells to"). Labeled, and still cites the
 // records that support it.
 // `recommendation`: a concrete next move. Labeled, and cites the ACCOUNT-side record
 // that motivates it; the "why your company" half cites nothing, because your own company profile is not a
@@ -44500,18 +44500,18 @@ type CompanyCaptureTriage struct {
 type CompanyContact struct {
 	ContactId openapi_types.UUID `json:"contact_id"`
 
-	// Engagement Where one contact stands with your team, over the same 90-day window the relationship
+	// Engagement Where one contact stands with your company, over the same 90-day window the relationship
 	// score uses. What decides between the two conversational states is who wrote
 	// LAST, not whether both directions have traffic. When their latest message is a
 	// mail the reader may read, its History badge decides instead: `waiting` needs a
 	// mail still owed a reply, and a mail owed none (a calendar copy, a mail that
-	// informs your team) counts only once your team wrote after it.
+	// informs your company) counts only once your company wrote after it.
 	//
-	// `waiting`: their latest message has no reply from your team. They are waiting on your team,
+	// `waiting`: their latest message has no reply from your company. They are waiting on your company,
 	// and answering is the obvious next move.
-	// `answered`: your team replied to their latest message. The conversation is current
-	// from your team's side; the ball is with them.
-	// `no_reply`: your team has written and had nothing back. Writing again is a decision.
+	// `answered`: your company replied to their latest message. The conversation is current
+	// from your company's side; the ball is with them.
+	// `no_reply`: your company has written and had nothing back. Writing again is a decision.
 	// `lapsed`: the exchange is real but every message in it predates the window.
 	// Picking a conversation back up is a different move from opening one, and
 	// reporting it as `untried` contradicted the contact's own last-touch date on
@@ -44526,7 +44526,7 @@ type CompanyContact struct {
 	Engagement ContactEngagement `json:"engagement"`
 	FullName   string            `json:"full_name"`
 
-	// LastInboundAt When they last wrote to your team, over ALL history rather than the window. A reply
+	// LastInboundAt When they last wrote to your company, over ALL history rather than the window. A reply
 	// from two years ago is still the last thing they said, and the page prints it;
 	// `engagement` is what says whether it counts as current.
 	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
@@ -44534,13 +44534,13 @@ type CompanyContact struct {
 	// LastInboundPrecision How to read `last_inbound_at`, from the activity it names. Absent when that is null.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
-	// LastOutboundAt When your team last wrote to them, over all history. Read beside `last_inbound_at`, the pair says which way the conversation is owed.
+	// LastOutboundAt When your company last wrote to them, over all history. Read beside `last_inbound_at`, the pair says which way the conversation is owed.
 	LastOutboundAt *time.Time `json:"last_outbound_at,omitempty"`
 
 	// LastOutboundPrecision How to read `last_outbound_at`, from the activity it names. Absent when that is null.
 	LastOutboundPrecision *OccurredPrecision `json:"last_outbound_precision,omitempty"`
 
-	// Strength Deterministic relationship-strength (features/07 §4): a transparent function over captured
+	// Strength Deterministic relationship-strength: a transparent function over captured
 	// interaction features (recency, frequency, direction, reciprocity), NOT a trained model. A fixed
 	// interaction set + fixed clock yields a stable value (P6/P12). The `factors` decompose the score and
 	// `contributing_activity_ids` are the receipts, so the UI can show its inputs: no mystery number.
@@ -44657,18 +44657,18 @@ type CompanyCoverageDeal struct {
 type CompanyCoverageRoute struct {
 	ContactId openapi_types.UUID `json:"contact_id"`
 
-	// Engagement Where one contact stands with your team, over the same 90-day window the relationship
+	// Engagement Where one contact stands with your company, over the same 90-day window the relationship
 	// score uses. What decides between the two conversational states is who wrote
 	// LAST, not whether both directions have traffic. When their latest message is a
 	// mail the reader may read, its History badge decides instead: `waiting` needs a
 	// mail still owed a reply, and a mail owed none (a calendar copy, a mail that
-	// informs your team) counts only once your team wrote after it.
+	// informs your company) counts only once your company wrote after it.
 	//
-	// `waiting`: their latest message has no reply from your team. They are waiting on your team,
+	// `waiting`: their latest message has no reply from your company. They are waiting on your company,
 	// and answering is the obvious next move.
-	// `answered`: your team replied to their latest message. The conversation is current
-	// from your team's side; the ball is with them.
-	// `no_reply`: your team has written and had nothing back. Writing again is a decision.
+	// `answered`: your company replied to their latest message. The conversation is current
+	// from your company's side; the ball is with them.
+	// `no_reply`: your company has written and had nothing back. Writing again is a decision.
 	// `lapsed`: the exchange is real but every message in it predates the window.
 	// Picking a conversation back up is a different move from opening one, and
 	// reporting it as `untried` contradicted the contact's own last-touch date on
@@ -44707,18 +44707,18 @@ type CompanyCoverageSeat struct {
 	AiSuggested *bool              `json:"ai_suggested,omitempty"`
 	ContactId   openapi_types.UUID `json:"contact_id"`
 
-	// Engagement Where one contact stands with your team, over the same 90-day window the relationship
+	// Engagement Where one contact stands with your company, over the same 90-day window the relationship
 	// score uses. What decides between the two conversational states is who wrote
 	// LAST, not whether both directions have traffic. When their latest message is a
 	// mail the reader may read, its History badge decides instead: `waiting` needs a
 	// mail still owed a reply, and a mail owed none (a calendar copy, a mail that
-	// informs your team) counts only once your team wrote after it.
+	// informs your company) counts only once your company wrote after it.
 	//
-	// `waiting`: their latest message has no reply from your team. They are waiting on your team,
+	// `waiting`: their latest message has no reply from your company. They are waiting on your company,
 	// and answering is the obvious next move.
-	// `answered`: your team replied to their latest message. The conversation is current
-	// from your team's side; the ball is with them.
-	// `no_reply`: your team has written and had nothing back. Writing again is a decision.
+	// `answered`: your company replied to their latest message. The conversation is current
+	// from your company's side; the ball is with them.
+	// `no_reply`: your company has written and had nothing back. Writing again is a decision.
 	// `lapsed`: the exchange is real but every message in it predates the window.
 	// Picking a conversation back up is a different move from opening one, and
 	// reporting it as `untried` contradicted the contact's own last-touch date on
@@ -44754,7 +44754,7 @@ type CompanyCoverageSeat struct {
 	RelationshipVersion *int64 `json:"relationship_version,omitempty" minimum:"1"`
 	Role                string `json:"role"`
 
-	// Routes Who on your team can actually reach this contact, strongest first (ADR-0089).
+	// Routes Which colleagues can actually reach this contact, strongest first (ADR-0089).
 	//
 	// The company page answers this per CONTACT rather than as a contact x
 	// every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -44770,7 +44770,7 @@ type CompanyCoverageSeat struct {
 
 // CompanyCoverageSummary defines model for CompanyCoverageSummary.
 type CompanyCoverageSummary struct {
-	// Answered Contacts whose latest message your team replied to inside the 90-day window.
+	// Answered Contacts whose latest message your company replied to inside the 90-day window.
 	Answered int `json:"answered"`
 
 	// ContactsTotal Every contact the caller may see at this account, not a page of them.
@@ -44779,13 +44779,13 @@ type CompanyCoverageSummary struct {
 	// Lapsed Contacts whose exchange is real but older than the 90-day window. The five counts partition contacts_total, so a reader that ignores this one is short by exactly the contacts who have gone quiet.
 	Lapsed int `json:"lapsed"`
 
-	// NoReply Contacts your team has written to with nothing back.
+	// NoReply Contacts your company has written to with nothing back.
 	NoReply int `json:"no_reply"`
 
 	// Untried Contacts nobody has written to at all.
 	Untried int `json:"untried"`
 
-	// Waiting Contacts whose latest message your team has not replied to.
+	// Waiting Contacts whose latest message your company has not replied to.
 	Waiting int `json:"waiting"`
 }
 
@@ -44995,7 +44995,7 @@ type CompanyFactListResponse struct {
 // the server does not know. A card that renders the second as the first tells a rep an
 // account is healthy on the strength of a missing connector.
 type CompanyFinanceSummary struct {
-	// BillingContacts Who to send this customer's invoices to, beside the figures: the one question a reader of this card asks that the accounting mirror cannot answer. Read from the installation's own relationships, NOT from the accounting source: it states who your team records as handling the invoices, which the connector neither supplies nor is told.
+	// BillingContacts Who to send this customer's invoices to, beside the figures: the one question a reader of this card asks that the accounting mirror cannot answer. Read from the installation's own relationships, NOT from the accounting source: it states who your company records as handling the invoices, which the connector neither supplies nor is told.
 	// Absent when the caller lacks the contact or relationship grant, so an empty array means nobody is named rather than nobody may be seen. Contacts outside the caller's row scope are not listed; `billing_contacts_hidden` says how many entries were withheld and who owns them.
 	BillingContacts *[]BillingContact `json:"billing_contacts,omitempty"`
 
@@ -45113,7 +45113,7 @@ type CompanyGraph struct {
 
 	// SignalRoute The route the account's most recent open signal proposes: which signal, and
 	// which contact is the way in. It is not an introduction path: `GET /companies/{id}/intro-paths`
-	// answers who should introduce your team. The contact is ranked exactly as
+	// answers who should introduce your company. The contact is ranked exactly as
 	// `GET /signals/{id}/intro-path` ranks it (strongest live relationship first), so
 	// the card and the warm room can never name different contacts.
 	//
@@ -45139,9 +45139,9 @@ type CompanyGraphEdge struct {
 	// Kind `employment`: the account employs the contact.
 	// `corresponds_with`: the two CONTACTS at its ends have been observed on the
 	// same captured activities. Undirected in fact (neither wrote "to" the other
-	// through your team; capture only saw them together), so `from`/`to` carry the pair's
+	// through your company; capture only saw them together), so `from`/`to` carry the pair's
 	// canonical order and mean nothing more. It is what stops the account picture
-	// being hub-and-spoke through your own team. Never drawn from a limited-audience
+	// being hub-and-spoke through your own company. Never drawn from a limited-audience
 	// activity, and it carries pooled counts only, with no receipts, because the
 	// correspondence itself is not this caller's to read.
 	// `has_deal`: the deal belongs to the account.
@@ -45179,7 +45179,7 @@ type CompanyGraphEdge struct {
 	// frequency × reciprocity arithmetic as your company-wide contact score, over
 	// only the interactions THIS colleague was in. It is deliberately not comparable
 	// by addition to the contact's own score: one answers "how warm is this contact
-	// to your team", the other "to this contact, within your team", and neither is derivable from the
+	// to your company", the other "to this contact, within your company", and neither is derivable from the
 	// other.
 	//
 	// Computed at read from exact timestamps and counts, never stored, so it decays
@@ -45200,9 +45200,9 @@ type CompanyGraphEdge struct {
 // CompanyGraphEdgeKind `employment`: the account employs the contact.
 // `corresponds_with`: the two CONTACTS at its ends have been observed on the
 // same captured activities. Undirected in fact (neither wrote "to" the other
-// through your team; capture only saw them together), so `from`/`to` carry the pair's
+// through your company; capture only saw them together), so `from`/`to` carry the pair's
 // canonical order and mean nothing more. It is what stops the account picture
-// being hub-and-spoke through your own team. Never drawn from a limited-audience
+// being hub-and-spoke through your own company. Never drawn from a limited-audience
 // activity, and it carries pooled counts only, with no receipts, because the
 // correspondence itself is not this caller's to read.
 // `has_deal`: the deal belongs to the account.
@@ -45243,10 +45243,10 @@ type CompanyGraphNode struct {
 	Id     openapi_types.UUID `json:"id"`
 
 	// Kind `company`, `contact` and `deal` are the account's own records.
-	// `user` is a member of THIS company: someone on your team who is connected to the
+	// `user` is a member of THIS company: a colleague who is connected to the
 	// account. A user node carries its display name as the `label` and nothing else:
 	// `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
-	// because §4 measures your team's relationship with the account's contacts, not with each
+	// because §4 measures your company's relationship with the account's contacts, not with each
 	// other. `on_signal_route` is a plain boolean and is never sent as null on any node;
 	// a client reads its absence as "not on the signal's route".
 	Kind CompanyGraphNodeKind `json:"kind"`
@@ -45263,7 +45263,7 @@ type CompanyGraphNode struct {
 	// At most one node carries it, and only when `signal_route` at the top level is
 	// present. Absent on every other node: there is nothing to say about them.
 	// It is not an introduction path: `GET /companies/{id}/intro-paths` answers who
-	// should introduce your team, by ranking the colleagues who know someone there.
+	// should introduce your company, by ranking the colleagues who know someone there.
 	OnSignalRoute *bool `json:"on_signal_route,omitempty"`
 
 	// Root This node is the account the graph is centered on. Exactly one node carries
@@ -45281,10 +45281,10 @@ type CompanyGraphNode struct {
 }
 
 // CompanyGraphNodeKind `company`, `contact` and `deal` are the account's own records.
-// `user` is a member of THIS company: someone on your team who is connected to the
+// `user` is a member of THIS company: a colleague who is connected to the
 // account. A user node carries its display name as the `label` and nothing else:
 // `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
-// because §4 measures your team's relationship with the account's contacts, not with each
+// because §4 measures your company's relationship with the account's contacts, not with each
 // other. `on_signal_route` is a plain boolean and is never sent as null on any node;
 // a client reads its absence as "not on the signal's route".
 type CompanyGraphNodeKind string
@@ -45294,7 +45294,7 @@ type CompanyGraphNodeStrengthBucket string
 
 // CompanyGraphSignalRoute The route the account's most recent open signal proposes: which signal, and
 // which contact is the way in. It is not an introduction path: `GET /companies/{id}/intro-paths`
-// answers who should introduce your team. The contact is ranked exactly as
+// answers who should introduce your company. The contact is ranked exactly as
 // `GET /signals/{id}/intro-path` ranks it (strongest live relationship first), so
 // the card and the warm room can never name different contacts.
 //
@@ -45323,7 +45323,7 @@ type CompanyGrowthFit struct {
 	// AssessedAgainst The legal entity whose offering a growth fit was measured against.
 	AssessedAgainst *GrowthFitOffering `json:"assessed_against,omitempty"`
 
-	// Band How well this company fits what your team sells (DOSS-PARAM-8).
+	// Band How well this company fits what your company sells (DOSS-PARAM-8).
 	//
 	// `unknown` is the ABSTENTION, not a low score. It says the assembly did not have
 	// enough to judge on, and it always arrives with its completeness counts and a named
@@ -45385,7 +45385,7 @@ type CompanyGrowthFit struct {
 	// four into one figure (DOSS-AC-19), and the band remains the result.
 	SubScores *[]GrowthFitSubScore `json:"sub_scores,omitempty"`
 
-	// Whitespace What your team sells that this company does not yet buy.
+	// Whitespace What your company sells that this company does not yet buy.
 	Whitespace *[]CompanyBriefSentence `json:"whitespace,omitempty"`
 }
 
@@ -46057,7 +46057,7 @@ type CompanyStrength struct {
 	// Inbound90d Count of qualifying inbound interactions in the trailing 90-day window.
 	Inbound90d *int `json:"inbound_90d,omitempty" minimum:"0"`
 
-	// LastEngaged The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so your team's own unanswered send does not move it. Null when the contact never took part.
+	// LastEngaged The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so your company's own unanswered send does not move it. Null when the contact never took part.
 	LastEngaged *time.Time `json:"last_engaged,omitempty"`
 
 	// LastInteraction Timestamp of the most recent qualifying interaction; null when there are none.
@@ -46243,7 +46243,7 @@ type ComposedExtensionSetupItem struct {
 // ComposedExtensionSetupItemKind `workspace_secret` is a key the installation shares, set on Settings → Integrations. `oauth_app` is a vendor app whose client an admin stores on Settings → Sign-in and security.
 type ComposedExtensionSetupItemKind string
 
-// ComputedField S-E15.8c formula-field display row (RD-AC-6/RD-AC-7/RD-AC-N-1): a read-only,
+// ComputedField A formula-field display row: a read-only,
 // database-computed value, never a runtime-authored expression. `computable: false` +
 // `reason` is the honest floor for a field with no backend data model yet; the row is
 // still returned, never omitted or fabricated.
@@ -46904,7 +46904,7 @@ type Contact struct {
 
 	// Consent Per-purpose consent summary (ADR-0011). Read-only derived view of the `contact_consent`
 	// rows; one entry per purpose your company tracks. The single flat `consent_state` flag was
-	// REMOVED: consent is per-purpose and demonstrable (data-model.md §3.4). Mutate via
+	// REMOVED: consent is per-purpose and demonstrable. Mutate via
 	// `POST /contacts/{id}/consent`; read the full proof log via `GET /contacts/{id}/consent`.
 	Consent *[]ContactConsentState `json:"consent,omitempty"`
 
@@ -46986,7 +46986,7 @@ type Contact struct {
 	// SourceSystem The system or connector the contact came from, such as `gmail` for one read out of a mailbox. Empty when a member or an API client wrote it and named none.
 	SourceSystem *string `json:"source_system,omitempty"`
 
-	// Strength Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number: the factors + contributing activities are the explanation.
+	// Strength Deterministic relationship-strength. Read-only derived view; NULL until capture has interactions. No mystery number: the factors + contributing activities are the explanation.
 	Strength *RelationshipStrength `json:"strength,omitempty"`
 	Tags     *[]RowTag             `json:"tags,omitempty"`
 
@@ -47076,7 +47076,7 @@ type Contact360 struct {
 	// LastInboundActivityId The activity behind `last_inbound_at`, picked by the same query. Evidence cites this id rather than matching a time against the capped `activities` page. Null when `last_inbound_at` is null; absent with it.
 	LastInboundActivityId *openapi_types.UUID `json:"last_inbound_activity_id,omitempty"`
 
-	// LastInboundAt When they last wrote to your team, among the messages the caller can open (see `last_touch_basis`). Null means no message the caller can open records a reply from them. It does not prove that none exists: a message the caller cannot open is never counted, and nothing here hints that one exists. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
+	// LastInboundAt When they last wrote to your company, among the messages the caller can open (see `last_touch_basis`). Null means no message the caller can open records a reply from them. It does not prove that none exists: a message the caller cannot open is never counted, and nothing here hints that one exists. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
 	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
 
 	// LastInboundPrecision How to read `last_inbound_at`, from the row it names. Absent when that is null or absent.
@@ -47085,7 +47085,7 @@ type Contact360 struct {
 	// LastLiveInboundActivityId The activity behind `last_live_inbound_at`, picked by the same query. Null when that is null; absent with it.
 	LastLiveInboundActivityId *openapi_types.UUID `json:"last_live_inbound_activity_id,omitempty"`
 
-	// LastLiveInboundAt When they last wrote to your team, leaving out email an import brought in as history. Equal to `last_inbound_at` when nothing imported is newer. The re-engaged suggestion reads this, because history that arrived by import is not a reply. Absent when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
+	// LastLiveInboundAt When they last wrote to your company, leaving out email an import brought in as history. Equal to `last_inbound_at` when nothing imported is newer. The re-engaged suggestion reads this, because history that arrived by import is not a reply. Absent when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
 	LastLiveInboundAt *time.Time `json:"last_live_inbound_at,omitempty"`
 
 	// LastLiveInboundPrecision How to read `last_live_inbound_at`, from the row it names. Absent when that is null or absent.
@@ -47094,7 +47094,7 @@ type Contact360 struct {
 	// LastOutboundActivityId The activity behind `last_outbound_at`, picked by the same query. Null when that is null; absent with it.
 	LastOutboundActivityId *openapi_types.UUID `json:"last_outbound_activity_id,omitempty"`
 
-	// LastOutboundAt When your team last wrote to them. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question. Counts the messages the caller can open, like `last_inbound_at`.
+	// LastOutboundAt When your company last wrote to them. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question. Counts the messages the caller can open, like `last_inbound_at`.
 	LastOutboundAt *time.Time `json:"last_outbound_at,omitempty"`
 
 	// LastOutboundPrecision How to read `last_outbound_at`, from the row it names. Absent when that is null or absent.
@@ -47144,13 +47144,13 @@ type Contact360 struct {
 	// Projects The unarchived projects this contact is part of: the ones they hold a live stakeholder seat on, plus every project of the company they currently work for, one row per project, work in motion first. Absent when the caller has no project grant, named in `sections_omitted` as `projects`.
 	Projects *[]Company360Project `json:"projects,omitempty"`
 
-	// ProviderProfiles The purchased contact-data snapshots (PO-EXT-9), one per CONNECTED provider: what each returned about this contact, kept beside the canonical record and never silently folded into it. One entry per connection so a reader can see who was paid for which value, and choose which provider to ask next; a provider nobody has run yet is present with state `never_run` rather than absent, because "your team has not asked them" is the state the reader acts on. Ordered by provider name so the sections do not reshuffle between reads. Empty when no provider is connected. Absent when the caller lacks the contact grant, named in `sections_omitted` as `provider_profile`.
+	// ProviderProfiles The purchased contact-data snapshots (PO-EXT-9), one per CONNECTED provider: what each returned about this contact, kept beside the canonical record and never silently folded into it. One entry per connection so a reader can see who was paid for which value, and choose which provider to ask next; a provider nobody has run yet is present with state `never_run` rather than absent, because "your company has not asked them" is the state the reader acts on. Ordered by provider name so the sections do not reshuffle between reads. Empty when no provider is connected. Absent when the caller lacks the contact grant, named in `sections_omitted` as `provider_profile`.
 	ProviderProfiles *[]ContactProviderProfile `json:"provider_profiles,omitempty"`
 
 	// RelationshipChanges What CHANGED about this relationship, most consequential first, derived at read from the contact's own interactions, never stored. `strength` says what the relationship IS; this says what happened to it, which is what a reader acts on. Empty when nothing crossed a threshold.
 	RelationshipChanges *[]ContactRelationshipChange `json:"relationship_changes,omitempty"`
 
-	// RelationshipDirection Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your team has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
+	// RelationshipDirection Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your company has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
 	RelationshipDirection *RelationshipDirection `json:"relationship_direction,omitempty"`
 
 	// Scope What a read narrowed to one project reports about the narrowing, so a surface can
@@ -47175,7 +47175,7 @@ type Contact360 struct {
 	// only to a reader who may open every activity it cites.
 	StandingLine *StandingLine `json:"standing_line,omitempty"`
 
-	// Strength Deterministic relationship-strength (features/07 §4): a transparent function over captured
+	// Strength Deterministic relationship-strength: a transparent function over captured
 	// interaction features (recency, frequency, direction, reciprocity), NOT a trained model. A fixed
 	// interaction set + fixed clock yields a stable value (P6/P12). The `factors` decompose the score and
 	// `contributing_activity_ids` are the receipts, so the UI can show its inputs: no mystery number.
@@ -47341,7 +47341,7 @@ type Contact360SinceLastVisit struct {
 	NewActivities int        `json:"new_activities" minimum:"0"`
 }
 
-// ContactAcquisitionRequest A request to hear from your team that the contact's acquisition records.
+// ContactAcquisitionRequest A request to hear from your company that the contact's acquisition records.
 type ContactAcquisitionRequest struct {
 	// Kinds Which requests stand. Taking the request back withdraws all of them.
 	Kinds []ContactAcquisitionRequestKinds `json:"kinds"`
@@ -47765,18 +47765,18 @@ type ContactEmployer struct {
 	LogoUrl *string `json:"logo_url,omitempty"`
 }
 
-// ContactEngagement Where one contact stands with your team, over the same 90-day window the relationship
+// ContactEngagement Where one contact stands with your company, over the same 90-day window the relationship
 // score uses. What decides between the two conversational states is who wrote
 // LAST, not whether both directions have traffic. When their latest message is a
 // mail the reader may read, its History badge decides instead: `waiting` needs a
 // mail still owed a reply, and a mail owed none (a calendar copy, a mail that
-// informs your team) counts only once your team wrote after it.
+// informs your company) counts only once your company wrote after it.
 //
-// `waiting`: their latest message has no reply from your team. They are waiting on your team,
+// `waiting`: their latest message has no reply from your company. They are waiting on your company,
 // and answering is the obvious next move.
-// `answered`: your team replied to their latest message. The conversation is current
-// from your team's side; the ball is with them.
-// `no_reply`: your team has written and had nothing back. Writing again is a decision.
+// `answered`: your company replied to their latest message. The conversation is current
+// from your company's side; the ball is with them.
+// `no_reply`: your company has written and had nothing back. Writing again is a decision.
 // `lapsed`: the exchange is real but every message in it predates the window.
 // Picking a conversation back up is a different move from opening one, and
 // reporting it as `untried` contradicted the contact's own last-touch date on
@@ -48037,7 +48037,7 @@ type ContactMoment struct {
 	// Headline The reason in one line, written from the evidence, never a model's paraphrase of it.
 	Headline string `json:"headline"`
 
-	// MayBeDone Present when the moment is a commitment your team owes AND your team wrote to the contact after it was
+	// MayBeDone Present when the moment is a commitment your company owes AND your company wrote to the contact after it was
 	// made: the card asks whether that email kept it, and never decides on its own. `Done`
 	// completes the task (`PATCH /activities/{id}` with `is_done`) or settles the claim
 	// (`POST /claims/{id}/settle` with `done`). `Not yet` dismisses this moment through
@@ -48139,7 +48139,7 @@ type ContactMomentDestinationSurface string
 // `DELETE /activities/{id}/disposition` takes it back. A newer message either way brings the
 // card back. Absent on every other moment.
 type ContactMomentDone struct {
-	// ActivityId The message your team sent last, which the card rests on and a Done marks.
+	// ActivityId The message your company sent last, which the card rests on and a Done marks.
 	ActivityId openapi_types.UUID `json:"activity_id"`
 }
 
@@ -48161,7 +48161,7 @@ type ContactMomentEvidence struct {
 // ContactMomentEvidenceType defines model for ContactMomentEvidence.Type.
 type ContactMomentEvidenceType string
 
-// ContactMomentMayBeDone Present when the moment is a commitment your team owes AND your team wrote to the contact after it was
+// ContactMomentMayBeDone Present when the moment is a commitment your company owes AND your company wrote to the contact after it was
 // made: the card asks whether that email kept it, and never decides on its own. `Done`
 // completes the task (`PATCH /activities/{id}` with `is_done`) or settles the claim
 // (`POST /claims/{id}/settle` with `done`). `Not yet` dismisses this moment through
@@ -48421,7 +48421,7 @@ type ContactProviderProfile struct {
 	CategoriesAsked        *[]string `json:"categories_asked,omitempty" unique:"items"`
 	CategoriesNotRequested []string  `json:"categories_not_requested" unique:"items"`
 
-	// CategoriesWithoutAnswer What the latest run ASKED FOR and the provider returned nothing for. The counterpart to `categories_not_requested`, and a different fact: that list is "nobody bought it", this one is "your team paid to ask and they had none". Without it a run that answered one category out of six renders as a success with five silently blank fields, and the reader cannot tell an empty purchase from a full one. Empty when every requested category came back with something.
+	// CategoriesWithoutAnswer What the latest run ASKED FOR and the provider returned nothing for. The counterpart to `categories_not_requested`, and a different fact: that list is "nobody bought it", this one is "your company paid to ask and they had none". Without it a run that answered one category out of six renders as a success with five silently blank fields, and the reader cannot tell an empty purchase from a full one. Empty when every requested category came back with something.
 	CategoriesWithoutAnswer *[]string `json:"categories_without_answer,omitempty" unique:"items"`
 	City                    *string   `json:"city,omitempty"`
 
@@ -48457,7 +48457,7 @@ type ContactProviderProfile struct {
 // ContactProviderProfileState Why this provider's section reads the way it does. `nothing_to_look_up` is its own state rather than a kind of `not_eligible`: nothing forbids the purchase, the record simply carries no profile link and no company, so the provider has nothing to match on. The reader's next step is to add one of those, which is the next step for no other state here.
 type ContactProviderProfileState string
 
-// ContactReachability Whether a reply on this channel can currently be delivered (design §6.6): a live
+// ContactReachability Whether a reply on this channel can currently be delivered: a live
 // `contact_channel_identity` row (`archived_at IS NULL`) with `blocked_at IS NULL`.
 type ContactReachability struct {
 	// Provider A reference to a messaging transport registered in THIS installation
@@ -48915,7 +48915,7 @@ type ConversationClaim struct {
 	// Kind The eight kinds one extraction mechanism produces. They share a
 	// lifecycle (extracted → cited → correctable → dismissible) and differ only here.
 	//
-	// `commitment_ours` / `commitment_theirs`: a commitment, by your team or by them.
+	// `commitment_ours` / `commitment_theirs`: a commitment, by your company or by them.
 	// `open_question`: an unanswered business question.
 	// `decision`: an agreed choice, historical memory unless corrected.
 	// `priority` / `objection` / `success_criterion` / `decision_process`: the
@@ -48973,7 +48973,7 @@ type ConversationClaimAutoKept struct {
 // ConversationClaimKind The eight kinds one extraction mechanism produces. They share a
 // lifecycle (extracted → cited → correctable → dismissible) and differ only here.
 //
-// `commitment_ours` / `commitment_theirs`: a commitment, by your team or by them.
+// `commitment_ours` / `commitment_theirs`: a commitment, by your company or by them.
 // `open_question`: an unanswered business question.
 // `decision`: an agreed choice, historical memory unless corrected.
 // `priority` / `objection` / `success_criterion` / `decision_process`: the
@@ -49179,7 +49179,7 @@ type CreateActivityRequest struct {
 	// RfcMessageId This message's RFC 5322 Message-ID, angle brackets optional. Email only. It is the identity a later capture of the same message resolves against, so an import that supplies it is recognized rather than duplicated.
 	RfcMessageId *string `json:"rfc_message_id,omitempty"`
 
-	// SenderContactId Inbound message, call, meeting or email only: the linked contact who wrote or said it. Set it whenever one contact sent the message, for example the one member of a group chat who asked for a follow-up. Only that contact counts as its author, so only they asked to hear from your team. Without it, an inbound activity linked to one contact names that contact as the sender. One linked to two or more contacts names no sender, and each contact is kept as copied. The stated `participants` of an email win over this field. A contact that is not in `links` returns `422 code: sender_not_linked`. Any other kind, or a direction other than `inbound`, returns `422 code: field_not_valid_for_kind`.
+	// SenderContactId Inbound message, call, meeting or email only: the linked contact who wrote or said it. Set it whenever one contact sent the message, for example the one member of a group chat who asked for a follow-up. Only that contact counts as its author, so only they asked to hear from your company. Without it, an inbound activity linked to one contact names that contact as the sender. One linked to two or more contacts names no sender, and each contact is kept as copied. The stated `participants` of an email win over this field. A contact that is not in `links` returns `422 code: sender_not_linked`. Any other kind, or a direction other than `inbound`, returns `422 code: field_not_valid_for_kind`.
 	SenderContactId *openapi_types.UUID `json:"sender_contact_id,omitempty"`
 
 	// Source The channel this activity arrived by. A client that wrote it for a member sends `manual`; an integration sends `api`. The other system and the activity's id there go in `source_system` and `source_id`. Any other value is 422 `invalid_source`.
@@ -49378,7 +49378,7 @@ type CreateContactRequest struct {
 	// AcquisitionNote Their own words about the source, printed on the contact's privacy page beside it.
 	AcquisitionNote *string `json:"acquisition_note,omitempty"`
 
-	// AcquisitionSource Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from your team, so it supports no send. `other` needs `acquisition_note`.
+	// AcquisitionSource Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from your company, so it supports no send. `other` needs `acquisition_note`.
 	AcquisitionSource *ContactStatedSource `json:"acquisition_source,omitempty"`
 
 	// Address Structured postal address.
@@ -49802,7 +49802,7 @@ type CreateLeadRequest struct {
 	// Industry An industry code, or text the server maps to one, as it maps a company's industry. Text that names no code is `422` `not_a_known_value`.
 	Industry *string `json:"industry,omitempty"`
 
-	// LinkedinUrl Normalized LinkedIn profile URL: the E12.11 exact-match dedupe key for LinkedIn-captured leads.
+	// LinkedinUrl Normalized LinkedIn profile URL: the exact-match dedupe key for LinkedIn-captured leads.
 	LinkedinUrl *string `json:"linkedin_url,omitempty"`
 
 	// Origin Where the lead came from: an ACTIVE key from `/lead-origins` (422 `unknown_lead_origin` or `inactive_lead_origin` otherwise). Omit for an unclassified lead, which scores neutral.
@@ -49839,13 +49839,13 @@ type CreateLeadRequest struct {
 	SourceId         *string `json:"source_id,omitempty"`
 	SourceSystem     *string `json:"source_system,omitempty"`
 
-	// Status The activity-driven ladder: new → contacted (your team reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
+	// Status The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
 	Status               *CreateLeadRequestStatus `json:"status,omitempty"`
 	Title                *string                  `json:"title,omitempty" singleline:"true"`
 	AdditionalProperties map[string]interface{}   `json:"-"`
 }
 
-// CreateLeadRequestStatus The activity-driven ladder: new → contacted (your team reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
+// CreateLeadRequestStatus The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
 type CreateLeadRequestStatus string
 
 // CreateLegalEntityRequest defines model for CreateLegalEntityRequest.
@@ -49986,7 +49986,7 @@ type CreatePartnerStageRequest struct {
 
 	// Meaning The built-in meaning a partner stage carries. Code and filters read the meaning, never the
 	// stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-	// `ready`: enabled to work with your team. `active`: activated and working with your team. `dormant`: was
+	// `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
 	// active and went quiet. `ended`: the partnership is over or never fit.
 	Meaning   PartnerStageMeaning `json:"meaning"`
 	SortOrder *int                `json:"sort_order,omitempty"`
@@ -50972,7 +50972,7 @@ type Deal struct {
 	Name         string              `json:"name"`
 	OwnerId      *openapi_types.UUID `json:"owner_id,omitempty"`
 
-	// PartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your team had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
+	// PartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
 	PartnerAttribution *DealPartnerAttribution `json:"partner_attribution,omitempty"`
 
 	// PartnerCompanyId Deal registration/attribution to a partner company. The company must have a live `partner` row; naming one that does not is refused 422 (`not_a_partner`), because commission prices from the margin tier on that row, and an attribution without one could never earn anything. Null when the caller may not read that company, in which case `masked_fields` names it.
@@ -51012,7 +51012,7 @@ type Deal struct {
 	// WaitEndsAt The instant the pause ends: the start of the `wait_until` day in the deal owner's own time zone, the installation's when the owner has none. Clients judge a pause against this, never against the date.
 	WaitEndsAt *time.Time `json:"wait_ends_at,omitempty"`
 
-	// WaitUntil 'Customer asked your team to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
+	// WaitUntil 'Customer asked your company to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
 	WaitUntil *openapi_types.Date `json:"wait_until,omitempty"`
 
 	// WinChance How `win_probability` of an open deal was made, from the one function every screen, report and tool reads. Absent on a won or lost deal.
@@ -51047,7 +51047,7 @@ type DealCommercialMotion string
 // DealLostReasonBasis How the code was set: `recorded` when the closer chose it, `mapped` when an administrator mapped the deal's legacy note to it. Null when there is no code.
 type DealLostReasonBasis string
 
-// DealPartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your team had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
+// DealPartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
 type DealPartnerAttribution string
 
 // DealPriority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium"; new deals are born null and closing one preserves what it held.
@@ -51154,7 +51154,7 @@ type DealAdvanced struct {
 	Name         string              `json:"name"`
 	OwnerId      *openapi_types.UUID `json:"owner_id,omitempty"`
 
-	// PartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your team had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
+	// PartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
 	PartnerAttribution *DealAdvancedPartnerAttribution `json:"partner_attribution,omitempty"`
 
 	// PartnerCompanyId Deal registration/attribution to a partner company. The company must have a live `partner` row; naming one that does not is refused 422 (`not_a_partner`), because commission prices from the margin tier on that row, and an attribution without one could never earn anything. Null when the caller may not read that company, in which case `masked_fields` names it.
@@ -51195,7 +51195,7 @@ type DealAdvanced struct {
 	// WaitEndsAt The instant the pause ends: the start of the `wait_until` day in the deal owner's own time zone, the installation's when the owner has none. Clients judge a pause against this, never against the date.
 	WaitEndsAt *time.Time `json:"wait_ends_at,omitempty"`
 
-	// WaitUntil 'Customer asked your team to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
+	// WaitUntil 'Customer asked your company to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
 	WaitUntil *openapi_types.Date `json:"wait_until,omitempty"`
 
 	// WinChance How `win_probability` of an open deal was made, from the one function every screen, report and tool reads. Absent on a won or lost deal.
@@ -51230,7 +51230,7 @@ type DealAdvancedCommercialMotion string
 // DealAdvancedLostReasonBasis How the code was set: `recorded` when the closer chose it, `mapped` when an administrator mapped the deal's legacy note to it. Null when there is no code.
 type DealAdvancedLostReasonBasis string
 
-// DealAdvancedPartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your team had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
+// DealAdvancedPartnerAttribution What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
 type DealAdvancedPartnerAttribution string
 
 // DealAdvancedPriority Human importance, set by a colleague and never derived. Deliberately independent of amount, score, stage and the computed urgency a worklist reads: those already exist, and a field that merely restates them would be a second answer to a question the product answers. Null is "nobody has said", not "medium"; new deals are born null and closing one preserves what it held.
@@ -51391,7 +51391,7 @@ type DealCoverageLine struct {
 	// LastMetPrecision How to read `last_met_at`.
 	LastMetPrecision *OccurredPrecision `json:"last_met_precision,omitempty"`
 
-	// LastOutboundAt When this colleague last wrote to the contact, or was copied on your team's mail to them.
+	// LastOutboundAt When this colleague last wrote to the contact, or was copied on your company's mail to them.
 	LastOutboundAt *time.Time `json:"last_outbound_at,omitempty"`
 
 	// LastOutboundPrecision How to read `last_outbound_at`.
@@ -51424,10 +51424,10 @@ type DealCoverageSeat struct {
 	// ContactName The contact's display name. Null when the caller may not read that contact; the seat still counts toward coverage, because how many contacts carry a deal is not a fact this reader is being told they cannot know; only who they are. `our_side` has carried a display name from the start, and a buyer-side seat that carries only an id is the same list rendered half-anonymous.
 	ContactName *string `json:"contact_name,omitempty"`
 
-	// Engaged A two-way exchange in the window: both directions, not just your team's sends.
+	// Engaged A two-way exchange in the window: both directions, not just your company's sends.
 	Engaged bool `json:"engaged"`
 
-	// LastInboundAt When this contact last wrote to your team, over all history, from the same fold as the contact's relationship strength. Absent when nothing inbound was captured, and for a caller without the activity grant, so its absence is not a claim that they never wrote.
+	// LastInboundAt When this contact last wrote to your company, over all history, from the same fold as the contact's relationship strength. Absent when nothing inbound was captured, and for a caller without the activity grant, so its absence is not a claim that they never wrote.
 	LastInboundAt *time.Time `json:"last_inbound_at,omitempty"`
 
 	// LastInboundPrecision How to read `last_inbound_at`, from the activity it names. Absent when that is absent.
@@ -52243,14 +52243,14 @@ type DealStatusCard struct {
 	// Next The one move to make, with the verb to perform it.
 	Next *DealStatusCardMove `json:"next,omitempty"`
 
-	// OurReply The current request on this deal that your team replied to, while that reply is the newest
-	// message on its thread. The card then says your team replied instead of saying the buyer
+	// OurReply The current request on this deal that your company replied to, while that reply is the newest
+	// message on its thread. The card then says your company replied instead of saying the buyer
 	// waits, and offers to mark the reminder done.
 	OurReply *RequestReply `json:"our_reply,omitempty"`
 
 	// ReplyTo A confirmed current inbound request on this deal, admitted by the
 	// request owner's responsibility, settlement and currency rules, that
-	// is still owed your team's reply. Absent for historical or unconfirmed
+	// is still owed your company's reply. Absent for historical or unconfirmed
 	// review, and while `our_reply` is present. Its absence makes no
 	// claim about whether an unrecorded reply exists.
 	ReplyTo *openapi_types.UUID `json:"reply_to,omitempty"`
@@ -52728,7 +52728,7 @@ type DirectCommunicationSendRequest struct {
 	Explanation string `json:"explanation"`
 
 	// ReasonCode Why the installation has a basis the engine cannot see. A closed list, because an audit
-	// of overrides needs to be countable: free text alone cannot answer "how often does your team send
+	// of overrides needs to be countable: free text alone cannot answer "how often does your company send
 	// on a contract clause".
 	ReasonCode DirectCommunicationSendRequestReasonCode `json:"reason_code"`
 
@@ -52754,7 +52754,7 @@ type DirectCommunicationSendRequest struct {
 }
 
 // DirectCommunicationSendRequestReasonCode Why the installation has a basis the engine cannot see. A closed list, because an audit
-// of overrides needs to be countable: free text alone cannot answer "how often does your team send
+// of overrides needs to be countable: free text alone cannot answer "how often does your company send
 // on a contract clause".
 type DirectCommunicationSendRequestReasonCode string
 
@@ -53666,9 +53666,9 @@ type EmailSummary struct {
 	DisplayStatus EmailAccessStatus `json:"display_status"`
 
 	// Move Whose move it is, derived from what this reader can see of the thread.
-	// `needs_reply` on a message still owed an answer, `waiting_for_them` on one your team sent
+	// `needs_reply` on a message still owed an answer, `waiting_for_them` on one your company sent
 	// that is still the last word with them. A calendar invitation, update, cancellation
-	// or answer is `none` unless someone confirmed it asks your team something, and an invitation
+	// or answer is `none` unless someone confirmed it asks your company something, and an invitation
 	// the reader may still answer is `none` too: `calendar_invitation` carries what it asks. `none` also when
 	// the question cannot be answered honestly: an unanswerable move is not a claim.
 	// A message older than the waiting horizon that nobody kept is `none` too: it is
@@ -53680,7 +53680,7 @@ type EmailSummary struct {
 	// OccurredPrecision How to read `occurred_at`. `day` means only its date is known, its UTC date, so a client draws no time.
 	OccurredPrecision OccurredPrecision `json:"occurred_precision"`
 
-	// OurReply Present on an open request with an unfinished reminder when your team's reply on its thread
+	// OurReply Present on an open request with an unfinished reminder when your company's reply on its thread
 	// is newer than it and is still the newest message there. The request stays open: a
 	// reply settles nothing by itself. Absent when the source is withheld.
 	OurReply *RequestReply `json:"our_reply,omitempty"`
@@ -53704,9 +53704,9 @@ type EmailSummary struct {
 type EmailSummaryDirection string
 
 // EmailSummaryMove Whose move it is, derived from what this reader can see of the thread.
-// `needs_reply` on a message still owed an answer, `waiting_for_them` on one your team sent
+// `needs_reply` on a message still owed an answer, `waiting_for_them` on one your company sent
 // that is still the last word with them. A calendar invitation, update, cancellation
-// or answer is `none` unless someone confirmed it asks your team something, and an invitation
+// or answer is `none` unless someone confirmed it asks your company something, and an invitation
 // the reader may still answer is `none` too: `calendar_invitation` carries what it asks. `none` also when
 // the question cannot be answered honestly: an unanswerable move is not a claim.
 // A message older than the waiting horizon that nobody kept is `none` too: it is
@@ -54759,7 +54759,7 @@ type ForecastAssurance struct {
 	// Freshness Whether the records changed after this check read them. Changes are marked as they happen; only the next run reads them, and a run that could not read all it needs clears none.
 	Freshness AssuranceFreshness `json:"freshness"`
 
-	// Readiness What the run entitles a reader to conclude. `checks_incomplete` is not a worse `needs_review`: one says the pipeline has problems, the other says the server could not look.
+	// Readiness What the run entitles a reader to conclude. `checks_incomplete` is not a worse `needs_review`: one says the pipeline has problems, the other says the run could not look.
 	Readiness *ForecastAssuranceReadiness `json:"readiness,omitempty"`
 
 	// ReviewDeliveries The open customer reviews by how far their task delivery got. A delivery is a background job queued with the check; a failed one is queued again by the next check.
@@ -54773,7 +54773,7 @@ type ForecastAssurance struct {
 	Status ForecastAssuranceStatus `json:"status"`
 }
 
-// ForecastAssuranceReadiness What the run entitles a reader to conclude. `checks_incomplete` is not a worse `needs_review`: one says the pipeline has problems, the other says the server could not look.
+// ForecastAssuranceReadiness What the run entitles a reader to conclude. `checks_incomplete` is not a worse `needs_review`: one says the pipeline has problems, the other says the run could not look.
 type ForecastAssuranceReadiness string
 
 // ForecastAssuranceStatus `incomplete` means an upstream was unavailable. The run still happened and recorded what it could reach: refusing to run would produce no record in exactly the case worth reporting.
@@ -55435,7 +55435,7 @@ type GoogleDirectoryStatusLastReason string
 // GoogleDirectoryStatusLastResult How the newest check ended. Absent before any check.
 type GoogleDirectoryStatusLastResult string
 
-// GrowthFitBand How well this company fits what your team sells (DOSS-PARAM-8).
+// GrowthFitBand How well this company fits what your company sells (DOSS-PARAM-8).
 //
 // `unknown` is the ABSTENTION, not a low score. It says the assembly did not have
 // enough to judge on, and it always arrives with its completeness counts and a named
@@ -55612,7 +55612,7 @@ type HealthDimension struct {
 	// - `last_met`: in touch through a meeting `days` days ago.
 	// - `single_threaded`: in touch, but only `count` contacts carry the whole account, at most
 	//   the published `account_coverage.max_engaged_seats`.
-	// - `several_contacts`: `count` contacts here are in touch with your team.
+	// - `several_contacts`: `count` contacts here are in touch with your company.
 	// - `deals_all_stalled`: all `count` open deals have stalled.
 	// - `deals_some_stalled`: `count` of `total` open deals have stalled.
 	// - `deals_none_stalled`: `count` open deals, none stalled.
@@ -55635,7 +55635,7 @@ type HealthDimensionRating string
 //   - `last_met`: in touch through a meeting `days` days ago.
 //   - `single_threaded`: in touch, but only `count` contacts carry the whole account, at most
 //     the published `account_coverage.max_engaged_seats`.
-//   - `several_contacts`: `count` contacts here are in touch with your team.
+//   - `several_contacts`: `count` contacts here are in touch with your company.
 //   - `deals_all_stalled`: all `count` open deals have stalled.
 //   - `deals_some_stalled`: `count` of `total` open deals have stalled.
 //   - `deals_none_stalled`: `count` open deals, none stalled.
@@ -55907,7 +55907,7 @@ type HiddenBacklog struct {
 	// see. A contractor's genuine account at a customer must not read as internal.
 	Colleagues int `json:"colleagues" minimum:"0"`
 
-	// InformsUs Mail the classifier judged to ask nothing of your team (a report, a receipt, a
+	// InformsUs Mail the classifier judged to ask nothing of your company (a report, a receipt, a
 	// notification), hidden by this rule alone. A MODEL'S CHOICE, and watched for
 	// that reason: one model call's opinion about a customer's mail ends the
 	// obligation, so a wrong result has to show up somewhere a lead can see it. A
@@ -57106,7 +57106,7 @@ type ImportSourceProfileObjectChosenBy string
 // ImportUndoReport The result of undoing a committed import run. Every
 // import-created row lands in exactly one of three buckets: reversed,
 // kept because a human edited it since the import (the screen lists these
-// as kept, as S-E15.4c requires, not as a diff of what changed), or errored
+// as kept, not as a diff of what changed), or errored
 // because it could not be reversed; a single irreversible row never
 // aborts the rest of the run.
 //
@@ -58597,15 +58597,15 @@ type LastExchange struct {
 	Activity Activity `json:"activity"`
 
 	// WhoseMove Who answers next. A mail follows its History badge's move. Any other exchange,
-	// or a mail the reader may not read, follows its direction: what your team sent waits on
-	// them, and what they sent waits on your team. `neither` is an exchange with no direction,
+	// or a mail the reader may not read, follows its direction: what your company sent waits on
+	// them, and what they sent waits on your company. `neither` is an exchange with no direction,
 	// such as a meeting, or a mail whose badge says the thread is settled.
 	WhoseMove LastExchangeWhoseMove `json:"whose_move"`
 }
 
 // LastExchangeWhoseMove Who answers next. A mail follows its History badge's move. Any other exchange,
-// or a mail the reader may not read, follows its direction: what your team sent waits on
-// them, and what they sent waits on your team. `neither` is an exchange with no direction,
+// or a mail the reader may not read, follows its direction: what your company sent waits on
+// them, and what they sent waits on your company. `neither` is an exchange with no direction,
 // such as a meeting, or a mail whose badge says the thread is settled.
 type LastExchangeWhoseMove string
 
@@ -58862,7 +58862,7 @@ type Lead struct {
 	SourceId     *string `json:"source_id,omitempty"`
 	SourceSystem *string `json:"source_system,omitempty"`
 
-	// Status The activity-driven ladder: new → contacted (your team reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
+	// Status The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
 	Status LeadStatus `json:"status"`
 
 	// StatusSetBy Who last placed the lead on its status: a human by hand (an agent acting for one counts as the human), or the system from captured activity. Null for a lead nobody has moved yet: one still on new, or one carried over from before the ladder existed.
@@ -58891,7 +58891,7 @@ type LeadIndustry string
 // LeadSlaState Derived from sla_deadline_at and first_response_at (formulas §18.1); null once responded or on a terminal lead. Orders the work queue above score (ADR-0119).
 type LeadSlaState string
 
-// LeadStatus The activity-driven ladder: new → contacted (your team reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
+// LeadStatus The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
 type LeadStatus string
 
 // LeadStatusSetBy Who last placed the lead on its status: a human by hand (an agent acting for one counts as the human), or the system from captured activity. Null for a lead nobody has moved yet: one still on new, or one carried over from before the ladder existed.
@@ -61054,7 +61054,7 @@ type MeResponse struct {
 	NonProduction bool `json:"non_production"`
 
 	// Passport Always null. This endpoint is reachable only by a human session: a passport bearer is admitted as an agent principal and never binds the session identity this operation reads, so an agent receives 401 here rather than a passport claim. The field is retained because removing a response property breaks published clients; a client MUST NOT branch on it. An agent's own scopes are what the MCP surface advertises in tools/list, which is the honest place to ask.
-	// Deprecated: Always null — an agent cannot reach this endpoint, so the claim can never be populated. Ask the MCP tools/list surface for a passport's scopes instead.
+	// Deprecated: Always null: an agent cannot reach this endpoint, so the claim can never be populated. Ask the MCP tools/list surface for a passport's scopes instead.
 	Passport *struct {
 		OnBehalfOf *openapi_types.UUID         `json:"on_behalf_of,omitempty"`
 		PassportId *openapi_types.UUID         `json:"passport_id,omitempty"`
@@ -61199,7 +61199,7 @@ type MeetingBriefSection struct {
 	// changed hands. Its first line names the baseline; when the reader has never dealt
 	// with them it says so ("first contact") rather than "nothing changed".
 	// `attendees`: who is in the room, with the first-timers flagged.
-	// `commitments`: what was agreed, your team's and theirs, each with its source and status.
+	// `commitments`: what was agreed, your company's and theirs, each with its source and status.
 	// `deal_state`: where the deal stands: last conversation, objections, open questions.
 	// `talking_points`: each tied to a specific captured statement.
 	// `company_context`: background, collapsed and last.
@@ -61221,7 +61221,7 @@ type MeetingBriefSection struct {
 // changed hands. Its first line names the baseline; when the reader has never dealt
 // with them it says so ("first contact") rather than "nothing changed".
 // `attendees`: who is in the room, with the first-timers flagged.
-// `commitments`: what was agreed, your team's and theirs, each with its source and status.
+// `commitments`: what was agreed, your company's and theirs, each with its source and status.
 // `deal_state`: where the deal stands: last conversation, objections, open questions.
 // `talking_points`: each tied to a specific captured statement.
 // `company_context`: background, collapsed and last.
@@ -63586,7 +63586,7 @@ type Partner struct {
 	// Deprecated: this property has been marked as deprecated upstream, but no `x-deprecated-reason` was set
 	NextStepDueAt *openapi_types.Date `json:"next_step_due_at,omitempty"`
 
-	// PartnerKinds What the partner does with your team, one or more kinds, sorted and without repeats. Empty only on a partner recorded before kinds existed with no role.
+	// PartnerKinds What the partner does with your company, one or more kinds, sorted and without repeats. Empty only on a partner recorded before kinds existed with no role.
 	PartnerKinds *[]PartnerKind `json:"partner_kinds,omitempty"`
 
 	// PartnerRole Deprecated: read `partner_kinds`. The first of hosting, consulting and strategic the partner holds; absent when it holds none of them.
@@ -63609,7 +63609,7 @@ type Partner struct {
 
 	// StageMeaning The built-in meaning a partner stage carries. Code and filters read the meaning, never the
 	// stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-	// `ready`: enabled to work with your team. `active`: activated and working with your team. `dormant`: was
+	// `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
 	// active and went quiet. `ended`: the partnership is over or never fit.
 	StageMeaning *PartnerStageMeaning `json:"stage_meaning,omitempty"`
 	UpdatedAt    time.Time            `json:"updated_at"`
@@ -63642,7 +63642,7 @@ type PartnerGateMetrics struct {
 	RetentionRate *int32 `json:"retention_rate,omitempty" maximum:"100" minimum:"0"`
 }
 
-// PartnerKind What a partner does with your team. Implementation and development work is never a partner kind.
+// PartnerKind What a partner does with your company. Implementation and development work is never a partner kind.
 type PartnerKind string
 
 // PartnerStage One stage of the installation's partner ladder. `key` is the value stored on `partner.relationship_stage`; `label` is what a user sees.
@@ -63661,7 +63661,7 @@ type PartnerStage struct {
 
 	// Meaning The built-in meaning a partner stage carries. Code and filters read the meaning, never the
 	// stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-	// `ready`: enabled to work with your team. `active`: activated and working with your team. `dormant`: was
+	// `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
 	// active and went quiet. `ended`: the partnership is over or never fit.
 	Meaning PartnerStageMeaning `json:"meaning"`
 
@@ -63689,7 +63689,7 @@ type PartnerStageListResponse struct {
 
 // PartnerStageMeaning The built-in meaning a partner stage carries. Code and filters read the meaning, never the
 // stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-// `ready`: enabled to work with your team. `active`: activated and working with your team. `dormant`: was
+// `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
 // active and went quiet. `ended`: the partnership is over or never fit.
 type PartnerStageMeaning string
 
@@ -63934,7 +63934,7 @@ type PreferenceCenter struct {
 		// somebody expecting mail that will not come until they click.
 		//
 		// `confirmation_unavailable`: the subscribe could not be started because this
-		// installation cannot mail the confirmation. About the server rather than the subject, so
+		// installation cannot mail the confirmation. The failure is the installation's, not the subject's, so
 		// a page must not tell them their choice was declined.
 		Reason PreferenceCenterRefusedReason `json:"reason"`
 	} `json:"refused"`
@@ -63965,7 +63965,7 @@ type PreferenceCenterPurposesState string
 // somebody expecting mail that will not come until they click.
 //
 // `confirmation_unavailable`: the subscribe could not be started because this
-// installation cannot mail the confirmation. About the server rather than the subject, so
+// installation cannot mail the confirmation. The failure is the installation's, not the subject's, so
 // a page must not tell them their choice was declined.
 type PreferenceCenterRefusedReason string
 
@@ -64122,7 +64122,7 @@ type PrivacyInformationController struct {
 // who wants to exercise a right has the doors this page names.
 //
 // That strictness is the point rather than caution. This is the one link a contact who asked
-// your team to stop still receives (the disclosure duty survives their stop), so it must not become
+// your company to stop still receives (the disclosure duty survives their stop), so it must not become
 // the re-engagement surface the stop exists to prevent.
 //
 // It carries LESS than the record page: the acquisition and the purposes, not the contact's
@@ -65890,7 +65890,7 @@ type RecordClaimRecordType string
 // RecordCommunicationContextRequest One rep's statement about one recipient, answering one refusal.
 type RecordCommunicationContextRequest struct {
 	// Kind How it happened. `in_person` is an exchange in a room, a card handed over at a stand
-	// included; `requested_by_subject` is the recipient asking your team to write to them by phone or
+	// included; `requested_by_subject` is the recipient asking your company to write to them by phone or
 	// across a counter. `in_person` supports personal one-to-one follow-up mail, never
 	// marketing or a newsletter. A meeting owes no notice. A caller who may change notice cases
 	// settles the contact's open source reviews as information given at the meeting, as a
@@ -65910,7 +65910,7 @@ type RecordCommunicationContextRequest struct {
 }
 
 // RecordCommunicationContextRequestKind How it happened. `in_person` is an exchange in a room, a card handed over at a stand
-// included; `requested_by_subject` is the recipient asking your team to write to them by phone or
+// included; `requested_by_subject` is the recipient asking your company to write to them by phone or
 // across a counter. `in_person` supports personal one-to-one follow-up mail, never
 // marketing or a newsletter. A meeting owes no notice. A caller who may change notice cases
 // settles the contact's open source reviews as information given at the meeting, as a
@@ -65990,7 +65990,7 @@ type RecordConversationClaimRequest struct {
 	// Kind The eight kinds one extraction mechanism produces. They share a
 	// lifecycle (extracted → cited → correctable → dismissible) and differ only here.
 	//
-	// `commitment_ours` / `commitment_theirs`: a commitment, by your team or by them.
+	// `commitment_ours` / `commitment_theirs`: a commitment, by your company or by them.
 	// `open_question`: an unanswered business question.
 	// `decision`: an agreed choice, historical memory unless corrected.
 	// `priority` / `objection` / `success_criterion` / `decision_process`: the
@@ -66157,7 +66157,7 @@ type RecordQualifyingEventRequest struct {
 	AsksForQuote *bool `json:"asks_for_quote,omitempty"`
 
 	// Kind The two kinds a human may state. `in_person` is an exchange that happened in a room:
-	// a card handed over at a stand. `requested_by_subject` is the contact asking your team to write
+	// a card handed over at a stand. `requested_by_subject` is the contact asking your company to write
 	// to them away from every system: a phone call, a conversation at a counter.
 	//
 	// Every other kind (inbound_message, inquiry, meeting) is DERIVED from records the
@@ -66174,7 +66174,7 @@ type RecordQualifyingEventRequest struct {
 }
 
 // RecordQualifyingEventRequestKind The two kinds a human may state. `in_person` is an exchange that happened in a room:
-// a card handed over at a stand. `requested_by_subject` is the contact asking your team to write
+// a card handed over at a stand. `requested_by_subject` is the contact asking your company to write
 // to them away from every system: a phone call, a conversation at a counter.
 //
 // Every other kind (inbound_message, inquiry, meeting) is DERIVED from records the
@@ -66506,7 +66506,7 @@ type RelationshipKind string
 // RelationshipStartedPrecision defines model for Relationship.StartedPrecision.
 type RelationshipStartedPrecision string
 
-// RelationshipDirection Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your team has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
+// RelationshipDirection Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your company has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
 type RelationshipDirection string
 
 // RelationshipListResponse defines model for RelationshipListResponse.
@@ -66527,7 +66527,7 @@ type RelationshipNudgeState struct {
 // RelationshipNudgeStateState `set_aside` until `dismissed_until`; `stopped` has no end; `following` is neither.
 type RelationshipNudgeStateState string
 
-// RelationshipStrength Deterministic relationship-strength (features/07 §4): a transparent function over captured
+// RelationshipStrength Deterministic relationship-strength: a transparent function over captured
 // interaction features (recency, frequency, direction, reciprocity), NOT a trained model. A fixed
 // interaction set + fixed clock yields a stable value (P6/P12). The `factors` decompose the score and
 // `contributing_activity_ids` are the receipts, so the UI can show its inputs: no mystery number.
@@ -66555,7 +66555,7 @@ type RelationshipStrength struct {
 	// Inbound90d Count of qualifying inbound interactions in the trailing 90-day window.
 	Inbound90d *int `json:"inbound_90d,omitempty" minimum:"0"`
 
-	// LastEngaged The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so your team's own unanswered send does not move it. Null when the contact never took part.
+	// LastEngaged The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so your company's own unanswered send does not move it. Null when the contact never took part.
 	LastEngaged *time.Time `json:"last_engaged,omitempty"`
 
 	// LastInteraction Timestamp of the most recent qualifying interaction; null when there are none.
@@ -68153,7 +68153,7 @@ type RequestLegalReviewRequest struct {
 	PreviousReviewId *openapi_types.UUID `json:"previous_review_id,omitempty"`
 }
 
-// RequestReply Your team replied after a request, and that reply is still the newest message on its thread.
+// RequestReply Your company replied after a request, and that reply is still the newest message on its thread.
 // One rule decides it, so the deal card, its risk line and its next move agree on whose
 // move it is. The request itself stays open until its reminder is done or a settlement
 // result records it settled.
@@ -68170,13 +68170,13 @@ type RequestReply struct {
 	// (ErrVersionSkew) so the client re-reads before retrying.
 	ReminderVersion *RowVersion `json:"reminder_version,omitempty" minimum:"1"`
 
-	// RepliedAt When your team's newest reply on the thread happened.
+	// RepliedAt When your company's newest reply on the thread happened.
 	RepliedAt time.Time `json:"replied_at"`
 
 	// RepliedPrecision How much of an activity's time is known. `instant` is a real moment. `day` is a date with no time of day: the stored instant is noon UTC of that date, so its date is the UTC date, whatever the installation's zone. A meeting of this precision never holds its host's calendar slot.
 	RepliedPrecision OccurredPrecision `json:"replied_precision"`
 
-	// RequestActivityId The request your team replied to.
+	// RequestActivityId The request your company replied to.
 	RequestActivityId openapi_types.UUID `json:"request_activity_id"`
 
 	// StillAsked What the settlement pass found still asked, quoted from the request. Absent when no still_owed result quoted one.
@@ -71749,7 +71749,7 @@ type Signal struct {
 	// raise (SIG-F-3): `contract_ended`, `new_opportunity` and `commitment_made` are read
 	// out of a settled conversation by the `signal_extract` site, each citing the message
 	// it is stated in; `ghosted_thread` is a comparison rather than a judgment (the newest
-	// interaction is from your team, nobody answered it, and the account is one worth chasing).
+	// interaction is from your company, nobody answered it, and the account is one worth chasing).
 	// `project_gone_quiet` is the same kind of comparison on a project: it is being
 	// pursued or delivered and nothing has been filed against it for 30 days (the
 	// `projects-gone-quiet` report's own rule). Its subject is the project
@@ -71854,7 +71854,7 @@ type SignalEvidenceLifecycleScope string
 // SignalEvidenceSourceType defines model for SignalEvidence.SourceType.
 type SignalEvidenceSourceType string
 
-// SignalIntroPath An actionable warm-intro path. It names the route-in contact, the relationship your team
+// SignalIntroPath An actionable warm-intro path. It names the route-in contact, the relationship your company
 // has, and a concrete next move with a drafted message. Proposal only: the send is
 // the governed send tool, never this read.
 type SignalIntroPath struct {
@@ -71880,7 +71880,7 @@ type SignalIntroPath struct {
 		Kind SignalIntroPathNextMoveKind `json:"kind"`
 	} `json:"next_move"`
 
-	// Relationship One contact edge in your team's own graph that makes the signal warm: evidence, with its explainable §4 strength.
+	// Relationship One contact edge in your company's own graph that makes the signal warm: evidence, with its explainable §4 strength.
 	Relationship      SignalWarmContact  `json:"relationship"`
 	ResolvedCompanyId openapi_types.UUID `json:"resolved_company_id"`
 	SignalId          openapi_types.UUID `json:"signal_id"`
@@ -71925,7 +71925,7 @@ type SignalResolution struct {
 // SignalResolutionOutcome The status the human set.
 type SignalResolutionOutcome string
 
-// SignalWarmContact One contact edge in your team's own graph that makes the signal warm: evidence, with its explainable §4 strength.
+// SignalWarmContact One contact edge in your company's own graph that makes the signal warm: evidence, with its explainable §4 strength.
 type SignalWarmContact struct {
 	ContactId        openapi_types.UUID                `json:"contact_id"`
 	FullName         *string                           `json:"full_name,omitempty"`
@@ -72198,8 +72198,8 @@ type StageEvidence struct {
 	//
 	// It settles the criteria that turn on WHOSE WORD something is:
 	// `buyer_confirmed` and `terms_accepted` take `buyer`-authored evidence
-	// and nothing else, because a message your team wrote saying they
-	// confirmed something is your team's claim about them, not theirs.
+	// and nothing else, because a message your company wrote saying they
+	// confirmed something is your company's claim about them, not theirs.
 	//
 	// The other kinds turn on a recorded fact instead. A meeting either took
 	// place or it did not, and both sides sign a contract, so `event_held` and
@@ -72260,8 +72260,8 @@ type StageEvidence struct {
 //
 // It settles the criteria that turn on WHOSE WORD something is:
 // `buyer_confirmed` and `terms_accepted` take `buyer`-authored evidence
-// and nothing else, because a message your team wrote saying they
-// confirmed something is your team's claim about them, not theirs.
+// and nothing else, because a message your company wrote saying they
+// confirmed something is your company's claim about them, not theirs.
 //
 // The other kinds turn on a recorded fact instead. A meeting either took
 // place or it did not, and both sides sign a contract, so `event_held` and
@@ -72720,7 +72720,7 @@ type TaskReminderClaimRequest struct {
 // mail that would answer it can no longer be read, no pass judges it, and the reminder stays
 // open until somebody marks it done.
 type TaskRequestCheck struct {
-	// OurLastReply The newest reply from your team that the request check would have read. Absent when there is none, or when the reader may not read it.
+	// OurLastReply The newest reply from your company that the request check would have read. Absent when there is none, or when the reader may not read it.
 	OurLastReply *TaskRequestCheckReply `json:"our_last_reply,omitempty"`
 
 	// State `text_not_checked`: the text of the request or of a mail that may answer it can no longer be checked.
@@ -72730,7 +72730,7 @@ type TaskRequestCheck struct {
 // TaskRequestCheckState `text_not_checked`: the text of the request or of a mail that may answer it can no longer be checked.
 type TaskRequestCheckState string
 
-// TaskRequestCheckReply One reply from your team to a customer's request, named so the reader can open it.
+// TaskRequestCheckReply One reply from your company to a customer's request, named so the reader can open it.
 type TaskRequestCheckReply struct {
 	ActivityId openapi_types.UUID `json:"activity_id"`
 	OccurredAt time.Time          `json:"occurred_at"`
@@ -73815,7 +73815,7 @@ type UpdateActivityRequest struct {
 	DueIntent    *IntentTime           `json:"due_intent,omitempty"`
 	FollowUpTask *ActivityFollowUpTask `json:"follow_up_task,omitempty"`
 
-	// IsDone Completing a task writes one audit row + an `activity.updated` event carrying the `is_done` delta (events.md §5.5; there is no separate `task.*` family).
+	// IsDone Completing a task writes one audit row + an `activity.updated` event carrying the `is_done` delta (there is no separate `task.*` family).
 	IsDone *bool `json:"is_done,omitempty"`
 
 	// MeetingIntent A chosen local time in an IANA zone, resolved with current rules. A time in a gap moves forward; a repeated time takes its first occurrence.
@@ -74030,11 +74030,11 @@ type UpdateCompanyRequest struct {
 	// Phone The company's main number. A formatted number is accepted and stored in E.164 form (for example +49301234567). It is never a contact's own number.
 	Phone *string `json:"phone,omitempty"`
 
-	// RelationshipTypes Replace-set of what the company is to your team (add new, archive removed), the same shape as `domains`. Absent = untouched; an empty array clears every type. Removing `partner` while the company still has a `partner` extension row is refused with 422: the invariant binds both ways, and an invariant nothing enforces is a comment.
+	// RelationshipTypes Replace-set of what the company is to your company (add new, archive removed), the same shape as `domains`. Absent = untouched; an empty array clears every type. Removing `partner` while the company still has a `partner` extension row is refused with 422: the invariant binds both ways, and an invariant nothing enforces is a comment.
 	RelationshipTypes *[]UpdateCompanyRequestRelationshipTypes `json:"relationship_types,omitempty"`
 	SizeBand          *UpdateCompanyRequestSizeBand            `json:"size_band,omitempty"`
 
-	// Status Where the account stands with your team (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
+	// Status Where the account stands with your company (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
 	Status *UpdateCompanyRequestStatus `json:"status,omitempty"`
 
 	// Visibility Who may see this company: `workspace` for everyone holding the read grant, `owner` for
@@ -74066,7 +74066,7 @@ type UpdateCompanyRequestRelationshipTypes string
 // UpdateCompanyRequestSizeBand defines model for UpdateCompanyRequest.SizeBand.
 type UpdateCompanyRequestSizeBand string
 
-// UpdateCompanyRequestStatus Where the account stands with your team (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
+// UpdateCompanyRequestStatus Where the account stands with your company (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
 type UpdateCompanyRequestStatus string
 
 // UpdateCompanyRequestVisibility Who may see this company: `workspace` for everyone holding the read grant, `owner` for
@@ -74843,7 +74843,7 @@ type UpdateLeadRequest struct {
 	// Score Manual human score override (formulas §3.1, AC-S1). Omit to keep the computed lead-local score. Setting it REQUIRES `score_override_reason`; passing null clears the override and resumes recompute.
 	Score *int `json:"score,omitempty" maximum:"100" minimum:"0"`
 
-	// ScoreOverrideReason Written reason for the Commercial Judgment override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared.
+	// ScoreOverrideReason Written reason for the Commercial Judgment override. REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared.
 	ScoreOverrideReason *string `json:"score_override_reason,omitempty"`
 
 	// Source Deprecated and read-only. How the row reached Margince, which Margince writes. Sending the stored value is accepted; any other value is 422 on `source`. Set `origin` to say where the lead came from.
@@ -75022,7 +75022,7 @@ type UpdatePartnerStageRequest struct {
 
 	// Meaning The built-in meaning a partner stage carries. Code and filters read the meaning, never the
 	// stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-	// `ready`: enabled to work with your team. `active`: activated and working with your team. `dormant`: was
+	// `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
 	// active and went quiet. `ended`: the partnership is over or never fit.
 	Meaning   *PartnerStageMeaning `json:"meaning,omitempty"`
 	SortOrder *int                 `json:"sort_order,omitempty"`
@@ -77851,7 +77851,7 @@ type WorklistBuckets struct {
 }
 
 // WorklistCompanyFacts The account behind the row, and how the silence runs both ways, so a reader
-// knows whether the account or your team wrote last before choosing a verb.
+// knows whether the account or your company wrote last before choosing a verb.
 //
 // Present on every row whose `subject` is a company. Absent on a row about
 // anything else: a contact's row names its human in `contact`, and the account
@@ -77863,7 +77863,7 @@ type WorklistBuckets struct {
 type WorklistCompanyFacts struct {
 	Id openapi_types.UUID `json:"id"`
 
-	// Touch When they last wrote to your team and when your team last wrote to them, the same two dates,
+	// Touch When they last wrote to your company and when your company last wrote to them, the same two dates,
 	// over the same walk, that the record's own page reports: the contact page's
 	// `last_inbound_at` and `last_outbound_at` for a contact, the company page's
 	// engagement strip for an account. A queue row and the record it opens cannot
@@ -77942,7 +77942,7 @@ type WorklistContactFacts struct {
 	// Label The contact's display name. Absent when the caller may not read the contact.
 	Label *string `json:"label,omitempty"`
 
-	// Touch When they last wrote to your team and when your team last wrote to them, the same two dates,
+	// Touch When they last wrote to your company and when your company last wrote to them, the same two dates,
 	// over the same walk, that the record's own page reports: the contact page's
 	// `last_inbound_at` and `last_outbound_at` for a contact, the company page's
 	// engagement strip for an account. A queue row and the record it opens cannot
@@ -77958,7 +77958,7 @@ type WorklistContactFacts struct {
 	Touch *WorklistContactTouch `json:"touch,omitempty"`
 }
 
-// WorklistContactTouch When they last wrote to your team and when your team last wrote to them, the same two dates,
+// WorklistContactTouch When they last wrote to your company and when your company last wrote to them, the same two dates,
 // over the same walk, that the record's own page reports: the contact page's
 // `last_inbound_at` and `last_outbound_at` for a contact, the company page's
 // engagement strip for an account. A queue row and the record it opens cannot
@@ -77972,13 +77972,13 @@ type WorklistContactFacts struct {
 // contact or account: a withheld answer. Present with both nulls when no message the
 // reader's basis counts was exchanged with the record.
 type WorklistContactTouch struct {
-	// LastInboundAt When they last wrote to your team. Null means no counted message records a reply; it does not prove that none exists.
+	// LastInboundAt When they last wrote to your company. Null means no counted message records a reply; it does not prove that none exists.
 	LastInboundAt *time.Time `json:"last_inbound_at"`
 
 	// LastInboundPrecision How to read `last_inbound_at`, from the row it names. Absent when that is null.
 	LastInboundPrecision *OccurredPrecision `json:"last_inbound_precision,omitempty"`
 
-	// LastOutboundAt When your team last wrote to them. Null means no counted message records one.
+	// LastOutboundAt When your company last wrote to them. Null means no counted message records one.
 	LastOutboundAt *time.Time `json:"last_outbound_at"`
 
 	// LastOutboundPrecision How to read `last_outbound_at`, from the row it names. Absent when that is null.
@@ -78315,7 +78315,7 @@ type WorklistItem struct {
 	ChangedSinceBrief *bool `json:"changed_since_brief,omitempty"`
 
 	// Company The account behind the row, and how the silence runs both ways, so a reader
-	// knows whether the account or your team wrote last before choosing a verb.
+	// knows whether the account or your company wrote last before choosing a verb.
 	//
 	// Present on every row whose `subject` is a company. Absent on a row about
 	// anything else: a contact's row names its human in `contact`, and the account
@@ -78457,7 +78457,7 @@ type WorklistItem struct {
 	// hygiene. Levels are never mixed by a score.
 	Level int `json:"level" maximum:"6" minimum:"0"`
 
-	// MayBeDone A later mail from your team on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
+	// MayBeDone A later mail from your company on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed.
 	MayBeDone *WorklistMayBeDone `json:"may_be_done,omitempty"`
 
 	// Move The next step this row suggests, and what it would act on.
@@ -78714,9 +78714,9 @@ type WorklistItemPrimaryAction string
 // row rather than a hundred. Its own facts ride in `batch`.
 type WorklistItemSource string
 
-// WorklistMayBeDone The question whether a commitment task is done, asked because your team wrote to a recipient on its thread after the commitment.
+// WorklistMayBeDone The question whether a commitment task is done, asked because your company wrote to a recipient on its thread after the commitment.
 // The contact page asks the same question under the same `claim_key`. Not yet is answered by
-// `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until your team writes again.
+// `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until your company writes again.
 type WorklistMayBeDone struct {
 	ClaimKey string `json:"claim_key"`
 
@@ -79141,7 +79141,7 @@ type WorklistReasonKind string
 
 // WorklistSourceUnavailable A source that did not contribute, and why. `withheld` means the caller may not
 // read it; `failed` means it did not answer. Both are reported rather than folded
-// into an empty queue, because "there is nothing" and "nothing could be checked" are
+// into an empty queue, because "there is nothing" and "the sources could not be read" are
 // different answers and only one of them means the day is clear.
 type WorklistSourceUnavailable struct {
 	// Category Worklist category affected by this missing source.
@@ -81718,7 +81718,7 @@ type ListCompaniesParams struct {
 	IncludeArchived *IncludeArchived `form:"include_archived,omitempty" json:"include_archived,omitempty"`
 
 	// IncludeAnchor Include this installation's own company. It is excluded by default because this list
-	// answers "which companies is your team selling to", and the company running the CRM is not one
+	// answers "which companies is your company selling to", and the company running the CRM is not one
 	// of them (ADR-0082). Modeled on `include_archived` (API-LIST-4): a class of rows
 	// almost never wanted, never silently unreachable. Surfaces whose subject IS your company
 	// (recording that a contact works here, own-company project work) set it.
@@ -81782,11 +81782,11 @@ type ListCompaniesParams struct {
 	// Domain Lookup by normalized domain (the employer-inference index).
 	Domain *string `form:"domain,omitempty" json:"domain,omitempty"`
 
-	// Status Where the account stands with your team (DM-VOCAB-2, ADR-0079).
+	// Status Where the account stands with your company (DM-VOCAB-2, ADR-0079).
 	Status *ListCompaniesParamsStatus `form:"status,omitempty" json:"status,omitempty"`
 
 	// StatusAny Several account stages at once: an account at any one of them matches, so onboarding,
-	// live and customer together select every account your team delivers for. Repeat the parameter
+	// live and customer together select every account your company delivers for. Repeat the parameter
 	// for each. Sent together with `status`, an account at `status` or at any of these
 	// matches.
 	StatusAny *[]ListCompaniesParamsStatusAny `form:"status_any,omitempty" json:"status_any,omitempty"`
@@ -106151,13 +106151,13 @@ type ServerInterface interface {
 	// The source's unlinked customers suggested for this company.
 	// (GET /companies/{id}/finance-matches)
 	ListCompanyFinanceMatches(w http.ResponseWriter, r *http.Request, id Id)
-	// Does this customer actually pay, and on time?
+	// Does this customer actually pay your company, and on time?
 	// (GET /companies/{id}/finance-summary)
 	GetCompanyFinanceSummary(w http.ResponseWriter, r *http.Request, id Id)
 	// The account's connections one hop out: its contacts, its open deals and their stakeholders, its parent, children and partner companies.
 	// (GET /companies/{id}/graph)
 	GetCompanyGraph(w http.ResponseWriter, r *http.Request, id Id)
-	// How well this company fits what your team sells: banded, with both completeness counts.
+	// How well this company fits what your company sells: banded, with both completeness counts.
 	// (GET /companies/{id}/growth-fit)
 	GetCompanyGrowthFit(w http.ResponseWriter, r *http.Request, id Id)
 	// Re-assemble the caller's growth fit now, past a fingerprint that still matches.
@@ -106502,7 +106502,7 @@ type ServerInterface interface {
 	// Hide this moment for me until its evidence changes.
 	// (POST /contacts/{id}/moment/dismiss)
 	DismissContactMoment(w http.ResponseWriter, r *http.Request, id Id)
-	// Who on your team knows this contact, and how well.
+	// Which colleagues know this contact, and how well.
 	// (GET /contacts/{id}/network)
 	GetContactNetwork(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Put a set-aside contact back on the lane (the undo behind the dismiss verb).
@@ -108281,7 +108281,7 @@ type ServerInterface interface {
 	// Triage a signal (acknowledge / resolve / dismiss, severity).
 	// (PATCH /signals/{id})
 	UpdateSignal(w http.ResponseWriter, r *http.Request, id Id, params UpdateSignalParams)
-	// The proposed warm-intro path for a warm signal (B-E08.4): an actionable move, not a notification.
+	// The proposed warm-intro path for a warm signal: an actionable move, not a notification.
 	// (GET /signals/{id}/intro-path)
 	GetSignalIntroPath(w http.ResponseWriter, r *http.Request, id Id)
 	// Run the signal→company resolver over the signal's raw_ref (inspectable match, never silently confident).
@@ -108677,7 +108677,7 @@ type ServerInterface interface {
 	// Say you are ready for a meeting you attend.
 	// (PUT /worklist/ready)
 	ConfirmMeetingReady(w http.ResponseWriter, r *http.Request, params ConfirmMeetingReadyParams)
-	// Take back your ready mark for a meeting (the undo behind it).
+	// Undo the ready mark for a meeting.
 	// (POST /worklist/ready/undo)
 	UndoMeetingReady(w http.ResponseWriter, r *http.Request, params UndoMeetingReadyParams)
 	// How fast your company answers, how much of the queue it puts down, and how often an at-risk deal gets a next step.
@@ -110936,7 +110936,7 @@ func (_ Unimplemented) ListCompanyFinanceMatches(w http.ResponseWriter, r *http.
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Does this customer actually pay, and on time?
+// Does this customer actually pay your company, and on time?
 // (GET /companies/{id}/finance-summary)
 func (_ Unimplemented) GetCompanyFinanceSummary(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -110948,7 +110948,7 @@ func (_ Unimplemented) GetCompanyGraph(w http.ResponseWriter, r *http.Request, i
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// How well this company fits what your team sells: banded, with both completeness counts.
+// How well this company fits what your company sells: banded, with both completeness counts.
 // (GET /companies/{id}/growth-fit)
 func (_ Unimplemented) GetCompanyGrowthFit(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111638,7 +111638,7 @@ func (_ Unimplemented) DismissContactMoment(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Who on your team knows this contact, and how well.
+// Which colleagues know this contact, and how well.
 // (GET /contacts/{id}/network)
 func (_ Unimplemented) GetContactNetwork(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -115196,7 +115196,7 @@ func (_ Unimplemented) UpdateSignal(w http.ResponseWriter, r *http.Request, id I
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// The proposed warm-intro path for a warm signal (B-E08.4): an actionable move, not a notification.
+// The proposed warm-intro path for a warm signal: an actionable move, not a notification.
 // (GET /signals/{id}/intro-path)
 func (_ Unimplemented) GetSignalIntroPath(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -115988,7 +115988,7 @@ func (_ Unimplemented) ConfirmMeetingReady(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Take back your ready mark for a meeting (the undo behind it).
+// Undo the ready mark for a meeting.
 // (POST /worklist/ready/undo)
 func (_ Unimplemented) UndoMeetingReady(w http.ResponseWriter, r *http.Request, params UndoMeetingReadyParams) {
 	w.WriteHeader(http.StatusNotImplemented)

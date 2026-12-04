@@ -1151,8 +1151,8 @@ export interface paths {
          *
          *     `last_inbound_at` and `last_outbound_at` are shown beside each other rather than
          *     folded into one "last touch": which direction went last is the whole question: a
-         *     contact your team mailed a fortnight ago with no reply is not the same as one who just
-         *     wrote to your team.
+         *     contact your company mailed a fortnight ago with no reply is not the same as one who just
+         *     wrote to your company.
          */
         get: operations["getContact360"];
         put?: never;
@@ -2797,7 +2797,7 @@ export interface paths {
          * How well this account is covered: who answers, who is missing from the buying team, and the warmest way in.
          * @description The decision layer of the company Contacts tab. `GET /companies/{id}/contacts`
          *     is the roster; this is the reading of it a rep opens the page for: is anybody
-         *     here talking to your team, which buying roles nobody holds, and who is the warmest
+         *     here talking to your company, which buying roles nobody holds, and who is the warmest
          *     route in.
          *
          *     **Counted over the WHOLE account, not a page.** A coverage figure taken from a
@@ -2842,17 +2842,17 @@ export interface paths {
          *     would make every 360 pay for them.
          *
          *     **The default order is a recommendation, not an alphabet.** `recommended` puts
-         *     whoever is waiting on a reply from your team first, because answering them is the one
-         *     move that is already owed; then whoever your team replied to, because that conversation
+         *     whoever is waiting on a reply from your company first, because answering them is the one
+         *     move that is already owed; then whoever your company replied to, because that conversation
          *     is alive; then whoever nobody has tried, because on an account where everyone has
-         *     gone quiet they are the only move that is not a fourth follow-up; then whoever your team
+         *     gone quiet they are the only move that is not a fourth follow-up; then whoever your company
          *     wrote to and heard nothing from. Within a state the stronger relationship leads.
          *     This is the one ranking, shared with the 360's section; a client that re-sorts
          *     is answering a different question than the server did.
          *
          *     **Engagement is five states and they are not degrees of one thing.** `waiting`
-         *     means their latest message has no reply from your team. `answered` means your team replied to
-         *     their latest message, inside the 90-day window. `no_reply` means your team wrote and
+         *     means their latest message has no reply from your company. `answered` means your company replied to
+         *     their latest message, inside the 90-day window. `no_reply` means your company wrote and
          *     heard nothing. `lapsed` means the exchange is real but older than the window.
          *     `untried` means nobody has written to them at all. Untried and no-reply look
          *     alike in a roster and call for opposite next actions, which is why they are
@@ -2983,7 +2983,7 @@ export interface paths {
         };
         /**
          * What this company IS, assembled from its own facts, every sentence citing one.
-         * @description The dossier describes the COMPANY; the account brief describes your team's relationship
+         * @description The dossier describes the COMPANY; the account brief describes your company's relationship
          *     with it. They are deliberately not merged: a page mixing "they operate in Germany
          *     and Austria" with "the economic buyer has not replied in eighteen days" gives a
          *     reader no way to know which claims age in weeks and which in hours.
@@ -3140,10 +3140,10 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * How well this company fits what your team sells: banded, with both completeness counts.
-         * @description The dossier says what this company IS; growth fit says what it is worth to your team. The
+         * How well this company fits what your company sells: banded, with both completeness counts.
+         * @description The dossier says what this company IS; growth fit says what it is worth to your company. The
          *     two are separate surfaces because they are answerable from different evidence: the
-         *     dossier needs only the company's own facts, while a fit reads those against your team's own
+         *     dossier needs only the company's own facts, while a fit reads those against your company's own
          *     offering, which is a second thing that can be missing or wrong.
          *
          *     **Cached per reader** (DOSS-DDL-2), for the dossier's reason and one of its own:
@@ -3156,8 +3156,8 @@ export interface paths {
          *     missing inputs named, and a next data-gathering step. No numeric score is produced:
          *     abstention is a valid answer and a better one than a fabricated number (DOSS-AC-12).
          *
-         *     **With your team's own offering unconfirmed the band is capped at `moderate`**, and
-         *     `band_capped_reason` says why: a fit computed against a guess about your own team is a
+         *     **With your company's own offering unconfirmed the band is capped at `moderate`**, and
+         *     `band_capped_reason` says why: a fit computed against a guess about your own company is a
          *     guess about them (DOSS-AC-13).
          */
         get: operations["getCompanyGrowthFit"];
@@ -3342,10 +3342,10 @@ export interface paths {
          *     **Grounded, per viewer, plus the company profile.** The draft is written from the
          *     caller's own gated read of the account, assembled inside the normal gates, so it can
          *     only mention account records that caller could open themselves. The model also
-         *     receives the installation's own company profile (what your team sells, its positioning and
-         *     proof), which every member may read, so a first email to a company knows your team's offer
+         *     receives the installation's own company profile (what your company sells, its positioning and
+         *     proof), which every member may read, so a first email to a company knows your company's offer
          *     as well as the account. Grounding order: the caller's intent, then the recipient and
-         *     your team's relationship with them, then the deal and what your team last committed to, then the
+         *     your company's relationship with them, then the deal and what your company last committed to, then the
          *     recent conversation, then the dossier, then the writer's voice. Every input but
          *     the intent is untrusted text and is fenced.
          *
@@ -3413,7 +3413,7 @@ export interface paths {
          * Create/update the partner extension on a company (adds `partner` to its relationship types).
          * @description Promotes a company to a first-class partner (ADR-0032) by upserting its `partner` row and
          *     adding `partner` to its `relationship_types`. (`classification` is retired and no longer
-         *     set here: ADR-0079 replaced it, because what a company IS to your team is multi-valued.)
+         *     set here: ADR-0079 replaced it, because what a company IS to your company is multi-valued.)
          *     Company identity is never duplicated. Admin write.
          *
          *     An agent asks its user first, and is refused `margin_tier` (403) for the reason
@@ -3796,8 +3796,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Does this customer actually pay, and on time?
-         * @description The finance card's whole read (FIN-WIRE-1, ADR-0083): what your team has
+         * Does this customer actually pay your company, and on time?
+         * @description The finance card's whole read (FIN-WIRE-1, ADR-0083): what your company has
          *     invoiced, what is still open, and how they pay, plus the handful of recent
          *     invoices the card shows.
          *
@@ -3805,7 +3805,7 @@ export interface paths {
          *     without it cannot tell "they owe nothing" from "no accounting source is
          *     connected", and those are opposite facts about a customer. Every figure is
          *     absent rather than zero when it cannot be computed (FIN-AC-2): €0 open is a
-         *     claim that they are square with your team, and it must be earned.
+         *     claim that they are square with your company, and it must be earned.
          *
          *     Read-only, like everything in the mirror. The connection is managed
          *     elsewhere; this endpoint only reads what the last sync brought back.
@@ -4616,7 +4616,7 @@ export interface paths {
          * The open deals whose relationships are going cold, and why.
          * @description The answer the `at_risk_relationships` agent tool gives, run by the same tool on both
          *     doors: the caller's open deals that rest on a single contact, have no engaged
-         *     champion, or are carried almost entirely by one colleague on your team. Each deal
+         *     champion, or are carried almost entirely by one colleague. Each deal
          *     carries the findings that put it on the list. The sweep reads the deals the caller
          *     may see and stops at its cap; `truncated` says when it did.
          *     `coverage_withheld` says a deal could not be judged because the caller may not read
@@ -6459,7 +6459,7 @@ export interface paths {
          *     `source_id` that moves the meeting's status is judged the same way, at its stored start.
          *     When you log an inbound message that one contact wrote, set `sender_contact_id` to that
          *     contact, above all for a group chat linked to several contacts: only the sender counts as
-         *     having asked your team to follow up.
+         *     having asked your company to follow up.
          */
         post: operations["logActivity"];
         delete?: never;
@@ -6520,8 +6520,8 @@ export interface paths {
          *     next, such as waiting on them since the last mail sent.
          *
          *     `last_inbound` and `last_outbound` are the newest message the other side wrote and the
-         *     newest one your team wrote, of any age, read over every row the caller may list and counted as
-         *     the account's last-touch clocks count them: it has happened, it kept your team in touch, and
+         *     newest one your company wrote, of any age, read over every row the caller may list and counted as
+         *     the account's last-touch clocks count them: it has happened, it kept your company in touch, and
          *     it is not automatic mail. Each is absent when there is none.
          */
         get: operations["listLatestInbound"];
@@ -6751,8 +6751,8 @@ export interface paths {
          *
          *     `handled` names no moment and nothing lifts it: the reader dealt with the message another
          *     way. The customer's next message is new work, so it comes back on its own. `handled` also
-         *     takes a message your team sent, when it is the reader's own newest message to a contact and nobody
-         *     has written since: the reader needs no reply to it. Any other message your team sent is refused with
+         *     takes a message your company sent, when it is the reader's own newest message to a contact and nobody
+         *     has written since: the reader needs no reply to it. Any other message your company sent is refused with
          *     `not_your_waiting_message`, and a note, task or meeting with `not_a_message`.
          *
          *     A snooze names a moment still ahead and lifts on its own. `not_mine` names no moment: it
@@ -7401,7 +7401,7 @@ export interface paths {
          * @description The thread twin of `relinkActivity`: the same association applied to every non-archived
          *     activity of the conversation `activity_id` belongs to that the caller may write. A thread
          *     key alone does not name a conversation, so a member is a message on the activity's thread
-         *     that is your team's own mail to its correspondent, or authenticated mail from them. A mis-filed conversation is
+         *     that is your company's own mail to its correspondent, or authenticated mail from them. A mis-filed conversation is
          *     usually mis-filed whole, and one call here is the remedy rather than one call per message.
          *     Each moved activity gets its own `audit_log` row (`activity_relink`) and its own
          *     `activity.updated` event, exactly as the single relink writes them; filing under a project
@@ -7585,12 +7585,12 @@ export interface paths {
          *     rule the automation reply path uses, so the address offered here is one that
          *     path would also compose to.
          *
-         *     `address` and the two name fields answer DIFFERENT questions, and on your team's own
+         *     `address` and the two name fields answer DIFFERENT questions, and on your company's own
          *     outbound mail they name different contacts. The names are whoever the message was
-         *     with: the sender of an inbound message, an addressee on your team's own outbound. The
+         *     with: the sender of an inbound message, an addressee on your company's own outbound. The
          *     address must be a COUNTERPARTY: one of this installation's own contacts, whether
          *     by seat or by email domain, is never offered, because a reply composed to a
-         *     colleague is a message to your own team.
+         *     colleague is a message to your own company.
          *
          *     Every field may be empty, and empty is an answer rather than a failure: a
          *     message linked to nobody, a contact with no live address, and a thread whose
@@ -8615,7 +8615,7 @@ export interface paths {
         };
         /**
          * Free/busy slots for a public booking page (anonymous).
-         * @description The anonymous read behind the public `book.html` (feedback/14, B-EP09.14). Resolves the host
+         * @description The anonymous read behind the public `book.html`. Resolves the host
          *     by `host_slug` and returns candidate slots only: no session, no record data beyond free/busy.
          */
         get: operations["getPublicAvailability"];
@@ -9134,8 +9134,8 @@ export interface paths {
         };
         /**
          * The closed starter library of automation types your company can instantiate.
-         * @description Lists the available automation *types* (the closed starter library, E15/ADR-0035): the left
-         *     rail of the EP09.15 editor. Each entry names its trigger, action, tier, and a JSON-schema for
+         * @description Lists the available automation *types* (the closed starter library, ADR-0035): the left
+         *     rail of the automation editor. Each entry names its trigger, action, tier, and a JSON-schema for
          *     its parameters. Closed set: the build does not invent types the catalog omits.
          */
         get: operations["listAutomationCatalog"];
@@ -16673,7 +16673,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Take back your ready mark for a meeting (the undo behind it).
+         * Undo the ready mark for a meeting.
          * @description The answer the `undo_meeting_ready` agent tool gives, run by the same tool on both
          *     doors. It removes the caller's confirmation only while it is still the one given at
          *     `preparation_revision`. A newer confirmation stays. A meeting with no such
@@ -19504,7 +19504,7 @@ export interface paths {
          *     when it falls due.
          *
          *     Gated on `privacy_request` at `read`, for a user or their agent, the same gate the
-         *     subject-request queue uses. A notice case says how a named contact was obtained and whether your team has told
+         *     subject-request queue uses. A notice case says how a named contact was obtained and whether your company has told
          *     them, which is the same disclosure that queue makes about who exercised a right, so an
          *     installation that delegated its privacy inbox delegated this with it, and no second grant
          *     has to be handed out.
@@ -19547,7 +19547,7 @@ export interface paths {
          *     than working a page of them.
          *
          *     Gated on `privacy_request` at `read`, exactly as the queue is: a single case says how a
-         *     named contact was obtained and whether your team has told them, which is the same disclosure the
+         *     named contact was obtained and whether your company has told them, which is the same disclosure the
          *     list makes about every row it carries. There is no narrower read here: a caller who may
          *     not see the queue may not see one of its rows either.
          *
@@ -21335,7 +21335,7 @@ export interface paths {
          *     opens accepts none.
          *
          *     It is a DIFFERENT message from `confirm-request` beside it, and the difference is the point.
-         *     That one discharges the same duty and also asks whether the contact wants to hear from your team:
+         *     That one discharges the same duty and also asks whether the contact wants to hear from your company:
          *     a marketing question inside a legal obligation, which is the arrangement a supervisory
          *     authority reads as consent obtained under pressure. It also shows the contact their whole
          *     file: name, employer, address, phone, provenance. This shows the source, the purposes and
@@ -21416,7 +21416,7 @@ export interface paths {
         /**
          * Record an exchange for scoped correspondence.
          * @description A qualifying event is what a `business_correspondence` result reads to answer whether
-         *     your team may write to somebody at all (`getContactConsentGuard`). Most arrive on their own:
+         *     your company may write to somebody at all (`getContactConsentGuard`). Most arrive on their own:
          *     an inbound message, an inquiry or a meeting can come from records the product already
          *     holds. An open deal alone does not prove a request. Two kinds need a colleague's statement: **a card handed over in person**, and **a request the contact
          *     made themselves** by phone or across a counter. Both happened away from every system and
@@ -21539,7 +21539,7 @@ export interface paths {
         /**
          * Take back the request the contact's acquisition records.
          * @description A contact acquired as `requested_quote_or_meeting` or `in_person_permission` counts as having
-         *     asked to hear from your team, with no age limit. This withdraws that request, for one recorded by
+         *     asked to hear from your company, with no age limit. This withdraws that request, for one recorded by
          *     mistake or one the contact took back. The acquisition rows stay as the record of how the
          *     contact was obtained, with the moment and the seat that withdrew the request. No send rests
          *     on them any more, including a message already queued on them.
@@ -24367,8 +24367,8 @@ export interface paths {
          * Render the offer's branded PDF (sets pdf_asset_ref).
          * @description Produces the branded DE/EN PDF from the offer's current template (`offer.template_id`,
          *     falling back to your company's default template for the offer's locale, de-DE when
-         *     none is set) plus its line items, and stores the result as `pdf_asset_ref` (B-E03.22/
-         *     WP7, data-model §12.6). The rendered totals equal the server-computed totals; the PDF
+         *     none is set) plus its line items, and stores the result as `pdf_asset_ref`.
+         *     The rendered totals equal the server-computed totals; the PDF
          *     never recomputes money (P11). Not itself an irreversible act: a render can be repeated,
          *     and `send` (the step this precedes) is where the offer's terms are frozen.
          *     Nothing leaves the installation at either step.
@@ -24504,11 +24504,11 @@ export interface paths {
         };
         /**
          * The warm/cold classification with the full "why warm" evidence (B-E08.3).
-         * @description A signal resolved to a company where your team holds ≥1 live contact edge
+         * @description A signal resolved to a company where your company holds ≥1 live contact edge
          *     (employment or deal stakeholder) is WARM and routes to the warm room; a resolved
          *     company with no contact is COLD and routes to the cold queue. The answer is
          *     evidence, not a score: the source signal id, the resolved company id, and the specific
-         *     contact id(s) in your team's own graph that make it warm, each with its §4 relationship
+         *     contact id(s) in your company's own graph that make it warm, each with its §4 relationship
          *     strength. Reads only the server's own relational core, never an external profile.
          */
         get: operations["getSignalWarmth"];
@@ -24531,9 +24531,9 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * The proposed warm-intro path for a warm signal (B-E08.4): an actionable move, not a notification.
+         * The proposed warm-intro path for a warm signal: an actionable move, not a notification.
          * @description Names the route-in contact (the strongest live relationship at the resolved
-         *     company), the relationship your team has, and a concrete suggested next move with a
+         *     company), the relationship your company has, and a concrete suggested next move with a
          *     drafted message carrying the AI provenance notice and evidence back to the
          *     warm signal. PROPOSAL ONLY: nothing is sent and no record mutates; the outbound
          *     send rides the governed send tool (POST /activities/{id}/send-email); the warm
@@ -26266,7 +26266,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Who on your team knows this contact, and how well.
+         * Which colleagues know this contact, and how well.
          * @description The contact-anchored answer to the question the company connections card answers
          *     per account: which colleagues have a real recorded relationship with this
          *     contact, warmest first.
@@ -26279,7 +26279,7 @@ export interface paths {
          *     should make the introduction".
          *
          *     A colleague with no qualifying interaction in the window carries the `none`
-         *     band and no number: "they have never spoken" and "they spoke and it went cold" are
+         *     band and no number: "the colleague has never spoken with them" and "they spoke and it went cold" are
          *     different facts, and a zero would render them identically.
          *
          *     Departed colleagues are absent: the surface exists to name someone who can act.
@@ -26526,7 +26526,7 @@ export interface paths {
         };
         /**
          * What the customer committed to that this deal waits on.
-         * @description The open commitments the customer made to your team in activities filed under this deal:
+         * @description The open commitments the customer made to your company in activities filed under this deal:
          *     overdue first, then by nearest due date, at most 25. A commitment from an activity filed
          *     under another deal of the same company is not this deal's. Each carries the quoted
          *     words and the activity they came from, so a reader can check it, and its claim id, so
@@ -32672,7 +32672,7 @@ export interface components {
             /** @description An unfinished reminder covers this readable source request. This obligation fact names no private task, owner, or task content. Absent when the source is withheld. */
             request_has_reminder?: boolean;
             /**
-             * @description Present on an open request with an unfinished reminder when your team's reply on its thread
+             * @description Present on an open request with an unfinished reminder when your company's reply on its thread
              *     is newer than it and is still the newest message there. The request stays open: a
              *     reply settles nothing by itself. Absent when the source is withheld.
              */
@@ -32713,9 +32713,9 @@ export interface components {
             attachment_count: number;
             /**
              * @description Whose move it is, derived from what this reader can see of the thread.
-             *     `needs_reply` on a message still owed an answer, `waiting_for_them` on one your team sent
+             *     `needs_reply` on a message still owed an answer, `waiting_for_them` on one your company sent
              *     that is still the last word with them. A calendar invitation, update, cancellation
-             *     or answer is `none` unless someone confirmed it asks your team something, and an invitation
+             *     or answer is `none` unless someone confirmed it asks your company something, and an invitation
              *     the reader may still answer is `none` too: `calendar_invitation` carries what it asks. `none` also when
              *     the question cannot be answered honestly: an unanswerable move is not a claim.
              *     A message older than the waiting horizon that nobody kept is `none` too: it is
@@ -36595,7 +36595,7 @@ export interface components {
          * @description The result of undoing a committed import run. Every
          *     import-created row lands in exactly one of three buckets: reversed,
          *     kept because a human edited it since the import (the screen lists these
-         *     as kept, as S-E15.4c requires, not as a diff of what changed), or errored
+         *     as kept, not as a diff of what changed), or errored
          *     because it could not be reversed; a single irreversible row never
          *     aborts the rest of the run.
          *
@@ -37161,7 +37161,7 @@ export interface components {
             username?: string;
         };
         /**
-         * @description Whether a reply on this channel can currently be delivered (design §6.6): a live
+         * @description Whether a reply on this channel can currently be delivered: a live
          *     `contact_channel_identity` row (`archived_at IS NULL`) with `blocked_at IS NULL`.
          */
         ContactReachability: {
@@ -37174,12 +37174,12 @@ export interface components {
             since: string;
         };
         /**
-         * @description Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your team has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
+         * @description Which sides of the relationship have written: `two_way` when both have, `inbound_only` when only they have, `outbound_only` when only your company has, `none` when neither has. Only a message a human wrote counts, and an inbound one only when the contact sent it. A company's reading is the roll-up of its current contacts' readings.
          * @enum {string}
          */
         RelationshipDirection: "two_way" | "inbound_only" | "outbound_only" | "none";
         /**
-         * @description Deterministic relationship-strength (features/07 §4): a transparent function over captured
+         * @description Deterministic relationship-strength: a transparent function over captured
          *     interaction features (recency, frequency, direction, reciprocity), NOT a trained model. A fixed
          *     interaction set + fixed clock yields a stable value (P6/P12). The `factors` decompose the score and
          *     `contributing_activity_ids` are the receipts, so the UI can show its inputs: no mystery number.
@@ -37215,7 +37215,7 @@ export interface components {
             last_interaction?: string | null;
             /**
              * Format: date-time
-             * @description The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so your team's own unanswered send does not move it. Null when the contact never took part.
+             * @description The newest interaction the contact took part in: a message they sent, or a meeting or call that took place. Recency counts from it, so your company's own unanswered send does not move it. Null when the contact never took part.
              */
             last_engaged?: string | null;
             /** @description Count of qualifying inbound interactions in the trailing 90-day window. */
@@ -37590,7 +37590,7 @@ export interface components {
             categories_not_requested: string[];
             /** @description What the latest run actually PUT TO the provider. Usually every requested category, but not always: a fallback fires only when the category it follows comes back empty, and a category with a prerequisite is skipped when that prerequisite found nothing: Surfe asks for no mobile number when it found no email. Neither was sent, so neither is a question the provider declined to answer, and counting them would report a lookup nobody made. This is the honest denominator for "how much of what was asked came back". */
             categories_asked?: string[];
-            /** @description What the latest run ASKED FOR and the provider returned nothing for. The counterpart to `categories_not_requested`, and a different fact: that list is "nobody bought it", this one is "your team paid to ask and they had none". Without it a run that answered one category out of six renders as a success with five silently blank fields, and the reader cannot tell an empty purchase from a full one. Empty when every requested category came back with something. */
+            /** @description What the latest run ASKED FOR and the provider returned nothing for. The counterpart to `categories_not_requested`, and a different fact: that list is "nobody bought it", this one is "your company paid to ask and they had none". Without it a run that answered one category out of six renders as a success with five silently blank fields, and the reader cannot tell an empty purchase from a full one. Empty when every requested category came back with something. */
             categories_without_answer?: string[];
             emails: components["schemas"]["ContactProviderEmail"][];
             mobile_phones: components["schemas"]["ContactProviderPhone"][];
@@ -37717,7 +37717,7 @@ export interface components {
             /**
              * @description Per-purpose consent summary (ADR-0011). Read-only derived view of the `contact_consent`
              *     rows; one entry per purpose your company tracks. The single flat `consent_state` flag was
-             *     REMOVED: consent is per-purpose and demonstrable (data-model.md §3.4). Mutate via
+             *     REMOVED: consent is per-purpose and demonstrable. Mutate via
              *     `POST /contacts/{id}/consent`; read the full proof log via `GET /contacts/{id}/consent`.
              */
             readonly consent?: components["schemas"]["ContactConsentState"][];
@@ -37731,7 +37731,7 @@ export interface components {
              * @description Canonical origin pointer if promoted from a lead.
              */
             converted_from_lead_id?: string | null;
-            /** @description Deterministic relationship-strength (features/07 §4). Read-only derived view; NULL until capture has interactions. No mystery number: the factors + contributing activities are the explanation. */
+            /** @description Deterministic relationship-strength. Read-only derived view; NULL until capture has interactions. No mystery number: the factors + contributing activities are the explanation. */
             readonly strength?: components["schemas"]["RelationshipStrength"];
             /** @description The channel this contact arrived by: `api`, `automation`, `capture`, `import`, `manual` or `webform`. The app shows it as "Entered by". It says who or what entered the record, not where the contact's details came from. An older contact can show another value until the background correction reaches it. */
             source: string;
@@ -37855,7 +37855,7 @@ export interface components {
             company_id?: string | null;
             /** @description The employer name to resolve or create. Not with `company_id`; blank leaves resolution to the work email domain. */
             company_name?: string | null;
-            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from your team, so it supports no send. `other` needs `acquisition_note`. */
+            /** @description Where the contact came from, as the user creating it states. The contact's privacy page prints it. It also sets how the contact was acquired: `met_in_person` and `business_card` record that the details came from the contact, which owes no privacy notice; `referral` records a referral and `website` a public source, which both owe a notice within a month. `other`, or no answer, leaves the source unknown and opens a source review. A source stated here is no request to hear from your company, so it supports no send. `other` needs `acquisition_note`. */
             acquisition_source?: components["schemas"]["ContactStatedSource"];
             /** @description Their own words about the source, printed on the contact's privacy page beside it. */
             acquisition_note?: string | null;
@@ -38230,7 +38230,7 @@ export interface components {
             archived_at?: string | null;
         };
         /**
-         * @description S-E15.8c formula-field display row (RD-AC-6/RD-AC-7/RD-AC-N-1): a read-only,
+         * @description A formula-field display row: a read-only,
          *     database-computed value, never a runtime-authored expression. `computable: false` +
          *     `reason` is the honest floor for a field with no backend data model yet; the row is
          *     still returned, never omitted or fabricated.
@@ -38270,7 +38270,7 @@ export interface components {
             /**
              * @description True only for this installation's own company.
              *     It is one ordinary company, reachable by id everywhere, but the surfaces that answer
-             *     *which companies is your team selling to* exclude it unless `include_anchor` is set, and it
+             *     *which companies is your company selling to* exclude it unless `include_anchor` is set, and it
              *     cannot be archived or merged. A caller that offers company actions should tell it apart.
              */
             readonly is_anchor?: boolean;
@@ -38325,11 +38325,11 @@ export interface components {
             readonly computed_fields?: components["schemas"]["ComputedField"][];
             domains?: components["schemas"]["CompanyDomain"][];
             /**
-             * @description Where the account stands with your team. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
+             * @description Where the account stands with your company. Single-valued: an account is at one point in a sales motion at a time. `unknown` is the default and means it: the retired `classification` defaulted to `prospect` and, having no writer, rendered that default on every unassessed account as though someone had judged it. `onboarding` means the contract is signed and set-up runs. `live` means the agreed first scope is in use, and only a signed-in user may set it: an agent, automation, approval or import gets 422 `lifecycle_live_needs_a_human`.
              * @enum {string}
              */
             status?: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
-            /** @description WHAT THE COMPANY IS to your team (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422). */
+            /** @description WHAT THE COMPANY IS to your company (PO-DDL-4b, ADR-0079). Multi-valued, because a company is legitimately several things at once: the partner program is built on companies that are simultaneously partners and customers. A company IS a partner iff it carries `partner` here AND has a `partner` row; removing the type while that row lives is refused (422). */
             relationship_types?: ("customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other")[];
             /** @description The types an installed extension adds, as `ext:<unit>:<type>`. Kept apart from `relationship_types`, whose list stays the closed set above. Each value is declared by the extension it names; a value no extension declares is refused (422, `invalid_enum`). */
             extension_relationship_types?: string[];
@@ -38506,11 +38506,11 @@ export interface components {
              */
             visibility?: "workspace" | "owner";
             /**
-             * @description Where the account stands with your team (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
+             * @description Where the account stands with your company (ADR-0079). Absent = untouched. `live` (the agreed first scope is in use) is accepted only from a signed-in user; any other caller gets 422 `lifecycle_live_needs_a_human`.
              * @enum {string}
              */
             status?: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
-            /** @description Replace-set of what the company is to your team (add new, archive removed), the same shape as `domains`. Absent = untouched; an empty array clears every type. Removing `partner` while the company still has a `partner` extension row is refused with 422: the invariant binds both ways, and an invariant nothing enforces is a comment. */
+            /** @description Replace-set of what the company is to your company (add new, archive removed), the same shape as `domains`. Absent = untouched; an empty array clears every type. Removing `partner` while the company still has a `partner` extension row is refused with 422: the invariant binds both ways, and an invariant nothing enforces is a comment. */
             relationship_types?: ("customer" | "partner" | "supplier" | "investor" | "portfolio_company" | "competitor" | "other")[];
             /** @description Replace-set of the types an installed extension adds (`ext:<unit>:<type>`), applied like `relationship_types`. Absent = untouched; an empty array clears them. A value no extension declares is refused with 422. */
             extension_relationship_types?: string[];
@@ -38817,7 +38817,7 @@ export interface components {
             gaps?: string[];
         };
         /**
-         * @description How well this company fits what your team sells (DOSS-PARAM-8).
+         * @description How well this company fits what your company sells (DOSS-PARAM-8).
          *
          *     `unknown` is the ABSTENTION, not a low score. It says the assembly did not have
          *     enough to judge on, and it always arrives with its completeness counts and a named
@@ -38927,7 +38927,7 @@ export interface components {
             positive_factors?: components["schemas"]["CompanyBriefSentence"][];
             /** @description What argues against it. */
             negative_factors?: components["schemas"]["CompanyBriefSentence"][];
-            /** @description What your team sells that this company does not yet buy. */
+            /** @description What your company sells that this company does not yet buy. */
             whitespace?: components["schemas"]["CompanyBriefSentence"][];
             /** @description The single suggested approach. A recommendation, and labeled as one. */
             recommended_angle?: components["schemas"]["CompanyBriefSentence"];
@@ -38980,7 +38980,7 @@ export interface components {
             scope?: components["schemas"]["ProjectScope"];
             /**
              * @description The brief, in the order a reader asks its questions: what this company is and why it
-             *     matters to your team, how the relationship stands, what happened lately, and what to do next.
+             *     matters to your company, how the relationship stands, what happened lately, and what to do next.
              *     A section with nothing to say is ABSENT rather than empty: a heading over silence
              *     reads as a finding of nothing, which is a different claim.
              */
@@ -39068,7 +39068,7 @@ export interface components {
              *
              *     `fact`: the summary said it; the sentence restates it and cites the record.
              *     `assessment`: a judgment drawn by combining the account with your own company
-             *     profile ("their hosting base matches who your team sells to"). Labeled, and still cites the
+             *     profile ("their hosting base matches who your company sells to"). Labeled, and still cites the
              *     records that support it.
              *     `recommendation`: a concrete next move. Labeled, and cites the ACCOUNT-side record
              *     that motivates it; the "why your company" half cites nothing, because your own company profile is not a
@@ -39285,7 +39285,7 @@ export interface components {
             company_id: string;
             state: components["schemas"]["FinanceSummaryState"];
             /**
-             * @description Who to send this customer's invoices to, beside the figures: the one question a reader of this card asks that the accounting mirror cannot answer. Read from the installation's own relationships, NOT from the accounting source: it states who your team records as handling the invoices, which the connector neither supplies nor is told.
+             * @description Who to send this customer's invoices to, beside the figures: the one question a reader of this card asks that the accounting mirror cannot answer. Read from the installation's own relationships, NOT from the accounting source: it states who your company records as handling the invoices, which the connector neither supplies nor is told.
              *     Absent when the caller lacks the contact or relationship grant, so an empty array means nobody is named rather than nobody may be seen. Contacts outside the caller's row scope are not listed; `billing_contacts_hidden` says how many entries were withheld and who owns them.
              */
             billing_contacts?: components["schemas"]["BillingContact"][];
@@ -39434,7 +39434,7 @@ export interface components {
          *     - `last_met`: in touch through a meeting `days` days ago.
          *     - `single_threaded`: in touch, but only `count` contacts carry the whole account, at most
          *       the published `account_coverage.max_engaged_seats`.
-         *     - `several_contacts`: `count` contacts here are in touch with your team.
+         *     - `several_contacts`: `count` contacts here are in touch with your company.
          *     - `deals_all_stalled`: all `count` open deals have stalled.
          *     - `deals_some_stalled`: `count` of `total` open deals have stalled.
          *     - `deals_none_stalled`: `count` open deals, none stalled.
@@ -39466,7 +39466,7 @@ export interface components {
          *     be a claim about the account rather than about what was readable.
          */
         Company360Health: {
-            /** @description Whether your team is in contact and both sides are talking. Read from the strength roll-up and the reply balance below (PO-AC-N-10). */
+            /** @description Whether your company is in contact and both sides are talking. Read from the strength roll-up and the reply balance below (PO-AC-N-10). */
             relationship?: components["schemas"]["HealthDimension"];
             /** @description Whether work is moving: open pipeline and whether it is stalling. */
             commercial?: components["schemas"]["HealthDimension"];
@@ -39474,7 +39474,7 @@ export interface components {
             payment?: components["schemas"]["HealthDimension"];
             /** @description Null when they have never written, which is different from writing long ago. */
             days_since_last_inbound?: number | null;
-            /** @description Of the interactions in the strength window, the share that came from them. 0.5 is an even exchange; near 0 is your team talking to itself. Null when nothing was captured. */
+            /** @description Of the interactions in the strength window, the share that came from them. 0.5 is an even exchange; near 0 is your company talking to itself. Null when nothing was captured. */
             reply_balance?: number | null;
             /** Format: date-time */
             last_meeting_at?: string | null;
@@ -39555,7 +39555,7 @@ export interface components {
                 converted_count: number;
                 /**
                  * Format: date
-                 * @description The OLDEST rate date among the converted deals. An open deal has frozen no rate (that happens on close), so each converts at the latest rate stored on or before this read's day, and an installation does not hold every currency's rate for every day: the dates behind one total can differ, and this is the furthest back any part of the figure reaches. §4.2 forbids a cross-currency sum without an explicit conversion source and as-of date, and this is that date. Null when nothing needed converting.
+                 * @description The OLDEST rate date among the converted deals. An open deal has frozen no rate (that happens on close), so each converts at the latest rate stored on or before this read's day, and an installation does not hold every currency's rate for every day: the dates behind one total can differ, and this is the furthest back any part of the figure reaches. A cross-currency sum is never shown without an explicit conversion source and as-of date, and this is that date. Null when nothing needed converting.
                  */
                 fx_as_of?: string | null;
                 /** @description The ISO-4217 currency `open_pipeline_minor_base` is expressed in: the company's base. Travels WITH the figure rather than being looked up separately, because a converted sum rendered under a currency fetched from somewhere else is exactly the unlabeled cross-currency total §4.2 forbids. Null whenever the figure is. */
@@ -39637,7 +39637,7 @@ export interface components {
             routes?: components["schemas"]["Company360ContactRoutes"];
         };
         /**
-         * @description Who on your team can actually reach this contact, strongest first (ADR-0089).
+         * @description Which colleagues can actually reach this contact, strongest first (ADR-0089).
          *
          *     The company page answers this per CONTACT rather than as a contact x
          *     every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -39654,7 +39654,7 @@ export interface components {
             top: components["schemas"]["Company360Route"][];
             /** @description How many further colleagues have a recorded exchange with this contact, beyond `top`. */
             remainder: number;
-            /** @description True when nobody on your team has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your team never reached out, "cold" says your team did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried. */
+            /** @description True when no colleague has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried. */
             untried: boolean;
         };
         /** @description One colleague who has actually exchanged messages with this contact. */
@@ -39689,7 +39689,7 @@ export interface components {
          *     exactly the defect it exists to replace.
          *
          *     At most one per deal or project, in this order: an overdue task beats an overdue
-         *     commitment they made to your team, which beats the newest such commitment.
+         *     commitment they made to your company, which beats the newest such commitment.
          */
         Company360WorkAttention: {
             /**
@@ -39809,7 +39809,7 @@ export interface components {
             /** @description The task's type, read by the same rule as `Activity.task_type`, so this row names the same kind of work the task details do. */
             readonly task_type?: components["schemas"]["TaskType"];
             /**
-             * @description Present on a commitment task when your team wrote to one of its recipients on its thread after the
+             * @description Present on a commitment task when your company wrote to one of its recipients on its thread after the
              *     commitment. The task then asks whether that mail kept it, as the Worklist does, with the
              *     same key and fingerprint, and `overdue` is false while it asks. Absent when the reader
              *     answered Not yet to that mail, and for an agent, which answers no such question.
@@ -39826,8 +39826,8 @@ export interface components {
          * @description One open commitment read out of a conversation with a contact at this account, in the order
          *     overdue, then dated, then undated.
          *
-         *     `kind` says whose commitment it is. An `ours` commitment was made by your team and names no
-         *     owner: nothing on file says who holds it, so the reader says it is your team's and nothing
+         *     `kind` says whose commitment it is. An `ours` commitment was made by your company and names no
+         *     owner: nothing on file says who holds it, so the reader says it is your company's and nothing
          *     more. A `theirs` commitment names the contact who made it.
          */
         Company360Commitment: {
@@ -39923,9 +39923,9 @@ export interface components {
              *     model read in the account's own exchanges, quoted on the citation so the reader
              *     checks the claim against them:
              *
-             *     `commitment_unmet`: your team said it would do something in an exchange and nothing on
+             *     `commitment_unmet`: your company said it would do something in an exchange and nothing on
              *     the record says it happened.
-             *     `question_unanswered`: they asked something and no later exchange from your team answers it.
+             *     `question_unanswered`: they asked something and no later exchange from your company answers it.
              *     `risk_raised`: they wrote something that puts the relationship or a deal at risk:
              *     a budget cut, a competitor, a decision-maker leaving.
              *     `need_raised`: they wrote about a need or a plan nothing on the record has picked up.
@@ -40110,7 +40110,7 @@ export interface components {
             /** @description Absent until an activity was read, or when this reader may not open one it was written from. */
             standing_line?: components["schemas"]["StandingLine"];
             /**
-             * @description The ONE thing this account needs today, selected server-side by the same rule the contact page uses. Today it fires on what your team OWES the account's contacts (a commitment past its date, or the next one coming due), read from both places a commitment is recorded: a task somebody filed, and a commitment an extractor read out of a conversation. Absent when the caller lacks a grant the rule needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
+             * @description The ONE thing this account needs today, selected server-side by the same rule the contact page uses. Today it fires on what your company OWES the account's contacts (a commitment past its date, or the next one coming due), read from both places a commitment is recorded: a task somebody filed, and a commitment an extractor read out of a conversation. Absent when the caller lacks a grant the rule needs, named in `sections_omitted` as `moments`; the quiet success state is a moment of kind `nothing_needed`, not an absence.
              *     The schema is `ContactMoment` because the card is the same card: same evidence, same dismissal, same verb. What differs is the subject, and the headline says whose commitment it is.
              */
             moment?: components["schemas"]["ContactMoment"];
@@ -40118,12 +40118,12 @@ export interface components {
             scope?: components["schemas"]["ProjectScope"];
             /**
              * Format: date-time
-             * @description When one of the account's current contacts last wrote to your team: the newest of their own last_inbound_at, over the activities the timeline walks. Mail a colleague sent, and activity filed on the account alone, does not move it. Null means none of them ever wrote, which is a fact about the account, not a missing field. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
+             * @description When one of the account's current contacts last wrote to your company: the newest of their own last_inbound_at, over the activities the timeline walks. Mail a colleague sent, and activity filed on the account alone, does not move it. Null means none of them ever wrote, which is a fact about the account, not a missing field. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
              */
             last_inbound_at?: string | null;
             /**
              * Format: date-time
-             * @description When your team last wrote to one of the account's current contacts. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question: an account your team mailed a fortnight ago with no reply is not the same as one that just wrote to your team.
+             * @description When your company last wrote to one of the account's current contacts. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question: an account your company mailed a fortnight ago with no reply is not the same as one that just wrote to your company.
              */
             last_outbound_at?: string | null;
             /** @description How to read `last_inbound_at`, from the row it names. Absent when that is null or absent. */
@@ -40172,7 +40172,7 @@ export interface components {
                 page: components["schemas"]["PageInfo"];
             };
             /**
-             * @description The commitments read out of conversations that are still open, your team's and theirs. Absent,
+             * @description The commitments read out of conversations that are still open, your company's and theirs. Absent,
              *     with `commitments` named in `sections_omitted`, when the caller lacks the contact or
              *     activity grant. Never an empty list standing in for a refusal. Claims carry no
              *     project, so a project-narrowed page lists them account-wide. `attention_withheld` is
@@ -40213,10 +40213,10 @@ export interface components {
             id: string;
             /**
              * @description `company`, `contact` and `deal` are the account's own records.
-             *     `user` is a member of THIS company: someone on your team who is connected to the
+             *     `user` is a member of THIS company: a colleague who is connected to the
              *     account. A user node carries its display name as the `label` and nothing else:
              *     `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
-             *     because §4 measures your team's relationship with the account's contacts, not with each
+             *     because §4 measures your company's relationship with the account's contacts, not with each
              *     other. `on_signal_route` is a plain boolean and is never sent as null on any node;
              *     a client reads its absence as "not on the signal's route".
              * @enum {string}
@@ -40254,7 +40254,7 @@ export interface components {
              *     At most one node carries it, and only when `signal_route` at the top level is
              *     present. Absent on every other node: there is nothing to say about them.
              *     It is not an introduction path: `GET /companies/{id}/intro-paths` answers who
-             *     should introduce your team, by ranking the colleagues who know someone there.
+             *     should introduce your company, by ranking the colleagues who know someone there.
              */
             on_signal_route?: boolean;
             /**
@@ -40497,7 +40497,7 @@ export interface components {
             scope?: components["schemas"]["ProjectScope"];
             /**
              * Format: date-time
-             * @description When they last wrote to your team, among the messages the caller can open (see `last_touch_basis`). Null means no message the caller can open records a reply from them. It does not prove that none exists: a message the caller cannot open is never counted, and nothing here hints that one exists. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
+             * @description When they last wrote to your company, among the messages the caller can open (see `last_touch_basis`). Null means no message the caller can open records a reply from them. It does not prove that none exists: a message the caller cannot open is never counted, and nothing here hints that one exists. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
              */
             last_inbound_at?: string | null;
             /**
@@ -40524,14 +40524,14 @@ export interface components {
             dead_addresses?: string[];
             /**
              * Format: date-time
-             * @description When your team last wrote to them. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question. Counts the messages the caller can open, like `last_inbound_at`.
+             * @description When your company last wrote to them. Shown BESIDE last_inbound_at rather than folded into one "last touch": which direction went last is the whole question. Counts the messages the caller can open, like `last_inbound_at`.
              */
             last_outbound_at?: string | null;
             /** @description Which sides have written in the messages the caller can open, read off last_inbound_at and last_outbound_at. Absent together with them, named in `sections_omitted` as `last_touch`. */
             relationship_direction?: components["schemas"]["RelationshipDirection"];
             /**
              * Format: date-time
-             * @description When they last wrote to your team, leaving out email an import brought in as history. Equal to `last_inbound_at` when nothing imported is newer. The re-engaged suggestion reads this, because history that arrived by import is not a reply. Absent when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
+             * @description When they last wrote to your company, leaving out email an import brought in as history. Equal to `last_inbound_at` when nothing imported is newer. The re-engaged suggestion reads this, because history that arrived by import is not a reply. Absent when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
              */
             last_live_inbound_at?: string | null;
             /**
@@ -40554,7 +40554,7 @@ export interface components {
             billing_roles?: components["schemas"]["BillingCompany"][];
             /** @description The unarchived projects this contact is part of: the ones they hold a live stakeholder seat on, plus every project of the company they currently work for, one row per project, work in motion first. Absent when the caller has no project grant, named in `sections_omitted` as `projects`. */
             projects?: components["schemas"]["Company360Project"][];
-            /** @description The purchased contact-data snapshots (PO-EXT-9), one per CONNECTED provider: what each returned about this contact, kept beside the canonical record and never silently folded into it. One entry per connection so a reader can see who was paid for which value, and choose which provider to ask next; a provider nobody has run yet is present with state `never_run` rather than absent, because "your team has not asked them" is the state the reader acts on. Ordered by provider name so the sections do not reshuffle between reads. Empty when no provider is connected. Absent when the caller lacks the contact grant, named in `sections_omitted` as `provider_profile`. */
+            /** @description The purchased contact-data snapshots (PO-EXT-9), one per CONNECTED provider: what each returned about this contact, kept beside the canonical record and never silently folded into it. One entry per connection so a reader can see who was paid for which value, and choose which provider to ask next; a provider nobody has run yet is present with state `never_run` rather than absent, because "your company has not asked them" is the state the reader acts on. Ordered by provider name so the sections do not reshuffle between reads. Empty when no provider is connected. Absent when the caller lacks the contact grant, named in `sections_omitted` as `provider_profile`. */
             provider_profiles?: components["schemas"]["ContactProviderProfile"][];
             /** @description What CHANGED about this relationship, most consequential first, derived at read from the contact's own interactions, never stored. `strength` says what the relationship IS; this says what happened to it, which is what a reader acts on. Empty when nothing crossed a threshold. */
             relationship_changes?: components["schemas"]["ContactRelationshipChange"][];
@@ -40693,7 +40693,7 @@ export interface components {
          * @description The eight kinds one extraction mechanism produces. They share a
          *     lifecycle (extracted → cited → correctable → dismissible) and differ only here.
          *
-         *     `commitment_ours` / `commitment_theirs`: a commitment, by your team or by them.
+         *     `commitment_ours` / `commitment_theirs`: a commitment, by your company or by them.
          *     `open_question`: an unanswered business question.
          *     `decision`: an agreed choice, historical memory unless corrected.
          *     `priority` / `objection` / `success_criterion` / `decision_process`: the
@@ -41078,7 +41078,7 @@ export interface components {
         MeetingPlanAsk: {
             /** @description What they are likely to ask, in their own words where the record has them. */
             question: string;
-            /** @description Why your team expects it: a `fact` or `assessment` citing the record. */
+            /** @description Why your company expects it: a `fact` or `assessment` citing the record. */
             basis: components["schemas"]["CompanyBriefSentence"];
             relevance: components["schemas"]["MeetingPlanTier"];
             /** @description How to answer it. */
@@ -41116,7 +41116,7 @@ export interface components {
              *     changed hands. Its first line names the baseline; when the reader has never dealt
              *     with them it says so ("first contact") rather than "nothing changed".
              *     `attendees`: who is in the room, with the first-timers flagged.
-             *     `commitments`: what was agreed, your team's and theirs, each with its source and status.
+             *     `commitments`: what was agreed, your company's and theirs, each with its source and status.
              *     `deal_state`: where the deal stands: last conversation, objections, open questions.
              *     `talking_points`: each tied to a specific captured statement.
              *     `company_context`: background, collapsed and last.
@@ -41671,12 +41671,12 @@ export interface components {
         ContactMomentDone: {
             /**
              * Format: uuid
-             * @description The message your team sent last, which the card rests on and a Done marks.
+             * @description The message your company sent last, which the card rests on and a Done marks.
              */
             activity_id: string;
         };
         /**
-         * @description Present when the moment is a commitment your team owes AND your team wrote to the contact after it was
+         * @description Present when the moment is a commitment your company owes AND your company wrote to the contact after it was
          *     made: the card asks whether that email kept it, and never decides on its own. `Done`
          *     completes the task (`PATCH /activities/{id}` with `is_done`) or settles the claim
          *     (`POST /claims/{id}/settle` with `done`). `Not yet` dismisses this moment through
@@ -41924,11 +41924,11 @@ export interface components {
              * @enum {string}
              */
             reach?: "reached" | "not_reached" | "unknown";
-            /** @description A two-way exchange in the window: both directions, not just your team's sends. */
+            /** @description A two-way exchange in the window: both directions, not just your company's sends. */
             engaged: boolean;
             /**
              * Format: date-time
-             * @description When this contact last wrote to your team, over all history, from the same fold as the contact's relationship strength. Absent when nothing inbound was captured, and for a caller without the activity grant, so its absence is not a claim that they never wrote.
+             * @description When this contact last wrote to your company, over all history, from the same fold as the contact's relationship strength. Absent when nothing inbound was captured, and for a caller without the activity grant, so its absence is not a claim that they never wrote.
              */
             last_inbound_at?: string | null;
             /** @description How to read `last_inbound_at`, from the activity it names. Absent when that is absent. */
@@ -41950,7 +41950,7 @@ export interface components {
             last_inbound_precision?: components["schemas"]["OccurredPrecision"];
             /**
              * Format: date-time
-             * @description When this colleague last wrote to the contact, or was copied on your team's mail to them.
+             * @description When this colleague last wrote to the contact, or was copied on your company's mail to them.
              */
             last_outbound_at?: string | null;
             /** @description How to read `last_outbound_at`. */
@@ -42030,14 +42030,14 @@ export interface components {
              * Format: uuid
              * @description A confirmed current inbound request on this deal, admitted by the
              *     request owner's responsibility, settlement and currency rules, that
-             *     is still owed your team's reply. Absent for historical or unconfirmed
+             *     is still owed your company's reply. Absent for historical or unconfirmed
              *     review, and while `our_reply` is present. Its absence makes no
              *     claim about whether an unrecorded reply exists.
              */
             reply_to?: string | null;
             /**
-             * @description The current request on this deal that your team replied to, while that reply is the newest
-             *     message on its thread. The card then says your team replied instead of saying the buyer
+             * @description The current request on this deal that your company replied to, while that reply is the newest
+             *     message on its thread. The card then says your company replied instead of saying the buyer
              *     waits, and offers to mark the reminder done.
              */
             our_reply?: components["schemas"]["RequestReply"];
@@ -42153,7 +42153,7 @@ export interface components {
             evaluated_at: string;
         };
         /**
-         * @description Your team replied after a request, and that reply is still the newest message on its thread.
+         * @description Your company replied after a request, and that reply is still the newest message on its thread.
          *     One rule decides it, so the deal card, its risk line and its next move agree on whose
          *     move it is. The request itself stays open until its reminder is done or a settlement
          *     result records it settled.
@@ -42161,14 +42161,14 @@ export interface components {
         RequestReply: {
             /**
              * Format: uuid
-             * @description The request your team replied to.
+             * @description The request your company replied to.
              */
             request_activity_id: string;
             /** @description The reader sent the reply. False when a colleague did. */
             by_reader: boolean;
             /**
              * Format: date-time
-             * @description When your team's newest reply on the thread happened.
+             * @description When your company's newest reply on the thread happened.
              */
             replied_at: string;
             replied_precision: components["schemas"]["OccurredPrecision"];
@@ -43332,9 +43332,9 @@ export interface components {
              * @description `employment`: the account employs the contact.
              *     `corresponds_with`: the two CONTACTS at its ends have been observed on the
              *     same captured activities. Undirected in fact (neither wrote "to" the other
-             *     through your team; capture only saw them together), so `from`/`to` carry the pair's
+             *     through your company; capture only saw them together), so `from`/`to` carry the pair's
              *     canonical order and mean nothing more. It is what stops the account picture
-             *     being hub-and-spoke through your own team. Never drawn from a limited-audience
+             *     being hub-and-spoke through your own company. Never drawn from a limited-audience
              *     activity, and it carries pooled counts only, with no receipts, because the
              *     correspondence itself is not this caller's to read.
              *     `has_deal`: the deal belongs to the account.
@@ -43375,7 +43375,7 @@ export interface components {
              *     frequency × reciprocity arithmetic as your company-wide contact score, over
              *     only the interactions THIS colleague was in. It is deliberately not comparable
              *     by addition to the contact's own score: one answers "how warm is this contact
-             *     to your team", the other "to this contact, within your team", and neither is derivable from the
+             *     to your company", the other "to this contact, within your company", and neither is derivable from the
              *     other.
              *
              *     Computed at read from exact timestamps and counts, never stored, so it decays
@@ -43397,7 +43397,7 @@ export interface components {
         /**
          * @description The route the account's most recent open signal proposes: which signal, and
          *     which contact is the way in. It is not an introduction path: `GET /companies/{id}/intro-paths`
-         *     answers who should introduce your team. The contact is ranked exactly as
+         *     answers who should introduce your company. The contact is ranked exactly as
          *     `GET /signals/{id}/intro-path` ranks it (strongest live relationship first), so
          *     the card and the warm room can never name different contacts.
          *
@@ -43436,11 +43436,11 @@ export interface components {
         CompanyCoverageSummary: {
             /** @description Every contact the caller may see at this account, not a page of them. */
             contacts_total: number;
-            /** @description Contacts whose latest message your team has not replied to. */
+            /** @description Contacts whose latest message your company has not replied to. */
             waiting: number;
-            /** @description Contacts whose latest message your team replied to inside the 90-day window. */
+            /** @description Contacts whose latest message your company replied to inside the 90-day window. */
             answered: number;
-            /** @description Contacts your team has written to with nothing back. */
+            /** @description Contacts your company has written to with nothing back. */
             no_reply: number;
             /** @description Contacts nobody has written to at all. */
             untried: number;
@@ -43529,7 +43529,7 @@ export interface components {
              */
             ai_suggested?: boolean;
             /**
-             * @description Who on your team can reach this seat, strongest first: the same per-contact
+             * @description Which colleagues can reach this seat, strongest first: the same per-contact
              *     routes the company 360 carries, from the same read.
              *
              *     ABSENT rather than empty for a caller without the activity grant: an empty set
@@ -43586,18 +43586,18 @@ export interface components {
             committee_read: boolean;
         };
         /**
-         * @description Where one contact stands with your team, over the same 90-day window the relationship
+         * @description Where one contact stands with your company, over the same 90-day window the relationship
          *     score uses. What decides between the two conversational states is who wrote
          *     LAST, not whether both directions have traffic. When their latest message is a
          *     mail the reader may read, its History badge decides instead: `waiting` needs a
          *     mail still owed a reply, and a mail owed none (a calendar copy, a mail that
-         *     informs your team) counts only once your team wrote after it.
+         *     informs your company) counts only once your company wrote after it.
          *
-         *     `waiting`: their latest message has no reply from your team. They are waiting on your team,
+         *     `waiting`: their latest message has no reply from your company. They are waiting on your company,
          *     and answering is the obvious next move.
-         *     `answered`: your team replied to their latest message. The conversation is current
-         *     from your team's side; the ball is with them.
-         *     `no_reply`: your team has written and had nothing back. Writing again is a decision.
+         *     `answered`: your company replied to their latest message. The conversation is current
+         *     from your company's side; the ball is with them.
+         *     `no_reply`: your company has written and had nothing back. Writing again is a decision.
          *     `lapsed`: the exchange is real but every message in it predates the window.
          *     Picking a conversation back up is a different move from opening one, and
          *     reporting it as `untried` contradicted the contact's own last-touch date on
@@ -43622,14 +43622,14 @@ export interface components {
             strength: components["schemas"]["RelationshipStrength"];
             /**
              * Format: date-time
-             * @description When they last wrote to your team, over ALL history rather than the window. A reply
+             * @description When they last wrote to your company, over ALL history rather than the window. A reply
              *     from two years ago is still the last thing they said, and the page prints it;
              *     `engagement` is what says whether it counts as current.
              */
             last_inbound_at?: string | null;
             /**
              * Format: date-time
-             * @description When your team last wrote to them, over all history. Read beside `last_inbound_at`, the pair says which way the conversation is owed.
+             * @description When your company last wrote to them, over all history. Read beside `last_inbound_at`, the pair says which way the conversation is owed.
              */
             last_outbound_at?: string | null;
             /** @description How to read `last_inbound_at`, from the activity it names. Absent when that is null. */
@@ -44507,7 +44507,7 @@ export interface components {
              */
             partner_company_id?: string | null;
             /**
-             * @description What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your team had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
+             * @description What the partner named by `partner_company_id` did: `sourced` (brought the deal) or `influenced` (helped one your company had). Travels with the partner: naming a partner defaults it to `sourced`. Commission accrues on `sourced` only.
              * @enum {string|null}
              */
             partner_attribution?: "sourced" | "influenced" | null;
@@ -44584,7 +44584,7 @@ export interface components {
             readonly close_date_provisional?: boolean;
             /**
              * Format: date
-             * @description 'Customer asked your team to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
+             * @description 'Customer asked your company to wait until' date; suppresses the stalled flag but not the overdue close-date flag.
              */
             wait_until?: string | null;
             /**
@@ -46144,8 +46144,8 @@ export interface components {
          *
          *     It settles the criteria that turn on WHOSE WORD something is:
          *     `buyer_confirmed` and `terms_accepted` take `buyer`-authored evidence
-         *     and nothing else, because a message your team wrote saying they
-         *     confirmed something is your team's claim about them, not theirs.
+         *     and nothing else, because a message your company wrote saying they
+         *     confirmed something is your company's claim about them, not theirs.
          *
          *     The other kinds turn on a recorded fact instead. A meeting either took
          *     place or it did not, and both sides sign a contract, so `event_held` and
@@ -46960,7 +46960,7 @@ export interface components {
             duration_seconds?: number | null;
             /**
              * Format: uuid
-             * @description Meeting only: the member of this company who held it. It is the one place an activity names your team's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
+             * @description Meeting only: the member of this company who held it. It is the one place an activity names your company's side of an exchange: a mail says only which contact it was with, and the mailbox behind it is not on the row. Null on every other kind, and on a meeting nobody was recorded as hosting.
              */
             readonly host_user_id?: string | null;
             /** @description The colleagues recorded as taking part: the one who logged a call or meeting, the ones named as attending, and the seats capture stamped on a captured one, never a blind copy. Filled wherever one activity is answered whole (its read, its update); a list leaves it out. Withheld with the content, so it is absent whenever `content_state` is `withheld`. */
@@ -47487,7 +47487,7 @@ export interface components {
             attendee_user_ids?: string[];
             /**
              * Format: uuid
-             * @description Inbound message, call, meeting or email only: the linked contact who wrote or said it. Set it whenever one contact sent the message, for example the one member of a group chat who asked for a follow-up. Only that contact counts as its author, so only they asked to hear from your team. Without it, an inbound activity linked to one contact names that contact as the sender. One linked to two or more contacts names no sender, and each contact is kept as copied. The stated `participants` of an email win over this field. A contact that is not in `links` returns `422 code: sender_not_linked`. Any other kind, or a direction other than `inbound`, returns `422 code: field_not_valid_for_kind`.
+             * @description Inbound message, call, meeting or email only: the linked contact who wrote or said it. Set it whenever one contact sent the message, for example the one member of a group chat who asked for a follow-up. Only that contact counts as its author, so only they asked to hear from your company. Without it, an inbound activity linked to one contact names that contact as the sender. One linked to two or more contacts names no sender, and each contact is kept as copied. The stated `participants` of an email win over this field. A contact that is not in `links` returns `422 code: sender_not_linked`. Any other kind, or a direction other than `inbound`, returns `422 code: field_not_valid_for_kind`.
              */
             sender_contact_id?: string;
             duration_seconds?: number | null;
@@ -47872,7 +47872,7 @@ export interface components {
              * @description Task only. When the reminder comes due. From that instant, for up to 30 days, the task leads its assignee's own Worklist with the reason `reminder_due`, and `GET /v1/activities?reminder_due=true` lists it for them. Nobody else is reminded, and a task with no assignee reminds nobody. Moving `due_at` on a task whose reminder has passed clears this field, unless the same patch names it.
              */
             remind_at?: string | null;
-            /** @description Completing a task writes one audit row + an `activity.updated` event carrying the `is_done` delta (events.md §5.5; there is no separate `task.*` family). */
+            /** @description Completing a task writes one audit row + an `activity.updated` event carrying the `is_done` delta (there is no separate `task.*` family). */
             is_done?: boolean;
             /**
              * @description How a call ended: reached, not_reached (nobody answered), voicemail (left a voicemail), call_back_later (asked to be called back), put_through (passed to someone else who took it). Call only, optional. Only reached and put_through, or no outcome, count as contact. Sets or changes the outcome; a null removes it, and the call counts as contact again.
@@ -47910,8 +47910,8 @@ export interface components {
             activity: components["schemas"]["Activity"];
             /**
              * @description Who answers next. A mail follows its History badge's move. Any other exchange,
-             *     or a mail the reader may not read, follows its direction: what your team sent waits on
-             *     them, and what they sent waits on your team. `neither` is an exchange with no direction,
+             *     or a mail the reader may not read, follows its direction: what your company sent waits on
+             *     them, and what they sent waits on your company. `neither` is an exchange with no direction,
              *     such as a meeting, or a mail whose badge says the thread is settled.
              * @enum {string}
              */
@@ -48440,7 +48440,7 @@ export interface components {
         /**
          * @description One thing the draft was written from, named so the reader can check it rather than
          *     take the draft on trust. Structured rather than a phrase, because the composer
-         *     renders the same reason twice: once in the "Based on" line and once as a chip),
+         *     renders the same reason twice (once in the "Based on" line and once as a chip),
          *     and a string would have to be parsed to do that.
          */
         AccountDraftReason: {
@@ -48448,7 +48448,7 @@ export interface components {
              * @description Which grounding input this came from, in the grounding order.
              *
              *     `intent`: the caller's own steering. `recipient` / `relationship`: who they are
-             *     and how your team stands with them. `deal`: the open opportunity the message is about.
+             *     and how your company stands with them. `deal`: the open opportunity the message is about.
              *     `commitment`: something one side said they would do. `conversation`: what was
              *     recently said. `dossier`: what the company is, from its own recorded facts.
              * @enum {string}
@@ -49740,7 +49740,7 @@ export interface components {
              */
             project_id?: string | null;
             /**
-             * @description The activity-driven ladder: new → contacted (your team reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
+             * @description The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
              * @default new
              * @enum {string}
              */
@@ -49887,7 +49887,7 @@ export interface components {
             email?: string | null;
             /** @description E.164, as a contact's number is. One number: a lead is one enquiry until it is promoted, and the number carries to the contact it becomes. */
             phone?: string | null;
-            /** @description Normalized LinkedIn profile URL: the E12.11 exact-match dedupe key for LinkedIn-captured leads. */
+            /** @description Normalized LinkedIn profile URL: the exact-match dedupe key for LinkedIn-captured leads. */
             linkedin_url?: string | null;
             title?: string | null;
             company_name?: string | null;
@@ -49911,7 +49911,7 @@ export interface components {
              */
             contact_id?: string | null;
             /**
-             * @description The activity-driven ladder: new → contacted (your team reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
+             * @description The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) | disqualified. contacted and engaged are set by the system from captured activity and may be set by hand.
              * @default new
              * @enum {string}
              */
@@ -49989,7 +49989,7 @@ export interface components {
             origin_detail?: string | null;
             /** @description Manual human score override (formulas §3.1, AC-S1). Omit to keep the computed lead-local score. Setting it REQUIRES `score_override_reason`; passing null clears the override and resumes recompute. */
             score?: number | null;
-            /** @description Written reason for the Commercial Judgment override (formulas §3.1). REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared. */
+            /** @description Written reason for the Commercial Judgment override. REQUIRED when `score` is set (422 otherwise); the override is sticky: it suppresses recompute until cleared. */
             score_override_reason?: string | null;
             /**
              * Format: uuid
@@ -50852,7 +50852,7 @@ export interface components {
              *     raise (SIG-F-3): `contract_ended`, `new_opportunity` and `commitment_made` are read
              *     out of a settled conversation by the `signal_extract` site, each citing the message
              *     it is stated in; `ghosted_thread` is a comparison rather than a judgment (the newest
-             *     interaction is from your team, nobody answered it, and the account is one worth chasing).
+             *     interaction is from your company, nobody answered it, and the account is one worth chasing).
              *     `project_gone_quiet` is the same kind of comparison on a project: it is being
              *     pursued or delivered and nothing has been filed against it for 30 days (the
              *     `projects-gone-quiet` report's own rule). Its subject is the project
@@ -51016,7 +51016,7 @@ export interface components {
             subject_id: string;
             /**
              * @description How it happened. `in_person` is an exchange in a room, a card handed over at a stand
-             *     included; `requested_by_subject` is the recipient asking your team to write to them by phone or
+             *     included; `requested_by_subject` is the recipient asking your company to write to them by phone or
              *     across a counter. `in_person` supports personal one-to-one follow-up mail, never
              *     marketing or a newsletter. A meeting owes no notice. A caller who may change notice cases
              *     settles the contact's open source reviews as information given at the meeting, as a
@@ -51041,7 +51041,7 @@ export interface components {
             about_deal?: string;
             /**
              * @description The two kinds a human may state. `in_person` is an exchange that happened in a room:
-             *     a card handed over at a stand. `requested_by_subject` is the contact asking your team to write
+             *     a card handed over at a stand. `requested_by_subject` is the contact asking your company to write
              *     to them away from every system: a phone call, a conversation at a counter.
              *
              *     Every other kind (inbound_message, inquiry, meeting) is DERIVED from records the
@@ -51141,7 +51141,7 @@ export interface components {
             data: components["schemas"]["Signal"][];
             page: components["schemas"]["PageInfo"];
         };
-        /** @description One contact edge in your team's own graph that makes the signal warm: evidence, with its explainable §4 strength. */
+        /** @description One contact edge in your company's own graph that makes the signal warm: evidence, with its explainable §4 strength. */
         SignalWarmContact: {
             /** Format: uuid */
             contact_id: string;
@@ -51176,7 +51176,7 @@ export interface components {
             contacts: components["schemas"]["SignalWarmContact"][];
         };
         /**
-         * @description An actionable warm-intro path. It names the route-in contact, the relationship your team
+         * @description An actionable warm-intro path. It names the route-in contact, the relationship your company
          *     has, and a concrete next move with a drafted message. Proposal only: the send is
          *     the governed send tool, never this read.
          */
@@ -54676,7 +54676,7 @@ export interface components {
              */
             status: "complete" | "incomplete";
             /**
-             * @description What the run entitles a reader to conclude. `checks_incomplete` is not a worse `needs_review`: one says the pipeline has problems, the other says the server could not look.
+             * @description What the run entitles a reader to conclude. `checks_incomplete` is not a worse `needs_review`: one says the pipeline has problems, the other says the run could not look.
              * @enum {string}
              */
             readiness?: "ready" | "ready_with_exceptions" | "needs_review" | "checks_incomplete";
@@ -55525,7 +55525,7 @@ export interface components {
          */
         RbacObject: "contact" | "company" | "deal" | "lead" | "activity" | "pipeline" | "list" | "tag" | "relationship" | "partner" | "automation" | "voice_profile" | "product" | "offer" | "signal" | "saved_view" | "custom_field" | "computed_field" | "offer_template" | "embedding_reindex" | "webhook_subscription" | "fx_rate" | "ai_model_rate" | "capture_settings" | "project" | "channel_connection" | "import_run" | "installation_settings" | "finance" | "integrations" | "retention_policy" | "capture_trace" | "license" | "contract" | "ai_routing" | "ai_budget" | "ai_team_rules" | "commission" | "deal_room" | "knowledge_corpus" | "knowledge_document" | "introduction" | "weekly_plan" | "forecast" | "data_coverage" | "user_admin" | "role_admin" | "team_admin" | "privacy_request" | "audit_log" | "job_health" | "data_task" | "extension_access" | "system_reset" | "ai_diagnostics" | "consent_config" | "communication_exception" | "authentication_policy" | "oauth_application" | "agent_client" | "seat_usage" | "team_oversight" | "team_lead" | "report_definition" | "sales_target" | "reporting_framework" | "report_schedule" | "report_edition" | "reporting_credit" | "legal_review" | "legal_entity" | "sales_initiative" | "tax_rate";
         /**
-         * @description The four object-level verbs a grant carries (data-model §2.4). These are RBAC actions, not HTTP methods: the seat ceiling is clamped on the method independently, and the two diverge in both directions (a read-seat GET that the object grants, and a mutating route whose RBAC action is `read`).
+         * @description The four object-level verbs a grant carries. These are RBAC actions, not HTTP methods: the seat ceiling is clamped on the method independently, and the two diverge in both directions (a read-seat GET that the object grants, and a mutating route whose RBAC action is `read`).
          * @enum {string}
          */
         RbacAction: "create" | "read" | "update" | "delete";
@@ -57490,10 +57490,10 @@ export interface components {
             human_only_reason?: "security" | "covered" | "pending";
         };
         /**
-         * @description EXACTLY ONE input source (B-E01.2b/.13): `url` (fetch+parse a website, ADR-0006), `text` (the
+         * @description EXACTLY ONE input source: `url` (fetch+parse a website, ADR-0006), `text` (the
          *     manual paste-text fallback: a robots-disallowed / unreadable site degrades to "paste the text",
          *     never an error wall), or `self_description` (the user's own dictated/typed description of their
-         *     ICP; B-E01.13 speech input). Provide one; supplying more than one is `422`.
+         *     ICP). Provide one; supplying more than one is `422`.
          */
         ColdStartRequest: {
             /**
@@ -59133,7 +59133,7 @@ export interface components {
             company_id: string;
             /** @description The fields of THIS row the caller's role withholds (a field mask: e.g. `margin_tier` for a seat that reads partners but not their commercial terms). A named field is null because it is withheld, not because it is empty; absent or empty means nothing is withheld. */
             readonly masked_fields?: string[];
-            /** @description What the partner does with your team, one or more kinds, sorted and without repeats. Empty only on a partner recorded before kinds existed with no role. */
+            /** @description What the partner does with your company, one or more kinds, sorted and without repeats. Empty only on a partner recorded before kinds existed with no role. */
             partner_kinds?: components["schemas"]["PartnerKind"][];
             /**
              * @deprecated
@@ -59275,14 +59275,14 @@ export interface components {
             next_step_due_at?: string;
         };
         /**
-         * @description What a partner does with your team. Implementation and development work is never a partner kind.
+         * @description What a partner does with your company. Implementation and development work is never a partner kind.
          * @enum {string}
          */
         PartnerKind: "hosting" | "consulting" | "strategic" | "referral";
         /**
          * @description The built-in meaning a partner stage carries. Code and filters read the meaning, never the
          *     stage's key or label. `candidate`: no contract yet. `signed`: the contract is signed.
-         *     `ready`: enabled to work with your team. `active`: activated and working with your team. `dormant`: was
+         *     `ready`: enabled to work with your company. `active`: activated and working with your company. `dormant`: was
          *     active and went quiet. `ended`: the partnership is over or never fit.
          * @enum {string}
          */
@@ -60211,7 +60211,7 @@ export interface components {
         DirectCommunicationSendRequest: {
             /**
              * @description Why the installation has a basis the engine cannot see. A closed list, because an audit
-             *     of overrides needs to be countable: free text alone cannot answer "how often does your team send
+             *     of overrides needs to be countable: free text alone cannot answer "how often does your company send
              *     on a contract clause".
              * @enum {string}
              */
@@ -60929,8 +60929,8 @@ export interface components {
         CaptureConsent: {
             /**
              * Format: uuid
-             * @description The purpose the grant lands on. OMIT IT on a surface that is confined to one purpose:
-             *     the booking doors are, to the `transactional` lane), and the server resolves that
+             * @description The purpose the grant lands on. OMIT IT on a surface that is confined to one purpose
+             *     (the booking doors are, to the `transactional` lane), and the server resolves that
              *     lane's own id for this installation.
              *
              *     Omitting it is the right answer for a published page, not a shortcut. Purpose ids are
@@ -61015,7 +61015,7 @@ export interface components {
                  *     somebody expecting mail that will not come until they click.
                  *
                  *     `confirmation_unavailable`: the subscribe could not be started because this
-                 *     installation cannot mail the confirmation. About the server rather than the subject, so
+                 *     installation cannot mail the confirmation. The failure is the installation's, not the subject's, so
                  *     a page must not tell them their choice was declined.
                  * @enum {string}
                  */
@@ -61075,7 +61075,7 @@ export interface components {
          *     who wants to exercise a right has the doors this page names.
          *
          *     That strictness is the point rather than caution. This is the one link a contact who asked
-         *     your team to stop still receives (the disclosure duty survives their stop), so it must not become
+         *     your company to stop still receives (the disclosure duty survives their stop), so it must not become
          *     the re-engagement surface the stop exists to prevent.
          *
          *     It carries LESS than the record page: the acquisition and the purposes, not the contact's
@@ -63036,7 +63036,7 @@ export interface components {
              */
             detected_at: string;
         };
-        /** @description A request to hear from your team that the contact's acquisition records. */
+        /** @description A request to hear from your company that the contact's acquisition records. */
         ContactAcquisitionRequest: {
             /** @description Which requests stand. Taking the request back withdraws all of them. */
             kinds: ("requested_quote_or_meeting" | "in_person_permission")[];
@@ -64946,9 +64946,9 @@ export interface components {
             occurred_at: string;
         };
         /**
-         * @description The question whether a commitment task is done, asked because your team wrote to a recipient on its thread after the commitment.
+         * @description The question whether a commitment task is done, asked because your company wrote to a recipient on its thread after the commitment.
          *     The contact page asks the same question under the same `claim_key`. Not yet is answered by
-         *     `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until your team writes again.
+         *     `POST /contacts/{contact_id}/moment/dismiss` with `claim_key` and `evidence_fingerprint`, and holds on both surfaces until your company writes again.
          */
         WorklistMayBeDone: {
             /**
@@ -64979,10 +64979,10 @@ export interface components {
              * @enum {string}
              */
             state: "text_not_checked";
-            /** @description The newest reply from your team that the request check would have read. Absent when there is none, or when the reader may not read it. */
+            /** @description The newest reply from your company that the request check would have read. Absent when there is none, or when the reader may not read it. */
             our_last_reply?: components["schemas"]["TaskRequestCheckReply"];
         };
-        /** @description One reply from your team to a customer's request, named so the reader can open it. */
+        /** @description One reply from your company to a customer's request, named so the reader can open it. */
         TaskRequestCheckReply: {
             /** Format: uuid */
             activity_id: string;
@@ -65017,7 +65017,7 @@ export interface components {
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description Sent as true on a task whose reminder is due for the reader, who is its assignee and reads their own work. Absent otherwise. */
             reminder_due?: boolean;
-            /** @description A later mail from your team on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed. */
+            /** @description A later mail from your company on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed. */
             may_be_done?: components["schemas"]["WorklistMayBeDone"];
             /** @description On a reminder taken from a customer's request, why Margince cannot tell whether the request was answered. Absent on every other row. */
             request_check?: components["schemas"]["TaskRequestCheck"];
@@ -66612,7 +66612,7 @@ export interface components {
              */
             colleagues: number;
             /**
-             * @description Mail the classifier judged to ask nothing of your team (a report, a receipt, a
+             * @description Mail the classifier judged to ask nothing of your company (a report, a receipt, a
              *     notification), hidden by this rule alone. A MODEL'S CHOICE, and watched for
              *     that reason: one model call's opinion about a customer's mail ends the
              *     obligation, so a wrong result has to show up somewhere a lead can see it. A
@@ -66773,7 +66773,7 @@ export interface components {
             system_display?: components["schemas"]["SystemDisplay"];
             /** @description On an approval, its title taken apart, so the row shows the sentence as its title and the proposed values as its supporting line. Absent when the title is a sentence alone. */
             summary_parts?: components["schemas"]["ApprovalSummaryParts"];
-            /** @description A later mail from your team on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed. */
+            /** @description A later mail from your company on the commitment's thread to one of its recipients, which may have kept it. The row then asks whether it is done instead of listing it as open, and `overdue` is false while it asks. Its `claim_key` is the one the contact page and the company page use, so one Not yet holds on all three. Absent when there is no such mail, when the task is closed, or when the reader answered Not yet to this mail; the row is then overdue again if its date has passed. */
             may_be_done?: components["schemas"]["WorklistMayBeDone"];
             /** @description On a reminder taken from a customer's request, why Margince cannot tell whether the request was answered. Absent on every other row. */
             request_check?: components["schemas"]["TaskRequestCheck"];
@@ -67947,7 +67947,7 @@ export interface components {
         };
         /**
          * @description The account behind the row, and how the silence runs both ways, so a reader
-         *     knows whether the account or your team wrote last before choosing a verb.
+         *     knows whether the account or your company wrote last before choosing a verb.
          *
          *     Present on every row whose `subject` is a company. Absent on a row about
          *     anything else: a contact's row names its human in `contact`, and the account
@@ -67963,7 +67963,7 @@ export interface components {
             touch?: components["schemas"]["WorklistContactTouch"];
         };
         /**
-         * @description When they last wrote to your team and when your team last wrote to them, the same two dates,
+         * @description When they last wrote to your company and when your company last wrote to them, the same two dates,
          *     over the same walk, that the record's own page reports: the contact page's
          *     `last_inbound_at` and `last_outbound_at` for a contact, the company page's
          *     engagement strip for an account. A queue row and the record it opens cannot
@@ -67980,12 +67980,12 @@ export interface components {
         WorklistContactTouch: {
             /**
              * Format: date-time
-             * @description When they last wrote to your team. Null means no counted message records a reply; it does not prove that none exists.
+             * @description When they last wrote to your company. Null means no counted message records a reply; it does not prove that none exists.
              */
             last_inbound_at: string | null;
             /**
              * Format: date-time
-             * @description When your team last wrote to them. Null means no counted message records one.
+             * @description When your company last wrote to them. Null means no counted message records one.
              */
             last_outbound_at: string | null;
             /** @description How to read `last_inbound_at`, from the row it names. Absent when that is null. */
@@ -68043,7 +68043,7 @@ export interface components {
         /**
          * @description A source that did not contribute, and why. `withheld` means the caller may not
          *     read it; `failed` means it did not answer. Both are reported rather than folded
-         *     into an empty queue, because "there is nothing" and "nothing could be checked" are
+         *     into an empty queue, because "there is nothing" and "the sources could not be read" are
          *     different answers and only one of them means the day is clear.
          */
         WorklistSourceUnavailable: {
@@ -72200,7 +72200,7 @@ export interface operations {
                 include_archived?: components["parameters"]["IncludeArchived"];
                 /**
                  * @description Include this installation's own company. It is excluded by default because this list
-                 *     answers "which companies is your team selling to", and the company running the CRM is not one
+                 *     answers "which companies is your company selling to", and the company running the CRM is not one
                  *     of them (ADR-0082). Modeled on `include_archived` (API-LIST-4): a class of rows
                  *     almost never wanted, never silently unreachable. Surfaces whose subject IS your company
                  *     (recording that a contact works here, own-company project work) set it.
@@ -72265,11 +72265,11 @@ export interface operations {
                 owner_id?: string;
                 /** @description Lookup by normalized domain (the employer-inference index). */
                 domain?: string;
-                /** @description Where the account stands with your team (DM-VOCAB-2, ADR-0079). */
+                /** @description Where the account stands with your company (DM-VOCAB-2, ADR-0079). */
                 status?: "unknown" | "target" | "prospect" | "opportunity" | "onboarding" | "live" | "customer" | "former_customer" | "disqualified";
                 /**
                  * @description Several account stages at once: an account at any one of them matches, so onboarding,
-                 *     live and customer together select every account your team delivers for. Repeat the parameter
+                 *     live and customer together select every account your company delivers for. Repeat the parameter
                  *     for each. Sent together with `status`, an account at `status` or at any of these
                  *     matches.
                  */

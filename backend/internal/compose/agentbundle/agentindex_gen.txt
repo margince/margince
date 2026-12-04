@@ -79,7 +79,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /dedupe/settings` | getContactCaseSettings | Whether any owner of a duplicate may merge the whole case. | Read records | at once |
 | `PUT /dedupe/settings` | updateContactCaseSettings | Let any owner of a duplicate merge the whole case, or not. | Change records | at once |
 | `POST /contacts/{id}/publish` | publishCapturedContact | Share a contact your mailbox created with the rest of the company. | Change records | at once |
-| `GET /contacts/{id}/network` | getContactNetwork | Who on your team knows this contact, and how well. | Read records | at once |
+| `GET /contacts/{id}/network` | getContactNetwork | Which colleagues know this contact, and how well. | Read records | at once |
 | `POST /me/linkedin-connections` | importLinkedInConnections | Import your own LinkedIn connections export. | Change records | at once |
 | `GET /companies/{id}/linkedin-reach` | getCompanyLinkedInReach | Which colleagues can get you in at this company. | Read records | at once |
 | `GET /me/linkedin-reach` | getMyLinkedInReach | Which companies your imported network reaches. | Read records | at once |
@@ -117,7 +117,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /companies/{id}/evidence/{entityType}/{entityId}` | getClaimEvidence | The receipt behind one cited record: where it came from, and what is missing. `{entityType}` is one of company, fact, profile_field. | Read records | at once |
 | `GET /companies/{id}/scan` | getCompanyScan | What this company needs, as the model last judged it for this reader. | Read records | at once |
 | `POST /companies/{id}/scan` | ensureCompanyScan | Make sure this reader's scan of the company is current, reading it again only when the company changed. | Use AI and buy data | at once |
-| `GET /companies/{id}/growth-fit` | getCompanyGrowthFit | How well this company fits what your team sells: banded, with both completeness counts. | Read records | at once |
+| `GET /companies/{id}/growth-fit` | getCompanyGrowthFit | How well this company fits what your company sells: banded, with both completeness counts. | Read records | at once |
 | `POST /companies/{id}/growth-fit` | refreshCompanyGrowthFit | Re-assemble the caller's growth fit now, past a fingerprint that still matches. | Use AI and buy data | at once |
 | `GET /companies/{id}/brief` | getCompanyBrief | The standing company brief: what this company is, where it stands, and what changed. | Read records | at once |
 | `POST /companies/{id}/brief` | regenerateCompanyBrief | Regenerate this company's brief, ignoring the cached one. | Use AI and buy data | at once |
@@ -138,7 +138,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /companies/{id}/site-reads/latest` | getLatestSiteRead | The newest deep read on this account, so a crawl that failed after the rep navigated away is still visible. | Read records | at once |
 | `GET /companies/{id}/site-reads/{readId}` | getSiteRead | One deep read's progress and outcome: pages read, pages skipped and WHY, what got staged. | Read records | at once |
 | `GET /companies/{id}/strength` | getCompanyStrength | Relationship strength for a company (max over current employees). | Read records | at once |
-| `GET /companies/{id}/finance-summary` | getCompanyFinanceSummary | Does this customer actually pay, and on time? | Read records | at once |
+| `GET /companies/{id}/finance-summary` | getCompanyFinanceSummary | Does this customer actually pay your company, and on time? | Read records | at once |
 | `GET /companies/{id}/finance-matches` | listCompanyFinanceMatches | The source's unlinked customers suggested for this company. | Read records | at once |
 | `GET /companies/{id}/capture-triage` | getCompanyCaptureTriage | Which mail domains were triaged into this company, and what each concluded. | Read records | at once |
 | `GET /companies/{id}/facts` | listCompanyFacts | The company's confirmed facts, grouped by category on the client. Site-read facts carry evidence (snippet, source URL, confidence); human/migration values may omit it. | Read records | at once |
@@ -829,7 +829,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `PUT /worklist/done` | markWorklistRowsDone | Take rows off your own Worklist, because there is nothing more to do there. | Change records | at once |
 | `POST /worklist/done/undo` | reopenWorklistRows | Put rows back on your own Worklist (the undo behind Done). | Change records | at once |
 | `PUT /worklist/ready` | confirmMeetingReady | Say you are ready for a meeting you attend. | Change records | at once |
-| `POST /worklist/ready/undo` | undoMeetingReady | Take back your ready mark for a meeting (the undo behind it). | Change records | at once |
+| `POST /worklist/ready/undo` | undoMeetingReady | Undo the ready mark for a meeting. | Change records | at once |
 | `GET /worklist/team` | getTeamBoard | One row per teammate: who is carrying what, so a lead can see where to help. | Read records | at once |
 | `GET /worklist/team/changes` | getTeamMarginceChanges | What Margince changed on your team's deals. | Read records | at once |
 | `GET /worklist/handled` | getHandledForYou | What the product did on your behalf, so you can check it. | Read records | at once |

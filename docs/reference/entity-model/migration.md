@@ -55,7 +55,7 @@ The 2 tables owned by `migration`, as the migrations build them. [Back to the en
 | `draft_step` | `text` |  | One of `files`, `map`. |
 | `error` | `text` |  | Why a failed run stopped, or why a draft's last test stopped, in the uploader's terms. |
 | `error_refusal` | `jsonb` |  | `error` as the field error an upload refusal carries, for a draft whose test run refused its file: a screen words it in the reader's language and keeps `error` for a code it does not know. |
-| `finished_at` | `timestamp with time zone` |  | When the run reached a final status: complete, undone or cancelled. |
+| `finished_at` | `timestamp with time zone` |  | When the run reached a final status: complete, undone or canceled. |
 | `heartbeat_at` | `timestamp with time zone` |  |  |
 | `job_attempt` | `integer`, default `0` | yes |  |
 | `job_status` | `text` |  |  |
@@ -73,7 +73,7 @@ The 2 tables owned by `migration`, as the migrations build them. [Back to the en
 | `source_released_at` | `timestamp with time zone` |  |  |
 | `started_at` | `timestamp with time zone` |  | When a worker took up the run's current job: its test, its commit or its undo. |
 | `status` | `text`, default `'pending'::text` | yes | One of `pending`, `validating`, `awaiting_approval`, `running`, `complete`, `failed` and 3 more. |
-| `superseded_by` | `uuid` |  | The run of the same source name that cancelled this one: a newer test run, or an undo that took the name back. |
+| `superseded_by` | `uuid` |  | The run of the same source name that canceled this one: a newer test run, or an undo that took the name back. |
 | `undo_report` | `jsonb` |  |  |
 | `captured_by` | `text` | yes | Server-stamped from the authenticated principal; never client-supplied. |
 | `created_at` | `timestamp with time zone`, default `now()` | yes | When the row was created. Set once. |
