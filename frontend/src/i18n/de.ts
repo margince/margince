@@ -14113,23 +14113,23 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.numberNotInAccount":
     "Diese Telefonnummer ist nicht in diesem WhatsApp Business-Konto. Suche die Nummern erneut und wähle eine aus der Liste.",
   "connectors.business.refused.subscriptionUnconfirmed":
-    "Meta hat das Abonnement angenommen, listet es aber noch nicht. In Margince wurde nichts geändert. Versuche es in einer Minute erneut.",
+    "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaUnreachable":
-    "Meta ist nicht erreichbar. In Margince wurde nichts geändert. Versuche es in einer Minute erneut.",
+    "Meta ist nicht erreichbar. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaRefused":
     "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
   "connectors.business.refused.twoStepPinSet":
     "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
   "connectors.business.refused.zaloOAMismatch":
-    "Dieses Tokenpaar gehört zu einem anderen Zalo-OA-Konto. Es wurde nichts gespeichert, aber Zalo hat das Erneuerungstoken womöglich verbraucht. Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar für dieses Zalo-OA-Konto.",
+    "Dieses Tokenpaar gehört nicht zu diesem Zalo-OA-Konto, und es wurde nichts gespeichert. Zalo hat das Erneuerungstoken womöglich verbraucht: Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar.",
   "connectors.business.refused.zaloGrantRefused":
-    "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar. Es wurde nichts gespeichert.",
+    "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt, und es wurde nichts gespeichert. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar.",
   "connectors.business.refused.zaloTokenSpent":
-    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor Margince fertig war. Es wurde nichts gespeichert. Erstelle ein neues Tokenpaar und versuche es dann erneut.",
+    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor Margince fertig war, und es wurde nichts gespeichert. Erstelle ein neues Tokenpaar und versuche es dann erneut.",
   "connectors.business.refused.zaloUnreachable":
-    "Zalo ist nicht erreichbar. Es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
+    "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused":
-    "Zalo hat die Prüfung abgelehnt. Prüfe deine Eingaben und versuche es dann erneut. Es wurde nichts gespeichert.",
+    "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",

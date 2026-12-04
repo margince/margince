@@ -14007,23 +14007,23 @@ export const en = {
   "connectors.business.refused.numberNotInAccount":
     "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
   "connectors.business.refused.subscriptionUnconfirmed":
-    "Meta accepted the subscription but does not list it yet. Nothing in Margince was changed. Try again in a minute.",
+    "Meta accepted the subscription but does not list it yet. Try again in a minute.",
   "connectors.business.refused.metaUnreachable":
-    "Meta could not be reached. Nothing in Margince was changed. Try again in a minute.",
+    "Meta could not be reached. Try again in a minute.",
   "connectors.business.refused.metaRefused":
     "Meta refused the request. Check the account ID and the token’s permissions, then try again.",
   "connectors.business.refused.twoStepPinSet":
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
   "connectors.business.refused.zaloOAMismatch":
-    "These tokens belong to another Official Account. Nothing was saved, but Zalo may have used up the refresh token. Create a new token pair for this Official Account in the Zalo developer console.",
+    "This token pair is not for this Official Account, and nothing was saved. Zalo may have used up its refresh token: create a new pair in the Zalo developer console.",
   "connectors.business.refused.zaloGrantRefused":
-    "Zalo refused the refresh token with this app ID and app secret. Check the app secret, or create a new token pair. Nothing was saved.",
+    "Zalo refused the refresh token with this app ID and app secret, and nothing was saved. Check the app secret, or create a new token pair.",
   "connectors.business.refused.zaloTokenSpent":
-    "Zalo may have used up the refresh token before Margince could finish. Nothing was saved. Create a new token pair, then try again.",
+    "Zalo may have used up the refresh token before Margince could finish, and nothing was saved. Create a new token pair, then try again.",
   "connectors.business.refused.zaloUnreachable":
-    "Zalo could not be reached. Nothing was saved. Try again in a minute.",
+    "Zalo could not be reached, and nothing was saved. Try again in a minute.",
   "connectors.business.refused.zaloRefused":
-    "Zalo refused the check. Check the values you entered, then try again. Nothing was saved.",
+    "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",

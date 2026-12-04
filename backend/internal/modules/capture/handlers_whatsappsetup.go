@@ -95,13 +95,13 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 			"That phone number is not in this WhatsApp Business Account for this token. Find the numbers again and pick one from the list.")
 	case SetupSubscriptionUnconfirmed:
 		writeSetupProblem(w, r, http.StatusBadGateway, SetupSubscriptionUnconfirmed,
-			"Meta accepted the subscription but does not list it yet. Nothing in Margince was changed. Try again in a minute.")
+			"Meta accepted the subscription but does not list it yet. Try again in a minute.")
 	case SetupTwoStepPINSet:
 		writeSetupProblem(w, r, unprocessable, SetupTwoStepPINSet,
 			"This number already has a two-step verification PIN. Turn off two-step verification for the number in WhatsApp Manager, then connect it again. Nothing stays connected.")
 	case SetupUnreachable:
 		writeSetupProblem(w, r, http.StatusBadGateway, SetupUnreachable,
-			"Meta could not be reached. Nothing in Margince was changed. Try again in a minute.")
+			"Meta could not be reached. Try again in a minute.")
 	default:
 		writeSetupProblem(w, r, unprocessable, SetupRefused,
 			"Meta refused the setup request. Check the account id and the token's permissions, then try again.")
@@ -127,7 +127,7 @@ func writeZaloSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
 	switch refused.Code {
 	case ZaloOAMismatch:
 		writeSetupProblem(w, r, unprocessable, ZaloOAMismatch,
-			"These tokens belong to another Official Account. Nothing was saved, but Zalo may have used up the refresh token. Create a new token pair for this Official Account in the Zalo developer console.")
+			"This token pair is not for this Official Account. Nothing was saved, but Zalo may have used up its refresh token: create a new pair in the Zalo developer console.")
 	case ZaloGrantRefused:
 		writeSetupProblem(w, r, unprocessable, ZaloGrantRefused,
 			"Zalo refused the refresh token with this app id and app secret. Check the app secret, or create a new token pair. Nothing was saved.")

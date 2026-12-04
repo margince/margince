@@ -40,7 +40,7 @@ A refusal answers `422`, or `502` when Meta could not be reached, with a `code` 
 
 | Code | What to do |
 |---|---|
-| `whatsapp_token_rejected` | The token expired or was revoked. Create a new system-user token. |
+| `whatsapp_token_rejected` | Meta refused the token: it is wrong, expired or revoked. Create a new system-user token. |
 | `whatsapp_app_secret_mismatch` | The app secret is not the secret of the token's app. Copy it from that app. |
 | `whatsapp_permission_missing` | Grant `whatsapp_business_management` and `whatsapp_business_messaging` for the account. |
 | `whatsapp_account_not_readable` | The token cannot read that account id. It may belong to another business. |

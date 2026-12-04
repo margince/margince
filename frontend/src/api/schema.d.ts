@@ -12249,8 +12249,8 @@ export interface paths {
          *     background job replaces the token pair before the access token expires.
          *
          *     A refusal saves nothing. Zalo's refusals answer with a `code`: `zalo_oa_mismatch` (the
-         *     tokens belong to another Official Account; found after the renewal, the refresh token is
-         *     spent), `zalo_grant_refused` (the refresh token does not
+         *     pasted access token reads another Official Account, and the refresh token is unspent; or the
+         *     pair Zalo renewed does, and the refresh token is spent), `zalo_grant_refused` (the refresh token does not
          *     renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
          *     `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished;
          *     create a new pair). The refusals Margince decides itself, such as a `409`, come before the call to
@@ -89464,7 +89464,7 @@ export interface operations {
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
-            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing in Margince was changed, but Meta may keep a subscription it accepted; retry. */
+            /** @description Meta could not be reached, or did not list a subscription it accepted; retry. Meta may keep a subscription it accepted. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -89591,7 +89591,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
-            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing in Margince was changed, but Meta may keep a subscription it accepted; retry. */
+            /** @description Meta could not be reached, or did not list a subscription it accepted; retry. The number keeps the credentials it had, and Meta may keep a subscription it accepted. */
             502: {
                 headers: {
                     [name: string]: unknown;
