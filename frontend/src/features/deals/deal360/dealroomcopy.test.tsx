@@ -616,8 +616,8 @@ describe("copying a Deal Room", () => {
     expect(keys[2]).toBe(keys[1]);
   });
 
-  // While a create is on its way, the fields that make up the request are
-  // locked, so a retry after a lost answer still sends the submitted key.
+  // While a create is on its way, the request's fields are locked. A retry
+  // after a lost answer then still sends the submitted key.
   it("locks the request's fields while the create is sent", async () => {
     stubWithSession(
       {
