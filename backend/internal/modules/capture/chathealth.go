@@ -24,7 +24,7 @@ type ChatHealth struct {
 	LastProcessedAt *time.Time
 	LastErrorClass  *string
 	// RefusedDeliveries counts deliveries naming the account that no saved secret
-	// signed, since RefusedSince. A delivery that verifies sets it back to zero.
+	// signed, since RefusedSince. A stored message sets it back to zero.
 	RefusedDeliveries int
 	RefusedSince      *time.Time
 	LastRefusedAt     *time.Time
