@@ -333,6 +333,9 @@ func brokerSheetRates(day time.Time) []ModelRate {
 		// which the EU endpoint bills about 10% above.
 		rateOn(day, providerOpenAICompatible, "mistralai/mistral-large-4-0", 700_000, 2_100_000, 70_000, 0),
 		rateOn(day, providerOpenAICompatible, "deepseek/deepseek-v4-flash", 140_000, 280_000, 28_000, 0),
+		// Read 2026-12-05 from the broker's catalog: the endpoint that served the
+		// certification, one of several hosts at different prices.
+		rateOn(day, providerOpenAICompatible, "deepseek/deepseek-v4.1-flash", 103_000, 600_000, 8_000, 0),
 		rateOn(day, providerOpenAICompatible, "z-ai/glm-5.2", 966_000, 3_036_000, 179_400, 0),
 		rateOn(day, providerOpenAICompatible, "nvidia/nemotron-3-ultra-550b-a55b", 600_000, 3_600_000, 200_000, 0),
 		rateOn(day, providerOpenAICompatible, "openai/gpt-oss-20b", 30_000, 130_000, 30_000, 0),

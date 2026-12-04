@@ -290,6 +290,7 @@ list price of the provider that served them.
 | Gemini preset (`gemini-3.8-flash`, `gemini-3.1-flash-lite`) | Gemini API | every task of both models | 103 minutes | 2,807 | 6,600,000 / 431,000 | about $4.30 |
 | `openai/gpt-6-luna` and `openai/gpt-5.4-mini` (thinking on) | OpenRouter, OpenAI | every task of both models | 153 minutes | 3,450 | 11,900,000 / 1,590,000 | about $8.30 (about $7.20 after caching) |
 | `mistralai/mistral-large-4-0` and `mistral-small-2603` | OpenRouter, Mistral EU endpoint | 61 of 62 tests, in two parts | about 8.5 hours | 4,772 | 28,500,000 / 4,540,000 | about $27 (about $15 after caching) |
+| `deepseek/deepseek-v4.1-flash` (light thinking) | OpenRouter, US hosts (`fp8`), pinned | every task | 94 minutes | about 1,800 | 6,930,000 / 2,160,000 | about $2.00 (about $1.50 after caching) |
 
 The Mistral run costs the most because `mistral-large-4-0` thinks by default, and wrote 4,190,000 of those output tokens. Caching cut what it cost to about 55% of the list price. A model that thinks cannot be priced from its list price alone, so run one task first and count its output tokens.
 

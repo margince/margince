@@ -135,6 +135,11 @@ reset
 lines "screens/a.sweep.ts" 15
 if ! run; then fail "a .sweep.ts was not read as test code, so it took the product cap"; fi
 
+# 5c. Generated output is exempt like *_gen.go: its length is the generator's.
+reset
+lines "lib/table.gen.ts" 600
+if ! run; then fail "a generated .gen.ts over the cap failed, though the generator owns its length"; fi
+
 # 6. A waived file AT its frozen count is the ordinary state of the debt list.
 reset
 lines "screens/waived.tsx" 30
