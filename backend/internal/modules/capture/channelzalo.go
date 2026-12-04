@@ -104,8 +104,8 @@ func (s *ChannelStore) ConnectZaloOA(ctx context.Context, req ConnectZaloOAReque
 		ReaderTeam: req.ReaderTeam, Noun: "Official Account",
 		Required: map[string]string{
 			"the Official Account id": req.OAID, "the app id": req.AppID, "the display name": req.DisplayName,
-			"the app secret": req.AppSecret, "the OA secret key": req.OASecretKey,
-			"the access token": req.AccessToken, "the refresh token": req.RefreshToken,
+			filledAppSecret: req.AppSecret, filledOASecretKey: req.OASecretKey,
+			filledAccessToken: req.AccessToken, filledRefreshToken: req.RefreshToken,
 		},
 	}
 	if err := s.refuseBeforeZalo(ctx, account); err != nil {

@@ -100,6 +100,16 @@ func (a chatAccount) validate() error {
 	return requireFilled(a.Required)
 }
 
+// The credentials requireFilled names, as the admin knows them.
+//
+//nolint:gosec // G101: the names of fields in a refusal, not credentials
+const (
+	filledAccessToken  = "the access token"
+	filledRefreshToken = "the refresh token"
+	filledAppSecret    = "the app secret"
+	filledOASecretKey  = "the OA secret key"
+)
+
 // requireFilled refuses the first value left blank, named in the admin's words.
 func requireFilled(required map[string]string) error {
 	for what, value := range required {

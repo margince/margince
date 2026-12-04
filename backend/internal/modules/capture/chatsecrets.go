@@ -28,7 +28,7 @@ func (s *ChannelStore) ReplaceWhatsAppCredentials(ctx context.Context, id ids.UU
 	if err := s.readyToSubscribe(ctx, principal.ActionUpdate); err != nil {
 		return WhatsAppConnection{}, err
 	}
-	if err := requireFilled(map[string]string{"the access token": accessToken, "the app secret": appSecret}); err != nil {
+	if err := requireFilled(map[string]string{filledAccessToken: accessToken, filledAppSecret: appSecret}); err != nil {
 		return WhatsAppConnection{}, err
 	}
 	conn, _, hook, err := s.whatsappHook(ctx, id, webhookURL)
@@ -70,8 +70,8 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 		return ZaloOAConnection{}, err
 	}
 	if err := requireFilled(map[string]string{
-		"the access token": pair.AccessToken, "the refresh token": pair.RefreshToken,
-		"the app secret": secrets.AppSecret, "the OA secret key": secrets.OASecretKey,
+		filledAccessToken: pair.AccessToken, filledRefreshToken: pair.RefreshToken,
+		filledAppSecret: secrets.AppSecret, filledOASecretKey: secrets.OASecretKey,
 	}); err != nil {
 		return ZaloOAConnection{}, err
 	}

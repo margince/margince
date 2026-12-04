@@ -26,7 +26,7 @@ const (
 	ZaloUnreachable  = "zalo_unreachable"
 	// ZaloTokenSpent is a connect or replacement that ended after Zalo may
 	// have renewed the pasted refresh token, which then no longer works.
-	ZaloTokenSpent = "zalo_token_spent"
+	ZaloTokenSpent = "zalo_token_spent" //nolint:gosec // G101: an error code, not a credential
 	ZaloRefused    = "zalo_setup_refused"
 )
 

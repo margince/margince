@@ -98,10 +98,10 @@ func (z *Zalo) serve(w http.ResponseWriter, r *http.Request) {
 func (z *Zalo) profile(w http.ResponseWriter, r *http.Request) {
 	oa, ok := z.Access[r.Header.Get("access_token")]
 	if !ok {
-		writeJSON(w, map[string]any{"error": -216, "message": "Access token is invalid"})
+		writeJSON(w, map[string]any{zaloError: -216, "message": "Access token is invalid"})
 		return
 	}
-	writeJSON(w, map[string]any{"error": 0, "message": "Success", "data": map[string]any{"oa_id": oa, "name": "OA " + oa}})
+	writeJSON(w, map[string]any{zaloError: 0, "message": "Success", "data": map[string]any{"oa_id": oa, "name": "OA " + oa}})
 }
 
 func (z *Zalo) refresh(w http.ResponseWriter, r *http.Request) {
@@ -112,7 +112,7 @@ func (z *Zalo) refresh(w http.ResponseWriter, r *http.Request) {
 	token := r.PostForm.Get("refresh_token")
 	g, ok := z.Refresh[token]
 	if !ok || g.AppID != r.PostForm.Get("app_id") || g.AppSecret != r.Header.Get("secret_key") {
-		writeJSON(w, map[string]any{"error": -14014, "error_name": "Invalid refresh token"})
+		writeJSON(w, map[string]any{zaloError: -14014, "error_name": "Invalid refresh token"})
 		return
 	}
 	delete(z.Refresh, token)
@@ -124,6 +124,9 @@ func (z *Zalo) refresh(w http.ResponseWriter, r *http.Request) {
 	z.latest[g.OAID] = access
 	writeJSON(w, map[string]any{"access_token": access, "refresh_token": refresh, "expires_in": strconv.Itoa(z.ExpiresIn)})
 }
+
+// zaloError is the field Zalo answers its error code in.
+const zaloError = "error"
 
 // hangUp drops the connection without an answer, as an unreachable Zalo does.
 func (z *Zalo) hangUp(w http.ResponseWriter) {
