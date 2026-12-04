@@ -41,7 +41,7 @@ func (w *Flusher) postNative(ctx context.Context, chat chatlinks.Chat, pending c
 		return nil
 	}
 	if len(prepared.text) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, prepared.carried[0], "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, firstFiled(pending.Items, prepared.unfiled), "", prepared.carried, prepared.unfiled, pending.Link.MessageDetail)
 	}
 	delivered, unfiled := prepared.delivered()
 	postID := delivered[0]
@@ -73,7 +73,7 @@ func (w *Flusher) rewriteNative(ctx context.Context, chat chatlinks.Chat, link c
 	if err := writer.UpdateReviewed(ctx, link.ChannelSlug, message, chatPostText(record, prepared.text, w.Origin), prepared.audience.key); err != nil {
 		return err
 	}
-	return w.Store.MarkRewritten(ctx, link.ID, message)
+	return w.Store.MarkRewritten(ctx, link.ID, message, prepared.unfiled)
 }
 
 func (w *Flusher) postReviewed(ctx context.Context, chat chatlinks.Chat, link chatlinks.Link, text, key, root string) (chatwire.Posted, error) {

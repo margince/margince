@@ -1,0 +1,170 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { useQuery } from "@tanstack/react-query";
+import { useId } from "react";
+import { api } from "../../api/client";
+import type { components } from "../../api/schema";
+import { Button, Modal } from "../../design-system/atoms";
+import {
+  Checklist,
+  ChecklistStep,
+  type ChecklistStepState,
+} from "../../design-system/checklist";
+import { ErrorLine } from "../../design-system/errorline";
+import { Heading } from "../../design-system/heading";
+import { formatNumber } from "../../format/format";
+import { type PluralBase, useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { unwrap } from "../../lib/problem";
+
+type TelegramBotSetup = components["schemas"]["TelegramBotSetup"];
+
+/** One answer of the check as a step: what Telegram said, and what to do when
+ *  it is not yet right. A counted title names its plural base and count. */
+export type TelegramSetupStep = Readonly<
+  {
+    id: "token" | "webhook" | "backlog" | "business";
+    state: Exclude<ChecklistStepState, "waiting">;
+    help?: MessageKey;
+  } & (
+    | { title: MessageKey; counted?: never }
+    | { title?: never; counted: { base: PluralBase; count: number } }
+  )
+>;
+
+/** The steps in the order a bot comes to work: a token Telegram accepts, no
+ *  webhook in the poller's way, nothing left waiting, then Business Mode. The
+ *  first step not done is current. Business Mode never is, because only
+ *  Telegram Business accounts need it. A refused token is the one answer, as
+ *  Telegram says nothing more about a bot it does not accept. */
+export function telegramSetupSteps(
+  setup: TelegramBotSetup,
+): TelegramSetupStep[] {
+  if (!setup.tokenAccepted) {
+    return [
+      {
+        id: "token",
+        state: "current",
+        title: "connectors.telegramSetup.tokenRefused",
+        help: "connectors.telegramSetup.tokenRefusedHelp",
+      },
+    ];
+  }
+  const pending = setup.pendingUpdates ?? 0;
+  const steps: TelegramSetupStep[] = [
+    { id: "token", state: "done", title: "connectors.telegramSetup.tokenOk" },
+    setup.webhookRegistered
+      ? {
+          id: "webhook",
+          state: "open",
+          title: "connectors.telegramSetup.webhookSet",
+          help: "connectors.telegramSetup.webhookSetHelp",
+        }
+      : {
+          id: "webhook",
+          state: "done",
+          title: "connectors.telegramSetup.webhookNone",
+        },
+    pending > 0
+      ? {
+          id: "backlog",
+          state: "open",
+          counted: { base: "connectors.telegramSetup.backlog", count: pending },
+          help: "connectors.telegramSetup.backlogHelp",
+        }
+      : {
+          id: "backlog",
+          state: "done",
+          title: "connectors.telegramSetup.backlogNone",
+        },
+    setup.businessMode
+      ? {
+          id: "business",
+          state: "done",
+          title: "connectors.telegramSetup.businessOn",
+        }
+      : {
+          id: "business",
+          state: "open",
+          title: "connectors.telegramSetup.businessOff",
+          help: "connectors.telegramSetup.businessOffHelp",
+        },
+  ];
+  const next = steps.find(
+    (step) => step.state !== "done" && step.id !== "business",
+  );
+  return steps.map((step) =>
+    step === next ? { ...step, state: "current" } : step,
+  );
+}
+
+async function checkTelegramSetup(id: string): Promise<TelegramBotSetup> {
+  return unwrap(
+    await api.GET("/channel-connections/{id}/setup", {
+      params: { path: { id } },
+    }),
+  );
+}
+
+/** Asks Telegram about a connected bot. The check changes nothing, so opening
+ *  the dialog runs it and Check again repeats it. */
+export function TelegramSetupDialog({
+  connectionId,
+  username,
+  onClose,
+}: Readonly<{ connectionId: string; username: string; onClose: () => void }>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const titleId = useId();
+  const check = useQuery({
+    queryKey: ["telegram-setup", connectionId],
+    queryFn: () => checkTelegramSetup(connectionId),
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+  const steps = check.data ? telegramSetupSteps(check.data) : [];
+  const botName = check.data?.botUsername ?? username;
+  return (
+    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+      <Heading size="large" className="t-h2 modal-title" id={titleId}>
+        {t("connectors.telegramSetup.title", { username })}
+      </Heading>
+      <div className="form-stack">
+        <p>{t("connectors.telegramSetup.changesNothing")}</p>
+        {check.isFetching && <p>{t("connectors.telegramSetup.checking")}</p>}
+        {steps.length > 0 && !check.isError && (
+          <Checklist label={t("connectors.telegramSetup.label")}>
+            {steps.map((step) => (
+              <ChecklistStep
+                key={step.id}
+                state={step.state}
+                title={
+                  step.counted
+                    ? plural(step.counted.base, step.counted.count, {
+                        count: formatNumber(step.counted.count, locale),
+                      })
+                    : t(step.title, { username: botName })
+                }
+                caption={step.help && t(step.help)}
+              />
+            ))}
+          </Checklist>
+        )}
+        <ErrorLine error={!check.isFetching && check.isError && check.error} />
+        <div>
+          <Button
+            pending={check.isFetching}
+            onClick={() => {
+              void check.refetch();
+            }}
+          >
+            {t("connectors.telegramSetup.checkAgain")}
+          </Button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

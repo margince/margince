@@ -13,7 +13,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-const providerCopyColumns = ` (SELECT count(DISTINCT post_id) FROM chat_post_item WHERE link_id=l.id AND post_id IS NOT NULL AND redacted_at IS NULL)+CASE WHEN coalesce(card_message_id,'')<>'' THEN 1 ELSE 0 END,
+// The first count is the messages the chat holds. A post that carried no line
+// stamps its items with no message id; it left nothing in the channel.
+const providerCopyColumns = ` (SELECT count(DISTINCT post_id) FROM chat_post_item WHERE link_id=l.id AND post_id IS NOT NULL AND message_id IS NOT NULL AND redacted_at IS NULL)+CASE WHEN coalesce(card_message_id,'')<>'' THEN 1 ELSE 0 END,
  (SELECT count(DISTINCT post_id) FROM chat_post_item WHERE link_id=l.id AND redacted_at IS NOT NULL),
  (SELECT count(DISTINCT post_id) FROM chat_post_item WHERE link_id=l.id AND withdrawn_at IS NOT NULL AND message_id IS NOT NULL),
  (SELECT count(*) FROM chat_bot_delivery WHERE link_id=l.id AND state IN ('sending','unknown','reviewed_unknown'))`

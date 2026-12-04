@@ -33,6 +33,8 @@ type StubOpts = {
   channelsNotConfigured?: boolean;
   /** The session GET /me answers; unset, an admin holding no object grants. */
   me?: components["schemas"]["MeResponse"];
+  /** What GET /channel-connections/{id}/setup answers. */
+  setup?: components["schemas"]["TelegramBotSetup"];
 };
 
 function stubApi(opts: StubOpts) {
@@ -48,6 +50,9 @@ function stubApi(opts: StubOpts) {
           );
         }
         return jsonResponse({ data: opts.channels ?? [] });
+      }
+      if (path.endsWith("/setup") && opts.setup) {
+        return jsonResponse(opts.setup);
       }
       if (path.endsWith("/me") && request.method === "GET") {
         return jsonResponse(opts.me ?? meFixture({}));
@@ -290,5 +295,114 @@ describe("the Telegram connector panel", () => {
     ).toBeTruthy();
     expect(screen.getAllByTestId("telegram-connection")).toHaveLength(1);
     expect(screen.queryByTestId("dispact-connect")).toBeNull();
+  });
+});
+
+describe("a stopped Telegram bot", () => {
+  const bot: ChannelConnection = {
+    id: "018f3a1b-0000-7000-8000-0000000000e1",
+    provider: "telegram",
+    channelId: "555000333",
+    channelLabel: "acme_bot",
+    status: "connected",
+    version: 1,
+  };
+  const botManager = meFixture({
+    allow: { channel_connection: ["read", "create", "update", "delete"] },
+  });
+
+  it.each([
+    ["error", "connectors.telegramRivalReason"],
+    ["reauth_required", "connectors.telegramTokenReason"],
+  ] as const)(
+    "says why a %s bot stopped and what to do",
+    async (status, reason) => {
+      stubApi({ channels: [{ ...bot, status }], me: botManager });
+      render(<WorkspaceBotPanel provider="telegram" />);
+
+      const row = await screen.findByTestId("telegram-connection");
+      expect(within(row).getByText(englishCopy[reason])).toBeVisible();
+    },
+  );
+
+  it("gives a polling bot no reason line", async () => {
+    stubApi({ channels: [bot], me: botManager });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).queryByText(englishCopy["connectors.telegramRivalReason"]),
+    ).toBeNull();
+  });
+
+  it("gives a Dispact bot no Telegram reason", async () => {
+    stubApi({
+      channels: [{ ...bot, provider: "dispact", status: "error" }],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="dispact" />);
+
+    const row = await screen.findByTestId("dispact-connection");
+    expect(
+      within(row).queryByText(englishCopy["connectors.telegramRivalReason"]),
+    ).toBeNull();
+    expect(
+      within(row).queryByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    ).toBeNull();
+  });
+
+  it("opens Check setup with what Telegram said", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      channels: [{ ...bot, status: "error" }],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        botUsername: "acme_bot",
+        businessMode: true,
+        webhookRegistered: true,
+        pendingUpdates: 0,
+      },
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(
+        englishCopy["connectors.telegramSetup.webhookSet"],
+      ),
+    ).toBeVisible();
+    expect(
+      within(dialog).getByText(
+        englishCopy["connectors.telegramSetup.tokenOk"].replace(
+          "{username}",
+          "acme_bot",
+        ),
+      ),
+    ).toBeVisible();
+  });
+
+  it("offers no Check setup to a reader who may not change the bot", async () => {
+    stubApi({
+      channels: [bot],
+      me: meFixture({ allow: { channel_connection: ["read", "delete"] } }),
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await within(row).findByRole("button", { name: "Disconnect" });
+    expect(
+      within(row).queryByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    ).toBeNull();
   });
 });

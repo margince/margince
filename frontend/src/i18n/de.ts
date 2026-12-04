@@ -4719,6 +4719,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.titleHint":
     "Die Überschrift, die die Käuferseite sieht. Du kannst die Überschrift später ändern.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Von Raum kopieren",
+  "room.create.copySearch": "Räume nach Titel suchen",
+  "room.create.copyHint":
+    "Optional. Übernimmt Titel, Begrüßungstext und die Dokumente, die die Käuferseite dieses Raums sieht, in die Dateien dieses Deals. Texte werden wörtlich übernommen und können den anderen Kunden nennen. Prüfe sie, bevor die Käuferseite den Raum öffnet. Die Käuferseite und Unterhaltungen werden nicht kopiert.",
+  "room.create.copyClear": "Nicht kopieren",
+  "room.create.copyTitleHint":
+    "Leer lassen, um den Titel des kopierten Raums zu übernehmen. Steht darin der Name des anderen Deals, tritt der Name dieses Deals an seine Stelle.",
+  "room.create.copyWelcomeReading":
+    "Der Begrüßungstext des kopierten Raums wird gelesen, damit du ihn prüfen kannst.",
+  "room.create.copyWelcomeFailed":
+    "Der Begrüßungstext des kopierten Raums konnte nicht gelesen werden. Versuche es erneut oder öffne den Raum ohne Kopie.",
+  "room.create.copyWelcomeRetry": "Begrüßungstext erneut lesen",
+  "room.create.copyWelcomeHint":
+    "Der Begrüßungstext des kopierten Raums, wörtlich. Ändere ihn, wenn er den anderen Kunden nennt.",
   "roompage.none":
     "Dieser Deal hat noch keinen Deal Room. Eröffne einen Deal Room auf der Deal-Seite.",
   "roompage.backToDeal": "← Zurück zum Deal",
@@ -12849,7 +12863,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.openDispute": "Beschwerde erfassen",
   "privacy.closeDispute": "Beschwerde abschließen",
   "privacy.movedOn":
-    "Jemand anders hat zuerst über diese Anfrage entschieden. Prüfe ihren aktuellen Stand.",
+    "Jemand anders hat diese Anfrage zuerst geändert. Prüfe ihren aktuellen Stand.",
   "privacy.inProgress": "In Bearbeitung",
   "privacy.fulfil": "Erfüllen",
   "privacy.reject": "Ablehnen",
@@ -14024,6 +14038,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
   "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
+  "connectors.business.delayed": "Verzögert",
+  "connectors.business.delayedHelp":
+    "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",
   "connectors.whatsapp.findHelp":
     "Gib die Konto-ID und das Zugriffstoken ein, suche dann die Nummern des Kontos bei Meta und wähle eine aus.",
   "connectors.whatsapp.findNumbers": "Nummern suchen",
@@ -14115,6 +14132,38 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramReplaceCta": "Token ersetzen",
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",
   "connectors.telegramConnectFailed": "Bot nicht verbunden",
+  "connectors.telegramRivalReason":
+    "Telegram lehnt Margince ab, weil ein anderes Programm die Nachrichten dieses Bots liest. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
+  "connectors.telegramTokenReason":
+    "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
+  "connectors.telegramSetup.check": "Einrichtung prüfen",
+  "connectors.telegramSetup.title": "Einrichtung von @{username} prüfen",
+  "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",
+  "connectors.telegramSetup.checking": "Wird bei Telegram geprüft…",
+  "connectors.telegramSetup.checkAgain": "Erneut prüfen",
+  "connectors.telegramSetup.changesNothing":
+    "Die Prüfung fragt nur Telegram, liest keine Nachrichten und ändert nichts.",
+  "connectors.telegramSetup.tokenOk":
+    "Telegram akzeptiert das Token von @{username}",
+  "connectors.telegramSetup.tokenRefused": "Telegram hat das Token abgelehnt",
+  "connectors.telegramSetup.tokenRefusedHelp":
+    "Erstelle in BotFather mit /token ein neues Token und wähle dann „Token ersetzen“.",
+  "connectors.telegramSetup.webhookNone": "Kein Webhook blockiert den Abruf",
+  "connectors.telegramSetup.webhookSet":
+    "Für diesen Bot ist ein Webhook gesetzt",
+  "connectors.telegramSetup.webhookSetHelp":
+    "Telegram lehnt den Abruf ab, solange ein Webhook gesetzt ist. Margince versucht, ihn zu entfernen, wenn Telegram das nächste Mal einen Abruf ablehnt. Kommt er wieder, setzt ihn ein anderes Programm: Beende dieses Programm.",
+  "connectors.telegramSetup.backlogNone":
+    "Bei Telegram warten keine Nachrichten",
+  "connectors.telegramSetup.backlog_one": "{count} Update wartet bei Telegram",
+  "connectors.telegramSetup.backlog_other":
+    "{count} Updates warten bei Telegram",
+  "connectors.telegramSetup.backlogHelp":
+    "Margince holt sie beim nächsten Abruf. Wächst die Zahl weiter, prüfe, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
+  "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
+  "connectors.telegramSetup.businessOff": "Business Mode ist deaktiviert",
+  "connectors.telegramSetup.businessOffHelp":
+    "Nur nötig, um Telegram-Konten über Chat Automation zu verknüpfen. In BotFather: dein Bot, Bot Settings, Business Mode.",
 
   "connectors.tgbiz.replyPermissionMissing":
     "Der Bot darf Teammitglieder nicht fragen, wer eine Nachricht geschrieben hat. Erlaube Antworten in Telegram und gib die geänderte Verbindung erneut frei.",
@@ -14134,6 +14183,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
+  "connectors.tgbiz.statusPaused": "Pausiert",
+  "connectors.tgbiz.botStopped":
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben und wähle dort „Token ersetzen“. Danach läuft dieses Konto wieder.",
+  "connectors.tgbiz.approveAgain":
+    "Telegram hat diese Verknüpfung erneut gesendet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":

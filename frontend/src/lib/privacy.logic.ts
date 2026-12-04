@@ -1,7 +1,7 @@
 import type { components } from "../api/schema";
 import type { StatusKind } from "../design-system/statusbadge";
 import type { MessageKey } from "../i18n/en";
-import { problemFieldErrors } from "./problem";
+import { isVersionSkew, problemFieldErrors } from "./problem";
 
 export type DsrStatus = "open" | "in_progress" | "fulfilled" | "rejected";
 export type DsrKind = "access" | "rectify" | "erasure" | "restriction";
@@ -146,10 +146,13 @@ export const DSR_STATUS_KIND: Record<DsrStatus, StatusKind> = {
   rejected: "neutral",
 };
 
-// The status machine refuses an illegal move with a validation error naming
-// `status`, which is the one sign the request moved on underneath this reader.
-export function isIllegalTransition(problem: unknown): boolean {
-  return problemFieldErrors(problem).some((error) => error.field === "status");
+// The request moved on underneath this reader: the status machine refused the
+// move with an error naming `status`, or the save came from an older copy.
+export function isMovedOn(problem: unknown): boolean {
+  return (
+    isVersionSkew(problem) ||
+    problemFieldErrors(problem).some((error) => error.field === "status")
+  );
 }
 
 // An erasure fulfil's only conflict is a contact under statutory legal hold.

@@ -591,3 +591,44 @@ it.each([
     expect(await screen.findByText(message)).toBeVisible();
   },
 );
+
+describe("why a Telegram Business account is held up", () => {
+  it("pauses an approved account while its bot is stopped, and points at the bot", async () => {
+    stubApi({ bots: [{ ...bot, status: "error" }], accounts: [live] });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.statusPaused"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.botStopped"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
+
+  it("says why an account approved before waits for approval again", async () => {
+    stubApi({ accounts: [{ ...pending, readerTeamId: team.id }] });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.approveAgain"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
+
+  it("keeps the first-approval text for an account never approved", async () => {
+    stubApi({ accounts: [pending] });
+    render();
+
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.tgbiz.approveBeforeTest"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+  });
+});

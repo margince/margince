@@ -176,8 +176,8 @@ func negated(clause string) bool {
 // frameSpan reports whether clause holds every part of frame as whole words,
 // in order. The span ends where the last part ends. It starts after a comma
 // only where a subject stands before it and in the comma part holding the frame.
-// So "we never, to my knowledge, met you" and "we did not, as I said, meet you"
-// keep their negation.
+// So "we never, to my knowledge, met you" and "we have not, as I said, met
+// you" keep their negation.
 func frameSpan(clause string, frame []string) (start, end int, found bool) {
 	first := -1
 	for _, part := range frame {

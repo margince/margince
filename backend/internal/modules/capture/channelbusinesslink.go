@@ -169,8 +169,12 @@ func FileThroughLiveChatLink(
 			return err
 		}
 		live = true
+		// A discarded original was handled, so it counts as processed: an account
+		// whose newest event was discarded must not read as stuck.
 		if err := file(tx, link); errors.Is(err, ErrDiscardOriginal) {
-			return DeleteRawCaptureTx(ctx, tx, rawID)
+			if err := DeleteRawCaptureTx(ctx, tx, rawID); err != nil {
+				return err
+			}
 		} else if err != nil {
 			return err
 		}

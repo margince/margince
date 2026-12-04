@@ -101,7 +101,7 @@ func (h Handlers) UpdateDataSubjectRequest(w http.ResponseWriter, r *http.Reques
 	}
 	in := UpdateDSRInput{
 		Resolution: req.Resolution, AssigneeID: idArg[ids.UserKind](req.AssigneeId),
-		DisputeOpen: req.DisputeOpen, Proof: proofStatementOf(req),
+		DisputeOpen: req.DisputeOpen, Proof: proofStatementOf(req), ExpectedUpdatedAt: req.ExpectedUpdatedAt,
 	}
 	for _, cleared := range httperr.ClearedFields(r) {
 		switch cleared {

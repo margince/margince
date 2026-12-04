@@ -39,6 +39,9 @@ export type ClosingDraft = Readonly<{
   // The answer this drawer is about to save. Its own save coming back is no
   // colleague's answer, even when the officer typed on meanwhile.
   sending: (resolution: string) => void;
+  // The save of this answer is known not to have landed: refused for good, or
+  // never sent. Only the marker that save set is cleared.
+  refused: (resolution: string) => void;
 }>;
 
 // The answer box rests on the answer the server holds and on whether the subject
@@ -51,11 +54,13 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
   const [closing, setClosing] = useState<DsrClosing>(() => requestClosing(dsr));
   const [basis, setBasis] = useState({ held, erased });
   const [unchosen, setUnchosen] = useState(false);
-  const [sent, setSent] = useState<string | null>(null);
+  // How many saves of each answer this drawer sent and has not seen settle. Two
+  // saves of one answer each hold a mark, so refusing the second keeps the first.
+  const [sent, setSent] = useState<ReadonlyMap<string, number>>(new Map());
   if (basis.held !== held || basis.erased !== erased) {
     setBasis({ held, erased });
-    const own = sent !== null && held.trim() === sent;
-    if (own) setSent(null);
+    const own = (sent.get(held.trim()) ?? 0) > 0;
+    if (own) setSent((current) => withCount(current, held.trim(), 0));
     const typed = closing.resolution.trim();
     if (basis.erased !== erased) {
       setClosing((current) => ({
@@ -80,8 +85,35 @@ export function useClosingDraft(dsr: DataSubjectRequest): ClosingDraft {
       setUnchosen(false);
     },
     keepDraft: () => setUnchosen(false),
-    sending: (resolution) => setSent(resolution.trim()),
+    sending: (resolution) => {
+      // Only an answer the save carries, and that changes the held one, is ours.
+      const text = resolution.trim();
+      if (text !== "" && text !== held.trim()) {
+        setSent((current) =>
+          withCount(current, text, (current.get(text) ?? 0) + 1),
+        );
+      }
+    },
+    refused: (resolution) => {
+      const text = resolution.trim();
+      setSent((current) =>
+        withCount(current, text, (current.get(text) ?? 0) - 1),
+      );
+    },
   };
+}
+
+// withCount is marks with text held count times; at zero or below it drops
+// text. A Map, so an answer such as "constructor" is a key like any other.
+function withCount(
+  marks: ReadonlyMap<string, number>,
+  text: string,
+  count: number,
+): ReadonlyMap<string, number> {
+  const next = new Map(marks);
+  if (count > 0) next.set(text, count);
+  else next.delete(text);
+  return next;
 }
 
 function requestClosing(dsr: DataSubjectRequest): DsrClosing {

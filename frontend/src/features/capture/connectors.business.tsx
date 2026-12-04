@@ -20,6 +20,7 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
@@ -60,6 +61,7 @@ export function BusinessAccountsPanel({
   const canChange = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
   const allowed = canChange;
+  const now = useNow(60_000);
   const queryKey = ["business-accounts", provider];
   const query = useQuery({
     queryKey,
@@ -140,6 +142,7 @@ export function BusinessAccountsPanel({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
+                  now={now}
                   captureQuery={canManage ? queryKey : undefined}
                   onSetup={() => setSettingUp(account)}
                   checkable={checkable}
@@ -258,6 +261,7 @@ export function BusinessAccountsPanel({
 
 function BusinessAccountRow({
   account,
+  now,
   captureQuery,
   teamName,
   onReaders,
@@ -270,6 +274,8 @@ function BusinessAccountRow({
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
+  /** The panel's clock, so one timer serves every row. */
+  now: number;
   captureQuery?: QueryKey;
   teamName: string;
   onReaders?: () => void;
@@ -285,7 +291,8 @@ function BusinessAccountRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const status = businessAccountState(account);
+  const health = { now };
+  const status = businessAccountState(account, health);
   const [checking, setChecking] = useState(false);
   return (
     <ProviderRow
@@ -298,8 +305,11 @@ function BusinessAccountRow({
           labelFor(VISIBILITY_LABEL, account.mailVisibility ?? "held"),
         ),
       })}
-      reason={businessAccountProgress(account, t, (instant) =>
-        formatDateTime(instant, locale, zone),
+      reason={businessAccountProgress(
+        account,
+        t,
+        (instant) => formatDateTime(instant, locale, zone),
+        health,
       )}
       action={
         onReaders ? (

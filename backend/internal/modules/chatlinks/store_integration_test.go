@@ -387,7 +387,7 @@ func TestANarrowedActivityIsWithdrawnAndItsPostRewritten(t *testing.T) {
 	if err != nil || len(pending.Items) != 0 || len(pending.Rewrites) != 1 || len(pending.Rewrites[0].Items) != 1 {
 		t.Fatalf("after withdrawal = %+v, %v; want message m1 rewritten with the offer alone", pending, err)
 	}
-	if err := e.store.MarkRewritten(e.system(), state.Link.ID, "m1"); err != nil {
+	if err := e.store.MarkRewritten(e.system(), state.Link.ID, "m1", nil); err != nil {
 		t.Fatal(err)
 	}
 	if pending, _ = e.store.PendingFor(e.system(), state.Link.ID); len(pending.Rewrites) != 0 {

@@ -53,6 +53,12 @@ func (h Handlers) WithDocumentStore(store blobstore.Store) Handlers {
 	return h
 }
 
+// WithFileCopier binds what copies a source room's documents into a new room.
+func (h Handlers) WithFileCopier(files FileCopier) Handlers {
+	h.store = h.store.WithFileCopier(files)
+	return h
+}
+
 // NewHandlers builds the Deal Room handler set.
 func NewHandlers(db *database.DB) Handlers {
 	store := NewStore(db)
@@ -82,7 +88,7 @@ func (h Handlers) CreateDealRoom(w http.ResponseWriter, r *http.Request, _ crmco
 	if !httperr.Decode(w, r, &req) {
 		return
 	}
-	in, err := createInput(req)
+	in, err := createInput(req, httperr.ClearedFields(r))
 	if err != nil {
 		httperr.Write(w, r, err)
 		return

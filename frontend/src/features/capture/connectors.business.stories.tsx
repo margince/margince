@@ -105,3 +105,45 @@ export const NewerServerStatus: Story = {
     );
   },
 };
+
+// The newest message arrived twenty minutes after the last one filed, and
+// nothing has been filed since: the worker is not running.
+export const Delayed: Story = {
+  render: () => {
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "wa-delayed",
+                displayPhoneNumber: "+49 170 1234567",
+                status: "connected",
+                captureEnabled: true,
+                readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+                mailVisibility: "held",
+                lastReceivedAt: "2026-03-03T10:20:00Z",
+                lastProcessedAt: "2026-03-03T10:00:00Z",
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};
