@@ -84,6 +84,17 @@ func TestAnotherOAFoundOnlyAfterTheRefreshIsStillRefused(t *testing.T) {
 	}
 }
 
+func TestARefreshTokenOfAnotherOAIsRefusedEvenWithThisOAsAccessToken(t *testing.T) {
+	store, fake := zaloStore(t)
+	fake.Grant(shopGrant, "access", "shop-refresh")
+	fake.Grant(zalotest.Grant{OAID: "oa-other", AppID: "app-1", AppSecret: "app-secret"}, "other-access", "refresh")
+
+	tokens, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
+	if zaloCode(err) != ZaloOAMismatch || tokens != (zaloTokens{}) {
+		t.Errorf("got %+v, %v, want %s and no pair: the renewed pair reads another OA", tokens, err, ZaloOAMismatch)
+	}
+}
+
 func TestTheZaloCheckNamesWhatToFix(t *testing.T) {
 	cases := []struct {
 		name      string

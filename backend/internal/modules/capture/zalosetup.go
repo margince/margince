@@ -4,10 +4,10 @@
 package capture
 
 // The check of a Zalo Official Account's credentials before they are saved.
-// The pasted access token must read the OA being connected, and the refresh
-// token must renew with the app id and app secret. A refresh token is single
-// use. So the OA is checked with the pasted access token first, and tokens of
-// another OA are refused before Zalo spends them.
+// The refresh token must renew with the app id and app secret, and the pair it
+// renews must read the OA being connected. A refresh token is single use. So
+// the pasted access token reads the OA first, and an access token of another
+// OA is refused before Zalo spends the refresh token.
 
 import (
 	"context"
@@ -95,14 +95,14 @@ type zaloGrant struct {
 	AccessToken, RefreshToken string
 }
 
-// checkZaloGrant confirms the grant reads OAID and renews. It returns the
-// renewed pair to seal in place of the pasted one, whose refresh token Zalo
-// has spent.
+// checkZaloGrant renews the grant and confirms the renewed pair reads OAID. It
+// returns that pair to seal in place of the pasted one, whose refresh token
+// Zalo has spent. The renewed pair is read even when the pasted access token
+// read OAID, since the refresh token may belong to another OA.
 func (s *ChannelStore) checkZaloGrant(ctx context.Context, grant zaloGrant) (zaloTokens, error) {
 	oa, err := s.zalo.OAProfile(ctx, grant.AccessToken)
-	confirmed := err == nil
 	switch {
-	case confirmed && oa.ID != grant.OAID:
+	case err == nil && oa.ID != grant.OAID:
 		return zaloTokens{}, &ZaloSetupError{Code: ZaloOAMismatch}
 	case err != nil && !errors.Is(err, zalo.ErrReauthRequired):
 		// An expired access token is normal here: the refresh below renews it.
@@ -117,9 +117,6 @@ func (s *ChannelStore) checkZaloGrant(ctx context.Context, grant zaloGrant) (zal
 		return zaloTokens{}, zaloFailure(err)
 	}
 	renewed := zaloTokens{AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken, ExpiresAt: time.Now().Add(pair.ExpiresIn).UTC()}
-	if confirmed {
-		return renewed, nil
-	}
 	oa, err = s.zalo.OAProfile(ctx, pair.AccessToken)
 	if err != nil {
 		return zaloTokens{}, &ZaloSetupError{Code: ZaloTokenSpent, cause: err}

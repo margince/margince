@@ -60,10 +60,10 @@ func TeamServiceForTest(pool *pgxpool.Pool) *identity.Service {
 func WithChatProviderAPIsForTest(graph *whatsapp.Client, zaloAPI *zalo.Client) Option {
 	return func(s *Server, _ *pgxpool.Pool) {
 		if graph != nil {
-			s.channelHandlers = s.channelHandlers.WithWhatsAppGraph(graph)
+			s.channelHandlers = s.WithWhatsAppGraph(graph)
 		}
 		if zaloAPI != nil {
-			s.channelHandlers = s.channelHandlers.WithZaloClient(zaloAPI)
+			s.channelHandlers = s.WithZaloClient(zaloAPI)
 		}
 	}
 }

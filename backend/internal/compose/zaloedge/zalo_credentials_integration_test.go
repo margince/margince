@@ -69,7 +69,7 @@ func TestAConnectSealsThePairZaloRenewed(t *testing.T) {
 	e := setup(t)
 	a := e.connect(t, "9992004", "k")
 
-	if pair := e.sealedPair(t, a.conn.ID); pair["refresh_token"] != "zalo-refresh-1" {
+	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != "zalo-access-1" || pair["refresh_token"] != "zalo-refresh-1" {
 		t.Errorf("sealed pair = %v, want the renewed pair: Zalo spent the pasted refresh token", pair)
 	}
 }
@@ -96,12 +96,12 @@ func TestReplacedZaloCredentialsAreCheckedAgainstTheConnectedOA(t *testing.T) {
 	if err != nil || conn.Status != "connected" || conn.OAID != a.oaID {
 		t.Fatalf("replacement = %+v, %v; want the same OA, connected", conn, err)
 	}
-	if pair := e.sealedPair(t, a.conn.ID); pair["refresh_token"] == "refresh-new" {
-		t.Errorf("sealed pair = %v, want the pair Zalo renewed in place of the spent one", pair)
+	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != "zalo-access-2" || pair["refresh_token"] != "zalo-refresh-2" {
+		t.Errorf("sealed pair = %v, want the second pair Zalo renewed in place of the spent one", pair)
 	}
 	body := inbound(a.oaID, "5550001", "msg-new-key", "hi")
-	if rec := e.post(body, sign("new-key", body)); rec.Code != http.StatusOK {
-		t.Errorf("an event signed with the new OA secret key got %d, want 200", rec.Code)
+	if rec := e.post(body, sign("new-key", body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
+		t.Errorf("an event signed with the new OA secret key got %d and stored %d items, want it stored", rec.Code, e.rawRows(t))
 	}
 	if _, err := e.store.ReplaceZaloCredentials(e.admin, ids.NewV7(), replacement); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("replacing the credentials of no connection got %v, want not found", err)

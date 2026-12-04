@@ -80,7 +80,7 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 	switch refused.Code {
 	case SetupTokenRejected:
 		writeSetupProblem(w, r, unprocessable, SetupTokenRejected,
-			"Meta rejected the access token: it expired or was revoked. Create a new system-user token and try again.")
+			"Meta rejected the access token: it is wrong, expired or revoked. Create a new system-user token and try again.")
 	case SetupAppSecretMismatch:
 		writeSetupProblem(w, r, unprocessable, SetupAppSecretMismatch,
 			"The app secret does not belong to the app that issued the access token. Copy the app secret of that app from the Meta App Dashboard.")
@@ -101,7 +101,7 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 			"This number already has a two-step verification PIN. Turn off two-step verification for the number in WhatsApp Manager, then connect it again. Nothing stays connected.")
 	case SetupUnreachable:
 		writeSetupProblem(w, r, http.StatusBadGateway, SetupUnreachable,
-			"Meta could not be reached. Nothing was changed. Try again in a minute.")
+			"Meta could not be reached. Nothing in Margince was changed. Try again in a minute.")
 	default:
 		writeSetupProblem(w, r, unprocessable, SetupRefused,
 			"Meta refused the setup request. Check the account id and the token's permissions, then try again.")
@@ -127,7 +127,7 @@ func writeZaloSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
 	switch refused.Code {
 	case ZaloOAMismatch:
 		writeSetupProblem(w, r, unprocessable, ZaloOAMismatch,
-			"These tokens belong to another Official Account. Create the tokens for this Official Account in the Zalo developer console. Nothing was saved.")
+			"These tokens belong to another Official Account. Nothing was saved, but Zalo may have used up the refresh token. Create a new token pair for this Official Account in the Zalo developer console.")
 	case ZaloGrantRefused:
 		writeSetupProblem(w, r, unprocessable, ZaloGrantRefused,
 			"Zalo refused the refresh token with this app id and app secret. Check the app secret, or create a new token pair. Nothing was saved.")

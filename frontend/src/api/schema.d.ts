@@ -12237,8 +12237,11 @@ export interface paths {
         put?: never;
         /**
          * Connect a Zalo Official Account to your company.
-         * @description Checks the tokens with Zalo first: the access token must read the Official Account in
-         *     `oaId`, and the refresh token must renew with `appId` and `appSecret`. Zalo spends the
+         * @description Checks the tokens with Zalo first: the refresh token must renew with `appId` and
+         *     `appSecret`, and the renewed access token must read the Official Account in `oaId`. The
+         *     pasted access token reads it before the renewal, so an access token of another Official
+         *     Account is refused before the refresh token is spent; an expired one is passed over and the
+         *     renewed one decides. Zalo spends the
          *     refresh token in that check, so the renewed pair is what is sealed, with the app secret and
          *     the OA secret key, in the credential store. Then makes a live connection for the Official
          *     Account, with a team seat that the team in `readerTeamId` reads. The seat starts `held`.
@@ -12246,7 +12249,8 @@ export interface paths {
          *     background job replaces the token pair before the access token expires.
          *
          *     A refusal saves nothing. Zalo's refusals answer with a `code`: `zalo_oa_mismatch` (the
-         *     tokens belong to another Official Account), `zalo_grant_refused` (the refresh token does not
+         *     tokens belong to another Official Account; found after the renewal, the refresh token is
+         *     spent), `zalo_grant_refused` (the refresh token does not
          *     renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
          *     `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished;
          *     create a new pair). The refusals Margince decides itself, such as a `409`, come before the call to
@@ -89460,7 +89464,7 @@ export interface operations {
             403: components["responses"]["PermissionDenied"];
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
-            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing was changed; retry. */
+            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing in Margince was changed, but Meta may keep a subscription it accepted; retry. */
             502: {
                 headers: {
                     [name: string]: unknown;
@@ -89587,7 +89591,7 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
-            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing was changed; retry. */
+            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing in Margince was changed, but Meta may keep a subscription it accepted; retry. */
             502: {
                 headers: {
                     [name: string]: unknown;

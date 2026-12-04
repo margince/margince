@@ -221,7 +221,8 @@ coverage. Follow [qualification](qualify-business-messaging.md) and [recovery](r
 
 `PATCH /v1/channel-connections/whatsapp/{id}/credentials` replaces `accessToken` and `appSecret` in place.
 It first runs the checks of a verified connect: the token reads the number's account, the app secret belongs to
-the token's app, and the app is subscribed to the account. A refusal keeps the number on the credentials it had.
+the token's app, and the app is subscribed to the account. A missing subscription is made. A refusal keeps the
+number on the credentials it had, though Meta keeps a subscription it accepted before the refusal.
 It keeps the verification token and seat. Update a changed signing secret in Meta too. Retry retained failed
 events after fixing the cause. No old-chat import consumes the ignored `history` field.
 

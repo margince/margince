@@ -14103,7 +14103,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.reauthHelp":
     "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
   "connectors.business.refused.tokenRejected":
-    "Meta hat das Zugriffstoken abgelehnt: Es ist abgelaufen oder wurde widerrufen. Erstelle ein neues System-User-Token und versuche es dann erneut.",
+    "Meta hat das Zugriffstoken abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle ein neues System-User-Token und versuche es dann erneut.",
   "connectors.business.refused.appSecretMismatch":
     "Das App-Geheimnis gehört nicht zu der App, die das Zugriffstoken ausgestellt hat. Kopiere das Geheimnis dieser App aus dem Meta App Dashboard.",
   "connectors.business.refused.permissionMissing":
@@ -14113,15 +14113,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.numberNotInAccount":
     "Diese Telefonnummer ist nicht in diesem WhatsApp Business-Konto. Suche die Nummern erneut und wähle eine aus der Liste.",
   "connectors.business.refused.subscriptionUnconfirmed":
-    "Meta hat das Abonnement angenommen, listet es aber noch nicht. Es wurde nichts geändert. Versuche es in einer Minute erneut.",
+    "Meta hat das Abonnement angenommen, listet es aber noch nicht. In Margince wurde nichts geändert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaUnreachable":
-    "Meta ist nicht erreichbar. Es wurde nichts geändert. Versuche es in einer Minute erneut.",
+    "Meta ist nicht erreichbar. In Margince wurde nichts geändert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaRefused":
     "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
   "connectors.business.refused.twoStepPinSet":
-    "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Schalte sie im WhatsApp Manager aus und verbinde die Nummer dann erneut.",
+    "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
   "connectors.business.refused.zaloOAMismatch":
-    "Dieses Tokenpaar gehört zu einem anderen Zalo-OA-Konto. Erstelle in der Zalo-Entwicklerkonsole ein Tokenpaar für dieses Zalo-OA-Konto. Es wurde nichts gespeichert.",
+    "Dieses Tokenpaar gehört zu einem anderen Zalo-OA-Konto. Es wurde nichts gespeichert, aber Zalo hat das Erneuerungstoken womöglich verbraucht. Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar für dieses Zalo-OA-Konto.",
   "connectors.business.refused.zaloGrantRefused":
     "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar. Es wurde nichts gespeichert.",
   "connectors.business.refused.zaloTokenSpent":

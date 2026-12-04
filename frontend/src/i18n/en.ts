@@ -13997,7 +13997,7 @@ export const en = {
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
   "connectors.business.refused.tokenRejected":
-    "Meta refused the access token: it expired or was revoked. Create a new system-user token, then try again.",
+    "Meta refused the access token: it is wrong, expired or revoked. Create a new system-user token, then try again.",
   "connectors.business.refused.appSecretMismatch":
     "The app secret is not the secret of the app that issued the access token. Copy that app’s secret from the Meta App Dashboard.",
   "connectors.business.refused.permissionMissing":
@@ -14007,15 +14007,15 @@ export const en = {
   "connectors.business.refused.numberNotInAccount":
     "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
   "connectors.business.refused.subscriptionUnconfirmed":
-    "Meta accepted the subscription but does not list it yet. Nothing was changed. Try again in a minute.",
+    "Meta accepted the subscription but does not list it yet. Nothing in Margince was changed. Try again in a minute.",
   "connectors.business.refused.metaUnreachable":
-    "Meta could not be reached. Nothing was changed. Try again in a minute.",
+    "Meta could not be reached. Nothing in Margince was changed. Try again in a minute.",
   "connectors.business.refused.metaRefused":
     "Meta refused the request. Check the account ID and the token’s permissions, then try again.",
   "connectors.business.refused.twoStepPinSet":
     "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
   "connectors.business.refused.zaloOAMismatch":
-    "These tokens belong to another Official Account. Create tokens for this Official Account in the Zalo developer console. Nothing was saved.",
+    "These tokens belong to another Official Account. Nothing was saved, but Zalo may have used up the refresh token. Create a new token pair for this Official Account in the Zalo developer console.",
   "connectors.business.refused.zaloGrantRefused":
     "Zalo refused the refresh token with this app ID and app secret. Check the app secret, or create a new token pair. Nothing was saved.",
   "connectors.business.refused.zaloTokenSpent":

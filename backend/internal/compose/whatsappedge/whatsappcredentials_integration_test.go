@@ -12,6 +12,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -78,9 +79,9 @@ func TestCheckedWhatsAppCredentialsReplaceTheNumbersAndKeepItsVerifyToken(t *tes
 	if graph.Overrides["w1"].VerifyToken != live.verifyToken {
 		t.Errorf("Meta was subscribed with verify token %q, want the number's own", graph.Overrides["w1"].VerifyToken)
 	}
-	body := batch(change("p1", msg("wamid.new", "hi")))
-	if rec := e.post(body, sign("new-secret", body)); rec.Code != http.StatusOK {
-		t.Errorf("a delivery signed with the new app secret got %d, want 200", rec.Code)
+	body := []byte(strings.Replace(string(batch(change("p1", msg("wamid.new", "hi")))), `"id":"waba"`, `"id":"w1"`, 1))
+	if rec := e.post(body, sign("new-secret", body)); rec.Code != http.StatusOK || e.rawRows(t) != 1 {
+		t.Errorf("a delivery signed with the new app secret got %d and stored %d items, want it stored", rec.Code, e.rawRows(t))
 	}
 	if _, verify, err := e.store.WhatsAppVerification(e.admin, live.conn.ID); err != nil || verify != live.verifyToken {
 		t.Errorf("verify token after the replacement = %q, %v; want it kept", verify, err)
