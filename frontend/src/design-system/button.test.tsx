@@ -590,8 +590,8 @@ describe("base.css draws the federated door without touching the mark", () => {
     }
   });
 
-  // The tile rule ties the waiting fade on specificity, so only a tile paint
-  // that skips a waiting tile lets the fade win in either sheet order.
+  // The tile rule ties the waiting fade on specificity.
+  // Only a tile paint that skips a waiting tile lets the fade win in either sheet order.
   it("leaves a waiting verb-row tile to the fade whatever the sheet order", () => {
     const css = stripComments(
       readFileSync(join(here, "recordview.css"), "utf8"),
