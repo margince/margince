@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { SITE_FACTS } from "../../testing/sitefacts.fixtures";
 import { StoryProviders } from "../../testing/story-utils";
 import { OnboardingGate, ReadTheatre } from "./onboarding-gate";
 import "./onboarding.css";
@@ -26,37 +27,6 @@ const noAction = () => undefined;
 // The label the real gate gets from useConfiguredModel(); spelled out here so a
 // story shows the disclosure at its realistic width.
 const MODEL = "gemini/gemini-3.5-flash · cloud, efficient";
-
-const facts: CompanySiteRead["facts"] = [
-  {
-    category: "offering",
-    field: "service",
-    value: "Revenue software for industrial companies",
-    value_key: "service:revenue-software",
-    evidence_snippet: "Revenue operations built for industrial sales teams",
-    evidence_url: "https://gradion.com/services",
-    confidence: 0.86,
-  },
-  {
-    category: "company",
-    field: "location",
-    value: "Frankfurt, Germany",
-    value_key: "location:frankfurt",
-    evidence_snippet: "Gradion GmbH, Frankfurt am Main",
-    evidence_url: "https://gradion.com/impressum",
-    confidence: 0.93,
-  },
-  {
-    category: "market",
-    field: "served_industry",
-    value: "Industrial manufacturing",
-    value_key: "served_industry:manufacturing",
-    evidence_snippet:
-      "We serve industrial manufacturers across the DACH region",
-    evidence_url: "https://gradion.com/customers",
-    confidence: 0.79,
-  },
-];
 
 const reading: CompanySiteRead = {
   id: "018f3a1b-0000-7000-8000-0000000000b2",
@@ -102,7 +72,7 @@ const reading: CompanySiteRead = {
     },
   ],
   profile_fields: [],
-  facts: facts.slice(0, 2),
+  facts: SITE_FACTS.slice(0, 2),
   comparisons: [],
   contacts: [],
   warnings: [],
@@ -127,7 +97,7 @@ const settled: CompanySiteRead = {
   status: "ready",
   phase: null,
   pages_read: 6,
-  facts,
+  facts: SITE_FACTS,
   profile_fields: [
     {
       field: "legal_name",

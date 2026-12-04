@@ -1,5 +1,5 @@
 import { Sparkles } from "lucide-react";
-import { type ReactNode, useId } from "react";
+import { memo, type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
 import { ActionRow } from "../../design-system/actionrow";
 import { Badge, Button } from "../../design-system/atoms";
@@ -122,7 +122,7 @@ export function DraftBand({
 // own, they refuse to start a second one. Named for what it does, because named
 // for a state it does not have it read as the draft button's own spinner and a
 // change to that button silently unblocked these.
-export function RewriteRow({
+export const RewriteRow = memo(function RewriteRow({
   onRewrite,
   disabled,
   refusal = null,
@@ -156,4 +156,4 @@ export function RewriteRow({
       )}
     </fieldset>
   );
-}
+});

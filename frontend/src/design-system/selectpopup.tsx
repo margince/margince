@@ -6,7 +6,7 @@ import { type KeyboardEvent as ReactKeyboardEvent, useCallback } from "react";
 import { holdsEveryWord, searchWords } from "../format/collate";
 import { useT } from "../i18n";
 import { isImeCommit } from "../lib/imecommit";
-import { contentSizedPopupBox, type PopupFrame } from "./anchoredpopup";
+import { type PopupFrame, selectPopupBox } from "./anchoredpopup";
 import { besideTheTrigger } from "./portalfocus";
 import type { SelectOption } from "./select";
 import type { Listbox } from "./selectlistbox";
@@ -86,9 +86,7 @@ export function SelectPopup({
       // stylesheet. So the suite can assert the decision, not only a browser.
       data-motion={animate ? "in" : "none"}
       data-above={frame.above ? "true" : undefined}
-      // The trigger's width is the list's floor, not its width. See
-      // `contentSizedPopupBox` and the cap in select.css.
-      style={contentSizedPopupBox(frame)}
+      style={selectPopupBox(frame)}
     >
       <div className="select-list">
         <OptionRows options={options} selected={selected} listbox={listbox} />
@@ -214,7 +212,7 @@ function FilteredPopup({
       data-portal-panel=""
       data-motion={animate ? "in" : "none"}
       data-above={frame.above ? "true" : undefined}
-      style={contentSizedPopupBox(frame)}
+      style={selectPopupBox(frame)}
     >
       <input
         ref={focusOnOpen}

@@ -532,11 +532,18 @@
    settles on it. Restated here rather than borrowed, because the link is the
    popover trigger AROUND the chip — a chip that is not itself an anchor — and
    `.chip-link` is written for the chip that is. */
-.deal-card .deal-foot button.deal-mail:hover .chip {
+.deal-card
+  .deal-foot
+  button.deal-mail:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .chip {
   border-color: var(--accent);
   color: var(--accentText);
 }
-.deal-card .deal-foot button.deal-mail:hover .chip svg {
+.deal-card
+  .deal-foot
+  button.deal-mail:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .chip
+  svg {
   color: var(--accentText);
 }
 .deal-card .deal-actions {
@@ -556,7 +563,7 @@
   background: none;
   box-shadow: none;
 }
-.deal-card .deal-actions .btn:hover:not(:disabled) {
+.deal-card .deal-actions .btn:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--groundHover);
 }
 /* The supporting ink goes on the GLYPH, never the button: a `.btn`'s ink is the
@@ -564,7 +571,7 @@
 .deal-card .deal-actions svg {
   color: var(--textSecondary);
 }
-.deal-card .deal-actions .btn:hover:not(:disabled) svg {
+.deal-card .deal-actions .btn:hover:not(:disabled, [aria-disabled="true"]) svg {
   color: var(--textPrimary);
 }
 /* Focus leaves for the portalled panel, so the card keeps its ring and lifts.
@@ -1025,7 +1032,7 @@
   cursor: pointer;
 }
 
-.tl-text-toggle:hover {
+.tl-text-toggle:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
 
@@ -1176,7 +1183,7 @@
   cursor: pointer;
   transition: background var(--dur-state) var(--ease-out);
 }
-.tl-msg-open:hover {
+.tl-msg-open:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 .tl-msg-open:focus-visible {

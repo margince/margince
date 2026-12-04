@@ -155,7 +155,7 @@ var floor = companyPhrases{
 		kindCall:    {En: "a call", De: "ein Anruf", Vi: "một cuộc gọi"},
 		kindMeeting: {En: "a meeting", De: "ein Termin", Vi: "một cuộc họp"},
 		kindNote:    {En: "a note", De: "eine Notiz", Vi: "một ghi chú"},
-		kindTask:    {En: "a task", De: "eine Aufgabe", Vi: "một công việc"},
+		kindTask:    {En: "a task", De: "eine Aufgabe", Vi: "một việc cần làm"},
 		kindMessage: {En: "a message", De: "eine Nachricht", Vi: "một tin nhắn"},
 	},
 
@@ -171,15 +171,15 @@ var floor = companyPhrases{
 		Vi: " Mức độ quan hệ %d trên %d liên hệ đã biết.",
 	},
 
-	OpenDealOne:  phrase{En: "1 open deal", De: "1 offener Deal", Vi: "1 cơ hội đang mở"},
-	OpenDealMany: phrase{En: "%d open deals", De: "%d offene Deals", Vi: "%d cơ hội đang mở"},
+	OpenDealOne:  phrase{En: "1 open deal", De: "1 offener Deal", Vi: "1 deal đang mở"},
+	OpenDealMany: phrase{En: "%d open deals", De: "%d offene Deals", Vi: "%d deal đang mở"},
 	WorthAbout: phrase{
 		En: " worth about %s %s", De: " im Wert von etwa %s %s",
 		Vi: " trị giá khoảng %s %s",
 	},
 	WonToDate: phrase{
 		En: "; %s %s won to date", De: ". Bisher gewonnen: %s %s",
-		Vi: "; đã thắng %s %s đến nay",
+		Vi: "; đã chốt %s %s đến nay",
 	},
 	StalledDeal: phrase{
 		En: "%s is stalled with no recent activity.",
@@ -204,8 +204,8 @@ var floor = companyPhrases{
 		Vi: "Lần liên hệ gần nhất là %s vào %s: “%s”.",
 	},
 
-	OpenTaskOne:  phrase{En: "1 open task", De: "1 offene Aufgabe", Vi: "1 công việc đang mở"},
-	OpenTaskMany: phrase{En: "%d open tasks", De: "%d offene Aufgaben", Vi: "%d công việc đang mở"},
+	OpenTaskOne:  phrase{En: "1 open task", De: "1 offene Aufgabe", Vi: "1 việc cần làm đang mở"},
+	OpenTaskMany: phrase{En: "%d open tasks", De: "%d offene Aufgaben", Vi: "%d việc cần làm đang mở"},
 	TasksStarting: phrase{
 		En: "%s, starting with “%s”.", De: "%s, beginnend mit „%s“.",
 		Vi: "%s, bắt đầu với “%s”.",
@@ -225,33 +225,33 @@ var floor = companyPhrases{
 		Vi: "%s, sớm nhất đến hạn %s.",
 	},
 	OpenTaskNamed: phrase{
-		En: "Open task: “%s”.", De: "Offene Aufgabe: „%s“.", Vi: "Công việc đang mở: “%s”.",
+		En: "Open task: “%s”.", De: "Offene Aufgabe: „%s“.", Vi: "Việc cần làm đang mở: “%s”.",
 	},
 	OpenTaskDue: phrase{
 		En: "Open task: “%s”, due %s.", De: "Offene Aufgabe: „%s“, fällig am %s.",
-		Vi: "Công việc đang mở: “%s”, đến hạn %s.",
+		Vi: "Việc cần làm đang mở: “%s”, đến hạn %s.",
 	},
 	OpenTaskHeld: phrase{
 		En: "Open task: “%s”, assigned to %s.", De: "Offene Aufgabe: „%s“, zugewiesen an %s.",
-		Vi: "Công việc đang mở: “%s”, giao cho %s.",
+		Vi: "Việc cần làm đang mở: “%s”, giao cho %s.",
 	},
 	OpenTaskHeldDue: phrase{
 		En: "Open task: “%s”, assigned to %s, due %s.", De: "Offene Aufgabe: „%s“, zugewiesen an %s, fällig am %s.",
-		Vi: "Công việc đang mở: “%s”, giao cho %s, đến hạn %s.",
+		Vi: "Việc cần làm đang mở: “%s”, giao cho %s, đến hạn %s.",
 	},
 	OpenDealNamed: phrase{
-		En: "Open deal: %s", De: "Offener Deal: %s", Vi: "Cơ hội đang mở: %s",
+		En: "Open deal: %s", De: "Offener Deal: %s", Vi: "Deal đang mở: %s",
 	},
 	DealStalledMark: phrase{En: "stalled", De: "stockend", Vi: "đang chững lại"},
 
 	OpenCommitmentOne:  phrase{En: "1 open commitment", De: "1 offene Zusage", Vi: "1 cam kết đang mở"},
 	OpenCommitmentMany: phrase{En: "%d open commitments", De: "%d offene Zusagen", Vi: "%d cam kết đang mở"},
 	OpenCommitmentOurs: phrase{
-		En: "Our commitment: “%s”.", De: "Eigene Zusage: „%s“.", Vi: "Cam kết của chúng ta: “%s”.",
+		En: "Commitment from your team: “%s”.", De: "Eigene Zusage: „%s“.", Vi: "Cam kết từ nhóm của bạn: “%s”.",
 	},
 	OpenCommitmentOursDue: phrase{
-		En: "Our commitment: “%s”, due %s.", De: "Eigene Zusage: „%s“, fällig am %s.",
-		Vi: "Cam kết của chúng ta: “%s”, đến hạn %s.",
+		En: "Commitment from your team: “%s”, due %s.", De: "Eigene Zusage: „%s“, fällig am %s.",
+		Vi: "Cam kết từ nhóm của bạn: “%s”, đến hạn %s.",
 	},
 	OpenCommitmentTheirs: phrase{
 		En: "Commitment from %s: “%s”.", De: "Zusage von %s: „%s“.", Vi: "Cam kết từ %s: “%s”.",

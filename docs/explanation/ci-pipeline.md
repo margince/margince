@@ -350,8 +350,8 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
-- `story-plays`: advisory until its time on small and wide diffs is measured. It skips on the
-  merge queue too.
+- `story-plays`: advisory until its false failures are known. A diff of over 1,200 stories skips its captures
+  with a note, to stay inside 20 minutes. It skips on the merge queue too.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn

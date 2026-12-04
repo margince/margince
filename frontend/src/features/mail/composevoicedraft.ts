@@ -2,7 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
@@ -309,18 +316,31 @@ export function useVoiceDraft({
           servedUntouched({ text: body, html, served: fields.servedBody })),
     };
   };
-  const control: PendingAction = {
-    run: () => draft.mutate(ask()),
-    pending: draft.isPending,
-    disabled: draftBlocked({
-      busy: rejectionInFlight || sendPending || sourceBlocked === true,
-      answering,
-      intent,
-      anchorActivity: thread.anchorActivity,
-      needsRecipient: groundable && !recipientId,
-    }),
-    error: draftErrorOf(draft, thread.anchorRead.failed, answering, t),
-  };
+  // A press reads the words of the last commit, as a fresh closure would. The
+  // verbs keep one identity, so the draft band skips the body's keystrokes.
+  const latestAsk = useRef(ask);
+  useLayoutEffect(() => {
+    latestAsk.current = ask;
+  });
+  const { mutate } = draft;
+  const run = useCallback(() => mutate(latestAsk.current()), [mutate]);
+  const rewrite = useCallback(
+    (verb: RewriteVerb) => mutate(latestAsk.current({ verb })),
+    [mutate],
+  );
+  const pending = draft.isPending;
+  const disabled = draftBlocked({
+    busy: rejectionInFlight || sendPending || sourceBlocked === true,
+    answering,
+    intent,
+    anchorActivity: thread.anchorActivity,
+    needsRecipient: groundable && !recipientId,
+  });
+  const error = draftErrorOf(draft, thread.anchorRead.failed, answering, t);
+  const control = useMemo<PendingAction>(
+    () => ({ run, pending, disabled, error }),
+    [run, pending, disabled, error],
+  );
   const discardControl = rejectable
     ? {
         run: () => discard.mutate(rejectable),
@@ -337,7 +357,7 @@ export function useVoiceDraft({
     drafted,
     need: draftNeed(groundable, recipient),
     // A rewrite replaces the body, so it waits for any draft in flight.
-    rewrite: (verb: RewriteVerb) => draft.mutate(ask({ verb })),
+    rewrite,
     // An edit of the words, back to the ones the rep had: their marks return too.
     undoRewrite:
       rewritten && body === rewritten.after && !draft.isPending

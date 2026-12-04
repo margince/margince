@@ -142,7 +142,9 @@ export function PartnersScreen() {
                   {PARTNER_KINDS.filter((kind) =>
                     partner.partner_kinds?.includes(kind),
                   ).map((kind) => (
-                    <Badge key={kind}>{t(labelFor(KIND_LABELS, kind))}</Badge>
+                    <Badge key={kind} job="category">
+                      {t(labelFor(KIND_LABELS, kind))}
+                    </Badge>
                   ))}
                 </CellStrip>
               ) : null,

@@ -120,7 +120,7 @@
   transition: background var(--dur-state) var(--ease-out);
 }
 
-.emailentry--open:hover {
+.emailentry--open:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 

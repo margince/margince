@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Bell, Plus, RefreshCw, Trash2 } from "lucide-react";
 import type { CSSProperties } from "react";
+import { expect, userEvent, within } from "storybook/test";
 import { Button, TextInput } from "./atoms";
 import { ProviderMark } from "./provider-mark";
 import { QuietVerbs } from "./verbvolume";
@@ -233,4 +234,76 @@ export const OneFillPerRegion: Story = {
       </QuietVerbs>
     </div>
   ),
+};
+
+function EveryVariant({ waiting }: Readonly<{ waiting: boolean }>) {
+  return (
+    <section style={row} aria-label={waiting ? "Waiting" : "Live"}>
+      <Button variant="primary" waiting={waiting}>
+        Save
+      </Button>
+      <Button variant="ghost" waiting={waiting}>
+        Cancel
+      </Button>
+      <Button variant="danger" waiting={waiting}>
+        Delete
+      </Button>
+      <Button variant="ai" waiting={waiting}>
+        Draft a reply
+      </Button>
+      <Button variant="aiQuiet" waiting={waiting}>
+        Shorter
+      </Button>
+      <Button variant="link" waiting={waiting}>
+        Make private
+      </Button>
+      <Button
+        variant="bare"
+        iconOnly
+        waiting={waiting}
+        aria-label="Notifications"
+      >
+        <Bell aria-hidden />
+      </Button>
+      <div style={{ inlineSize: "16rem" }}>
+        <Button variant="federated" waiting={waiting}>
+          <ProviderMark providerKey="google" />
+          Continue with Google
+        </Button>
+      </div>
+    </section>
+  );
+}
+
+/** The data a press needs is still loading and nothing was pressed: fill and
+ *  ink at half, no busy mark, still focusable. The last one started a write. */
+export const WaitingOnItsData: Story = {
+  render: () => (
+    <div style={stack}>
+      <span className="t-label">Live</span>
+      <EveryVariant waiting={false} />
+      <span className="t-label">Waiting</span>
+      <EveryVariant waiting />
+      <span className="t-label">Waiting, with a write this button started</span>
+      <div style={row}>
+        <Button variant="primary" waiting pending busyLabel="Saving…">
+          Save
+        </Button>
+      </div>
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: css-visibility, keyboard focus keeps the ring whole
+    const canvas = within(canvasElement);
+    const row = (name: string) => within(canvas.getByRole("region", { name }));
+    const live = row("Live").getByRole("button", { name: "Save" });
+    const waiting = row("Waiting").getByRole("button", { name: "Save" });
+    row("Waiting").getByRole("button", { name: "Cancel" }).focus();
+    await userEvent.tab({ shift: true });
+    await expect(waiting).toHaveFocus();
+    await expect(getComputedStyle(waiting).opacity).toBe("1");
+    await expect(getComputedStyle(waiting).backgroundColor).not.toBe(
+      getComputedStyle(live).backgroundColor,
+    );
+  },
 };

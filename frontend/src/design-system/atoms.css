@@ -828,7 +828,7 @@
 .table td .entity-link {
   overflow-wrap: break-word;
 }
-.entity-link:hover {
+.entity-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
 
@@ -907,7 +907,7 @@
 .segmented[data-wrapped] button {
   max-inline-size: none;
 }
-.segmented button:hover:where(:not(:disabled)) {
+.segmented button:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
 }
 .segmented button[aria-pressed="true"] {
@@ -955,6 +955,7 @@
 .btn.btn-link {
   font-family: var(--fontFamilyBody);
   color: var(--accentText);
+  --btnInk: var(--accentText);
   background: transparent;
   border: 0;
   /* No inline inset: the label starts on the edge of the column it sits in,
@@ -979,9 +980,9 @@
   align-items: center;
   gap: var(--space-1);
 }
-.cell-link:hover,
-.link-button:hover,
-.btn.btn-link:hover {
+.cell-link:hover:where(:not(:disabled, [aria-disabled="true"])),
+.link-button:hover:where(:not(:disabled, [aria-disabled="true"])),
+.btn.btn-link:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
 /* A glyph a caller drops in here arrives from lucide at its own default of
@@ -2020,9 +2021,13 @@ span.error-line {
   min-inline-size: 0;
   border-color: transparent;
   border-radius: var(--r-sm);
-  background: none;
+  /* Through the tokens, so a waiting row fades the menu's paint, not its
+     variant's. */
+  --btnFill: transparent;
+  --btnInk: var(--textPrimary);
+  background: var(--btnFill);
   box-shadow: none;
-  color: var(--textPrimary);
+  color: var(--btnInk);
   /* A verb long enough to need the ceiling above wraps onto a second line
      rather than being cut off: a menu item the reader cannot finish reading is
      a menu item they cannot choose. */
@@ -2047,7 +2052,7 @@ span.error-line {
    highlights the row the reader is on, whichever input put them there. The
    ring is drawn INSIDE the row — the panel's inset is --space-1, and an
    outline offset outward from a row would be clipped by it. */
-.overflow-menu-items .btn:hover:not(:disabled) {
+.overflow-menu-items .btn:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--groundHover);
   color: var(--textPrimary);
   /* .btn-primary and .btn-danger lift a pixel on hover. A row in a list does
@@ -2063,9 +2068,10 @@ span.error-line {
    which is the opposite of what folding archive away was for; the ink still
    says what the verb costs. */
 .overflow-menu-items .btn-danger {
-  color: var(--dangerText);
+  --btnInk: var(--dangerText);
+  color: var(--btnInk);
 }
-.overflow-menu-items .btn-danger:hover:not(:disabled) {
+.overflow-menu-items .btn-danger:hover:not(:disabled, [aria-disabled="true"]) {
   background: var(--dangerBg);
   color: var(--dangerText);
 }
@@ -2079,11 +2085,15 @@ span.error-line {
 .overflow-menu-items .btn-primary,
 .overflow-menu-items .btn[aria-expanded="true"],
 .overflow-menu-items .btn[aria-pressed="true"],
-.overflow-menu-items .btn-primary:hover:not(:disabled),
-.overflow-menu-items .btn[aria-expanded="true"]:hover:not(:disabled),
-.overflow-menu-items .btn[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--bgChip);
-  color: var(--textPrimary);
+.overflow-menu-items .btn-primary:hover:not(:disabled, [aria-disabled="true"]),
+.overflow-menu-items
+  .btn[aria-expanded="true"]:hover:not(:disabled, [aria-disabled="true"]),
+.overflow-menu-items
+  .btn[aria-pressed="true"]:hover:not(:disabled, [aria-disabled="true"]) {
+  --btnFill: var(--bgChip);
+  --btnInk: var(--textPrimary);
+  background: var(--btnFill);
+  color: var(--btnInk);
 }
 
 /* One reading at the top of a record. The tile stays neutral and only the

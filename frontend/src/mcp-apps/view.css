@@ -314,7 +314,7 @@ ol {
   content: "→" / "";
 }
 
-.row-action:hover {
+.row-action:hover:where(:not(:disabled, [aria-disabled="true"])) {
   color: var(--textPrimary);
 }
 
@@ -624,7 +624,8 @@ ol {
   inset: 0;
 }
 
-.attention-row:hover .attention-ask {
+.attention-row:hover
+  .attention-ask:where(:not(:disabled, [aria-disabled="true"])) {
   border-color: var(--borderStrong);
   color: var(--textPrimary);
 }
