@@ -385,7 +385,7 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 
 - [evidence/extension-tier/README.md](evidence/extension-tier/README.md): proof that the extension tier worked, kept from 2026-08-28. Its extension is not in the tree today.
 - [evidence/messaging-account-health/README.md](evidence/messaging-account-health/README.md): a recording, kept from 2026-12-03, of the Telegram setup check and of what an account says when it stops.
-- [evidence/checked-chat-credentials/README.md](evidence/checked-chat-credentials/README.md): a recording, kept from 2026-12-04, of Zalo and WhatsApp credentials checked with the provider before they are saved.
+- [evidence/checked-chat-credentials/README.md](evidence/checked-chat-credentials/README.md): a recording, kept from 2026-12-04, of Zalo and WhatsApp credentials that the provider checks before Margince stores them.
 
 ## Reading order for a new developer
 

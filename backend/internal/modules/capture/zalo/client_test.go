@@ -227,7 +227,7 @@ func TestOAProfileReadsTheAccountTheTokenBelongsTo(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if oa.ID != "2958193800373016066" || oa.Name != "Shop Margince" {
+	if oa.ID != "2958193800373016066" {
 		t.Fatalf("profile %+v, want the numeric oa_id read as text without losing digits", oa)
 	}
 	if got.method != http.MethodGet || got.path != "/v2.0/oa/getoa" || got.header.Get("access_token") != "tok" {

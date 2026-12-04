@@ -30,9 +30,9 @@ import (
 
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
-	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
 	"github.com/margince/margince/backend/internal/modules/consent"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/privacy"
@@ -66,7 +66,7 @@ func setupWhatsApp(t *testing.T) *telegramEnv {
 	graph, client := whatsapptest.New(t)
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
-		compose.WithChatProviderAPIs(client, nil),
+		compose.WithChatProviderAPIsForTest(client, nil),
 		compose.WithKeyvault(vault),
 		compose.WithWhatsAppEdge(inserter),
 	)

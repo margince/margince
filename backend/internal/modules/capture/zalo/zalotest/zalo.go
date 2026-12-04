@@ -33,7 +33,7 @@ type Zalo struct {
 	Refresh map[string]Grant
 	// ExpiresIn is the lifetime in seconds of the access tokens a refresh issues.
 	ExpiresIn int
-	// Down answers every call with a 503, and RefreshDown only the refresh.
+	// Down drops every call unanswered, and RefreshDown only the refresh.
 	Down, RefreshDown bool
 	issued            int
 	refreshes         int
@@ -77,7 +77,7 @@ func (z *Zalo) serve(w http.ResponseWriter, r *http.Request) {
 	z.mu.Lock()
 	defer z.mu.Unlock()
 	if z.Down {
-		http.Error(w, "unavailable", http.StatusServiceUnavailable)
+		hangUp()
 		return
 	}
 	switch r.URL.Path {
@@ -85,7 +85,7 @@ func (z *Zalo) serve(w http.ResponseWriter, r *http.Request) {
 		z.profile(w, r)
 	case "/v4/oa/access_token":
 		if z.RefreshDown {
-			http.Error(w, "unavailable", http.StatusServiceUnavailable)
+			hangUp()
 			return
 		}
 		z.refresh(w, r)
@@ -105,7 +105,7 @@ func (z *Zalo) profile(w http.ResponseWriter, r *http.Request) {
 
 func (z *Zalo) refresh(w http.ResponseWriter, r *http.Request) {
 	if err := r.ParseForm(); err != nil {
-		http.Error(w, "bad form", http.StatusBadRequest)
+		w.WriteHeader(http.StatusBadRequest)
 		return
 	}
 	token := r.PostForm.Get("refresh_token")
@@ -124,9 +124,14 @@ func (z *Zalo) refresh(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, map[string]any{"access_token": access, "refresh_token": refresh, "expires_in": strconv.Itoa(z.ExpiresIn)})
 }
 
+// hangUp drops the connection without an answer, as an unreachable Zalo does.
+// net/http closes the connection on this panic and logs nothing.
+func hangUp() {
+	panic(http.ErrAbortHandler)
+}
+
 func writeJSON(w http.ResponseWriter, v map[string]any) {
 	w.Header().Set("Content-Type", "application/json")
-	if err := json.NewEncoder(w).Encode(v); err != nil {
-		http.Error(w, "encode", http.StatusInternalServerError)
-	}
+	//craft:ignore swallowed-errors a fake server's write fails only when the test client left, and the client's own error reports that
+	_ = json.NewEncoder(w).Encode(v)
 }

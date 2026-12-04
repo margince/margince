@@ -14005,7 +14005,7 @@ export const en = {
   "connectors.business.refused.zaloGrantRefused":
     "Zalo refused the refresh token with this app ID and app secret. Check the app secret, or create a new token pair. Nothing was saved.",
   "connectors.business.refused.zaloTokenSpent":
-    "The check with Zalo did not finish, and Zalo may have used up the refresh token. Nothing was saved. Create a new token pair, then try again.",
+    "Zalo may have used up the refresh token before Margince could finish. Nothing was saved. Create a new token pair, then try again.",
   "connectors.business.refused.zaloUnreachable":
     "Zalo could not be reached. Nothing was saved. Try again in a minute.",
   "connectors.business.refused.zaloRefused":

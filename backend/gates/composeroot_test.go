@@ -199,7 +199,9 @@ const (
 	// Raised by 30 for develop's contact brief case naming who wrote each claim's
 	// source, through the unexported fixture author.
 	// Raised by 6 for that case carrying the writer's contact id beside the name.
-	composeRootProductionLines = 234_104
+	// Raised by 14 for the Meta and Zalo fakes the channel tests swap in, through
+	// the unexported channel handlers, and the Zalo client the surface now wires.
+	composeRootProductionLines = 234_118
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

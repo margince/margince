@@ -117,26 +117,29 @@ func (s *ChannelStore) ConnectZaloOA(ctx context.Context, req ConnectZaloOAReque
 	if err != nil {
 		return ZaloOAConnection{}, err
 	}
-	sealedTokens, err := json.Marshal(tokens) //nolint:gosec // G117: the pair is sealed in the vault, never logged or returned
-	if err != nil {
-		return ZaloOAConnection{}, fmt.Errorf("capture: encoding the zalo tokens: %w", err)
-	}
-	secrets, err := json.Marshal(zaloSecrets{AppSecret: req.AppSecret, OASecretKey: req.OASecretKey})
-	if err != nil {
-		return ZaloOAConnection{}, fmt.Errorf("capture: encoding the zalo webhook secrets: %w", err)
-	}
-	account.Token, account.Events = string(sealedTokens), string(secrets)
 	var out ZaloOAConnection
-	err = s.connectChatAccount(ctx, account, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
-		var err error
-		out, err = readZaloOA(ctx, tx, id)
-		return zaloAuditImage(out), err
+	err = s.saveRenewedZaloPair(ctx, func(ctx context.Context) error {
+		sealedTokens, err := json.Marshal(tokens) //nolint:gosec // G117: the pair is sealed in the vault, never logged or returned
+		if err != nil {
+			return fmt.Errorf("capture: encoding the zalo tokens: %w", err)
+		}
+		secrets, err := json.Marshal(zaloSecrets{AppSecret: req.AppSecret, OASecretKey: req.OASecretKey})
+		if err != nil {
+			return fmt.Errorf("capture: encoding the zalo webhook secrets: %w", err)
+		}
+		account.Token, account.Events = string(sealedTokens), string(secrets)
+		return s.connectChatAccount(ctx, account, func(tx pgx.Tx, id ids.UUID) (map[string]any, error) {
+			var err error
+			out, err = readZaloOA(ctx, tx, id)
+			return zaloAuditImage(out), err
+		})
 	})
 	return out, err
 }
 
-// refuseBeforeZalo answers what Margince decides on its own, so a refused
-// connect leaves the pasted refresh token unspent.
+// refuseBeforeZalo answers what Margince decides on its own, so such a refusal
+// leaves the pasted refresh token unspent. The connect itself still enforces
+// each rule, since another connect can land in between.
 func (s *ChannelStore) refuseBeforeZalo(ctx context.Context, account chatAccount) error {
 	if err := requireBusinessAdmin(ctx, principal.ActionCreate); err != nil {
 		return err
@@ -144,8 +147,8 @@ func (s *ChannelStore) refuseBeforeZalo(ctx context.Context, account chatAccount
 	if err := account.validate(); err != nil {
 		return err
 	}
-	if s.zalo == nil || s.vault == nil {
-		return fmt.Errorf("configure a credential store for this installation, so the secrets can be sealed: %w", ErrChannelWiringIncomplete)
+	if err := s.requireZaloWiring(); err != nil {
+		return err
 	}
 	if err := s.refuseLiveAccount(ctx, account); err != nil {
 		return err

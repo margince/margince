@@ -12,6 +12,7 @@ package capture
 import (
 	"context"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
@@ -23,8 +24,8 @@ const (
 	ZaloOAMismatch   = "zalo_oa_mismatch"
 	ZaloGrantRefused = "zalo_grant_refused"
 	ZaloUnreachable  = "zalo_unreachable"
-	// ZaloTokenSpent is a check that ended after Zalo may have renewed the
-	// pasted refresh token, which then no longer works.
+	// ZaloTokenSpent is a connect or replacement that ended after Zalo may
+	// have renewed the pasted refresh token, which then no longer works.
 	ZaloTokenSpent = "zalo_token_spent"
 	ZaloRefused    = "zalo_setup_refused"
 )
@@ -60,6 +61,33 @@ func (s *ChannelStore) WithZaloClient(client *zalo.Client) *ChannelStore {
 	return &next
 }
 
+// requireZaloWiring refuses a connect or a replacement this installation could
+// neither check with Zalo nor seal.
+func (s *ChannelStore) requireZaloWiring() error {
+	if s.zalo == nil || s.vault == nil {
+		return fmt.Errorf("configure a credential store for this installation, so the secrets can be sealed: %w", ErrChannelWiringIncomplete)
+	}
+	return nil
+}
+
+// zaloSaveTimeout bounds the save of a renewed pair: a few vault seals and one
+// transaction.
+const zaloSaveTimeout = 30 * time.Second
+
+// saveRenewedZaloPair runs save after Zalo spent the pasted refresh token. The
+// save outlives the request, and a failure is ZaloTokenSpent: the pasted pair
+// no longer works, so the admin must create a new one.
+func (s *ChannelStore) saveRenewedZaloPair(ctx context.Context, save func(context.Context) error) error {
+	saveCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), zaloSaveTimeout)
+	defer cancel()
+	err := save(saveCtx)
+	if err == nil {
+		return nil
+	}
+	s.log.ErrorContext(ctx, "capture: zalo renewed a pasted grant that could not be saved", "error", err)
+	return &ZaloSetupError{Code: ZaloTokenSpent, cause: err}
+}
+
 // zaloGrant is what the admin pasted for one OA.
 type zaloGrant struct {
 	App                       zalo.App
@@ -71,9 +99,6 @@ type zaloGrant struct {
 // renewed pair to seal in place of the pasted one, whose refresh token Zalo
 // has spent.
 func (s *ChannelStore) checkZaloGrant(ctx context.Context, grant zaloGrant) (zaloTokens, error) {
-	if s.zalo == nil {
-		return zaloTokens{}, ErrChannelWiringIncomplete
-	}
 	oa, err := s.zalo.OAProfile(ctx, grant.AccessToken)
 	confirmed := err == nil
 	switch {

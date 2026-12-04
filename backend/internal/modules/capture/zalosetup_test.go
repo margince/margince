@@ -6,11 +6,13 @@ package capture
 import (
 	"context"
 	"errors"
+	"log/slog"
 	"testing"
 	"time"
 
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
+	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
 
 var shopGrant = zalotest.Grant{OAID: "oa-shop", AppID: "app-1", AppSecret: "app-secret"}
@@ -108,8 +110,36 @@ func TestTheZaloCheckNamesWhatToFix(t *testing.T) {
 	}
 }
 
-func TestAStoreWithoutAZaloClientCannotCheck(t *testing.T) {
-	if _, err := (&ChannelStore{}).checkZaloGrant(context.Background(), pasted("a", "r")); !errors.Is(err, ErrChannelWiringIncomplete) {
-		t.Errorf("got %v, want ErrChannelWiringIncomplete", err)
+func TestAStoreWithoutZaloOrAVaultCannotConnect(t *testing.T) {
+	_, client := zalotest.New(t)
+	for name, store := range map[string]*ChannelStore{
+		"no zalo client": (&ChannelStore{}).withVault(keyvault.NewMemory()),
+		"no vault":       (&ChannelStore{}).WithZaloClient(client),
+	} {
+		if err := store.requireZaloWiring(); !errors.Is(err, ErrChannelWiringIncomplete) {
+			t.Errorf("%s: got %v, want ErrChannelWiringIncomplete", name, err)
+		}
+	}
+	if err := (&ChannelStore{}).WithZaloClient(client).withVault(keyvault.NewMemory()).requireZaloWiring(); err != nil {
+		t.Errorf("a store with both got %v", err)
+	}
+}
+
+func TestARenewedPairIsSavedEvenWhenTheRequestEnds(t *testing.T) {
+	store := &ChannelStore{log: slog.New(slog.DiscardHandler)}
+	request, cancel := context.WithCancel(context.Background())
+	cancel()
+	err := store.saveRenewedZaloPair(request, func(ctx context.Context) error { return ctx.Err() })
+	if err != nil {
+		t.Errorf("the save saw %v, want it to outlive the ended request: Zalo already spent the pasted token", err)
+	}
+}
+
+func TestAFailedSaveAfterTheRenewalSaysTheTokenIsSpent(t *testing.T) {
+	store := &ChannelStore{log: slog.New(slog.DiscardHandler)}
+	cause := errors.New("vault down")
+	err := store.saveRenewedZaloPair(context.Background(), func(context.Context) error { return cause })
+	if zaloCode(err) != ZaloTokenSpent || !errors.Is(err, cause) {
+		t.Errorf("got %v, want %s wrapping the cause: the pasted refresh token no longer works", err, ZaloTokenSpent)
 	}
 }

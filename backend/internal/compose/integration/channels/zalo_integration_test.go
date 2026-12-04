@@ -68,7 +68,7 @@ func setupZalo(t *testing.T) *telegramEnv {
 	grants, checks := zalotest.New(t)
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
-		compose.WithChatProviderAPIs(nil, checks),
+		compose.WithChatProviderAPIsForTest(nil, checks),
 		compose.WithKeyvault(vault),
 		compose.WithZaloOAEdge(inserter),
 	)

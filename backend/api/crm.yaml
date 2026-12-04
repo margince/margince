@@ -18911,7 +18911,7 @@ paths:
       description: |
         Admin only. Checks the new token and app secret with Meta as a verified connect does: the
         token reads the number's account, the app secret belongs to the token's app, and the app is
-        subscribed to the account, which a missing subscription is made for. A refusal answers
+        subscribed to the account. A missing subscription is made, as in a verified connect. A refusal answers
         `422` or `502` with the `code`s of `POST /channel-connections/whatsapp/{id}/setup` and
         leaves the number on the credentials it had. Keeps the account, reader team, conversation
         keys and webhook verification token. Processing retries can use the new credentials.
@@ -19013,8 +19013,8 @@ paths:
         A refusal saves nothing. Zalo's refusals answer with a `code`: `zalo_oa_mismatch` (the
         tokens belong to another Official Account), `zalo_grant_refused` (the refresh token does not
         renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
-        `zalo_token_spent` (the check ended after Zalo may have spent the refresh token; create a
-        new pair). The refusals Margince decides itself, such as a `409`, come before the call to
+        `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished;
+        create a new pair). The refusals Margince decides itself, such as a `409`, come before the call to
         Zalo, so they leave the refresh token unspent.
 
         One live connection exists per Official Account: connecting one that is already connected
@@ -19037,7 +19037,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
-          description: 'Zalo could not be reached (`zalo_unreachable`), or the check ended after Zalo may have spent the refresh token (`zalo_token_spent`). Nothing was saved.'
+          description: 'Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
@@ -19117,7 +19117,7 @@ paths:
         '409': { $ref: '#/components/responses/Conflict' }
         '422': { $ref: '#/components/responses/ValidationError' }
         '502':
-          description: 'Zalo could not be reached (`zalo_unreachable`), or the check ended after Zalo may have spent the refresh token (`zalo_token_spent`). Nothing was saved.'
+          description: 'Zalo could not be reached (`zalo_unreachable`), or Zalo may have spent the refresh token before Margince finished (`zalo_token_spent`). Nothing was saved.'
           content:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }

@@ -205,8 +205,7 @@ func (c *Client) UserDetail(ctx context.Context, accessToken, userID string) (Us
 
 // OA is the part of an Official Account's profile this package reads.
 type OA struct {
-	ID   string
-	Name string
+	ID string
 }
 
 // OAProfile reads the Official Account an access token belongs to.
@@ -219,7 +218,6 @@ func (c *Client) OAProfile(ctx context.Context, accessToken string) (OA, error) 
 	var out struct {
 		Data struct {
 			OAID idString `json:"oa_id"`
-			Name string   `json:"name"`
 		} `json:"data"`
 	}
 	if err := c.openAPI(req, &out); err != nil {
@@ -228,7 +226,7 @@ func (c *Client) OAProfile(ctx context.Context, accessToken string) (OA, error) 
 	if out.Data.OAID == "" {
 		return OA{}, fmt.Errorf("zalo: the profile answer names no Official Account: %w", ErrUnreachable)
 	}
-	return OA{ID: string(out.Data.OAID), Name: out.Data.Name}, nil
+	return OA{ID: string(out.Data.OAID)}, nil
 }
 
 // openAPI performs an OA Open API call and maps Zalo's {error, message}

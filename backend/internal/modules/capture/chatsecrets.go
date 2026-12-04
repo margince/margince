@@ -75,8 +75,8 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 	}); err != nil {
 		return ZaloOAConnection{}, err
 	}
-	if s.zalo == nil || s.vault == nil {
-		return ZaloOAConnection{}, ErrChannelWiringIncomplete
+	if err := s.requireZaloWiring(); err != nil {
+		return ZaloOAConnection{}, err
 	}
 	current, err := s.liveZaloOA(ctx, id)
 	if err != nil {
@@ -89,17 +89,27 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 		return ZaloOAConnection{}, err
 	}
 	var out ZaloOAConnection
-	err = s.rotateChatCredentials(ctx, zalo.Provider, id, func([]byte) (string, string, error) {
-		token, err := json.Marshal(renewed) // #nosec G117 -- Encoded only for encrypted credential storage.
-		if err != nil {
-			return "", "", err
+	err = s.saveRenewedZaloPair(ctx, func(ctx context.Context) error {
+		rotate := func() error {
+			return s.rotateChatCredentials(ctx, zalo.Provider, id, func([]byte) (string, string, error) {
+				token, err := json.Marshal(renewed) // #nosec G117 -- Encoded only for encrypted credential storage.
+				if err != nil {
+					return "", "", err
+				}
+				events, err := json.Marshal(secrets)
+				return string(token), string(events), err
+			}, func(tx pgx.Tx) error {
+				var err error
+				out, err = readZaloOA(ctx, tx, id)
+				return err
+			})
 		}
-		events, err := json.Marshal(secrets)
-		return string(token), string(events), err
-	}, func(tx pgx.Tx) error {
-		var err error
-		out, err = readZaloOA(ctx, tx, id)
-		return err
+		// The renewer may have rotated the row meanwhile; the renewed pair is
+		// still good, so it is sealed again over the renewer's.
+		if err := rotate(); !errors.Is(err, apperrors.ErrVersionSkew) {
+			return err
+		}
+		return rotate()
 	})
 	return out, err
 }

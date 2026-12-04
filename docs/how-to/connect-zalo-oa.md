@@ -34,15 +34,16 @@ The server first answers what it can decide alone: a missing value, an OA that i
 it would refuse. Then it checks the tokens with Zalo:
 
 1. It reads the OA profile with the pasted access token. An access token of another OA is refused here, before the
-   refresh token is spent.
+   refresh token is spent. If that token has expired, this read is skipped and step 3 does it.
 2. It renews the pair once with the refresh token, the app id and the app secret. Zalo spends the pasted refresh
    token, so the renewed pair is the one sealed, with the expiry Zalo stated.
 3. When the pasted access token had expired, it reads the OA profile with the renewed one.
 
-A refusal saves nothing, and its `code` names what to fix: `zalo_oa_mismatch`, `zalo_grant_refused`,
-`zalo_setup_refused`, `zalo_unreachable`, or `zalo_token_spent` when the check ended after Zalo may have spent the
-refresh token. Get a new token pair after `zalo_token_spent`, `zalo_oa_mismatch` found after the renewal, or a
-failure of the steps below. The OA secret key cannot be checked this way; signed events check it.
+A refusal saves nothing, and its `code` names what to fix. The codes are listed in the description of
+`POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair after `zalo_token_spent`, or
+after `zalo_oa_mismatch` found in step 3: the renewal has then already spent the pasted refresh token. A failure
+while saving answers `zalo_token_spent` for the same reason. The OA secret key cannot be checked this way; signed
+events check it.
 
 When Zalo accepts, the server does four things in one transaction:
 
