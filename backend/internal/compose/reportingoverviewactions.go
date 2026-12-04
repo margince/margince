@@ -5,6 +5,7 @@ package compose
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -47,6 +48,11 @@ func reportingOverviewActions(evaluation crmcontracts.ReportingEvaluation, facts
 	return actions
 }
 
+var forecastRemedyWords = map[string]langcopy.Phrase{
+	"forecast_missing_amount": {En: "Quarter deals without an amount", De: "Quartalsdeals ohne Betrag", Vi: "Deal trong quý chưa có số tiền"},
+	"forecast_missing_fx":     {En: "Quarter deals missing an exchange rate", De: "Quartalsdeals ohne Wechselkurs", Vi: "Deal trong quý thiếu tỷ giá"},
+}
+
 func forecastRemedies(evaluation crmcontracts.ReportingEvaluation, facts []reporting.Fact) []crmcontracts.ReportingOverviewAction {
 	out := []crmcontracts.ReportingOverviewAction{}
 	permitted := false
@@ -59,21 +65,16 @@ func forecastRemedies(evaluation crmcontracts.ReportingEvaluation, facts []repor
 		return out
 	}
 	words := reporting.ExplanationCopy(evaluation.Context)
-	for _, remedy := range []struct {
-		context string
-		label   langcopy.Phrase
-	}{
-		{"forecast_missing_amount", langcopy.Phrase{En: "Quarter deals without an amount", De: "Quartalsdeals ohne Betrag", Vi: "Deal trong quý chưa có số tiền"}},
-		{"forecast_missing_fx", langcopy.Phrase{En: "Quarter deals missing an exchange rate", De: "Quartalsdeals ohne Wechselkurs", Vi: "Deal trong quý thiếu tỷ giá"}},
-	} {
+	for _, context := range slices.Sorted(maps.Keys(forecastRemedyWords)) {
+		label := forecastRemedyWords[context]
 		count := 0
 		for _, fact := range facts {
-			if fact.Metric == reportingForecastLanding && fact.ContextID == remedy.context {
+			if fact.Metric == reportingForecastLanding && fact.ContextID == context {
 				count++
 			}
 		}
 		if count > 0 {
-			out = append(out, crmcontracts.ReportingOverviewAction{Id: remedy.context, Label: words.Say(remedy.label), Count: count, Evidence: crmcontracts.ReportingEvidenceRef{Metric: reportingForecastLanding, ContextId: remedy.context}})
+			out = append(out, crmcontracts.ReportingOverviewAction{Id: context, Label: words.Say(label), Count: count, Evidence: crmcontracts.ReportingEvidenceRef{Metric: reportingForecastLanding, ContextId: context}})
 		}
 	}
 	return out

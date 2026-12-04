@@ -13,8 +13,8 @@ import (
 )
 
 var assessmentForecastLabels = map[string]langcopy.Phrase{
-	"range_low":       {En: "Modelled quarter range, low", De: "Modellierte Quartalsspanne, unten", Vi: "Khoảng dự báo quý, thấp"},
-	"range_high":      {En: "Modelled quarter range, high", De: "Modellierte Quartalsspanne, oben", Vi: "Khoảng dự báo quý, cao"},
+	"range_low":       {En: "Modeled quarter range, low", De: "Modellierte Quartalsspanne, unten", Vi: "Khoảng dự báo quý, thấp"},
+	"range_high":      {En: "Modeled quarter range, high", De: "Modellierte Quartalsspanne, oben", Vi: "Khoảng dự báo quý, cao"},
 	"target_status":   {En: "Target comparison", De: "Zielvergleich", Vi: "So sánh mục tiêu"},
 	"target":          {En: "Sales target", De: "Umsatzziel", Vi: "Mục tiêu doanh số"},
 	"remaining":       {En: "Sales still needed to reach target", De: "Noch fehlender Umsatz zum Ziel", Vi: "Doanh số còn thiếu để đạt mục tiêu"},
@@ -91,28 +91,32 @@ func assessmentForecastMetricCells(evaluation crmcontracts.ReportingEvaluation, 
 	return cells
 }
 
+var assessmentBasisWords = map[string]langcopy.Phrase{
+	"likely":           {En: "Won sales plus Likely deals", De: "Gewonnener Umsatz plus wahrscheinliche Deals", Vi: "Doanh số đã thắng cộng các deal có khả năng cao"},
+	"qualified_likely": {En: "Won sales plus qualified Likely deals", De: "Gewonnener Umsatz plus qualifizierte wahrscheinliche Deals", Vi: "Doanh số đã thắng cộng các deal có khả năng cao đủ điều kiện"},
+	"weighted":         {En: "Weighted estimate", De: "Gewichtete Schätzung", Vi: "Ước tính có trọng số"},
+}
+
 func assessmentBasis(basis string, words langcopy.Spoken) string {
-	switch basis {
-	case "likely":
-		return words.Say(langcopy.Phrase{En: "Won sales plus Likely deals", De: "Gewonnener Umsatz plus wahrscheinliche Deals", Vi: "Doanh số đã thắng cộng các thương vụ có khả năng cao"})
-	case "qualified_likely":
-		return words.Say(langcopy.Phrase{En: "Won sales plus qualified Likely deals", De: "Gewonnener Umsatz plus qualifizierte wahrscheinliche Deals", Vi: "Doanh số đã thắng cộng các thương vụ có khả năng cao đủ điều kiện"})
-	case "manager_call":
+	if basis == "manager_call" {
 		return words.Say(assessmentForecastLabels["call"])
-	default:
-		return words.Say(langcopy.Phrase{En: "Weighted estimate", De: "Gewichtete Schätzung", Vi: "Ước tính có trọng số"})
 	}
+	if phrase, known := assessmentBasisWords[basis]; known {
+		return words.Say(phrase)
+	}
+	return words.Say(assessmentBasisWords["weighted"])
+}
+
+var assessmentTargetStatusWords = map[string]langcopy.Phrase{
+	"no_target":      {En: "No sales target is set for this quarter", De: "Für dieses Quartal ist kein Umsatzziel gesetzt", Vi: "Chưa đặt mục tiêu doanh số cho quý này"},
+	"target_reached": {En: "The sales target has been reached", De: "Das Umsatzziel wurde erreicht", Vi: "Đã đạt mục tiêu doanh số"},
+	"compared":       {En: "A matching sales target is available", De: "Ein passendes Umsatzziel ist verfügbar", Vi: "Có mục tiêu doanh số phù hợp"},
+	"unmatched":      {En: "No matching target comparison is available", De: "Kein passender Zielvergleich verfügbar", Vi: "Không có so sánh mục tiêu phù hợp"},
 }
 
 func assessmentTargetStatus(status string, words langcopy.Spoken) string {
-	switch status {
-	case "no_target":
-		return words.Say(langcopy.Phrase{En: "No sales target is set for this quarter", De: "Für dieses Quartal ist kein Umsatzziel gesetzt", Vi: "Chưa đặt mục tiêu doanh số cho quý này"})
-	case "target_reached":
-		return words.Say(langcopy.Phrase{En: "The sales target has been reached", De: "Das Umsatzziel wurde erreicht", Vi: "Đã đạt mục tiêu doanh số"})
-	case "compared":
-		return words.Say(langcopy.Phrase{En: "A matching sales target is available", De: "Ein passendes Umsatzziel ist verfügbar", Vi: "Có mục tiêu doanh số phù hợp"})
-	default:
-		return words.Say(langcopy.Phrase{En: "No matching target comparison is available", De: "Kein passender Zielvergleich verfügbar", Vi: "Không có so sánh mục tiêu phù hợp"})
+	if phrase, known := assessmentTargetStatusWords[status]; known {
+		return words.Say(phrase)
 	}
+	return words.Say(assessmentTargetStatusWords["unmatched"])
 }

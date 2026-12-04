@@ -21,6 +21,9 @@ func TestEveryShippedLanguageLabelsTheDossier(t *testing.T) {
 	t.Parallel()
 	langcopytest.Census(t, dossierLabels)
 	langcopytest.GermanStyle(t, dossierLabels)
+	langcopytest.Census(t, standingLabels)
+	langcopytest.Census(t, lifecycleWords)
+	langcopytest.Census(t, map[string]phrase{"unconfirmedOfferingCap": unconfirmedOfferingCap})
 }
 
 func TestAnUnshippedLanguageFallsBackToTheEnglishDossierLabels(t *testing.T) {

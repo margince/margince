@@ -19,6 +19,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
+var assessmentWorkWords = struct{ Upcoming langcopy.Phrase }{
+	Upcoming: langcopy.Phrase{En: "Meetings booked in the next 14 days", De: "Gebuchte Termine in den nächsten 14 Tagen", Vi: "Cuộc họp đã đặt trong 14 ngày tới"},
+}
+
 func (s *salesAssessments) upcomingFacts(ctx context.Context, evaluation crmcontracts.ReportingEvaluation) ([]salesassessment.CellIn, error) {
 	cells := []salesassessment.CellIn{}
 	if !weekly.MayReadMeetings(ctx) {
@@ -50,7 +54,7 @@ func (s *salesAssessments) upcomingFacts(ctx context.Context, evaluation crmcont
 		}
 		words := reporting.ExplanationCopy(evaluation.Context)
 		value := float64(count)
-		cells = append(cells, assessmentCell("work:upcoming", words.Say(langcopy.Phrase{En: "Meetings booked in the next 14 days", De: "Gebuchte Termine in den nächsten 14 Tagen", Vi: "Cuộc họp đã đặt trong 14 ngày tới"}), &value, "count", assessmentWindow(crmcontracts.ReportingWindow{StartAt: window.StartAt, EndAt: window.EndAt}, zone), crmcontracts.ReportingCoverage{Status: "ok"}))
+		cells = append(cells, assessmentCell("work:upcoming", words.Say(assessmentWorkWords.Upcoming), &value, "count", assessmentWindow(crmcontracts.ReportingWindow{StartAt: window.StartAt, EndAt: window.EndAt}, zone), crmcontracts.ReportingCoverage{Status: "ok"}))
 		return nil
 	})
 	return cells, err
