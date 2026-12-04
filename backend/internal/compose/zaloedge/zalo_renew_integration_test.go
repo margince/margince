@@ -234,6 +234,7 @@ func TestACommitThatReportsAnErrorAfterCommittingKeepsTheNamedPairAndRenewsAgain
 func TestARenewalThatRollsBackAfterZaloAnsweredDestroysTheUnnamedPairAndParksTheConnection(t *testing.T) {
 	e := setup(t)
 	a := e.connect(t, "9991007", "k")
+	own := e.sealedPair(t, a.conn.ID)["access_token"]
 	f := newFakeZalo(t)
 	r := e.renewer(f, e.vault)
 	r.Tx = e.rollBack()
@@ -247,7 +248,7 @@ func TestARenewalThatRollsBackAfterZaloAnsweredDestroysTheUnnamedPairAndParksThe
 	if n := e.vault.(interface{ Count() int }).Count(); n != 2 {
 		t.Errorf("the vault holds %d secrets, want the connection's own 2: the unnamed pair is destroyed", n)
 	}
-	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != "access-9991007" {
+	if pair := e.sealedPair(t, a.conn.ID); pair["access_token"] != own {
 		t.Errorf("sealed pair = %v, want the row's own pair left alone", pair)
 	}
 }

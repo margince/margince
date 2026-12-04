@@ -46,7 +46,8 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.pipeline-choice:hover .pipeline-choice-name {
+.pipeline-choice:hover:where(:not(:disabled, [aria-disabled="true"]))
+  .pipeline-choice-name {
   text-decoration: underline;
   text-underline-offset: 3px;
 }

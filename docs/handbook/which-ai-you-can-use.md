@@ -24,7 +24,7 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 31 | 6 | 1 | 0 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 0 |
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 0 |
-| Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 7 | 3 | 0 |
+| Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 8 | 2 | 0 |
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 0 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
 

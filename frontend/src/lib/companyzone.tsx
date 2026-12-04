@@ -2,11 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { createContext, type ReactNode, useContext, useEffect } from "react";
+import type { components } from "../api/schema";
+import { taskDueZone } from "../format/calendarday";
 import { isRenderableZone } from "../format/format";
 import { FALLBACK_COMPANY_ZONE } from "../format/timezone";
 import { useFiguresFollowTheSwitch } from "./individualperformance";
 import { logUnexpectedError } from "./problem";
 import { useInstallationSettings } from "./uploadlimit";
+import { useViewerZone } from "./viewerzone";
 
 /**
  * The company's own clock, as the installation configured it: the reading
@@ -39,6 +42,31 @@ const CompanyZoneContext = createContext<string>(FALLBACK_COMPANY_ZONE);
  */
 export function useCompanyZone(): string {
   return useContext(CompanyZoneContext);
+}
+
+/** The two clocks of a task's due day: `day` counts it, `print` is the zone a
+ *  due formatter is handed. A chosen clock names its zone against the reader's. */
+export type TaskDueClocks = Readonly<{ day: string; print: string }>;
+
+export function taskDueClocks(
+  hasTime: boolean | undefined,
+  intent: components["schemas"]["IntentTime"] | null | undefined,
+  readerZone: string,
+  companyZone: string,
+): TaskDueClocks {
+  const day = taskDueZone(hasTime, readerZone, companyZone);
+  return { day, print: intent ? readerZone : day };
+}
+
+/** `taskDueClocks` on this reader's and this company's zones. */
+export function useTaskDueClocks(): (
+  hasTime: boolean | undefined,
+  intent: components["schemas"]["IntentTime"] | null | undefined,
+) => TaskDueClocks {
+  const readerZone = useViewerZone();
+  const companyZone = useCompanyZone();
+  return (hasTime, intent) =>
+    taskDueClocks(hasTime, intent, readerZone, companyZone);
 }
 
 /**

@@ -3267,6 +3267,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "shell.shortcuts.goto": "Wechseln zu",
   "shell.shortcuts.gotoHint": "Drücke G, dann den Buchstaben.",
   "shell.shortcuts.record": "In einem Datensatz",
+  "shell.shortcuts.inList": "In einer Liste",
+  "shell.shortcuts.nextRow": "Nächste Zeile",
+  "shell.shortcuts.previousRow": "Vorherige Zeile",
+  "shell.shortcuts.openRow": "Zeile öffnen",
+  "shell.shortcuts.selectRow": "Zeile auswählen",
+  "shell.shortcuts.nextRecord": "Nächster Datensatz",
+  "shell.shortcuts.previousRecord": "Vorheriger Datensatz",
   "shell.shortcuts.logActivity": "Aktivität erfassen",
   "shell.shortcuts.addTask": "Aufgabe hinzufügen",
   "shell.shortcuts.writeEmail": "Nachricht schreiben",
@@ -4722,7 +4729,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.copyLabel": "Von Raum kopieren",
   "room.create.copySearch": "Räume nach Titel suchen",
   "room.create.copyHint":
-    "Optional. Übernimmt Titel, Begrüßungstext und die Dokumente, die die Käuferseite dieses Raums sieht, in die Dateien dieses Deals. Texte werden wörtlich übernommen und können den anderen Kunden nennen. Prüfe sie, bevor die Käuferseite den Raum öffnet. Die Käuferseite und Unterhaltungen werden nicht kopiert.",
+    "Optional. Übernimmt Titel und Begrüßungstext dieses Raums. Die Dokumente, die die Käuferseite sieht, werden in die Dateien dieses Deals kopiert. Texte werden wörtlich übernommen und können den anderen Kunden nennen. Prüfe sie, bevor die Käuferseite den Raum öffnet. Die Käuferseite und Unterhaltungen werden nicht kopiert.",
   "room.create.copyClear": "Nicht kopieren",
   "room.create.copyTitleHint":
     "Leer lassen, um den Titel des kopierten Raums zu übernehmen. Steht darin der Name des anderen Deals, tritt der Name dieses Deals an seine Stelle.",
@@ -4732,7 +4739,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Begrüßungstext des kopierten Raums konnte nicht gelesen werden. Versuche es erneut oder öffne den Raum ohne Kopie.",
   "room.create.copyWelcomeRetry": "Begrüßungstext erneut lesen",
   "room.create.copyWelcomeHint":
-    "Der Begrüßungstext des kopierten Raums, wörtlich. Ändere ihn, wenn er den anderen Kunden nennt.",
+    "Der Begrüßungstext des kopierten Raums im Wortlaut. Ändere ihn, wenn er den anderen Kunden nennt.",
   "roompage.none":
     "Dieser Deal hat noch keinen Deal Room. Eröffne einen Deal Room auf der Deal-Seite.",
   "roompage.backToDeal": "← Zurück zum Deal",
@@ -14015,7 +14022,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaTestHelp":
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
   "connectors.business.zaloSetup":
-    "Erteile der Zalo-App Zugriff auf dieses Zalo-OA-Konto. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Aktualisierungstoken verwenden.",
+    "Erteile der Zalo-App Zugriff auf dieses Zalo OA. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Erneuerungstoken verwenden.",
   "connectors.business.testSetup":
     "Sende eine Kundentestnachricht und antworte in der Anbieter-App. Prüfe, ob beide einmal beim richtigen Kontakt im Verlauf erscheinen.",
   "connectors.business.historyLimit":
@@ -14023,7 +14030,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.showVerifyToken": "Bestätigungscode anzeigen",
   "connectors.business.replaceCredentials": "Zugangsdaten ersetzen",
   "connectors.business.replaceHelp":
-    "Gib neue Zugangsdaten für dasselbe Konto ein. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
+    "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft sie zuerst bei Meta oder Zalo und speichert nichts, was dort abgelehnt wird. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
   "connectors.business.awaiting": "Wartet auf erstes Ereignis",
   "connectors.business.receiving": "Ereignisse empfangen",
   "connectors.business.capture": "Nachrichten erfassen",
@@ -14102,6 +14109,34 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
+  "connectors.business.refused.tokenRejected":
+    "Meta hat das Zugriffstoken abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle ein neues System-User-Token und versuche es dann erneut.",
+  "connectors.business.refused.appSecretMismatch":
+    "Das App-Geheimnis gehört nicht zu der App, die das Zugriffstoken ausgestellt hat. Kopiere das Geheimnis dieser App aus dem Meta App Dashboard.",
+  "connectors.business.refused.permissionMissing":
+    "Dem Zugriffstoken fehlt eine Berechtigung für dieses Konto. Erteile whatsapp_business_management und whatsapp_business_messaging und versuche es dann erneut.",
+  "connectors.business.refused.accountNotReadable":
+    "Dieses Zugriffstoken kann das WhatsApp Business-Konto nicht lesen. Prüfe die Konto-ID und ob das Token zu dem Unternehmen gehört, dem das Konto gehört.",
+  "connectors.business.refused.numberNotInAccount":
+    "Diese Telefonnummer ist nicht in diesem WhatsApp Business-Konto. Suche die Nummern erneut und wähle eine aus der Liste.",
+  "connectors.business.refused.subscriptionUnconfirmed":
+    "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
+  "connectors.business.refused.metaUnreachable":
+    "Meta ist nicht erreichbar. Ein Abonnement, das Meta vorher angenommen hat, bleibt womöglich bestehen. Versuche es in einer Minute erneut.",
+  "connectors.business.refused.metaRefused":
+    "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
+  "connectors.business.refused.twoStepPinSet":
+    "Diese Nummer hat bereits eine PIN für die Bestätigung in zwei Schritten. Deaktiviere sie im WhatsApp Manager und verbinde die Nummer dann erneut.",
+  "connectors.business.refused.zaloOAMismatch":
+    "Dieses Tokenpaar gehört nicht zu diesem Zalo OA, und es wurde nichts gespeichert. Zalo hat das Erneuerungstoken womöglich verbraucht: Erstelle in der Zalo-Entwicklerkonsole ein neues Tokenpaar.",
+  "connectors.business.refused.zaloGrantRefused":
+    "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt, und es wurde nichts gespeichert. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar.",
+  "connectors.business.refused.zaloTokenSpent":
+    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor das Speichern abgeschlossen war. Die Änderung ist also vielleicht gespeichert. Erstelle ein neues Tokenpaar und versuche es gefahrlos erneut.",
+  "connectors.business.refused.zaloUnreachable":
+    "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
+  "connectors.business.refused.zaloRefused":
+    "Zalo hat die Prüfung abgelehnt, und es wurde nichts gespeichert. Prüfe deine Eingaben und versuche es dann erneut.",
   "connectors.business.disconnectTitle": "{name} trennen?",
   "connectors.business.disconnectHelp":
     "Beim Trennen werden keine neuen Nachrichten empfangen und die gespeicherten Zugangsdaten entfernt. Der Verlauf bleibt. Eine neue Verbindung beginnt mit Zurückgehalten.",
@@ -14133,7 +14168,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",
   "connectors.telegramConnectFailed": "Bot nicht verbunden",
   "connectors.telegramRivalReason":
-    "Telegram lehnt Margince ab, weil ein anderes Programm die Nachrichten dieses Bots liest. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
+    "Telegram lehnt Margince ab. Ein anderes Programm liest die Nachrichten dieses Bots. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
   "connectors.telegramTokenReason":
     "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
@@ -14159,7 +14194,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.backlog_other":
     "{count} Updates warten bei Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince holt sie beim nächsten Abruf. Wächst die Zahl weiter, prüfe, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
+    "Die Zahl wächst, wenn niemand sie abholt oder sie schneller eintreffen, als der Dienst sie abholt.",
   "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
   "connectors.telegramSetup.businessOff": "Business Mode ist deaktiviert",
   "connectors.telegramSetup.businessOffHelp":
@@ -14187,7 +14222,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.botStopped":
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben und wähle dort „Token ersetzen“. Danach läuft dieses Konto wieder.",
   "connectors.tgbiz.approveAgain":
-    "Telegram hat diese Verknüpfung erneut gesendet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
+    "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
   "connectors.tgbiz.linked": "Verknüpft am {date}",
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":
@@ -14246,9 +14281,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.postsPaused": "CRM-Beiträge pausiert",
   "channelLink.privateTeamsReadOnly":
     "Dieser Kanal kann Zusammenfassungen im Verlauf speichern. Automatische CRM-Beiträge sind für diesen Kanal nicht verfügbar.",
-  "channelLink.chooseConversation": "Zu verknüpfende Unterhaltung",
-  "channelLink.specificConversation":
-    "Eine Unterhaltung in einem gemeinsam genutzten Kanal verknüpfen",
+  "channelLink.chooseConversation": "Zu verfolgende Unterhaltung",
+  "channelLink.conversation": "Unterhaltung",
+  "channelLink.wholeChannel": "Ganzer Kanal",
+  "channelLink.oneConversation": "Eine Unterhaltung",
+  "channelLink.followOne": "Einer Unterhaltung folgen",
+  "channelLink.followConversation": "Unterhaltung folgen",
+  "channelLink.conversationHint":
+    "Zusammenfassungen und CRM-Beiträge lassen sich einmalig auf eine Unterhaltung beschränken.",
+  "channelLink.conversationChosen":
+    "Für eine andere Unterhaltung trenne den Kanal und verknüpfe ihn erneut.",
   "channelLink.title": "Team-Chat",
   "channelLink.none": "Noch kein Kanal",
   "channelLink.noneSub":
@@ -14323,6 +14365,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieser Datensatz hat schon einen Kanal.",
   "channelLink.refused.providerUnreachable":
     "Der Chat war nicht erreichbar. Es wurde nichts geändert, versuche es also noch einmal.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "Diese Verknüpfung verfolgt schon eine Unterhaltung. Um einer anderen zu folgen, hebe die Verknüpfung des Kanals auf und verknüpfe ihn neu.",
+  "channelLink.refused.conversationsUnsupported":
+    "Dieser Chat kann keiner einzelnen Unterhaltung folgen, daher bleibt der ganze Kanal verknüpft.",
   "channelLink.refused.memberNotInChat":
     "Du konntest nicht zum Kanal hinzugefügt werden, da der Chat kein aktives Konto unter deiner Margince-E-Mail hat. Ein Chat-Admin kann dein Konto erstellen oder reaktivieren. Versuche es danach noch einmal.",
   "channelLink.refused.memberNotInAppAudience":

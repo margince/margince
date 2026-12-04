@@ -27,7 +27,7 @@ import {
 // edge, and below MIN_ROOM there is not enough room to show a list worth reading
 // — so it flips to the other side rather than being squeezed. MIN_ROOM is that
 // choice of side and nothing else: it never becomes the popup's height.
-const ANCHOR_GAP = 4;
+const ANCHOR_GAP = 4; // --space-1; story AtPhoneWidth holds them equal
 const VIEWPORT_MARGIN = 8;
 const MIN_ROOM = 96;
 
@@ -35,11 +35,11 @@ export type PopupFrame = Readonly<{
   left: number;
   width: number;
   maxHeight: number;
-  // The space between the popup's leading edge and the viewport's trailing
-  // margin. A popup sized by its own CONTENT can be wider than the anchor it
-  // hangs off, and by then `left` is already decided — so this is the only
-  // honest ceiling on that width. A stylesheet guessing at a viewport fraction
-  // instead clips the last option of a control near the trailing edge.
+  // Set when a list wider than its trigger grows leftward: the distance from
+  // the trigger's right edge to the viewport's.
+  right?: number;
+  // The room a list may widen into, from the edge it shares with its trigger
+  // to the viewport's margin on that side.
   room: number;
   // Exactly one of these is set. A popup below the trigger is anchored by its
   // top; a flipped one by its bottom, because anchoring it by `top` would need
@@ -49,16 +49,25 @@ export type PopupFrame = Readonly<{
   above: boolean;
 }>;
 
-function frameFor(rect: DOMRect, view: { width: number; height: number }) {
+type View = Readonly<{ width: number; height: number; floor: number }>;
+
+function frameFor(rect: DOMRect, view: View) {
   const roomBelow = view.height - rect.bottom - ANCHOR_GAP - VIEWPORT_MARGIN;
   const roomAbove = rect.top - ANCHOR_GAP - VIEWPORT_MARGIN;
   const flip = roomBelow < MIN_ROOM && roomAbove > roomBelow;
-  const rightEdge = view.width - rect.width - VIEWPORT_MARGIN;
-  const left = Math.max(VIEWPORT_MARGIN, Math.min(rect.left, rightEdge));
+  // One edge stays the trigger's, the right one when the list fits better
+  // leftward. A trigger cut by the viewport gives way to the viewport.
+  const left = Math.max(0, Math.min(rect.left, view.width - rect.width));
+  const right = Math.max(0, view.width - rect.right);
+  const roomRight = view.width - left - VIEWPORT_MARGIN;
+  const roomLeft = view.width - right - VIEWPORT_MARGIN;
+  const leftward =
+    view.floor > rect.width && roomRight < view.floor && roomLeft > roomRight;
   const frame = {
     left,
     width: rect.width,
-    room: Math.max(view.width - left - VIEWPORT_MARGIN, 0),
+    right: leftward ? right : undefined,
+    room: Math.max(leftward ? roomLeft : roomRight, 0),
     // The room on the side it opens on is a CEILING, never a floor. On a short
     // viewport — or at browser zoom, which shrinks the viewport in CSS pixels —
     // both sides can be under MIN_ROOM, and a popup allowed 96px in 40px of room
@@ -73,29 +82,30 @@ function frameFor(rect: DOMRect, view: { width: number; height: number }) {
 }
 
 /**
- * The inline box for a popup whose OWN CONTENT decides how wide it is.
- *
- * The anchor's width is that popup's FLOOR and not its width: a listbox pinned
- * to a short trigger truncates every option it holds, which is what a reader
- * choosing between "My own day" and a full name met on the Worklist. The cap
- * belongs to the stylesheet, so the measurement it needs travels as
- * `--popupRoom` rather than as a viewport fraction it would have to guess at.
- *
- * The other kind of popup keeps the anchor's width deliberately — a suggestion
- * list under a text box is that box's continuation, not a list of its own
- * (suggestlist.tsx) — which is why this is not simply "the popup box".
+ * A select's list box: the trigger's width, widened to the menu floor where
+ * the room allows (select.css).
  */
 export type PopupBox = CSSProperties & Readonly<{ "--popupRoom": string }>;
 
-export function contentSizedPopupBox(frame: PopupFrame): PopupBox {
+export function selectPopupBox(frame: PopupFrame): PopupBox {
   return {
-    left: frame.left,
+    left: frame.right === undefined ? frame.left : undefined,
+    right: frame.right,
     top: frame.top,
     bottom: frame.bottom,
     minWidth: frame.width,
     maxHeight: frame.maxHeight,
     "--popupRoom": `${frame.room}px`,
   };
+}
+
+// The menu floor as the list, portalled to the body, reads it from the root,
+// so the side it grows toward matches its width. No tokens.css means no floor.
+function menuFloor(): number {
+  const floor = getComputedStyle(document.documentElement).getPropertyValue(
+    "--menuMinInlineSize",
+  );
+  return Number.parseFloat(floor) || 0;
 }
 
 // The trigger has scrolled out of sight, so the popup has nothing left to point
@@ -152,8 +162,10 @@ export function useAnchoredPopup(
       }
       const rect = element.getBoundingClientRect();
       const view = {
-        width: globalThis.innerWidth,
+        // The fixed box's own frame, which leaves out a page scrollbar.
+        width: document.documentElement.clientWidth || globalThis.innerWidth,
         height: globalThis.innerHeight,
+        floor: menuFloor(),
       };
       if (outOfView(rect, view.height)) {
         onLost();

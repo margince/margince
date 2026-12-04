@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
+import { CompanyZoneProvider } from "../../lib/companyzone";
 import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { CompanyHowItStands } from "./companyhowitstands";
@@ -97,5 +98,42 @@ describe("the Next bar's late promise", () => {
       screen.queryByText(englishCopy["promise.late.sentence_one"]),
     ).toBeNull();
     vi.unstubAllGlobals();
+  });
+});
+
+describe("the Next bar's task with only a date", () => {
+  // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+  const dueThirdInBerlin: Company360 = {
+    ...VIEW,
+    as_of: "2026-12-04T00:30:00Z",
+    moment: undefined,
+    next_steps: {
+      data: [
+        {
+          activity_id: "t-1",
+          subject: "Send the contract",
+          due_at: "2026-12-03T22:59:59Z",
+          due_has_time: false,
+          overdue: true,
+        },
+      ],
+      page: { has_more: false, next_cursor: null },
+    },
+  };
+
+  it("names the company's day it is due beside the days it is late", () => {
+    render(
+      <QueryClientProvider client={new QueryClient()}>
+        <LocaleProvider initial="en">
+          <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+            <CompanyZoneProvider zone="Europe/Berlin">
+              <CompanyNextBar view={dueThirdInBerlin} onOpenTasks={() => {}} />
+            </CompanyZoneProvider>
+          </ViewerZoneProvider>
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText(/Due 3 Dec/)).toBeTruthy();
+    expect(screen.getByText("1 day late")).toBeTruthy();
   });
 });

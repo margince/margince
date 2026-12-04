@@ -142,6 +142,7 @@ func TestADayWithoutADeadlineWordOrInThePastAsksNothing(t *testing.T) {
 		"We met last March.",
 		"We met within the last 3 days.",
 		"We met within the past week of December.",
+		"We met within the last week in May.",
 		"Wir haben uns innerhalb der vergangenen Woche des Monats getroffen.",
 		"Wir haben in den letzten 3 Tagen telefoniert.",
 		"Wir haben uns innerhalb der letzten drei Tage getroffen.",

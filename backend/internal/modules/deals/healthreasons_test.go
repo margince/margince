@@ -65,7 +65,7 @@ func TestARecordAheadOfTheClockReadsAsToday(t *testing.T) {
 // counted must not lose it.
 func TestAStalledDealSaysSoInTheSameSentence(t *testing.T) {
 	last := time.Date(2026, 8, 1, 9, 0, 0, 0, time.UTC)
-	const want = "Last activity 21 days ago — the deal counts as stalled."
+	const want = "Last activity 21 days ago. The deal counts as stalled."
 	if got := recencyReason(DealHealthEvidence{LastActivityAt: &last, Stalled: true}, time.Date(2026, 8, 22, 9, 0, 0, 0, time.UTC), time.UTC, langcopy.For("en")); got != want {
 		t.Errorf("a stalled deal's recency reads %q, want %q", got, want)
 	}

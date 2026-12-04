@@ -24,7 +24,7 @@ import {
 import { ActionVerb } from "./contactmomentverb";
 import { owedLateness, recordsTheMoveNames } from "./contactowed";
 import "../records/record360/record360.css";
-import { useCompanyZone } from "../../lib/companyzone";
+import { useCompanyZone, useTaskDueClocks } from "../../lib/companyzone";
 import {
   setAsideSnooze,
   useReadsOnly,
@@ -311,8 +311,10 @@ function TaskBar({
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const zone = useViewerZone();
-  const dayZone = taskDueZone(task.due_has_time, zone, useCompanyZone());
+  const { day: dayZone } = useTaskDueClocks()(
+    task.due_has_time,
+    task.due_intent,
+  );
   const late =
     task.due_at &&
     latePromise(

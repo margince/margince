@@ -134,7 +134,9 @@ export function WaitingSection({
     <Panel
       title={title}
       titleAction={
-        state === "ready" && <Badge>{formatNumber(rows.length, locale)}</Badge>
+        state === "ready" && (
+          <Badge job="count">{formatNumber(rows.length, locale)}</Badge>
+        )
       }
     >
       {state === "failed" ? (

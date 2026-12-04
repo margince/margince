@@ -3143,6 +3143,13 @@ export const en = {
   "shell.shortcuts.goto": "Go to",
   "shell.shortcuts.gotoHint": "Press G, then the letter.",
   "shell.shortcuts.record": "On a record",
+  "shell.shortcuts.inList": "In a list",
+  "shell.shortcuts.nextRow": "Next row",
+  "shell.shortcuts.previousRow": "Previous row",
+  "shell.shortcuts.openRow": "Open row",
+  "shell.shortcuts.selectRow": "Select row",
+  "shell.shortcuts.nextRecord": "Next record in list",
+  "shell.shortcuts.previousRecord": "Previous record in list",
   "shell.shortcuts.logActivity": "Log activity",
   "shell.shortcuts.addTask": "Add task",
   "shell.shortcuts.writeEmail": "Write message",
@@ -13917,7 +13924,7 @@ export const en = {
   "connectors.business.showVerifyToken": "Show verification token",
   "connectors.business.replaceCredentials": "Replace credentials",
   "connectors.business.replaceHelp":
-    "Enter fresh credentials for the same account. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+    "Enter new credentials for the same account. Margince checks them with Meta or Zalo first and saves nothing they refuse. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
   "connectors.business.capture": "Capture messages",
@@ -13996,6 +14003,34 @@ export const en = {
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
+  "connectors.business.refused.tokenRejected":
+    "Meta refused the access token: it is wrong, expired or revoked. Create a new system-user token, then try again.",
+  "connectors.business.refused.appSecretMismatch":
+    "The app secret is not the secret of the app that issued the access token. Copy that app’s secret from the Meta App Dashboard.",
+  "connectors.business.refused.permissionMissing":
+    "The access token lacks a permission for this account. Grant whatsapp_business_management and whatsapp_business_messaging, then try again.",
+  "connectors.business.refused.accountNotReadable":
+    "This access token cannot read that WhatsApp Business Account. Check the account ID, and that the token belongs to the business that owns the account.",
+  "connectors.business.refused.numberNotInAccount":
+    "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
+  "connectors.business.refused.subscriptionUnconfirmed":
+    "Meta accepted the subscription but does not list it yet. Try again in a minute.",
+  "connectors.business.refused.metaUnreachable":
+    "Meta could not be reached, and may keep a subscription it accepted before. Try again in a minute.",
+  "connectors.business.refused.metaRefused":
+    "Meta refused the request. Check the account ID and the token’s permissions, then try again.",
+  "connectors.business.refused.twoStepPinSet":
+    "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
+  "connectors.business.refused.zaloOAMismatch":
+    "This token pair is not for this Official Account, and nothing was saved. Zalo may have used up its refresh token: create a new pair in the Zalo developer console.",
+  "connectors.business.refused.zaloGrantRefused":
+    "Zalo refused the refresh token with this app ID and app secret, and nothing was saved. Check the app secret, or create a new token pair.",
+  "connectors.business.refused.zaloTokenSpent":
+    "Zalo may have used up the refresh token before the save finished, so the change may or may not be saved. Create a new token pair and try again; it is safe to repeat.",
+  "connectors.business.refused.zaloUnreachable":
+    "Zalo could not be reached, and nothing was saved. Try again in a minute.",
+  "connectors.business.refused.zaloRefused":
+    "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",
@@ -14049,7 +14084,7 @@ export const en = {
   "connectors.telegramSetup.backlog_one": "{count} update waits at Telegram",
   "connectors.telegramSetup.backlog_other": "{count} updates wait at Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince takes them at its next poll. If the number keeps growing, check that the background worker runs and that no other program reads the bot.",
+    "The count grows when nothing takes the updates or they arrive faster than the worker takes them.",
   "connectors.telegramSetup.businessOn": "Business Mode is on",
   "connectors.telegramSetup.businessOff": "Business Mode is off",
   "connectors.telegramSetup.businessOffHelp":
@@ -14137,9 +14172,16 @@ export const en = {
   "channelLink.postsPaused": "CRM posts paused",
   "channelLink.privateTeamsReadOnly":
     "This channel can send summaries to History. Automatic CRM posts are unavailable for this channel.",
-  "channelLink.chooseConversation": "Conversation to link",
-  "channelLink.specificConversation":
-    "Link one conversation in a shared channel",
+  "channelLink.chooseConversation": "Conversation to follow",
+  "channelLink.conversation": "Conversation",
+  "channelLink.wholeChannel": "Whole channel",
+  "channelLink.oneConversation": "One conversation",
+  "channelLink.followOne": "Follow one conversation",
+  "channelLink.followConversation": "Follow conversation",
+  "channelLink.conversationHint":
+    "Recaps and CRM posts can keep to one conversation, chosen once.",
+  "channelLink.conversationChosen":
+    "To follow another conversation, unlink the channel and link it again.",
   "channelLink.title": "Team chat",
   "channelLink.none": "No channel yet",
   "channelLink.noneSub":
@@ -14212,6 +14254,10 @@ export const en = {
     "This record already has a channel.",
   "channelLink.refused.providerUnreachable":
     "The chat could not be reached. Nothing was changed, so try again.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "This link already follows one conversation. To follow another, unlink the channel and link it again.",
+  "channelLink.refused.conversationsUnsupported":
+    "This chat cannot follow a single conversation, so the link keeps the whole channel.",
   "channelLink.refused.memberNotInChat":
     "The chat has no active account under your Margince email, so you could not be added to the channel. Ask a chat admin to add or reactivate your account, then try again.",
   "channelLink.refused.memberNotInAppAudience":

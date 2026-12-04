@@ -25,7 +25,7 @@ it is the application. The times below are those of the recording, before the sp
 | 0:04 | **1** The Telegram bot row with its new **Check setup** button. |
 | 0:08 | The check dialog: the token is accepted, a webhook is set, 37 updates wait, Business Mode is off. Each open line says what to do. |
 | 0:14 | **2** The fake now answers as a fixed bot. **Check again** shows four done lines. |
-| 0:20 | **3** Minh linked the bot. The new account waits for approval and says to approve before testing. |
+| 0:20 | **3** Minh linked the bot. Margince stores the waiting account with its audit row, and keeps none of its messages until approval. The row says to approve before testing. |
 | 0:28 | **4** Lan's newest message arrived 15 minutes ago and nothing was filed for 40: **Delayed**, and the row points at the background worker. |
 | 0:36 | The script waits for the next poll, which collects Minh's link again with changed rights. |
 | 0:46 | **5** Minh, approved before, waits again. The row says Telegram sent the link again and why. |

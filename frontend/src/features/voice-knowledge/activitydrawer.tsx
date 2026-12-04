@@ -36,6 +36,7 @@ import { activityFollowUpsKey, TASK_QUEUE_KEY } from "../../lib/activitykeys";
 import { useActivity } from "../../lib/activityread";
 import { callOutcomeLabel } from "../../lib/calloutcome";
 import { useCanWrite } from "../../lib/capability";
+import { taskDueClocks, useCompanyZone } from "../../lib/companyzone";
 import { labelFor } from "../../lib/labelfor";
 import { problemCodeOf } from "../../lib/problem";
 import { navigate } from "../../lib/router";
@@ -219,6 +220,13 @@ function ActivityBody({
   const { locale } = useLocale();
   const [opened, setOpened] = useState<string | null>(null);
   const canUpdate = useCanWrite("activity", "update");
+  const companyZone = useCompanyZone();
+  const due = taskDueClocks(
+    activity.due_has_time,
+    activity.due_intent,
+    zone,
+    companyZone,
+  );
   const update = useTaskUpdate([
     worklistKey,
     TASK_QUEUE_KEY,
@@ -255,7 +263,7 @@ function ActivityBody({
                 activity.due_at,
                 activity.due_has_time,
                 locale,
-                zone,
+                due.print,
                 activity.due_intent,
               ),
             })}`}

@@ -3163,6 +3163,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "shell.shortcuts.goto": "Đi tới",
   "shell.shortcuts.gotoHint": "Nhấn G, rồi nhấn chữ cái.",
   "shell.shortcuts.record": "Trong hồ sơ",
+  "shell.shortcuts.inList": "Trong danh sách",
+  "shell.shortcuts.nextRow": "Dòng tiếp theo",
+  "shell.shortcuts.previousRow": "Dòng trước",
+  "shell.shortcuts.openRow": "Mở dòng",
+  "shell.shortcuts.selectRow": "Chọn dòng",
+  "shell.shortcuts.nextRecord": "Hồ sơ tiếp theo trong danh sách",
+  "shell.shortcuts.previousRecord": "Hồ sơ trước trong danh sách",
   "shell.shortcuts.logActivity": "Ghi nhận hoạt động",
   "shell.shortcuts.addTask": "Thêm việc cần làm",
   "shell.shortcuts.writeEmail": "Viết tin nhắn",
@@ -13640,7 +13647,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.showVerifyToken": "Hiện mã xác minh",
   "connectors.business.replaceCredentials": "Thay thông tin xác thực",
   "connectors.business.replaceHelp":
-    "Nhập thông tin xác thực mới cho cùng tài khoản. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
+    "Nhập thông tin xác thực mới cho cùng tài khoản. Margince kiểm tra với Meta hoặc Zalo trước và không lưu gì bị từ chối. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
   "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
   "connectors.business.receiving": "Đã nhận sự kiện",
   "connectors.business.capture": "Ghi nhận tin nhắn",
@@ -13719,6 +13726,34 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Cần gia hạn quyền truy cập. Chọn Thay thông tin xác thực để gia hạn mà không ngắt kết nối.",
+  "connectors.business.refused.tokenRejected":
+    "Meta từ chối mã truy cập: mã sai, đã hết hạn hoặc bị thu hồi. Tạo mã system-user mới rồi thử lại.",
+  "connectors.business.refused.appSecretMismatch":
+    "Khóa bí mật ứng dụng không thuộc ứng dụng đã cấp mã truy cập. Sao chép khóa bí mật của ứng dụng đó từ Meta App Dashboard.",
+  "connectors.business.refused.permissionMissing":
+    "Mã truy cập thiếu quyền cho tài khoản này. Cấp whatsapp_business_management và whatsapp_business_messaging rồi thử lại.",
+  "connectors.business.refused.accountNotReadable":
+    "Mã truy cập này không đọc được tài khoản WhatsApp Business đó. Kiểm tra ID tài khoản, và mã có thuộc doanh nghiệp sở hữu tài khoản không.",
+  "connectors.business.refused.numberNotInAccount":
+    "Số điện thoại đó không thuộc tài khoản WhatsApp Business này. Tìm lại các số và chọn một số trong danh sách.",
+  "connectors.business.refused.subscriptionUnconfirmed":
+    "Meta đã nhận đăng ký nhưng chưa liệt kê. Thử lại sau một phút.",
+  "connectors.business.refused.metaUnreachable":
+    "Không thể kết nối Meta, và Meta có thể vẫn giữ đăng ký đã nhận trước đó. Thử lại sau một phút.",
+  "connectors.business.refused.metaRefused":
+    "Meta từ chối yêu cầu. Kiểm tra ID tài khoản và quyền của mã, rồi thử lại.",
+  "connectors.business.refused.twoStepPinSet":
+    "Số này đã có mã PIN xác minh hai bước. Tắt mã trong WhatsApp Manager rồi kết nối lại số.",
+  "connectors.business.refused.zaloOAMismatch":
+    "Cặp mã này không thuộc Official Account này, nên không lưu gì. Zalo có thể đã dùng mất mã làm mới: tạo cặp mã mới trong trang nhà phát triển Zalo.",
+  "connectors.business.refused.zaloGrantRefused":
+    "Zalo từ chối mã làm mới với ID ứng dụng và khóa bí mật ứng dụng này, nên không lưu gì. Kiểm tra khóa bí mật ứng dụng, hoặc tạo cặp mã mới.",
+  "connectors.business.refused.zaloTokenSpent":
+    "Zalo có thể đã dùng mất mã làm mới trước khi lưu xong, nên thay đổi có thể đã lưu hoặc chưa. Tạo cặp mã mới rồi thử lại; thử lại vẫn an toàn.",
+  "connectors.business.refused.zaloUnreachable":
+    "Không thể kết nối Zalo, nên không lưu gì. Thử lại sau một phút.",
+  "connectors.business.refused.zaloRefused":
+    "Zalo từ chối việc kiểm tra, nên không lưu gì. Kiểm tra các giá trị đã nhập rồi thử lại.",
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
   "connectors.business.disconnectHelp":
     "Ngắt kết nối sẽ ngừng nhận tin nhắn mới và xóa thông tin truy cập đã lưu. Lịch sử hiện có vẫn được giữ. Kết nối mới bắt đầu ở chế độ Giữ riêng.",
@@ -13749,7 +13784,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramConnectedAs": "Đã kết nối với tên @{username}.",
   "connectors.telegramConnectFailed": "Không thể kết nối bot",
   "connectors.telegramRivalReason":
-    "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một script dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
+    "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
   "connectors.telegramSetup.check": "Kiểm tra thiết lập",
@@ -13775,7 +13810,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.backlog_other":
     "{count} cập nhật đang chờ ở Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince lấy chúng ở lần lấy tin tiếp theo. Nếu con số tiếp tục tăng, kiểm tra rằng tác vụ nền đang chạy và không có chương trình nào khác đọc bot.",
+    "Con số tăng khi không có gì lấy tin, hoặc tin đến nhanh hơn tác vụ nền lấy.",
   "connectors.telegramSetup.businessOn": "Business Mode đang bật",
   "connectors.telegramSetup.businessOff": "Business Mode đang tắt",
   "connectors.telegramSetup.businessOffHelp":
@@ -13859,9 +13894,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.postsPaused": "Đã tạm dừng bài đăng CRM",
   "channelLink.privateTeamsReadOnly":
     "Kênh này có thể lưu bản tóm tắt vào Lịch sử. Không thể đăng cập nhật CRM tự động vào kênh này.",
-  "channelLink.chooseConversation": "Cuộc trò chuyện cần liên kết",
-  "channelLink.specificConversation":
-    "Liên kết một cuộc trò chuyện trong kênh dùng chung",
+  "channelLink.chooseConversation": "Cuộc trò chuyện cần theo dõi",
+  "channelLink.conversation": "Cuộc trò chuyện",
+  "channelLink.wholeChannel": "Cả kênh",
+  "channelLink.oneConversation": "Một cuộc trò chuyện",
+  "channelLink.followOne": "Chỉ theo dõi một cuộc trò chuyện",
+  "channelLink.followConversation": "Theo dõi cuộc trò chuyện",
+  "channelLink.conversationHint":
+    "Tóm tắt và bài đăng CRM có thể chỉ dùng một cuộc trò chuyện, chọn một lần.",
+  "channelLink.conversationChosen":
+    "Để theo dõi cuộc trò chuyện khác, hủy liên kết kênh rồi liên kết lại.",
   "channelLink.title": "Kênh trao đổi",
 
   "channelLink.none": "Chưa có kênh",
@@ -13934,6 +13976,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.recordAlreadyLinked": "Hồ sơ này đã có kênh.",
   "channelLink.refused.providerUnreachable":
     "Không kết nối được tới chat. Chưa có gì thay đổi, hãy thử lại.",
+  "channelLink.refused.conversationAlreadyChosen":
+    "Liên kết này đã theo dõi một cuộc trò chuyện. Để theo dõi cuộc trò chuyện khác, hãy hủy liên kết kênh rồi liên kết lại.",
+  "channelLink.refused.conversationsUnsupported":
+    "Không thể theo dõi riêng một cuộc trò chuyện trong chat này, nên liên kết giữ cả kênh.",
   "channelLink.refused.memberNotInChat":
     "Chat không có tài khoản đang hoạt động với email Margince của bạn, nên bạn không được thêm vào kênh. Liên hệ quản trị viên chat để tạo hoặc kích hoạt lại tài khoản, rồi thử lại.",
   "channelLink.refused.memberNotInAppAudience":

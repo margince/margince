@@ -132,8 +132,13 @@ export const Delayed: Story = {
                 captureEnabled: true,
                 readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
                 mailVisibility: "held",
-                lastReceivedAt: "2026-03-03T10:20:00Z",
-                lastProcessedAt: "2026-03-03T10:00:00Z",
+                // Relative to now, so the story keeps showing a 20-minute gap.
+                lastReceivedAt: new Date(
+                  Date.now() - 20 * 60_000,
+                ).toISOString(),
+                lastProcessedAt: new Date(
+                  Date.now() - 40 * 60_000,
+                ).toISOString(),
               },
             ],
           }),

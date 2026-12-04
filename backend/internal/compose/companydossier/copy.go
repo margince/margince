@@ -48,7 +48,7 @@ var dossierLabels = map[crmcontracts.CompanyProfileFieldField]phrase{
 		En: "What they offer", De: "Was sie anbieten", Vi: "Họ cung cấp gì",
 	},
 	crmcontracts.CompanyProfileFieldFieldBuyingCenter: {
-		En: "Buying centre", De: "Buying Center", Vi: "Nhóm ra quyết định mua",
+		En: "Buying center", De: "Buying Center", Vi: "Nhóm quyết định mua",
 	},
 	crmcontracts.CompanyProfileFieldFieldBuyingIntents: {
 		En: "Buying intents", De: "Kaufabsichten", Vi: "Ý định mua",

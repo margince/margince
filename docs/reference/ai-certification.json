@@ -354,8 +354,8 @@
             "state": "current"
           },
           "abandoned": 0,
-          "runs": 15,
-          "passed": 15,
+          "runs": 27,
+          "passed": 27,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 2,
           "scope": "full_invocation",
@@ -1527,8 +1527,8 @@
             }
           },
           "abandoned": 0,
-          "runs": 15,
-          "passed": 15,
+          "runs": 27,
+          "passed": 27,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 2,
           "measured_on": {
@@ -2844,8 +2844,8 @@
             "state": "current"
           },
           "abandoned": 0,
-          "runs": 39,
-          "passed": 34,
+          "runs": 42,
+          "passed": 38,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 1,
           "scope": "full_invocation",
@@ -3938,8 +3938,8 @@
             "state": "current"
           },
           "abandoned": 0,
-          "runs": 60,
-          "passed": 60,
+          "runs": 30,
+          "passed": 30,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 1,
           "scope": "full_invocation",
@@ -5018,7 +5018,7 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "band": "not_supported",
+          "band": "supported_degraded",
           "state": "current",
           "fallback": {
             "tier": "premium",
@@ -5028,14 +5028,14 @@
               "env": "cloud_frontier"
             },
             "same_model": true,
-            "band": "not_supported",
+            "band": "supported_degraded",
             "state": "current"
           },
           "abandoned": 0,
-          "runs": 51,
-          "passed": 24,
-          "cases_failing_often": 3,
-          "cases_below_quality_bar": 0,
+          "runs": 60,
+          "passed": 43,
+          "cases_failing_often": 0,
+          "cases_below_quality_bar": 2,
           "scope": "full_invocation",
           "judge": "claude-sonnet-5-5"
         },
@@ -5774,8 +5774,8 @@
       ],
       "bands": {
         "certified": 28,
-        "supported_degraded": 7,
-        "not_supported": 3,
+        "supported_degraded": 8,
+        "not_supported": 2,
         "too_few_runs": 0
       },
       "untested": 0,
@@ -6126,8 +6126,8 @@
             "state": "current"
           },
           "abandoned": 0,
-          "runs": 36,
-          "passed": 36,
+          "runs": 33,
+          "passed": 33,
           "cases_failing_often": 0,
           "cases_below_quality_bar": 3,
           "scope": "full_invocation",
@@ -8106,12 +8106,12 @@
           "sites_current": 35,
           "sites_partial": 0,
           "sites_stale": 22,
-          "runs": 1296,
-          "passed": 1248,
-          "reliability": 0.9629629629629629,
+          "runs": 1299,
+          "passed": 1252,
+          "reliability": 0.9638183217859893,
           "reliability_interval": {
-            "lower": 0.955633,
-            "upper": 0.969121
+            "lower": 0.956571,
+            "upper": 0.969895
           },
           "slowest_p95_ms": 60899,
           "bands": {
@@ -8131,12 +8131,12 @@
           "sites_current": 30,
           "sites_partial": 0,
           "sites_stale": 24,
-          "runs": 1017,
-          "passed": 981,
-          "reliability": 0.9646017699115044,
+          "runs": 1020,
+          "passed": 983,
+          "reliability": 0.9637254901960784,
           "reliability_interval": {
-            "lower": 0.956395,
-            "upper": 0.97131
+            "lower": 0.955446,
+            "upper": 0.970514
           },
           "slowest_p95_ms": 82940,
           "bands": {
@@ -8394,8 +8394,8 @@
           },
           "band": "supported_degraded",
           "state": "current",
-          "runs": 21,
-          "passed": 21,
+          "runs": 24,
+          "passed": 23,
           "records": 2,
           "judge": "gemini-3.8-flash"
         },
@@ -9126,12 +9126,12 @@
           "sites_current": 30,
           "sites_partial": 0,
           "sites_stale": 24,
-          "runs": 1269,
-          "passed": 1147,
-          "reliability": 0.9038613081166272,
+          "runs": 1245,
+          "passed": 1123,
+          "reliability": 0.9020080321285141,
           "reliability_interval": {
-            "lower": 0.892728,
-            "upper": 0.913951
+            "lower": 0.890674,
+            "upper": 0.912283
           },
           "slowest_p95_ms": 38292,
           "bands": {
@@ -9151,12 +9151,12 @@
           "sites_current": 35,
           "sites_partial": 0,
           "sites_stale": 22,
-          "runs": 1446,
-          "passed": 1412,
-          "reliability": 0.9764868603042877,
+          "runs": 1416,
+          "passed": 1382,
+          "reliability": 0.9759887005649718,
           "reliability_interval": {
-            "lower": 0.970814,
-            "upper": 0.981079
+            "lower": 0.970197,
+            "upper": 0.980677
           },
           "slowest_p95_ms": 96946,
           "bands": {
@@ -9409,13 +9409,13 @@
           "task": "deal_health",
           "best": {
             "provider": "openai_compatible",
-            "model": "openai/gpt-5.4-mini",
+            "model": "openai/gpt-6-luna",
             "env": "cloud_frontier"
           },
           "band": "supported_degraded",
           "state": "current",
-          "runs": 60,
-          "passed": 60,
+          "runs": 30,
+          "passed": 30,
           "records": 2,
           "judge": "claude-sonnet-5-5"
         },
@@ -10146,12 +10146,12 @@
           "sites_current": 29,
           "sites_partial": 0,
           "sites_stale": 7,
-          "runs": 1074,
-          "passed": 1057,
-          "reliability": 0.984171322160149,
+          "runs": 1086,
+          "passed": 1069,
+          "reliability": 0.9843462246777164,
           "reliability_interval": {
-            "lower": 0.978499,
-            "upper": 0.988365
+            "lower": 0.978736,
+            "upper": 0.988494
           },
           "slowest_p95_ms": 4679,
           "bands": {
@@ -10172,12 +10172,12 @@
           "sites_current": 30,
           "sites_partial": 0,
           "sites_stale": 24,
-          "runs": 1029,
-          "passed": 1026,
-          "reliability": 0.9970845481049563,
+          "runs": 1026,
+          "passed": 1023,
+          "reliability": 0.9970760233918129,
           "reliability_interval": {
-            "lower": 0.993999,
-            "upper": 0.998586
+            "lower": 0.993981,
+            "upper": 0.998582
           },
           "slowest_p95_ms": 52203,
           "bands": {
@@ -10441,8 +10441,8 @@
           },
           "band": "certified",
           "state": "current",
-          "runs": 18,
-          "passed": 18,
+          "runs": 15,
+          "passed": 15,
           "records": 2,
           "judge": "claude-sonnet-5-5"
         },
@@ -11185,8 +11185,8 @@
       "sites_shipped": 64,
       "sites_measured": 64,
       "ready": 38,
-      "usable_with_care": 7,
-      "not_reliable_yet": 3,
+      "usable_with_care": 8,
+      "not_reliable_yet": 2,
       "too_few_runs": 16,
       "recheck_pending": 25,
       "judges": [
@@ -11228,18 +11228,18 @@
           "sites_current": 37,
           "sites_partial": 0,
           "sites_stale": 25,
-          "runs": 1314,
-          "passed": 1232,
-          "reliability": 0.9375951293759512,
+          "runs": 1323,
+          "passed": 1251,
+          "reliability": 0.9455782312925171,
           "reliability_interval": {
-            "lower": 0.928485,
-            "upper": 0.945613
+            "lower": 0.937019,
+            "upper": 0.953033
           },
           "slowest_p95_ms": 55271,
           "bands": {
             "certified": 36,
-            "supported_degraded": 7,
-            "not_supported": 3,
+            "supported_degraded": 8,
+            "not_supported": 2,
             "too_few_runs": 16
           }
         }
@@ -11489,10 +11489,10 @@
             "model": "google/gemma-4-31b-it",
             "env": "cloud_frontier"
           },
-          "band": "not_supported",
+          "band": "supported_degraded",
           "state": "current",
-          "runs": 51,
-          "passed": 24,
+          "runs": 60,
+          "passed": 43,
           "records": 1,
           "judge": "claude-sonnet-5-5"
         },
@@ -12223,12 +12223,12 @@
           "sites_current": 30,
           "sites_partial": 0,
           "sites_stale": 23,
-          "runs": 1053,
-          "passed": 918,
-          "reliability": 0.8717948717948718,
+          "runs": 1062,
+          "passed": 929,
+          "reliability": 0.8747645951035782,
           "reliability_interval": {
-            "lower": 0.85801,
-            "upper": 0.884422
+            "lower": 0.861166,
+            "upper": 0.887205
           },
           "slowest_p95_ms": 836761,
           "bands": {
@@ -12248,12 +12248,12 @@
           "sites_current": 35,
           "sites_partial": 0,
           "sites_stale": 23,
-          "runs": 2127,
-          "passed": 1566,
-          "reliability": 0.7362482369534555,
+          "runs": 2124,
+          "passed": 1563,
+          "reliability": 0.7358757062146892,
           "reliability_interval": {
-            "lower": 0.723824,
-            "upper": 0.748308
+            "lower": 0.723437,
+            "upper": 0.74795
           },
           "slowest_p95_ms": 133398,
           "bands": {
@@ -12511,8 +12511,8 @@
           },
           "band": "supported_degraded",
           "state": "current",
-          "runs": 27,
-          "passed": 23,
+          "runs": 36,
+          "passed": 34,
           "records": 2,
           "judge": "claude-sonnet-5-5"
         },
@@ -13231,12 +13231,12 @@
       "sites_current": 35,
       "sites_partial": 0,
       "sites_stale": 22,
-      "runs": 1296,
-      "passed": 1248,
-      "reliability": 0.9629629629629629,
+      "runs": 1299,
+      "passed": 1252,
+      "reliability": 0.9638183217859893,
       "reliability_interval": {
-        "lower": 0.955633,
-        "upper": 0.969121
+        "lower": 0.956571,
+        "upper": 0.969895
       },
       "slowest_p95_ms": 60899,
       "bands": {
@@ -13256,12 +13256,12 @@
       "sites_current": 30,
       "sites_partial": 0,
       "sites_stale": 24,
-      "runs": 1017,
-      "passed": 981,
-      "reliability": 0.9646017699115044,
+      "runs": 1020,
+      "passed": 983,
+      "reliability": 0.9637254901960784,
       "reliability_interval": {
-        "lower": 0.956395,
-        "upper": 0.97131
+        "lower": 0.955446,
+        "upper": 0.970514
       },
       "slowest_p95_ms": 82940,
       "bands": {
@@ -13281,12 +13281,12 @@
       "sites_current": 35,
       "sites_partial": 0,
       "sites_stale": 25,
-      "runs": 1668,
-      "passed": 1603,
-      "reliability": 0.9610311750599521,
+      "runs": 1680,
+      "passed": 1615,
+      "reliability": 0.9613095238095238,
       "reliability_interval": {
-        "lower": 0.954491,
-        "upper": 0.966664
+        "lower": 0.954815,
+        "upper": 0.966903
       },
       "slowest_p95_ms": 8671,
       "bands": {
@@ -13434,12 +13434,12 @@
       "sites_current": 30,
       "sites_partial": 0,
       "sites_stale": 24,
-      "runs": 1029,
-      "passed": 1026,
-      "reliability": 0.9970845481049563,
+      "runs": 1026,
+      "passed": 1023,
+      "reliability": 0.9970760233918129,
       "reliability_interval": {
-        "lower": 0.993999,
-        "upper": 0.998586
+        "lower": 0.993981,
+        "upper": 0.998582
       },
       "slowest_p95_ms": 52203,
       "bands": {
@@ -13484,18 +13484,18 @@
       "sites_current": 38,
       "sites_partial": 0,
       "sites_stale": 26,
-      "runs": 1746,
-      "passed": 1664,
-      "reliability": 0.9530355097365406,
+      "runs": 1755,
+      "passed": 1683,
+      "reliability": 0.958974358974359,
       "reliability_interval": {
-        "lower": 0.94611,
-        "upper": 0.95911
+        "lower": 0.952465,
+        "upper": 0.964626
       },
       "slowest_p95_ms": 55271,
       "bands": {
         "certified": 38,
-        "supported_degraded": 7,
-        "not_supported": 3,
+        "supported_degraded": 8,
+        "not_supported": 2,
         "too_few_runs": 16
       }
     },
@@ -13509,12 +13509,12 @@
       "sites_current": 30,
       "sites_partial": 0,
       "sites_stale": 23,
-      "runs": 1053,
-      "passed": 918,
-      "reliability": 0.8717948717948718,
+      "runs": 1062,
+      "passed": 929,
+      "reliability": 0.8747645951035782,
       "reliability_interval": {
-        "lower": 0.85801,
-        "upper": 0.884422
+        "lower": 0.861166,
+        "upper": 0.887205
       },
       "slowest_p95_ms": 836761,
       "bands": {
@@ -13534,12 +13534,12 @@
       "sites_current": 35,
       "sites_partial": 0,
       "sites_stale": 25,
-      "runs": 2187,
-      "passed": 1611,
-      "reliability": 0.7366255144032922,
+      "runs": 2184,
+      "passed": 1608,
+      "reliability": 0.7362637362637363,
       "reliability_interval": {
-        "lower": 0.72438,
-        "upper": 0.748516
+        "lower": 0.724005,
+        "upper": 0.748167
       },
       "slowest_p95_ms": 133398,
       "bands": {
@@ -13559,12 +13559,12 @@
       "sites_current": 30,
       "sites_partial": 0,
       "sites_stale": 24,
-      "runs": 1269,
-      "passed": 1147,
-      "reliability": 0.9038613081166272,
+      "runs": 1245,
+      "passed": 1123,
+      "reliability": 0.9020080321285141,
       "reliability_interval": {
-        "lower": 0.892728,
-        "upper": 0.913951
+        "lower": 0.890674,
+        "upper": 0.912283
       },
       "slowest_p95_ms": 38292,
       "bands": {
@@ -13584,12 +13584,12 @@
       "sites_current": 35,
       "sites_partial": 0,
       "sites_stale": 24,
-      "runs": 1515,
-      "passed": 1475,
-      "reliability": 0.9735973597359736,
+      "runs": 1485,
+      "passed": 1445,
+      "reliability": 0.9730639730639731,
       "reliability_interval": {
-        "lower": 0.967783,
-        "upper": 0.978386
+        "lower": 0.967135,
+        "upper": 0.977948
       },
       "slowest_p95_ms": 96946,
       "bands": {
@@ -20539,11 +20539,11 @@
           "thinking_level": "low"
         },
         "band": "certified",
-        "runs": 18,
-        "passed": 18,
+        "runs": 15,
+        "passed": 15,
         "reliability": 1,
         "reliability_interval": {
-          "lower": 0.91638,
+          "lower": 0.901307,
           "upper": 1
         },
         "state": "current"
@@ -20592,19 +20592,19 @@
           "judge": "gemini-3.8-flash",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 39,
-          "passed": 34,
-          "reliability": 0.8717948717948718,
+          "runs": 42,
+          "passed": 38,
+          "reliability": 0.9047619047619048,
           "reliability_interval": {
-            "lower": 0.787902,
-            "upper": 0.925637
+            "lower": 0.830579,
+            "upper": 0.948478
           },
-          "latency_p50_ms": 9365,
-          "latency_p95_ms": 12664,
+          "latency_p50_ms": 8382,
+          "latency_p95_ms": 12100,
           "reported": {
-            "accepted": 34,
+            "accepted": 38,
             "wrong_answer": 0,
-            "invalid": 5,
+            "invalid": 4,
             "abstained": 0
           },
           "stale_reason": ""
@@ -20620,19 +20620,19 @@
           "judge": "gemini-3.8-flash",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 21,
-          "passed": 21,
-          "reliability": 1,
+          "runs": 24,
+          "passed": 23,
+          "reliability": 0.9583333333333334,
           "reliability_interval": {
-            "lower": 0.927459,
-            "upper": 1
+            "lower": 0.870498,
+            "upper": 0.987453
           },
-          "latency_p50_ms": 4042,
-          "latency_p95_ms": 12209,
+          "latency_p50_ms": 4309,
+          "latency_p95_ms": 12883,
           "reported": {
-            "accepted": 21,
+            "accepted": 23,
             "wrong_answer": 0,
-            "invalid": 0,
+            "invalid": 1,
             "abstained": 0
           },
           "stale_reason": ""
@@ -20648,17 +20648,17 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 15,
-          "passed": 15,
+          "runs": 27,
+          "passed": 27,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.901307,
+            "lower": 0.942655,
             "upper": 1
           },
-          "latency_p50_ms": 1788,
-          "latency_p95_ms": 2169,
+          "latency_p50_ms": 1667,
+          "latency_p95_ms": 2166,
           "reported": {
-            "accepted": 15,
+            "accepted": 27,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -20696,7 +20696,8 @@
           "stale_cause": {
             "case_changed": [
               "deal_status_an_overdue_task_is_not_done_work",
-              "deal_status_offer_left_hanging"
+              "deal_status_offer_left_hanging",
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
             ],
             "prompt_changed": [
               "deal_status_an_overdue_task_is_not_done_work",
@@ -20736,8 +20737,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is; the provider's wire translation changed since the run",
+          "stale_reason": "3 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is; the provider's wire translation changed since the run",
           "stale_cause": {
+            "case_changed": [
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "prompt_changed": [
               "deal_status_an_overdue_task_is_not_done_work",
               "deal_status_offer_left_hanging",
@@ -20777,8 +20781,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is; the provider's wire translation changed since the run",
+          "stale_reason": "3 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is; the provider's wire translation changed since the run",
           "stale_cause": {
+            "case_changed": [
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "prompt_changed": [
               "deal_status_an_overdue_task_is_not_done_work",
               "deal_status_offer_left_hanging",
@@ -20803,17 +20810,17 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 18,
-          "passed": 18,
+          "runs": 15,
+          "passed": 15,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.91638,
+            "lower": 0.901307,
             "upper": 1
           },
-          "latency_p50_ms": 3846,
-          "latency_p95_ms": 6238,
+          "latency_p50_ms": 4528,
+          "latency_p95_ms": 9605,
           "reported": {
-            "accepted": 18,
+            "accepted": 15,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -20827,23 +20834,23 @@
             "env": "cloud_frontier"
           },
           "state": "current",
-          "band": "not_supported",
+          "band": "supported_degraded",
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 51,
-          "passed": 24,
-          "reliability": 0.47058823529411764,
+          "runs": 60,
+          "passed": 43,
+          "reliability": 0.7166666666666667,
           "reliability_interval": {
-            "lower": 0.383335,
-            "upper": 0.559677
+            "lower": 0.637111,
+            "upper": 0.784676
           },
-          "latency_p50_ms": 6716,
-          "latency_p95_ms": 14182,
+          "latency_p50_ms": 5400,
+          "latency_p95_ms": 12686,
           "reported": {
-            "accepted": 24,
+            "accepted": 43,
             "wrong_answer": 0,
-            "invalid": 27,
+            "invalid": 17,
             "abstained": 0
           },
           "stale_reason": ""
@@ -20859,19 +20866,19 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 27,
-          "passed": 23,
-          "reliability": 0.8518518518518519,
+          "runs": 36,
+          "passed": 34,
+          "reliability": 0.9444444444444444,
           "reliability_interval": {
-            "lower": 0.744245,
-            "upper": 0.919105
+            "lower": 0.873423,
+            "upper": 0.97668
           },
-          "latency_p50_ms": 67612,
-          "latency_p95_ms": 107182,
+          "latency_p50_ms": 42750,
+          "latency_p95_ms": 89345,
           "reported": {
-            "accepted": 24,
+            "accepted": 35,
             "wrong_answer": 0,
-            "invalid": 3,
+            "invalid": 1,
             "abstained": 0
           },
           "stale_reason": ""
@@ -20887,17 +20894,17 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 36,
-          "passed": 36,
+          "runs": 33,
+          "passed": 33,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.956366,
+            "lower": 0.952587,
             "upper": 1
           },
-          "latency_p50_ms": 2178,
-          "latency_p95_ms": 3582,
+          "latency_p50_ms": 1932,
+          "latency_p95_ms": 2384,
           "reported": {
-            "accepted": 36,
+            "accepted": 33,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -20915,17 +20922,17 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 60,
-          "passed": 60,
+          "runs": 36,
+          "passed": 36,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.973354,
+            "lower": 0.956366,
             "upper": 1
           },
-          "latency_p50_ms": 12580,
-          "latency_p95_ms": 21452,
+          "latency_p50_ms": 10577,
+          "latency_p95_ms": 19695,
           "reported": {
-            "accepted": 60,
+            "accepted": 36,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -20943,17 +20950,17 @@
           "judge": "claude-sonnet-5-5",
           "scenarios_measured": 5,
           "scenarios_total": 5,
-          "runs": 60,
-          "passed": 60,
+          "runs": 30,
+          "passed": 30,
           "reliability": 1,
           "reliability_interval": {
-            "lower": 0.973354,
+            "lower": 0.948092,
             "upper": 1
           },
-          "latency_p50_ms": 12694,
-          "latency_p95_ms": 23990,
+          "latency_p50_ms": 9673,
+          "latency_p95_ms": 17823,
           "reported": {
-            "accepted": 60,
+            "accepted": 30,
             "wrong_answer": 0,
             "invalid": 0,
             "abstained": 0
@@ -20986,8 +20993,11 @@
             "invalid": 0,
             "abstained": 0
           },
-          "stale_reason": "3 scenarios it scored have changed since (the prompt this build sends and how a run is graded): deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
+          "stale_reason": "3 scenarios it scored have changed since (the case and the prompt this build sends and how a run is graded): deal_status_an_overdue_task_is_not_done_work, deal_status_offer_left_hanging, deal_status_says_nothing_is_wrong_when_nothing_is",
           "stale_cause": {
+            "case_changed": [
+              "deal_status_says_nothing_is_wrong_when_nothing_is"
+            ],
             "prompt_changed": [
               "deal_status_an_overdue_task_is_not_done_work",
               "deal_status_offer_left_hanging",

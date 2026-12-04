@@ -24,7 +24,7 @@ Also called: which model should I use, best model, recommended model, which LLM,
 | Google Gemini in the EU, through Vertex AI | EU-hosted cloud | 31 | 6 | 1 | 0 |
 | Anthropic Claude | global cloud | 31 | 4 | 3 | 0 |
 | OpenAI models, through OpenRouter | global cloud | 24 | 9 | 5 | 0 |
-| Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 7 | 3 | 0 |
+| Gemma 4 you could run yourself, through OpenRouter | global cloud | 28 | 8 | 2 | 0 |
 | Mistral models in the EU, through OpenRouter | EU-hosted cloud | 8 | 9 | 21 | 0 |
 | Gemma 4 on your own server, through Ollama | your own servers | 0 | 0 | 0 | 38 |
 
@@ -43,7 +43,7 @@ Also called: grade, rating, certified, how reliable is the AI.
 | Google Gemini in the EU, through Vertex AI | Deal status card |
 | Anthropic Claude | Agent reasoning loop<br>Record summary<br>Meeting follow-up extraction |
 | OpenAI models, through OpenRouter | Agent reasoning loop<br>Message classification<br>Thread confidentiality check<br>Signal extraction<br>Meeting follow-up extraction |
-| Gemma 4 you could run yourself, through OpenRouter | Agent reasoning loop<br>Deal status card<br>Voice DNA build |
+| Gemma 4 you could run yourself, through OpenRouter | Agent reasoning loop<br>Voice DNA build |
 | Mistral models in the EU, through OpenRouter | Agent reasoning loop<br>Thread confidentiality check<br>First-time sender check<br>Chat channel summary<br>Chat and open tasks<br>Onboarding read<br>Deal status card<br>Checking the dates, amount and chances of a deal<br>Reply drafting<br>Signature enrichment<br>Company fit assessment<br>Natural-language search<br>Offer drafting<br>Showing a message in your language<br>Proposing a report setup or sales goals<br>Checking whether the reply answered the request<br>Signal extraction<br>Website fact extraction<br>Stage evidence extraction<br>Record summary<br>Voice DNA build |
 | Gemma 4 on your own server, through Ollama | none |
 

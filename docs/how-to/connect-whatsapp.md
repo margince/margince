@@ -40,7 +40,7 @@ A refusal answers `422`, or `502` when Meta could not be reached, with a `code` 
 
 | Code | What to do |
 |---|---|
-| `whatsapp_token_rejected` | The token expired or was revoked. Create a new system-user token. |
+| `whatsapp_token_rejected` | Meta refused the token: it is wrong, expired or revoked. Create a new system-user token. |
 | `whatsapp_app_secret_mismatch` | The app secret is not the secret of the token's app. Copy it from that app. |
 | `whatsapp_permission_missing` | Grant `whatsapp_business_management` and `whatsapp_business_messaging` for the account. |
 | `whatsapp_account_not_readable` | The token cannot read that account id. It may belong to another business. |
@@ -220,6 +220,9 @@ until an authenticated event arrives. It shows event arrival and processing sepa
 coverage. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 
 `PATCH /v1/channel-connections/whatsapp/{id}/credentials` replaces `accessToken` and `appSecret` in place.
+It first runs the checks of a verified connect: the token reads the number's account, the app secret belongs to
+the token's app, and the app is subscribed to the account. A missing subscription is made. A refusal keeps the
+number on the credentials it had, though Meta keeps a subscription it accepted before the refusal.
 It keeps the verification token and seat. Update a changed signing secret in Meta too. Retry retained failed
 events after fixing the cause. No old-chat import consumes the ignored `history` field.
 

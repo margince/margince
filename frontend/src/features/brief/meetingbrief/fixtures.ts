@@ -166,7 +166,7 @@ export const briefWithPlan: MeetingBrief = {
     meeting_type: { value: "commercial", confidence: "high" },
     objective: {
       sentence: {
-        text: "Leave with Anna's answer on: the depot-by-depot rollout plan.",
+        text: "Leave with Anna’s answer on: the depot-by-depot rollout plan.",
         nature: "recommendation",
         evidence: [{ entity_type: "activity", entity_id: ACTIVITY }],
       },
@@ -262,7 +262,7 @@ export const briefManager: MeetingBrief = {
       watch_for:
         "The rep answering before asking. Count the questions they get to.",
       intervene_if:
-        "A date, a price or a resource is promised that nobody on our side has agreed.",
+        "A date, a price or a resource is promised that nobody on your team has agreed.",
     },
   },
 };

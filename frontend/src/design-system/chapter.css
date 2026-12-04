@@ -107,7 +107,7 @@
   align-items: center;
   cursor: pointer;
 }
-.chapter-jump-chip:hover {
+.chapter-jump-chip:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--bgHover);
 }
 .chapter-jump-chip:focus-visible {

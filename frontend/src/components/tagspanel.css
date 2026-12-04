@@ -53,7 +53,7 @@
 .tagspanel-combo:focus-within .tagspanel-remove {
   opacity: 1;
 }
-.tagspanel-remove:hover {
+.tagspanel-remove:hover:where(:not(:disabled, [aria-disabled="true"])) {
   background: var(--groundHover);
   color: var(--textPrimary);
 }
