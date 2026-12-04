@@ -47,22 +47,24 @@ var certifiedAttemptTimeouts = map[Task]certifiedLimit{
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b", limit: 89 * time.Second},
 	}},
 	"deal_health": {measured: []measuredModel{
-		// records/deal_health/anthropic_claude-haiku-5-5_cloud_frontier.json: p95 12.664s
+		// records/deal_health/anthropic_claude-haiku-5-5_cloud_frontier.json: p95 12.1s
 		{provider: "anthropic", model: "claude-haiku-5-5", limit: 30 * time.Second},
-		// records/deal_health/anthropic_claude-sonnet-5-5_cloud_frontier.json: p95 12.209s
+		// records/deal_health/anthropic_claude-sonnet-5-5_cloud_frontier.json: p95 12.883s
 		{provider: "anthropic", model: "claude-sonnet-5-5", limit: 30 * time.Second},
 		// records/deal_health/gemini_gemini-3.5-flash_cloud_frontier.json: p95 9.281s
 		{provider: "gemini", model: "gemini-3.5-flash", limit: 30 * time.Second},
 		// records/deal_health/gemini_gemini-3.6-flash_cloud_frontier.json: p95 10.104s
 		{provider: "gemini", model: "gemini-3.6-flash", limit: 30 * time.Second},
-		// records/deal_health/gemini_gemini-3.8-flash_cloud_frontier.json: p95 6.238s
+		// records/deal_health/gemini_gemini-3.8-flash_cloud_frontier.json: p95 9.605s
 		{provider: "gemini", model: "gemini-3.8-flash", limit: 30 * time.Second},
-		// records/deal_health/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 1m47.182s
-		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 161 * time.Second},
-		// records/deal_health/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json: p95 21.452s
-		{provider: "openai_compatible", model: "openai/gpt-5.4-mini", limit: 33 * time.Second},
-		// records/deal_health/openai_compatible_openai_gpt-6-luna_cloud_frontier.json: p95 23.99s
-		{provider: "openai_compatible", model: "openai/gpt-6-luna", limit: 36 * time.Second},
+		// records/deal_health/openai_compatible_google_gemma-4-31b-it_cloud_frontier.json: p95 12.686s
+		{provider: "openai_compatible", model: "google/gemma-4-31b-it", limit: 30 * time.Second},
+		// records/deal_health/openai_compatible_mistralai_mistral-large-4-0_eu_hosted.json: p95 1m29.345s
+		{provider: "openai_compatible", model: "mistralai/mistral-large-4-0", limit: 135 * time.Second},
+		// records/deal_health/openai_compatible_openai_gpt-5.4-mini_cloud_frontier.json: p95 19.695s
+		{provider: "openai_compatible", model: "openai/gpt-5.4-mini", limit: 30 * time.Second},
+		// records/deal_health/openai_compatible_openai_gpt-6-luna_cloud_frontier.json: p95 17.823s
+		{provider: "openai_compatible", model: "openai/gpt-6-luna", limit: 30 * time.Second},
 		// records/deal_health/openai_compatible_qwen_qwen3.8-27b_cloud_frontier.json: p95 1m11.792s
 		{provider: "openai_compatible", model: "qwen/qwen3.8-27b", limit: 108 * time.Second},
 	}},
