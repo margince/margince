@@ -504,9 +504,11 @@ describe("copying a Deal Room", () => {
     });
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(open).toBeEnabled());
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
     fail = false;
+    await waitFor(() => expect(open).toBeEnabled());
     await user.type(within(dialog).getByLabelText(/Room title/), " Room");
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(3));
@@ -608,6 +610,8 @@ describe("copying a Deal Room", () => {
       name: translate("en", "room.create.confirm"),
     });
     for (const calls of [1, 2, 3]) {
+      // Open is disabled while a create runs; the next press waits for it.
+      await waitFor(() => expect(open).toBeEnabled());
       await user.click(open);
       await waitFor(() => expect(create).toHaveBeenCalledTimes(calls));
     }

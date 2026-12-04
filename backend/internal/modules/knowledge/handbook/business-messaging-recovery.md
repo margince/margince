@@ -51,5 +51,5 @@ To check the company's Telegram bot, an admin opens **Settings → Integrations*
 
 Telegram refuses Margince while a webhook is set or another program reads the same bot. The background worker tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
 
-If more updates wait each time you check, more updates arrive than are read, or nothing reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
+If more updates wait each time you check, more updates arrive than are read, or nothing reads the bot. Then check that the background worker runs and that no other program reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
 Also called: test the Telegram bot, Telegram bot health, Business Mode check.
