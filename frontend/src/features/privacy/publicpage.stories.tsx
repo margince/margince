@@ -67,8 +67,8 @@ export const GrowsOnAPressPhone: Story = {
 };
 
 /**
- * The toggle's top with every motion in the column held where it is now: the
- * glide, and the rows' arrival, which a loaded browser may still be running.
+ * The toggle's top with every motion in the column held where it is now. That
+ * includes the rows' arrival, which a loaded browser may still be running.
  */
 function heldTop(column: Element, toggle: Element): number {
   for (const motion of column.getAnimations({ subtree: true })) {
