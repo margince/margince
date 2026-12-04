@@ -13917,7 +13917,7 @@ export const en = {
   "connectors.business.showVerifyToken": "Show verification token",
   "connectors.business.replaceCredentials": "Replace credentials",
   "connectors.business.replaceHelp":
-    "Enter fresh credentials for the same account. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+    "Enter new credentials for the same account. Margince checks them with Meta or Zalo first and saves nothing they refuse. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
   "connectors.business.capture": "Capture messages",
@@ -13996,6 +13996,34 @@ export const en = {
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
+  "connectors.business.refused.tokenRejected":
+    "Meta refused the access token: it is wrong, expired or revoked. Create a new system-user token, then try again.",
+  "connectors.business.refused.appSecretMismatch":
+    "The app secret is not the secret of the app that issued the access token. Copy that app’s secret from the Meta App Dashboard.",
+  "connectors.business.refused.permissionMissing":
+    "The access token lacks a permission for this account. Grant whatsapp_business_management and whatsapp_business_messaging, then try again.",
+  "connectors.business.refused.accountNotReadable":
+    "This access token cannot read that WhatsApp Business Account. Check the account ID, and that the token belongs to the business that owns the account.",
+  "connectors.business.refused.numberNotInAccount":
+    "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
+  "connectors.business.refused.subscriptionUnconfirmed":
+    "Meta accepted the subscription but does not list it yet. Try again in a minute.",
+  "connectors.business.refused.metaUnreachable":
+    "Meta could not be reached, and may keep a subscription it accepted before. Try again in a minute.",
+  "connectors.business.refused.metaRefused":
+    "Meta refused the request. Check the account ID and the token’s permissions, then try again.",
+  "connectors.business.refused.twoStepPinSet":
+    "This number already has a two-step verification PIN. Turn it off in WhatsApp Manager, then connect the number again.",
+  "connectors.business.refused.zaloOAMismatch":
+    "This token pair is not for this Official Account, and nothing was saved. Zalo may have used up its refresh token: create a new pair in the Zalo developer console.",
+  "connectors.business.refused.zaloGrantRefused":
+    "Zalo refused the refresh token with this app ID and app secret, and nothing was saved. Check the app secret, or create a new token pair.",
+  "connectors.business.refused.zaloTokenSpent":
+    "Zalo may have used up the refresh token before the save finished, so the change may or may not be saved. Create a new token pair and try again; it is safe to repeat.",
+  "connectors.business.refused.zaloUnreachable":
+    "Zalo could not be reached, and nothing was saved. Try again in a minute.",
+  "connectors.business.refused.zaloRefused":
+    "Zalo refused the check, and nothing was saved. Check the values you entered, then try again.",
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",

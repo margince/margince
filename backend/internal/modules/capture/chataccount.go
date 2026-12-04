@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -97,12 +98,67 @@ func (a chatAccount) validate() error {
 	if a.ReaderTeam.IsZero() {
 		return &ReaderTeamError{missing: true}
 	}
-	for what, value := range a.Required {
-		if strings.TrimSpace(value) == "" {
+	return requireFilled(a.Required)
+}
+
+// The credentials requireFilled names, as the admin knows them.
+//
+//nolint:gosec // G101: the names of fields in a refusal, not credentials
+const (
+	filledAccessToken  = "the access token"
+	filledRefreshToken = "the refresh token"
+	filledAppSecret    = "the app secret"
+	filledOASecretKey  = "the OA secret key"
+)
+
+// requireFilled refuses the first value left blank, named in the admin's words.
+// The names are taken in sorted order, so two blanks always name the same one.
+func requireFilled(required map[string]string) error {
+	for _, what := range slices.Sorted(maps.Keys(required)) {
+		if value := required[what]; strings.TrimSpace(value) == "" {
 			return fmt.Errorf("enter %s: %w", what, apperrors.ErrInvalidArgument)
 		}
 	}
 	return nil
+}
+
+// refuseLiveAccount refuses an account that already has a live connection,
+// before a provider call that changes something outside Margince.
+func (s *ChannelStore) refuseLiveAccount(ctx context.Context, a chatAccount) error {
+	var live bool
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
+			 WHERE archived_at IS NULL AND `+chatAccountRow+` AND account_id = $2)`, a.Provider, a.Account).Scan(&live)
+	})
+	if err != nil {
+		return fmt.Errorf("capture: checking whether a %s account is connected: %w", a.Provider, err)
+	}
+	if live {
+		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
+	}
+	return nil
+}
+
+// errSeatRehearsed rolls back rehearseChatSeat's transaction.
+var errSeatRehearsed = errors.New("capture: the seat rehearsal rolls back")
+
+// rehearseChatSeat runs the seat step of a connect and rolls it back. A reader
+// team the connect would refuse is then refused before a provider call.
+func (s *ChannelStore) rehearseChatSeat(ctx context.Context, a chatAccount) error {
+	by, err := channelActor(ctx)
+	if err != nil {
+		return err
+	}
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := EnsureChatSeatTx(ctx, tx, ChatSeat{Provider: a.Provider, Account: a.Account, ReaderTeam: a.ReaderTeam, By: by}); err != nil {
+			return err
+		}
+		return errSeatRehearsed
+	})
+	if errors.Is(err, errSeatRehearsed) {
+		return nil
+	}
+	return err
 }
 
 func insertChatAccount(ctx context.Context, tx pgx.Tx, a chatAccount, refs connectionRefs, connectedBy ids.UUID,

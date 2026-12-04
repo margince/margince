@@ -38,6 +38,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp/whatsapptest"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -242,6 +244,10 @@ type telegramEnv struct {
 	conn capture.ChannelConnection
 	// zaloAPI answers a Zalo worker's profile reads, so no test reaches Zalo.
 	zaloAPI *zaloProfiles
+	// zaloGrants answers the credential check of a Zalo connect, and graph
+	// the checks of a WhatsApp number.
+	zaloGrants *zalotest.Zalo
+	graph      *whatsapptest.Graph
 }
 
 // setupTelegram boots the api composition with the channel surface live and then
