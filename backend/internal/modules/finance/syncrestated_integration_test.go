@@ -8,6 +8,7 @@ package finance
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"testing"
 	"time"
 
@@ -76,17 +77,17 @@ func TestAClearedDomainIsWrittenIntoTheAfterImage(t *testing.T) {
 	e := setupFinance(t)
 	source := restatingSource(e.external)
 	source.customer.Website = "https://ledger.example"
-	mark := auditWatermark(e.ctx, t, e)
 	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
 		t.Fatalf("first sync: %v", err)
 	}
 
+	mark := auditWatermark(e.ctx, t, e)
 	source.customer.Website = ""
 	if _, err := e.store.SyncConnection(e.ctx, source); err != nil {
 		t.Fatalf("second sync: %v", err)
 	}
 
-	before, after := ownCustomerUpdateImages(e.ctx, t, e, mark)
+	before, after := updateImages(e.ctx, t, e, entityExternalCustomer, mark)
 	if before["domain"] != "ledger.example" {
 		t.Errorf("before image domain = %v, want ledger.example", before["domain"])
 	}
@@ -95,20 +96,39 @@ func TestAClearedDomainIsWrittenIntoTheAfterImage(t *testing.T) {
 	}
 }
 
-// updateImages reads the one update row this run wrote for entityType, fenced on
-// the watermark auditRowsByEntity uses. The package's tests share a database.
-// An unfenced read could return another test's update, and assert its images.
+// updateImages reads the one update row this run wrote for entityType after
+// since. Other tests and packages write finance rows into the same database, so
+// the row is found through its own connection. A second match fails rather than
+// letting the database pick one, since every sync of a restated row writes one.
 func updateImages(
 	ctx context.Context, t *testing.T, e *financeEnv, entityType string, since ids.UUID,
 ) (before, after map[string]any) {
 	t.Helper()
 	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		var beforeRaw, afterRaw []byte
-		if err := tx.QueryRow(ctx, `
-			SELECT before, after FROM audit_log
-			 WHERE entity_type = $1 AND action = 'update' AND id > $2`,
-			entityType, since).Scan(&beforeRaw, &afterRaw); err != nil {
+		rows, err := tx.Query(ctx, `
+			SELECT al.before, al.after
+			  FROM audit_log al
+			  JOIN `+pgx.Identifier{entityType}.Sanitize()+` owned ON owned.id = al.entity_id
+			 WHERE al.entity_type = $1 AND al.action = 'update' AND al.id > $2
+			   AND owned.connection_id = $3`,
+			entityType, since, e.connection)
+		if err != nil {
 			return err
+		}
+		defer rows.Close()
+		var beforeRaw, afterRaw []byte
+		matched := 0
+		for rows.Next() {
+			matched++
+			if err := rows.Scan(&beforeRaw, &afterRaw); err != nil {
+				return err
+			}
+		}
+		if err := rows.Err(); err != nil {
+			return err
+		}
+		if matched != 1 {
+			return fmt.Errorf("%d update rows match after the watermark, want 1", matched)
 		}
 		if err := json.Unmarshal(beforeRaw, &before); err != nil {
 			return err
@@ -116,35 +136,6 @@ func updateImages(
 		return json.Unmarshal(afterRaw, &after)
 	}); err != nil {
 		t.Fatalf("reading the %s update's images: %v", entityType, err)
-	}
-	return before, after
-}
-
-// ownCustomerUpdateImages reads the update row of this run's mirrored customer.
-// Other packages write finance customers into the same database at the same
-// time, so the watermark alone can pick up their update. The customer's own row
-// id, found by its connection and source id, cannot.
-func ownCustomerUpdateImages(
-	ctx context.Context, t *testing.T, e *financeEnv, since ids.UUID,
-) (before, after map[string]any) {
-	t.Helper()
-	if err := e.store.tx(ctx, func(tx pgx.Tx) error {
-		var beforeRaw, afterRaw []byte
-		if err := tx.QueryRow(ctx, `
-			SELECT al.before, al.after
-			  FROM audit_log al
-			  JOIN finance_external_customer ec ON ec.id = al.entity_id
-			 WHERE al.entity_type = $1 AND al.action = 'update' AND al.id > $2
-			   AND ec.connection_id = $3 AND ec.external_customer_id = $4`,
-			entityExternalCustomer, since, e.connection, e.external).Scan(&beforeRaw, &afterRaw); err != nil {
-			return err
-		}
-		if err := json.Unmarshal(beforeRaw, &before); err != nil {
-			return err
-		}
-		return json.Unmarshal(afterRaw, &after)
-	}); err != nil {
-		t.Fatalf("reading the customer's update images: %v", err)
 	}
 	return before, after
 }

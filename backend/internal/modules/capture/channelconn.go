@@ -32,6 +32,7 @@ import (
 
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
@@ -165,6 +166,9 @@ type ChannelStore struct {
 	// whatsappGraph checks a WhatsApp number with Meta before and after it is
 	// connected. Nil leaves those checks unavailable.
 	whatsappGraph *whatsapp.Client
+	// zalo checks an Official Account's credentials before they are saved.
+	// Nil refuses the Zalo connect and the replacement of its credentials.
+	zalo *zalo.Client
 }
 
 // NewChannelStore wires the channel-connection store. vault may be nil when the

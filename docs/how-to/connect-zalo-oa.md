@@ -30,9 +30,26 @@ key. Verify real signed payloads and native OA Admin replies before qualifying t
 ## Connect the account
 
 An admin sends `POST /v1/channel-connections/zalo-oa` with the values above, a display name and `readerTeamId`.
-The server makes no call to Zalo. It does four things in one transaction:
+The server first answers what it can decide alone: a missing value, an OA that is already connected, a reader team
+it would refuse. Then it checks the tokens with Zalo:
 
-1. It seals the access and refresh tokens together in the credential store.
+1. It reads the OA profile with the pasted access token. An access token of another OA is refused here, before the
+   refresh token is spent. Zalo refuses an expired access token, and the check goes on to step 2.
+2. It renews the pair once with the refresh token, the app id and the app secret. Zalo spends the pasted refresh
+   token, so the renewed pair is the one sealed, with the expiry Zalo stated.
+3. It reads the OA profile with the renewed access token, so a refresh token of another OA is refused as well.
+
+A refusal names what to fix in its `code`, and saves nothing unless it is a failure while saving. The codes are
+listed in the description of `POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair
+after any `zalo_oa_mismatch` or `zalo_token_spent`. The response does not say whether step 1 or step 3 found the
+mismatch, and after step 3 or a spent token the renewal has used up the pasted refresh token. A failure while saving also answers `zalo_token_spent`, though the save may have finished. Retry with a
+new pair either way: a connect that did save is refused as already connected before Zalo spends it, and a replace
+can be repeated, since a reload cannot show which secrets it saved. The OA
+secret key cannot be checked this way; signed events check it.
+
+When Zalo accepts, the server does four things in one transaction:
+
+1. It seals the renewed access and refresh tokens together in the credential store.
 2. It seals the app secret and the OA secret key together in the credential store.
 3. It makes the OA's team seat, read by the reader team and starting `held`.
 4. It writes one `channel_connection` row with `provider = zalo_oa`, the OA id in `account_id`, the app id in
@@ -96,8 +113,7 @@ in that time, leaves nothing behind.
 ## Token renewal
 
 The access token lives 25 hours and the refresh token is single use. The `zalo_token_renew` job runs every 30 minutes
-and replaces the pair of every connected OA that has under six hours left. The pasted access token counts as due, so
-the first run replaces it with a pair whose expiry Zalo stated.
+and replaces the pair of every connected OA that has under six hours left.
 
 - The new pair is sealed before the row names it, and the old pair is destroyed after the row does.
 - A run holds the connection's row lock from the Zalo call until the new pair is committed. A second run skips a
@@ -121,7 +137,9 @@ A member's profile confirmation still names one Zalo OA. A colleague submitting 
 confirm that OA's account. Do not assume confirmation on one OA recognizes the colleague through another.
 
 `PATCH /v1/channel-connections/zalo-oa/{id}/credentials` replaces the access token, refresh token, app secret and
-OA secret key without disconnecting. The account and reader team stay. The optional `readerTeamId` on its
+OA secret key without disconnecting. It runs the connect's check against the OA and app id the connection already
+names. A refusal leaves the connection on the credentials it had, except `zalo_token_spent`, after which the
+replacement may have been saved. The account and reader team stay. The optional `readerTeamId` on its
 visibility request moves that seat to another team. Follow [recovery](recover-business-messaging.md) for retained
 failures and [qualification](qualify-business-messaging.md) for the live procedure.
 

@@ -19,6 +19,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/loopfault"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/migration"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -50,6 +52,20 @@ func SharedMailboxRouterForTest(pool *pgxpool.Pool, registry *capture.Registry, 
 // TeamServiceForTest is identity with capture's team seam, as the API wires it.
 func TeamServiceForTest(pool *pgxpool.Pool) *identity.Service {
 	return identity.NewService(pool).WithMailCapture(mailCaptureSeam{})
+}
+
+// WithChatProviderAPIsForTest checks WhatsApp numbers and Zalo Official Accounts
+// through these clients in place of Meta's and Zalo's own hosts. A nil client
+// keeps the real one. It must follow WithChannelSurface.
+func WithChatProviderAPIsForTest(graph *whatsapp.Client, zaloAPI *zalo.Client) Option {
+	return func(s *Server, _ *pgxpool.Pool) {
+		if graph != nil {
+			s.channelHandlers = s.WithWhatsAppGraph(graph)
+		}
+		if zaloAPI != nil {
+			s.channelHandlers = s.WithZaloClient(zaloAPI)
+		}
+	}
 }
 
 // WithConsentClockForTest pins the consent store's clock; the store is shared, so option order does not matter.
