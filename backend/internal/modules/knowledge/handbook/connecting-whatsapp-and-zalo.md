@@ -13,11 +13,11 @@ Each step says what to do and shows what Margince checked. **Next** stays off un
 - **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
 - **Telegram account**: the company bot must be connected and allow Business Mode, and a team must exist. Then the owner links the bot in Telegram, and you approve the account.
 - **WhatsApp Business**: connect with Meta, or enter the details by hand. Then paste the webhook values into Meta.
-- **Zalo Official Account**: follow the Zalo console steps and enter the values. Then set the webhook in Zalo and turn on its events.
+- **Zalo Official Account**: follow the steps listed for the Zalo app and enter the values. Then set the webhook in Zalo and turn on its events.
 
-The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed, and **Done** closes the steps. If the message arrived but was not filed, the step says why. For the Telegram bot, the step needs a role that can read capture activity; without it, check the sender's **History** yourself.
+The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed, and **Done** closes the steps. If the message arrived but was not filed, the step says why. For the Telegram bot, the step needs a role that can read capture activity; without it, open that contact's **History** yourself.
 
-**Connect with Meta** leaves Margince for Meta's login. You pick the number on this page when you come back; open **Add customer channel** again for the test message.
+**Connect with Meta** leaves Margince for the Meta login. You pick the number on this page when you come back; open **Add customer channel** again for the test message.
 Also called: add customer channel, set up a customer chat, connect a messaging account.
 
 ### How do I connect WhatsApp with Meta?
