@@ -95,7 +95,7 @@ func TestTheStandingParseSeesEveryWordTheMapperNames(t *testing.T) {
 	}
 	if len(decided) < len(served) {
 		t.Fatalf("parsed %d standings out of DealStatusCardVerdict.standing (%v) but the mapper names %d "+
-			"(%v). The description's shape changed: this reads lines of the form \"`word` — what it "+
+			"(%v). The description's shape changed: this reads lines of the form \"`word`: what it "+
 			"means\". Fix the parse here rather than letting the census pass on a smaller set.",
 			len(decided), decided, len(served), served)
 	}
@@ -174,10 +174,10 @@ func constantsInKnownStandingCases(file *ast.File) []string {
 }
 
 // standingWord matches one described standing: a backticked word opening a line,
-// followed by the em dash that introduces what it means. Anchored to the line
+// followed by the colon that introduces what it means. Anchored to the line
 // start so a backticked word used mid-sentence — the description cites
 // DealRoomParticipantCapability that way — is not mistaken for a fifth value.
-var standingWord = regexp.MustCompile("(?m)^\\s*`([a-z_]+)`\\s+—")
+var standingWord = regexp.MustCompile("(?m)^\\s*`([a-z_]+)`:")
 
 // standingsTheCardDecides reads the four words out of the deal card verdict's
 // prose, where they live because that property is deliberately a plain string.
