@@ -4,6 +4,38 @@
 import type { MessageKey } from "../i18n/en";
 import { problemCode, problemDetails, problemFieldErrors } from "./problembody";
 
+// The provider checks of a chat account's credentials; each detail is English.
+// Each code maps to its key under connectors.business.refused.
+type BusinessRefusal<K> = K extends `connectors.business.refused.${infer Name}`
+  ? Name
+  : never;
+
+const CHAT_CREDENTIAL_REFUSALS: Readonly<
+  Record<string, BusinessRefusal<MessageKey>>
+> = {
+  whatsapp_token_rejected: "tokenRejected",
+  whatsapp_app_secret_mismatch: "appSecretMismatch",
+  whatsapp_permission_missing: "permissionMissing",
+  whatsapp_account_not_readable: "accountNotReadable",
+  whatsapp_number_not_in_account: "numberNotInAccount",
+  whatsapp_subscription_unconfirmed: "subscriptionUnconfirmed",
+  whatsapp_unreachable: "metaUnreachable",
+  whatsapp_setup_refused: "metaRefused",
+  whatsapp_two_step_pin_set: "twoStepPinSet",
+  zalo_oa_mismatch: "zaloOAMismatch",
+  zalo_grant_refused: "zaloGrantRefused",
+  zalo_token_spent: "zaloTokenSpent",
+  zalo_unreachable: "zaloUnreachable",
+  zalo_setup_refused: "zaloRefused",
+};
+
+function chatCredentialRefusalCopy(): [string, MessageKey][] {
+  return Object.entries(CHAT_CREDENTIAL_REFUSALS).map(([code, name]) => [
+    code,
+    `connectors.business.refused.${name}`,
+  ]);
+}
+
 // Wire codes whose server detail is not a sentence for this screen's reader,
 // and the catalog copy problemDetail (problem.ts) shows in its place.
 export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
@@ -55,36 +87,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["contact_holds_email", "common.duplicate.contactHolds"],
   ["slot_taken", "common.duplicate.slotTaken"],
   ["import_source_busy", "import.sourceBusy"],
-  // The provider checks of a chat account's credentials; each detail is English.
-  ["whatsapp_token_rejected", "connectors.business.refused.tokenRejected"],
-  [
-    "whatsapp_app_secret_mismatch",
-    "connectors.business.refused.appSecretMismatch",
-  ],
-  [
-    "whatsapp_permission_missing",
-    "connectors.business.refused.permissionMissing",
-  ],
-  [
-    "whatsapp_account_not_readable",
-    "connectors.business.refused.accountNotReadable",
-  ],
-  [
-    "whatsapp_number_not_in_account",
-    "connectors.business.refused.numberNotInAccount",
-  ],
-  [
-    "whatsapp_subscription_unconfirmed",
-    "connectors.business.refused.subscriptionUnconfirmed",
-  ],
-  ["whatsapp_unreachable", "connectors.business.refused.metaUnreachable"],
-  ["whatsapp_setup_refused", "connectors.business.refused.metaRefused"],
-  ["whatsapp_two_step_pin_set", "connectors.business.refused.twoStepPinSet"],
-  ["zalo_oa_mismatch", "connectors.business.refused.zaloOAMismatch"],
-  ["zalo_grant_refused", "connectors.business.refused.zaloGrantRefused"],
-  ["zalo_token_spent", "connectors.business.refused.zaloTokenSpent"],
-  ["zalo_unreachable", "connectors.business.refused.zaloUnreachable"],
-  ["zalo_setup_refused", "connectors.business.refused.zaloRefused"],
+  ...chatCredentialRefusalCopy(),
   // The team chat link refusals: each detail is an English API sentence.
   ["channel_bot_not_connected", "channelLink.refused.botNotConnected"],
   ["channel_not_found", "channelLink.refused.channelNotFound"],
