@@ -504,9 +504,11 @@ describe("copying a Deal Room", () => {
     });
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(open).toBeEnabled());
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(2));
     fail = false;
+    await waitFor(() => expect(open).toBeEnabled());
     await user.type(within(dialog).getByLabelText(/Room title/), " Room");
     await user.click(open);
     await waitFor(() => expect(create).toHaveBeenCalledTimes(3));
@@ -554,5 +556,101 @@ describe("copying a Deal Room", () => {
     await user.click(openCard);
     dialog = await screen.findByRole("dialog");
     expect(within(dialog).queryByRole("alert")).toBeNull();
+  });
+
+  // An answer that spent the key starts a new attempt; a first attempt still
+  // running keeps it, so the retry receives that attempt's result.
+  it("renews the key after an answer that spent it, and keeps it while the first attempt runs", async () => {
+    const answers = [
+      () =>
+        jsonResponse(
+          { status: 409, code: "idempotency_key_failed", title: "Conflict" },
+          409,
+        ),
+      () =>
+        jsonResponse(
+          {
+            status: 409,
+            code: "idempotency_key_in_progress",
+            title: "Conflict",
+          },
+          409,
+        ),
+      () => jsonResponse(room(), 201),
+    ];
+    const create = vi.fn((_body: unknown) =>
+      (answers[create.mock.calls.length - 1] ?? answers[2])(),
+    );
+    stubWithSession(
+      {
+        "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
+        "POST /deal-rooms": create,
+      },
+      { deal_room: ["read", "create"] },
+    );
+    const keys: (string | null)[] = [];
+    const served = globalThis.fetch;
+    vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
+      if (input instanceof Request && input.method === "POST") {
+        keys.push(input.headers.get("Idempotency-Key"));
+      }
+      return served(input, init);
+    });
+    const user = userEvent.setup();
+    withProviders(
+      <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />,
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["room.create.open"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    const open = within(dialog).getByRole("button", {
+      name: translate("en", "room.create.confirm"),
+    });
+    for (const calls of [1, 2, 3]) {
+      // Open is disabled while a create runs; the next press waits for it.
+      await waitFor(() => expect(open).toBeEnabled());
+      await user.click(open);
+      await waitFor(() => expect(create).toHaveBeenCalledTimes(calls));
+    }
+
+    expect(keys[1]).not.toBe(keys[0]);
+    expect(keys[2]).toBe(keys[1]);
+  });
+
+  // While a create is on its way, the request's fields are locked. A retry
+  // after a lost answer then still sends the submitted key.
+  it("locks the request's fields while the create is sent", async () => {
+    stubWithSession(
+      {
+        "GET /deal-rooms": () => jsonResponse({ data: [], page: {} }),
+        "POST /deal-rooms": () => new Promise<Response>(() => {}),
+      },
+      { deal_room: ["read", "create"] },
+    );
+    const user = userEvent.setup();
+    withProviders(
+      <DealRoomTab dealWritable dealId="deal-1" dealName="Acme Expansion" />,
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["room.create.open"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: translate("en", "room.create.confirm"),
+      }),
+    );
+
+    await waitFor(() =>
+      expect(within(dialog).getByLabelText(/Room title/)).toBeDisabled(),
+    );
+    expect(
+      within(dialog).getByLabelText(englishCopy["room.create.copyLabel"]),
+    ).toBeDisabled();
   });
 });

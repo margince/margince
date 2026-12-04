@@ -14159,7 +14159,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSetup.backlog_other":
     "{count} Updates warten bei Telegram",
   "connectors.telegramSetup.backlogHelp":
-    "Margince holt sie beim nächsten Abruf. Die Zahl wächst, solange Nachrichten schneller eintreffen, als der Hintergrunddienst sie abholt. Wächst sie weiter, prüfe, ob der Hintergrunddienst läuft und kein anderes Programm den Bot liest.",
+    "Die Zahl wächst, wenn niemand sie abholt oder sie schneller eintreffen, als der Dienst sie abholt.",
   "connectors.telegramSetup.businessOn": "Business Mode ist aktiviert",
   "connectors.telegramSetup.businessOff": "Business Mode ist deaktiviert",
   "connectors.telegramSetup.businessOffHelp":

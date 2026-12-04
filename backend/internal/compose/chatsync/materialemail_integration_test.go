@@ -870,13 +870,18 @@ func TestANoMessagePostIsNamedByAnItemItCarried(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	var heldItem, postID ids.UUID
+	var movedItem, postID ids.UUID
+	var heldPost *ids.UUID
 	if err := r.e.pool.QueryRow(context.Background(), `SELECT
-		(SELECT id FROM chat_post_item WHERE activity_id = $1),
-		(SELECT post_id FROM chat_post_item WHERE activity_id = $2)`, held, moved).Scan(&heldItem, &postID); err != nil {
+		(SELECT post_id FROM chat_post_item WHERE activity_id = $1),
+		(SELECT id FROM chat_post_item WHERE activity_id = $2),
+		(SELECT post_id FROM chat_post_item WHERE activity_id = $2)`, held, moved).Scan(&heldPost, &movedItem, &postID); err != nil {
 		t.Fatal(err)
 	}
-	if postID == heldItem {
-		t.Errorf("the consumed batch is named by the held email's item %s, which it never carried", heldItem)
+	if postID != movedItem {
+		t.Errorf("the consumed batch is named %s, want the moved email's own item %s", postID, movedItem)
+	}
+	if heldPost != nil {
+		t.Errorf("the held email was stamped with post %s, want it unposted", *heldPost)
 	}
 }

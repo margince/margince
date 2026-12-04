@@ -5,6 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { DoorOpen } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../../api/client";
+import { keySpentBy, useIdempotencyKey } from "../../../api/idempotencykey";
 import {
   Button,
   EmptyState,
@@ -45,9 +46,10 @@ export function OpenRoomCard({
   // reaches this deal's buyers. A copy is not opened until it was read.
   const copied = useCopiedWelcome();
   // One key per attempt: a retry of the same request replays the room a lost
-  // answer already opened. Any change to what is sent starts a new attempt.
-  const [attempt, setAttempt] = useState(() => crypto.randomUUID());
-  const freshAttempt = () => setAttempt(crypto.randomUUID());
+  // answer already opened. A change to what is sent, or an answer that spent
+  // the key, starts a new attempt. The fields are locked while one is sent.
+  const attempt = useIdempotencyKey();
+  const freshAttempt = attempt.renew;
   const searchRooms = useRoomsToCopy(dealId);
   const welcomeReason = !copyFrom
     ? undefined
@@ -91,6 +93,9 @@ export function OpenRoomCard({
     onSuccess: async (_room, { deal }) => {
       await queryClient.invalidateQueries({ queryKey: ["deal-rooms", deal] });
       setCreating(false);
+    },
+    onError: (error) => {
+      if (keySpentBy(error)) freshAttempt();
     },
   });
   if (!mayCreate) {
@@ -138,7 +143,7 @@ export function OpenRoomCard({
           if (!faults.show(blank))
             create.mutate({
               deal: dealId,
-              idempotencyKey: attempt,
+              idempotencyKey: attempt.key,
               roomTitle: title.trim(),
               sourceRoomId: copyFrom?.id,
               welcomeMessage:
@@ -173,6 +178,7 @@ export function OpenRoomCard({
         {copyFrom && (
           <Button
             variant="link"
+            disabled={create.isPending}
             onClick={() => {
               setCopyFrom(null);
               copied.clear();
@@ -194,6 +200,7 @@ export function OpenRoomCard({
           {(control) => (
             <TextInput
               {...control}
+              disabled={create.isPending}
               value={title}
               maxLength={TEXT_LIMITS.label}
               onChange={(e) => {
@@ -205,7 +212,11 @@ export function OpenRoomCard({
           )}
         </Field>
         {copyFrom && copied.welcome?.state === "failed" && (
-          <Button variant="link" onClick={() => copied.read(copyFrom.id)}>
+          <Button
+            variant="link"
+            disabled={create.isPending}
+            onClick={() => copied.read(copyFrom.id)}
+          >
             {t("room.create.copyWelcomeRetry")}
           </Button>
         )}
@@ -217,6 +228,7 @@ export function OpenRoomCard({
             {(control) => (
               <Textarea
                 {...control}
+                disabled={create.isPending}
                 value={copied.welcome?.text ?? ""}
                 onChange={(e) => {
                   copied.edit(e.target.value);

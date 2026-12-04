@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 import { describe, expect, it, vi } from "vitest";
-import { intentKeys } from "./idempotencykey";
+import { ProblemError } from "../lib/problem";
+import { intentKeys, keySpentBy } from "./idempotencykey";
 import { keyedIntents } from "./intentkeys";
 
 const answering = (status: number, code?: string) => (key: string) =>
@@ -154,5 +155,20 @@ describe("randomKey", () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+});
+
+describe("keySpentBy", () => {
+  const answered = (status: number, code?: string) =>
+    new ProblemError({ status, title: "Refused", ...(code ? { code } : {}) });
+
+  it("spends a key only on an answer the server settled", () => {
+    expect(keySpentBy(answered(409, "idempotency_key_failed"))).toBe(true);
+    expect(keySpentBy(answered(422))).toBe(true);
+    expect(keySpentBy(answered(409, "idempotency_key_in_progress"))).toBe(
+      false,
+    );
+    expect(keySpentBy(answered(503))).toBe(false);
+    expect(keySpentBy(new TypeError("network"))).toBe(false);
   });
 });
