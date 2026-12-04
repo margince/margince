@@ -91,7 +91,7 @@ jobs:
   # leaves the runner leg to run.
   plain:
     name: warm plain (${{ matrix.where }})
-    timeout-minutes: 45
+    timeout-minutes: 60
     needs: [ci-image]
     strategy:
       fail-fast: false
@@ -180,6 +180,9 @@ jobs:
           # In CI a missing base ref is a broken checkout, never a skip.
           CONTRACT_BREAKING_REQUIRE_BASE: "1"
           MIGRATION_VERSIONS_REQUIRE_BASE: "1"
+          # CI gives the test and lint legs a runner each. Here one runner holds
+          # them all, and four legs at once run it out of memory.
+          CHECK_LEG_JOBS: "2"
         run: make check-backend
       # A red check-backend can stop before lint runs, and then the cache is the
       # one restored above: saving it again would only spend quota.
