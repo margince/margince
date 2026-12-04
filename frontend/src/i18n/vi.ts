@@ -13641,6 +13641,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một số thao tác trò chuyện bị lỗi. Kiểm tra Tình trạng hệ thống, khắc phục nguyên nhân và thử lại sự kiện còn lưu. Thay thông tin xác thực nếu quyền truy cập bị thu hồi.",
   "connectors.business.lastReceived": "Nhận sự kiện gần nhất {date}",
   "connectors.business.lastProcessed": "Xử lý sự kiện gần nhất {date}",
+  "connectors.business.delayed": "Bị chậm",
+  "connectors.business.delayedHelp":
+    "Tin nhắn mới chưa được lưu. Kiểm tra trong Tình trạng hệ thống rằng tác vụ nền đang chạy. Tin nhắn đã nhận sẽ chờ đến khi tác vụ chạy.",
   "connectors.whatsapp.findHelp":
     "Nhập ID tài khoản và mã truy cập, sau đó tìm các số của tài khoản trên Meta và chọn một số.",
   "connectors.whatsapp.findNumbers": "Tìm số",
@@ -13731,6 +13734,38 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramReplaceCta": "Thay token",
   "connectors.telegramConnectedAs": "Đã kết nối với tên @{username}.",
   "connectors.telegramConnectFailed": "Không thể kết nối bot",
+  "connectors.telegramRivalReason":
+    "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một script dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
+  "connectors.telegramTokenReason":
+    "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+  "connectors.telegramSetup.check": "Kiểm tra thiết lập",
+  "connectors.telegramSetup.title": "Kiểm tra thiết lập của @{username}",
+  "connectors.telegramSetup.label": "Những gì Telegram cho biết về bot này",
+  "connectors.telegramSetup.checking": "Đang kiểm tra với Telegram…",
+  "connectors.telegramSetup.checkAgain": "Kiểm tra lại",
+  "connectors.telegramSetup.changesNothing":
+    "Lần kiểm tra chỉ hỏi Telegram. Nó không đọc tin nhắn và không thay đổi gì.",
+  "connectors.telegramSetup.tokenOk":
+    "Telegram chấp nhận token của @{username}",
+  "connectors.telegramSetup.tokenRefused": "Telegram đã từ chối token",
+  "connectors.telegramSetup.tokenRefusedHelp":
+    "Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+  "connectors.telegramSetup.webhookNone": "Không có webhook chặn việc lấy tin",
+  "connectors.telegramSetup.webhookSet": "Bot này đang có webhook",
+  "connectors.telegramSetup.webhookSetHelp":
+    "Telegram từ chối việc lấy tin khi có webhook. Margince thử xóa webhook ở lần tiếp theo Telegram từ chối. Nếu webhook xuất hiện lại, một chương trình khác đang đặt nó: hãy dừng chương trình đó.",
+  "connectors.telegramSetup.backlogNone":
+    "Không có tin nhắn nào chờ ở Telegram",
+  "connectors.telegramSetup.backlog_one":
+    "{count} cập nhật đang chờ ở Telegram",
+  "connectors.telegramSetup.backlog_other":
+    "{count} cập nhật đang chờ ở Telegram",
+  "connectors.telegramSetup.backlogHelp":
+    "Margince lấy chúng ở lần lấy tin tiếp theo. Nếu con số tiếp tục tăng, kiểm tra rằng tác vụ nền đang chạy và không có chương trình nào khác đọc bot.",
+  "connectors.telegramSetup.businessOn": "Business Mode đang bật",
+  "connectors.telegramSetup.businessOff": "Business Mode đang tắt",
+  "connectors.telegramSetup.businessOffHelp":
+    "Chỉ cần khi liên kết tài khoản Telegram qua Chat Automation. Trong BotFather: bot của bạn, Bot Settings, Business Mode.",
 
   "connectors.tgbiz.replyPermissionMissing":
     "Bot chưa được phép hỏi đồng nghiệp ai là tác giả tin nhắn chuyển tiếp. Cho phép trả lời trong Telegram rồi duyệt lại kết nối đã thay đổi.",
@@ -13750,6 +13785,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây. Tài khoản đã liên kết trước khi kết nối bot sẽ xuất hiện sau khi tài khoản đó gửi thêm tin nhắn. Tin nhắn trước khi được duyệt không được lưu.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
+  "connectors.tgbiz.statusPaused": "Tạm dừng",
+  "connectors.tgbiz.botStopped":
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Khắc phục bot ở trên, rồi chọn Thay token trên dòng của bot. Sau đó tài khoản này sẽ chạy lại.",
+  "connectors.tgbiz.approveAgain":
+    "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
   "connectors.tgbiz.linked": "Liên kết {date}",
   "connectors.tgbiz.approvedOn": "Phê duyệt {date}",
   "connectors.tgbiz.offReason":

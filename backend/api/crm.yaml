@@ -18282,6 +18282,49 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /channel-connections/{id}/setup:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    get:
+      tags: [Connectors]
+      operationId: checkTelegramBotSetup
+      security: [ { cookieAuth: [] } ]
+      x-agent-access: human-only
+      x-human-only-reason: security
+      summary: Ask Telegram about a connected bot, changing nothing.
+      description: |
+        Calls `getMe` and `getWebhookInfo` with the connection's sealed token. It clears no webhook
+        and reads no updates, so the check never takes a message Margince has not filed. A token
+        Telegram refuses answers `200` with `tokenAccepted: false`, because that is a finding of the
+        check. Admin only, in a signed-in session. Only a Telegram bot has this check; a bot of
+        another provider answers `400`. A Telegram Business account is not a bot connection, so its
+        id answers `404`, as on the other `/channel-connections/{id}` routes.
+      responses:
+        '200':
+          description: What Telegram said.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/TelegramBotSetup' }
+        '400':
+          description: 'The connection is not a Telegram bot (`code: invalid_argument`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/PermissionDenied' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+        '502':
+          description: 'Telegram could not be reached (`code: channel_provider_unreachable`) or refused the request (`code: channel_provider_rejected`). Nothing was changed; retry.'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+        '503':
+          description: 'This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store to read the token from (`code: channel_credentials_not_configured`).'
+          content:
+            application/problem+json:
+              schema: { $ref: '#/components/schemas/Problem' }
+
   /channel-connections/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -50891,6 +50934,16 @@ components:
         version: { type: integer, format: int64 }
         createdAt: { type: string, format: date-time }
         updatedAt: { type: string, format: date-time }
+    TelegramBotSetup:
+      type: object
+      description: What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again.
+      required: [tokenAccepted]
+      properties:
+        tokenAccepted: { type: boolean, description: 'Whether `getMe` accepted the sealed token. When false, the other fields are absent.' }
+        botUsername: { type: string, description: The username Telegram reports for the token now. }
+        businessMode: { type: boolean, description: 'BotFather''s Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation.' }
+        webhookRegistered: { type: boolean, description: 'A webhook is set on the bot. Telegram refuses polling while it is set.' }
+        pendingUpdates: { type: integer, minimum: 0, description: 'Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all.' }
     UpdateBusinessChatCaptureRequest:
       type: object
       additionalProperties: false

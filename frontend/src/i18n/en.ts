@@ -13918,6 +13918,9 @@ export const en = {
     "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
   "connectors.business.lastReceived": "Last event received {date}",
   "connectors.business.lastProcessed": "Last event processed {date}",
+  "connectors.business.delayed": "Delayed",
+  "connectors.business.delayedHelp":
+    "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",
   "connectors.whatsapp.findHelp":
     "Enter the account ID and the access token, then find the account’s numbers in Meta and pick one.",
   "connectors.whatsapp.findNumbers": "Find numbers",
@@ -14008,6 +14011,35 @@ export const en = {
   "connectors.telegramReplaceCta": "Replace token",
   "connectors.telegramConnectedAs": "Connected as @{username}.",
   "connectors.telegramConnectFailed": "Bot not connected",
+  "connectors.telegramRivalReason":
+    "Another program reads this bot’s messages, so Telegram refuses Margince. It can be a second install, a test server or a script with the same token. Stop it, then use Replace token.",
+  "connectors.telegramTokenReason":
+    "Telegram refused the token. Create a new one in BotFather with /token, then use Replace token.",
+  "connectors.telegramSetup.check": "Check setup",
+  "connectors.telegramSetup.title": "Check setup of @{username}",
+  "connectors.telegramSetup.label": "What Telegram says about this bot",
+  "connectors.telegramSetup.checking": "Checking with Telegram…",
+  "connectors.telegramSetup.checkAgain": "Check again",
+  "connectors.telegramSetup.changesNothing":
+    "The check only asks Telegram. It reads no messages and changes nothing.",
+  "connectors.telegramSetup.tokenOk":
+    "Telegram accepts the token of @{username}",
+  "connectors.telegramSetup.tokenRefused": "Telegram refused the token",
+  "connectors.telegramSetup.tokenRefusedHelp":
+    "Create a new token in BotFather with /token, then use Replace token.",
+  "connectors.telegramSetup.webhookNone": "No webhook blocks polling",
+  "connectors.telegramSetup.webhookSet": "A webhook is set on this bot",
+  "connectors.telegramSetup.webhookSetHelp":
+    "Telegram refuses polling while a webhook is set. Margince tries to clear it the next time Telegram refuses a poll. If it comes back, another program sets it: stop that program.",
+  "connectors.telegramSetup.backlogNone": "No messages wait at Telegram",
+  "connectors.telegramSetup.backlog_one": "{count} update waits at Telegram",
+  "connectors.telegramSetup.backlog_other": "{count} updates wait at Telegram",
+  "connectors.telegramSetup.backlogHelp":
+    "Margince takes them at its next poll. If the number keeps growing, check that the background worker runs and that no other program reads the bot.",
+  "connectors.telegramSetup.businessOn": "Business Mode is on",
+  "connectors.telegramSetup.businessOff": "Business Mode is off",
+  "connectors.telegramSetup.businessOffHelp":
+    "Needed only to link Telegram accounts through Chat Automation. In BotFather: your bot, Bot Settings, Business Mode.",
 
   "connectors.tgbiz.replyPermissionMissing":
     "The bot cannot ask colleagues who wrote a forward. Allow replies in Telegram and approve the changed link again.",
@@ -14027,6 +14059,11 @@ export const en = {
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
+  "connectors.tgbiz.statusPaused": "Paused",
+  "connectors.tgbiz.botStopped":
+    "The Telegram bot is not reading messages, so nothing arrives from this account. Fix the bot above, then choose Replace token on its row. This account then starts again.",
+  "connectors.tgbiz.approveAgain":
+    "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
   "connectors.tgbiz.linked": "Linked {date}",
   "connectors.tgbiz.approvedOn": "Approved {date}",
   "connectors.tgbiz.offReason":

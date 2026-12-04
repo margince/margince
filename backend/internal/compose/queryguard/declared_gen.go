@@ -235,6 +235,7 @@ var Declared = map[string][]string{
 	"GET /v1/channel-connections/whatsapp/signup/numbers":                      {},
 	"GET /v1/channel-connections/whatsapp/{id}/verification":                   {},
 	"GET /v1/channel-connections/zalo-oa":                                      {},
+	"GET /v1/channel-connections/{id}/setup":                                   {},
 	"GET /v1/channel-links/{record_type}/{id}":                                 {},
 	"GET /v1/channel-links/{record_type}/{id}/channels":                        {"provider"},
 	"GET /v1/channel-links/{record_type}/{id}/delivery-preview":                {},

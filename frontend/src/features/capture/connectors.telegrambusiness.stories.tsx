@@ -25,11 +25,12 @@ const bot = {
   version: 1,
 };
 
-function accountsStory(accounts: unknown[]) {
+function accountsStory(accounts: unknown[], botStatus = "connected") {
   return () => {
     stubWithSession(
       {
-        "GET /channel-connections": () => jsonResponse({ data: [bot] }),
+        "GET /channel-connections": () =>
+          jsonResponse({ data: [{ ...bot, status: botStatus }] }),
         "GET /teams": () =>
           jsonResponse({
             data: [{ id: TEAM_ID, name: "Sales desk" }],
@@ -123,6 +124,42 @@ export const ReaderTeamAndVisibility: Story = {
       seatId: "018f3a1b-0000-7000-8000-0000000000f3",
       readerTeamId: null,
       mailVisibility: "classified",
+    },
+  ]),
+};
+
+// The bot another reader holds: an approved account under it is paused, and
+// its row points at the bot rather than at the account.
+export const PausedUnderAStoppedBot: Story = {
+  render: accountsStory(
+    [
+      {
+        ...base,
+        id: "018f3a1b-0000-7000-8000-0000000000b2",
+        ownerLabel: "Jonas Weiss",
+        status: "connected",
+        captureEnabled: true,
+        approvedAt: "2026-03-03T10:00:00Z",
+        seatId: "018f3a1b-0000-7000-8000-0000000000f1",
+        readerTeamId: TEAM_ID,
+        mailVisibility: "held",
+      },
+    ],
+    "error",
+  ),
+};
+
+// A link Telegram sent again for an account approved before: the seat's team
+// is known, and the row says why approval is needed once more.
+export const ApprovalNeededAgain: Story = {
+  render: accountsStory([
+    {
+      ...base,
+      id: "018f3a1b-0000-7000-8000-0000000000b4",
+      ownerLabel: "Jonas Weiss",
+      status: "pending_approval",
+      captureEnabled: true,
+      readerTeamId: TEAM_ID,
     },
   ]),
 };

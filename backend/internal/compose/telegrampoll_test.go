@@ -201,7 +201,7 @@ type clearRecordingAPI struct {
 	// ask: getWebhookInfo would answer "none" whichever cause was true, so the
 	// order is the property rather than the calls being present.
 	asked []string
-	// webhookRegistered is what WebhookRegistered answers.
+	// webhookRegistered is what WebhookInfo answers.
 	webhookRegistered bool
 	// reaskTimeouts is the interval each getUpdates was asked to hold for. The
 	// re-ask after a clear must name ZERO: a second long poll would spend the job's
@@ -209,9 +209,9 @@ type clearRecordingAPI struct {
 	reaskTimeouts []int
 }
 
-func (a *clearRecordingAPI) WebhookRegistered(context.Context, string) (bool, error) {
+func (a *clearRecordingAPI) WebhookInfo(context.Context, string) (telegram.WebhookInfo, error) {
 	a.asked = append(a.asked, "getWebhookInfo")
-	return a.webhookRegistered, nil
+	return telegram.WebhookInfo{Registered: a.webhookRegistered}, nil
 }
 
 func (a *clearRecordingAPI) DeleteWebhook(_ context.Context, token string) error {

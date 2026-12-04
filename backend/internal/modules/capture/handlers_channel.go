@@ -144,6 +144,33 @@ func (h ChannelHandlers) DisconnectChannel(w http.ResponseWriter, r *http.Reques
 	w.WriteHeader(http.StatusNoContent)
 }
 
+// CheckTelegramBotSetup asks Telegram about a connected bot and changes nothing.
+func (h ChannelHandlers) CheckTelegramBotSetup(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	w.Header().Set("Cache-Control", "no-store")
+	if !h.composed(w, r) {
+		return
+	}
+	setup, err := h.store.CheckTelegramBotSetup(r.Context(), ids.UUID(id))
+	if err != nil {
+		writeChannelErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, wireTelegramBotSetup(setup))
+}
+
+func wireTelegramBotSetup(s TelegramBotSetup) crmcontracts.TelegramBotSetup {
+	if !s.TokenAccepted {
+		return crmcontracts.TelegramBotSetup{TokenAccepted: false}
+	}
+	return crmcontracts.TelegramBotSetup{
+		TokenAccepted:     true,
+		BotUsername:       &s.BotUsername,
+		BusinessMode:      &s.BusinessMode,
+		WebhookRegistered: &s.Webhook.Registered,
+		PendingUpdates:    &s.Webhook.PendingUpdates,
+	}
+}
+
 // composed reports whether this role wired a channel store, answering an
 // honest 503 when it did not — the surface is declared in the contract, and a
 // role that serves no channel connect must say so rather than 500.
