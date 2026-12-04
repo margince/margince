@@ -27,7 +27,7 @@ Also called: Telegram Business paused, Telegram bot stopped.
 
 ### How do I replace expired credentials?
 <!-- opens: settings/integrations -->
-To renew WhatsApp or Zalo access, open the account's menu in **Settings → Integrations** and choose **Replace credentials**. Enter new credentials for the same account and confirm. The account, readers, conversation keys and WhatsApp verification token stay. For Zalo, get a new access and refresh token pair together. Then send a test message and check History again.
+To renew WhatsApp or Zalo access, open the account's menu in **Settings → Integrations** and choose **Replace credentials**. Enter new credentials for the same account and confirm. Margince checks them with Meta or Zalo first. If they are refused, nothing changes, and the message says which value to fix. The account, readers, conversation keys and WhatsApp verification token stay. For Zalo, get a new access and refresh token pair together. Then send a test message and check History again.
 Also called: renew Zalo token, new WhatsApp credentials.
 
 ### How do I retry failed events?

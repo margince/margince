@@ -33,6 +33,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/modules/privacy"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/jobs"
@@ -64,13 +65,15 @@ func setupZalo(t *testing.T) *telegramEnv {
 	if err != nil {
 		t.Fatalf("jobs.NewInserter: %v", err)
 	}
+	grants, checks := zalotest.New(t)
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithChannelSurface(),
+		compose.WithChatProviderAPIs(nil, checks),
 		compose.WithKeyvault(vault),
 		compose.WithZaloOAEdge(inserter),
 	)
 	apptest.BootstrapWorkspaceSession(t, e, telegramWorkspaceName, telegramAdminEmail, "Admin")
-	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, zaloAPI: newZaloProfiles(t)}
+	c := &telegramEnv{AppEnv: e, vault: vault, api: &fakeTelegramAPI{}, inserter: inserter, log: quiet, zaloAPI: newZaloProfiles(t), zaloGrants: grants}
 	c.resolveActors(t)
 	return c
 }
@@ -167,7 +170,7 @@ func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	t.Helper()
 	oa := zaloOA{oaID: oaID, secret: "oa-secret-" + oaID, team: team}
 	var made struct{ ID, MailVisibility, SeatID string }
-	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", zaloConnectBody(oaID, team), nil, &made)
+	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", c.zaloConnectBody(oaID, team), nil, &made)
 	if status != http.StatusCreated {
 		t.Fatalf("connecting OA %s → %d, want 201", oaID, status)
 	}
@@ -178,8 +181,9 @@ func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	return oa
 }
 
-// zaloConnectBody connects the OA read by team.
-func zaloConnectBody(oaID, team string) integration.AnyMap {
+// zaloConnectBody connects the OA read by team, with a pair Zalo accepts once.
+func (c *telegramEnv) zaloConnectBody(oaID, team string) integration.AnyMap {
+	c.zaloGrants.Grant(zalotest.Grant{OAID: oaID, AppID: zaloAppID, AppSecret: "app-secret-" + oaID}, "access-"+oaID, "refresh-"+oaID)
 	return integration.AnyMap{
 		"oaId": oaID, "appId": zaloAppID, "displayName": "Shop " + oaID, "appSecret": "app-secret-" + oaID,
 		"oaSecretKey": "oa-secret-" + oaID, "accessToken": "access-" + oaID, "refreshToken": "refresh-" + oaID, "readerTeamId": team,
@@ -301,7 +305,7 @@ func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *te
 	if got := c.contactName(t, in.contact); got != zaloCustomerName {
 		t.Errorf("the customer's contact is named %q, want their Zalo name %q", got, zaloCustomerName)
 	}
-	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 || tokens[0] != "access-"+oa.oaID {
+	if tokens := c.zaloAPI.usedTokens(); len(tokens) != 1 || tokens[0] != c.zaloGrants.Issued(oa.oaID) {
 		t.Errorf("profile reads used tokens %q, want one read, for the new contact, with the OA's own access token", tokens)
 	}
 

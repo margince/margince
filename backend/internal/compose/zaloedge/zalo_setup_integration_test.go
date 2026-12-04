@@ -25,6 +25,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/zaloedge"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo/zalotest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -39,12 +40,14 @@ const (
 )
 
 type env struct {
-	owner    *pgx.Conn
-	db       *database.DB
-	pool     *pgxpool.Pool
-	ws       ids.UUID
-	vault    keyvault.Vault
-	store    *capture.ChannelStore
+	owner *pgx.Conn
+	db    *database.DB
+	pool  *pgxpool.Pool
+	ws    ids.UUID
+	vault keyvault.Vault
+	store *capture.ChannelStore
+	// zalo answers the credential check of every connect.
+	zalo     *zalotest.Zalo
 	handlers capture.ZaloEventHandlers
 	admin    context.Context
 	rep      context.Context
@@ -106,7 +109,11 @@ func setup(t *testing.T) *env {
 	}
 	testdb.AssertPoolsQuiesced(t)
 	e.db = database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws))
-	e.store = capture.NewChannelStore(e.db, e.vault, telegram.NewAPI(nil, ""), nil)
+	fake, client := zalotest.New(t)
+	// A connect seals a pair that is already due, so the renewal tests find work.
+	fake.ExpiresIn = 3600
+	e.zalo = fake
+	e.store = capture.NewChannelStore(e.db, e.vault, telegram.NewAPI(nil, ""), nil).WithZaloClient(client)
 	inserter, err := jobs.NewInserter(e.pool, slog.Default())
 	if err != nil {
 		t.Fatal(err)
@@ -132,8 +139,14 @@ type account struct {
 	conn         capture.ZaloOAConnection
 }
 
+// grant makes access and refresh the pair the OA admin pastes for oaID.
+func (e *env) grant(oaID, appSecret, access, refresh string) {
+	e.zalo.Grant(zalotest.Grant{OAID: oaID, AppID: appID, AppSecret: appSecret}, access, refresh)
+}
+
 func (e *env) connect(t *testing.T, oaID, secret string) account {
 	t.Helper()
+	e.grant(oaID, "app-secret-"+oaID, "access-"+oaID, "refresh-"+oaID)
 	conn, err := e.store.ConnectZaloOA(e.admin, capture.ConnectZaloOARequest{
 		OAID: oaID, AppID: appID, DisplayName: "OA " + oaID, AppSecret: "app-secret-" + oaID, OASecretKey: secret,
 		AccessToken: "access-" + oaID, RefreshToken: "refresh-" + oaID, ReaderTeam: e.team,

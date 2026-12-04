@@ -23,6 +23,8 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -67,6 +69,26 @@ func (h ChannelHandlers) WithBotCheck(provider string, check ChannelBotCheck) Ch
 		return h
 	}
 	h.store = h.store.WithBotCheck(provider, check)
+	return h
+}
+
+// WithWhatsAppGraph returns a copy whose store checks numbers through client.
+// A transport that was never composed stays uncomposed.
+func (h ChannelHandlers) WithWhatsAppGraph(client *whatsapp.Client) ChannelHandlers {
+	if h.store == nil {
+		return h
+	}
+	h.store = h.store.WithWhatsAppGraph(client)
+	return h
+}
+
+// WithZaloClient returns a copy whose store checks Official Accounts through
+// client. A transport that was never composed stays uncomposed.
+func (h ChannelHandlers) WithZaloClient(client *zalo.Client) ChannelHandlers {
+	if h.store == nil {
+		return h
+	}
+	h.store = h.store.WithZaloClient(client)
 	return h
 }
 
@@ -207,7 +229,7 @@ func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
 // detail below is fixed, and the provider's description stays in the wrapped
 // error the platform mapper logs server-side.
 func writeChannelErr(w http.ResponseWriter, r *http.Request, err error) {
-	if writeWhatsAppSetupErr(w, r, err) {
+	if writeWhatsAppSetupErr(w, r, err) || writeZaloSetupErr(w, r, err) {
 		return
 	}
 	switch {

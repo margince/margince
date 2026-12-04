@@ -112,3 +112,34 @@ func writeWhatsAppSetupErr(w http.ResponseWriter, r *http.Request, err error) bo
 func writeSetupProblem(w http.ResponseWriter, r *http.Request, status int, code, detail string) {
 	httperr.Write(w, r, &httperr.DetailedError{Status: status, Code: code, Detail: detail})
 }
+
+// writeZaloSetupErr answers a refused Zalo check with its code and the value
+// the admin fixes. Every refusal saved nothing.
+func writeZaloSetupErr(w http.ResponseWriter, r *http.Request, err error) bool {
+	refused, ok := errors.AsType[*ZaloSetupError](err)
+	if !ok {
+		return false
+	}
+	if refused.cause != nil {
+		slog.WarnContext(r.Context(), "zalo setup refused", "code", refused.Code, "err", refused.cause)
+	}
+	unprocessable := http.StatusUnprocessableEntity
+	switch refused.Code {
+	case ZaloOAMismatch:
+		writeSetupProblem(w, r, unprocessable, ZaloOAMismatch,
+			"These tokens belong to another Official Account. Create the tokens for this Official Account in the Zalo developer console. Nothing was saved.")
+	case ZaloGrantRefused:
+		writeSetupProblem(w, r, unprocessable, ZaloGrantRefused,
+			"Zalo refused the refresh token with this app id and app secret. Check the app secret, or create a new token pair. Nothing was saved.")
+	case ZaloTokenSpent:
+		writeSetupProblem(w, r, http.StatusBadGateway, ZaloTokenSpent,
+			"The check with Zalo did not finish, and Zalo may have used up the refresh token you entered. Nothing was saved. Create a new token pair, then try again.")
+	case ZaloUnreachable:
+		writeSetupProblem(w, r, http.StatusBadGateway, ZaloUnreachable,
+			"Zalo could not be reached. Nothing was saved. Try again in a minute.")
+	default:
+		writeSetupProblem(w, r, unprocessable, ZaloRefused,
+			"Zalo refused the check. Check the values you entered, then try again. Nothing was saved.")
+	}
+	return true
+}

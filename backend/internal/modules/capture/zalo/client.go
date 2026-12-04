@@ -203,6 +203,34 @@ func (c *Client) UserDetail(ctx context.Context, accessToken, userID string) (Us
 	return User{ID: string(d.UserID), UserIDByApp: string(d.UserIDByApp), DisplayName: d.DisplayName, AvatarURL: d.Avatar}, nil
 }
 
+// OA is the part of an Official Account's profile this package reads.
+type OA struct {
+	ID   string
+	Name string
+}
+
+// OAProfile reads the Official Account an access token belongs to.
+func (c *Client) OAProfile(ctx context.Context, accessToken string) (OA, error) {
+	req, err := c.request(ctx, http.MethodGet, c.openapi+"/v2.0/oa/getoa", nil)
+	if err != nil {
+		return OA{}, err
+	}
+	req.Header.Set("access_token", accessToken)
+	var out struct {
+		Data struct {
+			OAID idString `json:"oa_id"`
+			Name string   `json:"name"`
+		} `json:"data"`
+	}
+	if err := c.openAPI(req, &out); err != nil {
+		return OA{}, err
+	}
+	if out.Data.OAID == "" {
+		return OA{}, fmt.Errorf("zalo: the profile answer names no Official Account: %w", ErrUnreachable)
+	}
+	return OA{ID: string(out.Data.OAID), Name: out.Data.Name}, nil
+}
+
 // openAPI performs an OA Open API call and maps Zalo's {error, message}
 // envelope. Zalo answers refusals with HTTP 200 and a non-zero error code.
 //

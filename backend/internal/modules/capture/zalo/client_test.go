@@ -220,6 +220,43 @@ func TestUserDetailMapsErrors(t *testing.T) {
 	}
 }
 
+func TestOAProfileReadsTheAccountTheTokenBelongsTo(t *testing.T) {
+	t.Parallel()
+	c, got := stub(t, 200, string(fixture(t, "oa_profile.json")))
+	oa, err := c.OAProfile(ctx(), "tok")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if oa.ID != "2958193800373016066" || oa.Name != "Shop Margince" {
+		t.Fatalf("profile %+v, want the numeric oa_id read as text without losing digits", oa)
+	}
+	if got.method != http.MethodGet || got.path != "/v2.0/oa/getoa" || got.header.Get("access_token") != "tok" {
+		t.Fatalf("request %+v", got)
+	}
+}
+
+func TestOAProfileFailures(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name, body string
+		status     int
+		want       error
+	}{
+		{"an expired token", `{"error":-216,"message":"Access token is invalid"}`, 200, ErrReauthRequired},
+		{"another refusal", `{"error":-201,"message":"bad parameter"}`, 200, ErrInvalidRecipient},
+		{"an answer with no account", `{"error":0,"message":"Success","data":{}}`, 200, ErrUnreachable},
+		{"a server error", `oops`, 502, ErrUnreachable},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			c, _ := stub(t, tc.status, tc.body)
+			if _, err := c.OAProfile(ctx(), "tok"); !errors.Is(err, tc.want) {
+				t.Fatalf("got %v, want %v", err, tc.want)
+			}
+		})
+	}
+}
+
 func TestNewClientDefaults(t *testing.T) {
 	t.Parallel()
 	c := NewClient(nil, "", "")

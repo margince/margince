@@ -12188,7 +12188,12 @@ export interface paths {
         head?: never;
         /**
          * Replace the account credentials without disconnecting capture.
-         * @description Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+         * @description Admin only. Checks the new token and app secret with Meta as a verified connect does: the
+         *     token reads the number's account, the app secret belongs to the token's app, and the app is
+         *     subscribed to the account, which a missing subscription is made for. A refusal answers
+         *     `422` or `502` with the `code`s of `POST /channel-connections/whatsapp/{id}/setup` and
+         *     leaves the number on the credentials it had. Keeps the account, reader team, conversation
+         *     keys and webhook verification token. Processing retries can use the new credentials.
          */
         patch: operations["updateWhatsAppConnectionCredentials"];
         trace?: never;
@@ -12232,11 +12237,20 @@ export interface paths {
         put?: never;
         /**
          * Connect a Zalo Official Account to your company.
-         * @description Seals the access and refresh tokens, the app secret and the OA secret key in the credential
-         *     store and makes a live connection for the Official Account, with a team seat that the team in
-         *     `readerTeamId` reads. The seat starts `held`. No call to Zalo is made. Set the webhook URL of
-         *     the Zalo app to `<public_base_url>/v1/channel-events/zalo-oa`. A background job replaces the
-         *     token pair before the access token expires.
+         * @description Checks the tokens with Zalo first: the access token must read the Official Account in
+         *     `oaId`, and the refresh token must renew with `appId` and `appSecret`. Zalo spends the
+         *     refresh token in that check, so the renewed pair is what is sealed, with the app secret and
+         *     the OA secret key, in the credential store. Then makes a live connection for the Official
+         *     Account, with a team seat that the team in `readerTeamId` reads. The seat starts `held`.
+         *     Set the webhook URL of the Zalo app to `<public_base_url>/v1/channel-events/zalo-oa`. A
+         *     background job replaces the token pair before the access token expires.
+         *
+         *     A refusal saves nothing. Zalo's refusals answer with a `code`: `zalo_oa_mismatch` (the
+         *     tokens belong to another Official Account), `zalo_grant_refused` (the refresh token does not
+         *     renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
+         *     `zalo_token_spent` (the check ended after Zalo may have spent the refresh token; create a
+         *     new pair). The refusals Margince decides itself, such as a `409`, come before the call to
+         *     Zalo, so they leave the refresh token unspent.
          *
          *     One live connection exists per Official Account: connecting one that is already connected
          *     is a `409`. An account that comes back to a seat it already
@@ -12294,7 +12308,11 @@ export interface paths {
         head?: never;
         /**
          * Replace the account credentials without disconnecting capture.
-         * @description Admin only. Keeps the account, reader team, conversation keys and webhook verification token. Processing retries can use the new credentials.
+         * @description Admin only. Checks the pasted tokens and app secret with Zalo as the connect does, against
+         *     the Official Account and app the connection already names, then seals the renewed pair in
+         *     place of the connection's own. A refusal answers with the connect's `code`s and leaves the
+         *     connection on the credentials it had. Keeps the account, reader team and conversation keys.
+         *     Processing retries can use the new credentials.
          */
         patch: operations["updateZaloOAConnectionCredentials"];
         trace?: never;
@@ -89540,6 +89558,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description Meta could not be reached, or did not list a subscription it accepted. Nothing was changed; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The credential store or messaging surface is unavailable. */
             503: {
                 headers: {
@@ -89642,6 +89669,15 @@ export interface operations {
             403: components["responses"]["PermissionDenied"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description Zalo could not be reached (`zalo_unreachable`), or the check ended after Zalo may have spent the refresh token (`zalo_token_spent`). Nothing was saved. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store configured to seal the secrets in (`code: channel_credentials_not_configured`). */
             503: {
                 headers: {
@@ -89724,6 +89760,15 @@ export interface operations {
             404: components["responses"]["NotFound"];
             409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
+            /** @description Zalo could not be reached (`zalo_unreachable`), or the check ended after Zalo may have spent the refresh token (`zalo_token_spent`). Nothing was saved. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
             /** @description The credential store or messaging surface is unavailable. */
             503: {
                 headers: {
