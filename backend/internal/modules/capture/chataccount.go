@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -111,9 +112,10 @@ const (
 )
 
 // requireFilled refuses the first value left blank, named in the admin's words.
+// The names are taken in sorted order, so two blanks always name the same one.
 func requireFilled(required map[string]string) error {
-	for what, value := range required {
-		if strings.TrimSpace(value) == "" {
+	for _, what := range slices.Sorted(maps.Keys(required)) {
+		if value := required[what]; strings.TrimSpace(value) == "" {
 			return fmt.Errorf("enter %s: %w", what, apperrors.ErrInvalidArgument)
 		}
 	}
