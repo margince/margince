@@ -132,8 +132,8 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 }
 
 // A later event, by the outbox's order and not its id, takes a pending item over
-// with its own type. An older one replayed after it changes nothing. The same
-// event again does not put an unfiled item back in the queue.
+// with its own type. Without an outbox row the event ids decide. An older event
+// replayed after it changes nothing, nor does the same event on an unfiled item.
 func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)

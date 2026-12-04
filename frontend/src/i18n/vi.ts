@@ -4583,7 +4583,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "room.create.copyWelcomeReading":
     "Đang đọc lời chào của Deal Room được sao chép để bạn kiểm tra.",
   "room.create.copyWelcomeFailed":
-    "Không đọc được lời chào của Deal Room được sao chép. Hãy thử lại, hoặc mở Deal Room mà không sao chép.",
+    "Không thể đọc lời chào của Deal Room được sao chép. Hãy thử lại, hoặc mở Deal Room mà không sao chép.",
   "room.create.copyWelcomeRetry": "Đọc lại lời chào",
   "room.create.copyWelcomeHint":
     "Lời chào của Deal Room được sao chép, giữ nguyên. Hãy sửa nếu lời chào nêu tên khách hàng kia.",

@@ -287,6 +287,8 @@ describe("a colleague's answer saved while a draft is open", () => {
     await user.type(box, "Mine.");
     await user.click(move);
     await waitFor(() => expect(patched).toHaveLength(1));
+    // Move on is disabled until the first save settles.
+    await waitFor(() => expect(move).toBeEnabled());
     await user.click(move);
     await waitFor(() => expect(patched).toHaveLength(2));
     await user.type(box, " More.");
@@ -294,6 +296,28 @@ describe("a colleague's answer saved while a draft is open", () => {
     refresh({ ...ANSWERED, resolution: "Mine." });
 
     expect(await answerBox()).toHaveValue("Mine. More.");
+    expect(screen.queryByRole("status")).toBeNull();
+  });
+
+  // An answer may be any text, "constructor" included, and still count as this
+  // drawer's own save when it comes back.
+  //
+  // Mutation: keep the marks in a plain object and "constructor" is not counted.
+  it("counts an answer named like an object property as its own save", async () => {
+    const patched: Patched[] = [];
+    stub(undefined, patched, () => Promise.reject(new TypeError("network")));
+    const refresh = renderRefreshing();
+    const user = userEvent.setup();
+    const box = await answerBox();
+    await user.clear(box);
+    await user.type(box, "constructor");
+    await user.click(await moveOn());
+    await waitFor(() => expect(patched).toHaveLength(1));
+    await user.type(box, " More.");
+
+    refresh({ ...ANSWERED, resolution: "constructor" });
+
+    expect(await answerBox()).toHaveValue("constructor More.");
     expect(screen.queryByRole("status")).toBeNull();
   });
 
