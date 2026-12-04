@@ -311,6 +311,24 @@ func fileReplyWorkMessage(t *testing.T, r replyWorkEnv, sink *capture.Sink, prov
 	}
 }
 
+func TestADiscardedOriginalCountsAsProcessed(t *testing.T) {
+	r := newReplyWorkEnv(t)
+	link := replyWorkConnection(t, r, "telegram_business")
+	live, err := capture.FileThroughLiveChatLink(sinkConnectorCtx(r.e), r.e.Pool, link.String(), ids.Nil, func(pgx.Tx, capture.LiveChatLink) error {
+		return capture.ErrDiscardOriginal
+	})
+	if err != nil || !live {
+		t.Fatalf("discarding through a live link: %v (live %t)", err, live)
+	}
+	var processed *time.Time
+	if err := database.WithTx(r.e.Admin(), r.e.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(r.e.Admin(), `SELECT s.last_success_at FROM capture_sync_state s
+			JOIN channel_connection c ON c.seat_id = s.connection_id WHERE c.id = $1`, link).Scan(&processed)
+	}); err != nil || processed == nil {
+		t.Errorf("last_success_at %v (%v), want it set by a discard", processed, err)
+	}
+}
+
 func mappedReplyWorkMessage(provider string, link connector.ChatLink, n int, at time.Time, outbound bool) (connector.ChatBinding, connector.ChatMessage, error) {
 	text := fmt.Sprintf("message %d", n)
 	switch provider {

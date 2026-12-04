@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.telegrambusiness.tsx backend/internal/modules/capture/chathealth.go backend/internal/modules/capture/chatrotation.go backend/internal/modules/capture/chatretry.go frontend/src/features/capture/connectors.businesshealth.ts frontend/src/features/capture/connectors.telegramsetup.tsx backend/internal/modules/capture/channelbotsetup.go -->
 # Fix business messaging
 
 A saved business account needs provider setup and a running worker before messages reach **History**. Receiving an event and filing it are separate facts; neither proves that every message was sent to Margince.
@@ -16,6 +16,14 @@ Also called: connected but no WhatsApp messages, Zalo not receiving.
 ### Why does an account say Events received?
 **Events received** means the account received an event. Check **Last event received** and **Last event processed** separately, then check the customer conversation in **History**. A recent event does not prove that all earlier events were processed. A quiet account does not prove an outage either. An admin checks **System health** for failed background work.
 Also called: capture health, last event processed.
+
+### Why does an account say Delayed?
+**Delayed** means the newest message arrived more than two minutes ago and nothing has been filed for more than 10 minutes. Check **System health** that the background worker runs. Received messages wait until it does.
+Also called: messages not filed, capture is late.
+
+### Why does a Telegram Business account say Paused?
+**Paused** means the company's Telegram bot has stopped, so nothing arrives from the account. The bot's row in **Settings → Integrations** says why it stopped. Fix that cause, then choose **Replace token** on the bot's row. The account starts again once Margince checks the token.
+Also called: Telegram Business paused, Telegram bot stopped.
 
 ### How do I replace expired credentials?
 <!-- opens: settings/integrations -->
@@ -36,3 +44,12 @@ Also called: missing chat messages, recover old messages, worker outage.
 ### How do I replace a Telegram bot?
 Replacing the token of the same Telegram bot keeps its business links. Switching to a different bot removes the old bot's business links. Each owner must link the new bot in Telegram, and an admin must approve the account again. Messages before approval are not kept. Test the customer's message and the owner's reply from the Telegram app after approval.
 Also called: new BotFather token, change Telegram bot, relink business account.
+
+### How do I check the Telegram bot's setup?
+<!-- opens: settings/integrations -->
+To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on.
+
+Telegram refuses Margince while a webhook is set or another program reads the same bot. The background worker tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
+
+If more updates wait each time you check, more updates arrive than are read, or nothing reads the bot. Only Telegram Business accounts need Business Mode. Each line that is not right says what to do, and **Check again** asks once more.
+Also called: test the Telegram bot, Telegram bot health, Business Mode check.

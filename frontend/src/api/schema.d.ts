@@ -11762,6 +11762,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/channel-connections/{id}/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        /**
+         * Ask Telegram about a connected bot, changing nothing.
+         * @description Calls `getMe` and `getWebhookInfo` with the connection's sealed token. It clears no webhook
+         *     and reads no updates, so the check never takes a message Margince has not filed. A token
+         *     Telegram refuses answers `200` with `tokenAccepted: false`, because that is a finding of the
+         *     check. Admin only, in a signed-in session. Only a Telegram bot has this check; a bot of
+         *     another provider answers `400`. A Telegram Business account is not a bot connection, so its
+         *     id answers `404`, as on the other `/channel-connections/{id}` routes.
+         */
+        get: operations["checkTelegramBotSetup"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/{id}": {
         parameters: {
             query?: never;
@@ -35146,6 +35174,19 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+        };
+        /** @description What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again. */
+        TelegramBotSetup: {
+            /** @description Whether `getMe` accepted the sealed token. When false, the other fields are absent. */
+            tokenAccepted: boolean;
+            /** @description The username Telegram reports for the token now. */
+            botUsername?: string;
+            /** @description BotFather's Business Mode (`can_connect_to_business`). Needed only for Telegram Business accounts linked through Chat Automation. */
+            businessMode?: boolean;
+            /** @description A webhook is set on the bot. Telegram refuses polling while it is set. */
+            webhookRegistered?: boolean;
+            /** @description Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all. */
+            pendingUpdates?: number;
         };
         UpdateBusinessChatCaptureRequest: {
             enabled: boolean;
@@ -88778,6 +88819,60 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             /** @description Messaging recovery is not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    checkTelegramBotSetup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What Telegram said. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TelegramBotSetup"];
+                };
+            };
+            /** @description The connection is not a Telegram bot (`code: invalid_argument`). */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description Telegram could not be reached (`code: channel_provider_unreachable`) or refused the request (`code: channel_provider_rejected`). Nothing was changed; retry. */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`), or has no credential store to read the token from (`code: channel_credentials_not_configured`). */
             503: {
                 headers: {
                     [name: string]: unknown;

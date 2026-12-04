@@ -16,6 +16,7 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDate, formatDateTime, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
@@ -26,7 +27,7 @@ import {
   businessAccountProgress,
   businessAccountState,
 } from "./connectors.businesshealth";
-import { useChannelConnections } from "./connectors.telegram";
+import { botStopped, useChannelConnections } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
   BusinessVisibilityDialog,
@@ -45,6 +46,7 @@ function useBusinessConnections(enabled: boolean) {
   return useQuery({
     queryKey: LIST_KEY,
     enabled,
+    refetchInterval: 15000,
     queryFn: async (): Promise<BusinessConnection[]> => {
       const { data, error } = await api.GET(
         "/channel-connections/telegram-business",
@@ -79,7 +81,9 @@ function readers(
 
 function BusinessRow({
   connection,
+  now,
   teamName,
+  stopped,
   onApprove,
   onVisibility,
   onDisconnect,
@@ -87,6 +91,10 @@ function BusinessRow({
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
+  /** The panel's clock, so one timer serves every row. */
+  now: number;
+  /** The bot that carries this account is not polling. */
+  stopped: boolean;
   onApprove?: () => void;
   onVisibility?: () => void;
   onDisconnect?: () => void;
@@ -95,7 +103,8 @@ function BusinessRow({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const status = businessAccountState(connection);
+  const health = { now, botStopped: stopped };
+  const status = businessAccountState(connection, health);
   const approve = connection.status === "pending_approval" && onApprove;
   const readBy = readers(connection, teamName, t);
   const changeReaders =
@@ -121,8 +130,11 @@ function BusinessRow({
             {readBy ? ` · ${readBy}` : null}
           </>
         }
-        reason={businessAccountProgress(connection, t, (instant) =>
-          formatDateTime(instant, locale, zone),
+        reason={businessAccountProgress(
+          connection,
+          t,
+          (instant) => formatDateTime(instant, locale, zone),
+          health,
         )}
         action={
           approve ? (
@@ -175,6 +187,7 @@ export function TelegramBusinessPanel() {
   const qc = useQueryClient();
   const canApprove = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
+  const now = useNow(60_000);
   const bots = useChannelConnections();
   const bot = bots.data?.data.find(
     (connection) => connection.provider === "telegram",
@@ -256,6 +269,8 @@ export function TelegramBusinessPanel() {
                 <BusinessRow
                   key={connection.id}
                   connection={connection}
+                  now={now}
+                  stopped={botStopped(bot.status)}
                   onRetry={
                     canApprove &&
                     connection.status === "connected" &&
