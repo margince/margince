@@ -10,6 +10,7 @@ package whatsappedge_test
 // and fail, which a wrong app secret otherwise hides.
 
 import (
+	"context"
 	"net/http"
 	"testing"
 
@@ -93,5 +94,49 @@ func TestARefusalNamingNoLiveNumberIsNotCounted(t *testing.T) {
 	}
 	if counted := e.count(t, `SELECT count(*) FROM capture_sync_state WHERE refused_deliveries > 0 OR last_refused_at IS NOT NULL`); counted != 0 {
 		t.Errorf("%d accounts counted a refusal that named no live number of theirs", counted)
+	}
+}
+
+func TestANumberTheSigningSecretDoesNotCoverCountsTheRefusal(t *testing.T) {
+	e := setup(t)
+	signer := e.connect(t, "p24", "app-secret-24")
+	stale := e.connect(t, "p25", "app-secret-25")
+	body := batch(change(signer.phoneID, msg("wamid.A", "for the signer")), change(stale.phoneID, msg("wamid.B", "for the stale one")))
+
+	if rec := e.post(body, sign(signer.secret, body)); rec.Code != http.StatusOK {
+		t.Fatalf("status %d, want 200 for a delivery one saved secret signs", rec.Code)
+	}
+	if h := e.health(t, stale.conn.ID); h.RefusedDeliveries != 1 {
+		t.Errorf("the number whose secret did not sign counts %d refusals, want 1", h.RefusedDeliveries)
+	}
+	if h := e.health(t, signer.conn.ID); h.RefusedDeliveries != 0 || h.LastRefusedAt != nil {
+		t.Errorf("the signing number counts %d refusals, want none", h.RefusedDeliveries)
+	}
+}
+
+func TestANumberWhoseSecretCannotBeReadCountsTheRefusal(t *testing.T) {
+	e := setup(t)
+	n := e.connect(t, "p26", "app-secret-26")
+	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET events_credential_ref = 'a-ref-the-vault-lost' WHERE id = $1`, n.conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	body := batch(change(n.phoneID, msg("wamid.A", "hello")))
+	if rec := e.post(body, sign(n.secret, body)); rec.Code != http.StatusForbidden {
+		t.Fatalf("status %d, want 403 while the saved secret cannot be read", rec.Code)
+	}
+	if h := e.health(t, n.conn.ID); h.RefusedDeliveries != 1 {
+		t.Errorf("the number counts %d refusals, want 1", h.RefusedDeliveries)
+	}
+}
+
+func TestADisconnectedNumberDoesNotCountRefusals(t *testing.T) {
+	e := setup(t)
+	n := e.connect(t, "p27", "app-secret-27")
+	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.refuse(t, batch(change(n.phoneID, msg("wamid.A", "hello"))))
+	if counted := e.count(t, `SELECT count(*) FROM capture_sync_state WHERE refused_deliveries > 0 OR last_refused_at IS NOT NULL`); counted != 0 {
+		t.Errorf("%d accounts counted a refusal naming a disconnected number", counted)
 	}
 }

@@ -1,8 +1,8 @@
 # Video walkthrough: webhook deliveries refused for a bad signature
 
-`walkthrough.gif` (5 MB, 860 pixels wide, 0:40) is one continuous Playwright session against a
-local `make dev` stack, played at normal speed. Nothing is cut or re-ordered; only the first four
-seconds, while the page loads, are left out. The dark strip at the bottom is a caption the recording
+[`walkthrough.gif`](walkthrough.gif) (5 MB, 860 pixels wide, 0:40) is one continuous Playwright session against a
+local `make dev` stack, played at normal speed. The first four seconds, while the page loads, are
+trimmed; nothing else is cut or re-ordered. The times below are times in the trimmed clip. The dark strip at the bottom is a caption the recording
 script adds; everything above it is the application.
 
 ## How the stack was set up

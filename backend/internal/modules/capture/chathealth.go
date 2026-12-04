@@ -66,15 +66,29 @@ func RecordChatDeliveryTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) e
 	return err
 }
 
-// RecordChatRefusalTx counts one delivery that names the connection but that no
-// saved secret signed. The body is not trusted, so only the count and its times
-// are kept, on the one row the account already has.
-func RecordChatRefusalTx(ctx context.Context, tx pgx.Tx, connection ids.UUID) error {
+// ChatAccountKey is how a delivery names an account: the account id and the
+// channel it sits under, such as a number and its business account.
+type ChatAccountKey struct{ Account, Channel string }
+
+// RecordChatRefusalsTx counts one delivery that no saved secret signed on each
+// live account of provider that keys name. The body is not trusted, so only the
+// count and its times are kept, on the one state row of the account's seat.
+// Rows are written in seat order, so two refusals cannot deadlock. now() is when
+// each transaction began, so overlapping refusals keep the earliest and latest.
+func RecordChatRefusalsTx(ctx context.Context, tx pgx.Tx, provider string, keys []ChatAccountKey) error {
+	accounts, channels := make([]string, len(keys)), make([]string, len(keys))
+	for i, key := range keys {
+		accounts[i], channels[i] = key.Account, key.Channel
+	}
 	_, err := tx.Exec(ctx, `INSERT INTO capture_sync_state (connection_id, refused_deliveries, refused_since, last_refused_at)
- SELECT seat_id, 1, now(), now() FROM channel_connection WHERE id=@id AND seat_id IS NOT NULL AND archived_at IS NULL
+ SELECT seat_id, 1, now(), now() FROM channel_connection
+ WHERE `+liveChatEndpointRow+` AND seat_id IS NOT NULL
+ AND (account_id, channel_id) IN (SELECT * FROM unnest($4::text[], $5::text[]))
+ ORDER BY seat_id
  ON CONFLICT (connection_id) DO UPDATE SET refused_deliveries=least(capture_sync_state.refused_deliveries, 2147483646)+1,
- refused_since=coalesce(capture_sync_state.refused_since, EXCLUDED.refused_since), last_refused_at=EXCLUDED.last_refused_at`,
-		pgx.NamedArgs{"id": connection})
+ refused_since=least(capture_sync_state.refused_since, EXCLUDED.refused_since),
+ last_refused_at=greatest(capture_sync_state.last_refused_at, EXCLUDED.last_refused_at)`,
+		provider, channelStatusConnected, channelStatusReauthRequired, accounts, channels)
 	return err
 }
 

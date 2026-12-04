@@ -81,9 +81,11 @@ message events. Zalo expects a `200` within two seconds and retries a failed del
 - It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it trusts anything but the
   `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing of
   itself. It is decoded only to find the live account whose OA id and app id it names. That account counts one
-  refused event: `refusedDeliveries`, `refusedSince` and `lastRefusedAt` on the connection, on the one
-  `capture_sync_state` row it already has. A stored message sets the count back to `0`. Anyone can name an OA, so a
-  count only shows that events naming it fail. The row then says **Deliveries refused** and offers
+  refused event. So does an account whose saved key cannot be read, and the account a signed event names when its
+  own key did not sign it. The count is `refusedDeliveries` on the connection, with `refusedSince` and
+  `lastRefusedAt`, on the one `capture_sync_state` row of the account's seat. A stored message sets the count back
+  to `0` and clears `refusedSince`; `lastRefusedAt` stays. Anyone can name an OA, so a count only shows that events
+  naming it fail. The row then says **Deliveries refused** and offers
   **Replace credentials**.
 - A key covers only its own OA: the event's OA id and app id must both be those of the connection whose key
   verified. Any other event is skipped.

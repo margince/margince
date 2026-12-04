@@ -35237,16 +35237,16 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
-            /** @description Events naming this Official Account and app that no saved OA secret key signed, since `refusedSince`. They were answered `403` and nothing of them was kept. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored is the sign of a wrong OA secret key. */
+            /** @description Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded. */
             readonly refusedDeliveries?: number;
             /**
              * Format: date-time
-             * @description First refused event counted in `refusedDeliveries`.
+             * @description First recorded refusal counted in `refusedDeliveries`.
              */
             readonly refusedSince?: string | null;
             /**
              * Format: date-time
-             * @description Most recent refused event naming this Official Account.
+             * @description Most recent recorded refusal naming this Official Account.
              */
             readonly lastRefusedAt?: string | null;
             /** Format: uuid */
@@ -35428,16 +35428,16 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
-            /** @description Deliveries naming this number that no saved app secret signed, since `refusedSince`. They were answered `403` and nothing of them was kept. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored is the sign of a wrong app secret. */
+            /** @description Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded. */
             readonly refusedDeliveries?: number;
             /**
              * Format: date-time
-             * @description First refused delivery counted in `refusedDeliveries`.
+             * @description First recorded refusal counted in `refusedDeliveries`.
              */
             readonly refusedSince?: string | null;
             /**
              * Format: date-time
-             * @description Most recent refused delivery naming this number.
+             * @description Most recent recorded refusal naming this number.
              */
             readonly lastRefusedAt?: string | null;
             /** Format: uuid */

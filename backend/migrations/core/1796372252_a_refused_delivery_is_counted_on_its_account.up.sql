@@ -1,5 +1,6 @@
--- A webhook delivery that no saved secret signs is refused, and the account it
--- names counts it. One row per account holds the count, so no caller can grow it.
+-- A webhook delivery that the saved secret of the account it names did not sign
+-- is counted on that account. The count sits on the account's one state row, so
+-- refusals add no rows however many arrive.
 SET LOCAL lock_timeout = '3s';
 
 ALTER TABLE capture_sync_state

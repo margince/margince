@@ -11,6 +11,7 @@ package zaloedge_test
 
 import (
 	"bytes"
+	"context"
 	"net/http"
 	"testing"
 
@@ -93,5 +94,52 @@ func TestARefusalNamingNoLiveAccountIsNotCounted(t *testing.T) {
 	}
 	if counted := e.count(t, `SELECT count(*) FROM capture_sync_state WHERE refused_deliveries > 0 OR last_refused_at IS NOT NULL`); counted != 0 {
 		t.Errorf("%d accounts counted a refusal that named no live account of theirs", counted)
+	}
+}
+
+func TestAnAccountTheSigningKeyDoesNotCoverCountsTheRefusal(t *testing.T) {
+	e := setup(t)
+	signer := e.connect(t, "9990024", "k24")
+	named := e.connect(t, "9990025", "k25")
+	body := inbound(named.oaID, "5550001", "msg-1", "hello")
+
+	if rec := e.post(body, sign(signer.secret, body)); rec.Code != http.StatusOK {
+		t.Fatalf("status %d, want 200 for an event one saved key signs", rec.Code)
+	}
+	if h := e.health(t, named.conn.ID); h.RefusedDeliveries != 1 {
+		t.Errorf("the named account counts %d refusals, want 1", h.RefusedDeliveries)
+	}
+	if h := e.health(t, signer.conn.ID); h.RefusedDeliveries != 0 || h.LastRefusedAt != nil {
+		t.Errorf("the signing account counts %d refusals, want none", h.RefusedDeliveries)
+	}
+	if e.rawRows(t) != 0 {
+		t.Errorf("an event for an account the key does not cover left %d raw rows", e.rawRows(t))
+	}
+}
+
+func TestAnAccountWhoseKeyCannotBeReadCountsTheRefusal(t *testing.T) {
+	e := setup(t)
+	a := e.connect(t, "9990026", "k26")
+	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET events_credential_ref = 'a-ref-the-vault-lost' WHERE id = $1`, a.conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	body := inbound(a.oaID, "5550001", "msg-1", "hello")
+	if rec := e.post(body, sign(a.secret, body)); rec.Code != http.StatusForbidden {
+		t.Fatalf("status %d, want 403 while the saved key cannot be read", rec.Code)
+	}
+	if h := e.health(t, a.conn.ID); h.RefusedDeliveries != 1 {
+		t.Errorf("the account counts %d refusals, want 1", h.RefusedDeliveries)
+	}
+}
+
+func TestADisconnectedAccountDoesNotCountRefusals(t *testing.T) {
+	e := setup(t)
+	a := e.connect(t, "9990027", "k27")
+	if err := e.store.DisconnectZaloOA(e.admin, a.conn.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.refuse(t, inbound(a.oaID, "5550001", "msg-1", "hello"))
+	if counted := e.count(t, `SELECT count(*) FROM capture_sync_state WHERE refused_deliveries > 0 OR last_refused_at IS NOT NULL`); counted != 0 {
+		t.Errorf("%d accounts counted a refusal naming a disconnected account", counted)
 	}
 }

@@ -4,33 +4,28 @@
 package chatedge
 
 import (
-	"bytes"
 	"context"
-	"slices"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/platform/database"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// RecordRefusals counts one refused delivery on each connection it names. The
-// rows are locked in id order, so two refusals naming the same numbers cannot
-// deadlock.
-func RecordRefusals(ctx context.Context, db *database.DB, named []ids.UUID) error {
+// refusalBudget bounds how long counting one refusal may hold a pool connection.
+// Refusals naming one account queue on its state row, and anyone can send them.
+const refusalBudget = time.Second
+
+// RecordRefusals counts one refused delivery on each live account of provider
+// that the delivery names, in one statement however many it names.
+func RecordRefusals(ctx context.Context, db *database.DB, provider string, named []capture.ChatAccountKey) error {
 	if len(named) == 0 {
 		return nil
 	}
-	connections := slices.Clone(named)
-	slices.SortFunc(connections, func(a, b ids.UUID) int { return bytes.Compare(a[:], b[:]) })
-	connections = slices.Compact(connections)
+	ctx, cancel := context.WithTimeout(ctx, refusalBudget)
+	defer cancel()
 	return db.Tx(ctx, func(tx pgx.Tx) error {
-		for _, connection := range connections {
-			if err := capture.RecordChatRefusalTx(ctx, tx, connection); err != nil {
-				return err
-			}
-		}
-		return nil
+		return capture.RecordChatRefusalsTx(ctx, tx, provider, named)
 	})
 }

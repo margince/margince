@@ -310,6 +310,7 @@ function BusinessAccountRow({
     ),
   };
   const status = businessAccountState(account, health);
+  const credentialsFirst = onCredentials && deliveriesRefused(account);
   const [checking, setChecking] = useState(false);
   return (
     <ProviderRow
@@ -324,7 +325,7 @@ function BusinessAccountRow({
       })}
       reason={businessAccountProgress(account, t, date, health)}
       action={
-        onCredentials && deliveriesRefused(account) ? (
+        credentialsFirst ? (
           <Button aria-haspopup="dialog" onClick={onCredentials}>
             {t("connectors.business.replaceCredentials")}
           </Button>
@@ -349,7 +350,12 @@ function BusinessAccountRow({
               {t("connectors.business.retryEvents")}
             </Button>
           )}
-          {onCredentials && (
+          {credentialsFirst && onReaders && (
+            <Button aria-haspopup="dialog" onClick={onReaders}>
+              {t("connectors.tgbiz.changeReaders")}
+            </Button>
+          )}
+          {onCredentials && !credentialsFirst && (
             <Button aria-haspopup="dialog" onClick={onCredentials}>
               {t("connectors.business.replaceCredentials")}
             </Button>

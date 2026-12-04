@@ -16,7 +16,7 @@ Also called: connected but no WhatsApp messages, Zalo not receiving.
 ### Why does an account say Deliveries refused?
 **Deliveries refused** means deliveries naming the account reach Margince, but their signature does not match the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. Choose **Replace credentials** on the row, enter the current secret and send a test message. The count clears once a message is stored.
 
-Anyone can send a delivery that names the account. So a count while messages still arrive does not mean your setup is wrong.
+Anyone can send a delivery that names the account, so send a test message. If it arrives, the count clears and the refusals came from somewhere else. If it does not arrive and the count goes up, the saved secret is wrong.
 Also called: signature did not match, wrong app secret, webhook refused.
 
 ### Why does an account say Events received?
