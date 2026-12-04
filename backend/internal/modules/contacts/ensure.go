@@ -445,18 +445,15 @@ func (s *Store) ensureContact(ctx context.Context, tx pgx.Tx, in EnsureCounterpa
 // opens. Resolving it here covers both callers at once, and it is the last read
 // before the write, so nothing can overtake it.
 func (s *Store) linkActivityToContact(ctx context.Context, tx pgx.Tx, activityID ids.ActivityID, contactID ids.ContactID) error {
-	// FOR UPDATE serializes this behind the merge's own LockPair, so the
-	// redirect this reads is the committed one; one hop is enough because a
-	// merge repoints its source's redirect rather than chaining (merge.go).
-	// An archived survivor is still the right subject: the message happened,
-	// and this call's caller logs faults rather than failing the capture, so
-	// refusing here would drop the link silently rather than loudly.
-	// One statement resolves the redirect under its lock and writes the link,
-	// so a capture pays one round trip for both.
+	// The lock waits for a merge's LockPair, so the redirect read is committed.
+	// One hop is enough: a merge repoints its source's redirect (merge.go).
+	// NO KEY UPDATE matches lock_last_activity_targets. FOR UPDATE would wait on
+	// another capture's participant row and close a lock cycle.
+	// An archived survivor stays the subject: refusing would drop the link silently.
 	var canonical ids.ContactID
 	if err := tx.QueryRow(ctx, `
 		WITH canonical AS (
-		  SELECT coalesce(merged_into_id, id) AS id FROM contact WHERE id = $2 FOR UPDATE),
+		  SELECT coalesce(merged_into_id, id) AS id FROM contact WHERE id = $2 FOR NO KEY UPDATE),
 		linked AS (
 		  INSERT INTO activity_link (activity_id, entity_type, contact_id)
 		  SELECT $1, 'contact', canonical.id FROM canonical
