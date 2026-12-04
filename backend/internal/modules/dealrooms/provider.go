@@ -29,6 +29,11 @@ func NewProvider(db *database.DB) *Provider {
 	return &Provider{store: NewStore(db)}
 }
 
+// WithFileCopier binds what copies a source room's documents into a new room.
+func (p *Provider) WithFileCopier(files FileCopier) *Provider {
+	return &Provider{store: p.store.WithFileCopier(files)}
+}
+
 const (
 	filterDealID           = "deal_id"
 	filterDealRoomID       = "deal_room_id"
@@ -230,7 +235,7 @@ func (p *Provider) createRoom(ctx context.Context, fields map[string]json.RawMes
 	if err := decodeFields(fields, &req); err != nil {
 		return datasource.EntityRef{}, err
 	}
-	in, err := createInput(req)
+	in, err := createInput(req, httperr.NullKeys(fields))
 	if err != nil {
 		return datasource.EntityRef{}, err
 	}

@@ -4719,6 +4719,20 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "room.create.titleHint":
     "Die Überschrift, die die Käuferseite sieht. Du kannst die Überschrift später ändern.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Von Raum kopieren",
+  "room.create.copySearch": "Räume nach Titel suchen",
+  "room.create.copyHint":
+    "Optional. Übernimmt Titel, Begrüßungstext und die Dokumente, die die Käuferseite dieses Raums sieht, in die Dateien dieses Deals. Texte werden wörtlich übernommen und können den anderen Kunden nennen. Prüfe sie, bevor die Käuferseite den Raum öffnet. Die Käuferseite und Unterhaltungen werden nicht kopiert.",
+  "room.create.copyClear": "Nicht kopieren",
+  "room.create.copyTitleHint":
+    "Leer lassen, um den Titel des kopierten Raums zu übernehmen. Steht darin der Name des anderen Deals, tritt der Name dieses Deals an seine Stelle.",
+  "room.create.copyWelcomeReading":
+    "Der Begrüßungstext des kopierten Raums wird gelesen, damit du ihn prüfen kannst.",
+  "room.create.copyWelcomeFailed":
+    "Der Begrüßungstext des kopierten Raums konnte nicht gelesen werden. Versuche es erneut oder öffne den Raum ohne Kopie.",
+  "room.create.copyWelcomeRetry": "Begrüßungstext erneut lesen",
+  "room.create.copyWelcomeHint":
+    "Der Begrüßungstext des kopierten Raums, wörtlich. Ändere ihn, wenn er den anderen Kunden nennt.",
   "roompage.none":
     "Dieser Deal hat noch keinen Deal Room. Eröffne einen Deal Room auf der Deal-Seite.",
   "roompage.backToDeal": "← Zurück zum Deal",
@@ -12849,7 +12863,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "privacy.openDispute": "Beschwerde erfassen",
   "privacy.closeDispute": "Beschwerde abschließen",
   "privacy.movedOn":
-    "Jemand anders hat zuerst über diese Anfrage entschieden. Prüfe ihren aktuellen Stand.",
+    "Jemand anders hat diese Anfrage zuerst geändert. Prüfe ihren aktuellen Stand.",
   "privacy.inProgress": "In Bearbeitung",
   "privacy.fulfil": "Erfüllen",
   "privacy.reject": "Ablehnen",

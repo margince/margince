@@ -277,7 +277,7 @@ Set **Received on** for a request you log late. You may choose an earlier due da
 
 **A closed request never opens again.** "Closed. A closed request cannot be reopened; a new concern needs a new request."
 
-If two colleagues open the same request, the second sees "Someone else decided this request first. Review its current state."
+If two colleagues change the same request at once, the second save is refused and shows "Someone else changed this request first. Review its current state." An answer you typed stays in the box.
 
 ### The proof of a closed request
 

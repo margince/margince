@@ -4641,6 +4641,20 @@ export const en = {
   "room.create.titleHint":
     "The heading the buyer sees. You can change it later.",
   "room.create.defaultTitle": "{deal}",
+  "room.create.copyLabel": "Copy from room",
+  "room.create.copySearch": "Search rooms by title",
+  "room.create.copyHint":
+    "Optional. Takes that room’s title, welcome message and the documents its buyers see, copied into this deal’s Files. Text is copied as written and can name the other customer, so check it before buyers join. Buyers and conversations are not copied.",
+  "room.create.copyClear": "Do not copy",
+  "room.create.copyTitleHint":
+    "Leave empty to take the copied room’s title. Where it holds the other deal’s name, this deal’s name takes its place.",
+  "room.create.copyWelcomeReading":
+    "Reading the copied room’s welcome so you can check it.",
+  "room.create.copyWelcomeFailed":
+    "The copied room’s welcome could not be read. Try again, or open the room without copying.",
+  "room.create.copyWelcomeRetry": "Read the welcome again",
+  "room.create.copyWelcomeHint":
+    "The copied room’s welcome, as written. Change it if it names the other customer.",
   "roompage.none":
     "This deal has no Deal Room yet. Open one from the deal page.",
   "roompage.backToDeal": "← Back to deal",
@@ -12758,7 +12772,7 @@ export const en = {
   "privacy.openDispute": "Record a complaint",
   "privacy.closeDispute": "Close the complaint",
   "privacy.movedOn":
-    "Someone else decided this request first. Review its current state.",
+    "Someone else changed this request first. Review its current state.",
   "privacy.inProgress": "In progress",
   "privacy.fulfil": "Fulfill",
   "privacy.reject": "Reject",

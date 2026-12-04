@@ -17,7 +17,7 @@ var createRecordShapes = map[string]string{
 	"product":        "{active?: boolean, billing_interval_months?: \"1\"|\"3\"|\"6\"|\"12\", billing_model?: \"one_time\"|\"recurring\", component_kind?: \"software\"|\"implementation\"|\"other\", currency: string, default_tax_rate?: number, description?: string, name: string, sku?: string, source?: string, tax_category?: \"standard\"|\"reduced\"|\"exempt\", unit?: string, unit_price_minor: integer}",
 	"offer_template": "{is_default?: boolean, layout: object, locale?: string, name: string}",
 	"offer":          "{deal_id: uuid, buyer_company_id?: uuid, currency: string, from_deal_revision?: integer, intro_text?: string, language?: string, legal_entity_id?: uuid, line_items?: [{billing_interval_months?: \"1\"|\"3\"|\"6\"|\"12\", billing_model?: \"one_time\"|\"recurring\", description?: string, discount_pct?: number, interval_count?: integer, position?: integer, product_id?: uuid, quantity: number, tax_category?: \"standard\"|\"reduced\"|\"exempt\", tax_rate?: number, unit?: string, unit_price_minor?: integer}], source?: \"api\"|\"automation\"|\"capture\"|\"import\"|\"manual\"|\"webform\", template_id?: uuid, terms_text?: string, valid_until?: YYYY-MM-DD}",
-	"deal_room":      "{deal_id: uuid, expires_at?: rfc3339, source?: string, steward_user_id?: uuid, title: string, welcome_message?: string}",
+	"deal_room":      "{deal_id: uuid, expires_at?: rfc3339, source?: string, source_room_id?: uuid, steward_user_id?: uuid, title?: string, welcome_message?: string}",
 }
 
 var updateRecordShapes = map[string]string{

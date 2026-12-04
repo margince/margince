@@ -55,3 +55,16 @@ func TestActivityLineNeutralisesAndCapsTheSubject(t *testing.T) {
 		t.Errorf("activity line did not cap a 500-rune subject: %d runes", n)
 	}
 }
+
+func TestAnActivityUpdateNamesWhatChanged(t *testing.T) {
+	note := sharedText{kind: "note", subject: "Kickoff"}
+	for want, detail := range map[string]map[string]any{
+		"Done: Kickoff":         {detailFields: map[string]any{"is_done": true}},
+		"Meeting held: Kickoff": {detailFields: map[string]any{"meeting_status": "held"}},
+		"New note: Kickoff":     nil,
+	} {
+		if got := activityLine(chatlinks.Item{EventType: "activity.updated", Detail: detail}, note); got != want {
+			t.Errorf("activityLine(%v) = %q, want %q", detail, got, want)
+		}
+	}
+}

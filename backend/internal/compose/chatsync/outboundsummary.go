@@ -193,6 +193,9 @@ func (w *Flusher) nativeLine(ctx context.Context, link chatlinks.Link, record ch
 			}
 			return outboundLine{state: lineWithdrawn}, nil
 		}
+		if unfiledSource(item, source) {
+			return outboundLine{state: lineSkipped, source: source, unfiled: true}, nil
+		}
 	}
 	if postsMaterialEmailsOnly(link, source) {
 		return w.materialLine(ctx, link, record, item, source, audience, budget)
