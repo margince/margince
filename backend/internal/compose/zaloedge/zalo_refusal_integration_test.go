@@ -12,6 +12,7 @@ package zaloedge_test
 import (
 	"bytes"
 	"context"
+	"fmt"
 	"net/http"
 	"testing"
 
@@ -114,6 +115,23 @@ func TestAnAccountTheSigningKeyDoesNotCoverCountsTheRefusal(t *testing.T) {
 	}
 	if e.rawRows(t) != 0 {
 		t.Errorf("an event for an account the key does not cover left %d raw rows", e.rawRows(t))
+	}
+}
+
+func TestAnEventThatIsNoMessageCountsOnAnAccountTheSigningKeyDoesNotCover(t *testing.T) {
+	e := setup(t)
+	signer := e.connect(t, "9990027", "k27")
+	named := e.connect(t, "9990028", "k28")
+	body := []byte(fmt.Sprintf(`{"app_id":%q,"event_name":"follow","timestamp":%q,"follower":{"id":"5550001"},"oa_id":%q}`, appID, timestamp, named.oaID))
+
+	if rec := e.post(body, sign(signer.secret, body)); rec.Code != http.StatusOK {
+		t.Fatalf("status %d, want 200 for an event one saved key signs", rec.Code)
+	}
+	if h := e.health(t, named.conn.ID); h.RefusedDeliveries != 1 {
+		t.Errorf("the named account counts %d refusals of a follow, want 1 as for an unsigned one", h.RefusedDeliveries)
+	}
+	if h := e.health(t, signer.conn.ID); h.RefusedDeliveries != 0 {
+		t.Errorf("the signing account counts %d refusals, want none", h.RefusedDeliveries)
 	}
 }
 

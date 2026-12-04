@@ -36,7 +36,7 @@ To check a business account, send a test message from a separate customer phone.
 
 Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
 
-**Deliveries refused** means events naming the account arrive but do not match the saved secret. If the secret changed at the provider, replace the credentials. Anyone can send such an event, so a count alone does not prove the setup is wrong.
+**Deliveries refused** means events naming the account arrive but cannot be verified with its saved secret. If the secret changed at the provider, replace the credentials. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 Also called: test WhatsApp capture, check Zalo setup.
 
 ### Who can read the messages?

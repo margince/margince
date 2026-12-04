@@ -14047,13 +14047,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
   "connectors.business.refusedWhatsApp_one":
-    "Seit {date} wurde {count} Zustellung für diese Nummer abgelehnt. Die Signatur passte nicht zum gespeicherten App-Geheimnis. Wenn sich das App-Geheimnis bei Meta geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
+    "Seit {date} wurde {count} Zustellung für diese Nummer abgelehnt. Die Signatur ließ sich mit dem gespeicherten App-Geheimnis nicht prüfen. Wenn sich das App-Geheimnis bei Meta geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
   "connectors.business.refusedWhatsApp_other":
-    "Seit {date} wurden {count} Zustellungen für diese Nummer abgelehnt. Die Signatur passte nicht zum gespeicherten App-Geheimnis. Wenn sich das App-Geheimnis bei Meta geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
+    "Seit {date} wurden {count} Zustellungen für diese Nummer abgelehnt. Die Signatur ließ sich mit dem gespeicherten App-Geheimnis nicht prüfen. Wenn sich das App-Geheimnis bei Meta geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
   "connectors.business.refusedZalo_one":
-    "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt. Die Signatur passte nicht zum gespeicherten OA-Geheimschlüssel. Wenn sich der Schlüssel bei Zalo geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
+    "Seit {date} wurde {count} Ereignis für dieses Konto abgelehnt. Die Signatur ließ sich mit dem gespeicherten OA-Geheimschlüssel nicht prüfen. Wenn sich der Schlüssel bei Zalo geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
   "connectors.business.refusedZalo_other":
-    "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt. Die Signatur passte nicht zum gespeicherten OA-Geheimschlüssel. Wenn sich der Schlüssel bei Zalo geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
+    "Seit {date} wurden {count} Ereignisse für dieses Konto abgelehnt. Die Signatur ließ sich mit dem gespeicherten OA-Geheimschlüssel nicht prüfen. Wenn sich der Schlüssel bei Zalo geändert hat, ersetze die Zugangsdaten und sende eine Testnachricht. Der Zähler wird zurückgesetzt, sobald eine Nachricht gespeichert ist.",
   "connectors.business.delayed": "Verzögert",
   "connectors.business.delayedHelp":
     "Neue Nachrichten werden nicht abgelegt. Prüfe unter Systemzustand, ob der Hintergrunddienst läuft. Empfangene Nachrichten warten, bis er läuft.",

@@ -72,13 +72,13 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		r.Log.WarnContext(ctx, "zalo: a signed delivery is not a decodable event", "err", err)
 		return skipped, nil
 	}
-	if ev.Kind != zalo.KindMessage || ev.Message == nil || ev.Message.ID == "" {
-		return skipped, nil
-	}
 	conn, ok := owner(verified, ev)
 	if !ok {
 		r.Log.InfoContext(ctx, "zalo: an event for an account this delivery's secret does not cover was not stored")
 		r.countRefusal(ctx, ev)
+		return skipped, nil
+	}
+	if ev.Kind != zalo.KindMessage || ev.Message == nil || ev.Message.ID == "" {
 		return skipped, nil
 	}
 	inbox := chatedge.Inbox{DB: r.DB, Inserter: r.Inserter, Job: r.Job, MaxAttempts: r.MaxAttempts}

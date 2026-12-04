@@ -13941,13 +13941,13 @@ export const en = {
   "connectors.business.lastProcessed": "Last event processed {date}",
   "connectors.business.refused": "Deliveries refused",
   "connectors.business.refusedWhatsApp_one":
-    "Since {date}, {count} delivery naming this number was refused because its signature did not match the saved app secret. If the app secret changed in Meta, replace credentials and send a test message. The count clears once a message is stored.",
+    "Since {date}, {count} delivery naming this number was refused because its signature could not be verified with the saved app secret. If the app secret changed in Meta, replace credentials and send a test message. The count clears once a message is stored.",
   "connectors.business.refusedWhatsApp_other":
-    "Since {date}, {count} deliveries naming this number were refused because their signature did not match the saved app secret. If the app secret changed in Meta, replace credentials and send a test message. The count clears once a message is stored.",
+    "Since {date}, {count} deliveries naming this number were refused because their signature could not be verified with the saved app secret. If the app secret changed in Meta, replace credentials and send a test message. The count clears once a message is stored.",
   "connectors.business.refusedZalo_one":
-    "Since {date}, {count} event naming this account was refused because its signature did not match the saved Official Account secret key. If the key changed in Zalo, replace credentials and send a test message. The count clears once a message is stored.",
+    "Since {date}, {count} event naming this account was refused because its signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, replace credentials and send a test message. The count clears once a message is stored.",
   "connectors.business.refusedZalo_other":
-    "Since {date}, {count} events naming this account were refused because their signature did not match the saved Official Account secret key. If the key changed in Zalo, replace credentials and send a test message. The count clears once a message is stored.",
+    "Since {date}, {count} events naming this account were refused because their signature could not be verified with the saved Official Account secret key. If the key changed in Zalo, replace credentials and send a test message. The count clears once a message is stored.",
   "connectors.business.delayed": "Delayed",
   "connectors.business.delayedHelp":
     "New messages are not being filed. Check in System health that the background worker runs. Received messages wait until it does.",
