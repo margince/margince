@@ -14115,7 +14115,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaUnreachable":
-    "Meta ist nicht erreichbar und behält womöglich ein Abonnement, das es vorher angenommen hat. Versuche es in einer Minute erneut.",
+    "Meta ist nicht erreichbar. Ein Abonnement, das Meta vorher angenommen hat, bleibt womöglich bestehen. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaRefused":
     "Meta hat die Anfrage abgelehnt. Prüfe die Konto-ID und die Berechtigungen des Tokens und versuche es dann erneut.",
   "connectors.business.refused.twoStepPinSet":
@@ -14125,7 +14125,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refused.zaloGrantRefused":
     "Zalo hat das Erneuerungstoken mit dieser App-ID und diesem App-Geheimnis abgelehnt, und es wurde nichts gespeichert. Prüfe das App-Geheimnis oder erstelle ein neues Tokenpaar.",
   "connectors.business.refused.zaloTokenSpent":
-    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor das Speichern fertig war, die Änderung ist also vielleicht gespeichert. Erstelle ein neues Tokenpaar und versuche es erneut; das ist gefahrlos.",
+    "Zalo hat das Erneuerungstoken womöglich verbraucht, bevor das Speichern abgeschlossen war. Die Änderung ist also vielleicht gespeichert. Erstelle ein neues Tokenpaar und versuche es gefahrlos erneut.",
   "connectors.business.refused.zaloUnreachable":
     "Zalo ist nicht erreichbar, und es wurde nichts gespeichert. Versuche es in einer Minute erneut.",
   "connectors.business.refused.zaloRefused":
