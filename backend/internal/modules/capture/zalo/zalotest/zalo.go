@@ -37,6 +37,7 @@ type Zalo struct {
 	Down, RefreshDown bool
 	issued            int
 	refreshes         int
+	requests          int
 	// latest is the access token the last refresh of each OA issued.
 	latest map[string]string
 	t      *testing.T
@@ -66,6 +67,13 @@ func (z *Zalo) Refreshes() int {
 	return z.refreshes
 }
 
+// Requests counts every call that reached the fake, answered or not.
+func (z *Zalo) Requests() int {
+	z.mu.Lock()
+	defer z.mu.Unlock()
+	return z.requests
+}
+
 // Issued returns the access token the last refresh issued for oaID, which is
 // what a checked connect seals.
 func (z *Zalo) Issued(oaID string) string {
@@ -77,6 +85,7 @@ func (z *Zalo) Issued(oaID string) string {
 func (z *Zalo) serve(w http.ResponseWriter, r *http.Request) {
 	z.mu.Lock()
 	defer z.mu.Unlock()
+	z.requests++
 	if z.Down {
 		z.hangUp(w)
 		return

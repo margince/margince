@@ -60,22 +60,22 @@ func TestAConnectTheSeatWouldRefuseIsRefusedBeforeZalo(t *testing.T) {
 	if _, team := errors.AsType[*capture.ReaderTeamError](err); !team {
 		t.Fatalf("got %v, want a reader team refusal", err)
 	}
-	if e.zalo.Refreshes() != 0 || e.zaloRows(t) != 0 {
-		t.Errorf("a refused reader team reached Zalo %d times and left %d rows, want neither", e.zalo.Refreshes(), e.zaloRows(t))
+	if e.zalo.Requests() != 0 || e.zaloRows(t) != 0 {
+		t.Errorf("a refused reader team reached Zalo %d times and left %d rows, want neither", e.zalo.Requests(), e.zaloRows(t))
 	}
 }
 
 func TestASecondConnectOfAConnectedOAIsRefusedBeforeZalo(t *testing.T) {
 	e := setup(t)
 	e.connect(t, "9992006", "k")
-	spent := e.zalo.Refreshes()
+	reached := e.zalo.Requests()
 
 	_, err := e.store.ConnectZaloOA(e.admin, e.connectRequest("9992006", e.team))
 	if !errors.Is(err, apperrors.ErrConflict) {
 		t.Fatalf("got %v, want a conflict: the OA is connected", err)
 	}
-	if e.zalo.Refreshes() != spent || e.zaloRows(t) != 1 {
-		t.Errorf("a refused second connect reached Zalo %d more times and left %d rows, want none and 1", e.zalo.Refreshes()-spent, e.zaloRows(t))
+	if e.zalo.Requests() != reached || e.zaloRows(t) != 1 {
+		t.Errorf("a refused second connect reached Zalo %d more times and left %d rows, want none and 1", e.zalo.Requests()-reached, e.zaloRows(t))
 	}
 }
 
