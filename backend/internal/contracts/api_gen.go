@@ -77283,6 +77283,9 @@ type WhatsAppConnection struct {
 	// LastReceivedAt Most recent authenticated event accepted for processing.
 	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
 
+	// LastRefusedAt Most recent recorded refusal naming this number.
+	LastRefusedAt *time.Time `json:"lastRefusedAt,omitempty"`
+
 	// MailVisibility What the seat asks of the number's messages. Changed with `PATCH /channel-connections/whatsapp/{id}/visibility`.
 	MailVisibility *WhatsAppConnectionMailVisibility `json:"mailVisibility,omitempty"`
 
@@ -77291,6 +77294,12 @@ type WhatsAppConnection struct {
 
 	// ReaderTeamId The team that reads the number's messages.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
+
+	// RefusedDeliveries Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded.
+	RefusedDeliveries *int `json:"refusedDeliveries,omitempty" minimum:"0"`
+
+	// RefusedSince First recorded refusal counted in `refusedDeliveries`.
+	RefusedSince *time.Time `json:"refusedSince,omitempty"`
 
 	// SeatId The seat the number's messages file through.
 	SeatId *openapi_types.UUID      `json:"seatId,omitempty"`
@@ -79394,6 +79403,9 @@ type ZaloOAConnection struct {
 	// LastReceivedAt Most recent authenticated event accepted for processing.
 	LastReceivedAt *time.Time `json:"lastReceivedAt,omitempty"`
 
+	// LastRefusedAt Most recent recorded refusal naming this Official Account.
+	LastRefusedAt *time.Time `json:"lastRefusedAt,omitempty"`
+
 	// MailVisibility What the seat asks of the account's messages. Changed with `PATCH /channel-connections/zalo-oa/{id}/visibility`.
 	MailVisibility *ZaloOAConnectionMailVisibility `json:"mailVisibility,omitempty"`
 
@@ -79402,6 +79414,12 @@ type ZaloOAConnection struct {
 
 	// ReaderTeamId The team that reads the account's messages.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
+
+	// RefusedDeliveries Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded.
+	RefusedDeliveries *int `json:"refusedDeliveries,omitempty" minimum:"0"`
+
+	// RefusedSince First recorded refusal counted in `refusedDeliveries`.
+	RefusedSince *time.Time `json:"refusedSince,omitempty"`
 
 	// SeatId The seat the account's messages file through.
 	SeatId *openapi_types.UUID `json:"seatId,omitempty"`

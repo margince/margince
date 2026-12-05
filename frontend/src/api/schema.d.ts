@@ -12255,8 +12255,11 @@ export interface paths {
          *     renew with this app id and app secret), `zalo_setup_refused`, `zalo_unreachable`, or
          *     `zalo_token_spent` (Zalo may have spent the refresh token before the connect finished, and
          *     the connection may be saved; retry with a new pair, which a saved connection refuses with a
-         *     `409` before Zalo spends it). The refusals Margince decides itself, such as a `409`, come before the call to
-         *     Zalo, so they leave the refresh token unspent.
+         *     `409` before Zalo spends it). Only the refusals decided before the call to Zalo, such as a
+         *     `409` or a missing value, spend nothing. The response does not say which check found
+         *     `zalo_oa_mismatch`, so after it, as after `zalo_token_spent`, the refresh token may be spent:
+         *     get a new pair. A connect that loses to a connect of the same Official Account after the call
+         *     to Zalo answers `zalo_token_spent`.
          *
          *     One live connection exists per Official Account: connecting one that is already connected
          *     is a `409`. An account that comes back to a seat it already
@@ -35237,6 +35240,18 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
+            /** @description Events naming this Official Account and app that its saved OA secret key did not sign, since `refusedSince`. Nothing of them was kept for this account; an event no saved key signs is answered `403`. A stored message of the account sets it back to 0. Naming an account proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong OA secret key. Recording a refusal can fail, so this counts the refusals recorded. */
+            readonly refusedDeliveries?: number;
+            /**
+             * Format: date-time
+             * @description First recorded refusal counted in `refusedDeliveries`.
+             */
+            readonly refusedSince?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent recorded refusal naming this Official Account.
+             */
+            readonly lastRefusedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description Zalo's id of the Official Account, the key a webhook event is matched to its connection by. */
@@ -35416,6 +35431,18 @@ export interface components {
             readonly lastProcessedAt?: string | null;
             /** @description Class of a processing failure or retained failed work. Later success does not hide retained failed events. */
             readonly lastErrorClass?: string | null;
+            /** @description Deliveries naming this number that its saved app secret did not sign, since `refusedSince`. Nothing of them was kept for this number; a delivery no saved secret signs is answered `403`. A stored message of the number sets it back to 0. Naming a number proves nothing, so a stranger can raise it too; a count that grows while no message is stored may point to a wrong app secret. Recording a refusal can fail, so this counts the refusals recorded. */
+            readonly refusedDeliveries?: number;
+            /**
+             * Format: date-time
+             * @description First recorded refusal counted in `refusedDeliveries`.
+             */
+            readonly refusedSince?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent recorded refusal naming this number.
+             */
+            readonly lastRefusedAt?: string | null;
             /** Format: uuid */
             id: string;
             /** @description The WhatsApp Business Account id. */

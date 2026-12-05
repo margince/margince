@@ -21,6 +21,10 @@ export const BOT_COPY: Readonly<
       disconnectBody: MessageKey;
       modalTitle: MessageKey;
       tokenHint: MessageKey;
+      // Only a Telegram bot carries linked accounts, which a disconnect and a
+      // token for another bot unlink.
+      disconnectUnlinks?: MessageKey;
+      replaceUnlinks?: MessageKey;
     }>
   >
 > = {
@@ -33,6 +37,8 @@ export const BOT_COPY: Readonly<
     disconnectBody: "connectors.telegramDisconnectBody",
     modalTitle: "connectors.telegramModalTitle",
     tokenHint: "connectors.telegramBotTokenHint",
+    disconnectUnlinks: "connectors.telegramDisconnectUnlinks",
+    replaceUnlinks: "connectors.telegramReplaceUnlinks",
   },
   dispact: {
     name: "connectors.bot.provDispact",

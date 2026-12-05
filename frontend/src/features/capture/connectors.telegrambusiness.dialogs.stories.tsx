@@ -59,3 +59,27 @@ export const Approval: Story = {
     </StoryProviders>
   ),
 };
+export const ApprovalWithEarlierTeam: Story = {
+  render: () => (
+    <StoryProviders>
+      <ApproveBusinessDialog
+        connection={{
+          id: "018f3a1b-0000-7000-8000-0000000000b1",
+          accountId: "demo-account",
+          ownerLabel: "Sales desk",
+          status: "pending_approval",
+          captureEnabled: true,
+          connectedAt: "2026-03-02T10:00:00Z",
+          readerTeamId: "018f3a1b-0000-7000-8000-0000000000e2",
+        }}
+        teams={[
+          { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" },
+          { id: "018f3a1b-0000-7000-8000-0000000000e2", name: "Support" },
+        ]}
+        onClose={() => undefined}
+        onDone={() => undefined}
+        onSwitchedOff={() => undefined}
+      />
+    </StoryProviders>
+  ),
+};

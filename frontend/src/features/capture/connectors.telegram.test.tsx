@@ -167,6 +167,25 @@ describe("the Telegram connector panel", () => {
     expect(within(dialog).getByText(/^Pending/)).toBeTruthy();
   });
 
+  it.each([
+    ["telegram", true],
+    ["dispact", false],
+  ] as const)(
+    "says whether disconnecting the %s bot unlinks linked accounts",
+    async (provider, unlinks) => {
+      stubApi({ channels: [{ ...salesBot, provider }], me: botManager });
+      const user = userEvent.setup();
+      render(<WorkspaceBotPanel provider={provider} />);
+      const [row] = await screen.findAllByTestId(`${provider}-connection`);
+      await user.click(within(row).getByRole("button", { name: "Disconnect" }));
+      const dialog = await screen.findByRole("dialog");
+      const warning = within(dialog).queryByText(
+        englishCopy["connectors.telegramDisconnectUnlinks"],
+      );
+      expect(warning !== null).toBe(unlinks);
+    },
+  );
+
   const readOnlyNote =
     "Only an administrator or operations user can connect or change the bot.";
 

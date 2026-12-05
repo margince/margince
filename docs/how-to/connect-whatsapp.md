@@ -172,8 +172,14 @@ Subscribing to them changes nothing.
 
 ## What the webhook does with a delivery
 
-- It checks `X-Hub-Signature-256` against the app secret of every connected number before it decodes anything. A
-  body that no secret signs answers `403` and stores nothing.
+- It checks `X-Hub-Signature-256` against the app secret of every connected number before it trusts anything in
+  the body. A body that no secret signs answers `403` and stores nothing of itself. It is decoded only to find the
+  live numbers it names, under the business account each was connected with. Each of those counts one refused
+  delivery. So does a number whose saved secret cannot be read, and a number named in a signed body that its own
+  secret did not sign. The count is `refusedDeliveries` on the connection, with `refusedSince` and `lastRefusedAt`.
+  It sits on the one `capture_sync_state` row of the number's seat, so repeated refusals cannot grow a table. A
+  stored message sets the count back to `0` and clears `refusedSince`; `lastRefusedAt` stays. Anyone can name a
+  number, so a count only shows that deliveries naming it fail.
 - A secret covers only its own numbers. Items for a number that the verified secrets do not cover are skipped, so
   two numbers under two Meta apps cannot file under each other.
 - Each message, echo, edit and revoke that passes is one `raw_capture` row (`source_system = whatsapp`) and one
@@ -217,7 +223,9 @@ builds a chat record, writes its activity row or calls a provider's send API.
 
 The API status `connected` means configured and admitted for capture. The screen shows **Awaiting first event**
 until an authenticated event arrives. It shows event arrival and processing separately. Neither proves complete
-coverage. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
+coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
+above `0`. A count alone does not prove the secret is wrong: choose **Replace credentials** only if the app secret
+changed at Meta, then send a test message. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 
 `PATCH /v1/channel-connections/whatsapp/{id}/credentials` replaces `accessToken` and `appSecret` in place.
 It first runs the checks of a verified connect: the token reads the number's account, the app secret belongs to

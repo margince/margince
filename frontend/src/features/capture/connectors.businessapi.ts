@@ -19,6 +19,8 @@ export type BusinessAccount = Pick<
   | "lastReceivedAt"
   | "lastProcessedAt"
   | "lastErrorClass"
+  | "refusedDeliveries"
+  | "refusedSince"
 > & { name: string };
 // The typed fields only; createBusinessAccount sets `verify` itself.
 export type BusinessDraft = Omit<
@@ -39,13 +41,24 @@ export const blankBusinessDraft: BusinessDraft = {
   oaSecretKey: "",
   refreshToken: "",
 };
+// The refusal sentence names the secret each provider signs its webhook with.
+export const businessRefusalCopy = {
+  whatsapp: "connectors.business.refusedWhatsApp",
+  "zalo-oa": "connectors.business.refusedZalo",
+} as const satisfies Record<BusinessProvider, string>;
 export const businessTitles: Record<BusinessProvider, MessageKey> = {
   whatsapp: "connectors.business.whatsapp",
   "zalo-oa": "connectors.business.zalo",
 };
+// Only WhatsApp has a webhook verification token for a replacement to keep.
+export const businessReplaceHelp: Record<BusinessProvider, MessageKey> = {
+  whatsapp: "connectors.business.replaceHelpWhatsApp",
+  "zalo-oa": "connectors.business.replaceHelpZalo",
+};
 type CredentialField = {
   key: keyof BusinessDraft;
   label: MessageKey;
+  hint?: MessageKey;
   secret?: boolean;
 };
 const access: CredentialField = {
@@ -78,14 +91,21 @@ export const businessFields: Record<
       label: "connectors.business.refreshToken",
       secret: true,
     },
-    appSecret,
+    // Zalo asks for two secrets, so each says where it comes from.
+    { ...appSecret, hint: "connectors.business.zaloAppSecretHint" },
     {
       key: "oaSecretKey",
       label: "connectors.business.oaSecretKey",
+      hint: "connectors.business.oaSecretKeyHint",
       secret: true,
     },
   ],
 };
+
+/** The cache key every reader of one provider's accounts shares. */
+export function businessAccountsKey(provider: BusinessProvider) {
+  return ["business-accounts", provider] as const;
+}
 
 export async function listBusinessAccounts(
   provider: BusinessProvider,
@@ -140,14 +160,18 @@ export async function checkWhatsAppSetup(id: string): Promise<WhatsAppSetup> {
   );
 }
 
-export async function createBusinessAccount(
-  provider: BusinessProvider,
-  draft: BusinessDraft,
-): Promise<{
+/** What a connect answers: the new account, and what its setup needs. */
+export type CreatedBusinessAccount = Readonly<{
+  id: string;
   verifyToken?: string;
   webhookUrl?: string;
   setup?: WhatsAppSetup;
-}> {
+}>;
+
+export async function createBusinessAccount(
+  provider: BusinessProvider,
+  draft: BusinessDraft,
+): Promise<CreatedBusinessAccount> {
   if (provider === "whatsapp") {
     const {
       readerTeamId,
@@ -171,6 +195,7 @@ export async function createBusinessAccount(
       }),
     );
     return {
+      id: created.connection.id,
       verifyToken: created.verifyToken,
       webhookUrl: created.connection.webhookUrl,
       setup: created.setup,
@@ -200,7 +225,7 @@ export async function createBusinessAccount(
       },
     }),
   );
-  return { webhookUrl: created.webhookUrl };
+  return { id: created.id, webhookUrl: created.webhookUrl };
 }
 
 export async function disconnectBusinessAccount(

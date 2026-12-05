@@ -66,11 +66,9 @@ var barLeadWords = map[string]int{
 // counsel's CLA, where a restyled word would change what a contributor accepted.
 var barExempt = map[string]bool{"CODE_OF_CONDUCT.md": true, "CLA.md": true}
 
-// An evidence record and the PR template describe history by design; everywhere
-// else it is residue.
+// The PR template describes history by design; everywhere else it is residue.
 func residueAllowed(rel string) bool {
-	return rel == ".github/PULL_REQUEST_TEMPLATE.md" ||
-		strings.HasPrefix(rel, "docs/evidence/")
+	return rel == ".github/PULL_REQUEST_TEMPLATE.md"
 }
 
 func wordSet(s string) map[string]bool {

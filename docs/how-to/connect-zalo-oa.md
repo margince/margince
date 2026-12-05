@@ -41,8 +41,9 @@ it would refuse. Then it checks the tokens with Zalo:
 
 A refusal names what to fix in its `code`, and saves nothing unless it is a failure while saving. The codes are
 listed in the description of `POST /v1/channel-connections/zalo-oa` in `backend/api/crm.yaml`. Get a new token pair
-after any `zalo_oa_mismatch` or `zalo_token_spent`. The response does not say whether step 1 or step 3 found the
-mismatch, and after step 3 or a spent token the renewal has used up the pasted refresh token. A failure while saving also answers `zalo_token_spent`, though the save may have finished. Retry with a
+after any `zalo_oa_mismatch` or `zalo_token_spent`. A `409` comes before step 1 and spends nothing, but an earlier connect of the same OA may have spent the pair.
+A connect that loses to another connect of the same OA after step 2 answers `zalo_token_spent`. The response does not say whether step 1 or step 3 found the
+mismatch, and after step 3 the renewal has used up the pasted refresh token; after a spent token it may have. A failure while saving also answers `zalo_token_spent`, though the save may have finished. Retry with a
 new pair either way: a connect that did save is refused as already connected before Zalo spends it, and a replace
 can be repeated, since a reload cannot show which secrets it saved. The OA
 secret key cannot be checked this way; signed events check it.
@@ -78,8 +79,15 @@ message events. Zalo expects a `200` within two seconds and retries a failed del
   Whether Zalo sends this shape when the webhook URL is saved is unconfirmed. The route checks readiness, the
   rate limit and the body size first.
 
-- It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it reads anything but the
-  `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing.
+- It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it trusts anything but the
+  `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing of
+  itself. It is decoded only to find the live account whose OA id and app id it names. That account counts one
+  refused event. So does an account whose saved key cannot be read, and the account a signed event names when its
+  own key did not sign it. The count is `refusedDeliveries` on the connection, with `refusedSince` and
+  `lastRefusedAt`, on the one `capture_sync_state` row of the account's seat. A stored message sets the count back
+  to `0` and clears `refusedSince`; `lastRefusedAt` stays. Anyone can name an OA, so a count only shows that events
+  naming it fail. The row then says **Deliveries refused** and offers
+  **Replace credentials**.
 - A key covers only its own OA: the event's OA id and app id must both be those of the connection whose key
   verified. Any other event is skipped.
 - The OA id is the recipient of a `user_send_*` event and the sender of an `oa_send_*` event.

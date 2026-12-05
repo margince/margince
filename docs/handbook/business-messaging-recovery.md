@@ -10,8 +10,16 @@ To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integ
 Also called: lost verification token, webhook URL, finish setup.
 
 ### Why does an account say Awaiting first event?
-**Awaiting first event** means no accepted event has reached that account. Connecting an account in Settings, or replacing its credentials, checks them with Meta or Zalo, but does not prove that webhook events reach Margince. Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
+**Awaiting first event** means no accepted event has reached that account. Connecting an account in Settings, or replacing its credentials, checks them with Meta or Zalo, but does not prove that webhook events reach Margince. For Zalo, the check covers the app and the token pair, not the OA secret key.
+
+Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
 Also called: connected but no WhatsApp messages, Zalo not receiving.
+
+### Why does an account say Deliveries refused?
+**Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. Choose **Replace credentials** on the row, enter the current secret and send a test message. The count clears once a message is stored.
+
+Anyone can send a delivery that names the account, so send a test message. If it arrives, the count clears and the refusals came from somewhere else. If it does not arrive and the count goes up, the saved secret is wrong.
+Also called: signature did not match, wrong app secret, webhook refused.
 
 ### Why does an account say Events received?
 **Events received** means the account received an event. Check **Last event received** and **Last event processed** separately, then check the customer conversation in **History**. A recent event does not prove that all earlier events were processed. A quiet account does not prove an outage either. An admin checks **System health** for failed background work.
@@ -29,7 +37,7 @@ Also called: Telegram Business paused, Telegram bot stopped.
 <!-- opens: settings/integrations -->
 To renew WhatsApp or Zalo access, open the account's menu in **Settings → Integrations** and choose **Replace credentials**. Enter new credentials for the same account and confirm.
 
-Margince checks them with Meta or Zalo first. If they are refused, Margince saves nothing, and the message says what to fix or to try again. The account, readers, conversation keys and WhatsApp verification token stay.
+Margince checks them with Meta or Zalo first; for Zalo that covers the app and the token pair, not the OA secret key. With a wrong key, events that reach Margince fail their signature check, and the account's row can show **Deliveries refused**. If the checked credentials are refused, Margince saves nothing, and the message says what to fix or to try again. Only a Zalo message that the refresh token may be used up can follow a finished save; try again with a new pair. The account, readers, conversation keys and WhatsApp verification token stay.
 
 For Zalo, get a new access and refresh token pair together, because a refused check may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
 Also called: renew Zalo token, new WhatsApp credentials.

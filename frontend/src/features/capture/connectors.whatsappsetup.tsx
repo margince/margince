@@ -84,25 +84,33 @@ export function WhatsAppNumberStep({
   );
 }
 
-/** What Meta confirmed: the number, then the app's subscription to its account. */
+/** What Meta confirmed, in order: the number, then the app's subscription to
+ *  its account. A check that confirms less answers an error instead. */
+export function whatsAppSetupFacts(
+  setup: WhatsAppSetup,
+  t: ReturnType<typeof useT>,
+): string[] {
+  return [
+    t("connectors.whatsapp.numberVerified", {
+      number: setup.number.displayPhoneNumber,
+    }),
+    t(
+      setup.subscribedNow
+        ? "connectors.whatsapp.subscribedNow"
+        : "connectors.whatsapp.subscribedAlready",
+    ),
+  ];
+}
+
 export function WhatsAppSetupFacts({
   setup,
 }: Readonly<{ setup: WhatsAppSetup }>) {
   const t = useT();
   return (
     <ul className="form-stack">
-      <li>
-        {t("connectors.whatsapp.numberVerified", {
-          number: setup.number.displayPhoneNumber,
-        })}
-      </li>
-      <li>
-        {t(
-          setup.subscribedNow
-            ? "connectors.whatsapp.subscribedNow"
-            : "connectors.whatsapp.subscribedAlready",
-        )}
-      </li>
+      {whatsAppSetupFacts(setup, t).map((fact) => (
+        <li key={fact}>{fact}</li>
+      ))}
     </ul>
   );
 }

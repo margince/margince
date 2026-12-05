@@ -13,9 +13,12 @@ import { MessagingProvidersPanel } from "./messagingproviders";
 export function MessagingAccountGroups({
   dispactBot,
   customerPanels,
+  addCustomerChannel,
 }: Readonly<{
   dispactBot: (selected: boolean) => ReactNode;
   customerPanels: ReactNode;
+  /** The one verb that adds an account customers write to. */
+  addCustomerChannel?: ReactNode;
 }>) {
   const t = useT();
   return (
@@ -31,6 +34,7 @@ export function MessagingAccountGroups({
         id="customer-messaging"
         title={t("messenger.customerGroup")}
         answer={t("messenger.customerGroupAnswer")}
+        action={addCustomerChannel}
       >
         {customerPanels}
       </Chapter>

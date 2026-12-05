@@ -234,6 +234,7 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 | Who reads the messages | everyone who can see the contact | the team you choose (**Held**), or as the contact is shared (**Shared**) |
 | Replying | from Margince, once the contact wrote first | in the Telegram app only |
 
+**Add customer channel** takes you through either setup step by step and ends with a test message: see [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
 Also called: Telegram bot or Telegram Business, which Telegram, two Telegram setups.
 
 ### How do I connect the company's Telegram bot?
@@ -262,7 +263,7 @@ Reading starts again once Margince checks the new token. For **Sync error**, fir
 Also called: change the bot token, new BotFather token, change the bot.
 
 ### How do I disconnect the Telegram bot?
-To disconnect the Telegram bot, open **Settings → Integrations**, choose **Disconnect** in the bot's **…** (**Actions**) menu, and confirm with **Disconnect** in "Disconnect this bot?".
+To disconnect the Telegram bot, open **Settings → Integrations**, choose **Disconnect** in the bot's **…** (**Actions**) menu, and confirm with **Disconnect** in "Disconnect this bot?". The Telegram Business accounts linked through the bot are unlinked, and connecting the bot again does not bring them back. **Replace token** keeps them when the new token is for the same bot, and unlinks them when it is for a different bot.
 Margince deletes the stored token and stops reading the bot at once. Every message and contact it captured stays in the CRM.
 Also called: remove the Telegram bot, stop Telegram capture, unlink Telegram.
 

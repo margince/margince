@@ -99,6 +99,8 @@ export function ApproveBusinessDialog({
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const [team, setTeam] = useState(connection.readerTeamId ?? "");
+  // The server's answer to a refused pick replaces the seat the row knew.
+  const [earlier, setEarlier] = useState(connection.readerTeamId);
   const approve = useMutation({
     mutationFn: async (readerTeamId: string) =>
       unwrap(
@@ -112,6 +114,7 @@ export function ApproveBusinessDialog({
       const seated = seatTeamOf(error);
       if (seated) {
         setTeam(seated);
+        setEarlier(seated);
       } else if (problemStatus(error) === 409) {
         onSwitchedOff();
       }
@@ -151,9 +154,32 @@ export function ApproveBusinessDialog({
             faults.edited("readerTeamId");
           }}
           error={faults.of("readerTeamId")}
+          hint={earlierTeamHint(earlier, team, teams, t)}
         />
       </div>
     </ConfirmModal>
+  );
+}
+
+// An account linked again comes back to its earlier seat, whose team the
+// approval keeps: another team is refused until Change who reads moves it.
+function earlierTeamHint(
+  earlier: string | null | undefined,
+  picked: string,
+  teams: readonly Team[],
+  t: ReturnType<typeof useT>,
+): string | undefined {
+  if (!earlier) {
+    return undefined;
+  }
+  const team =
+    teams.find((candidate) => candidate.id === earlier)?.name ??
+    t("sharedMailboxes.unknownTeam");
+  return t(
+    picked === earlier
+      ? "connectors.tgbiz.earlierTeam"
+      : "connectors.tgbiz.earlierTeamKept",
+    { team },
   );
 }
 
