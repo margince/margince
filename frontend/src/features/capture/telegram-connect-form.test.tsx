@@ -92,6 +92,13 @@ describe("BotConnectForm", () => {
     expect(onConnected).not.toHaveBeenCalled();
   });
 
+  it("shows the shape of a BotFather token under the token field", () => {
+    render(<BotConnectForm open onClose={() => {}} onConnected={() => {}} />);
+    expect(screen.getByLabelText("Bot token *")).toHaveAccessibleDescription(
+      expect.stringContaining("like 123456789:AA…,"),
+    );
+  });
+
   it("sends a Dispact bot with its chat address, and holds it until both are set", async () => {
     const calls: unknown[] = [];
     installFetchStub({

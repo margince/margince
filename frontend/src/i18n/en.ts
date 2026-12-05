@@ -14077,7 +14077,7 @@ export const en = {
   "connectors.telegramEditTitle": "Replace bot token",
   "connectors.telegramBotToken": "Bot token",
   "connectors.telegramBotTokenHint":
-    "The token BotFather issued for the bot. It is stored in the key vault and never shown again.",
+    "BotFather’s token, like 123456789:AA…, is stored in the key vault and never shown again.",
   "connectors.telegramSubmitCta": "Connect",
   "connectors.telegramReplaceCta": "Replace token",
   "connectors.telegramConnectedAs": "Connected as @{username}.",
@@ -14148,6 +14148,8 @@ export const en = {
   "connectors.tgbiz.earlierTeamKept":
     "{team} read this account before and keeps it. Approve with {team}, then use Change who reads to move it.",
   "connectors.tgbiz.changeReaders": "Change who reads",
+  "connectors.tgbiz.approveHeld":
+    "{held}: only {team} reads it. You can share it later with {change}.",
   "connectors.tgbiz.readerTeamRequired":
     "Choose the team that reads this account’s messages.",
   "connectors.tgbiz.visibilityTitle": "Change who reads {owner}’s messages",
@@ -14237,6 +14239,11 @@ export const en = {
     "A team reads a company account. Create one in Settings → Teams, then come back.",
   "addChannel.account.botName": "Bot name",
   "addChannel.account.copyBotName": "Copy bot name",
+  "addChannel.account.ownerOpens": "Opens “Settings” in Telegram.",
+  "addChannel.account.ownerTaps":
+    "Taps “Edit”, then “Chat Automation”. Older apps show “Telegram Business”, then “Chatbots”.",
+  "addChannel.account.ownerEnters": "Enters the bot name.",
+  "addChannel.account.ownerChooses": "Chooses which chats the bot may see.",
   "addChannel.account.waitLink": "Waiting for the owner to link the bot",
   "addChannel.account.whichLink": "Account to approve",
   "addChannel.account.linkReceived": "Link received: {owner}",
