@@ -126,7 +126,11 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function renderDialog(answers: Response[], stopReason?: MessageKey) {
+function renderDialog(
+  answers: Response[],
+  stopReason?: MessageKey,
+  onClose: () => void = () => undefined,
+) {
   const fetchMock = vi.fn(async (request: Request) => {
     if (!new URL(request.url).pathname.endsWith("/setup")) {
       throw new Error(`unstubbed: ${request.method} ${request.url}`);
@@ -147,7 +151,7 @@ function renderDialog(answers: Response[], stopReason?: MessageKey) {
           connectionId="018f3a1b-0000-7000-8000-0000000000f1"
           username="acme_bot"
           stopReason={stopReason}
-          onClose={() => undefined}
+          onClose={onClose}
         />
       </LocaleProvider>
     </QueryClientProvider>,
@@ -161,6 +165,18 @@ afterEach(() => {
 });
 
 describe("the Telegram setup dialog", () => {
+  it("closes from its footer as well as its corner", async () => {
+    const onClose = vi.fn();
+    renderDialog([jsonResponse(healthy)], undefined, onClose);
+
+    const dialog = await screen.findByRole("dialog");
+    const [footerClose] = within(dialog)
+      .getAllByRole("button", { name: en["common.close"] })
+      .filter((button) => !button.closest("[data-dialog-close]"));
+    await userEvent.setup().click(footerClose);
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
   it("counts the updates that wait at Telegram", async () => {
     renderDialog([jsonResponse({ ...healthy, pendingUpdates: 1 })]);
 

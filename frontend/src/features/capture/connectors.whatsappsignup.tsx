@@ -2,13 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
-import { Button } from "../../design-system/atoms";
+import { Button, Modal } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
+import { Heading } from "../../design-system/heading";
 import { QueryStates } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
@@ -124,24 +125,39 @@ export function WhatsAppSignupLanding({
   if (landing === "ready")
     return <PickSignupNumber teams={teams} onClose={close} />;
   return (
-    <ConfirmModal
-      open
-      intent="form"
-      onClose={close}
-      title={t("connectors.whatsapp.signupTitle")}
-      confirmLabel={t("common.close")}
-      onConfirm={close}
-    >
-      <div className="form-stack">
-        <ErrorLine inline>
-          {t(
-            landing === "denied"
-              ? "connectors.whatsapp.signupDenied"
-              : "connectors.whatsapp.signupFailed",
-          )}
-        </ErrorLine>
+    <SignupOutcome title={t("connectors.whatsapp.signupTitle")} onClose={close}>
+      <ErrorLine inline>
+        {t(
+          landing === "denied"
+            ? "connectors.whatsapp.signupDenied"
+            : "connectors.whatsapp.signupFailed",
+        )}
+      </ErrorLine>
+    </SignupOutcome>
+  );
+}
+
+// Where a signup ended. Nothing is left to confirm or cancel, so Close is the
+// one way out.
+function SignupOutcome({
+  title,
+  onClose,
+  children,
+}: Readonly<{ title: string; onClose: () => void; children: ReactNode }>) {
+  const t = useT();
+  const titleId = useId();
+  return (
+    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+      <Heading size="large" className="t-h2 modal-title" id={titleId}>
+        {title}
+      </Heading>
+      <div className="form-stack">{children}</div>
+      <div className="actions">
+        <Button variant="primary" onClick={onClose}>
+          {t("common.close")}
+        </Button>
       </div>
-    </ConfirmModal>
+    </Modal>
   );
 }
 
@@ -179,18 +195,12 @@ function PickSignupNumber({
   });
   if (done)
     return (
-      <ConfirmModal
-        open
-        intent="form"
-        onClose={onClose}
+      <SignupOutcome
         title={t("connectors.whatsapp.signupConnected")}
-        confirmLabel={t("common.close")}
-        onConfirm={onClose}
+        onClose={onClose}
       >
-        <div className="form-stack">
-          <WhatsAppSetupFacts setup={done} />
-        </div>
-      </ConfirmModal>
+        <WhatsAppSetupFacts setup={done} />
+      </SignupOutcome>
     );
   const choices = (numbers.data ?? []).map(({ wabaId, number }) => ({
     value: `${wabaId}/${number.id}`,

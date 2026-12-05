@@ -10,7 +10,6 @@ import {
   stubWithSession,
 } from "../../testing/story-utils";
 import { HistoryBaselineRow } from "./connectors.historybaseline";
-import "./connectors.css";
 
 type CaptureConnection = components["schemas"]["CaptureConnection"];
 
