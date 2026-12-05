@@ -238,10 +238,14 @@
   width: 22px;
   height: 22px;
 }
-.choicelist-tiles .choicelist-label {
+/* A tile or a card names a thing, so its name leads and its description
+   reads as the quieter second line. */
+:is(.choicelist-tiles, .choicelist-cards) .choicelist-label {
   font-weight: var(--fontWeightMedium);
 }
-.choicelist-tiles .choicelist-text > :last-child:not(.choicelist-label) {
+:is(.choicelist-tiles, .choicelist-cards)
+  .choicelist-text
+  > :last-child:not(.choicelist-label) {
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }

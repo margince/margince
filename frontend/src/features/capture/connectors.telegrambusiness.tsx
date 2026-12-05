@@ -32,6 +32,7 @@ import {
   ApproveBusinessDialog,
   BusinessVisibilityDialog,
 } from "./connectors.telegrambusiness.dialogs";
+import "./connectors.css";
 
 // The Telegram Business accounts whose owners linked the workspace's bot inside
 // Telegram. A link waits here until an admin approves it as a company account;
@@ -201,6 +202,7 @@ export function TelegramBusinessPanel() {
     teams.find((team) => team.id === id)?.name ??
     t("sharedMailboxes.unknownTeam");
   const titleId = useId();
+  const stepsId = useId();
   const [approving, setApproving] = useState<BusinessConnection | null>(null);
   const [changing, setChanging] = useState<BusinessConnection | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
@@ -252,8 +254,11 @@ export function TelegramBusinessPanel() {
     >
       <PanelBody>
         <PanelIntro>{t("connectors.tgbiz.intro")}</PanelIntro>
-        <p>{t("connectors.tgbiz.stepsTitle")}</p>
-        <ol>
+        <p id={stepsId}>{t("connectors.tgbiz.stepsTitle")}</p>
+        <ol
+          className="form-stack business-setup-steps"
+          aria-labelledby={stepsId}
+        >
           <li>{t("connectors.tgbiz.step1")}</li>
           <li>{t("connectors.tgbiz.step2", { username: bot.channelLabel })}</li>
           <li>{t("connectors.tgbiz.step3")}</li>
