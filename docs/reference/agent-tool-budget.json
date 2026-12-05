@@ -31,9 +31,9 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54273,
+    "tokens": 54248,
     "median_tool_tokens": 807,
-    "mean_tool_tokens": 1130
+    "mean_tool_tokens": 1129
   },
   "agents": [
     {
@@ -80,7 +80,7 @@
   "tool_cost": [
     {
       "name": "read_details",
-      "tokens": 4605
+      "tokens": 4598
     },
     {
       "name": "read_reports",
@@ -88,7 +88,7 @@
     },
     {
       "name": "change_settings",
-      "tokens": 3290
+      "tokens": 3289
     },
     {
       "name": "read_workspace",
@@ -96,7 +96,7 @@
     },
     {
       "name": "change_activities",
-      "tokens": 3000
+      "tokens": 2997
     },
     {
       "name": "change_state",
@@ -112,7 +112,7 @@
     },
     {
       "name": "change_capture",
-      "tokens": 1987
+      "tokens": 1985
     },
     {
       "name": "read_view",
@@ -120,7 +120,7 @@
     },
     {
       "name": "change_attention",
-      "tokens": 1832
+      "tokens": 1825
     },
     {
       "name": "send_outbound",
@@ -128,7 +128,7 @@
     },
     {
       "name": "run_research",
-      "tokens": 1482
+      "tokens": 1481
     },
     {
       "name": "read_analytics",
@@ -136,7 +136,7 @@
     },
     {
       "name": "change_compliance",
-      "tokens": 1289
+      "tokens": 1287
     },
     {
       "name": "change_access",
@@ -144,7 +144,7 @@
     },
     {
       "name": "change_offers",
-      "tokens": 1068
+      "tokens": 1066
     },
     {
       "name": "change_record_parts",
@@ -172,7 +172,7 @@
     },
     {
       "name": "change_relationships",
-      "tokens": 818
+      "tokens": 819
     },
     {
       "name": "read_lists",

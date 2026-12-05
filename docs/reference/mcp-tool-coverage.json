@@ -6,7 +6,7 @@
     "required_only_as_one_of_a_set": 0,
     "never_driven": 6,
     "permitted_but_never_required": 1,
-    "tokens_served_but_never_driven": 3708,
+    "tokens_served_but_never_driven": 3709,
     "use_case_cases": 88,
     "acceptance_criteria_named": 138,
     "tools_added_by_shipped_units": 0,
@@ -11928,7 +11928,7 @@
     },
     {
       "name": "change_relationships",
-      "tokens": 818,
+      "tokens": 819,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12006,7 +12006,7 @@
     },
     {
       "name": "read_details",
-      "tokens": 4605,
+      "tokens": 4598,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12104,7 +12104,7 @@
     },
     {
       "name": "change_settings",
-      "tokens": 3290,
+      "tokens": 3289,
       "agents": [],
       "required_by_cases": [
         "case116_the_rate_and_the_logo",
@@ -12292,7 +12292,7 @@
     },
     {
       "name": "change_activities",
-      "tokens": 3000,
+      "tokens": 2997,
       "agents": [
         "overnight_at_risk_sweep"
       ],
@@ -12593,7 +12593,7 @@
     },
     {
       "name": "change_capture",
-      "tokens": 1987,
+      "tokens": 1985,
       "agents": [],
       "required_by_cases": [
         "case133_remove_and_link_it_again",
@@ -12651,7 +12651,7 @@
     },
     {
       "name": "change_attention",
-      "tokens": 1832,
+      "tokens": 1825,
       "agents": [],
       "required_by_cases": [
         "case104_mark_it_seen"
@@ -12735,7 +12735,7 @@
     },
     {
       "name": "run_research",
-      "tokens": 1482,
+      "tokens": 1481,
       "agents": [],
       "required_by_cases": [
         "case136_file_what_we_agreed_in_the_channel"
@@ -12778,7 +12778,7 @@
     },
     {
       "name": "change_compliance",
-      "tokens": 1289,
+      "tokens": 1287,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
@@ -12841,7 +12841,7 @@
     },
     {
       "name": "change_offers",
-      "tokens": 1068,
+      "tokens": 1066,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],
