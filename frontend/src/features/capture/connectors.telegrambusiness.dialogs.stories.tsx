@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { screen, userEvent, within } from "storybook/test";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   ApproveBusinessDialog,
@@ -58,6 +59,16 @@ export const Approval: Story = {
       />
     </StoryProviders>
   ),
+};
+export const ApprovalHeldForPickedTeam: Story = {
+  render: Approval.render,
+  play: async () => {
+    // state: the Held line names a team only once one is picked
+    const user = userEvent.setup();
+    const dialog = within(await screen.findByRole("dialog"));
+    await user.click(dialog.getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: "Sales desk" }));
+  },
 };
 export const ApprovalWithEarlierTeam: Story = {
   render: () => (
