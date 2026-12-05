@@ -380,13 +380,6 @@ A generated page, and each `perfbench/` record, says so in its first line. Do no
 - [self-hosting.md](explanation/self-hosting.md): why it runs the way it does, and what it does when something fails.
 - [deployment.md](deployment.md): the old page, now a pointer to the two above.
 
-### Kept records: proof from one date
-
-- [evidence/extension-tier/README.md](evidence/extension-tier/README.md): proof that the extension tier worked, kept from 2026-08-28. Its extension is not in the tree today.
-- [evidence/messaging-account-health/README.md](evidence/messaging-account-health/README.md): a recording, kept from 2026-12-03, of the Telegram setup check and of what an account says when it stops.
-- [evidence/checked-chat-credentials/README.md](evidence/checked-chat-credentials/README.md): a recording, kept from 2026-12-04, of Zalo and WhatsApp credentials that the provider checks before Margince stores them.
-- [evidence/refused-webhook-deliveries/README.md](evidence/refused-webhook-deliveries/README.md): a recording, kept from 2026-12-04, of WhatsApp and Zalo deliveries refused for a wrong signature, and the row that shows them.
-
 ## Reading order for a new developer
 
 1. [tutorials/getting-started.md](tutorials/getting-started.md): get it running.
