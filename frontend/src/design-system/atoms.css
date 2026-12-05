@@ -800,6 +800,10 @@
   align-items: flex-end;
   max-inline-size: 24ch;
 }
+/* A locked verb on the row's leading edge keeps to that edge. */
+.modal .action-row-lead .btn-with-reason {
+  max-inline-size: 24ch;
+}
 .modal .actions .btn-with-reason > .t-caption,
 .modal .action-row-trail .btn-with-reason > .t-caption,
 .modal-close .btn-with-reason > .t-caption {

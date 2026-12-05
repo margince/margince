@@ -27,7 +27,6 @@ import {
 } from "../../mail-history/window-picker";
 import { EstimateCard } from "./backfill";
 import { canResume, runReading } from "./backfillrunview";
-import "./connectors.css";
 
 // The Past email service of a connected mailbox: the import of mail from before
 // it was connected. A connect asks for a window. A small one starts on its own.
