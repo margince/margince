@@ -13929,7 +13929,7 @@ export const en = {
   "connectors.business.replaceHelpWhatsApp":
     "Enter new credentials for the same account. Margince checks them with Meta first and saves nothing Meta refuses. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
   "connectors.business.replaceHelpZalo":
-    "Enter new credentials for the same Official Account. Margince checks the app and the token pair with Zalo first and saves nothing Zalo refuses. Zalo cannot check the Official Account secret key. If it is wrong, the row shows Deliveries refused once Zalo sends an event. Capture stays connected, the readers stay the same, and the webhook URL does not change.",
+    "Enter new credentials for the same Official Account. Margince checks the app and the token pair with Zalo first and saves nothing Zalo refuses. Zalo cannot check the Official Account secret key. If it is wrong, events that reach Margince fail their signature check, and the row can show Deliveries refused. Capture stays connected, the readers stay the same, and the webhook URL does not change.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
   "connectors.business.capture": "Capture messages",

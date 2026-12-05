@@ -14035,7 +14035,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.replaceHelpWhatsApp":
     "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft sie zuerst bei Meta und speichert nichts, was Meta ablehnt. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
   "connectors.business.replaceHelpZalo":
-    "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft die App und das Token-Paar zuerst bei Zalo und speichert nichts, was Zalo ablehnt. Den OA-Geheimschlüssel kann Zalo nicht prüfen. Ist er falsch, zeigt die Zeile „Zustellungen abgelehnt“, sobald Zalo ein Ereignis sendet. Die Verbindung, das Leserteam und die Webhook-URL bleiben erhalten.",
+    "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft die App und das Token-Paar zuerst bei Zalo und speichert nichts, was Zalo ablehnt. Den OA-Geheimschlüssel kann Zalo nicht prüfen. Ist er falsch, bestehen Ereignisse, die Margince erreichen, die Signaturprüfung nicht, und die Zeile kann „Zustellungen abgelehnt“ zeigen. Die Verbindung, das Leserteam und die Webhook-URL bleiben erhalten.",
   "connectors.business.awaiting": "Wartet auf erstes Ereignis",
   "connectors.business.receiving": "Ereignisse empfangen",
   "connectors.business.capture": "Nachrichten erfassen",
