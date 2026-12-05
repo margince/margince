@@ -14213,7 +14213,7 @@ export const en = {
   "addChannel.account.teamsOk": "A team can read the account",
   "addChannel.account.teamsNone": "No team exists yet",
   "addChannel.account.teamsNoneHelp":
-    "A team reads a company account. Create one in Settings, Teams, then come back.",
+    "A team reads a company account. Create one in Settings → Teams, then come back.",
   "addChannel.account.botName": "Bot name",
   "addChannel.account.waitLink": "Waiting for the owner to link the bot",
   "addChannel.account.whichLink": "Account to approve",

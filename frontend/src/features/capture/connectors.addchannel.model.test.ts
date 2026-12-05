@@ -157,6 +157,9 @@ describe("the link the owner-link step goes on with", () => {
 
   it("never offers a link approved outside the flow", () => {
     const elsewhere: BusinessLink = { ...other, status: "connected" };
+    const offered = linkChoices([pendingLink, elsewhere], undefined);
+    expect(offered.choices.map((link) => link.id)).toEqual([pendingLink.id]);
+    expect(offered.chosen?.id).toBe(pendingLink.id);
     expect(linkChoices([elsewhere], undefined).chosen).toBeUndefined();
     expect(linkChoices([elsewhere], pendingLink.id).chosen).toBeUndefined();
   });

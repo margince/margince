@@ -32,3 +32,8 @@ export const SubscribedNow: Story = {
 export const SubscribedAlready: Story = {
   args: { setup: { subscribedNow: false, number } },
 };
+
+export const Dark: Story = {
+  ...SubscribedNow,
+  globals: { theme: "dark" },
+};

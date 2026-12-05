@@ -54,3 +54,8 @@ export const WithAddCustomerChannel: Story = {
 };
 
 export const ReadOnly: Story = {};
+
+export const Dark: Story = {
+  ...WithAddCustomerChannel,
+  globals: { theme: "dark" },
+};

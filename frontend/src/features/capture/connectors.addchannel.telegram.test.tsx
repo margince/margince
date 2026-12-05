@@ -88,6 +88,34 @@ describe("connecting a Telegram bot", () => {
     expect(nextButton()).toBeDisabled();
   });
 
+  it("offers Replace token for the bot it has", async () => {
+    const { user } = mountDialog(fakeServer({ bots: [bot] }), "bot");
+    await screen.findByText(botConnected);
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
+  it("offers Replace token where Telegram refuses the token", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [bot], setup: { tokenAccepted: false } }),
+      "bot",
+    );
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.tokenRefused"]),
+    ).toBeVisible();
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
   it("says when Telegram could not be asked", async () => {
     const { user } = mountDialog(
       fakeServer({ bots: [bot], setup: 502 }),
@@ -180,6 +208,33 @@ describe("before a Telegram account links the bot", () => {
         name: en["connectors.telegramModalTitle"],
       }),
     ).toBeVisible();
+  });
+
+  it("keeps the connect dialog's confirmation once the new bot is listed", async () => {
+    const server = fakeServer();
+    const { user } = mountDialog(server, "account");
+    await user.click(await findButton("addChannel.account.connectBot"));
+    const dialog = await screen.findByRole("dialog", {
+      name: en["connectors.telegramModalTitle"],
+    });
+    await user.type(
+      within(dialog).getByLabelText(en["connectors.telegramBotToken"], {
+        exact: false,
+      }),
+      "123:demo-token",
+    );
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: en["connectors.telegramSubmitCta"],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botOk", { username: bot.channelLabel }),
+      ),
+    ).toBeInTheDocument();
+    expect(button("webhooks.secret.done")).toBeVisible();
+    expect(server.writes).toEqual(["POST /channel-connections"]);
   });
 
   it("names a bot that stopped reading and offers to replace its token", async () => {

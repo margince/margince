@@ -42,6 +42,37 @@ export function useTelegramBot() {
   return { query, bot };
 }
 
+/**
+ * The bot's connect form: a token for a new bot, or a replacement for the one
+ * that exists. The form keeps the bot it opened for, so the new bot landing
+ * in the list does not remount it over its success view.
+ */
+export function useBotForm() {
+  const [target, setTarget] = useState<ChannelConnection | "new" | null>(null);
+  const replacing = target !== null && target !== "new" ? target : undefined;
+  const close = () => setTarget(null);
+  const form = (
+    <BotConnectForm
+      key={replacing?.id ?? "new"}
+      provider="telegram"
+      open={target !== null}
+      connection={replacing}
+      onClose={close}
+      onConnected={close}
+    />
+  );
+  return { open: (bot?: ChannelConnection) => setTarget(bot ?? "new"), form };
+}
+
+function ReplaceToken({ onClick }: Readonly<{ onClick: () => void }>) {
+  const t = useT();
+  return (
+    <Button aria-haspopup="dialog" onClick={onClick}>
+      {t("connectors.telegramEditToken")}
+    </Button>
+  );
+}
+
 /** Token, then what Telegram says about the bot, then a test message. */
 export function BotFlow({
   step,
@@ -49,7 +80,8 @@ export function BotFlow({
 }: Readonly<{ step: number; nav: StepNav }>) {
   const t = useT();
   const { query, bot } = useTelegramBot();
-  const [connecting, setConnecting] = useState(false);
+  const botForm = useBotForm();
+  const replace = () => botForm.open(bot);
   let body = null;
   if (step === 0) {
     body = (
@@ -62,16 +94,14 @@ export function BotFlow({
                 title={t("addChannel.bot.connected", {
                   username: bot.channelLabel,
                 })}
+                action={<ReplaceToken onClick={replace} />}
               />
             </Checklist>
           ) : (
             <>
               <p>{t("addChannel.bot.tokenHelp")}</p>
               <div>
-                <Button
-                  aria-haspopup="dialog"
-                  onClick={() => setConnecting(true)}
-                >
+                <Button aria-haspopup="dialog" onClick={() => botForm.open()}>
                   {t("addChannel.bot.paste")}
                 </Button>
               </div>
@@ -85,19 +115,14 @@ export function BotFlow({
       </>
     );
   } else if (bot && step === 1) {
-    body = <BotChecks bot={bot} nav={nav} />;
+    body = <BotChecks bot={bot} nav={nav} onReplaceToken={replace} />;
   } else if (bot) {
     body = <BotFirstMessage bot={bot} nav={nav} />;
   }
   return (
     <>
       {body}
-      <BotConnectForm
-        provider="telegram"
-        open={connecting}
-        onClose={() => setConnecting(false)}
-        onConnected={() => setConnecting(false)}
-      />
+      {botForm.form}
     </>
   );
 }
@@ -105,7 +130,12 @@ export function BotFlow({
 function BotChecks({
   bot,
   nav,
-}: Readonly<{ bot: ChannelConnection; nav: StepNav }>) {
+  onReplaceToken,
+}: Readonly<{
+  bot: ChannelConnection;
+  nav: StepNav;
+  onReplaceToken: () => void;
+}>) {
   const t = useT();
   const check = useTelegramSetupCheck(bot.id);
   const answer = settledAnswer(check);
@@ -117,6 +147,11 @@ function BotChecks({
     <>
       <p>{t("connectors.telegramSetup.changesNothing")}</p>
       <TelegramSetupChecklist check={check} username={bot.channelLabel} />
+      {answer?.tokenAccepted === false && (
+        <div>
+          <ReplaceToken onClick={onReplaceToken} />
+        </div>
+      )}
       <StepActions
         nav={nav}
         waitFor={polls ? undefined : t("addChannel.fixFirst")}

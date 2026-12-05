@@ -13882,7 +13882,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.title": "Khách hàng liên hệ với bạn qua đâu?",
   "addChannel.pick": "Chọn kênh khách hàng dùng để liên hệ",
   "addChannel.checkingChannel":
-    "Tiếp theo khi Margince xác nhận kênh này kết nối được",
+    "Tiếp tục khi Margince xác nhận kênh này kết nối được",
   "addChannel.next": "Tiếp tục",
   "addChannel.back": "Quay lại",
   "addChannel.done": "Xong",
@@ -13902,7 +13902,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.filing": "Đang lưu…",
   "addChannel.received": "Đã nhận lúc {time}",
   "addChannel.filingHelp":
-    "Tin nhắn đã đến. Trạng thái sẽ chuyển thành đã lưu khi Margince lưu xong.",
+    "Tin nhắn đã đến. Trạng thái sẽ chuyển thành đã lưu khi lưu xong.",
   "addChannel.filed": "Đã nhận lúc {time} và đã lưu",
   "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
   "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
@@ -13937,7 +13937,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.teamsOk": "Có nhóm đọc được tài khoản",
   "addChannel.account.teamsNone": "Chưa có nhóm nào",
   "addChannel.account.teamsNoneHelp":
-    "Một nhóm đọc tài khoản công ty. Tạo nhóm trong Cài đặt, Nhóm, rồi quay lại.",
+    "Một nhóm đọc tài khoản công ty. Tạo nhóm trong Cài đặt, mục Nhóm, rồi quay lại.",
   "addChannel.account.botName": "Tên bot",
   "addChannel.account.waitLink": "Đang chờ chủ tài khoản liên kết bot",
   "addChannel.account.whichLink": "Tài khoản cần phê duyệt",

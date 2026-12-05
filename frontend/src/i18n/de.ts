@@ -14326,7 +14326,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.teamsOk": "Ein Team kann das Konto lesen",
   "addChannel.account.teamsNone": "Noch kein Team vorhanden",
   "addChannel.account.teamsNoneHelp":
-    "Ein Team liest ein Unternehmenskonto. Erstelle ein Team unter Einstellungen, Teams und komm dann zurück.",
+    "Ein Team liest ein Unternehmenskonto. Erstelle ein Team unter Einstellungen → Teams und komm dann zurück.",
   "addChannel.account.botName": "Bot-Name",
   "addChannel.account.waitLink": "Wartet auf die Verknüpfung in Telegram",
   "addChannel.account.whichLink": "Freizugebendes Konto",

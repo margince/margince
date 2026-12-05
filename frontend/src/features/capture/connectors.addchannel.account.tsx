@@ -24,11 +24,14 @@ import {
   type StepNav,
   useBaseline,
 } from "./connectors.addchannel.parts";
-import { LISTEN_MS, useTelegramBot } from "./connectors.addchannel.telegram";
+import {
+  LISTEN_MS,
+  useBotForm,
+  useTelegramBot,
+} from "./connectors.addchannel.telegram";
 import { businessAccountProgress } from "./connectors.businesshealth";
 import { readers, useBusinessConnections } from "./connectors.telegrambusiness";
 import { ApproveBusinessDialog } from "./connectors.telegrambusiness.dialogs";
-import { BotConnectForm } from "./telegram-connect-form";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 
@@ -46,7 +49,7 @@ export function AccountFlow({
   const links = useBusinessConnections(Boolean(bot), LISTEN_MS);
   const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
-  const [connectingBot, setConnectingBot] = useState(false);
+  const botForm = useBotForm();
   const [linkId, setLinkId] = useState<string>();
   let body = null;
   if (step === 0) {
@@ -54,7 +57,7 @@ export function AccountFlow({
       bot,
       teams: roster.isSuccess ? teams : undefined,
       nav,
-      onConnectBot: () => setConnectingBot(true),
+      onConnectBot: () => botForm.open(bot),
     };
     body = (
       <QueryStates query={query} pendingLabel={t("connectors.telegramTitle")}>
@@ -91,14 +94,7 @@ export function AccountFlow({
   return (
     <>
       {body}
-      <BotConnectForm
-        key={bot?.id ?? "new"}
-        provider="telegram"
-        open={connectingBot}
-        connection={bot}
-        onClose={() => setConnectingBot(false)}
-        onConnected={() => setConnectingBot(false)}
-      />
+      {botForm.form}
     </>
   );
 }

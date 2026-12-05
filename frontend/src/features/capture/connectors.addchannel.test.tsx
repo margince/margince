@@ -124,6 +124,21 @@ describe("choosing how customers reach you", () => {
     ).toBeInTheDocument();
   });
 
+  it("holds Next again when a later availability read fails", async () => {
+    const server = fakeServer();
+    const { user, poll } = mountDialog(server);
+    await user.click(
+      await screen.findByRole("radio", { name: new RegExp(cards[3]) }),
+    );
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    server.zalo = 500;
+    await poll();
+    expect(
+      await screen.findByText(en["channelLink.refused.providerUnreachable"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
   it("walks into the chosen channel and back out of it", async () => {
     const { user } = mountDialog(fakeServer());
     await user.click(

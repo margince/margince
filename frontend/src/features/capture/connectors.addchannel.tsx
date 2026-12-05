@@ -183,7 +183,7 @@ function StepTrail({
 }
 
 /** Whether this installation can connect a channel: `undefined` until the
- *  list answers, and with the read's error when it did not. */
+ *  list answers and after its latest read failed, with that read's error. */
 type Availability = Readonly<{
   available: boolean | undefined;
   error: unknown;
@@ -193,10 +193,12 @@ function availability(
   query: Readonly<{
     data?: Readonly<{ notConfigured: boolean }>;
     error: unknown;
+    isError: boolean;
   }>,
 ): Availability {
+  const answer = query.isError ? undefined : query.data;
   return {
-    available: query.data ? !query.data.notConfigured : undefined,
+    available: answer ? !answer.notConfigured : undefined,
     error: query.error,
   };
 }
