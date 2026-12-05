@@ -30659,10 +30659,11 @@ export interface components {
          *
          *     The two results are the server's, so a client cannot arrive at a different answer
          *     than the one the installation acts on. `in_grace` says the license is past its expiry
-         *     and still accepted — it works today and will stop. `renewal_due` says expiry is near
-         *     enough to act on; the window is the same 90 days the module's grace period runs for,
-         *     which is a deliberate symmetry rather than a shared constant (the module owns its
-         *     grace and does not report it).
+         *     and the module still accepts it. The installation is locked from `expiry` on, as
+         *     `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
+         *     warning opens as long before `expiry` as the grace period runs after it. The module
+         *     reports the end of the grace period as `grace_until`. With no `grace_until` later than
+         *     `expiry`, `renewal_due` is true at once.
          *
          *     The token itself is never here. It is a credential, and this response reaches a
          *     browser.
@@ -30691,14 +30692,23 @@ export interface components {
              */
             expiry: string;
             /**
+             * Format: date-time
+             * @description When the grace period after `expiry` ends, as the validation module reports it.
+             *     After it, the module refuses the license. Absent when the module reports no grace
+             *     end later than `expiry`; `renewal_due` is then true, because there is no window to
+             *     measure.
+             */
+            grace_until?: string;
+            /**
              * @description The license is past `expiry` and the grace period still accepts it. The
-             *     installation keeps working and will stop, which is the one state worth
-             *     interrupting an admin about.
+             *     installation is locked all the same; the license check refuses the license
+             *     only after `grace_until`.
              */
             in_grace: boolean;
             /**
              * @description Expiry is within the warning window, or already past it. True whenever `in_grace`
-             *     is true, so a client that reads only this one still warns.
+             *     is true, so a client that reads only this one still warns. Also true when there is
+             *     no `grace_until` later than `expiry`, because there is no window to measure.
              */
             renewal_due: boolean;
         };

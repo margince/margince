@@ -30,19 +30,13 @@ function entitlement(
   };
 }
 
-it("reads a valid licence past its expiry as grace", () => {
-  const graced = { ...HOLDER, in_grace: true, renewal_due: true };
-  expect(licensePostureOf(entitlement("valid", graced))).toBe("grace");
-});
-
 it("reads a valid licence that is only due for renewal as ok", () => {
   const due = { ...HOLDER, renewal_due: true };
   expect(licensePostureOf(entitlement("valid", due))).toBe("ok");
 });
 
-it("reads a refusal as refused even when a licence in grace is attached", () => {
-  const graced = { ...HOLDER, in_grace: true, renewal_due: true };
-  expect(licensePostureOf(entitlement("rejected", graced))).toBe("refused");
+it("reads a refusal as refused even when a licence is attached", () => {
+  expect(licensePostureOf(entitlement("rejected", HOLDER))).toBe("refused");
 });
 
 it.each<[LicenseEntitlement["state"], string]>([
