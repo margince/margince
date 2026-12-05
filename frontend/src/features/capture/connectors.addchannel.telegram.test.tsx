@@ -125,6 +125,28 @@ describe("connecting a Telegram bot", () => {
     ).toBeVisible();
   });
 
+  it("holds a bot another program reads, though Telegram's answers are clean", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [{ ...bot, status: "error" }] }),
+      "bot",
+    );
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.businessOn"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.telegramRivalReason"]),
+    ).toBeVisible();
+    expect(screen.getByText(en["addChannel.fixFirst"])).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
   it("says when Telegram could not be asked", async () => {
     const { user } = mountDialog(
       fakeServer({ bots: [bot], setup: 502 }),

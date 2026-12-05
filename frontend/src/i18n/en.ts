@@ -14009,10 +14009,16 @@ export const en = {
   "connectors.business.wabaId": "WhatsApp Business Account ID",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
+  "connectors.business.oaIdHint":
+    "The Official Account’s ID, shown in OA Admin.",
+  "connectors.business.zaloAppIdHint":
+    "The app’s ID, shown on its page in the Zalo developer console.",
   "connectors.business.name": "Account name",
   "connectors.business.accessToken": "Access token",
   "connectors.business.refreshToken": "Refresh token",
   "connectors.business.appSecret": "App secret",
+  "connectors.business.metaAppSecretHint":
+    "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
   "connectors.business.oaSecretKey": "Official Account secret key",
   "connectors.business.zaloAppSecretHint":
     "The app’s secret key from the Zalo developer console, used to renew the tokens.",

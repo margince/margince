@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render as rtlRender,
   screen,
@@ -33,6 +34,8 @@ type StubOpts = {
   channelsNotConfigured?: boolean;
   /** The session GET /me answers; unset, an admin holding no object grants. */
   me?: components["schemas"]["MeResponse"];
+  /** Answer the list with a server error, as a failed refresh does. */
+  channelsFail?: boolean;
   /** What GET /channel-connections/{id}/setup answers. */
   setup?: components["schemas"]["TelegramBotSetup"];
 };
@@ -43,6 +46,9 @@ function stubApi(opts: StubOpts) {
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname;
       if (path.endsWith("/channel-connections") && request.method === "GET") {
+        if (opts.channelsFail) {
+          return jsonResponse({ code: "internal" }, 500);
+        }
         if (opts.channelsNotConfigured) {
           return jsonResponse(
             { code: "channel_connections_not_configured" },
@@ -372,7 +378,7 @@ describe("a stopped Telegram bot", () => {
     ).toBeNull();
   });
 
-  it("opens Check setup with what Telegram said", async () => {
+  it("opens Check setup with the row's reason, then what Telegram said", async () => {
     const user = userEvent.setup();
     stubApi({
       channels: [{ ...bot, status: "error" }],
@@ -399,6 +405,9 @@ describe("a stopped Telegram bot", () => {
         englishCopy["connectors.telegramSetup.webhookSet"],
       ),
     ).toBeVisible();
+    expect(within(dialog).getAllByRole("listitem")[0]).toHaveTextContent(
+      englishCopy["connectors.telegramRivalReason"],
+    );
     expect(
       within(dialog).getByText(
         englishCopy["connectors.telegramSetup.tokenOk"].replace(
@@ -406,6 +415,103 @@ describe("a stopped Telegram bot", () => {
           "acme_bot",
         ),
       ),
+    ).toBeVisible();
+  });
+
+  it("leads with the reason once the poller parks the bot during the check", async () => {
+    const user = userEvent.setup();
+    const opts: StubOpts = {
+      channels: [bot],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        botUsername: "acme_bot",
+        businessMode: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      },
+    };
+    stubApi(opts);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    rtlRender(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <WorkspaceBotPanel provider="telegram" />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(
+      englishCopy["connectors.telegramSetup.webhookNone"],
+    );
+    expect(
+      within(dialog).queryByText(englishCopy["connectors.telegramRivalReason"]),
+    ).toBeNull();
+
+    opts.channels = [{ ...bot, status: "error" }];
+    await act(() =>
+      client.invalidateQueries({ queryKey: ["channel-connections"] }),
+    );
+    expect(
+      await within(dialog).findByText(
+        englishCopy["connectors.telegramRivalReason"],
+      ),
+    ).toBeVisible();
+  });
+
+  it("keeps the check open when a refresh of the list fails", async () => {
+    const user = userEvent.setup();
+    const opts: StubOpts = {
+      channels: [{ ...bot, status: "error" }],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        botUsername: "acme_bot",
+        businessMode: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      },
+    };
+    stubApi(opts);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    rtlRender(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <WorkspaceBotPanel provider="telegram" />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(
+      englishCopy["connectors.telegramRivalReason"],
+    );
+
+    opts.channelsFail = true;
+    await act(() =>
+      client.refetchQueries({ queryKey: ["channel-connections"] }),
+    );
+    expect(await screen.findByText(englishCopy["common.error"])).toBeVisible();
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(
+      within(dialog).getByText(englishCopy["connectors.telegramRivalReason"]),
     ).toBeVisible();
   });
 

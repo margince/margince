@@ -14115,10 +14115,15 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.wabaId": "WhatsApp Business-Konto-ID",
   "connectors.business.oaId": "OA-ID",
   "connectors.business.appId": "App-ID",
+  "connectors.business.oaIdHint": "Die ID des Zalo OA, angezeigt in OA Admin.",
+  "connectors.business.zaloAppIdHint":
+    "Die ID der App, angezeigt auf ihrer Seite in der Zalo-Entwicklerkonsole.",
   "connectors.business.name": "Kontoname",
   "connectors.business.accessToken": "Zugriffstoken",
   "connectors.business.refreshToken": "Erneuerungstoken",
   "connectors.business.appSecret": "App-Geheimnis",
+  "connectors.business.metaAppSecretHint":
+    "Das Geheimnis der App steht im Meta App Dashboard: App settings, Basic.",
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
   "connectors.business.zaloAppSecretHint":
     "Der geheime Schlüssel der App aus der Zalo-Entwicklerkonsole, mit dem die Tokens erneuert werden.",
