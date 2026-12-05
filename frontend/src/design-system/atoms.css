@@ -808,6 +808,8 @@
 .modal .action-row-trail .btn-with-reason > .t-caption,
 .modal-close .btn-with-reason > .t-caption {
   text-align: end;
+  /* Even lines, so a reason that wraps leaves no lone word under the verb. */
+  text-wrap: balance;
 }
 
 /* A cross-record reference rendered inline as a text link (EntityRef): the

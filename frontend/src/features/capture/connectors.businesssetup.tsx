@@ -92,7 +92,7 @@ export function BusinessSetupInstructions({
   return (
     <ol className="form-stack business-setup-steps">
       <li>
-        <strong>{t("connectors.business.metaOpen")}</strong>
+        <strong className="t-name">{t("connectors.business.metaOpen")}</strong>
         <p>
           <OffsiteLink href="https://developers.facebook.com/apps/">
             {t("connectors.business.metaDashboard")}
@@ -103,7 +103,9 @@ export function BusinessSetupInstructions({
       </li>
       <li>
         <div className="form-stack">
-          <strong>{t("connectors.business.metaPaste")}</strong>
+          <strong className="t-name">
+            {t("connectors.business.metaPaste")}
+          </strong>
           {/* Keep Meta's field names so they match the dashboard. */}
           <SetupValue
             label={t("connectors.business.callbackUrl")}
@@ -123,11 +125,15 @@ export function BusinessSetupInstructions({
         </div>
       </li>
       <li>
-        <strong>{t("connectors.business.metaFields")}</strong>
+        <strong className="t-name">
+          {t("connectors.business.metaFields")}
+        </strong>
         <p>{t("connectors.business.metaSubscribe")}</p>
       </li>
       <li>
-        <strong>{t("connectors.business.metaConfirmAccount")}</strong>
+        <strong className="t-name">
+          {t("connectors.business.metaConfirmAccount")}
+        </strong>
         <p>{t("connectors.business.metaAccountHelp")}</p>
         <Disclosure summary={t("connectors.business.metaAdmin")}>
           <p>{t("connectors.business.metaAccountCheck")}</p>
@@ -138,7 +144,7 @@ export function BusinessSetupInstructions({
         </Disclosure>
       </li>
       <li>
-        <strong>{t("connectors.business.metaTest")}</strong>
+        <strong className="t-name">{t("connectors.business.metaTest")}</strong>
         <p>{t("connectors.business.metaTestHelp")}</p>
       </li>
     </ol>
