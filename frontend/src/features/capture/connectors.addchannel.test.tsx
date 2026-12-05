@@ -56,10 +56,19 @@ describe("choosing how customers reach you", () => {
   ];
 
   it("offers the four channels and holds Next until one is picked", async () => {
-    const { user } = mountDialog(fakeServer());
+    const { user, client } = mountDialog(fakeServer());
+    await waitFor(() => {
+      for (const key of [
+        ["channel-connections"],
+        ["business-accounts", "whatsapp"],
+        ["business-accounts", "zalo-oa"],
+      ]) {
+        expect(client.getQueryState(key)?.status).toBe("success");
+      }
+    });
     for (const name of cards) {
       expect(
-        await screen.findByRole("radio", { name: new RegExp(name) }),
+        screen.getByRole("radio", { name: new RegExp(name) }),
       ).toBeEnabled();
     }
     expect(nextButton()).toBeDisabled();
@@ -101,11 +110,26 @@ describe("choosing how customers reach you", () => {
     ).toBeDisabled();
   });
 
+  it("holds Next on a channel whose availability could not be read", async () => {
+    const { user } = mountDialog(fakeServer({ zalo: 500 }));
+    await user.click(
+      await screen.findByRole("radio", { name: new RegExp(cards[3]) }),
+    );
+    expect(
+      await screen.findByText(en["channelLink.refused.providerUnreachable"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    expect(
+      screen.getByText(en["addChannel.checkingChannel"]),
+    ).toBeInTheDocument();
+  });
+
   it("walks into the chosen channel and back out of it", async () => {
     const { user } = mountDialog(fakeServer());
     await user.click(
       await screen.findByRole("radio", { name: new RegExp(cards[3]) }),
     );
+    await waitFor(() => expect(nextButton()).toBeEnabled());
     await user.click(nextButton());
     const heading = await screen.findByRole("heading", { name: cards[3] });
     expect(heading).toHaveFocus();

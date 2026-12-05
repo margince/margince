@@ -15,6 +15,7 @@ import { ActionRow } from "../../design-system/actionrow";
 import { Button, Modal } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
+import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -29,7 +30,6 @@ import {
 import type { StepNav } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
 import {
-  type BusinessProvider,
   businessAccountsKey,
   listBusinessAccounts,
 } from "./connectors.businessapi";
@@ -182,24 +182,41 @@ function StepTrail({
   );
 }
 
-function useBusinessAvailable(provider: BusinessProvider) {
-  const query = useQuery({
-    queryKey: businessAccountsKey(provider),
-    queryFn: () => listBusinessAccounts(provider),
-  });
-  return query.data ? !query.data.notConfigured : undefined;
+/** Whether this installation can connect a channel: `undefined` until the
+ *  list answers, and with the read's error when it did not. */
+type Availability = Readonly<{
+  available: boolean | undefined;
+  error: unknown;
+}>;
+
+function availability(
+  query: Readonly<{
+    data?: Readonly<{ notConfigured: boolean }>;
+    error: unknown;
+  }>,
+): Availability {
+  return {
+    available: query.data ? !query.data.notConfigured : undefined,
+    error: query.error,
+  };
 }
 
-/** Which channels this installation can connect. `undefined` while unknown. */
-function useChannelAvailability(): Record<
-  CustomerChannel,
-  boolean | undefined
-> {
-  const bots = useChannelConnections();
-  const whatsapp = useBusinessAvailable("whatsapp");
-  const zalo = useBusinessAvailable("zalo-oa");
-  const chat = bots.data ? !bots.data.notConfigured : undefined;
-  return { bot: chat, account: chat, whatsapp, zalo };
+function useChannelAvailability(): Record<CustomerChannel, Availability> {
+  const chat = availability(useChannelConnections());
+  const whatsapp = useQuery({
+    queryKey: businessAccountsKey("whatsapp"),
+    queryFn: () => listBusinessAccounts("whatsapp"),
+  });
+  const zalo = useQuery({
+    queryKey: businessAccountsKey("zalo-oa"),
+    queryFn: () => listBusinessAccounts("zalo-oa"),
+  });
+  return {
+    bot: chat,
+    account: chat,
+    whatsapp: availability(whatsapp),
+    zalo: availability(zalo),
+  };
 }
 
 function ChannelChoice({
@@ -218,7 +235,7 @@ function ChannelChoice({
   const choices: Choice<CustomerChannel>[] = CUSTOMER_CHANNELS.map(
     (channel) => {
       const { name, choice, mark: Mark } = CHANNEL_COPY[channel];
-      const off = available[channel] === false;
+      const off = available[channel].available === false;
       return {
         value: channel,
         label: t(name),
@@ -230,7 +247,10 @@ function ChannelChoice({
       };
     },
   );
-  const ready = value !== "" && available[value] !== false;
+  const picked = value === "" ? undefined : available[value];
+  let reason: string | undefined;
+  if (!picked) reason = t("addChannel.pick");
+  else if (picked.available !== true) reason = t("addChannel.checkingChannel");
   return (
     <>
       <ChoiceList
@@ -241,11 +261,12 @@ function ChannelChoice({
         value={value}
         onChange={onChange}
       />
+      <ErrorLine error={picked?.error} />
       <ActionRow
         primary={
           <Button
             variant="primary"
-            reason={ready ? undefined : t("addChannel.pick")}
+            reason={reason}
             onClick={() => {
               if (value !== "") onNext(value);
             }}

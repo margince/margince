@@ -44,8 +44,10 @@ export const CHANNEL_STEPS: Readonly<
   ],
 };
 
-/** Where the first message stands since the listening began. */
+/** Where the first message stands. `starting` is before the listening has
+ *  read what came earlier, so no test message is asked for yet. */
 export type Arrival =
+  | Readonly<{ state: "starting" }>
   | Readonly<{ state: "listening" }>
   | Readonly<{ state: "received"; at: string }>
   | Readonly<{ state: "filed"; at: string; entry?: TraceEntry }>
@@ -66,8 +68,9 @@ export function accountArrival(
   account: AccountTimes | undefined,
   baseline: string | null | undefined,
 ): Arrival {
+  if (baseline === undefined) return { state: "starting" };
   const received = account?.lastReceivedAt;
-  if (baseline === undefined || !received || received === baseline) {
+  if (!received || received === baseline) {
     return { state: "listening" };
   }
   const processed = account.lastProcessedAt;
@@ -78,14 +81,6 @@ export function accountArrival(
   return { state: "received", at: received };
 }
 
-// A landed message is on a contact's History, whatever the sender check says
-// about the sender later. The other two outcomes never reached a record.
-const LANDED: ReadonlySet<TraceEntry["outcome"]> = new Set([
-  "captured",
-  "deferred",
-  "suppressed",
-]);
-
 /**
  * The newest message the company bot carried that was not in the capture
  * activity when the listening began. `seen` holds the ids read then.
@@ -94,13 +89,15 @@ export function botArrival(
   entries: readonly TraceEntry[] | undefined,
   seen: ReadonlySet<string> | undefined,
 ): Arrival {
-  if (!entries || !seen) return { state: "listening" };
+  if (!entries || !seen) return { state: "starting" };
   const entry = entries.find(
     (candidate) =>
       candidate.connector === "telegram" && !seen.has(candidate.id),
   );
   if (!entry) return { state: "listening" };
-  return LANDED.has(entry.outcome_now)
+  // Only a captured message is on a contact's History: a suppressed one is
+  // filed under nobody, and a deferred one waits for its sender check.
+  return entry.outcome_now === "captured"
     ? { state: "filed", at: entry.occurred_at, entry }
     : { state: "failed", at: entry.occurred_at, entry };
 }
@@ -112,6 +109,34 @@ export function pendingLinks(
   return (links ?? [])
     .filter((link) => link.status === "pending_approval")
     .sort((a, b) => Date.parse(b.connectedAt) - Date.parse(a.connectedAt));
+}
+
+/**
+ * The links the owner-link step offers, and the one it goes on with. The
+ * link picked earlier stays offered once approved, so Back from a later step
+ * still finds it; any other approved link is not offered.
+ */
+export function linkChoices(
+  links: readonly BusinessLink[] | undefined,
+  picked: string | undefined,
+): Readonly<{ choices: BusinessLink[]; chosen: BusinessLink | undefined }> {
+  const pending = pendingLinks(links);
+  const approved = links?.find(
+    (link) => link.id === picked && link.status === "connected",
+  );
+  const choices = approved ? [approved, ...pending] : pending;
+  return {
+    choices,
+    chosen: choices.find((link) => link.id === picked) ?? choices.at(0),
+  };
+}
+
+/** The answer of the last check that finished, or undefined while a check
+ *  runs or after it failed, so no step goes on from an older answer. */
+export function settledAnswer<T>(
+  check: Readonly<{ data?: T; isFetching: boolean; isError: boolean }>,
+): T | undefined {
+  return check.isFetching || check.isError ? undefined : check.data;
 }
 
 /** One condition an account link needs before its owner links the bot. */

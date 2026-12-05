@@ -14,7 +14,7 @@ import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useOAuthApp } from "../../lib/oauth-app";
 import { useViewerZone } from "../../lib/viewerzone";
-import { accountArrival } from "./connectors.addchannel.model";
+import { accountArrival, settledAnswer } from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
   StepActions,
@@ -69,18 +69,16 @@ export function WhatsAppFlow({
   const connect = useConnectDialog("whatsapp");
   const { created } = connect;
   let body = null;
-  if (step === 0) {
+  if (step === 0 && created) {
+    body = <WhatsAppConfirmed created={created} nav={nav} />;
+  } else if (step === 0) {
     body = (
       <>
-        {created ? (
-          <WhatsAppConfirmed created={created} />
-        ) : (
-          <WhatsAppConnectChoice onManual={connect.open} />
-        )}
+        <WhatsAppConnectChoice onManual={connect.open} />
         <RosterFailedLine kind="team" roster={connect.roster} />
         <StepActions
           nav={nav}
-          waitFor={created ? undefined : t("addChannel.whatsapp.connectFirst")}
+          waitFor={t("addChannel.whatsapp.connectFirst")}
         />
       </>
     );
@@ -143,10 +141,12 @@ function WhatsAppConnectChoice({
   );
 }
 
-/** What Meta confirmed on connect, and the existing setup check to ask again. */
+/** What Meta confirmed on connect, and the existing setup check to ask again.
+ *  The way on holds while a check runs or after one failed. */
 function WhatsAppConfirmed({
   created,
-}: Readonly<{ created: CreatedBusinessAccount }>) {
+  nav,
+}: Readonly<{ created: CreatedBusinessAccount; nav: StepNav }>) {
   const t = useT();
   const check = useQuery({
     queryKey: ["whatsapp-setup", created.id],
@@ -178,6 +178,10 @@ function WhatsAppConfirmed({
           {t("connectors.whatsapp.checkAgain")}
         </Button>
       </div>
+      <StepActions
+        nav={nav}
+        waitFor={settledAnswer(check) ? undefined : t("addChannel.fixFirst")}
+      />
     </>
   );
 }

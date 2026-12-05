@@ -136,15 +136,19 @@ describe("connecting a WhatsApp number", () => {
         en["connectors.whatsapp.subscribedAlready"],
       ),
     ).toBeVisible();
+    expect(nextButton()).toBeEnabled();
   });
 
-  it("says when the check again is refused", async () => {
+  it("holds the way on when the check again is refused", async () => {
     const server = fakeServer({ whatsappSetup: 502 });
     const { user } = await connectWhatsApp(server);
+    expect(nextButton()).toBeEnabled();
     await user.click(button("connectors.whatsapp.checkAgain"));
     expect(
       await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    expect(screen.getByText(en["addChannel.fixFirst"])).toBeInTheDocument();
   });
 
   it("gives the webhook values, then waits for the test message", async () => {

@@ -14157,6 +14157,8 @@ export const en = {
   "addChannel.open": "Add customer channel",
   "addChannel.title": "How do customers reach you?",
   "addChannel.pick": "Choose how customers reach you",
+  "addChannel.checkingChannel":
+    "Next once Margince confirms this channel can connect",
   "addChannel.next": "Next",
   "addChannel.back": "Back",
   "addChannel.done": "Done",
@@ -14176,25 +14178,25 @@ export const en = {
   "addChannel.filing": "Filing…",
   "addChannel.received": "Received {time}",
   "addChannel.filingHelp":
-    "The message arrived. It shows here as filed once the worker files it.",
+    "The message arrived. It shows here as filed once Margince has filed it.",
   "addChannel.filed": "Received {time} and filed",
   "addChannel.filedHelp": "Open the sender’s contact and check History.",
   "addChannel.notFiled": "Received {time}, not filed",
   "addChannel.waitMessage": "Done once the test message is filed",
   "addChannel.bot.choice":
-    "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages. Staff reply in Margince.",
+    "Customers write to the company’s Telegram bot. Colleagues who can open the contact read the messages and reply in Margince.",
   "addChannel.bot.tokenHelp":
     "Create a bot in BotFather with /newbot, then paste the token it gives you.",
   "addChannel.bot.paste": "Paste bot token",
   "addChannel.bot.connected": "Bot @{username} is connected",
   "addChannel.bot.connectFirst": "Connect the bot first",
-  "addChannel.bot.fixFirst": "Fix what the check found, then check again",
+  "addChannel.fixFirst": "Fix what the check found, then check again",
   "addChannel.bot.send": "From your phone, send /start to @{username}.",
   "addChannel.bot.noActivityAccess":
     "This role cannot read the capture activity of company channels, so the test message is not confirmed here. Check the sender’s History.",
   "addChannel.account.name": "Telegram account",
   "addChannel.account.choice":
-    "Customers write to a staff member’s or the company’s Telegram account, which the bot reads through Chat Automation. A team you choose reads the messages. Staff reply in Telegram.",
+    "Customers write to a staff member’s or the company’s Telegram account, which the bot reads through Chat Automation. A team you choose reads the messages and replies in Telegram.",
   "addChannel.account.order":
     "Connect the bot here before the owner links it, so Margince sees the link.",
   "addChannel.account.readyFirst": "Fix what is missing first",
@@ -14223,7 +14225,7 @@ export const en = {
   "addChannel.account.send":
     "From a second Telegram account, write to {owner}.",
   "addChannel.whatsapp.choice":
-    "Customers write to your WhatsApp Business number. A team you choose reads the messages. Staff reply in the WhatsApp Business app.",
+    "Customers write to your WhatsApp Business number, and a team you choose reads the messages. For a number that stays in the WhatsApp Business app, staff reply there.",
   "addChannel.whatsapp.metaHelp":
     "Connect with Meta is the shorter way: Meta sends the messages to Margince, so there is no webhook to paste. Meta returns to this page, where you pick the number.",
   "addChannel.whatsapp.metaMissing":
@@ -14236,7 +14238,7 @@ export const en = {
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
   "addChannel.zalo.choice":
-    "Customers write to your Zalo Official Account. A team you choose reads the messages. Staff reply in OA Admin.",
+    "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
   "addChannel.zalo.console1": "Create an app in the Zalo developer console.",
   "addChannel.zalo.consoleLink": "Zalo developer console",
   "addChannel.zalo.console2":

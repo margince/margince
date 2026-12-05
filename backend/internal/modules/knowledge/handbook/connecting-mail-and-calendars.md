@@ -234,7 +234,7 @@ Use the company bot when customers write to the bot. Link a Telegram Business ac
 | Who reads the messages | everyone who can see the contact | the team you choose (**Held**), or as the contact is shared (**Shared**) |
 | Replying | from Margince, once the contact wrote first | in the Telegram app only |
 
-**Add customer channel** takes you through either setup with a check at each step: see [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
+**Add customer channel** takes you through either setup step by step and ends with a test message: see [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
 Also called: Telegram bot or Telegram Business, which Telegram, two Telegram setups.
 
 ### How do I connect the company's Telegram bot?

@@ -81,6 +81,8 @@ export function traceEntry(
   };
 }
 
+type BusinessAccounts = Record<string, unknown>[] | "off" | number;
+
 /** What the server holds. A number in place of an answer is the status it
  *  refuses with; "off" is an installation without that provider. */
 export type FakeServer = {
@@ -89,8 +91,8 @@ export type FakeServer = {
   setup: BotSetup | number;
   links: BusinessLink[];
   teams: (typeof team)[];
-  whatsapp: Record<string, unknown>[] | "off";
-  zalo: Record<string, unknown>[] | "off";
+  whatsapp: BusinessAccounts;
+  zalo: BusinessAccounts;
   meta: { configured: boolean; config_id?: string };
   whatsappSetup: WhatsAppSetup | number;
   activity: TraceEntry[];
@@ -135,9 +137,15 @@ function answerOrRefusal(answer: object | number): Response {
   return typeof answer === "number" ? refused(answer) : json(answer);
 }
 
+const page = (data: unknown) =>
+  json({ data, page: { next_cursor: null, has_more: false } });
+
+function businessList(accounts: BusinessAccounts): Response {
+  if (typeof accounts === "number") return refused(accounts);
+  return accounts === "off" ? notConfigured() : page(accounts);
+}
+
 function reads(server: FakeServer, path: string): Response | undefined {
-  const page = (data: unknown) =>
-    json({ data, page: { next_cursor: null, has_more: false } });
   if (path === "/me") return json(meFixture({ allow: server.grants }));
   if (path === "/channel-connections")
     return server.bots === "off" ? notConfigured() : page(server.bots);
@@ -146,9 +154,8 @@ function reads(server: FakeServer, path: string): Response | undefined {
     return page(server.links);
   if (path === "/teams") return page(server.teams);
   if (path === "/channel-connections/whatsapp")
-    return server.whatsapp === "off" ? notConfigured() : page(server.whatsapp);
-  if (path === "/channel-connections/zalo-oa")
-    return server.zalo === "off" ? notConfigured() : page(server.zalo);
+    return businessList(server.whatsapp);
+  if (path === "/channel-connections/zalo-oa") return businessList(server.zalo);
   if (path === "/installation/oauth-apps/meta")
     return json({ provider: "meta", redirect_uris: [], ...server.meta });
   if (path === "/capture/activity/workspace") return page(server.activity);
@@ -198,7 +205,7 @@ export function updateAccount(
   change: Record<string, unknown>,
 ) {
   const accounts = server[provider];
-  if (accounts === "off") throw new Error(`${provider} is not configured`);
+  if (!Array.isArray(accounts)) throw new Error(`${provider} lists nothing`);
   server[provider] = accounts.map((account) => ({ ...account, ...change }));
 }
 
@@ -211,6 +218,8 @@ export function installServer(server: FakeServer) {
         return reads(server, path) ?? refused(404, "not_found");
       }
       server.writes.push(`${request.method} ${path}`);
+      // Every write the flow makes is a POST, so another verb reaches no route.
+      if (request.method !== "POST") return refused(405, "method_not_allowed");
       return writes(server, path) ?? refused(404, "not_found");
     }),
   );

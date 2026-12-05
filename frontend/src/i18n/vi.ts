@@ -13881,6 +13881,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.open": "Thêm kênh khách hàng",
   "addChannel.title": "Khách hàng liên hệ với bạn qua đâu?",
   "addChannel.pick": "Chọn kênh khách hàng dùng để liên hệ",
+  "addChannel.checkingChannel":
+    "Tiếp theo khi Margince xác nhận kênh này kết nối được",
   "addChannel.next": "Tiếp tục",
   "addChannel.back": "Quay lại",
   "addChannel.done": "Xong",
@@ -13900,26 +13902,25 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.filing": "Đang lưu…",
   "addChannel.received": "Đã nhận lúc {time}",
   "addChannel.filingHelp":
-    "Tin nhắn đã đến. Tin nhắn hiện là đã lưu khi worker lưu xong.",
+    "Tin nhắn đã đến. Trạng thái sẽ chuyển thành đã lưu khi Margince lưu xong.",
   "addChannel.filed": "Đã nhận lúc {time} và đã lưu",
   "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
   "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
   "addChannel.waitMessage": "Xong khi tin nhắn thử đã được lưu",
   "addChannel.bot.choice":
-    "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn. Nhân viên trả lời trong Margince.",
+    "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
   "addChannel.bot.tokenHelp":
     "Tạo bot trong BotFather bằng /newbot, rồi dán token BotFather cấp.",
   "addChannel.bot.paste": "Dán token bot",
   "addChannel.bot.connected": "Bot @{username} đã kết nối",
   "addChannel.bot.connectFirst": "Kết nối bot trước",
-  "addChannel.bot.fixFirst":
-    "Sửa những gì kiểm tra phát hiện, rồi kiểm tra lại",
+  "addChannel.fixFirst": "Sửa những gì kiểm tra phát hiện, rồi kiểm tra lại",
   "addChannel.bot.send": "Từ điện thoại, gửi /start đến @{username}.",
   "addChannel.bot.noActivityAccess":
     "Vai trò này không đọc được hoạt động thu thập của các kênh công ty, nên tin nhắn thử không được xác nhận tại đây. Kiểm tra Lịch sử của liên hệ đã gửi tin.",
   "addChannel.account.name": "Tài khoản Telegram",
   "addChannel.account.choice":
-    "Khách hàng nhắn đến tài khoản Telegram của một nhân viên hoặc của công ty, bot đọc tài khoản đó qua Chat Automation. Nhóm bạn chọn sẽ đọc tin nhắn. Nhân viên trả lời trong Telegram.",
+    "Khách hàng nhắn đến tài khoản Telegram của một nhân viên hoặc của công ty, bot đọc tài khoản đó qua Chat Automation. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong Telegram.",
   "addChannel.account.order":
     "Kết nối bot tại đây trước khi chủ tài khoản liên kết, để Margince thấy liên kết.",
   "addChannel.account.readyFirst": "Bổ sung phần còn thiếu trước",
@@ -13948,7 +13949,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.send":
     "Từ một tài khoản Telegram khác, nhắn đến {owner}.",
   "addChannel.whatsapp.choice":
-    "Khách hàng nhắn đến số WhatsApp Business của bạn. Nhóm bạn chọn sẽ đọc tin nhắn. Nhân viên trả lời trong ứng dụng WhatsApp Business.",
+    "Khách hàng nhắn đến số WhatsApp Business của bạn, nhóm bạn chọn sẽ đọc tin nhắn. Với số vẫn dùng trong ứng dụng WhatsApp Business, nhân viên trả lời ngay trong ứng dụng đó.",
   "addChannel.whatsapp.metaHelp":
     "Kết nối với Meta là cách ngắn hơn: Meta gửi tin nhắn đến Margince nên không cần dán webhook. Meta quay lại trang này để bạn chọn số.",
   "addChannel.whatsapp.metaMissing":
@@ -13961,7 +13962,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.send":
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
   "addChannel.zalo.choice":
-    "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn. Nhân viên trả lời trong OA Admin.",
+    "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
   "addChannel.zalo.console1":
     "Tạo ứng dụng trong bảng điều khiển nhà phát triển Zalo.",
   "addChannel.zalo.consoleLink": "Bảng điều khiển nhà phát triển Zalo",
@@ -13974,7 +13975,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.valuesHelp":
     "Dán các ID, mã và khóa bí mật, rồi chọn nhóm đọc tài khoản. Zalo kiểm tra trước khi lưu.",
   "addChannel.zalo.enter": "Nhập giá trị",
-  "addChannel.zalo.accepted": "Zalo đã chấp nhận mã của Official Account này",
+  "addChannel.zalo.accepted":
+    "Zalo đã chấp nhận cặp mã của Official Account này",
   "addChannel.zalo.acceptedHelp":
     "Margince đã gia hạn mã một lần và giữ cặp mã mới.",
   "addChannel.zalo.connectFirst": "Kết nối tài khoản trước",

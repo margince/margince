@@ -6,7 +6,9 @@ import {
   botArrival,
   CHANNEL_STEPS,
   CUSTOMER_CHANNELS,
+  linkChoices,
   pendingLinks,
+  settledAnswer,
 } from "./connectors.addchannel.model";
 import { pendingLink, traceEntry } from "./connectors.addchannel.testkit";
 
@@ -26,9 +28,9 @@ describe("each customer channel", () => {
 });
 
 describe("an account's first message", () => {
-  it("is awaited until the listening has a baseline", () => {
+  it("asks for no message until the listening has a baseline", () => {
     expect(accountArrival({ lastReceivedAt: AFTER }, undefined)).toEqual({
-      state: "listening",
+      state: "starting",
     });
   });
 
@@ -67,9 +69,9 @@ describe("an account's first message", () => {
 describe("the bot's first message", () => {
   const old = traceEntry("e-old", "captured");
 
-  it("is awaited until the activity was read once", () => {
-    expect(botArrival(undefined, new Set())).toEqual({ state: "listening" });
-    expect(botArrival([old], undefined)).toEqual({ state: "listening" });
+  it("asks for no message until the activity was read once", () => {
+    expect(botArrival(undefined, new Set())).toEqual({ state: "starting" });
+    expect(botArrival([old], undefined)).toEqual({ state: "starting" });
   });
 
   it("never counts a message seen when the listening began", () => {
@@ -83,19 +85,16 @@ describe("the bot's first message", () => {
     expect(botArrival([mail], new Set())).toEqual({ state: "listening" });
   });
 
-  it.each(["captured", "deferred", "suppressed"] as const)(
-    "is filed when the message landed as %s",
-    (outcome) => {
-      const entry = traceEntry("e-new", outcome);
-      expect(botArrival([entry, old], new Set([old.id]))).toEqual({
-        state: "filed",
-        at: entry.occurred_at,
-        entry,
-      });
-    },
-  );
+  it("is filed when the message was captured", () => {
+    const entry = traceEntry("e-new", "captured");
+    expect(botArrival([entry, old], new Set([old.id]))).toEqual({
+      state: "filed",
+      at: entry.occurred_at,
+      entry,
+    });
+  });
 
-  it.each(["internal", "fault"] as const)(
+  it.each(["deferred", "suppressed", "internal", "fault"] as const)(
     "failed when the message ended as %s",
     (outcome) => {
       const entry = traceEntry("e-new", outcome);
@@ -126,6 +125,59 @@ describe("links that wait for an admin", () => {
       "older",
     ]);
     expect(pendingLinks(undefined)).toEqual([]);
+  });
+});
+
+describe("the link the owner-link step goes on with", () => {
+  const other: BusinessLink = {
+    ...pendingLink,
+    id: "other",
+    connectedAt: "2026-03-05T10:00:00Z",
+  };
+
+  it("is the picked pending link, else the newest", () => {
+    expect(linkChoices([pendingLink, other], undefined).chosen?.id).toBe(
+      "other",
+    );
+    expect(linkChoices([pendingLink, other], pendingLink.id).chosen?.id).toBe(
+      pendingLink.id,
+    );
+    expect(linkChoices(undefined, undefined)).toEqual({
+      choices: [],
+      chosen: undefined,
+    });
+  });
+
+  it("stays the picked link once it is approved", () => {
+    const approved: BusinessLink = { ...pendingLink, status: "connected" };
+    const { choices, chosen } = linkChoices([approved], approved.id);
+    expect(chosen).toBe(approved);
+    expect(choices).toEqual([approved]);
+  });
+
+  it("never offers a link approved outside the flow", () => {
+    const elsewhere: BusinessLink = { ...other, status: "connected" };
+    expect(linkChoices([elsewhere], undefined).chosen).toBeUndefined();
+    expect(linkChoices([elsewhere], pendingLink.id).chosen).toBeUndefined();
+  });
+});
+
+describe("the answer a check settled on", () => {
+  const answer = { tokenAccepted: true };
+
+  it("is the last answer once the check finished", () => {
+    expect(
+      settledAnswer({ data: answer, isFetching: false, isError: false }),
+    ).toBe(answer);
+  });
+
+  it("is none while a check runs again or after it failed", () => {
+    expect(
+      settledAnswer({ data: answer, isFetching: true, isError: false }),
+    ).toBeUndefined();
+    expect(
+      settledAnswer({ data: answer, isFetching: false, isError: true }),
+    ).toBeUndefined();
   });
 });
 

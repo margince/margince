@@ -1,0 +1,266 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import type { components } from "../../api/schema";
+import { Button } from "../../design-system/atoms";
+import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { problemMessageOf } from "../../lib/problem";
+import {
+  accountReadiness,
+  type Readiness,
+  settledAnswer,
+} from "./connectors.addchannel.model";
+import { StepActions, type StepNav } from "./connectors.addchannel.parts";
+import { botStopReason } from "./connectors.telegram";
+import { useTelegramSetupCheck } from "./connectors.telegramsetup";
+
+type ChannelConnection = components["schemas"]["ChannelConnection"];
+type Team = components["schemas"]["Team"];
+
+type BeforeProps = Readonly<{
+  bot: ChannelConnection | undefined;
+  teams: readonly Team[] | undefined;
+  nav: StepNav;
+  onConnectBot: () => void;
+}>;
+
+/**
+ * What a Telegram account needs before its owner links the bot: a bot that
+ * polls, Business Mode on it, and a team. Telegram is asked about the bot
+ * only once there is one.
+ */
+export function AccountReadiness(props: BeforeProps) {
+  const { bot } = props;
+  return bot ? (
+    <BeforeWithBot {...props} bot={bot} />
+  ) : (
+    <BeforeYouStart {...props} />
+  );
+}
+
+function BeforeWithBot(props: BeforeProps & { bot: ChannelConnection }) {
+  const check = useTelegramSetupCheck(props.bot.id);
+  return <BeforeYouStart {...props} check={check} />;
+}
+
+type SetupCheck = ReturnType<typeof useTelegramSetupCheck>;
+
+function BeforeYouStart({
+  bot,
+  teams,
+  nav,
+  onConnectBot,
+  check,
+}: BeforeProps & Readonly<{ check?: SetupCheck }>) {
+  const t = useT();
+  const answer = check && settledAnswer(check);
+  // A webhook takes the updates the bot would poll, so the owner's link
+  // would never reach Margince.
+  const rows = accountReadiness({
+    botPolling:
+      bot?.status === "connected" && answer?.webhookRegistered !== true,
+    businessMode: answer?.tokenAccepted ? answer.businessMode : undefined,
+    teams: teams?.length,
+  });
+  const ready = rows.every((row) => row.state === "done");
+  return (
+    <>
+      <Checklist label={t("addChannel.step.before")}>
+        {rows.map((row) => (
+          <ReadinessStep
+            key={row.id}
+            row={row}
+            bot={bot}
+            teams={teams}
+            check={check}
+            onConnectBot={onConnectBot}
+          />
+        ))}
+      </Checklist>
+      <p className="t-caption">{t("addChannel.account.order")}</p>
+      <StepActions
+        nav={nav}
+        waitFor={ready ? undefined : t("addChannel.account.readyFirst")}
+      />
+    </>
+  );
+}
+
+function ReadinessStep({
+  row,
+  bot,
+  teams,
+  check,
+  onConnectBot,
+}: Readonly<{
+  row: Readiness;
+  bot: ChannelConnection | undefined;
+  teams: readonly Team[] | undefined;
+  check?: SetupCheck;
+  onConnectBot: () => void;
+}>) {
+  const t = useT();
+  const { state } = row;
+  if (row.id === "bot") {
+    return (
+      <BotStep row={row} bot={bot} check={check} onConnectBot={onConnectBot} />
+    );
+  }
+  if (row.id === "business") {
+    return <BusinessModeStep row={row} hasBot={Boolean(bot)} check={check} />;
+  }
+  return (
+    <ChecklistStep
+      state={state}
+      title={t(teamTitle(teams))}
+      caption={
+        teams && teams.length > 0
+          ? teams.map((team) => team.name).join(", ")
+          : teams && t("addChannel.account.teamsNoneHelp")
+      }
+    />
+  );
+}
+
+function BotStep({
+  row,
+  bot,
+  check,
+  onConnectBot,
+}: Readonly<{
+  row: Readiness;
+  bot: ChannelConnection | undefined;
+  check?: SetupCheck;
+  onConnectBot: () => void;
+}>) {
+  const t = useT();
+  if (row.state === "done" && bot) {
+    return (
+      <ChecklistStep
+        state="done"
+        title={t("addChannel.account.botOk", { username: bot.channelLabel })}
+      />
+    );
+  }
+  if (bot?.status === "connected" && check) {
+    return (
+      <ChecklistStep
+        state={row.state}
+        title={t("connectors.telegramSetup.webhookSet")}
+        caption={t("connectors.telegramSetup.webhookSetHelp")}
+        action={<CheckAgain check={check} />}
+      />
+    );
+  }
+  const stop = bot && botStopReason(bot.status);
+  // Both reasons a bot stops end on Replace token, so the step offers it.
+  return (
+    <ChecklistStep
+      state={row.state}
+      title={
+        bot
+          ? t("addChannel.account.botStopped", { username: bot.channelLabel })
+          : t("addChannel.account.botMissing")
+      }
+      caption={stop ? t(stop) : t("addChannel.account.botMissingHelp")}
+      action={
+        <Button aria-haspopup="dialog" onClick={onConnectBot}>
+          {t(
+            bot
+              ? "connectors.telegramEditToken"
+              : "addChannel.account.connectBot",
+          )}
+        </Button>
+      }
+    />
+  );
+}
+
+function CheckAgain({ check }: Readonly<{ check: SetupCheck }>) {
+  const t = useT();
+  return (
+    <Button
+      pending={check.isFetching}
+      onClick={() => {
+        void check.refetch();
+      }}
+    >
+      {t("connectors.telegramSetup.checkAgain")}
+    </Button>
+  );
+}
+
+function teamTitle(teams: readonly Team[] | undefined): MessageKey {
+  if (teams === undefined) return "addChannel.account.teamsLoading";
+  return teams.length > 0
+    ? "addChannel.account.teamsOk"
+    : "addChannel.account.teamsNone";
+}
+
+function BusinessModeStep({
+  row,
+  hasBot,
+  check,
+}: Readonly<{
+  row: Readiness;
+  hasBot: boolean;
+  check?: SetupCheck;
+}>) {
+  const t = useT();
+  if (row.state === "done") {
+    return (
+      <ChecklistStep
+        state="done"
+        title={t("connectors.telegramSetup.businessOn")}
+      />
+    );
+  }
+  if (!hasBot || !check) {
+    return (
+      <ChecklistStep
+        state={row.state}
+        title={t("addChannel.account.businessUnchecked")}
+      />
+    );
+  }
+  const again = <CheckAgain check={check} />;
+  if (check.isFetching) {
+    return (
+      <ChecklistStep
+        state={row.state}
+        title={t("connectors.telegramSetup.checking")}
+        action={again}
+      />
+    );
+  }
+  if (check.isError) {
+    return (
+      <ChecklistStep
+        state={row.state}
+        title={t("addChannel.account.businessUnread")}
+        caption={problemMessageOf(check.error, t)}
+        action={again}
+      />
+    );
+  }
+  if (check.data?.tokenAccepted === false) {
+    return (
+      <ChecklistStep
+        state={row.state}
+        title={t("connectors.telegramSetup.tokenRefused")}
+        caption={t("connectors.telegramSetup.tokenRefusedHelp")}
+        action={again}
+      />
+    );
+  }
+  return (
+    <ChecklistStep
+      state={row.state}
+      title={t("connectors.telegramSetup.businessOff")}
+      caption={t("connectors.telegramSetup.businessOffHelp")}
+      action={again}
+    />
+  );
+}

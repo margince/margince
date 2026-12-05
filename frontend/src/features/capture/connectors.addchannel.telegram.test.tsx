@@ -71,8 +71,19 @@ describe("connecting a Telegram bot", () => {
   ])("holds the checks when %s", async (_, setup) => {
     const { user } = mountDialog(fakeServer({ bots: [bot], setup }), "bot");
     await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(await screen.findByText(en["addChannel.fixFirst"])).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it("holds the way on when Check again fails", async () => {
+    const server = fakeServer({ bots: [bot] });
+    const { user } = mountDialog(server, "bot");
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    server.setup = 502;
+    await user.click(button("connectors.telegramSetup.checkAgain"));
     expect(
-      await screen.findByText(en["addChannel.bot.fixFirst"]),
+      await screen.findByText(en["channelLink.refused.providerUnreachable"]),
     ).toBeVisible();
     expect(nextButton()).toBeDisabled();
   });
@@ -171,8 +182,11 @@ describe("before a Telegram account links the bot", () => {
     ).toBeVisible();
   });
 
-  it("names a bot that stopped reading", async () => {
-    mountDialog(fakeServer({ bots: [{ ...bot, status: "error" }] }), "account");
+  it("names a bot that stopped reading and offers to replace its token", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [{ ...bot, status: "error" }] }),
+      "account",
+    );
     expect(
       await screen.findByText(
         copy("addChannel.account.botStopped", { username: bot.channelLabel }),
@@ -181,6 +195,32 @@ describe("before a Telegram account links the bot", () => {
     expect(
       screen.getByText(en["connectors.telegramRivalReason"]),
     ).toBeVisible();
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
+  it("holds a bot whose webhook takes its updates until checked again", async () => {
+    const server = fakeServer({
+      bots: [bot],
+      setup: { ...healthySetup, webhookRegistered: true },
+    });
+    const { user } = mountDialog(server, "account");
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.webhookSet"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    server.setup = healthySetup;
+    await user.click(button("connectors.telegramSetup.checkAgain"));
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botOk", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(nextButton()).toBeEnabled());
   });
 
   it("asks for Business Mode and checks it again on request", async () => {
@@ -277,6 +317,15 @@ describe("the owner's link and its approval", () => {
     expect(server.writes).toEqual([
       `POST /channel-connections/telegram-business/${pendingLink.id}/approve`,
     ]);
+    expect(nextButton()).toBeEnabled();
+    await user.click(button("addChannel.back"));
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.linkReceived", {
+          owner: pendingLink.ownerLabel,
+        }),
+      ),
+    ).toBeVisible();
     expect(nextButton()).toBeEnabled();
   });
 

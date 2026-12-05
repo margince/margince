@@ -78,19 +78,16 @@ export function ArrivalSteps({
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const at =
-    arrival.state === "listening"
-      ? ""
-      : formatDateTime(arrival.at, locale, zone);
+  const at = "at" in arrival ? formatDateTime(arrival.at, locale, zone) : "";
   return (
     <div aria-live="polite">
       <Checklist label={t("addChannel.step.firstMessage")}>
-        {arrival.state === "listening" && (
+        {(arrival.state === "starting" || arrival.state === "listening") && (
           <ChecklistStep
             state="waiting"
             waitingLabel={t("addChannel.listening")}
             title={t("addChannel.testTitle")}
-            caption={send}
+            caption={arrival.state === "listening" ? send : undefined}
           />
         )}
         {arrival.state === "received" && (

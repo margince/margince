@@ -13,7 +13,7 @@ import { useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
 import { entryOutcomeWords } from "./capture-activity-messages";
-import { botArrival } from "./connectors.addchannel.model";
+import { botArrival, settledAnswer } from "./connectors.addchannel.model";
 import {
   ArrivalSteps,
   StepActions,
@@ -108,17 +108,18 @@ function BotChecks({
 }: Readonly<{ bot: ChannelConnection; nav: StepNav }>) {
   const t = useT();
   const check = useTelegramSetupCheck(bot.id);
+  const answer = settledAnswer(check);
   // A webhook stops polling outright; a backlog and Business Mode do not
   // stop a test message from arriving.
   const polls =
-    check.data?.tokenAccepted === true && check.data.webhookRegistered !== true;
+    answer?.tokenAccepted === true && answer.webhookRegistered !== true;
   return (
     <>
       <p>{t("connectors.telegramSetup.changesNothing")}</p>
       <TelegramSetupChecklist check={check} username={bot.channelLabel} />
       <StepActions
         nav={nav}
-        waitFor={polls ? undefined : t("addChannel.bot.fixFirst")}
+        waitFor={polls ? undefined : t("addChannel.fixFirst")}
       />
     </>
   );
