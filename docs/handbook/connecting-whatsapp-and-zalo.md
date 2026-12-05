@@ -1,8 +1,24 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go -->
+<!-- describes: frontend/src/features/capture/connectors.business.tsx frontend/src/features/capture/connectors.businessdialogs.tsx frontend/src/features/capture/connectors.businesssetup.tsx frontend/src/features/capture/connectors.whatsappsetup.tsx frontend/src/features/capture/connectors.whatsappsignup.tsx frontend/src/features/capture/connectors.addchannel.tsx frontend/src/features/capture/connectors.addchannel.telegram.tsx frontend/src/features/capture/connectors.addchannel.account.tsx frontend/src/features/capture/connectors.addchannel.before.tsx frontend/src/features/capture/connectors.addchannel.business.tsx frontend/src/features/capture/connectors.addchannel.model.ts frontend/src/features/capture/connectors.addchannel.parts.tsx backend/internal/modules/capture/whatsappsignup.go backend/internal/compose/whatsappsignup.go backend/internal/modules/contacts/channelphone.go backend/internal/modules/contacts/ensurechanneladopt.go backend/internal/modules/capture/channelwhatsapp.go backend/internal/modules/capture/channelzalo.go backend/internal/modules/capture/chatseat.go backend/internal/modules/capture/chatchange.go -->
 # Connecting WhatsApp and Zalo
 
 WhatsApp Business and Zalo OA accounts capture customer conversations in **History**. Staff answer in the provider's app. An administrator connects each company account and chooses its reader team. Several accounts can be connected, with separate threads for each account.
+
+### How do I add a customer channel step by step?
+<!-- opens: settings/integrations -->
+To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram account**, **WhatsApp Business** or **Zalo Official Account**. Each card says who reads the messages and where staff reply. A channel that Margince cannot connect here shows **Not available on this installation**.
+
+Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The steps that only say what to do in Zalo or Meta, such as the webhook values, have no check.
+
+- **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
+- **Telegram account**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner links the bot in Telegram, and you approve the account.
+- **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
+- **Zalo Official Account**: follow the steps listed for the Zalo app and enter the values. Then set the webhook in Zalo and turn on its events.
+
+The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed, and **Done** closes the steps. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on, and you check that contact's **History** yourself.
+
+**Connect with Meta** leaves Margince for the Meta login, and the steps end there. You pick the number on this page when you come back. Then test it as in [How do I check that setup worked?](#how-do-i-check-that-setup-worked).
+Also called: add customer channel, set up a customer chat, connect a messaging account.
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->

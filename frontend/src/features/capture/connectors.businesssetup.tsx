@@ -83,6 +83,7 @@ export function BusinessSetupInstructions({
         ) : (
           missingUrl
         )}
+        <p>{t("connectors.business.zaloEvents")}</p>
         <p>{t("connectors.business.testSetup")}</p>
         <p>{t("connectors.business.historyLimit")}</p>
       </div>

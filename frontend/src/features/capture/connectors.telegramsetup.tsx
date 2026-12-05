@@ -107,6 +107,67 @@ async function checkTelegramSetup(id: string): Promise<TelegramBotSetup> {
   );
 }
 
+/** Asks Telegram about a connected bot. The check changes nothing, so a
+ *  mount runs it and `refetch` repeats it. */
+export function useTelegramSetupCheck(connectionId: string) {
+  return useQuery({
+    queryKey: ["telegram-setup", connectionId],
+    queryFn: () => checkTelegramSetup(connectionId),
+    gcTime: 0,
+    retry: false,
+    refetchOnWindowFocus: false,
+  });
+}
+
+/** What the check found, one step per answer, and the press that asks again. */
+export function TelegramSetupChecklist({
+  check,
+  username,
+}: Readonly<{
+  check: ReturnType<typeof useTelegramSetupCheck>;
+  username: string;
+}>) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const steps = check.data ? telegramSetupSteps(check.data) : [];
+  const botName = check.data?.botUsername ?? username;
+  return (
+    <>
+      {check.isFetching && <p>{t("connectors.telegramSetup.checking")}</p>}
+      {steps.length > 0 && !check.isError && (
+        <Checklist label={t("connectors.telegramSetup.label")}>
+          {steps.map((step) => (
+            <ChecklistStep
+              key={step.id}
+              state={step.state}
+              title={
+                step.counted
+                  ? plural(step.counted.base, step.counted.count, {
+                      count: formatNumber(step.counted.count, locale),
+                    })
+                  : t(step.title, { username: botName })
+              }
+              caption={step.help && t(step.help)}
+            />
+          ))}
+        </Checklist>
+      )}
+      <ErrorLine error={!check.isFetching && check.isError && check.error} />
+      <div>
+        <Button
+          pending={check.isFetching}
+          onClick={() => {
+            void check.refetch();
+          }}
+        >
+          {t("connectors.telegramSetup.checkAgain")}
+        </Button>
+      </div>
+    </>
+  );
+}
+
 /** Asks Telegram about a connected bot. The check changes nothing, so opening
  *  the dialog runs it and Check again repeats it. */
 export function TelegramSetupDialog({
@@ -115,18 +176,8 @@ export function TelegramSetupDialog({
   onClose,
 }: Readonly<{ connectionId: string; username: string; onClose: () => void }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const titleId = useId();
-  const check = useQuery({
-    queryKey: ["telegram-setup", connectionId],
-    queryFn: () => checkTelegramSetup(connectionId),
-    gcTime: 0,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  const steps = check.data ? telegramSetupSteps(check.data) : [];
-  const botName = check.data?.botUsername ?? username;
+  const check = useTelegramSetupCheck(connectionId);
   return (
     <Modal open onClose={onClose} labelledBy={titleId} intent="form">
       <Heading size="large" className="t-h2 modal-title" id={titleId}>
@@ -134,36 +185,7 @@ export function TelegramSetupDialog({
       </Heading>
       <div className="form-stack">
         <p>{t("connectors.telegramSetup.changesNothing")}</p>
-        {check.isFetching && <p>{t("connectors.telegramSetup.checking")}</p>}
-        {steps.length > 0 && !check.isError && (
-          <Checklist label={t("connectors.telegramSetup.label")}>
-            {steps.map((step) => (
-              <ChecklistStep
-                key={step.id}
-                state={step.state}
-                title={
-                  step.counted
-                    ? plural(step.counted.base, step.counted.count, {
-                        count: formatNumber(step.counted.count, locale),
-                      })
-                    : t(step.title, { username: botName })
-                }
-                caption={step.help && t(step.help)}
-              />
-            ))}
-          </Checklist>
-        )}
-        <ErrorLine error={!check.isFetching && check.isError && check.error} />
-        <div>
-          <Button
-            pending={check.isFetching}
-            onClick={() => {
-              void check.refetch();
-            }}
-          >
-            {t("connectors.telegramSetup.checkAgain")}
-          </Button>
-        </div>
+        <TelegramSetupChecklist check={check} username={username} />
       </div>
     </Modal>
   );
