@@ -30,9 +30,11 @@ import (
 	"github.com/margince/margince/composition"
 	"golang.org/x/term"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/config"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/dbmigrate"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/buildinfo"
@@ -117,6 +119,7 @@ func runMigration(ctx context.Context, args []string, stdout, stderr io.Writer) 
 	if err != nil {
 		return err
 	}
+	core.DataTaskDone = datatask.Ledger(compose.DataTasks())
 	custom, err := migrations.Custom()
 	if err != nil {
 		return err
@@ -201,6 +204,9 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 	if err != nil {
 		return err
 	}
+	if err := reportDeferred(report.Deferred, stdout); err != nil {
+		return err
+	}
 	if report.Reconciled > 0 {
 		if _, err := fmt.Fprintf(stdout, "moved %d renumbered migration(s) to their current version in the ledger\n", report.Reconciled); err != nil {
 			return fmt.Errorf("migrate up: writing the reconcile count: %w", err)
@@ -224,6 +230,20 @@ func up(ctx context.Context, conn *pgx.Conn, dsn string, core, custom dbmigrate.
 	}
 	if _, err := fmt.Fprintf(stdout, upSummaryFormat, report.Applied, riverApplied); err != nil {
 		return fmt.Errorf("migrate up: writing the confirmation: %w", err)
+	}
+	return nil
+}
+
+// reportDeferred names each migration left waiting for its data task. The
+// summary line still says the schema is at head: a binary has all it needs to
+// serve. These lines say what the next run applies.
+func reportDeferred(deferred []dbmigrate.Deferral, stdout io.Writer) error {
+	for _, d := range deferred {
+		if _, err := fmt.Fprintf(stdout, "deferred %s %s_%s: it waits for data task %s, which has not finished here. "+
+			"The worker runs it (margince-migrate data-tasks status); the next migrate up after it finishes applies this migration\n",
+			d.Namespace, d.Version, d.Name, d.Task); err != nil {
+			return fmt.Errorf("migrate up: writing a deferred migration: %w", err)
+		}
 	}
 	return nil
 }

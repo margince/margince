@@ -4,8 +4,9 @@ Use a data task for a correction whose cost grows with stored records. Keep sche
 migrations. Read [Background data corrections](../explanation/data-tasks.md) for execution and
 upgrade rules.
 
-1. Add the schema prerequisites as additive migrations. Do not make a migration depend on the
-   correction's result.
+1. Add the schema prerequisites as additive migrations. A step that needs the correction's result,
+   such as a `VALIDATE`, waits for the task in a migration of its own. See
+   [Finish the schema after the task](#finish-the-schema-after-the-task).
 2. Add a stable `core/<unix-second>_<name>` task to `dataTaskCatalog` in
    `backend/internal/compose/datataskengine.go`. Declare its version, title, prerequisites and
    ordered steps. Existing task IDs stay registered.
@@ -128,8 +129,41 @@ guard, not proof that a migration is schema-only.
 
 The task registry gate compares released task IDs on `origin/main` with the worker's current
 catalog. Keep IDs as static literals so the source census can read them. Removing a registration
-fails even if its constant remains in the code. Retirement requires a declared minimum upgrade-from
-release and is not supported yet.
+fails even if its constant remains in the code. A migration may wait for a task, so a released
+task stays in the catalog.
+
+## Finish the schema after the task
+
+Some schema steps are safe only once the task has corrected the old rows: a `VALIDATE` of a
+`NOT VALID` constraint, or the drop of a column whose data the task copied. Put such a step in a
+migration of its own, and name the task on a line of its own at the top of the up file:
+
+```sql
+-- pgmigrate:after-data-task core/<unix-second>_<name>
+SET LOCAL lock_timeout = '3s';
+ALTER TABLE <table> VALIDATE CONSTRAINT <constraint>;
+```
+
+`migrate up` skips this migration while the task is not done on the installation, applies every
+other migration, and prints a `deferred` line that names the task. The worker then starts and runs
+the task. The first `migrate up` after the task is done applies the migration; the API's container
+runs `migrate up` each time it starts. A task is done when each of its steps is `done` at the task
+version this binary runs, the same rule the worker uses
+([`datatask.Finished`](../../backend/internal/platform/datatask/order.go)). A new installation
+applies the migration in its first run, because its rows were all written under the rules the
+migrations add. So the earlier migrations must not write a row the step would refuse.
+
+The migration may apply after migrations with higher versions, so nothing may depend on it. Such a
+file may say only `ALTER TABLE … VALIDATE CONSTRAINT`, `ALTER TABLE … DROP COLUMN` or
+`DROP CONSTRAINT`, `DROP INDEX`, `DROP TABLE` (none with `CASCADE`) and `SET LOCAL lock_timeout`.
+`TestEveryGatedMigrationSaysOnlyTerminalStatements` (`backend/migrations/afterdatataskshape_test.go`)
+refuses any other statement. `TestEveryGatedMigrationNamesATaskTheWorkerRuns`
+(`backend/gates/migrationdatatask_test.go`) refuses a task the worker's catalog does not hold. The
+down file of a `VALIDATE` reverts nothing; it holds a comment and the lock wait.
+
+A finished task proves only what its steps cover. If a step leaves some rows as they are, a
+`VALIDATE` can still fail; such a constraint stays `NOT VALID` and is declared in
+`backend/gates/unvalidatedconstraints_test.go`.
 
 ## Keep each transaction under the lock budget
 
