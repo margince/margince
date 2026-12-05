@@ -14075,6 +14075,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "App abonniert: Margince hat die App für die Webhooks dieses Kontos abonniert.",
   "connectors.whatsapp.subscribedAlready":
     "App abonniert: Die App hatte die Webhooks dieses Kontos bereits abonniert.",
+  "connectors.whatsapp.pairMatched":
+    "Token und Geheimnis passen: Zugriffstoken und App-Geheimnis gehören zur selben Meta-App.",
   "connectors.whatsapp.checkSetup": "Einrichtung prüfen",
   "connectors.whatsapp.checkTitle": "Einrichtung von {name} prüfen",
   "connectors.whatsapp.checking": "Prüfung bei Meta…",
@@ -14402,9 +14404,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.valuesHelp":
     "Füge die IDs, Tokens und Geheimnisse ein und wähle das Team, das das Konto liest. Zalo prüft sie, bevor etwas gespeichert wird.",
   "addChannel.zalo.enter": "Werte eingeben",
-  "addChannel.zalo.accepted": "Zalo hat die Tokens dieses Zalo OA angenommen",
+  "addChannel.zalo.accepted": "Zalo hat die Tokens angenommen",
   "addChannel.zalo.acceptedHelp":
     "Margince hat sie einmal erneuert und behält das neue Paar.",
+  "addChannel.zalo.account": "Zalo OA: {name}",
+  "addChannel.zalo.accountHelp":
+    "Die Tokens öffnen dieses Zalo OA, also prüfe, ob es das ist, das du verbindest.",
   "addChannel.zalo.connectFirst": "Verbinde zuerst das Konto",
   "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
 

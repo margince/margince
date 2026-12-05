@@ -97,32 +97,33 @@ type zaloGrant struct {
 
 // checkZaloGrant renews the grant and confirms the renewed pair reads OAID. It
 // returns that pair to seal in place of the pasted one, whose refresh token
-// Zalo has spent. The renewed pair is read even when the pasted access token
-// read OAID, since the refresh token may belong to another OA.
-func (s *ChannelStore) checkZaloGrant(ctx context.Context, grant zaloGrant) (zaloTokens, error) {
+// Zalo has spent, and the OA the pair reads. The renewed pair is read even when
+// the pasted access token read OAID, since the refresh token may belong to
+// another OA.
+func (s *ChannelStore) checkZaloGrant(ctx context.Context, grant zaloGrant) (zaloTokens, zalo.OA, error) {
 	oa, err := s.zalo.OAProfile(ctx, grant.AccessToken)
 	switch {
 	case err == nil && oa.ID != grant.OAID:
-		return zaloTokens{}, &ZaloSetupError{Code: ZaloOAMismatch}
+		return zaloTokens{}, zalo.OA{}, &ZaloSetupError{Code: ZaloOAMismatch}
 	case err != nil && !errors.Is(err, zalo.ErrReauthRequired):
 		// An expired access token is normal here: the refresh below renews it.
-		return zaloTokens{}, zaloFailure(err)
+		return zaloTokens{}, zalo.OA{}, zaloFailure(err)
 	}
 	pair, err := s.zalo.Refresh(ctx, grant.App, grant.RefreshToken)
 	if errors.Is(err, zalo.ErrUnreachable) {
 		// Zalo may have renewed the pair and lost the answer.
-		return zaloTokens{}, &ZaloSetupError{Code: ZaloTokenSpent, cause: err}
+		return zaloTokens{}, zalo.OA{}, &ZaloSetupError{Code: ZaloTokenSpent, cause: err}
 	}
 	if err != nil {
-		return zaloTokens{}, zaloFailure(err)
+		return zaloTokens{}, zalo.OA{}, zaloFailure(err)
 	}
 	renewed := zaloTokens{AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken, ExpiresAt: time.Now().Add(pair.ExpiresIn).UTC()}
 	oa, err = s.zalo.OAProfile(ctx, pair.AccessToken)
 	if err != nil {
-		return zaloTokens{}, &ZaloSetupError{Code: ZaloTokenSpent, cause: err}
+		return zaloTokens{}, zalo.OA{}, &ZaloSetupError{Code: ZaloTokenSpent, cause: err}
 	}
 	if oa.ID != grant.OAID {
-		return zaloTokens{}, &ZaloSetupError{Code: ZaloOAMismatch}
+		return zaloTokens{}, zalo.OA{}, &ZaloSetupError{Code: ZaloOAMismatch}
 	}
-	return renewed, nil
+	return renewed, oa, nil
 }

@@ -175,6 +175,9 @@ export type CreatedBusinessAccount = Readonly<{
   verifyToken?: string;
   webhookUrl?: string;
   setup?: WhatsAppSetup;
+  /** The Zalo OA the tokens open, by Zalo's name for it, or by its id when
+   *  Zalo answered no name. */
+  officialAccount?: string;
 }>;
 
 export async function createBusinessAccount(
@@ -234,7 +237,11 @@ export async function createBusinessAccount(
       },
     }),
   );
-  return { id: created.id, webhookUrl: created.webhookUrl };
+  return {
+    id: created.id,
+    webhookUrl: created.webhookUrl,
+    officialAccount: created.oaName ?? created.oaId,
+  };
 }
 
 export async function disconnectBusinessAccount(

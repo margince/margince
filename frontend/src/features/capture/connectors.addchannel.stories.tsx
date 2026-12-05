@@ -16,7 +16,7 @@ import {
 import { AddChannelDialog } from "./connectors.addchannel";
 import { AccountFlow } from "./connectors.addchannel.account";
 import { AccountReadiness } from "./connectors.addchannel.before";
-import { ZaloFlow } from "./connectors.addchannel.business";
+import { ZaloFlow, ZaloValuesChecked } from "./connectors.addchannel.business";
 import type { CustomerChannel } from "./connectors.addchannel.model";
 import { ArrivalSteps, type StepNav } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
@@ -216,6 +216,12 @@ export const AccountOwnerLinked: Story = {
 export const ZaloValues: Story = {
   render: stepStory({}, "connectors.business.zalo", () => (
     <ZaloFlow step={1} nav={nav} />
+  )),
+};
+
+export const ZaloChecked: Story = {
+  render: stepStory({}, "connectors.business.zalo", () => (
+    <ZaloValuesChecked officialAccount="Demo Shop" />
   )),
 };
 

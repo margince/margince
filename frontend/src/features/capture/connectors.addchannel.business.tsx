@@ -31,7 +31,7 @@ import {
 import { ConnectBusinessDialog } from "./connectors.businessdialogs";
 import { businessAccountProgress } from "./connectors.businesshealth";
 import { BusinessSetupInstructions } from "./connectors.businesssetup";
-import { whatsAppSetupFacts } from "./connectors.whatsappsetup";
+import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 import { WhatsAppSignupButton } from "./connectors.whatsappsignup";
 
 const LISTEN_MS = 5000;
@@ -160,13 +160,7 @@ function WhatsAppConfirmed({
   const facts = check.data && !check.isError ? check.data : undefined;
   return (
     <>
-      {facts && (
-        <Checklist label={t("addChannel.whatsapp.checkLabel")}>
-          {whatsAppSetupFacts(facts, t).map((fact) => (
-            <ChecklistStep key={fact} state="done" title={fact} />
-          ))}
-        </Checklist>
-      )}
+      {facts && <WhatsAppSetupFacts setup={facts} />}
       <ErrorLine error={!check.isFetching && check.isError && check.error} />
       <div>
         <Button
@@ -206,13 +200,7 @@ export function ZaloFlow({
     body = (
       <>
         {created ? (
-          <Checklist label={t("addChannel.step.values")}>
-            <ChecklistStep
-              state="done"
-              title={t("addChannel.zalo.accepted")}
-              caption={t("addChannel.zalo.acceptedHelp")}
-            />
-          </Checklist>
+          <ZaloValuesChecked officialAccount={created.officialAccount} />
         ) : (
           <>
             <p>{t("addChannel.zalo.valuesHelp")}</p>
@@ -255,6 +243,30 @@ export function ZaloFlow({
       {body}
       {connect.dialog}
     </>
+  );
+}
+
+/** What the connect proved with Zalo: the tokens renew, and the Official
+ *  Account they open, so an admin of several sees which one was pasted. */
+export function ZaloValuesChecked({
+  officialAccount,
+}: Readonly<{ officialAccount?: string }>) {
+  const t = useT();
+  return (
+    <Checklist label={t("addChannel.step.values")}>
+      <ChecklistStep
+        state="done"
+        title={t("addChannel.zalo.accepted")}
+        caption={t("addChannel.zalo.acceptedHelp")}
+      />
+      {officialAccount && (
+        <ChecklistStep
+          state="done"
+          title={t("addChannel.zalo.account", { name: officialAccount })}
+          caption={t("addChannel.zalo.accountHelp")}
+        />
+      )}
+    </Checklist>
   );
 }
 

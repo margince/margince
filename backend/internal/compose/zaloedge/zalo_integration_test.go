@@ -47,6 +47,9 @@ func TestAnAdminConnectsAnOAAndARepCannot(t *testing.T) {
 	if provider != "zalo_oa" || account != "9990001" || channel != appID || status != "connected" || !approved {
 		t.Errorf("row = %s/%s/%s/%s approved=%v, want a connected, approved zalo_oa row for OA 9990001", provider, account, channel, status, approved)
 	}
+	if conn.OAName != "OA 9990001" {
+		t.Errorf("the connect answered OA name %q, want the name Zalo answered for OA 9990001", conn.OAName)
+	}
 	if _, err := e.store.ConnectZaloOA(e.admin, req); !errors.Is(err, apperrors.ErrConflict) {
 		t.Errorf("connecting the same OA twice got %v, want a conflict", err)
 	}
