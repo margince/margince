@@ -99,7 +99,7 @@ Each rule runs on prose with fenced code, inline code, link targets and HTML com
 | `leadin` | "Three things:" over a list that is not three long | No number, or the right one |
 
 Capitals for acronyms and runs of SQL keywords (`NOT NULL`, `ON CONFLICT DO UPDATE`) are fine.
-`docs/evidence/` and the pull-request template may describe history; every other rule still applies to them.
+The pull-request template may describe history; every other rule still applies to it.
 `CODE_OF_CONDUCT.md` is adopted text and is exempt.
 
 When a banned form must stay, for example a quoted screen label or third-party text, put a waiver on the line above:

@@ -158,7 +158,7 @@ func TestTheExclusionShapesAreReadAsWritten(t *testing.T) {
 		pattern, path string
 		want          bool
 	}{
-		{"**/*.png", "docs/evidence/extension-tier/01-screen.png", true},
+		{"**/*.png", "frontend/public/apple-touch-icon.png", true},
 		{"**/*.wasm.module", "backend/internal/platform/licensecheck/module/licensecheck.wasm.module", true},
 		{"**/*.png", "frontend/src/testing/testdata/proposal.docx", false},
 		{"backend/migrations/**", "backend/migrations/core/0001.sql", true},
