@@ -10,10 +10,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/reporting"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 )
-
-var overviewReview = langcopy.Phrase{En: "%s: review records", De: "%s prüfen", Vi: "Xem xét %s"}
 
 func reportingOverviewActions(evaluation crmcontracts.ReportingEvaluation, facts []reporting.Fact) []crmcontracts.ReportingOverviewAction {
 	actions := forecastRemedies(evaluation, facts)
@@ -46,11 +43,6 @@ func reportingOverviewActions(evaluation crmcontracts.ReportingEvaluation, facts
 		}
 	}
 	return actions
-}
-
-var forecastRemedyWords = map[string]langcopy.Phrase{
-	"forecast_missing_amount": {En: "Quarter deals without an amount", De: "Quartalsdeals ohne Betrag", Vi: "Deal trong quý chưa có số tiền"},
-	"forecast_missing_fx":     {En: "Quarter deals missing an exchange rate", De: "Quartalsdeals ohne Wechselkurs", Vi: "Deal trong quý thiếu tỷ giá"},
 }
 
 func forecastRemedies(evaluation crmcontracts.ReportingEvaluation, facts []reporting.Fact) []crmcontracts.ReportingOverviewAction {

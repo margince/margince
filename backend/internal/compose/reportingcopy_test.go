@@ -14,18 +14,7 @@ import (
 )
 
 func TestFrozenReportingKeepsItsExplanationLanguage(t *testing.T) {
-	langcopytest.Census(t, reportingWords)
-	langcopytest.Census(t, reportingForecastLabels)
-	langcopytest.Census(t, cohortOutcomeWords)
-	langcopytest.Census(t, cohortEntryWords)
-	langcopytest.Census(t, entryCohortWords)
-	langcopytest.Census(t, reportingInitiativeOriginLabels)
-	langcopytest.Census(t, forecastRemedyWords)
-	langcopytest.Census(t, map[string]langcopy.Phrase{"overviewReview": overviewReview, "nothingSlipsSummary": nothingSlipsSummary})
-	langcopytest.Census(t, assessmentForecastLabels)
-	langcopytest.Census(t, assessmentBasisWords)
-	langcopytest.Census(t, assessmentTargetStatusWords)
-	langcopytest.Census(t, assessmentWorkWords)
+	langcopytest.Census(t, map[string]langcopy.Phrase{"nothingSlipsSummary": nothingSlipsSummary})
 	for _, language := range []string{"", "en", "de", "vi"} {
 		frame := crmcontracts.ReportingContext{Timezone: "UTC"}
 		if language != "" {

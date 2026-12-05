@@ -15,13 +15,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/weekly"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/reporting"
-	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
-
-var assessmentWorkWords = struct{ Upcoming langcopy.Phrase }{
-	Upcoming: langcopy.Phrase{En: "Meetings booked in the next 14 days", De: "Gebuchte Termine in den nächsten 14 Tagen", Vi: "Cuộc họp đã đặt trong 14 ngày tới"},
-}
 
 func (s *salesAssessments) upcomingFacts(ctx context.Context, evaluation crmcontracts.ReportingEvaluation) ([]salesassessment.CellIn, error) {
 	cells := []salesassessment.CellIn{}
