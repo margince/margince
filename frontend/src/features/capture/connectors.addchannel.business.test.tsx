@@ -18,7 +18,6 @@ import {
   team,
   updateAccount,
   WEBHOOK,
-  ZALO_OA_ID,
   ZALO_OA_NAME,
 } from "./connectors.addchannel.testkit";
 import { businessTitles } from "./connectors.businessapi";
@@ -281,7 +280,8 @@ describe("connecting a Zalo OA", () => {
     await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
     expect(
       await screen.findByText(
-        copy("addChannel.zalo.account", { name: ZALO_OA_ID }),
+        // The id the admin typed, which the connect answers back.
+        copy("addChannel.zalo.account", { name: "demo-0" }),
       ),
     ).toBeVisible();
   });

@@ -14409,7 +14409,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Margince hat sie einmal erneuert und behält das neue Paar.",
   "addChannel.zalo.account": "Zalo OA: {name}",
   "addChannel.zalo.accountHelp":
-    "Die Tokens öffnen dieses Zalo OA. Prüfe, ob es das ist, das du verbindest.",
+    "Die Tokens öffnen dieses Zalo OA, also prüfe, ob es das ist, das du verbindest.",
   "addChannel.zalo.connectFirst": "Verbinde zuerst das Konto",
   "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
 

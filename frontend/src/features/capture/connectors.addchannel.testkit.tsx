@@ -103,7 +103,6 @@ export type FakeServer = {
   writes: string[];
 };
 
-export const ZALO_OA_ID = "2958193800373016066";
 export const ZALO_OA_NAME = "Demo Shop";
 
 export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
@@ -169,7 +168,11 @@ function reads(server: FakeServer, path: string): Response | undefined {
   return undefined;
 }
 
-function writes(server: FakeServer, path: string): Response | undefined {
+function writes(
+  server: FakeServer,
+  path: string,
+  body: Readonly<{ oaId?: string }>,
+): Response | undefined {
   if (path === "/channel-connections") {
     server.bots = [bot];
     return json(bot, 201);
@@ -203,7 +206,7 @@ function writes(server: FakeServer, path: string): Response | undefined {
     return json(
       {
         id: "oa-new",
-        oaId: ZALO_OA_ID,
+        oaId: body.oaId,
         oaName: server.zaloOAName,
         webhookUrl: `${WEBHOOK}/zalo`,
       },
@@ -235,7 +238,12 @@ export function installServer(server: FakeServer) {
       server.writes.push(`${request.method} ${path}`);
       // Every write the flow makes is a POST, so another verb reaches no route.
       if (request.method !== "POST") return refused(405, "method_not_allowed");
-      return writes(server, path) ?? refused(404, "not_found");
+      const body: Readonly<{ oaId?: string }> = request.headers
+        .get("content-type")
+        ?.includes("json")
+        ? await request.json()
+        : {};
+      return writes(server, path, body) ?? refused(404, "not_found");
     }),
   );
 }

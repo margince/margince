@@ -14292,7 +14292,7 @@ export const en = {
     "Margince renewed them once and keeps the new pair.",
   "addChannel.zalo.account": "Official Account: {name}",
   "addChannel.zalo.accountHelp":
-    "The tokens open this account. Check that it is the one you are connecting.",
+    "The tokens open this account, so check that it is the one you are connecting.",
   "addChannel.zalo.connectFirst": "Connect the account first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
 

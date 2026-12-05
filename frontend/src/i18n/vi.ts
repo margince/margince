@@ -14018,7 +14018,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Margince đã gia hạn mã một lần và giữ cặp mã mới.",
   "addChannel.zalo.account": "Tài khoản Official Account: {name}",
   "addChannel.zalo.accountHelp":
-    "Cặp mã mở tài khoản này. Hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
+    "Cặp mã mở tài khoản này, nên hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
   "addChannel.zalo.connectFirst": "Kết nối tài khoản trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
 
