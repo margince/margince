@@ -205,5 +205,19 @@ describe("connecting WhatsApp with Meta", () => {
       await screen.findByText(en["connectors.whatsapp.signupDenied"]),
     ).toBeVisible();
     expect(writes).toHaveLength(0);
+    // Nothing is left to cancel: Close is the one verb besides the corner ×.
+    expect(
+      screen.queryByRole("button", { name: en["create.cancel"] }),
+    ).toBeNull();
+    const [footerClose, ...others] = screen
+      .getAllByRole("button", { name: en["common.close"] })
+      .filter((button) => !button.closest("[data-dialog-close]"));
+    expect(others).toHaveLength(0);
+    await userEvent.setup().click(footerClose);
+    await waitFor(() => {
+      expect(
+        screen.queryByText(en["connectors.whatsapp.signupDenied"]),
+      ).toBeNull();
+    });
   });
 });

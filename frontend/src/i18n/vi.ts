@@ -16506,7 +16506,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.outcome.internal": "Bỏ qua vì là nội bộ",
   "captureActivity.outcome.suppressed": "Không tạo liên hệ",
   "captureActivity.outcome.deferred": "Đang chờ kiểm tra người gửi",
-  "captureActivity.outcome.fault": "Bị lỗi khi suy ra",
+  "captureActivity.outcome.fault": "Xử lý bị lỗi",
   "captureActivity.funnel.captured": "Đã thu thập",
   "captureActivity.funnel.internal": "Nội bộ",
   "captureActivity.funnel.suppressed": "Không tạo liên hệ",

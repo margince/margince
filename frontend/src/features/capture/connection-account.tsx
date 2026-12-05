@@ -49,6 +49,7 @@ import {
   vendorOfAccount,
 } from "./connection-stop";
 import { HistoryBaselineRow } from "./connectors.historybaseline";
+import "./connectors.css";
 
 // One account on Connections: Google, Microsoft 365, an IMAP mailbox or the
 // test mailbox. Its row says how the account is doing as a whole. When a service

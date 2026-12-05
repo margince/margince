@@ -213,6 +213,11 @@ export function TelegramSetupDialog({
           stopReason={stopReason}
         />
       </div>
+      <div className="actions">
+        <Button variant="primary" onClick={onClose}>
+          {t("common.close")}
+        </Button>
+      </div>
     </Modal>
   );
 }
