@@ -51,7 +51,11 @@ function render(ui: ReactNode) {
   const view = rtlRender(wrap(ui));
   // The form is mounted once for the life of the Settings card and driven by
   // its `open` prop, so re-opening it is a rerender, never a fresh mount.
-  return { ...view, rerender: (node: ReactNode) => view.rerender(wrap(node)) };
+  return {
+    ...view,
+    client,
+    rerender: (node: ReactNode) => view.rerender(wrap(node)),
+  };
 }
 
 afterEach(() => {
@@ -261,6 +265,37 @@ describe("BotConnectForm", () => {
     // never a DELETE followed by a fresh POST.
     expect(calls[0].body).toEqual({ botToken: "555000111:BBH-rotated-token" });
     expect(await screen.findByText(/@acme_sales_bot/)).toBeInTheDocument();
+  });
+
+  it("asks the setup check again for the bot whose token was replaced", async () => {
+    installFetchStub({
+      "PATCH /channel-connections/018f3a1b-0000-7000-8000-0000000000d1": () =>
+        jsonResponse({ ...connectedConnection, version: 2 }),
+    });
+    const { client } = render(
+      <BotConnectForm
+        open
+        onClose={() => {}}
+        connection={connectedConnection}
+      />,
+    );
+    const setupKey = ["telegram-setup", connectedConnection.id];
+    const otherKey = ["telegram-setup", "another-bot"];
+    client.setQueryData(setupKey, { tokenAccepted: false });
+    client.setQueryData(otherKey, { tokenAccepted: false });
+    await userEvent.type(
+      screen.getByLabelText("Bot token *"),
+      "555000111:BBH-rotated-token",
+    );
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: englishCopy["connectors.telegramReplaceCta"],
+      }),
+    );
+    await waitFor(() =>
+      expect(client.getQueryState(setupKey)?.isInvalidated).toBe(true),
+    );
+    expect(client.getQueryState(otherKey)?.isInvalidated).toBe(false);
   });
 
   it("asks for a token again when reopened after a successful connect", async () => {
