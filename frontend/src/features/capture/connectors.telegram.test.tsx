@@ -372,7 +372,7 @@ describe("a stopped Telegram bot", () => {
     ).toBeNull();
   });
 
-  it("opens Check setup with what Telegram said", async () => {
+  it("opens Check setup with the row's reason, then what Telegram said", async () => {
     const user = userEvent.setup();
     stubApi({
       channels: [{ ...bot, status: "error" }],
@@ -399,6 +399,9 @@ describe("a stopped Telegram bot", () => {
         englishCopy["connectors.telegramSetup.webhookSet"],
       ),
     ).toBeVisible();
+    expect(within(dialog).getAllByRole("listitem")[0]).toHaveTextContent(
+      englishCopy["connectors.telegramRivalReason"],
+    );
     expect(
       within(dialog).getByText(
         englishCopy["connectors.telegramSetup.tokenOk"].replace(

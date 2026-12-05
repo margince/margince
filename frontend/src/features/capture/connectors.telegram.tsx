@@ -312,6 +312,7 @@ export function WorkspaceBotPanel({
         <TelegramSetupDialog
           connectionId={checking.id}
           username={checking.channelLabel}
+          stopReason={botStopReason(checking.status)}
           onClose={() => setChecking(null)}
         />
       )}

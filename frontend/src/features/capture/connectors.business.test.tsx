@@ -360,6 +360,48 @@ describe("business account setup", () => {
       );
     },
   );
+  it.each([
+    [
+      "whatsapp",
+      [
+        [
+          "connectors.business.appSecret",
+          "connectors.business.metaAppSecretHint",
+        ],
+      ],
+    ],
+    [
+      "zalo-oa",
+      [
+        ["connectors.business.oaId", "connectors.business.oaIdHint"],
+        ["connectors.business.appId", "connectors.business.zaloAppIdHint"],
+        [
+          "connectors.business.appSecret",
+          "connectors.business.zaloAppSecretHint",
+        ],
+        [
+          "connectors.business.oaSecretKey",
+          "connectors.business.oaSecretKeyHint",
+        ],
+      ],
+    ],
+  ] as const)(
+    "says where each %s value that is easy to mix up comes from",
+    async (provider, hints) => {
+      mount(provider);
+      const user = userEvent.setup({ delay: null });
+      await user.click(
+        await screen.findByRole("button", {
+          name: en["connectors.business.connect"],
+        }),
+      );
+      const dialog = within(screen.getByRole("dialog"));
+      for (const [label, hint] of hints)
+        expect(
+          dialog.getByLabelText(en[label], { exact: false }),
+        ).toHaveAccessibleDescription(en[hint]);
+    },
+  );
   it("names the team that already reads a reconnected account and connects with it", async () => {
     const support = {
       id: "018f3a1b-0000-7000-8000-0000000000e2",
@@ -580,9 +622,7 @@ it("puts Replace credentials first on a number whose deliveries are refused", as
     dialog.getByLabelText(en["connectors.business.appSecret"], {
       exact: false,
     }),
-  ).not.toHaveAccessibleDescription(
-    en["connectors.business.zaloAppSecretHint"],
-  );
+  ).toHaveAccessibleDescription(en["connectors.business.metaAppSecretHint"]);
   expect(
     dialog.getByText(en["connectors.business.replaceHelpWhatsApp"]),
   ).toBeVisible();

@@ -13732,10 +13732,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
+  "connectors.business.oaIdHint":
+    "ID của Official Account, hiển thị trên trang thông tin của OA trong OA Admin.",
+  "connectors.business.zaloAppIdHint":
+    "ID của ứng dụng, hiển thị trên trang của ứng dụng trong bảng điều khiển nhà phát triển Zalo.",
   "connectors.business.name": "Tên tài khoản",
   "connectors.business.accessToken": "Mã truy cập",
   "connectors.business.refreshToken": "Mã làm mới",
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
+  "connectors.business.metaAppSecretHint":
+    "Khóa bí mật của ứng dụng, hiển thị trong Meta App Dashboard ở Cài đặt ứng dụng → Cơ bản.",
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
   "connectors.business.zaloAppSecretHint":
     "Khóa bí mật của ứng dụng trong bảng điều khiển nhà phát triển Zalo, dùng để gia hạn token.",

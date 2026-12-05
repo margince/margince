@@ -79,11 +79,21 @@ export const businessFields: Record<
   whatsapp: [
     { key: "wabaId", label: "connectors.business.wabaId" },
     access,
-    appSecret,
+    { ...appSecret, hint: "connectors.business.metaAppSecretHint" },
   ],
+  // Zalo asks for two IDs and two secrets that are easy to mix up, so each
+  // says where it comes from.
   "zalo-oa": [
-    { key: "oaId", label: "connectors.business.oaId" },
-    { key: "appId", label: "connectors.business.appId" },
+    {
+      key: "oaId",
+      label: "connectors.business.oaId",
+      hint: "connectors.business.oaIdHint",
+    },
+    {
+      key: "appId",
+      label: "connectors.business.appId",
+      hint: "connectors.business.zaloAppIdHint",
+    },
     { key: "displayName", label: "connectors.business.name" },
     access,
     {
@@ -91,7 +101,6 @@ export const businessFields: Record<
       label: "connectors.business.refreshToken",
       secret: true,
     },
-    // Zalo asks for two secrets, so each says where it comes from.
     { ...appSecret, hint: "connectors.business.zaloAppSecretHint" },
     {
       key: "oaSecretKey",
