@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import type userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubClipboard } from "../../design-system/clipboard-testing";
 import { pickOption } from "../../design-system/select-testing";
 import { en, type MessageKey } from "../../i18n/en";
 import {
@@ -208,6 +209,7 @@ describe("connecting a Zalo OA", () => {
   it("walks the console, the values, the webhook and the test", async () => {
     const server = fakeServer();
     const { user, poll } = mountDialog(server, "zalo");
+    const clipboard = stubClipboard("accepts");
     const console = await screen.findByRole("link", {
       name: new RegExp(en["addChannel.zalo.consoleLink"]),
     });
@@ -236,6 +238,7 @@ describe("connecting a Zalo OA", () => {
         }),
       }),
     ).toBeVisible();
+    expect(clipboard.written).toEqual([`${WEBHOOK}/zalo`]);
     await user.click(nextButton());
     expect(
       await screen.findByText(

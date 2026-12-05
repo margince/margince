@@ -13738,9 +13738,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
   "connectors.business.zaloAppSecretHint":
-    "Khóa bí mật của ứng dụng trong bảng điều khiển nhà phát triển Zalo. Margince dùng nó để gia hạn token.",
+    "Khóa bí mật của ứng dụng trong bảng điều khiển nhà phát triển Zalo, dùng để gia hạn token.",
   "connectors.business.oaSecretKeyHint":
-    "Khóa mà Zalo dùng để ký mỗi sự kiện webhook. Khóa này nằm trên trang Webhook của ứng dụng.",
+    "Khóa trên trang Webhook của ứng dụng, mà Zalo dùng để ký mỗi sự kiện webhook.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Cần gia hạn quyền truy cập. Chọn Thay thông tin xác thực để gia hạn mà không ngắt kết nối.",
@@ -13898,7 +13898,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.checkingChannel":
     "Tiếp tục khi Margince xác nhận kênh này kết nối được",
   "addChannel.live":
-    "{channel} đã được thiết lập và đang ghi nhận tin nhắn mới",
+    "{channel} đã thiết lập xong và đang ghi nhận tin nhắn mới.",
   "addChannel.telegramOff": "Telegram không khả dụng trên bản cài đặt này.",
   "addChannel.whatsappOff":
     "WhatsApp Business không khả dụng trên bản cài đặt này.",

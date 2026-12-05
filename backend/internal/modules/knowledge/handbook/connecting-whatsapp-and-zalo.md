@@ -15,7 +15,7 @@ Each step says what to do and shows what Margince checked. Where a step has a ch
 - **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
 - **Zalo Official Account**: follow the steps listed for the Zalo app and enter the values. Then set the webhook in Zalo and turn on its events.
 
-The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on, and you check that contact's **History** yourself.
+The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** then closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on without that confirmation, and you check that contact's **History** yourself.
 
 **Connect with Meta** leaves Margince for the Meta login, and the steps end there. You pick the number on this page when you come back. Then test it as in [How do I check that setup worked?](#how-do-i-check-that-setup-worked).
 Also called: add customer channel, set up a customer chat, connect a messaging account.

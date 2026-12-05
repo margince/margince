@@ -14121,9 +14121,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.appSecret": "App-Geheimnis",
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
   "connectors.business.zaloAppSecretHint":
-    "Der geheime Schlüssel der App aus der Zalo-Entwicklerkonsole. Damit erneuert Margince die Tokens.",
+    "Der geheime Schlüssel der App aus der Zalo-Entwicklerkonsole, mit dem die Tokens erneuert werden.",
   "connectors.business.oaSecretKeyHint":
-    "Der Schlüssel, mit dem Zalo jedes Webhook-Ereignis signiert. Er steht auf der Webhook-Seite der App.",
+    "Der Schlüssel von der Webhook-Seite der App, mit dem Zalo jedes Webhook-Ereignis signiert.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
@@ -14283,7 +14283,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.pick": "Wähle, wie Kunden dich erreichen",
   "addChannel.checkingChannel":
     "Weiter, sobald Margince bestätigt, dass sich dieser Kanal verbinden lässt",
-  "addChannel.live": "{channel} ist eingerichtet und erfasst neue Nachrichten",
+  "addChannel.live": "{channel} ist eingerichtet und erfasst neue Nachrichten.",
   "addChannel.telegramOff":
     "Telegram ist auf dieser Installation nicht verfügbar.",
   "addChannel.whatsappOff":

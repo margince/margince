@@ -139,8 +139,8 @@ export function AddChannelDialog({
       else setStep(step - 1);
     },
     next: () => setStep(step + 1),
-    done: () => {
-      if (channel) {
+    done: (proved) => {
+      if (channel && proved) {
         toast.show(
           t("addChannel.live", { channel: t(CHANNEL_COPY[channel].name) }),
         );

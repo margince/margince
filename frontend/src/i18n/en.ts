@@ -14015,9 +14015,9 @@ export const en = {
   "connectors.business.appSecret": "App secret",
   "connectors.business.oaSecretKey": "Official Account secret key",
   "connectors.business.zaloAppSecretHint":
-    "The app’s secret key from the Zalo developer console. Margince renews the tokens with it.",
+    "The app’s secret key from the Zalo developer console, used to renew the tokens.",
   "connectors.business.oaSecretKeyHint":
-    "The key Zalo signs each webhook event with. It is on the app’s Webhook page.",
+    "The key Zalo signs each webhook event with, from the app’s Webhook page.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
@@ -14173,7 +14173,7 @@ export const en = {
   "addChannel.pick": "Choose how customers reach you",
   "addChannel.checkingChannel":
     "Next once Margince confirms this channel can connect",
-  "addChannel.live": "{channel} is set up and captures new messages",
+  "addChannel.live": "{channel} is set up and captures new messages.",
   "addChannel.telegramOff": "Telegram is not available on this installation.",
   "addChannel.whatsappOff":
     "WhatsApp Business is not available on this installation.",

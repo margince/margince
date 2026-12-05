@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubClipboard } from "../../design-system/clipboard-testing";
 import { en } from "../../i18n/en";
 import { ArrivalSteps } from "./connectors.addchannel.parts";
 import {
@@ -404,6 +405,7 @@ describe("the owner's link and its approval", () => {
 
   it("copies the bot name the owner searches for", async () => {
     const { user } = await toOwnerLinks(fakeServer({ bots: [bot] }));
+    const clipboard = stubClipboard("accepts");
     await user.click(await findButton("addChannel.account.copyBotName"));
     expect(
       await screen.findByRole("button", {
@@ -412,6 +414,7 @@ describe("the owner's link and its approval", () => {
         }),
       }),
     ).toBeVisible();
+    expect(clipboard.written).toEqual([`@${bot.channelLabel}`]);
   });
 
   it("asks which account when several links wait", async () => {

@@ -99,6 +99,8 @@ export function ApproveBusinessDialog({
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const [team, setTeam] = useState(connection.readerTeamId ?? "");
+  // The server's answer to a refused pick replaces the seat the row knew.
+  const [earlier, setEarlier] = useState(connection.readerTeamId);
   const approve = useMutation({
     mutationFn: async (readerTeamId: string) =>
       unwrap(
@@ -112,6 +114,7 @@ export function ApproveBusinessDialog({
       const seated = seatTeamOf(error);
       if (seated) {
         setTeam(seated);
+        setEarlier(seated);
       } else if (problemStatus(error) === 409) {
         onSwitchedOff();
       }
@@ -151,7 +154,7 @@ export function ApproveBusinessDialog({
             faults.edited("readerTeamId");
           }}
           error={faults.of("readerTeamId")}
-          hint={earlierTeamHint(connection.readerTeamId, team, teams, t)}
+          hint={earlierTeamHint(earlier, team, teams, t)}
         />
       </div>
     </ConfirmModal>

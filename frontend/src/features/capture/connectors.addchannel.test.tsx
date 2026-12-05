@@ -13,6 +13,7 @@ import {
   mountWith,
   nextButton,
 } from "./connectors.addchannel.testkit";
+import { businessAccountsKey } from "./connectors.businessapi";
 
 afterEach(() => {
   cleanup();
@@ -90,11 +91,17 @@ describe("choosing how customers reach you", () => {
   });
 
   it("refuses a channel this installation cannot connect, naming that channel", async () => {
-    mountDialog(fakeServer({ bots: "off", zalo: "off" }));
+    const { client } = mountDialog(fakeServer({ bots: "off", zalo: "off" }));
     await waitFor(() =>
       expect(screen.getAllByText(en["addChannel.telegramOff"])).toHaveLength(2),
     );
-    expect(screen.getByText(en["addChannel.zaloOff"])).toBeVisible();
+    expect(await screen.findByText(en["addChannel.zaloOff"])).toBeVisible();
+    // A WhatsApp answer still on its way shows no refusal either.
+    await waitFor(() =>
+      expect(
+        client.getQueryState(businessAccountsKey("whatsapp"))?.status,
+      ).toBe("success"),
+    );
     expect(screen.queryByText(en["addChannel.whatsappOff"])).toBeNull();
     expect(
       screen.getByRole("radio", { name: new RegExp(cards[0]) }),
