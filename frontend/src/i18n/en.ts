@@ -13890,22 +13890,24 @@ export const en = {
   "connectors.business.metaOpen": "Open the webhook settings in Meta",
   "connectors.business.metaDashboard": "Meta App Dashboard",
   "connectors.business.metaNavigate":
-    "Select the app for this WhatsApp number. Open WhatsApp → Configuration → Webhook. In the use-case layout, open Connect on WhatsApp → Configuration.",
+    "Select the app for this WhatsApp number. Open WhatsApp, then Configuration, then Webhook. In the use-case layout, open Connect on WhatsApp, then Configuration.",
   "connectors.business.metaPaste": "Paste these two values into Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Copy callback URL",
   "connectors.business.copyVerify": "Copy verify token",
   "connectors.business.copyWebhook": "Copy webhook URL",
   "connectors.business.copyRemedy": "Select the value and copy it manually.",
-  "connectors.business.copiedField": "Copied {field}",
+  "connectors.business.copy": "Copy",
+  "connectors.business.copied": "Copied",
+  "connectors.business.copiedField": "{field} copied",
   "connectors.business.callbackHelp":
     "Meta sends message events to this address.",
   "connectors.business.tokenHelp":
     "Meta uses this token to verify the callback.",
-  "connectors.business.metaSave": "Click Verify and save in Meta.",
+  "connectors.business.metaSave": "Paste both, then click Verify and save.",
   "connectors.business.metaFields": "Choose the messages to receive",
   "connectors.business.metaSubscribe":
-    "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
+    "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes.",
   "connectors.business.metaConfirmAccount": "Check the account subscription",
   "connectors.business.metaAccountHelp":
     "The app must be subscribed to the WhatsApp Business Account that owns this number. Choose Check setup in the account menu: it asks Meta, and subscribes the app when it is missing.",
@@ -13915,9 +13917,11 @@ export const en = {
   "connectors.business.metaAccountDocs": "Meta account subscription reference",
   "connectors.business.metaTest": "Test with a new message",
   "connectors.business.metaTestHelp":
-    "From a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
-  "connectors.business.zaloSetup":
-    "Authorize the Zalo app for this Official Account. Configure this webhook URL and enable incoming customer messages and outgoing OA Admin messages in the Zalo developer console. Give token renewal exclusive use of the pasted refresh token.",
+    "You can test incoming messages with Meta’s test number first. Then, from a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
+  "connectors.business.zaloPaste": "Paste this URL into Zalo",
+  "connectors.business.zaloPasteHelp":
+    "Set it as the webhook URL in the Zalo developer console.",
+  "connectors.business.zaloEventsTitle": "Turn on the events",
   "connectors.business.zaloEvents":
     "Turn on every event whose name starts with user_send_ (customer messages) or oa_send_ (replies from OA Admin).",
   "connectors.business.testSetup":
@@ -14127,12 +14131,17 @@ export const en = {
   "connectors.tgbiz.title": "Telegram Business",
   "connectors.tgbiz.intro":
     "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
-  "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
-  "connectors.tgbiz.step1":
-    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Edit, Chat Automation (in older apps: Settings, Telegram Business, Chatbots).",
-  "connectors.tgbiz.step2":
-    "Enters @{username} and chooses which chats the bot may see.",
-  "connectors.tgbiz.step3":
+  "connectors.tgbiz.stepsTitle": "The account owner does this in Telegram:",
+  "connectors.tgbiz.ownerOpen": "Open Chat Automation",
+  "connectors.tgbiz.ownerOpenHelp":
+    "Settings, then Edit, then Chat Automation. In older apps: Settings, then Telegram Business, then Chatbots.",
+  "connectors.tgbiz.ownerEnter": "Enter this bot name",
+  "connectors.tgbiz.ownerChoose": "Choose the chats",
+  "connectors.tgbiz.ownerChooseHelp":
+    "The bot sees only the chats chosen here. Telegram then sends the link to Margince.",
+  "connectors.tgbiz.businessModeFirst":
+    "Turn on Business Mode for the bot first. In BotFather: your bot, Bot Settings, Business Mode.",
+  "connectors.tgbiz.afterLink":
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
@@ -14194,14 +14203,12 @@ export const en = {
   "addChannel.progress": "Setup steps",
   "addChannel.step.token": "Bot token",
   "addChannel.step.checks": "Checks",
-  "addChannel.step.firstMessage": "First message",
-  "addChannel.step.before": "Before you start",
-  "addChannel.step.ownerLinks": "Owner links the bot",
+  "addChannel.step.firstMessage": "Test message",
+  "addChannel.step.ownerLinks": "Link",
   "addChannel.step.approve": "Approve",
   "addChannel.step.connect": "Connect",
   "addChannel.step.webhook": "Webhook",
-  "addChannel.step.console": "Zalo console",
-  "addChannel.step.values": "Values",
+  "addChannel.step.console": "Console",
   "addChannel.testTitle": "Send a test message",
   "addChannel.listening": "Listening…",
   "addChannel.preparing": "Starting…",
@@ -14247,11 +14254,6 @@ export const en = {
     "A team reads a company account. Create one in Settings → Teams, then come back.",
   "addChannel.account.botName": "Bot name",
   "addChannel.account.copyBotName": "Copy bot name",
-  "addChannel.account.ownerOpens": "opens “Settings” in Telegram",
-  "addChannel.account.ownerTaps":
-    "taps “Edit”, then “Chat Automation” (in older apps, “Telegram Business”, then “Chatbots”)",
-  "addChannel.account.ownerEnters": "enters the bot name",
-  "addChannel.account.ownerChooses": "chooses which chats the bot may see",
   "addChannel.account.waitLink": "Waiting for the owner to link the bot",
   "addChannel.account.whichLink": "Account to approve",
   "addChannel.account.linkReceived": "Link received: {owner}",
@@ -14276,7 +14278,6 @@ export const en = {
     "From another phone, send a WhatsApp message to {number}.",
   "addChannel.zalo.choice":
     "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
-  "addChannel.zalo.console1": "Create an app in the Zalo developer console.",
   "addChannel.zalo.consoleLink": "Zalo developer console",
   "addChannel.zalo.console2":
     "Link the app to your Official Account and authorize it.",
@@ -14284,6 +14285,10 @@ export const en = {
     "Exchange the authorization code for an access token and a refresh token. The code expires within minutes.",
   "addChannel.zalo.console4":
     "Keep the refresh token out of every other tool. Margince renews it, and each renewal spends it.",
+  "addChannel.zalo.consoleCreate": "Create an app",
+  "addChannel.zalo.consoleAuthorize": "Authorize the app",
+  "addChannel.zalo.consoleTokens": "Get the tokens",
+  "addChannel.zalo.consoleKeep": "Keep the refresh token for Margince",
   "addChannel.zalo.valuesHelp":
     "Paste the IDs, tokens and secrets, and choose the team that reads the account. Zalo checks them before anything is saved.",
   "addChannel.zalo.enter": "Enter values",

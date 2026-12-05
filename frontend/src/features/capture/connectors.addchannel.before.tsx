@@ -67,7 +67,7 @@ function BeforeYouStart({
   const ready = rows.every((row) => row.state === "done");
   return (
     <>
-      <Checklist label={t("addChannel.step.before")}>
+      <Checklist label={t("addChannel.step.checks")}>
         {rows.map((row) => (
           <ReadinessStep
             key={row.id}

@@ -32,6 +32,18 @@
   column-gap: var(--space-3);
   padding: var(--space-3) 0;
 }
+/* No action, no action column: an empty column still took a gap, and the
+   text stopped short of the divider under it. */
+.checklist-step:not(:has(> .checklist-action)) {
+  grid-template-columns: 24px minmax(0, 1fr);
+}
+/* A fold inside a step belongs to that step: its own rule and bottom margin
+   drew a second divider and a gap the other steps do not have. */
+.checklist-text > div > .disclosure {
+  border-top: none;
+  padding-top: var(--space-1);
+  margin-bottom: 0;
+}
 
 .checklist-mark {
   display: grid;
@@ -114,7 +126,7 @@
 }
 .checklist-inline > .checklist-step:not(:last-child)::after {
   content: "";
-  width: 24px;
+  width: 16px;
   height: 1px;
   margin-inline-start: var(--space-1);
   background: var(--borderStrong);

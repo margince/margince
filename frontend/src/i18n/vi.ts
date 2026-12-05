@@ -13613,22 +13613,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaOpen": "Mở cài đặt webhook trong Meta",
   "connectors.business.metaDashboard": "Bảng điều khiển ứng dụng Meta",
   "connectors.business.metaNavigate":
-    "Chọn ứng dụng cho số WhatsApp này. Mở WhatsApp → Configuration → Webhook. Trong giao diện theo trường hợp sử dụng, mở Connect on WhatsApp → Configuration.",
+    "Chọn ứng dụng cho số WhatsApp này. Mở WhatsApp, rồi Configuration, rồi Webhook. Trong giao diện theo trường hợp sử dụng, mở Connect on WhatsApp, rồi Configuration.",
   "connectors.business.metaPaste": "Dán hai giá trị này vào Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Sao chép URL gọi lại",
   "connectors.business.copyVerify": "Sao chép mã xác minh",
   "connectors.business.copyWebhook": "Sao chép URL webhook",
   "connectors.business.copyRemedy": "Chọn giá trị rồi sao chép thủ công.",
+  "connectors.business.copy": "Sao chép",
+  "connectors.business.copied": "Đã sao chép",
   "connectors.business.copiedField": "Đã sao chép {field}",
   "connectors.business.callbackHelp":
     "Meta gửi sự kiện tin nhắn đến địa chỉ này.",
   "connectors.business.tokenHelp":
     "Meta dùng mã này để xác minh địa chỉ gọi lại.",
-  "connectors.business.metaSave": "Chọn Verify and save trong Meta.",
+  "connectors.business.metaSave": "Dán cả hai, rồi chọn Verify and save.",
   "connectors.business.metaFields": "Chọn tin nhắn cần nhận",
   "connectors.business.metaSubscribe":
-    "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes. Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước.",
+    "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes.",
   "connectors.business.metaConfirmAccount": "Kiểm tra đăng ký tài khoản",
   "connectors.business.metaAccountHelp":
     "Ứng dụng phải đăng ký với tài khoản WhatsApp Business sở hữu số này. Chọn Kiểm tra thiết lập trong menu tài khoản: Margince hỏi Meta và đăng ký ứng dụng nếu còn thiếu.",
@@ -13638,9 +13640,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaAccountDocs": "Tài liệu Meta về đăng ký tài khoản",
   "connectors.business.metaTest": "Kiểm tra bằng tin nhắn mới",
   "connectors.business.metaTestHelp":
-    "Dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
-  "connectors.business.zaloSetup":
-    "Cấp quyền cho ứng dụng Zalo truy cập Official Account này. Cấu hình URL webhook và bật sự kiện tin nhắn khách hàng cùng tin nhắn gửi từ OA Admin. Chỉ Margince được dùng refresh token đã nhập.",
+    "Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước. Sau đó, dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
+  "connectors.business.zaloPaste": "Dán URL này vào Zalo",
+  "connectors.business.zaloPasteHelp":
+    "Đặt URL này làm URL webhook trong bảng điều khiển nhà phát triển Zalo.",
+  "connectors.business.zaloEventsTitle": "Bật các sự kiện",
   "connectors.business.zaloEvents":
     "Bật mọi sự kiện có tên bắt đầu bằng user_send_ (tin nhắn của khách hàng) hoặc oa_send_ (trả lời từ OA Admin).",
   "connectors.business.testSetup":
@@ -13853,12 +13857,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",
   "connectors.tgbiz.intro":
     "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram. Tệp đính kèm chỉ hiển thị dưới dạng ký hiệu; tệp không được tải xuống.",
-  "connectors.tgbiz.stepsTitle": "Để liên kết tài khoản, chủ tài khoản:",
-  "connectors.tgbiz.step1":
-    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Chỉnh sửa, Chat Automation (ứng dụng cũ: Cài đặt, Telegram Business, Chatbots).",
-  "connectors.tgbiz.step2":
-    "Nhập @{username} và chọn các cuộc trò chuyện bot được xem.",
-  "connectors.tgbiz.step3":
+  "connectors.tgbiz.stepsTitle":
+    "Chủ tài khoản làm các bước sau trong Telegram:",
+  "connectors.tgbiz.ownerOpen": "Mở Chat Automation",
+  "connectors.tgbiz.ownerOpenHelp":
+    "Cài đặt, rồi Chỉnh sửa, rồi Chat Automation. Ứng dụng cũ: Cài đặt, rồi Telegram Business, rồi Chatbots.",
+  "connectors.tgbiz.ownerEnter": "Nhập tên bot này",
+  "connectors.tgbiz.ownerChoose": "Chọn cuộc trò chuyện",
+  "connectors.tgbiz.ownerChooseHelp":
+    "Bot chỉ xem được các cuộc trò chuyện đã chọn ở đây. Sau đó Telegram gửi liên kết đến Margince.",
+  "connectors.tgbiz.businessModeFirst":
+    "Trước tiên, hãy bật Business Mode cho bot. Trong BotFather: bot của bạn, Bot Settings, Business Mode.",
+  "connectors.tgbiz.afterLink":
     "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
   "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
   "connectors.tgbiz.emptyNote":
@@ -13919,14 +13929,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.progress": "Các bước thiết lập",
   "addChannel.step.token": "Token bot",
   "addChannel.step.checks": "Kiểm tra",
-  "addChannel.step.firstMessage": "Tin nhắn đầu tiên",
-  "addChannel.step.before": "Trước khi bắt đầu",
-  "addChannel.step.ownerLinks": "Chủ tài khoản liên kết bot",
+  "addChannel.step.firstMessage": "Tin nhắn thử",
+  "addChannel.step.ownerLinks": "Liên kết",
   "addChannel.step.approve": "Phê duyệt",
   "addChannel.step.connect": "Kết nối",
-  "addChannel.step.webhook": "Cấu hình webhook",
-  "addChannel.step.console": "Bảng điều khiển Zalo",
-  "addChannel.step.values": "Giá trị",
+  "addChannel.step.webhook": "Webhook",
+  "addChannel.step.console": "Bảng điều khiển",
   "addChannel.testTitle": "Gửi tin nhắn thử",
   "addChannel.listening": "Đang chờ tin nhắn…",
   "addChannel.preparing": "Đang khởi động…",
@@ -13972,11 +13980,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một nhóm đọc tài khoản công ty. Tạo nhóm trong Cài đặt, mục Nhóm, rồi quay lại.",
   "addChannel.account.botName": "Tên bot",
   "addChannel.account.copyBotName": "Sao chép tên bot",
-  "addChannel.account.ownerOpens": "Mở “Settings” trong Telegram.",
-  "addChannel.account.ownerTaps":
-    "Chạm “Edit”, rồi “Chat Automation” (ứng dụng cũ: “Telegram Business”, rồi “Chatbots”).",
-  "addChannel.account.ownerEnters": "Nhập tên bot.",
-  "addChannel.account.ownerChooses": "Chọn các cuộc trò chuyện bot được xem.",
   "addChannel.account.waitLink": "Đang chờ chủ tài khoản liên kết bot",
   "addChannel.account.whichLink": "Tài khoản cần phê duyệt",
   "addChannel.account.linkReceived": "Đã nhận liên kết: {owner}",
@@ -14001,8 +14004,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
   "addChannel.zalo.choice":
     "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
-  "addChannel.zalo.console1":
-    "Tạo ứng dụng trong bảng điều khiển nhà phát triển Zalo.",
   "addChannel.zalo.consoleLink": "Bảng điều khiển nhà phát triển Zalo",
   "addChannel.zalo.console2":
     "Liên kết ứng dụng với Official Account và cấp quyền cho ứng dụng.",
@@ -14010,6 +14011,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đổi mã ủy quyền lấy mã truy cập và mã làm mới. Mã ủy quyền hết hạn sau vài phút.",
   "addChannel.zalo.console4":
     "Không dùng mã làm mới trong công cụ khác. Margince gia hạn mã này, và mỗi lần gia hạn sẽ dùng hết mã.",
+  "addChannel.zalo.consoleCreate": "Tạo ứng dụng",
+  "addChannel.zalo.consoleAuthorize": "Cấp quyền cho ứng dụng",
+  "addChannel.zalo.consoleTokens": "Lấy mã",
+  "addChannel.zalo.consoleKeep": "Chỉ Margince dùng mã làm mới",
   "addChannel.zalo.valuesHelp":
     "Dán các ID, mã và khóa bí mật, rồi chọn nhóm đọc tài khoản. Zalo kiểm tra trước khi lưu.",
   "addChannel.zalo.enter": "Nhập giá trị",
