@@ -13652,7 +13652,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.replaceHelpWhatsApp":
     "Nhập thông tin xác thực mới cho cùng tài khoản. Margince kiểm tra với Meta trước và không lưu gì Meta từ chối. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
   "connectors.business.replaceHelpZalo":
-    "Nhập thông tin xác thực mới cho cùng Official Account. Margince kiểm tra ứng dụng và cặp token với Zalo trước và không lưu gì Zalo từ chối. Zalo không thể kiểm tra OA secret key, nên khóa sai sẽ hiện thành các sự kiện webhook bị từ chối. Kết nối, nhóm đọc và URL webhook được giữ nguyên.",
+    "Nhập thông tin xác thực mới cho cùng Official Account. Margince kiểm tra ứng dụng và cặp token với Zalo trước và không lưu gì Zalo từ chối. Zalo không thể kiểm tra khóa bí mật Official Account; nếu khóa sai, dòng tài khoản hiện “Sự kiện bị từ chối” khi Zalo gửi sự kiện. Kết nối, nhóm đọc và URL webhook được giữ nguyên.",
   "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
   "connectors.business.receiving": "Đã nhận sự kiện",
   "connectors.business.capture": "Ghi nhận tin nhắn",

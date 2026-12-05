@@ -1,7 +1,13 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { stubClipboard } from "../../design-system/clipboard-testing";
 import { en } from "../../i18n/en";
@@ -156,7 +162,7 @@ describe("the bot's first message", () => {
   it("is filed once the bot carries a new message", async () => {
     const earlier = traceEntry("e-old", "captured");
     const server = fakeServer({ bots: [bot], activity: [earlier] });
-    const { poll, user, onClose } = await toFirstMessage(server);
+    const { poll, onClose } = await toFirstMessage(server);
     expect(await screen.findByText(en["addChannel.listening"])).toBeVisible();
     expect(
       screen.getByText(
@@ -179,9 +185,9 @@ describe("the bot's first message", () => {
       channel: en["connectors.telegramTitle"],
     });
     expect(screen.queryByText(live)).toBeNull();
-    await user.click(nextButton());
+    // Clicked and read in one synchronous run, so the toast's dismissal timer cannot fire in between.
+    fireEvent.click(nextButton());
     expect(onClose).toHaveBeenCalledOnce();
-    // Read at once: the toast is shown in the click's own render, and its dismissal timer runs on the real clock.
     expect(screen.getByText(live)).toBeVisible();
   });
 
