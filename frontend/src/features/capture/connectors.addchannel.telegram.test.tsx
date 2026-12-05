@@ -4,6 +4,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { en } from "../../i18n/en";
+import { ArrivalSteps } from "./connectors.addchannel.parts";
 import {
   bot,
   button,
@@ -12,6 +13,7 @@ import {
   findButton,
   healthySetup,
   mountDialog,
+  mountWith,
   nextButton,
   pendingLink,
   team,
@@ -139,6 +141,17 @@ async function toFirstMessage(server: ReturnType<typeof fakeServer>) {
 }
 
 describe("the bot's first message", () => {
+  it("invites no test until the earlier activity is read", () => {
+    const send = copy("addChannel.bot.send", { username: bot.channelLabel });
+    mountWith(
+      fakeServer(),
+      <ArrivalSteps arrival={{ state: "starting" }} send={send} />,
+    );
+    expect(screen.getByText(en["addChannel.preparingTitle"])).toBeVisible();
+    expect(screen.queryByText(en["addChannel.testTitle"])).toBeNull();
+    expect(screen.queryByText(send)).toBeNull();
+  });
+
   it("is filed once the bot carries a new message", async () => {
     const earlier = traceEntry("e-old", "captured");
     const server = fakeServer({ bots: [bot], activity: [earlier] });

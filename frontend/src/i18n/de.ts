@@ -14285,6 +14285,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.step.values": "Werte",
   "addChannel.testTitle": "Testnachricht senden",
   "addChannel.listening": "Wartet auf Nachricht…",
+  "addChannel.preparing": "Startet…",
+  "addChannel.preparingTitle": "Empfang wird vorbereitet",
   "addChannel.filing": "Wird abgelegt…",
   "addChannel.received": "Empfangen {time}",
   "addChannel.filingHelp":

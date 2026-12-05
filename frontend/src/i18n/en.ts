@@ -14175,6 +14175,8 @@ export const en = {
   "addChannel.step.values": "Values",
   "addChannel.testTitle": "Send a test message",
   "addChannel.listening": "Listening…",
+  "addChannel.preparing": "Starting…",
+  "addChannel.preparingTitle": "Getting ready to listen",
   "addChannel.filing": "Filing…",
   "addChannel.received": "Received {time}",
   "addChannel.filingHelp":

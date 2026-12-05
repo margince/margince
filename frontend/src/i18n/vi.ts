@@ -13899,6 +13899,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.step.values": "Giá trị",
   "addChannel.testTitle": "Gửi tin nhắn thử",
   "addChannel.listening": "Đang chờ tin nhắn…",
+  "addChannel.preparing": "Đang khởi động…",
+  "addChannel.preparingTitle": "Đang chuẩn bị nhận tin nhắn",
   "addChannel.filing": "Đang lưu…",
   "addChannel.received": "Đã nhận lúc {time}",
   "addChannel.filingHelp":

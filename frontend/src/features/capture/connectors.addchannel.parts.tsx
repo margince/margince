@@ -82,12 +82,21 @@ export function ArrivalSteps({
   return (
     <div aria-live="polite">
       <Checklist label={t("addChannel.step.firstMessage")}>
-        {(arrival.state === "starting" || arrival.state === "listening") && (
+        {/* Nothing invites a test before the baseline is read, or the
+            message would land in it and never count as new. */}
+        {arrival.state === "starting" && (
+          <ChecklistStep
+            state="waiting"
+            waitingLabel={t("addChannel.preparing")}
+            title={t("addChannel.preparingTitle")}
+          />
+        )}
+        {arrival.state === "listening" && (
           <ChecklistStep
             state="waiting"
             waitingLabel={t("addChannel.listening")}
             title={t("addChannel.testTitle")}
-            caption={arrival.state === "listening" ? send : undefined}
+            caption={send}
           />
         )}
         {arrival.state === "received" && (
