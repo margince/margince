@@ -50,9 +50,15 @@ export const businessTitles: Record<BusinessProvider, MessageKey> = {
   whatsapp: "connectors.business.whatsapp",
   "zalo-oa": "connectors.business.zalo",
 };
+// Only WhatsApp has a webhook verification token for a replacement to keep.
+export const businessReplaceHelp: Record<BusinessProvider, MessageKey> = {
+  whatsapp: "connectors.business.replaceHelpWhatsApp",
+  "zalo-oa": "connectors.business.replaceHelpZalo",
+};
 type CredentialField = {
   key: keyof BusinessDraft;
   label: MessageKey;
+  hint?: MessageKey;
   secret?: boolean;
 };
 const access: CredentialField = {
@@ -85,10 +91,12 @@ export const businessFields: Record<
       label: "connectors.business.refreshToken",
       secret: true,
     },
-    appSecret,
+    // Zalo asks for two secrets, so each says where it comes from.
+    { ...appSecret, hint: "connectors.business.zaloAppSecretHint" },
     {
       key: "oaSecretKey",
       label: "connectors.business.oaSecretKey",
+      hint: "connectors.business.oaSecretKeyHint",
       secret: true,
     },
   ],

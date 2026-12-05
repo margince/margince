@@ -14,16 +14,19 @@ import type { Arrival } from "./connectors.addchannel.model";
 export type StepNav = Readonly<{
   back: () => void;
   next: () => void;
-  done: () => void;
+  /** `proved` says the step saw the test message filed. */
+  done: (proved: boolean) => void;
   last: boolean;
 }>;
 
 /** Back and the way on. `waitFor` says what the step still needs, and holds
- *  the way on until the product can see it. */
+ *  the way on until the product can see it. `unproved` marks a last step
+ *  whose reader cannot see the test message arrive. */
 export function StepActions({
   nav,
   waitFor,
-}: Readonly<{ nav: StepNav; waitFor?: string }>) {
+  unproved = false,
+}: Readonly<{ nav: StepNav; waitFor?: string; unproved?: boolean }>) {
   const t = useT();
   return (
     <ActionRow
@@ -31,7 +34,7 @@ export function StepActions({
         <Button
           variant="primary"
           reason={waitFor}
-          onClick={nav.last ? nav.done : nav.next}
+          onClick={nav.last ? () => nav.done(!unproved) : nav.next}
         >
           {t(nav.last ? "addChannel.done" : "addChannel.next")}
         </Button>
