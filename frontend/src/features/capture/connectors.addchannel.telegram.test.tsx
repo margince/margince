@@ -198,17 +198,24 @@ describe("the bot's first message", () => {
     expect(nextButton()).toBeDisabled();
   });
 
-  it("lets a reader without the capture activity finish on trust", async () => {
+  it("lets a reader without the capture activity finish on trust, unconfirmed", async () => {
     const server = fakeServer({
       bots: [bot],
       grants: { channel_connection: ["read", "create", "update"] },
     });
-    await toFirstMessage(server);
+    const { user, onClose } = await toFirstMessage(server);
     expect(
       await screen.findByText(en["addChannel.bot.noActivityAccess"]),
     ).toBeVisible();
     expect(nextButton()).toBeEnabled();
     expect(server.writes).toEqual([]);
+    await user.click(nextButton());
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByText(
+        copy("addChannel.live", { channel: en["connectors.telegramTitle"] }),
+      ),
+    ).toBeNull();
   });
 });
 

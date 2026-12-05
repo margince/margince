@@ -420,6 +420,14 @@ describe("the Telegram Business panel", () => {
       ),
     ).toBeVisible();
     expect(within(dialog).getByRole("combobox")).toHaveTextContent("Support");
+    expect(within(dialog).getByRole("combobox")).toHaveAccessibleDescription(
+      expect.stringContaining(
+        englishCopy["connectors.tgbiz.earlierTeam"].replaceAll(
+          "{team}",
+          otherTeam.name,
+        ),
+      ),
+    );
     expect(calls.filter((c) => c === "GET /telegram-business")).toHaveLength(1);
 
     await user.click(
