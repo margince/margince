@@ -58,3 +58,14 @@ func TestZaloSetupProbeDoesNotReachTheEventReceiver(t *testing.T) {
 		})
 	}
 }
+
+func TestOnlyAConnectAnswersTheNameZaloShowsForTheOA(t *testing.T) {
+	var h ChannelHandlers
+	connected := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop", DisplayName: "Shop", OAName: "Shop Margince"})
+	if connected.OaName == nil || *connected.OaName != "Shop Margince" {
+		t.Errorf("a connect answered oaName %v, want the name Zalo gave", connected.OaName)
+	}
+	if listed := h.wireZaloOAConnection(ZaloOAConnection{OAID: "oa-shop", DisplayName: "Shop"}); listed.OaName != nil {
+		t.Errorf("a read answered oaName %q, want none: Margince keeps no copy", *listed.OaName)
+	}
+}

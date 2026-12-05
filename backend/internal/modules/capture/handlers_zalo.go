@@ -160,6 +160,7 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 		OaId:         c.OAID,
 		AppId:        c.AppID,
 		DisplayName:  c.DisplayName,
+		OaName:       optionalString(c.OAName),
 		Status:       crmcontracts.ZaloOAConnectionStatus(c.Status),
 		ConnectedAt:  c.ConnectedAt,
 		WebhookUrl:   h.webhookURL("/v1/channel-events/zalo-oa"),

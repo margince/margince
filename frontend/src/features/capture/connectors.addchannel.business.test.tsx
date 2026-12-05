@@ -18,6 +18,8 @@ import {
   team,
   updateAccount,
   WEBHOOK,
+  ZALO_OA_ID,
+  ZALO_OA_NAME,
 } from "./connectors.addchannel.testkit";
 import { businessTitles } from "./connectors.businessapi";
 
@@ -124,7 +126,19 @@ describe("connecting a WhatsApp number", () => {
     const confirmed = screen.getByRole("list", {
       name: en["addChannel.whatsapp.checkLabel"],
     });
-    expect(within(confirmed).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(confirmed)
+        .getAllByRole("listitem")
+        .map((line) => line.textContent),
+    ).toEqual([
+      expect.stringContaining(
+        copy("connectors.whatsapp.numberVerified", {
+          number: metaNumber.displayPhoneNumber,
+        }),
+      ),
+      expect.stringContaining(en["connectors.whatsapp.subscribedNow"]),
+      expect.stringContaining(en["connectors.whatsapp.pairMatched"]),
+    ]);
     expect(nextButton()).toBeEnabled();
     await user.click(button("connectors.whatsapp.checkAgain"));
     await waitFor(() =>
@@ -218,8 +232,17 @@ describe("connecting a Zalo OA", () => {
     expect(nextButton()).toBeDisabled();
     await user.click(await findButton("addChannel.zalo.enter"));
     await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
+    const checked = await screen.findByRole("list", {
+      name: en["addChannel.step.values"],
+    });
+    expect(within(checked).getAllByRole("listitem")).toHaveLength(2);
     expect(
-      await screen.findByText(en["addChannel.zalo.accepted"]),
+      within(checked).getByText(en["addChannel.zalo.accepted"]),
+    ).toBeVisible();
+    expect(
+      within(checked).getByText(
+        copy("addChannel.zalo.account", { name: ZALO_OA_NAME }),
+      ),
     ).toBeVisible();
     await user.click(nextButton());
     expect(
@@ -249,5 +272,17 @@ describe("connecting a Zalo OA", () => {
     await poll();
     expect(await screen.findByText(en["addChannel.filing"])).toBeVisible();
     expect(server.writes).toEqual(["POST /channel-connections/zalo-oa"]);
+  });
+
+  it("names the OA by its id when Zalo answers no name", async () => {
+    const { user } = mountDialog(fakeServer({ zaloOAName: undefined }), "zalo");
+    await user.click(await findButton("addChannel.next"));
+    await user.click(await findButton("addChannel.zalo.enter"));
+    await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
+    expect(
+      await screen.findByText(
+        copy("addChannel.zalo.account", { name: ZALO_OA_ID }),
+      ),
+    ).toBeVisible();
   });
 });

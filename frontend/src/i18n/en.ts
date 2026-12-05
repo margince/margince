@@ -13969,6 +13969,8 @@ export const en = {
     "App subscribed: Margince subscribed the app to this account’s webhooks.",
   "connectors.whatsapp.subscribedAlready":
     "App subscribed: the app was already subscribed to this account’s webhooks.",
+  "connectors.whatsapp.pairMatched":
+    "Token and secret matched: the access token and the app secret belong to the same Meta app.",
   "connectors.whatsapp.checkSetup": "Check setup",
   "connectors.whatsapp.checkTitle": "Check setup of {name}",
   "connectors.whatsapp.checking": "Checking with Meta…",
@@ -14285,10 +14287,12 @@ export const en = {
   "addChannel.zalo.valuesHelp":
     "Paste the IDs, tokens and secrets, and choose the team that reads the account. Zalo checks them before anything is saved.",
   "addChannel.zalo.enter": "Enter values",
-  "addChannel.zalo.accepted":
-    "Zalo accepted the tokens of this Official Account",
+  "addChannel.zalo.accepted": "Zalo accepted the tokens",
   "addChannel.zalo.acceptedHelp":
     "Margince renewed them once and keeps the new pair.",
+  "addChannel.zalo.account": "Official Account: {name}",
+  "addChannel.zalo.accountHelp":
+    "The tokens open this account. Check that it is the one you are connecting.",
   "addChannel.zalo.connectFirst": "Connect the account first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
 

@@ -35259,6 +35259,8 @@ export interface components {
             /** @description The Zalo app that serves the Official Account. */
             appId: string;
             displayName: string;
+            /** @description The name Zalo shows for the Official Account, as it answered when the connect checked the tokens. Only on the answer of `POST /channel-connections/zalo-oa`: Margince does not store it, so a list or another change of the connection leaves it out. */
+            readonly oaName?: string;
             /**
              * @description `reauth_required` when access needs repair. Replace credentials in place with a fresh grant.
              * @enum {string}
@@ -35539,7 +35541,7 @@ export interface components {
              */
             readerTeamId: string;
         };
-        /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
+        /** @description What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`. */
         WhatsAppSetupResult: {
             /** @description This check made the subscription. False when it was already in place, as for a second number of the same account. */
             subscribedNow: boolean;

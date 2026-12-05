@@ -13692,6 +13692,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã đăng ký ứng dụng: Margince đã đăng ký ứng dụng nhận webhook của tài khoản này.",
   "connectors.whatsapp.subscribedAlready":
     "Đã đăng ký ứng dụng: ứng dụng đã đăng ký nhận webhook của tài khoản này từ trước.",
+  "connectors.whatsapp.pairMatched":
+    "Đã khớp mã và khóa: mã truy cập và khóa bí mật ứng dụng thuộc cùng một ứng dụng Meta.",
   "connectors.whatsapp.checkSetup": "Kiểm tra thiết lập",
   "connectors.whatsapp.checkTitle": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
@@ -14011,10 +14013,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.valuesHelp":
     "Dán các ID, mã và khóa bí mật, rồi chọn nhóm đọc tài khoản. Zalo kiểm tra trước khi lưu.",
   "addChannel.zalo.enter": "Nhập giá trị",
-  "addChannel.zalo.accepted":
-    "Zalo đã chấp nhận cặp mã của Official Account này",
+  "addChannel.zalo.accepted": "Zalo đã chấp nhận cặp mã",
   "addChannel.zalo.acceptedHelp":
     "Margince đã gia hạn mã một lần và giữ cặp mã mới.",
+  "addChannel.zalo.account": "Tài khoản Official Account: {name}",
+  "addChannel.zalo.accountHelp":
+    "Cặp mã mở tài khoản này. Hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
   "addChannel.zalo.connectFirst": "Kết nối tài khoản trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
 

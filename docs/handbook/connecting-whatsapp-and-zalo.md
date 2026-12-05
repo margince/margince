@@ -33,7 +33,9 @@ Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account ID, access token and app secret, and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**. Margince asks Meta whether the number is in the account and whether the app gets the account's messages. If Meta refuses a step, nothing is connected and the message says what to fix.
+To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account ID, access token and app secret, and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**.
+
+Margince asks Meta whether the number is in the account and whether the app gets the account's messages. Meta also checks that the access token and the app secret belong to the same app. Each answer shows as a ticked line. If Meta refuses a step, nothing is connected and the message says what to fix.
 
 Then follow **Finish WhatsApp setup in Meta**. Paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account menu asks Meta again and never disconnects the number.
 
@@ -44,7 +46,9 @@ Also called: connect a company number, WhatsApp Coexistence.
 <!-- opens: settings/integrations -->
 To connect a Zalo OA, have its administrator authorize the Zalo app. Open **Settings → Integrations → Messaging accounts**, choose **Connect account** in the Zalo panel, enter its credentials and choose the reader team.
 
-Margince checks the tokens with Zalo before it saves them. If they belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. After a message that the tokens belong to another OA, connect with a new pair, because Zalo may have used up the refresh token. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected does not use up the tokens, but an earlier connect of this OA may have.
+Margince checks the tokens with Zalo before it saves them. In **Add customer channel**, one ticked line shows that Zalo accepted the tokens. A second names the OA they open, as Zalo shows it: check that it is the right one.
+
+If the tokens belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. After a message that the tokens belong to another OA, connect with a new pair, because Zalo may have used up the refresh token. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected does not use up the tokens, but an earlier connect of this OA may have.
 
 Open **Setup guide** in its menu and have your admin set up the webhook in Zalo. Other tools must not use the same refresh token.
 Also called: connect Zalo OA, Zalo customer chat.

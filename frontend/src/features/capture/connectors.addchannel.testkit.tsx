@@ -96,10 +96,15 @@ export type FakeServer = {
   zalo: BusinessAccounts;
   meta: { configured: boolean; config_id?: string };
   whatsappSetup: WhatsAppSetup | number;
+  /** The name Zalo answers for the OA a connect checks; absent, it gave none. */
+  zaloOAName?: string;
   activity: TraceEntry[];
   /** "METHOD /path" of every write, in order. */
   writes: string[];
 };
+
+export const ZALO_OA_ID = "2958193800373016066";
+export const ZALO_OA_NAME = "Demo Shop";
 
 export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
   return {
@@ -112,6 +117,7 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     zalo: [],
     meta: { configured: false },
     whatsappSetup: { subscribedNow: false, number: metaNumber },
+    zaloOAName: ZALO_OA_NAME,
     activity: [],
     writes: [],
     ...overrides,
@@ -194,7 +200,15 @@ function writes(server: FakeServer, path: string): Response | undefined {
   }
   if (path === "/channel-connections/zalo-oa") {
     server.zalo = [{ id: "oa-new", displayName: "Demo OA" }];
-    return json({ id: "oa-new", webhookUrl: `${WEBHOOK}/zalo` }, 201);
+    return json(
+      {
+        id: "oa-new",
+        oaId: ZALO_OA_ID,
+        oaName: server.zaloOAName,
+        webhookUrl: `${WEBHOOK}/zalo`,
+      },
+      201,
+    );
   }
   return undefined;
 }
