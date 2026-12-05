@@ -14023,6 +14023,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
   "connectors.business.zaloSetup":
     "Erteile der Zalo-App Zugriff auf dieses Zalo OA. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Erneuerungstoken verwenden.",
+  "connectors.business.zaloEvents":
+    "Aktiviere jedes Ereignis, dessen Name mit user_send_ (Kundennachrichten) oder oa_send_ (Antworten aus OA Admin) beginnt.",
   "connectors.business.testSetup":
     "Sende eine Kundentestnachricht und antworte in der Anbieter-App. Prüfe, ob beide einmal beim richtigen Kontakt im Verlauf erscheinen.",
   "connectors.business.historyLimit":
@@ -14236,8 +14238,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":
     "Diese Verknüpfung wurde in Telegram ausgeschaltet. Es wird nichts Neues erfasst. Wird der Bot erneut verknüpft, wartet das Konto wieder auf Freigabe.",
-  "connectors.tgbiz.approve": "Als Firmenkonto freigeben",
-  "connectors.tgbiz.approveTitle": "{owner} als Firmenkonto freigeben?",
+  "connectors.tgbiz.approve": "Als Unternehmenskonto freigeben",
+  "connectors.tgbiz.approveTitle": "{owner} als Unternehmenskonto freigeben?",
   "connectors.tgbiz.approveBody":
     "Kundennachrichten und die Antworten aus der Telegram-App erscheinen im Verlauf des Kunden. Bis du die Sichtbarkeit änderst, kann nur das gewählte Team sie lesen. Vor deiner Freigabe wird nichts aus dem Konto erfasst.",
   "connectors.tgbiz.ownAccount":
@@ -14261,6 +14263,115 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.disconnectTitle": "Konto von {owner} trennen?",
   "connectors.tgbiz.disconnectBody":
     "Margince erfasst nichts mehr aus diesem Konto. Was bereits erfasst wurde, bleibt im CRM. Wird der Bot erneut verknüpft, wartet das Konto auf Freigabe.",
+
+  "addChannel.open": "Kundenkanal hinzufügen",
+  "addChannel.title": "Wie erreichen dich Kunden?",
+  "addChannel.pick": "Wähle, wie Kunden dich erreichen",
+  "addChannel.checkingChannel":
+    "Weiter, sobald Margince bestätigt, dass sich dieser Kanal verbinden lässt",
+  "addChannel.next": "Weiter",
+  "addChannel.back": "Zurück",
+  "addChannel.done": "Fertig",
+  "addChannel.progress": "Einrichtungsschritte",
+  "addChannel.step.token": "Bot-Token",
+  "addChannel.step.checks": "Prüfungen",
+  "addChannel.step.firstMessage": "Erste Nachricht",
+  "addChannel.step.before": "Vor dem Start",
+  "addChannel.step.ownerLinks": "Verknüpfung in Telegram",
+  "addChannel.step.approve": "Freigeben",
+  "addChannel.step.connect": "Verbinden",
+  "addChannel.step.webhook": "Webhook",
+  "addChannel.step.console": "Zalo-Konsole",
+  "addChannel.step.values": "Werte",
+  "addChannel.testTitle": "Testnachricht senden",
+  "addChannel.listening": "Wartet auf Nachricht…",
+  "addChannel.preparing": "Startet…",
+  "addChannel.preparingTitle": "Empfang wird vorbereitet",
+  "addChannel.filing": "Wird abgelegt…",
+  "addChannel.received": "Empfangen {time}",
+  "addChannel.filingHelp":
+    "Die Nachricht ist angekommen. Sobald Margince sie abgelegt hat, erscheint sie hier als abgelegt.",
+  "addChannel.filed": "Empfangen {time} und abgelegt",
+  "addChannel.filedHelp":
+    "Öffne den Kontakt, der die Nachricht gesendet hat, und prüfe den Verlauf.",
+  "addChannel.notFiled": "Empfangen {time}, nicht abgelegt",
+  "addChannel.waitMessage": "Fertig, sobald die Testnachricht abgelegt ist",
+  "addChannel.bot.choice":
+    "Kunden schreiben an den Telegram-Bot des Unternehmens. Mitglieder, die den Kontakt öffnen können, lesen die Nachrichten und antworten in Margince.",
+  "addChannel.bot.tokenHelp":
+    "Erstelle in BotFather mit /newbot einen Bot und füge dann das Token ein, das er ausgibt.",
+  "addChannel.bot.paste": "Bot-Token einfügen",
+  "addChannel.bot.connected": "Bot @{username} ist verbunden",
+  "addChannel.bot.connectFirst": "Verbinde zuerst den Bot",
+  "addChannel.fixFirst":
+    "Behebe, was die Prüfung gefunden hat, und prüfe erneut",
+  "addChannel.bot.send": "Sende von deinem Handy /start an @{username}.",
+  "addChannel.bot.noActivityAccess":
+    "Diese Rolle kann die Capture-Aktivität der Unternehmenskanäle nicht lesen, daher wird die Testnachricht hier nicht bestätigt. Prüfe den Verlauf des Kontakts, der sie gesendet hat.",
+  "addChannel.account.name": "Telegram-Konto",
+  "addChannel.account.choice":
+    "Kunden schreiben an das Telegram-Konto eines Teammitglieds oder des Unternehmens, das der Bot über Chat-Automatisierung liest. Ein Team deiner Wahl liest die Nachrichten und antwortet in Telegram.",
+  "addChannel.account.order":
+    "Verbinde den Bot hier, bevor das Konto in Telegram verknüpft wird, damit Margince die Verknüpfung sieht.",
+  "addChannel.account.readyFirst": "Behebe zuerst, was fehlt",
+  "addChannel.account.botOk":
+    "Bot @{username} ist verbunden und liest Nachrichten",
+  "addChannel.account.botMissing": "Kein Telegram-Bot verbunden",
+  "addChannel.account.botMissingHelp":
+    "Ein Konto wird mit dem Bot des Unternehmens verknüpft. Verbinde zuerst den Bot.",
+  "addChannel.account.connectBot": "Bot verbinden",
+  "addChannel.account.botStopped": "Bot @{username} liest keine Nachrichten",
+  "addChannel.account.businessUnchecked":
+    "Business Mode wird geprüft, sobald der Bot verbunden ist",
+  "addChannel.account.businessUnread": "Business Mode wurde nicht geprüft",
+  "addChannel.account.teamsLoading": "Teams werden geladen…",
+  "addChannel.account.teamsOk": "Ein Team kann das Konto lesen",
+  "addChannel.account.teamsNone": "Noch kein Team vorhanden",
+  "addChannel.account.teamsNoneHelp":
+    "Ein Team liest ein Unternehmenskonto. Erstelle ein Team unter Einstellungen → Teams und komm dann zurück.",
+  "addChannel.account.botName": "Bot-Name",
+  "addChannel.account.waitLink": "Wartet auf die Verknüpfung in Telegram",
+  "addChannel.account.whichLink": "Freizugebendes Konto",
+  "addChannel.account.linkReceived": "Verknüpfung empfangen: {owner}",
+  "addChannel.account.linkReceivedHelp": "Gib sie als Nächstes frei.",
+  "addChannel.account.linkFirst":
+    "Warte zuerst auf die Verknüpfung in Telegram",
+  "addChannel.account.approved": "{owner} ist freigegeben",
+  "addChannel.account.approveFirst": "Gib zuerst das Konto frei",
+  "addChannel.account.send":
+    "Schreibe von einem zweiten Telegram-Konto an {owner}.",
+  "addChannel.whatsapp.choice":
+    "Kunden schreiben an deine WhatsApp Business-Nummer, und ein Team deiner Wahl liest die Nachrichten. Bei einer Nummer, die in der WhatsApp Business App bleibt, antwortet das Team dort.",
+  "addChannel.whatsapp.metaHelp":
+    "„Mit Meta verbinden“ ist der kürzere Weg: Meta sendet die Nachrichten an Margince, daher ist kein Webhook einzufügen. Meta kehrt auf diese Seite zurück, wo du die Nummer wählst.",
+  "addChannel.whatsapp.metaMissing":
+    "„Mit Meta verbinden“ braucht die Meta-App für WhatsApp auf dieser Seite. Bis sie eingerichtet ist, gib die Angaben von Hand ein.",
+  "addChannel.whatsapp.manualHelp":
+    "Von Hand: die Konto-ID, das Zugriffstoken und das App-Geheimnis. Meta prüft sie, bevor etwas gespeichert wird.",
+  "addChannel.whatsapp.manual": "Angaben eingeben",
+  "addChannel.whatsapp.checkLabel": "Was Meta bestätigt hat",
+  "addChannel.whatsapp.connectFirst": "Verbinde zuerst eine Nummer",
+  "addChannel.whatsapp.send":
+    "Sende von einem anderen Handy eine WhatsApp-Nachricht an {number}.",
+  "addChannel.zalo.choice":
+    "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
+  "addChannel.zalo.console1":
+    "Erstelle eine App in der Zalo-Entwicklerkonsole.",
+  "addChannel.zalo.consoleLink": "Zalo-Entwicklerkonsole",
+  "addChannel.zalo.console2":
+    "Verknüpfe die App mit deinem Zalo OA und erteile ihr Zugriff.",
+  "addChannel.zalo.console3":
+    "Tausche den Autorisierungscode gegen ein Zugriffstoken und ein Erneuerungstoken. Der Code läuft nach wenigen Minuten ab.",
+  "addChannel.zalo.console4":
+    "Verwende das Erneuerungstoken in keinem anderen Tool. Margince erneuert es, und jede Erneuerung verbraucht es.",
+  "addChannel.zalo.valuesHelp":
+    "Füge die IDs, Tokens und Geheimnisse ein und wähle das Team, das das Konto liest. Zalo prüft sie, bevor etwas gespeichert wird.",
+  "addChannel.zalo.enter": "Werte eingeben",
+  "addChannel.zalo.accepted": "Zalo hat die Tokens dieses Zalo OA angenommen",
+  "addChannel.zalo.acceptedHelp":
+    "Margince hat sie einmal erneuert und behält das neue Paar.",
+  "addChannel.zalo.connectFirst": "Verbinde zuerst das Konto",
+  "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
 
   "connectors.bot.provDispact": "Dispact",
   "connectors.bot.dispactTitle": "Dispact-Bot",
@@ -19218,6 +19329,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.setupTitle.openrouter_mistral_eu":
     "Mistral-Modelle in der EU, über OpenRouter",
   "firstRun.ai.setupTitle.openrouter_openai": "OpenAI-Modelle, über OpenRouter",
+  "firstRun.ai.setupTitle.openrouter_deepseek":
+    "DeepSeek-Modelle, über OpenRouter",
   "firstRun.ai.setup": "Modelle: {setup}",
   "firstRun.ai.setupHint":
     "Die Zusammenstellung, die die Tests für diesen Anbieter bewertet haben, ein Modell pro Stufe. Du kannst jedes davon später in den Einstellungen unter KI ändern.",

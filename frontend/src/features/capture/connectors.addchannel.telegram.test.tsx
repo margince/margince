@@ -1,0 +1,518 @@
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { en } from "../../i18n/en";
+import { ArrivalSteps } from "./connectors.addchannel.parts";
+import {
+  bot,
+  button,
+  copy,
+  fakeServer,
+  findButton,
+  healthySetup,
+  mountDialog,
+  mountWith,
+  nextButton,
+  pendingLink,
+  team,
+  traceEntry,
+} from "./connectors.addchannel.testkit";
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+});
+
+const botConnected = copy("addChannel.bot.connected", {
+  username: bot.channelLabel,
+});
+
+describe("connecting a Telegram bot", () => {
+  it("takes the token in the existing connect dialog", async () => {
+    const server = fakeServer();
+    const { user } = mountDialog(server, "bot");
+    await user.click(await findButton("addChannel.bot.paste"));
+    expect(nextButton()).toBeDisabled();
+    const dialog = await screen.findByRole("dialog", {
+      name: en["connectors.telegramModalTitle"],
+    });
+    await user.type(
+      within(dialog).getByLabelText(en["connectors.telegramBotToken"], {
+        exact: false,
+      }),
+      "123:demo-token",
+    );
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: en["connectors.telegramSubmitCta"],
+      }),
+    );
+    await user.click(await findButton("webhooks.secret.done"));
+    expect(await screen.findByText(botConnected)).toBeVisible();
+    expect(server.writes).toEqual(["POST /channel-connections"]);
+    expect(nextButton()).toBeEnabled();
+  });
+
+  it("goes on once Telegram says the bot can poll", async () => {
+    const { user } = mountDialog(fakeServer({ bots: [bot] }), "bot");
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.businessOn"]),
+    ).toBeVisible();
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+  });
+
+  it.each([
+    [
+      "a webhook takes the updates",
+      { ...healthySetup, webhookRegistered: true },
+    ],
+    ["Telegram refuses the token", { tokenAccepted: false }],
+  ])("holds the checks when %s", async (_, setup) => {
+    const { user } = mountDialog(fakeServer({ bots: [bot], setup }), "bot");
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(await screen.findByText(en["addChannel.fixFirst"])).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it("holds the way on when Check again fails", async () => {
+    const server = fakeServer({ bots: [bot] });
+    const { user } = mountDialog(server, "bot");
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+    server.setup = 502;
+    await user.click(button("connectors.telegramSetup.checkAgain"));
+    expect(
+      await screen.findByText(en["channelLink.refused.providerUnreachable"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it("offers Replace token for the bot it has", async () => {
+    const { user } = mountDialog(fakeServer({ bots: [bot] }), "bot");
+    await screen.findByText(botConnected);
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
+  it("offers Replace token where Telegram refuses the token", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [bot], setup: { tokenAccepted: false } }),
+      "bot",
+    );
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.tokenRefused"]),
+    ).toBeVisible();
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
+  it("says when Telegram could not be asked", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [bot], setup: 502 }),
+      "bot",
+    );
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["channelLink.refused.providerUnreachable"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+});
+
+async function toFirstMessage(server: ReturnType<typeof fakeServer>) {
+  const mounted = mountDialog(server, "bot");
+  await screen.findByText(botConnected);
+  await mounted.user.click(nextButton());
+  await waitFor(() => expect(nextButton()).toBeEnabled());
+  await mounted.user.click(nextButton());
+  return mounted;
+}
+
+describe("the bot's first message", () => {
+  it("invites no test until the earlier activity is read", () => {
+    const send = copy("addChannel.bot.send", { username: bot.channelLabel });
+    mountWith(
+      fakeServer(),
+      <ArrivalSteps arrival={{ state: "starting" }} send={send} />,
+    );
+    expect(screen.getByText(en["addChannel.preparingTitle"])).toBeVisible();
+    expect(screen.queryByText(en["addChannel.testTitle"])).toBeNull();
+    expect(screen.queryByText(send)).toBeNull();
+  });
+
+  it("is filed once the bot carries a new message", async () => {
+    const earlier = traceEntry("e-old", "captured");
+    const server = fakeServer({ bots: [bot], activity: [earlier] });
+    const { poll, user, onClose } = await toFirstMessage(server);
+    expect(await screen.findByText(en["addChannel.listening"])).toBeVisible();
+    expect(
+      screen.getByText(
+        copy("addChannel.bot.send", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+    await poll();
+    expect(screen.getByText(en["addChannel.listening"])).toBeVisible();
+    expect(nextButton()).toHaveAccessibleName(en["addChannel.done"]);
+    expect(nextButton()).toBeDisabled();
+    server.activity = [traceEntry("e-new", "captured"), earlier];
+    await poll();
+    expect(await screen.findByText(/^Received .* and filed$/)).toBeVisible();
+    expect(
+      screen.getByText(en["captureActivity.outcome.captured"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+    await user.click(nextButton());
+    expect(onClose).toHaveBeenCalledOnce();
+  });
+
+  it("says why a new message was not filed", async () => {
+    const server = fakeServer({ bots: [bot] });
+    const { poll } = await toFirstMessage(server);
+    await screen.findByText(en["addChannel.listening"]);
+    server.activity = [traceEntry("e-new", "fault")];
+    await poll();
+    expect(await screen.findByText(/^Received .*, not filed$/)).toBeVisible();
+    expect(
+      screen.getByText(en["captureActivity.outcome.fault"], { exact: false }),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
+  it("lets a reader without the capture activity finish on trust", async () => {
+    const server = fakeServer({
+      bots: [bot],
+      grants: { channel_connection: ["read", "create", "update"] },
+    });
+    await toFirstMessage(server);
+    expect(
+      await screen.findByText(en["addChannel.bot.noActivityAccess"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeEnabled();
+    expect(server.writes).toEqual([]);
+  });
+});
+
+describe("before a Telegram account links the bot", () => {
+  it("asks for a bot first and opens the bot's connect dialog", async () => {
+    const { user } = mountDialog(fakeServer(), "account");
+    expect(
+      await screen.findByText(en["addChannel.account.botMissing"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["addChannel.account.businessUnchecked"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    await user.click(button("addChannel.account.connectBot"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramModalTitle"],
+      }),
+    ).toBeVisible();
+  });
+
+  it("keeps the connect dialog's confirmation once the new bot is listed", async () => {
+    const server = fakeServer();
+    const { user } = mountDialog(server, "account");
+    await user.click(await findButton("addChannel.account.connectBot"));
+    const dialog = await screen.findByRole("dialog", {
+      name: en["connectors.telegramModalTitle"],
+    });
+    await user.type(
+      within(dialog).getByLabelText(en["connectors.telegramBotToken"], {
+        exact: false,
+      }),
+      "123:demo-token",
+    );
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: en["connectors.telegramSubmitCta"],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botOk", { username: bot.channelLabel }),
+      ),
+    ).toBeInTheDocument();
+    expect(button("webhooks.secret.done")).toBeVisible();
+    expect(server.writes).toEqual(["POST /channel-connections"]);
+  });
+
+  it("names a bot that stopped reading and offers to replace its token", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [{ ...bot, status: "error" }] }),
+      "account",
+    );
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botStopped", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.telegramRivalReason"]),
+    ).toBeVisible();
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
+  it("holds a bot whose webhook takes its updates until checked again", async () => {
+    const server = fakeServer({
+      bots: [bot],
+      setup: { ...healthySetup, webhookRegistered: true },
+    });
+    const { user } = mountDialog(server, "account");
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.webhookSet"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    server.setup = healthySetup;
+    await user.click(button("connectors.telegramSetup.checkAgain"));
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botOk", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+    await waitFor(() => expect(nextButton()).toBeEnabled());
+  });
+
+  it("asks for Business Mode and checks it again on request", async () => {
+    const server = fakeServer({
+      bots: [bot],
+      setup: { ...healthySetup, businessMode: false },
+    });
+    const { user } = mountDialog(server, "account");
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.businessOff"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    server.setup = healthySetup;
+    await user.click(button("connectors.telegramSetup.checkAgain"));
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.businessOn"]),
+    ).toBeVisible();
+    expect(screen.getByText(team.name)).toBeVisible();
+    expect(nextButton()).toBeEnabled();
+  });
+
+  it("says when Business Mode could not be read", async () => {
+    mountDialog(fakeServer({ bots: [bot], setup: 502 }), "account");
+    expect(
+      await screen.findByText(en["addChannel.account.businessUnread"]),
+    ).toBeVisible();
+  });
+
+  it("says when Telegram refuses the bot's token", async () => {
+    mountDialog(
+      fakeServer({ bots: [bot], setup: { tokenAccepted: false } }),
+      "account",
+    );
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.tokenRefused"]),
+    ).toBeVisible();
+  });
+
+  it("asks for a team when none exists", async () => {
+    mountDialog(fakeServer({ bots: [bot], teams: [] }), "account");
+    expect(
+      await screen.findByText(en["addChannel.account.teamsNone"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["addChannel.account.teamsNoneHelp"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+});
+
+async function toOwnerLinks(server: ReturnType<typeof fakeServer>) {
+  const mounted = mountDialog(server, "account");
+  await screen.findByText(en["connectors.telegramSetup.businessOn"]);
+  await waitFor(() => expect(nextButton()).toBeEnabled());
+  await mounted.user.click(nextButton());
+  return mounted;
+}
+
+describe("the owner's link and its approval", () => {
+  it("waits for the link, then approves it with a team", async () => {
+    const server = fakeServer({ bots: [bot] });
+    const { poll, user } = await toOwnerLinks(server);
+    expect(
+      await screen.findByText(en["addChannel.account.waitLink"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    server.links = [pendingLink];
+    await poll();
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.linkReceived", {
+          owner: pendingLink.ownerLabel,
+        }),
+      ),
+    ).toBeVisible();
+    await user.click(nextButton());
+    expect(nextButton()).toBeDisabled();
+    await user.click(button("connectors.tgbiz.approve"));
+    const dialog = await screen.findByRole("dialog", {
+      name: new RegExp(pendingLink.ownerLabel),
+    });
+    await user.click(within(dialog).getByRole("combobox"));
+    await user.click(await screen.findByRole("option", { name: team.name }));
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: en["connectors.tgbiz.approve"],
+      }),
+    );
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.approved", { owner: pendingLink.ownerLabel }),
+      ),
+    ).toBeVisible();
+    expect(server.writes).toEqual([
+      `POST /channel-connections/telegram-business/${pendingLink.id}/approve`,
+    ]);
+    expect(nextButton()).toBeEnabled();
+    await user.click(button("addChannel.back"));
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.linkReceived", {
+          owner: pendingLink.ownerLabel,
+        }),
+      ),
+    ).toBeVisible();
+    expect(nextButton()).toBeEnabled();
+  });
+
+  it("asks which account when several links wait", async () => {
+    const newer = {
+      ...pendingLink,
+      id: "018f3a1b-0000-7000-8000-0000000000b2",
+      ownerLabel: "Jonas Weiss",
+      connectedAt: "2026-03-05T10:00:00Z",
+    };
+    const { user } = await toOwnerLinks(
+      fakeServer({ bots: [bot], links: [pendingLink, newer] }),
+    );
+    const which = await screen.findByRole("group", {
+      name: en["addChannel.account.whichLink"],
+    });
+    expect(
+      within(which).getByRole("radio", { name: newer.ownerLabel }),
+    ).toBeChecked();
+    await user.click(
+      within(which).getByRole("radio", { name: pendingLink.ownerLabel }),
+    );
+    await user.click(nextButton());
+    expect(
+      await screen.findByRole("button", {
+        name: en["connectors.tgbiz.approve"],
+      }),
+    ).toBeVisible();
+    await user.click(button("connectors.tgbiz.approve"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: new RegExp(pendingLink.ownerLabel),
+      }),
+    ).toBeVisible();
+  });
+
+  it("says a link that was switched off cannot be approved", async () => {
+    const server = fakeServer({ bots: [bot], links: [pendingLink] });
+    const { poll, user } = await toOwnerLinks(server);
+    await screen.findByText(
+      copy("addChannel.account.linkReceived", {
+        owner: pendingLink.ownerLabel,
+      }),
+    );
+    await user.click(nextButton());
+    server.links = [{ ...pendingLink, status: "disconnected" }];
+    await poll();
+    expect(
+      await screen.findByText(en["connectors.tgbiz.offReason"]),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+});
+
+describe("the account's first message", () => {
+  const approved = {
+    ...pendingLink,
+    status: "connected" as const,
+    readerTeamId: team.id,
+    lastReceivedAt: "2026-03-04T08:00:00Z",
+    lastProcessedAt: "2026-03-04T08:00:00Z",
+  };
+
+  // The owner's link waits for approval when the flow reaches it; the
+  // approval itself is walked in the case above.
+  async function toAccountMessage(server: ReturnType<typeof fakeServer>) {
+    server.links = [{ ...approved, status: "pending_approval" }];
+    const mounted = await toOwnerLinks(server);
+    await screen.findByText(
+      copy("addChannel.account.linkReceived", { owner: approved.ownerLabel }),
+    );
+    server.links = [approved];
+    await mounted.user.click(nextButton());
+    await mounted.poll();
+    await screen.findByText(
+      copy("addChannel.account.approved", { owner: approved.ownerLabel }),
+    );
+    await mounted.user.click(nextButton());
+    return mounted;
+  }
+
+  it("is filed once a newer receipt is processed", async () => {
+    const server = fakeServer({ bots: [bot] });
+    const { poll } = await toAccountMessage(server);
+    expect(await screen.findByText(en["addChannel.listening"])).toBeVisible();
+    server.links = [{ ...approved, lastReceivedAt: "2026-03-04T09:30:00Z" }];
+    await poll();
+    expect(await screen.findByText(en["addChannel.filing"])).toBeVisible();
+    expect(screen.getByText(en["addChannel.filingHelp"])).toBeVisible();
+    server.links = [
+      {
+        ...approved,
+        lastReceivedAt: "2026-03-04T09:30:00Z",
+        lastProcessedAt: "2026-03-04T09:31:00Z",
+      },
+    ];
+    await poll();
+    expect(await screen.findByText(/^Received .* and filed$/)).toBeVisible();
+    expect(nextButton()).toBeEnabled();
+  });
+
+  it("says what failed when the account carries an error", async () => {
+    const server = fakeServer({ bots: [bot] });
+    const { poll } = await toAccountMessage(server);
+    await screen.findByText(en["addChannel.listening"]);
+    server.links = [
+      {
+        ...approved,
+        lastReceivedAt: "2026-03-04T09:30:00Z",
+        lastErrorClass: "forbidden",
+      },
+    ];
+    await poll();
+    expect(await screen.findByText(/^Received .*, not filed$/)).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.business.permissionHelp"], {
+        exact: false,
+      }),
+    ).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+});

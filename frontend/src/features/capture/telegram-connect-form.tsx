@@ -113,6 +113,13 @@ export function BotConnectForm({
       // the proof, so invalidate it and let the panel's own re-read of
       // GET /channel-connections drive whatever it shows next.
       queryClient.invalidateQueries({ queryKey: ["channel-connections"] });
+      // A new token answers the setup check differently, so its cached
+      // answer for this bot no longer holds.
+      if (connection) {
+        queryClient.invalidateQueries({
+          queryKey: ["telegram-setup", connection.id],
+        });
+      }
       setBotToken("");
       setEventsSecret("");
     },

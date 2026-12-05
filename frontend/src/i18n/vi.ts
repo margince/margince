@@ -13640,6 +13640,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
   "connectors.business.zaloSetup":
     "Cấp quyền cho ứng dụng Zalo truy cập Official Account này. Cấu hình URL webhook và bật sự kiện tin nhắn khách hàng cùng tin nhắn gửi từ OA Admin. Chỉ Margince được dùng refresh token đã nhập.",
+  "connectors.business.zaloEvents":
+    "Bật mọi sự kiện có tên bắt đầu bằng user_send_ (tin nhắn của khách hàng) hoặc oa_send_ (trả lời từ OA Admin).",
   "connectors.business.testSetup":
     "Gửi tin nhắn thử từ khách hàng và trả lời trong ứng dụng của nhà cung cấp. Kiểm tra cả hai xuất hiện một lần trong Lịch sử của đúng liên hệ.",
   "connectors.business.historyLimit":
@@ -13875,6 +13877,112 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.disconnectTitle": "Ngắt kết nối tài khoản của {owner}?",
   "connectors.tgbiz.disconnectBody":
     "Margince ngừng ghi nhận từ tài khoản này. Những gì đã ghi nhận vẫn nằm trong CRM. Nếu chủ tài khoản liên kết lại bot, tài khoản sẽ chờ phê duyệt.",
+
+  "addChannel.open": "Thêm kênh khách hàng",
+  "addChannel.title": "Khách hàng liên hệ với bạn qua đâu?",
+  "addChannel.pick": "Chọn kênh khách hàng dùng để liên hệ",
+  "addChannel.checkingChannel":
+    "Tiếp tục khi Margince xác nhận kênh này kết nối được",
+  "addChannel.next": "Tiếp tục",
+  "addChannel.back": "Quay lại",
+  "addChannel.done": "Xong",
+  "addChannel.progress": "Các bước thiết lập",
+  "addChannel.step.token": "Token bot",
+  "addChannel.step.checks": "Kiểm tra",
+  "addChannel.step.firstMessage": "Tin nhắn đầu tiên",
+  "addChannel.step.before": "Trước khi bắt đầu",
+  "addChannel.step.ownerLinks": "Chủ tài khoản liên kết bot",
+  "addChannel.step.approve": "Phê duyệt",
+  "addChannel.step.connect": "Kết nối",
+  "addChannel.step.webhook": "Cấu hình webhook",
+  "addChannel.step.console": "Bảng điều khiển Zalo",
+  "addChannel.step.values": "Giá trị",
+  "addChannel.testTitle": "Gửi tin nhắn thử",
+  "addChannel.listening": "Đang chờ tin nhắn…",
+  "addChannel.preparing": "Đang khởi động…",
+  "addChannel.preparingTitle": "Đang chuẩn bị nhận tin nhắn",
+  "addChannel.filing": "Đang lưu…",
+  "addChannel.received": "Đã nhận lúc {time}",
+  "addChannel.filingHelp":
+    "Tin nhắn đã đến. Trạng thái sẽ chuyển thành đã lưu khi lưu xong.",
+  "addChannel.filed": "Đã nhận lúc {time} và đã lưu",
+  "addChannel.filedHelp": "Mở liên hệ đã gửi tin và kiểm tra Lịch sử.",
+  "addChannel.notFiled": "Đã nhận lúc {time}, chưa lưu",
+  "addChannel.waitMessage": "Xong khi tin nhắn thử đã được lưu",
+  "addChannel.bot.choice":
+    "Khách hàng nhắn đến bot Telegram của công ty. Đồng nghiệp mở được liên hệ sẽ đọc tin nhắn và trả lời trong Margince.",
+  "addChannel.bot.tokenHelp":
+    "Tạo bot trong BotFather bằng /newbot, rồi dán token BotFather cấp.",
+  "addChannel.bot.paste": "Dán token bot",
+  "addChannel.bot.connected": "Bot @{username} đã kết nối",
+  "addChannel.bot.connectFirst": "Kết nối bot trước",
+  "addChannel.fixFirst": "Sửa những gì kiểm tra phát hiện, rồi kiểm tra lại",
+  "addChannel.bot.send": "Từ điện thoại, gửi /start đến @{username}.",
+  "addChannel.bot.noActivityAccess":
+    "Vai trò này không đọc được hoạt động thu thập của các kênh công ty, nên tin nhắn thử không được xác nhận tại đây. Kiểm tra Lịch sử của liên hệ đã gửi tin.",
+  "addChannel.account.name": "Tài khoản Telegram",
+  "addChannel.account.choice":
+    "Khách hàng nhắn đến tài khoản Telegram của một nhân viên hoặc của công ty, bot đọc tài khoản đó qua Chat Automation. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong Telegram.",
+  "addChannel.account.order":
+    "Kết nối bot tại đây trước khi chủ tài khoản liên kết, để Margince thấy liên kết.",
+  "addChannel.account.readyFirst": "Bổ sung phần còn thiếu trước",
+  "addChannel.account.botOk": "Bot @{username} đã kết nối và đang đọc tin nhắn",
+  "addChannel.account.botMissing": "Chưa kết nối bot Telegram",
+  "addChannel.account.botMissingHelp":
+    "Tài khoản liên kết với bot của công ty. Kết nối bot trước.",
+  "addChannel.account.connectBot": "Kết nối bot",
+  "addChannel.account.botStopped": "Bot @{username} không đọc tin nhắn",
+  "addChannel.account.businessUnchecked":
+    "Business Mode được kiểm tra khi bot đã kết nối",
+  "addChannel.account.businessUnread": "Chưa kiểm tra được Business Mode",
+  "addChannel.account.teamsLoading": "Đang tải nhóm…",
+  "addChannel.account.teamsOk": "Có nhóm đọc được tài khoản",
+  "addChannel.account.teamsNone": "Chưa có nhóm nào",
+  "addChannel.account.teamsNoneHelp":
+    "Một nhóm đọc tài khoản công ty. Tạo nhóm trong Cài đặt, mục Nhóm, rồi quay lại.",
+  "addChannel.account.botName": "Tên bot",
+  "addChannel.account.waitLink": "Đang chờ chủ tài khoản liên kết bot",
+  "addChannel.account.whichLink": "Tài khoản cần phê duyệt",
+  "addChannel.account.linkReceived": "Đã nhận liên kết: {owner}",
+  "addChannel.account.linkReceivedHelp": "Tiếp theo, phê duyệt liên kết.",
+  "addChannel.account.linkFirst": "Chờ chủ tài khoản liên kết trước",
+  "addChannel.account.approved": "Đã phê duyệt {owner}",
+  "addChannel.account.approveFirst": "Phê duyệt tài khoản trước",
+  "addChannel.account.send":
+    "Từ một tài khoản Telegram khác, nhắn đến {owner}.",
+  "addChannel.whatsapp.choice":
+    "Khách hàng nhắn đến số WhatsApp Business của bạn, nhóm bạn chọn sẽ đọc tin nhắn. Với số vẫn dùng trong ứng dụng WhatsApp Business, nhân viên trả lời ngay trong ứng dụng đó.",
+  "addChannel.whatsapp.metaHelp":
+    "Kết nối với Meta là cách ngắn hơn: Meta gửi tin nhắn đến Margince nên không cần dán webhook. Meta quay lại trang này để bạn chọn số.",
+  "addChannel.whatsapp.metaMissing":
+    "Kết nối với Meta cần ứng dụng Meta cho WhatsApp trên trang này. Khi ứng dụng chưa được thiết lập, nhập thông tin thủ công.",
+  "addChannel.whatsapp.manualHelp":
+    "Thủ công: ID tài khoản, mã truy cập và khóa bí mật ứng dụng. Meta kiểm tra trước khi lưu.",
+  "addChannel.whatsapp.manual": "Nhập thông tin",
+  "addChannel.whatsapp.checkLabel": "Những gì Meta đã xác nhận",
+  "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
+  "addChannel.whatsapp.send":
+    "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
+  "addChannel.zalo.choice":
+    "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
+  "addChannel.zalo.console1":
+    "Tạo ứng dụng trong bảng điều khiển nhà phát triển Zalo.",
+  "addChannel.zalo.consoleLink": "Bảng điều khiển nhà phát triển Zalo",
+  "addChannel.zalo.console2":
+    "Liên kết ứng dụng với Official Account và cấp quyền cho ứng dụng.",
+  "addChannel.zalo.console3":
+    "Đổi mã ủy quyền lấy mã truy cập và mã làm mới. Mã ủy quyền hết hạn sau vài phút.",
+  "addChannel.zalo.console4":
+    "Không dùng mã làm mới trong công cụ khác. Margince gia hạn mã này, và mỗi lần gia hạn sẽ dùng hết mã.",
+  "addChannel.zalo.valuesHelp":
+    "Dán các ID, mã và khóa bí mật, rồi chọn nhóm đọc tài khoản. Zalo kiểm tra trước khi lưu.",
+  "addChannel.zalo.enter": "Nhập giá trị",
+  "addChannel.zalo.accepted":
+    "Zalo đã chấp nhận cặp mã của Official Account này",
+  "addChannel.zalo.acceptedHelp":
+    "Margince đã gia hạn mã một lần và giữ cặp mã mới.",
+  "addChannel.zalo.connectFirst": "Kết nối tài khoản trước",
+  "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
 
   "connectors.bot.provDispact": "Dispact",
   "connectors.bot.dispactTitle": "Bot Dispact",
@@ -18685,6 +18793,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.setupTitle.openrouter_mistral_eu":
     "Mô hình Mistral tại EU, qua OpenRouter",
   "firstRun.ai.setupTitle.openrouter_openai": "Mô hình OpenAI, qua OpenRouter",
+  "firstRun.ai.setupTitle.openrouter_deepseek":
+    "Mô hình DeepSeek, qua OpenRouter",
   "firstRun.ai.setup": "Mô hình: {setup}",
   "firstRun.ai.setupHint":
     "Bộ mô hình mà các bài kiểm tra đã chấm cho nhà cung cấp này, mỗi tầng một mô hình. Bạn có thể đổi bất kỳ mô hình nào sau này trong Cài đặt, mục AI.",

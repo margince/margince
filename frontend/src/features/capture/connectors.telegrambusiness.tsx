@@ -42,11 +42,12 @@ type BusinessConnection = components["schemas"]["TelegramBusinessConnection"];
 
 const LIST_KEY = ["telegram-business-connections"] as const;
 
-function useBusinessConnections(enabled: boolean) {
+/** The linked accounts, read again on `interval` while a link may arrive. */
+export function useBusinessConnections(enabled: boolean, interval = 15000) {
   return useQuery({
     queryKey: LIST_KEY,
     enabled,
-    refetchInterval: 15000,
+    refetchInterval: interval,
     queryFn: async (): Promise<BusinessConnection[]> => {
       const { data, error } = await api.GET(
         "/channel-connections/telegram-business",
@@ -59,9 +60,9 @@ function useBusinessConnections(enabled: boolean) {
   });
 }
 
-// Who reads an approved account: its reader team and the seat's visibility.
-// A member's own account has no team and holds each chat.
-function readers(
+/** Who reads an approved account: its reader team and the seat's visibility.
+ *  A member's own account has no team and holds each chat. */
+export function readers(
   connection: BusinessConnection,
   teamName: string,
   t: ReturnType<typeof useT>,
