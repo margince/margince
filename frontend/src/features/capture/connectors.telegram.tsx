@@ -69,6 +69,15 @@ type ChannelConnectionsResult = {
   data: ChannelConnection[];
 };
 
+// The checked bot as the latest list has it, so a bot the poller parks while the
+// check is open leads with its reason. A failed refresh keeps the last list.
+function checkedConnection(
+  result: ChannelConnectionsResult | undefined,
+  id: string | null,
+): ChannelConnection | undefined {
+  return result?.data.find((connection) => connection.id === id);
+}
+
 export function useChannelConnections() {
   return useQuery({
     queryKey: ["channel-connections"],
@@ -191,7 +200,7 @@ export function WorkspaceBotPanel({
   const [disconnecting, setDisconnecting] = useState<ChannelConnection | null>(
     null,
   );
-  const [checking, setChecking] = useState<ChannelConnection | null>(null);
+  const [checkingId, setCheckingId] = useState<string | null>(null);
 
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
@@ -219,6 +228,7 @@ export function WorkspaceBotPanel({
   const connections = live
     ? query.data.data.filter((connection) => connection.provider === provider)
     : [];
+  const checking = checkedConnection(query.data, checkingId);
   // A deployment with no messaging channels withholds the verbs from every
   // seat, so the not-configured notice is the reason and this line stays quiet.
   const readOnly =
@@ -284,7 +294,7 @@ export function WorkspaceBotPanel({
                   }
                   onCheck={
                     canEdit && provider === "telegram"
-                      ? () => setChecking(connection)
+                      ? () => setCheckingId(connection.id)
                       : undefined
                   }
                   onDisconnect={
@@ -312,7 +322,8 @@ export function WorkspaceBotPanel({
         <TelegramSetupDialog
           connectionId={checking.id}
           username={checking.channelLabel}
-          onClose={() => setChecking(null)}
+          stopReason={botStopReason(checking.status)}
+          onClose={() => setCheckingId(null)}
         />
       )}
       <ConfirmModal

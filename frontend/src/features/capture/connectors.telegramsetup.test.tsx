@@ -12,7 +12,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
-import { en } from "../../i18n/en";
+import { en, type MessageKey } from "../../i18n/en";
 import {
   TelegramSetupDialog,
   telegramSetupSteps,
@@ -80,6 +80,34 @@ describe("the Telegram setup steps", () => {
     ]);
   });
 
+  it("lead with the row's reason for a parked bot, whose answers look clean", () => {
+    const steps = telegramSetupSteps(
+      { ...healthy, businessMode: false },
+      "connectors.telegramRivalReason",
+    );
+    expect(steps[0]).toEqual({
+      id: "stopped",
+      state: "current",
+      title: "addChannel.account.botStopped",
+      help: "connectors.telegramRivalReason",
+    });
+    expect(steps.slice(1).map((step) => [step.id, step.state])).toEqual([
+      ["token", "done"],
+      ["webhook", "done"],
+      ["backlog", "done"],
+      ["business", "open"],
+    ]);
+  });
+
+  it("keep the refused token as the one answer, whatever the row says", () => {
+    expect(
+      telegramSetupSteps(
+        { tokenAccepted: false },
+        "connectors.telegramTokenReason",
+      ).map((step) => step.id),
+    ).toEqual(["token"]);
+  });
+
   it("never make Business Mode current, as only business accounts need it", () => {
     const steps = telegramSetupSteps({ ...healthy, businessMode: false });
     expect(steps.map((step) => [step.id, step.state])).toEqual([
@@ -98,7 +126,7 @@ function jsonResponse(body: unknown, status = 200) {
   });
 }
 
-function renderDialog(answers: Response[]) {
+function renderDialog(answers: Response[], stopReason?: MessageKey) {
   const fetchMock = vi.fn(async (request: Request) => {
     if (!new URL(request.url).pathname.endsWith("/setup")) {
       throw new Error(`unstubbed: ${request.method} ${request.url}`);
@@ -118,6 +146,7 @@ function renderDialog(answers: Response[]) {
         <TelegramSetupDialog
           connectionId="018f3a1b-0000-7000-8000-0000000000f1"
           username="acme_bot"
+          stopReason={stopReason}
           onClose={() => undefined}
         />
       </LocaleProvider>
@@ -157,6 +186,33 @@ describe("the Telegram setup dialog", () => {
     ).toBeVisible();
     expect(
       within(dialog).queryByText(en["connectors.telegramSetup.businessOn"]),
+    ).toBeNull();
+  });
+
+  it("names another program that reads the bot first, with its remedy", async () => {
+    renderDialog([jsonResponse(healthy)], "connectors.telegramRivalReason");
+
+    const dialog = await screen.findByRole("dialog");
+    const stopped = await within(dialog).findByText(
+      en["addChannel.account.botStopped"].replace("{username}", "acme_bot"),
+    );
+    expect(stopped.closest("li")).toHaveAttribute("aria-current", "step");
+    expect(
+      within(dialog).getByText(en["connectors.telegramRivalReason"]),
+    ).toBeVisible();
+    expect(within(dialog).getAllByRole("listitem")[0]).toBe(
+      stopped.closest("li"),
+    );
+  });
+
+  it("shows a running bot's answers alone", async () => {
+    renderDialog([jsonResponse(healthy)]);
+
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(en["connectors.telegramSetup.businessOn"]);
+    expect(within(dialog).getAllByRole("listitem")).toHaveLength(4);
+    expect(
+      within(dialog).queryByText(en["connectors.telegramRivalReason"]),
     ).toBeNull();
   });
 

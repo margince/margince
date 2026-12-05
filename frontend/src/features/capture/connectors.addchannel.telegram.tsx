@@ -20,7 +20,7 @@ import {
   type StepNav,
   useBaseline,
 } from "./connectors.addchannel.parts";
-import { useChannelConnections } from "./connectors.telegram";
+import { botStopReason, useChannelConnections } from "./connectors.telegram";
 import {
   TelegramSetupChecklist,
   useTelegramSetupCheck,
@@ -139,15 +139,22 @@ function BotChecks({
   const t = useT();
   const check = useTelegramSetupCheck(bot.id);
   const answer = settledAnswer(check);
-  // A webhook stops polling outright; a backlog and Business Mode do not
-  // stop a test message from arriving.
+  const stopReason = botStopReason(bot.status);
+  // A webhook or a parked poller stops polling outright; a backlog and
+  // Business Mode do not stop a test message from arriving.
   const polls =
-    answer?.tokenAccepted === true && answer.webhookRegistered !== true;
+    !stopReason &&
+    answer?.tokenAccepted === true &&
+    answer.webhookRegistered !== true;
   return (
     <>
       <p>{t("connectors.telegramSetup.changesNothing")}</p>
-      <TelegramSetupChecklist check={check} username={bot.channelLabel} />
-      {answer?.tokenAccepted === false && (
+      <TelegramSetupChecklist
+        check={check}
+        username={bot.channelLabel}
+        stopReason={stopReason}
+      />
+      {(stopReason || answer?.tokenAccepted === false) && (
         <div>
           <ReplaceToken onClick={onReplaceToken} />
         </div>
