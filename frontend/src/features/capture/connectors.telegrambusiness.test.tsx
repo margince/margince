@@ -220,9 +220,11 @@ describe("the Telegram Business panel", () => {
   it("names the connected bot in the setup steps and shows the empty state", async () => {
     stubApi({});
     render();
-    expect(
-      await screen.findByText(/Enters @acme_sales_bot and chooses/),
-    ).toBeVisible();
+    const steps = await screen.findByRole("list", {
+      name: englishCopy["connectors.tgbiz.stepsTitle"],
+    });
+    expect(within(steps).getAllByRole("listitem")).toHaveLength(3);
+    expect(within(steps).getByText("@acme_sales_bot")).toBeVisible();
     expect(
       await screen.findByText(englishCopy["connectors.tgbiz.emptyTitle"]),
     ).toBeVisible();

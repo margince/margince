@@ -170,7 +170,7 @@ describe("choosing how customers reach you", () => {
         .map((item) => item.textContent),
     ).toEqual([
       expect.stringContaining(en["addChannel.step.console"]),
-      expect.stringContaining(en["addChannel.step.values"]),
+      expect.stringContaining(en["addChannel.step.connect"]),
       expect.stringContaining(en["addChannel.step.webhook"]),
       expect.stringContaining(en["addChannel.step.firstMessage"]),
     ]);

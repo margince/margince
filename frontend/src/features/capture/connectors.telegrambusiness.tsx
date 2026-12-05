@@ -27,6 +27,7 @@ import {
   businessAccountProgress,
   businessAccountState,
 } from "./connectors.businesshealth";
+import { TelegramOwnerSteps } from "./connectors.businesssetup";
 import { botStopped, useChannelConnections } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
@@ -202,7 +203,6 @@ export function TelegramBusinessPanel() {
     teams.find((team) => team.id === id)?.name ??
     t("sharedMailboxes.unknownTeam");
   const titleId = useId();
-  const stepsId = useId();
   const [approving, setApproving] = useState<BusinessConnection | null>(null);
   const [changing, setChanging] = useState<BusinessConnection | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
@@ -252,17 +252,8 @@ export function TelegramBusinessPanel() {
         </span>
       }
     >
-      <PanelBody>
+      <PanelBody className="form-stack">
         <PanelIntro>{t("connectors.tgbiz.intro")}</PanelIntro>
-        <p id={stepsId}>{t("connectors.tgbiz.stepsTitle")}</p>
-        <ol
-          className="form-stack business-setup-steps"
-          aria-labelledby={stepsId}
-        >
-          <li>{t("connectors.tgbiz.step1")}</li>
-          <li>{t("connectors.tgbiz.step2", { username: bot.channelLabel })}</li>
-          <li>{t("connectors.tgbiz.step3")}</li>
-        </ol>
         <QueryStates query={query} pendingLabel={t("connectors.tgbiz.title")}>
           {query.isSuccess && connections.length === 0 && (
             <EmptyState plate title={t("connectors.tgbiz.emptyTitle")}>
@@ -311,6 +302,12 @@ export function TelegramBusinessPanel() {
           </p>
         )}
         <RosterFailedLine kind="team" roster={roster} />
+      </PanelBody>
+      {/* The accounts come first; how an owner links one follows in a body of its own. */}
+      <PanelBody className="form-stack">
+        <p className="t-caption">{t("connectors.tgbiz.businessModeFirst")}</p>
+        <TelegramOwnerSteps username={bot.channelLabel} />
+        <p className="t-caption">{t("connectors.tgbiz.afterLink")}</p>
       </PanelBody>
       {approving && (
         <ApproveBusinessDialog

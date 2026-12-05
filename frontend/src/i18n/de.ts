@@ -13995,7 +13995,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaOpen": "Webhook-Einstellungen in Meta öffnen",
   "connectors.business.metaDashboard": "Meta App Dashboard",
   "connectors.business.metaNavigate":
-    "Wähle die App für diese WhatsApp-Nummer. Öffne WhatsApp → Configuration → Webhook. In der Ansicht mit Anwendungsfällen öffne Connect on WhatsApp → Configuration.",
+    "Wähle die App für diese WhatsApp-Nummer. Öffne WhatsApp, dann Configuration, dann Webhook. In der Ansicht mit Anwendungsfällen öffne Connect on WhatsApp, dann Configuration.",
   "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Callback-URL kopieren",
@@ -14003,15 +14003,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.copyWebhook": "Webhook-URL kopieren",
   "connectors.business.copyRemedy":
     "Markiere den Wert und kopiere ihn von Hand.",
+  "connectors.business.copy": "Kopieren",
+  "connectors.business.copied": "Kopiert",
   "connectors.business.copiedField": "{field} kopiert",
   "connectors.business.callbackHelp":
     "Meta sendet Nachrichtenereignisse an diese Adresse.",
   "connectors.business.tokenHelp":
     "Meta prüft die Callback-URL mit diesem Token.",
-  "connectors.business.metaSave": "Klicke in Meta auf Verify and save.",
+  "connectors.business.metaSave":
+    "Füge beide ein und klicke dann auf Verify and save.",
   "connectors.business.metaFields": "Nachrichten für den Empfang auswählen",
   "connectors.business.metaSubscribe":
-    "Abonniere messages für eingehende Kundennachrichten. Möchtest du Antworten aus der WhatsApp Business App auf dem Handy erfassen, richte für diese Nummer Meta Coexistence ein und abonniere zusätzlich smb_message_echoes. Mit Metas Testnummer kannst du zuerst den Empfang testen.",
+    "Abonniere messages für eingehende Kundennachrichten. Möchtest du Antworten aus der WhatsApp Business App auf dem Handy erfassen, richte für diese Nummer Meta Coexistence ein und abonniere zusätzlich smb_message_echoes.",
   "connectors.business.metaConfirmAccount": "Konto-Abo prüfen",
   "connectors.business.metaAccountHelp":
     "Die App muss das WhatsApp Business-Konto abonnieren, zu dem die Nummer gehört. Wähle Einrichtung prüfen im Kontomenü: Margince fragt Meta und abonniert die App, wenn das Abo fehlt.",
@@ -14021,9 +14024,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaAccountDocs": "Meta-Dokumentation zum Konto-Abo",
   "connectors.business.metaTest": "Mit einer neuen Nachricht testen",
   "connectors.business.metaTestHelp":
-    "Sende von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
-  "connectors.business.zaloSetup":
-    "Erteile der Zalo-App Zugriff auf dieses Zalo OA. Hinterlege die Webhook-URL und aktiviere eingehende Kundennachrichten und ausgehende OA-Admin-Nachrichten. Nur Margince darf das eingefügte Erneuerungstoken verwenden.",
+    "Mit Metas Testnummer kannst du zuerst den Empfang testen. Sende dann von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
+  "connectors.business.zaloPaste": "Diese URL in Zalo einfügen",
+  "connectors.business.zaloPasteHelp":
+    "Trage sie in der Zalo-Entwicklerkonsole als Webhook-URL ein.",
+  "connectors.business.zaloEventsTitle": "Ereignisse aktivieren",
   "connectors.business.zaloEvents":
     "Aktiviere jedes Ereignis, dessen Name mit user_send_ (Kundennachrichten) oder oa_send_ (Antworten aus OA Admin) beginnt.",
   "connectors.business.testSetup":
@@ -14236,12 +14241,18 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.title": "Telegram Business",
   "connectors.tgbiz.intro":
     "Verknüpfe ein Telegram-Business-Konto des Unternehmens mit dem Bot. Kundennachrichten und die Antworten aus diesem Konto erscheinen dann im Verlauf des jeweiligen Kontakts. Das Team antwortet weiter in Telegram. Anhänge erscheinen als Platzhalter; ihre Dateien werden nicht heruntergeladen.",
-  "connectors.tgbiz.stepsTitle": "So wird ein Konto verknüpft:",
-  "connectors.tgbiz.step1":
-    "Prüfe, ob der Business-Modus des Bots in BotFather aktiviert ist. Öffne dann Telegram, Einstellungen, Bearbeiten, Chat-Automatisierung (in älteren Apps: Einstellungen, Telegram Business, Chatbots).",
-  "connectors.tgbiz.step2":
-    "Gibt @{username} ein und wählt, welche Chats der Bot sehen darf.",
-  "connectors.tgbiz.step3":
+  "connectors.tgbiz.stepsTitle":
+    "Wer das Konto besitzt, macht in Telegram Folgendes:",
+  "connectors.tgbiz.ownerOpen": "Chat-Automatisierung öffnen",
+  "connectors.tgbiz.ownerOpenHelp":
+    "Einstellungen, dann Bearbeiten, dann Chat-Automatisierung. In älteren Apps: Einstellungen, dann Telegram Business, dann Chatbots.",
+  "connectors.tgbiz.ownerEnter": "Diesen Bot-Namen eingeben",
+  "connectors.tgbiz.ownerChoose": "Chats auswählen",
+  "connectors.tgbiz.ownerChooseHelp":
+    "Der Bot sieht nur die hier gewählten Chats. Telegram sendet die Verknüpfung dann an Margince.",
+  "connectors.tgbiz.businessModeFirst":
+    "Schalte zuerst den Business-Modus des Bots ein. In BotFather: dein Bot, Bot Settings, Business Mode.",
+  "connectors.tgbiz.afterLink":
     "Das Konto erscheint dann hier als Wartet auf Freigabe. Vor der Freigabe empfangene Nachrichten werden verworfen und können später nicht importiert werden.",
   "connectors.tgbiz.emptyTitle": "Kein Business-Konto verknüpft",
   "connectors.tgbiz.emptyNote":
@@ -14303,15 +14314,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.done": "Fertig",
   "addChannel.progress": "Einrichtungsschritte",
   "addChannel.step.token": "Bot-Token",
-  "addChannel.step.checks": "Prüfungen",
-  "addChannel.step.firstMessage": "Erste Nachricht",
-  "addChannel.step.before": "Vor dem Start",
-  "addChannel.step.ownerLinks": "Verknüpfung in Telegram",
+  "addChannel.step.checks": "Prüfen",
+  "addChannel.step.firstMessage": "Testnachricht",
+  "addChannel.step.ownerLinks": "Verknüpfen",
   "addChannel.step.approve": "Freigeben",
   "addChannel.step.connect": "Verbinden",
   "addChannel.step.webhook": "Webhook",
-  "addChannel.step.console": "Zalo-Konsole",
-  "addChannel.step.values": "Werte",
+  "addChannel.step.console": "Konsole",
   "addChannel.testTitle": "Testnachricht senden",
   "addChannel.listening": "Wartet auf Nachricht…",
   "addChannel.preparing": "Startet…",
@@ -14360,13 +14369,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Team liest ein Unternehmenskonto. Erstelle ein Team unter Einstellungen → Teams und komm dann zurück.",
   "addChannel.account.botName": "Bot-Name",
   "addChannel.account.copyBotName": "Bot-Namen kopieren",
-  "addChannel.account.ownerOpens":
-    "Wer das Konto besitzt, öffnet in Telegram die „Einstellungen“.",
-  "addChannel.account.ownerTaps":
-    "Tippt auf „Bearbeiten“ und dann auf „Chat-Automatisierung“ (in älteren Apps auf „Telegram Business“ und dann „Chatbots“).",
-  "addChannel.account.ownerEnters": "Gibt den Bot-Namen ein.",
-  "addChannel.account.ownerChooses":
-    "Wählt aus, welche Chats der Bot sehen darf.",
   "addChannel.account.waitLink": "Wartet auf die Verknüpfung in Telegram",
   "addChannel.account.whichLink": "Freizugebendes Konto",
   "addChannel.account.linkReceived": "Verknüpfung empfangen: {owner}",
@@ -14392,8 +14394,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Sende von einem anderen Handy eine WhatsApp-Nachricht an {number}.",
   "addChannel.zalo.choice":
     "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
-  "addChannel.zalo.console1":
-    "Erstelle eine App in der Zalo-Entwicklerkonsole.",
   "addChannel.zalo.consoleLink": "Zalo-Entwicklerkonsole",
   "addChannel.zalo.console2":
     "Verknüpfe die App mit deinem Zalo OA und erteile ihr Zugriff.",
@@ -14401,6 +14401,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Tausche den Autorisierungscode gegen ein Zugriffstoken und ein Erneuerungstoken. Der Code läuft nach wenigen Minuten ab.",
   "addChannel.zalo.console4":
     "Verwende das Erneuerungstoken in keinem anderen Tool. Margince erneuert es, und jede Erneuerung verbraucht es.",
+  "addChannel.zalo.consoleCreate": "App erstellen",
+  "addChannel.zalo.consoleAuthorize": "App autorisieren",
+  "addChannel.zalo.consoleTokens": "Tokens abrufen",
+  "addChannel.zalo.consoleKeep": "Erneuerungstoken nur für Margince",
   "addChannel.zalo.valuesHelp":
     "Füge die IDs, Tokens und Geheimnisse ein und wähle das Team, das das Konto liest. Zalo prüft sie, bevor etwas gespeichert wird.",
   "addChannel.zalo.enter": "Werte eingeben",
