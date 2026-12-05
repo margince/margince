@@ -191,7 +191,7 @@ export function WorkspaceBotPanel({
   const [disconnecting, setDisconnecting] = useState<ChannelConnection | null>(
     null,
   );
-  const [checking, setChecking] = useState<ChannelConnection | null>(null);
+  const [checkingId, setCheckingId] = useState<string | null>(null);
 
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
@@ -219,6 +219,11 @@ export function WorkspaceBotPanel({
   const connections = live
     ? query.data.data.filter((connection) => connection.provider === provider)
     : [];
+  // Read from the refreshed list, so a bot the poller parks while the check is
+  // open still leads with its reason.
+  const checking = connections.find(
+    (connection) => connection.id === checkingId,
+  );
   // A deployment with no messaging channels withholds the verbs from every
   // seat, so the not-configured notice is the reason and this line stays quiet.
   const readOnly =
@@ -284,7 +289,7 @@ export function WorkspaceBotPanel({
                   }
                   onCheck={
                     canEdit && provider === "telegram"
-                      ? () => setChecking(connection)
+                      ? () => setCheckingId(connection.id)
                       : undefined
                   }
                   onDisconnect={
@@ -313,7 +318,7 @@ export function WorkspaceBotPanel({
           connectionId={checking.id}
           username={checking.channelLabel}
           stopReason={botStopReason(checking.status)}
-          onClose={() => setChecking(null)}
+          onClose={() => setCheckingId(null)}
         />
       )}
       <ConfirmModal

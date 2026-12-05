@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render as rtlRender,
   screen,
@@ -408,6 +409,56 @@ describe("a stopped Telegram bot", () => {
           "{username}",
           "acme_bot",
         ),
+      ),
+    ).toBeVisible();
+  });
+
+  it("leads with the reason once the poller parks the bot during the check", async () => {
+    const user = userEvent.setup();
+    const opts: StubOpts = {
+      channels: [bot],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        botUsername: "acme_bot",
+        businessMode: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      },
+    };
+    stubApi(opts);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    rtlRender(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <WorkspaceBotPanel provider="telegram" />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(
+      englishCopy["connectors.telegramSetup.webhookNone"],
+    );
+    expect(
+      within(dialog).queryByText(englishCopy["connectors.telegramRivalReason"]),
+    ).toBeNull();
+
+    opts.channels = [{ ...bot, status: "error" }];
+    await act(() =>
+      client.invalidateQueries({ queryKey: ["channel-connections"] }),
+    );
+    expect(
+      await within(dialog).findByText(
+        englishCopy["connectors.telegramRivalReason"],
       ),
     ).toBeVisible();
   });
