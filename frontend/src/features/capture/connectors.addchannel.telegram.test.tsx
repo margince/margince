@@ -422,6 +422,7 @@ describe("the owner's link and its approval", () => {
     const steps = await screen.findByRole("list", {
       name: en["connectors.tgbiz.stepsTitle"],
     });
+    expect(steps.tagName).toBe("OL");
     const [opens, taps, enters, chooses, ...rest] =
       within(steps).getAllByRole("listitem");
     expect(rest).toEqual([]);

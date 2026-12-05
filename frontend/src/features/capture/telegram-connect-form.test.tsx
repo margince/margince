@@ -95,7 +95,7 @@ describe("BotConnectForm", () => {
   it("shows the shape of a BotFather token under the token field", () => {
     render(<BotConnectForm open onClose={() => {}} onConnected={() => {}} />);
     expect(screen.getByLabelText("Bot token *")).toHaveAccessibleDescription(
-      expect.stringContaining("like 123456789:AA…,"),
+      expect.stringContaining("like 123456789:AA."),
     );
   });
 

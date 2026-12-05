@@ -14184,7 +14184,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramEditTitle": "Bot-Token ersetzen",
   "connectors.telegramBotToken": "Bot-Token",
   "connectors.telegramBotTokenHint":
-    "Das Token von BotFather, etwa 123456789:AA…, wird im Schlüsseltresor gespeichert und nie wieder angezeigt.",
+    "Das Token von BotFather beginnt mit der Nummer des Bots und einem Doppelpunkt, etwa 123456789:AA. Es wird im Schlüsseltresor gespeichert und nie wieder angezeigt.",
   "connectors.telegramSubmitCta": "Verbinden",
   "connectors.telegramReplaceCta": "Token ersetzen",
   "connectors.telegramConnectedAs": "Verbunden als @{username}.",

@@ -11,7 +11,7 @@ To add a customer channel step by step, open **Settings → Integrations → Mes
 Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The steps that only say what to do in Zalo or Meta, such as the webhook values, have no check.
 
 - **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
-- **Telegram account**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy bot name** copies the name they enter. You approve the account with the team that reads it. The dialog says before you confirm that the account starts **Held**.
+- **Telegram account**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy bot name** copies the name they enter. You approve the account with the team that reads it. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
 - **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
 - **Zalo Official Account**: follow the steps listed for the Zalo app and enter the values. Then set the webhook in Zalo and turn on its events.
 

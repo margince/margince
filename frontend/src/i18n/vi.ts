@@ -13800,7 +13800,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramEditTitle": "Thay token bot",
   "connectors.telegramBotToken": "Token bot",
   "connectors.telegramBotTokenHint":
-    "Token từ BotFather, dạng 123456789:AA…, được lưu trong kho khóa và sẽ không hiển thị lại.",
+    "Token từ BotFather bắt đầu bằng số của bot và dấu hai chấm, dạng 123456789:AA. Token được lưu trong kho khóa và sẽ không hiển thị lại.",
   "connectors.telegramSubmitCta": "Kết nối",
   "connectors.telegramReplaceCta": "Thay token",
   "connectors.telegramConnectedAs": "Đã kết nối với tên @{username}.",
