@@ -220,7 +220,7 @@ export const ZaloValues: Story = {
 };
 
 export const ZaloChecked: Story = {
-  render: stepStory({}, () => (
+  render: stepStory({}, "connectors.business.zalo", () => (
     <ZaloValuesChecked officialAccount="Demo Shop" />
   )),
 };
