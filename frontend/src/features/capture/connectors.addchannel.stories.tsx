@@ -2,9 +2,12 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import type { components } from "../../api/schema";
+import { Modal } from "../../design-system/atoms";
+import { Heading } from "../../design-system/heading";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import {
   jsonResponse,
   StoryProviders,
@@ -113,16 +116,37 @@ const nav: StepNav = {
 };
 
 /** One later step of a flow on its own, which the dialog reaches only by
- *  walking the steps before it. */
-function stepStory(installation: Installation, step: () => ReactNode) {
+ *  walking the steps before it. It sits in a dialog, as it ships, so a locked
+ *  verb keeps its reason as a line rather than a hover tip. */
+function stepStory(
+  installation: Installation,
+  title: MessageKey,
+  step: () => ReactNode,
+) {
   return () => {
     stubInstallation(installation);
     return (
       <StoryProviders>
-        <div className="form-stack">{step()}</div>
+        <StepFrame title={title}>{step()}</StepFrame>
       </StoryProviders>
     );
   };
+}
+
+function StepFrame({
+  title,
+  children,
+}: Readonly<{ title: MessageKey; children: ReactNode }>) {
+  const t = useT();
+  const titleId = useId();
+  return (
+    <Modal open onClose={() => undefined} labelledBy={titleId} intent="form">
+      <Heading size="large" className="t-h2 modal-title" id={titleId}>
+        {t(title)}
+      </Heading>
+      <div className="form-stack">{children}</div>
+    </Modal>
+  );
 }
 
 export const ChooseChannel: Story = { render: flowStory({}) };
@@ -153,34 +177,46 @@ export const Dark: Story = {
 };
 
 export const BotChecks: Story = {
-  render: stepStory({ bots: [bot] }, () => <BotFlow step={1} nav={nav} />),
-};
-
-export const BotWebhookSet: Story = {
-  render: stepStory({ bots: [bot], webhook: true }, () => (
+  render: stepStory({ bots: [bot] }, "connectors.telegramTitle", () => (
     <BotFlow step={1} nav={nav} />
   )),
 };
 
+export const BotWebhookSet: Story = {
+  render: stepStory(
+    { bots: [bot], webhook: true },
+    "connectors.telegramTitle",
+    () => <BotFlow step={1} nav={nav} />,
+  ),
+};
+
 export const AccountWebhookSet: Story = {
-  render: stepStory({ bots: [bot], webhook: true }, () => (
-    <AccountReadiness
-      bot={bot}
-      teams={[team]}
-      nav={nav}
-      onConnectBot={() => undefined}
-    />
-  )),
+  render: stepStory(
+    { bots: [bot], webhook: true },
+    "addChannel.account.name",
+    () => (
+      <AccountReadiness
+        bot={bot}
+        teams={[team]}
+        nav={nav}
+        onConnectBot={() => undefined}
+      />
+    ),
+  ),
 };
 
 export const AccountOwnerLinked: Story = {
-  render: stepStory({ bots: [bot], links: [pendingLink] }, () => (
-    <AccountFlow step={1} nav={nav} />
-  )),
+  render: stepStory(
+    { bots: [bot], links: [pendingLink] },
+    "addChannel.account.name",
+    () => <AccountFlow step={1} nav={nav} />,
+  ),
 };
 
 export const ZaloValues: Story = {
-  render: stepStory({}, () => <ZaloFlow step={1} nav={nav} />),
+  render: stepStory({}, "connectors.business.zalo", () => (
+    <ZaloFlow step={1} nav={nav} />
+  )),
 };
 
 export const ZaloChecked: Story = {
@@ -217,5 +253,7 @@ function FirstMessageStates() {
 }
 
 export const FirstMessage: Story = {
-  render: stepStory({}, () => <FirstMessageStates />),
+  render: stepStory({}, "connectors.telegramTitle", () => (
+    <FirstMessageStates />
+  )),
 };

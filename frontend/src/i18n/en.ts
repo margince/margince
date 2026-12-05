@@ -16850,7 +16850,7 @@ export const en = {
   "captureActivity.outcome.internal": "Dropped as internal",
   "captureActivity.outcome.suppressed": "No contact created",
   "captureActivity.outcome.deferred": "Awaiting sender check",
-  "captureActivity.outcome.fault": "Derivation failed",
+  "captureActivity.outcome.fault": "Processing failed",
   "captureActivity.funnel.captured": "Captured",
   "captureActivity.funnel.internal": "Internal",
   "captureActivity.funnel.suppressed": "No contact created",

@@ -32,6 +32,7 @@ import { businessAccountProgress } from "./connectors.businesshealth";
 import { SetupValue } from "./connectors.businesssetup";
 import { readers, useBusinessConnections } from "./connectors.telegrambusiness";
 import { ApproveBusinessDialog } from "./connectors.telegrambusiness.dialogs";
+import "./connectors.css";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 

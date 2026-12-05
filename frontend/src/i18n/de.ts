@@ -16987,7 +16987,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureActivity.outcome.suppressed": "Kein Kontakt erstellt",
   "captureActivity.outcome.deferred":
     "Wartet auf die Prüfung der Absendeadresse",
-  "captureActivity.outcome.fault": "Ableitung fehlgeschlagen",
+  "captureActivity.outcome.fault": "Verarbeitung fehlgeschlagen",
   "captureActivity.funnel.captured": "Erfasst",
   "captureActivity.funnel.internal": "Intern",
   "captureActivity.funnel.suppressed": "Kein Kontakt erstellt",
