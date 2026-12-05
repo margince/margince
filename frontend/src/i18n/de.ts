@@ -14251,7 +14251,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.ownerChooseHelp":
     "Der Bot sieht nur die hier gewählten Chats. Telegram sendet die Verknüpfung dann an Margince.",
   "connectors.tgbiz.businessModeFirst":
-    "Zuerst muss der Business-Modus des Bots an sein. In BotFather: dein Bot, Bot Settings, Business Mode.",
+    "Schalte zuerst den Business-Modus des Bots ein. In BotFather: dein Bot, Bot Settings, Business Mode.",
   "connectors.tgbiz.afterLink":
     "Das Konto erscheint dann hier als Wartet auf Freigabe. Vor der Freigabe empfangene Nachrichten werden verworfen und können später nicht importiert werden.",
   "connectors.tgbiz.emptyTitle": "Kein Business-Konto verknüpft",

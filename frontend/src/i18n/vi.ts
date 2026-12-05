@@ -13867,7 +13867,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.ownerChooseHelp":
     "Bot chỉ xem được các cuộc trò chuyện đã chọn ở đây. Sau đó Telegram gửi liên kết đến Margince.",
   "connectors.tgbiz.businessModeFirst":
-    "Trước tiên bot cần bật Business Mode. Trong BotFather: bot của bạn, Bot Settings, Business Mode.",
+    "Trước tiên, hãy bật Business Mode cho bot. Trong BotFather: bot của bạn, Bot Settings, Business Mode.",
   "connectors.tgbiz.afterLink":
     "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
   "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
@@ -13929,12 +13929,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.progress": "Các bước thiết lập",
   "addChannel.step.token": "Token bot",
   "addChannel.step.checks": "Kiểm tra",
-  "addChannel.step.firstMessage": "Tin nhắn đầu tiên",
+  "addChannel.step.firstMessage": "Tin nhắn thử",
   "addChannel.step.ownerLinks": "Liên kết",
   "addChannel.step.approve": "Phê duyệt",
   "addChannel.step.connect": "Kết nối",
   "addChannel.step.webhook": "Webhook",
-  "addChannel.step.console": "Ứng dụng",
+  "addChannel.step.console": "Bảng điều khiển",
   "addChannel.testTitle": "Gửi tin nhắn thử",
   "addChannel.listening": "Đang chờ tin nhắn…",
   "addChannel.preparing": "Đang khởi động…",

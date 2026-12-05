@@ -14140,7 +14140,7 @@ export const en = {
   "connectors.tgbiz.ownerChooseHelp":
     "The bot sees only the chats chosen here. Telegram then sends the link to Margince.",
   "connectors.tgbiz.businessModeFirst":
-    "The bot needs Business Mode on first. In BotFather: your bot, Bot Settings, Business Mode.",
+    "Turn on Business Mode for the bot first. In BotFather: your bot, Bot Settings, Business Mode.",
   "connectors.tgbiz.afterLink":
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
