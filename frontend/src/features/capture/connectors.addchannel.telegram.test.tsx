@@ -181,7 +181,8 @@ describe("the bot's first message", () => {
     expect(screen.queryByText(live)).toBeNull();
     await user.click(nextButton());
     expect(onClose).toHaveBeenCalledOnce();
-    expect(await screen.findByText(live)).toBeVisible();
+    // Read at once: the toast is shown in the click's own render, and its dismissal timer runs on the real clock.
+    expect(screen.getByText(live)).toBeVisible();
   });
 
   it("says why a new message was not filed", async () => {
