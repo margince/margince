@@ -39,7 +39,7 @@ func TestAZaloCheckSealsTheRenewedPairInPlaceOfThePastedOne(t *testing.T) {
 	store, fake := zaloStore(t)
 	fake.Grant(shopGrant, "access", "refresh")
 
-	tokens, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
+	tokens, _, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -51,12 +51,25 @@ func TestAZaloCheckSealsTheRenewedPairInPlaceOfThePastedOne(t *testing.T) {
 	}
 }
 
+func TestAZaloCheckAnswersTheNameZaloShowsForTheOA(t *testing.T) {
+	store, fake := zaloStore(t)
+	fake.Grant(shopGrant, "access", "refresh")
+
+	_, oa, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if oa.ID != shopGrant.OAID || oa.Name != "OA oa-shop" {
+		t.Errorf("checked %+v, want the shop OA with the name Zalo answered for it", oa)
+	}
+}
+
 func TestAnExpiredAccessTokenIsRenewedAndTheOACheckedWithTheNewOne(t *testing.T) {
 	store, fake := zaloStore(t)
 	fake.Grant(shopGrant, "access", "refresh")
 	delete(fake.Access, "access")
 
-	if _, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh")); err != nil {
+	if _, _, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh")); err != nil {
 		t.Fatalf("an expired access token with a good refresh token got %v, want it accepted", err)
 	}
 	if fake.Refreshes() != 1 {
@@ -68,7 +81,7 @@ func TestTokensOfAnotherOAAreRefusedBeforeZaloSpendsThem(t *testing.T) {
 	store, fake := zaloStore(t)
 	fake.Grant(zalotest.Grant{OAID: "oa-other", AppID: "app-1", AppSecret: "app-secret"}, "access", "refresh")
 
-	_, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
+	_, _, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
 	if zaloCode(err) != ZaloOAMismatch || fake.Refreshes() != 0 {
 		t.Errorf("got %v after %d refreshes, want %s with the refresh token unspent", err, fake.Refreshes(), ZaloOAMismatch)
 	}
@@ -79,7 +92,7 @@ func TestAnotherOAFoundOnlyAfterTheRefreshIsStillRefused(t *testing.T) {
 	fake.Grant(zalotest.Grant{OAID: "oa-other", AppID: "app-1", AppSecret: "app-secret"}, "expired", "refresh")
 	delete(fake.Access, "expired")
 
-	if _, err := store.checkZaloGrant(context.Background(), pasted("expired", "refresh")); zaloCode(err) != ZaloOAMismatch {
+	if _, _, err := store.checkZaloGrant(context.Background(), pasted("expired", "refresh")); zaloCode(err) != ZaloOAMismatch {
 		t.Errorf("got %v, want %s", err, ZaloOAMismatch)
 	}
 }
@@ -89,7 +102,7 @@ func TestARefreshTokenOfAnotherOAIsRefusedEvenWithThisOAsAccessToken(t *testing.
 	fake.Grant(shopGrant, "access", "shop-refresh")
 	fake.Grant(zalotest.Grant{OAID: "oa-other", AppID: "app-1", AppSecret: "app-secret"}, "other-access", "refresh")
 
-	tokens, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
+	tokens, _, err := store.checkZaloGrant(context.Background(), pasted("access", "refresh"))
 	if zaloCode(err) != ZaloOAMismatch || tokens != (zaloTokens{}) {
 		t.Errorf("got %+v, %v, want %s and no pair: the renewed pair reads another OA", tokens, err, ZaloOAMismatch)
 	}
@@ -114,7 +127,7 @@ func TestTheZaloCheckNamesWhatToFix(t *testing.T) {
 			if tc.breakZalo != nil {
 				tc.breakZalo(fake)
 			}
-			if _, err := store.checkZaloGrant(context.Background(), tc.grant); zaloCode(err) != tc.want {
+			if _, _, err := store.checkZaloGrant(context.Background(), tc.grant); zaloCode(err) != tc.want {
 				t.Errorf("got %v (code %q), want %q", err, zaloCode(err), tc.want)
 			}
 		})

@@ -77323,7 +77323,7 @@ type WhatsAppConnectionCreated struct {
 	// Connection One WhatsApp Business phone number connected to your company. No secret is part of it.
 	Connection WhatsAppConnection `json:"connection"`
 
-	// Setup What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
+	// Setup What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
 	Setup *WhatsAppSetupResult `json:"setup,omitempty"`
 
 	// VerifyToken The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint.
@@ -77359,7 +77359,7 @@ type WhatsAppPhoneNumberList struct {
 	Data []WhatsAppPhoneNumber `json:"data"`
 }
 
-// WhatsAppSetupResult What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
+// WhatsAppSetupResult What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
 type WhatsAppSetupResult struct {
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
@@ -79411,6 +79411,9 @@ type ZaloOAConnection struct {
 
 	// OaId Zalo's id of the Official Account, the key a webhook event is matched to its connection by.
 	OaId string `json:"oaId"`
+
+	// OaName The name Zalo shows for the Official Account, as it answered when the connect checked the tokens. Only on the answer of `POST /channel-connections/zalo-oa`: Margince does not store it, so a list or another change of the connection leaves it out.
+	OaName *string `json:"oaName,omitempty"`
 
 	// ReaderTeamId The team that reads the account's messages.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`

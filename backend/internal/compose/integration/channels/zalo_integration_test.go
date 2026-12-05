@@ -169,13 +169,16 @@ func (c *telegramEnv) connectOA(t *testing.T, oaID string) zaloOA {
 func (c *telegramEnv) connectOAFor(t *testing.T, oaID, team string) zaloOA {
 	t.Helper()
 	oa := zaloOA{oaID: oaID, secret: "oa-secret-" + oaID, team: team}
-	var made struct{ ID, MailVisibility, SeatID string }
+	var made struct{ ID, MailVisibility, SeatID, OaName string }
 	status := c.Call(t, http.MethodPost, "/v1/channel-connections/zalo-oa", c.zaloConnectBody(oaID, team), nil, &made)
 	if status != http.StatusCreated {
 		t.Fatalf("connecting OA %s → %d, want 201", oaID, status)
 	}
 	if made.MailVisibility != "held" || made.SeatID == "" {
 		t.Fatalf("a new OA is %+v, want a held seat", made)
+	}
+	if made.OaName != "OA "+oaID {
+		t.Errorf("the connect answered oaName %q, want the name Zalo answered for the OA", made.OaName)
 	}
 	oa.id = made.ID
 	return oa
