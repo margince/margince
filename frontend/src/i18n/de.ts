@@ -14123,7 +14123,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refreshToken": "Erneuerungstoken",
   "connectors.business.appSecret": "App-Geheimnis",
   "connectors.business.metaAppSecretHint":
-    "Das Geheimnis der App, im Meta App Dashboard: App settings, Basic.",
+    "Das Geheimnis der App steht im Meta App Dashboard: App settings, Basic.",
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
   "connectors.business.zaloAppSecretHint":
     "Der geheime Schlüssel der App aus der Zalo-Entwicklerkonsole, mit dem die Tokens erneuert werden.",

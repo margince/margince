@@ -14018,7 +14018,7 @@ export const en = {
   "connectors.business.refreshToken": "Refresh token",
   "connectors.business.appSecret": "App secret",
   "connectors.business.metaAppSecretHint":
-    "The app’s secret, in the Meta App Dashboard: App settings, Basic.",
+    "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
   "connectors.business.oaSecretKey": "Official Account secret key",
   "connectors.business.zaloAppSecretHint":
     "The app’s secret key from the Zalo developer console, used to renew the tokens.",

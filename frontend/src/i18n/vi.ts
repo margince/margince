@@ -13741,7 +13741,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refreshToken": "Mã làm mới",
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
   "connectors.business.metaAppSecretHint":
-    "Khóa bí mật của ứng dụng, trong Meta App Dashboard: App settings, Basic.",
+    "Khóa bí mật của ứng dụng nằm trong Meta App Dashboard: App settings, Basic.",
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
   "connectors.business.zaloAppSecretHint":
     "Khóa bí mật của ứng dụng trong bảng điều khiển nhà phát triển Zalo, dùng để gia hạn token.",

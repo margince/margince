@@ -69,6 +69,15 @@ type ChannelConnectionsResult = {
   data: ChannelConnection[];
 };
 
+// The checked bot as the latest list has it, so a bot the poller parks while the
+// check is open leads with its reason. A failed refresh keeps the last list.
+function checkedConnection(
+  result: ChannelConnectionsResult | undefined,
+  id: string | null,
+): ChannelConnection | undefined {
+  return result?.data.find((connection) => connection.id === id);
+}
+
 export function useChannelConnections() {
   return useQuery({
     queryKey: ["channel-connections"],
@@ -219,11 +228,7 @@ export function WorkspaceBotPanel({
   const connections = live
     ? query.data.data.filter((connection) => connection.provider === provider)
     : [];
-  // Read from the refreshed list, so a bot the poller parks while the check is
-  // open still leads with its reason.
-  const checking = connections.find(
-    (connection) => connection.id === checkingId,
-  );
+  const checking = checkedConnection(query.data, checkingId);
   // A deployment with no messaging channels withholds the verbs from every
   // seat, so the not-configured notice is the reason and this line stays quiet.
   const readOnly =
