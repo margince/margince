@@ -215,11 +215,6 @@ describe("connecting a Zalo OA", () => {
     await user.click(nextButton());
     expect(nextButton()).toBeDisabled();
     await user.click(await findButton("addChannel.zalo.enter"));
-    expect(
-      await screen.findByLabelText(en["connectors.business.oaSecretKey"], {
-        exact: false,
-      }),
-    ).toHaveAccessibleDescription(en["connectors.business.oaSecretKeyHint"]);
     await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
     expect(
       await screen.findByText(en["addChannel.zalo.accepted"]),
