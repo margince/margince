@@ -222,6 +222,9 @@ export function BotConnectForm({
                 </Badge>
               </div>
             )}
+            {connection && copy.replaceUnlinks && (
+              <p className="t-body">{t(copy.replaceUnlinks)}</p>
+            )}
             {asksAddress && (
               <Field
                 label={labels.address}

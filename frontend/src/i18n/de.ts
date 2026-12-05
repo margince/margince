@@ -14000,6 +14000,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Callback-URL kopieren",
   "connectors.business.copyVerify": "Prüftoken kopieren",
+  "connectors.business.copyWebhook": "Webhook-URL kopieren",
   "connectors.business.copyRemedy":
     "Markiere den Wert und kopiere ihn von Hand.",
   "connectors.business.copiedField": "{field} kopiert",
@@ -14031,8 +14032,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Erfassung beginnt nach der Einrichtung. Alte Chats werden nicht importiert. Ein stilles Konto belegt keine funktionierende Erfassung.",
   "connectors.business.showVerifyToken": "Bestätigungscode anzeigen",
   "connectors.business.replaceCredentials": "Zugangsdaten ersetzen",
-  "connectors.business.replaceHelp":
-    "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft sie zuerst bei Meta oder Zalo und speichert nichts, was dort abgelehnt wird. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
+  "connectors.business.replaceHelpWhatsApp":
+    "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft sie zuerst bei Meta und speichert nichts, was Meta ablehnt. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
+  "connectors.business.replaceHelpZalo":
+    "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft die App und das Token-Paar zuerst bei Zalo und speichert nichts, was Zalo ablehnt. Den OA-Geheimschlüssel kann Zalo nicht prüfen. Ist er falsch, bestehen Ereignisse, die Margince erreichen, die Signaturprüfung nicht, und die Zeile kann „Zustellungen abgelehnt“ zeigen. Die Verbindung, das Leserteam und die Webhook-URL bleiben erhalten.",
   "connectors.business.awaiting": "Wartet auf erstes Ereignis",
   "connectors.business.receiving": "Ereignisse empfangen",
   "connectors.business.capture": "Nachrichten erfassen",
@@ -14117,6 +14120,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refreshToken": "Erneuerungstoken",
   "connectors.business.appSecret": "App-Geheimnis",
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
+  "connectors.business.zaloAppSecretHint":
+    "Der geheime Schlüssel der App aus der Zalo-Entwicklerkonsole, mit dem die Tokens erneuert werden.",
+  "connectors.business.oaSecretKeyHint":
+    "Der Schlüssel von der Webhook-Seite der App, mit dem Zalo jedes Webhook-Ereignis signiert.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
@@ -14169,6 +14176,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramDisconnectTitle": "Diesen Bot trennen?",
   "connectors.telegramDisconnectBody":
     "Dadurch wird das gespeicherte Token gelöscht und der Bot nicht mehr abgefragt. Erfassung und Versand stoppen sofort. Erfasste Datensätze bleiben im CRM.",
+  "connectors.telegramDisconnectUnlinks":
+    "Telegram-Konten, die über diesen Bot verknüpft sind, werden getrennt.",
+  "connectors.telegramReplaceUnlinks":
+    "Ein Token für einen anderen Bot trennt die Telegram-Konten, die über diesen Bot verknüpft sind. Ein neues Token für denselben Bot behält sie.",
   "connectors.telegramModalTitle": "Telegram-Bot verbinden",
   "connectors.telegramEditTitle": "Bot-Token ersetzen",
   "connectors.telegramBotToken": "Bot-Token",
@@ -14244,6 +14255,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Kundennachrichten und die Antworten aus der Telegram-App erscheinen im Verlauf des Kunden. Bis du die Sichtbarkeit änderst, kann nur das gewählte Team sie lesen. Vor deiner Freigabe wird nichts aus dem Konto erfasst.",
   "connectors.tgbiz.ownAccount":
     "Eigenes Konto eines Mitglieds · jeder Chat wird zurückgehalten",
+  "connectors.tgbiz.earlierTeam": "{team} hat dieses Konto vorher gelesen.",
+  "connectors.tgbiz.earlierTeamKept":
+    "{team} hat dieses Konto vorher gelesen und behält es. Gib es mit {team} frei und nutze dann „Leserkreis ändern“, um es zu verschieben.",
   "connectors.tgbiz.changeReaders": "Leserkreis ändern",
   "connectors.tgbiz.readerTeamRequired":
     "Wähle das Team, das die Nachrichten dieses Kontos liest.",
@@ -14269,6 +14283,12 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.pick": "Wähle, wie Kunden dich erreichen",
   "addChannel.checkingChannel":
     "Weiter, sobald Margince bestätigt, dass sich dieser Kanal verbinden lässt",
+  "addChannel.live": "{channel} ist eingerichtet und erfasst neue Nachrichten.",
+  "addChannel.telegramOff":
+    "Telegram ist auf dieser Installation nicht verfügbar.",
+  "addChannel.whatsappOff":
+    "WhatsApp Business ist auf dieser Installation nicht verfügbar.",
+  "addChannel.zaloOff": "Zalo ist auf dieser Installation nicht verfügbar.",
   "addChannel.next": "Weiter",
   "addChannel.back": "Zurück",
   "addChannel.done": "Fertig",
@@ -14330,6 +14350,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.teamsNoneHelp":
     "Ein Team liest ein Unternehmenskonto. Erstelle ein Team unter Einstellungen → Teams und komm dann zurück.",
   "addChannel.account.botName": "Bot-Name",
+  "addChannel.account.copyBotName": "Bot-Namen kopieren",
   "addChannel.account.waitLink": "Wartet auf die Verknüpfung in Telegram",
   "addChannel.account.whichLink": "Freizugebendes Konto",
   "addChannel.account.linkReceived": "Verknüpfung empfangen: {owner}",

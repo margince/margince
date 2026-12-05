@@ -213,6 +213,7 @@ function BotFirstMessage({
             ? t("addChannel.waitMessage")
             : undefined
         }
+        unproved={!canRead}
       />
     </>
   );

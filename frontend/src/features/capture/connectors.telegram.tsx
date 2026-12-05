@@ -331,8 +331,19 @@ export function WorkspaceBotPanel({
           }
         }}
       >
-        <p>{t(copy.disconnectBody)}</p>
+        <DisconnectBody provider={provider} />
       </ConfirmModal>
     </Panel>
+  );
+}
+
+function DisconnectBody({ provider }: Readonly<{ provider: BotProvider }>) {
+  const t = useT();
+  const { disconnectBody, disconnectUnlinks } = BOT_COPY[provider];
+  return (
+    <>
+      <p>{t(disconnectBody)}</p>
+      {disconnectUnlinks && <p>{t(disconnectUnlinks)}</p>}
+    </>
   );
 }
