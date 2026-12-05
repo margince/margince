@@ -425,18 +425,16 @@ describe("the owner's link and its approval", () => {
     const [opens, taps, enters, chooses, ...rest] =
       within(steps).getAllByRole("listitem");
     expect(rest).toEqual([]);
-    expect(opens).toHaveTextContent("Opens “Settings” in Telegram.");
-    expect(taps).toHaveTextContent(
-      "Taps “Edit”, then “Chat Automation”. Older apps show “Telegram Business”, then “Chatbots”.",
-    );
-    expect(enters).toHaveTextContent(`Enters the bot name.`);
+    expect(opens).toHaveTextContent(en["addChannel.account.ownerOpens"]);
+    expect(taps).toHaveTextContent(en["addChannel.account.ownerTaps"]);
+    expect(enters).toHaveTextContent(en["addChannel.account.ownerEnters"]);
     expect(enters).toHaveTextContent(`@${bot.channelLabel}`);
     expect(
       within(enters).getByRole("button", {
         name: en["addChannel.account.copyBotName"],
       }),
     ).toBeVisible();
-    expect(chooses).toHaveTextContent("Chooses which chats the bot may see.");
+    expect(chooses).toHaveTextContent(en["addChannel.account.ownerChooses"]);
   });
 
   it("copies the bot name the owner searches for", async () => {
