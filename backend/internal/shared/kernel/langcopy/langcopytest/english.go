@@ -104,7 +104,7 @@ type asWrittenIn struct {
 }
 
 func (r asWrittenIn) Errorf(format string, args ...any) {
-	r.reporter.Helper()
+	r.Helper()
 	for i, arg := range args {
 		if said, ok := arg.(string); ok && said == r.prose {
 			args[i] = r.markdown

@@ -263,10 +263,12 @@ func TestAWalkThatPassesOverContractCopyIsShort(t *testing.T) {
 	}{
 		{"one description", func(said contractCopy) bool { return said.Path == firstDescription(copies) }, []string{"passed over part"}},
 		{"every operation summary", func(said contractCopy) bool { return !notOperation(said) }, []string{"passed over part", "operation summaries"}},
-		{"all but one operation summary", func(said contractCopy) bool {
-			return !notOperation(said) && said.Path != firstOperation(census, copies)
+		{
+			"all but one operation summary", func(said contractCopy) bool {
+				return !notOperation(said) && said.Path != firstOperation(census, copies)
+			},
+			[]string{"operation summaries"},
 		},
-			[]string{"operation summaries"}},
 	} {
 		short := strings.Join(contractCopyShort(census, slices.DeleteFunc(slices.Clone(copies), tc.drop)), "\n")
 		for _, want := range tc.wants {
@@ -322,14 +324,18 @@ func TestTheContractCopyWalkReportsWhatItIsGiven(t *testing.T) {
 		{"list item", "\n- One item.\n  * Another.", "", pathMatches(`^components\.schemas\.[^.]+\.description$`)},
 		{"spaced hyphen", " It stops - then goes.", "en.dash", pathMatches(`^components\.schemas\.[^.]+\.description$`)},
 		{"table", "\n\n| Lane | Means |\n|---|:---:|\n| due | Today |", "", pathMatches(`^components\.schemas\.[^.]+\.description$`)},
-		{"table row with a dash", "\n\n| Lane | Means |\n|---|:---:|\n| due -- now | Today |", "en.dash",
-			pathMatches(`^components\.schemas\.[^.]+\.description$`)},
+		{
+			"table row with a dash", "\n\n| Lane | Means |\n|---|:---:|\n| due -- now | Today |", "en.dash",
+			pathMatches(`^components\.schemas\.[^.]+\.description$`),
+		},
 		{"list item with a spaced hyphen", "\n- It stops - then goes.", "en.dash", pathMatches(`^components\.schemas\.[^.]+\.description$`)},
 		{"deprecation reason", " The plant — a dash.", "en.dash", pathMatches(`\.x-deprecated-reason$`)},
 		{"extension note", " The plant — a dash.", "en.dash", pathMatches(`\.x-extension-note$`)},
 		{"email presentation reason", " Then we retry.", "en.we", pathMatches(`\.x-email-presentation-reason$`)},
-		{"confirmation rule of an MCP verb", " The plant — a dash.", "en.dash",
-			pathMatches(`\.x-mcp-tool\.confirmation_required_when$`)},
+		{
+			"confirmation rule of an MCP verb", " The plant — a dash.", "en.dash",
+			pathMatches(`\.x-mcp-tool\.confirmation_required_when$`),
+		},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -367,10 +373,16 @@ func TestTheCensusNamesAnExtensionSentenceTheWalkDoesNotRead(t *testing.T) {
 		doc  map[string]any
 		want []string
 	}{
-		{"x- member", map[string]any{"paths": map[string]any{"/plant": map[string]any{"x-plant-note": "Some words here."}}},
-			[]string{"x-plant-note"}},
-		{"member nested in an x- mapping", map[string]any{"x-mcp-tool": map[string]any{"when": "the target is won"}},
-			[]string{"x-mcp-tool"}},
+		{
+			"x- member",
+			map[string]any{"paths": map[string]any{"/plant": map[string]any{"x-plant-note": "Some words here."}}},
+			[]string{"x-plant-note"},
+		},
+		{
+			"member nested in an x- mapping",
+			map[string]any{"x-mcp-tool": map[string]any{"when": "the target is won"}},
+			[]string{"x-mcp-tool"},
+		},
 		{"x- list", map[string]any{"x-plant-list": []any{"one", "two words"}}, []string{"x-plant-list"}},
 		{"one word", map[string]any{"x-human-only-reason": "covered"}, nil},
 		{"walked member", map[string]any{"x-deprecated-reason": "Retired with its behavior."}, nil},

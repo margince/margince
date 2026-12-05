@@ -396,8 +396,10 @@ type phraseReader struct {
 }
 
 func newPhraseReader(files []*ast.File) *phraseReader {
-	reader := &phraseReader{held: phraseTypes(files), qualifiers: map[string]bool{}, packageNames: map[string]bool{},
-		strings: map[string]bool{}, specs: map[string]*ast.TypeSpec{}}
+	reader := &phraseReader{
+		held: phraseTypes(files), qualifiers: map[string]bool{}, packageNames: map[string]bool{},
+		strings: map[string]bool{}, specs: map[string]*ast.TypeSpec{},
+	}
 	for _, file := range files {
 		if qualifier, _ := gatekit.ImportedAs(file, langcopyImport); qualifier != "" {
 			reader.qualifiers[qualifier] = true
@@ -779,18 +781,22 @@ func TestShelf(t *testing.T) { langcopytest.Census(t, copy.Shelved) }
 	}
 	pkg := parsedLanguagePackage(t, files)
 	scan := phraseTables(pkg)
-	want := []string{"Shelved", "assigned", "constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "helped",
+	want := []string{
+		"Shelved", "assigned", "constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "helped",
 		"indexKey", "indexed", "keyed", "label", "late", "listed", "localWord", "mentioned", "named", "optioned", "orphan",
 		"read", "relay", "relayUnread", "shelfCopy.words", "sprinted", "ta.said", "tb.said", "unread", "viaBuilt",
-		"voiced.words", "wholes"}
+		"voiced.words", "wholes",
+	}
 	if got := slices.Sorted(maps.Keys(scan.tables)); !slices.Equal(got, want) {
 		t.Errorf("the arm read the phrase tables %v, want %v", got, want)
 	}
 	if got, want := scan.relays["relay"], []string{"named", "read"}; !slices.Equal(got, want) {
 		t.Errorf("the arm reads relay as passing on %v, want %v", got, want)
 	}
-	want = []string{"constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "indexKey", "keyed", "label",
-		"listed", "localWord", "mentioned", "optioned", "orphan", "relayUnread", "sprinted", "tb.said", "unread", "voiced.words"}
+	want = []string{
+		"constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "indexKey", "keyed", "label",
+		"listed", "localWord", "mentioned", "optioned", "orphan", "relayUnread", "sprinted", "tb.said", "unread", "voiced.words",
+	}
 	if got := unreadPhraseTables(pkg, scan); !slices.Equal(got, want) {
 		t.Errorf("the arm reports %v unread, want %v", got, want)
 	}
