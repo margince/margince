@@ -439,6 +439,27 @@ describe("the owner's link and its approval", () => {
     expect(nextButton()).toBeEnabled();
   });
 
+  it("numbers what the owner taps in Telegram, with the bot name to copy", async () => {
+    await toOwnerLinks(fakeServer({ bots: [bot] }));
+    const steps = await screen.findByRole("list", {
+      name: en["connectors.tgbiz.stepsTitle"],
+    });
+    expect(steps.tagName).toBe("OL");
+    const [opens, taps, enters, chooses, ...rest] =
+      within(steps).getAllByRole("listitem");
+    expect(rest).toEqual([]);
+    expect(opens).toHaveTextContent(en["addChannel.account.ownerOpens"]);
+    expect(taps).toHaveTextContent(en["addChannel.account.ownerTaps"]);
+    expect(enters).toHaveTextContent(en["addChannel.account.ownerEnters"]);
+    expect(enters).toHaveTextContent(`@${bot.channelLabel}`);
+    expect(
+      within(enters).getByRole("button", {
+        name: en["addChannel.account.copyBotName"],
+      }),
+    ).toBeVisible();
+    expect(chooses).toHaveTextContent(en["addChannel.account.ownerChooses"]);
+  });
+
   it("copies the bot name the owner searches for", async () => {
     const { user } = await toOwnerLinks(fakeServer({ bots: [bot] }));
     const clipboard = stubClipboard("accepts");

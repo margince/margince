@@ -409,6 +409,24 @@ describe("the Telegram Business panel", () => {
     ).not.toHaveAccessibleDescription();
   });
 
+  it("says a first approval is held by the picked team, and follows the pick", async () => {
+    stubApi({ accounts: [pending] });
+    const user = userEvent.setup();
+    render();
+    const dialog = await openApprove(user);
+    const picker = within(dialog).getByRole("combobox");
+    const held = (name: string) =>
+      `Held: only ${name} reads it. You can change who reads it later with Change who reads.`;
+    await user.click(picker);
+    await user.click(await screen.findByRole("option", { name: team.name }));
+    expect(picker).toHaveAccessibleDescription(held(team.name));
+    await user.click(picker);
+    await user.click(
+      await screen.findByRole("option", { name: otherTeam.name }),
+    );
+    expect(picker).toHaveAccessibleDescription(held(otherTeam.name));
+  });
+
   it("names the team that already reads the account and picks it again", async () => {
     const calls = stubApi({ accounts: [pending], seatTeam: otherTeam.id });
     const user = userEvent.setup();
