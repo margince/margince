@@ -344,6 +344,9 @@ describe("business account setup", () => {
           screen.getByText(en["connectors.business.zaloPasteHelp"]),
         ).toBeVisible();
         expect(
+          screen.getByText(en["addChannel.zalo.console4"]),
+        ).toBeVisible();
+        expect(
           screen.queryByRole("link", {
             name: `${en["connectors.business.metaDashboard"]} ${en["common.opensNewTab"]}`,
           }),

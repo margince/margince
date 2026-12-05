@@ -150,6 +150,7 @@ function ZaloSetupSteps({ value }: Readonly<{ value: ReactNode }>) {
           caption={t("connectors.business.testSetup")}
         />
       </Checklist>
+      <p className="t-caption">{t("addChannel.zalo.console4")}</p>
       <p className="t-caption">{t("connectors.business.historyLimit")}</p>
     </div>
   );

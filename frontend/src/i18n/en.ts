@@ -14203,7 +14203,7 @@ export const en = {
   "addChannel.progress": "Setup steps",
   "addChannel.step.token": "Bot token",
   "addChannel.step.checks": "Checks",
-  "addChannel.step.firstMessage": "First message",
+  "addChannel.step.firstMessage": "Test message",
   "addChannel.step.ownerLinks": "Link",
   "addChannel.step.approve": "Approve",
   "addChannel.step.connect": "Connect",

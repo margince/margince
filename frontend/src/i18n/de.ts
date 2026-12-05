@@ -14315,7 +14315,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.progress": "Einrichtungsschritte",
   "addChannel.step.token": "Bot-Token",
   "addChannel.step.checks": "Prüfen",
-  "addChannel.step.firstMessage": "Erste Nachricht",
+  "addChannel.step.firstMessage": "Testnachricht",
   "addChannel.step.ownerLinks": "Verknüpfen",
   "addChannel.step.approve": "Freigeben",
   "addChannel.step.connect": "Verbinden",
