@@ -14260,7 +14260,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{team} hat dieses Konto vorher gelesen und behält es. Gib es mit {team} frei und nutze dann „Leserkreis ändern“, um es zu verschieben.",
   "connectors.tgbiz.changeReaders": "Leserkreis ändern",
   "connectors.tgbiz.approveHeld":
-    "{held}: Nur {team} liest es. Mit „{change}“ kannst du es später teilen.",
+    "{held}: Nur {team} liest es. Mit „{change}“ kannst du später ändern, wer es liest.",
   "connectors.tgbiz.readerTeamRequired":
     "Wähle das Team, das die Nachrichten dieses Kontos liest.",
   "connectors.tgbiz.visibilityTitle":
@@ -14353,12 +14353,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Team liest ein Unternehmenskonto. Erstelle ein Team unter Einstellungen → Teams und komm dann zurück.",
   "addChannel.account.botName": "Bot-Name",
   "addChannel.account.copyBotName": "Bot-Namen kopieren",
-  "addChannel.account.ownerOpens": "Öffne in Telegram die „Einstellungen“.",
+  "addChannel.account.ownerOpens":
+    "Wer das Konto besitzt, öffnet in Telegram die „Einstellungen“.",
   "addChannel.account.ownerTaps":
-    "Tippe auf „Bearbeiten“ und dann auf „Chat-Automatisierung“. Ältere Apps zeigen „Telegram Business“ und dann „Chatbots“.",
-  "addChannel.account.ownerEnters": "Gib den Bot-Namen ein.",
+    "Tippt auf „Bearbeiten“ und dann auf „Chat-Automatisierung“ (in älteren Apps auf „Telegram Business“ und dann „Chatbots“).",
+  "addChannel.account.ownerEnters": "Gibt den Bot-Namen ein.",
   "addChannel.account.ownerChooses":
-    "Wähle aus, welche Chats der Bot sehen darf.",
+    "Wählt aus, welche Chats der Bot sehen darf.",
   "addChannel.account.waitLink": "Wartet auf die Verknüpfung in Telegram",
   "addChannel.account.whichLink": "Freizugebendes Konto",
   "addChannel.account.linkReceived": "Verknüpfung empfangen: {owner}",

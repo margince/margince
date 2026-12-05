@@ -14149,7 +14149,7 @@ export const en = {
     "{team} read this account before and keeps it. Approve with {team}, then use Change who reads to move it.",
   "connectors.tgbiz.changeReaders": "Change who reads",
   "connectors.tgbiz.approveHeld":
-    "{held}: only {team} reads it. You can share it later with {change}.",
+    "{held}: only {team} reads it. You can change who reads it later with {change}.",
   "connectors.tgbiz.readerTeamRequired":
     "Choose the team that reads this account’s messages.",
   "connectors.tgbiz.visibilityTitle": "Change who reads {owner}’s messages",

@@ -416,7 +416,7 @@ describe("the Telegram Business panel", () => {
     const dialog = await openApprove(user);
     const picker = within(dialog).getByRole("combobox");
     const held = (name: string) =>
-      `Held: only ${name} reads it. You can share it later with Change who reads.`;
+      `Held: only ${name} reads it. You can change who reads it later with Change who reads.`;
     await user.click(picker);
     await user.click(await screen.findByRole("option", { name: team.name }));
     expect(picker).toHaveAccessibleDescription(held(team.name));

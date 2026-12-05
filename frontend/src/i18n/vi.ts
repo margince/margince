@@ -13876,7 +13876,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{team} đã đọc tài khoản này trước đây và vẫn giữ nó. Hãy phê duyệt với {team}, rồi dùng Đổi nhóm đọc để chuyển.",
   "connectors.tgbiz.changeReaders": "Đổi nhóm đọc",
   "connectors.tgbiz.approveHeld":
-    "{held}: chỉ {team} đọc tài khoản này. Bạn có thể chia sẻ sau bằng {change}.",
+    "{held}: chỉ {team} đọc tài khoản này. Bạn có thể thay đổi việc này sau bằng {change}.",
   "connectors.tgbiz.readerTeamRequired":
     "Hãy chọn nhóm đọc tin nhắn của tài khoản này.",
   "connectors.tgbiz.visibilityTitle": "Đổi nhóm đọc tin nhắn của {owner}",
@@ -13964,9 +13964,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một nhóm đọc tài khoản công ty. Tạo nhóm trong Cài đặt, mục Nhóm, rồi quay lại.",
   "addChannel.account.botName": "Tên bot",
   "addChannel.account.copyBotName": "Sao chép tên bot",
-  "addChannel.account.ownerOpens": "Mở “Cài đặt” trong Telegram.",
+  "addChannel.account.ownerOpens": "Mở “Settings” trong Telegram.",
   "addChannel.account.ownerTaps":
-    "Chạm “Chỉnh sửa”, rồi “Chat Automation”. Ứng dụng cũ hiện “Telegram Business”, rồi “Chatbots”.",
+    "Chạm “Edit”, rồi “Chat Automation” (ứng dụng cũ: “Telegram Business”, rồi “Chatbots”).",
   "addChannel.account.ownerEnters": "Nhập tên bot.",
   "addChannel.account.ownerChooses": "Chọn các cuộc trò chuyện bot được xem.",
   "addChannel.account.waitLink": "Đang chờ chủ tài khoản liên kết bot",
