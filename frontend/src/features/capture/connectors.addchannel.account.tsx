@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useId, useState } from "react";
+import { useState } from "react";
 import type { components } from "../../api/schema";
 import { isTeam } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
@@ -29,7 +29,7 @@ import {
   useTelegramBot,
 } from "./connectors.addchannel.telegram";
 import { businessAccountProgress } from "./connectors.businesshealth";
-import { SetupValue } from "./connectors.businesssetup";
+import { TelegramOwnerSteps } from "./connectors.businesssetup";
 import { readers, useBusinessConnections } from "./connectors.telegrambusiness";
 import { ApproveBusinessDialog } from "./connectors.telegrambusiness.dialogs";
 import "./connectors.css";
@@ -117,26 +117,10 @@ function OwnerLinks({
   nav: StepNav;
 }>) {
   const t = useT();
-  const stepsId = useId();
   const { choices, chosen } = linkChoices(links.data, picked);
   return (
     <>
-      <p id={stepsId}>{t("connectors.tgbiz.stepsTitle")}</p>
-      <ol className="form-stack business-setup-steps" aria-labelledby={stepsId}>
-        <li>{t("addChannel.account.ownerOpens")}</li>
-        <li>{t("addChannel.account.ownerTaps")}</li>
-        <li>
-          <div className="form-stack">
-            {t("addChannel.account.ownerEnters")}
-            <SetupValue
-              label={t("addChannel.account.botName")}
-              copy={t("addChannel.account.copyBotName")}
-              value={`@${bot.channelLabel}`}
-            />
-          </div>
-        </li>
-        <li>{t("addChannel.account.ownerChooses")}</li>
-      </ol>
+      <TelegramOwnerSteps username={bot.channelLabel} />
       {choices.length > 1 && (
         <ChoiceList
           legend={t("addChannel.account.whichLink")}

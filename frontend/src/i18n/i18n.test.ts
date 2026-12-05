@@ -34,6 +34,7 @@ const KEPT_IN_ENGLISH = new Set<string>([
   // ui-copy-style-vi.md retires the Vietnamese phrase for a best case.
   "progress.scenario.best",
   // Product and protocol names, an example address and an example header name.
+  "addChannel.step.webhook",
   "webhooks.body.preset.slack",
   "webhooks.body.preset.teams",
   "settings.part.connections.linkedin",

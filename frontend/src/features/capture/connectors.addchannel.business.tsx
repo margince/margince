@@ -253,7 +253,7 @@ export function ZaloValuesChecked({
 }: Readonly<{ officialAccount?: string }>) {
   const t = useT();
   return (
-    <Checklist label={t("addChannel.step.values")}>
+    <Checklist label={t("addChannel.step.connect")}>
       <ChecklistStep
         state="done"
         title={t("addChannel.zalo.accepted")}
@@ -273,18 +273,29 @@ export function ZaloValuesChecked({
 function ZaloConsoleSteps() {
   const t = useT();
   return (
-    <ol className="form-stack">
-      <li>
-        {t("addChannel.zalo.console1")}{" "}
+    <Checklist>
+      <ChecklistStep state="open" title={t("addChannel.zalo.consoleCreate")}>
         <OffsiteLink href="https://developers.zalo.me/">
           {t("addChannel.zalo.consoleLink")}
           <NewTabMark size={14} />
         </OffsiteLink>
-      </li>
-      <li>{t("addChannel.zalo.console2")}</li>
-      <li>{t("addChannel.zalo.console3")}</li>
-      <li>{t("addChannel.zalo.console4")}</li>
-    </ol>
+      </ChecklistStep>
+      <ChecklistStep
+        state="open"
+        title={t("addChannel.zalo.consoleAuthorize")}
+        caption={t("addChannel.zalo.console2")}
+      />
+      <ChecklistStep
+        state="open"
+        title={t("addChannel.zalo.consoleTokens")}
+        caption={t("addChannel.zalo.console3")}
+      />
+      <ChecklistStep
+        state="open"
+        title={t("addChannel.zalo.consoleKeep")}
+        caption={t("addChannel.zalo.console4")}
+      />
+    </Checklist>
   );
 }
 

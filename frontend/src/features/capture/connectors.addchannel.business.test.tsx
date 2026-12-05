@@ -232,7 +232,7 @@ describe("connecting a Zalo OA", () => {
     await user.click(await findButton("addChannel.zalo.enter"));
     await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
     const checked = await screen.findByRole("list", {
-      name: en["addChannel.step.values"],
+      name: en["addChannel.step.connect"],
     });
     expect(within(checked).getAllByRole("listitem")).toHaveLength(2);
     expect(

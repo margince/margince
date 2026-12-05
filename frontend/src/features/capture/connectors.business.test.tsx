@@ -341,7 +341,7 @@ describe("business account setup", () => {
         ).not.toBeInTheDocument();
       } else {
         expect(
-          screen.getByText(en["connectors.business.zaloSetup"]),
+          screen.getByText(en["connectors.business.zaloPasteHelp"]),
         ).toBeVisible();
         expect(
           screen.queryByRole("link", {
@@ -436,7 +436,7 @@ describe("business account setup", () => {
       oaId: "demo-0",
     });
     expect(
-      await screen.findByText(en["connectors.business.zaloSetup"]),
+      await screen.findByText(en["connectors.business.zaloPasteHelp"]),
     ).toBeVisible();
   });
   it("keeps credentials in the form when connecting is refused", async () => {

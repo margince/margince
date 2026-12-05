@@ -439,25 +439,25 @@ describe("the owner's link and its approval", () => {
     expect(nextButton()).toBeEnabled();
   });
 
-  it("numbers what the owner taps in Telegram, with the bot name to copy", async () => {
+  it("lists the owner's three steps in Telegram, with the bot name to copy", async () => {
     await toOwnerLinks(fakeServer({ bots: [bot] }));
     const steps = await screen.findByRole("list", {
       name: en["connectors.tgbiz.stepsTitle"],
     });
     expect(steps.tagName).toBe("OL");
-    const [opens, taps, enters, chooses, ...rest] =
+    const [opens, enters, chooses, ...rest] =
       within(steps).getAllByRole("listitem");
     expect(rest).toEqual([]);
-    expect(opens).toHaveTextContent(en["addChannel.account.ownerOpens"]);
-    expect(taps).toHaveTextContent(en["addChannel.account.ownerTaps"]);
-    expect(enters).toHaveTextContent(en["addChannel.account.ownerEnters"]);
+    expect(opens).toHaveTextContent(en["connectors.tgbiz.ownerOpen"]);
+    expect(opens).toHaveTextContent(en["connectors.tgbiz.ownerOpenHelp"]);
+    expect(enters).toHaveTextContent(en["connectors.tgbiz.ownerEnter"]);
     expect(enters).toHaveTextContent(`@${bot.channelLabel}`);
     expect(
       within(enters).getByRole("button", {
         name: en["addChannel.account.copyBotName"],
       }),
     ).toBeVisible();
-    expect(chooses).toHaveTextContent(en["addChannel.account.ownerChooses"]);
+    expect(chooses).toHaveTextContent(en["connectors.tgbiz.ownerChoose"]);
   });
 
   it("copies the bot name the owner searches for", async () => {
