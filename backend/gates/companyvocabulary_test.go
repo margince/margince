@@ -433,9 +433,8 @@ func readableAsText(path string) bool {
 	return filepath.Base(path) != "pnpm-lock.yaml"
 }
 
-// binary reports content no reader reads as prose. It decides by the BYTES, not
-// by a list of extensions, because a list goes short. An .mp4 once matched the
-// pattern inside its compressed stream, and any unlisted extension would too.
+// binary reports content no reader reads as prose. It decides by the bytes, not
+// by a list of extensions, because a list always misses one.
 func binary(body []byte) bool {
 	return bytes.IndexByte(body, 0) >= 0 || !utf8.Valid(body)
 }
