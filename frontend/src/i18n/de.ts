@@ -14116,7 +14116,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.oaId": "OA-ID",
   "connectors.business.appId": "App-ID",
   "connectors.business.oaIdHint":
-    "Die ID des Official Accounts, angezeigt auf seiner Infoseite in OA Admin.",
+    "Die ID des Zalo OA, angezeigt auf seiner Infoseite in OA Admin.",
   "connectors.business.zaloAppIdHint":
     "Die ID der App, angezeigt auf ihrer Seite in der Zalo-Entwicklerkonsole.",
   "connectors.business.name": "Kontoname",
