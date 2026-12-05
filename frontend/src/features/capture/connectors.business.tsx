@@ -29,6 +29,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import {
   type BusinessAccount,
   type BusinessProvider,
+  businessAccountsKey,
   businessRefusalCopy,
   businessTitles,
   disconnectBusinessAccount,
@@ -65,7 +66,7 @@ export function BusinessAccountsPanel({
   const canDisconnect = useCanWrite("channel_connection", "delete");
   const allowed = canChange;
   const now = useNow(60_000);
-  const queryKey = ["business-accounts", provider];
+  const queryKey = businessAccountsKey(provider);
   const query = useQuery({
     queryKey,
     enabled: allowed,

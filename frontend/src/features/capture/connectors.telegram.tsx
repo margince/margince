@@ -48,6 +48,13 @@ export function botStopped(status: ChannelConnection["status"]): boolean {
   return Object.hasOwn(TELEGRAM_STOP_REASON, status);
 }
 
+/** Why a stopped Telegram bot stopped, and what fixes it. */
+export function botStopReason(
+  status: ChannelConnection["status"],
+): MessageKey | undefined {
+  return TELEGRAM_STOP_REASON[status];
+}
+
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {
   telegram: Send,
   dispact: MessagesSquare,
@@ -104,9 +111,7 @@ function BotConnectionRow({
   const tone = statusTone(connection.status);
   const Mark = BOT_MARK[provider];
   const reason =
-    provider === "telegram"
-      ? TELEGRAM_STOP_REASON[connection.status]
-      : undefined;
+    provider === "telegram" ? botStopReason(connection.status) : undefined;
   return (
     // The wrapper names the row for its tests; the hairline between rows is
     // the list's, drawn between any two children.

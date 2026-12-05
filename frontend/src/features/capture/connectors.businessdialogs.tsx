@@ -17,10 +17,10 @@ import {
   blankBusinessDraft,
   businessFields,
   businessTitles,
+  type CreatedBusinessAccount,
   changeBusinessVisibility,
   createBusinessAccount,
   replaceBusinessCredentials,
-  type WhatsAppSetup,
 } from "./connectors.businessapi";
 import { BusinessSetupGuide } from "./connectors.businesssetup";
 import {
@@ -35,20 +35,20 @@ export function ConnectBusinessDialog({
   teams,
   onClose,
   onDone,
+  onCreated,
 }: Readonly<{
   provider: BusinessProvider;
   teams: readonly components["schemas"]["Team"][];
   onClose: () => void;
   onDone: () => void;
+  /** Takes the new account over in place of the setup guide this dialog
+   *  shows, for a caller that walks the setup itself. */
+  onCreated?: (created: CreatedBusinessAccount) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const [draft, setDraft] = useState(blankBusinessDraft);
-  const [setup, setSetup] = useState<{
-    verifyToken?: string;
-    webhookUrl?: string;
-    setup?: WhatsAppSetup;
-  } | null>(null);
+  const [setup, setSetup] = useState<CreatedBusinessAccount | null>(null);
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
     mutationFn: (values: BusinessDraft) =>
@@ -57,7 +57,8 @@ export function ConnectBusinessDialog({
     onSuccess: (result) => {
       connect.reset();
       setDraft(blankBusinessDraft);
-      setSetup(result);
+      if (onCreated) onCreated(result);
+      else setSetup(result);
     },
     onError: (error) => {
       const seated = seatTeamOf(error);
@@ -68,7 +69,13 @@ export function ConnectBusinessDialog({
   });
   if (setup)
     return (
-      <BusinessSetupGuide provider={provider} {...setup} onClose={onDone} />
+      <BusinessSetupGuide
+        provider={provider}
+        webhookUrl={setup.webhookUrl}
+        verifyToken={setup.verifyToken}
+        setup={setup.setup}
+        onClose={onDone}
+      />
     );
   return (
     <ConfirmModal
