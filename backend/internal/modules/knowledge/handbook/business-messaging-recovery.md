@@ -59,7 +59,7 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 
 ### How do I check the Telegram bot's setup?
 <!-- opens: settings/integrations -->
-To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Sync error** because another program reads the bot, the check names that first, with the same remedy as the row.
+To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Sync error** because another program reads the bot, the check names that first, with the same fix as the row.
 
 Telegram refuses Margince while a webhook is set or another program reads the same bot. The background worker tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
 
