@@ -328,6 +328,7 @@ func TestSeedModelRatesFilesTheEmbeddersAsEmbedders(t *testing.T) {
 		providerOllama + "/bge-m3":                                  false,
 		providerOpenAICompatible + "/mistralai/mistral-embed-2312":  false,
 		providerOpenAICompatible + "/baai/bge-m3":                   false,
+		providerOpenAICompatible + "/BAAI/bge-m3":                   false,
 		providerOpenAICompatible + "/openai/text-embedding-3-small": false,
 		providerOpenAICompatible + "/openai/text-embedding-3-large": false,
 	}

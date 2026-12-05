@@ -18789,6 +18789,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "firstRun.ai.setupTitle.openrouter_mistral_eu":
     "Mô hình Mistral tại EU, qua OpenRouter",
   "firstRun.ai.setupTitle.openrouter_openai": "Mô hình OpenAI, qua OpenRouter",
+  "firstRun.ai.setupTitle.openrouter_deepseek":
+    "Mô hình DeepSeek, qua OpenRouter",
   "firstRun.ai.setup": "Mô hình: {setup}",
   "firstRun.ai.setupHint":
     "Bộ mô hình mà các bài kiểm tra đã chấm cho nhà cung cấp này, mỗi tầng một mô hình. Bạn có thể đổi bất kỳ mô hình nào sau này trong Cài đặt, mục AI.",

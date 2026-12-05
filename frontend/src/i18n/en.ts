@@ -19104,6 +19104,8 @@ export const en = {
     "Mistral models in the EU, through OpenRouter",
   "firstRun.ai.setupTitle.openrouter_openai":
     "OpenAI models, through OpenRouter",
+  "firstRun.ai.setupTitle.openrouter_deepseek":
+    "DeepSeek models, through OpenRouter",
   "firstRun.ai.setup": "Models: {setup}",
   "firstRun.ai.setupHint":
     "The setup the tests graded for this provider, one model for each tier. You can change any of them later in Settings under AI.",
