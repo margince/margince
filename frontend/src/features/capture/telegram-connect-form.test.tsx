@@ -219,6 +219,40 @@ describe("BotConnectForm", () => {
     expect(calls[0]).toEqual({ botToken: "gwapp_rotated" });
   });
 
+  it("warns that a token for another Telegram bot unlinks its linked accounts", () => {
+    installFetchStub({});
+    const view = render(
+      <BotConnectForm
+        open
+        onClose={() => {}}
+        connection={connectedConnection}
+      />,
+    );
+    expect(
+      screen.getByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeVisible();
+    view.rerender(<BotConnectForm open onClose={() => {}} />);
+    expect(
+      screen.queryByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeNull();
+  });
+
+  it("gives a Dispact token replacement no linked-accounts warning", () => {
+    installFetchStub({});
+    render(
+      <BotConnectForm
+        provider="dispact"
+        open
+        onClose={() => {}}
+        connection={{ ...connectedConnection, provider: "dispact" }}
+      />,
+    );
+    expect(screen.getByLabelText("Bot token *")).toBeInTheDocument();
+    expect(
+      screen.queryByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeNull();
+  });
+
   it("renders a pending connection as pending, never as connected", async () => {
     installFetchStub({});
     render(

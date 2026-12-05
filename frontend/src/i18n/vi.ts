@@ -13618,6 +13618,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Sao chép URL gọi lại",
   "connectors.business.copyVerify": "Sao chép mã xác minh",
+  "connectors.business.copyWebhook": "Sao chép URL webhook",
   "connectors.business.copyRemedy": "Chọn giá trị rồi sao chép thủ công.",
   "connectors.business.copiedField": "Đã sao chép {field}",
   "connectors.business.callbackHelp":
@@ -13648,8 +13649,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thu thập bắt đầu sau khi thiết lập. Không nhập các cuộc trò chuyện cũ. Tài khoản không có tin nhắn chưa chứng minh kết nối hoạt động tốt.",
   "connectors.business.showVerifyToken": "Hiện mã xác minh",
   "connectors.business.replaceCredentials": "Thay thông tin xác thực",
-  "connectors.business.replaceHelp":
-    "Nhập thông tin xác thực mới cho cùng tài khoản. Margince kiểm tra với Meta hoặc Zalo trước và không lưu gì bị từ chối. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
+  "connectors.business.replaceHelpWhatsApp":
+    "Nhập thông tin xác thực mới cho cùng tài khoản. Margince kiểm tra với Meta trước và không lưu gì Meta từ chối. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
+  "connectors.business.replaceHelpZalo":
+    "Nhập thông tin xác thực mới cho cùng Official Account. Margince kiểm tra với Zalo trước và không lưu gì Zalo từ chối. Kết nối, nhóm đọc và URL webhook được giữ nguyên.",
   "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
   "connectors.business.receiving": "Đã nhận sự kiện",
   "connectors.business.capture": "Ghi nhận tin nhắn",
@@ -13734,6 +13737,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.refreshToken": "Mã làm mới",
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
+  "connectors.business.zaloAppSecretHint":
+    "Khóa bí mật của ứng dụng trong bảng điều khiển nhà phát triển Zalo. Margince dùng nó để gia hạn token.",
+  "connectors.business.oaSecretKeyHint":
+    "Khóa mà Zalo dùng để ký mỗi sự kiện webhook. Khóa này nằm trên trang Webhook của ứng dụng.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Cần gia hạn quyền truy cập. Chọn Thay thông tin xác thực để gia hạn mà không ngắt kết nối.",
@@ -13785,6 +13792,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":
     "Thao tác này xóa token đã lưu và ngừng kiểm tra tin nhắn của bot. Việc thu thập và gửi sẽ dừng ngay; các hồ sơ đã thu thập vẫn ở trong CRM.",
+  "connectors.telegramDisconnectUnlinks":
+    "Các tài khoản Telegram liên kết qua bot này sẽ bị hủy liên kết.",
+  "connectors.telegramReplaceUnlinks":
+    "Token của một bot khác sẽ hủy liên kết các tài khoản Telegram liên kết qua bot này. Token mới của cùng bot giữ nguyên các liên kết đó.",
   "connectors.telegramModalTitle": "Kết nối bot Telegram",
   "connectors.telegramEditTitle": "Thay token bot",
   "connectors.telegramBotToken": "Token bot",
@@ -13860,6 +13871,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn của khách và phản hồi của chủ tài khoản từ ứng dụng Telegram xuất hiện trong Lịch sử của khách. Cho đến khi bạn đổi chế độ hiển thị, chỉ nhóm bạn chọn được đọc chúng. Trước khi bạn phê duyệt, không có gì được ghi nhận.",
   "connectors.tgbiz.ownAccount":
     "Tài khoản riêng của thành viên · mỗi cuộc trò chuyện được giữ riêng",
+  "connectors.tgbiz.earlierTeam": "{team} đã đọc tài khoản này trước đây.",
+  "connectors.tgbiz.earlierTeamKept":
+    "{team} đã đọc tài khoản này trước đây và vẫn giữ nó. Hãy phê duyệt với {team}, rồi dùng Đổi nhóm đọc để chuyển.",
   "connectors.tgbiz.changeReaders": "Đổi nhóm đọc",
   "connectors.tgbiz.readerTeamRequired":
     "Hãy chọn nhóm đọc tin nhắn của tài khoản này.",
@@ -13883,6 +13897,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.pick": "Chọn kênh khách hàng dùng để liên hệ",
   "addChannel.checkingChannel":
     "Tiếp tục khi Margince xác nhận kênh này kết nối được",
+  "addChannel.live":
+    "{channel} đã được thiết lập và đang ghi nhận tin nhắn mới",
+  "addChannel.telegramOff": "Telegram không khả dụng trên bản cài đặt này.",
+  "addChannel.whatsappOff":
+    "WhatsApp Business không khả dụng trên bản cài đặt này.",
+  "addChannel.zaloOff": "Zalo không khả dụng trên bản cài đặt này.",
   "addChannel.next": "Tiếp tục",
   "addChannel.back": "Quay lại",
   "addChannel.done": "Xong",
@@ -13941,6 +13961,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.teamsNoneHelp":
     "Một nhóm đọc tài khoản công ty. Tạo nhóm trong Cài đặt, mục Nhóm, rồi quay lại.",
   "addChannel.account.botName": "Tên bot",
+  "addChannel.account.copyBotName": "Sao chép tên bot",
   "addChannel.account.waitLink": "Đang chờ chủ tài khoản liên kết bot",
   "addChannel.account.whichLink": "Tài khoản cần phê duyệt",
   "addChannel.account.linkReceived": "Đã nhận liên kết: {owner}",

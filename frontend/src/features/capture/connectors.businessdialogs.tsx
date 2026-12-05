@@ -16,6 +16,7 @@ import {
   type BusinessProvider,
   blankBusinessDraft,
   businessFields,
+  businessReplaceHelp,
   businessTitles,
   type CreatedBusinessAccount,
   changeBusinessVisibility,
@@ -119,6 +120,7 @@ export function ConnectBusinessDialog({
             key={field.key}
             label={t(field.label)}
             required
+            hint={field.hint && t(field.hint)}
             error={faults.of(field.key)}
           >
             {(control) => (
@@ -248,13 +250,14 @@ export function BusinessCredentialsDialog({
           replace.mutate(draft);
       }}
     >
-      <p>{t("connectors.business.replaceHelp")}</p>
+      <p>{t(businessReplaceHelp[provider])}</p>
       <div className="form-stack">
         {fields.map((field) => (
           <Field
             key={field.key}
             label={t(field.label)}
             required
+            hint={field.hint && t(field.hint)}
             error={faults.of(field.key)}
           >
             {(control) => (

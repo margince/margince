@@ -89,13 +89,13 @@ describe("choosing how customers reach you", () => {
     }
   });
 
-  it("refuses a channel this installation cannot connect", async () => {
+  it("refuses a channel this installation cannot connect, naming that channel", async () => {
     mountDialog(fakeServer({ bots: "off", zalo: "off" }));
     await waitFor(() =>
-      expect(
-        screen.getAllByText(en["connectors.telegramNotConfiguredTitle"]),
-      ).toHaveLength(3),
+      expect(screen.getAllByText(en["addChannel.telegramOff"])).toHaveLength(2),
     );
+    expect(screen.getByText(en["addChannel.zaloOff"])).toBeVisible();
+    expect(screen.queryByText(en["addChannel.whatsappOff"])).toBeNull();
     expect(
       screen.getByRole("radio", { name: new RegExp(cards[0]) }),
     ).toBeDisabled();
@@ -107,6 +107,14 @@ describe("choosing how customers reach you", () => {
     ).toBeEnabled();
     expect(
       screen.getByRole("radio", { name: new RegExp(cards[3]) }),
+    ).toBeDisabled();
+  });
+
+  it("names WhatsApp when this installation cannot connect it", async () => {
+    mountDialog(fakeServer({ whatsapp: "off" }));
+    expect(await screen.findByText(en["addChannel.whatsappOff"])).toBeVisible();
+    expect(
+      screen.getByRole("radio", { name: new RegExp(cards[2]) }),
     ).toBeDisabled();
   });
 

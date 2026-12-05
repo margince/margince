@@ -380,6 +380,35 @@ describe("the Telegram Business panel", () => {
     expect(calls.bodies[key]).toEqual({ readerTeamId: otherTeam.id });
   });
 
+  it("labels the team that read the account before, and says it keeps it", async () => {
+    stubApi({ accounts: [{ ...pending, readerTeamId: otherTeam.id }] });
+    const user = userEvent.setup();
+    render();
+    const dialog = await openApprove(user);
+    const picker = within(dialog).getByRole("combobox");
+    const earlier = (
+      key: "connectors.tgbiz.earlierTeam" | "connectors.tgbiz.earlierTeamKept",
+    ) => englishCopy[key].replaceAll("{team}", otherTeam.name);
+    expect(picker).toHaveAccessibleDescription(
+      earlier("connectors.tgbiz.earlierTeam"),
+    );
+    await user.click(picker);
+    await user.click(await screen.findByRole("option", { name: team.name }));
+    expect(picker).toHaveAccessibleDescription(
+      earlier("connectors.tgbiz.earlierTeamKept"),
+    );
+  });
+
+  it("gives a first approval no earlier team", async () => {
+    stubApi({ accounts: [pending] });
+    const user = userEvent.setup();
+    render();
+    const dialog = await openApprove(user);
+    expect(
+      within(dialog).getByRole("combobox"),
+    ).not.toHaveAccessibleDescription();
+  });
+
   it("names the team that already reads the account and picks it again", async () => {
     const calls = stubApi({ accounts: [pending], seatTeam: otherTeam.id });
     const user = userEvent.setup();

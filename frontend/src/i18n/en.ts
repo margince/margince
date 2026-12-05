@@ -13895,6 +13895,7 @@ export const en = {
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Copy callback URL",
   "connectors.business.copyVerify": "Copy verify token",
+  "connectors.business.copyWebhook": "Copy webhook URL",
   "connectors.business.copyRemedy": "Select the value and copy it manually.",
   "connectors.business.copiedField": "Copied {field}",
   "connectors.business.callbackHelp":
@@ -13925,8 +13926,10 @@ export const en = {
     "Capture starts after setup. Old chats are not imported. A quiet account does not prove that capture is healthy.",
   "connectors.business.showVerifyToken": "Show verification token",
   "connectors.business.replaceCredentials": "Replace credentials",
-  "connectors.business.replaceHelp":
-    "Enter new credentials for the same account. Margince checks them with Meta or Zalo first and saves nothing they refuse. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+  "connectors.business.replaceHelpWhatsApp":
+    "Enter new credentials for the same account. Margince checks them with Meta first and saves nothing Meta refuses. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+  "connectors.business.replaceHelpZalo":
+    "Enter new credentials for the same Official Account. Margince checks them with Zalo first and saves nothing Zalo refuses. Capture stays connected, the readers stay the same, and the webhook URL does not change.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
   "connectors.business.capture": "Capture messages",
@@ -14011,6 +14014,10 @@ export const en = {
   "connectors.business.refreshToken": "Refresh token",
   "connectors.business.appSecret": "App secret",
   "connectors.business.oaSecretKey": "Official Account secret key",
+  "connectors.business.zaloAppSecretHint":
+    "The app’s secret key from the Zalo developer console. Margince renews the tokens with it.",
+  "connectors.business.oaSecretKeyHint":
+    "The key Zalo signs each webhook event with. It is on the app’s Webhook page.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
@@ -14062,6 +14069,10 @@ export const en = {
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":
     "This deletes the stored token and stops polling the bot. Capture and sending stop immediately; captured records stay in the CRM.",
+  "connectors.telegramDisconnectUnlinks":
+    "Telegram accounts linked through this bot are unlinked.",
+  "connectors.telegramReplaceUnlinks":
+    "A token for a different bot unlinks the Telegram accounts linked through this bot. A new token for the same bot keeps them.",
   "connectors.telegramModalTitle": "Connect Telegram bot",
   "connectors.telegramEditTitle": "Replace bot token",
   "connectors.telegramBotToken": "Bot token",
@@ -14133,6 +14144,9 @@ export const en = {
   "connectors.tgbiz.approveBody":
     "Customer messages and the owner’s replies from the Telegram app appear in the customer’s History. Until you change the visibility, only the team you choose can read them. Nothing from the account is captured before you approve.",
   "connectors.tgbiz.ownAccount": "Member’s own account · each chat is held",
+  "connectors.tgbiz.earlierTeam": "{team} read this account before.",
+  "connectors.tgbiz.earlierTeamKept":
+    "{team} read this account before and keeps it. Approve with {team}, then use Change who reads to move it.",
   "connectors.tgbiz.changeReaders": "Change who reads",
   "connectors.tgbiz.readerTeamRequired":
     "Choose the team that reads this account’s messages.",
@@ -14159,6 +14173,11 @@ export const en = {
   "addChannel.pick": "Choose how customers reach you",
   "addChannel.checkingChannel":
     "Next once Margince confirms this channel can connect",
+  "addChannel.live": "{channel} is set up and captures new messages",
+  "addChannel.telegramOff": "Telegram is not available on this installation.",
+  "addChannel.whatsappOff":
+    "WhatsApp Business is not available on this installation.",
+  "addChannel.zaloOff": "Zalo is not available on this installation.",
   "addChannel.next": "Next",
   "addChannel.back": "Back",
   "addChannel.done": "Done",
@@ -14217,6 +14236,7 @@ export const en = {
   "addChannel.account.teamsNoneHelp":
     "A team reads a company account. Create one in Settings → Teams, then come back.",
   "addChannel.account.botName": "Bot name",
+  "addChannel.account.copyBotName": "Copy bot name",
   "addChannel.account.waitLink": "Waiting for the owner to link the bot",
   "addChannel.account.whichLink": "Account to approve",
   "addChannel.account.linkReceived": "Link received: {owner}",

@@ -151,9 +151,32 @@ export function ApproveBusinessDialog({
             faults.edited("readerTeamId");
           }}
           error={faults.of("readerTeamId")}
+          hint={earlierTeamHint(connection.readerTeamId, team, teams, t)}
         />
       </div>
     </ConfirmModal>
+  );
+}
+
+// An account linked again comes back to its earlier seat, whose team the
+// approval keeps: another team is refused until Change who reads moves it.
+function earlierTeamHint(
+  earlier: string | null | undefined,
+  picked: string,
+  teams: readonly Team[],
+  t: ReturnType<typeof useT>,
+): string | undefined {
+  if (!earlier) {
+    return undefined;
+  }
+  const team =
+    teams.find((candidate) => candidate.id === earlier)?.name ??
+    t("sharedMailboxes.unknownTeam");
+  return t(
+    picked === earlier
+      ? "connectors.tgbiz.earlierTeam"
+      : "connectors.tgbiz.earlierTeamKept",
+    { team },
   );
 }
 

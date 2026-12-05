@@ -174,8 +174,13 @@ describe("the bot's first message", () => {
         exact: false,
       }),
     ).toBeVisible();
+    const live = copy("addChannel.live", {
+      channel: en["connectors.telegramTitle"],
+    });
+    expect(screen.queryByText(live)).toBeNull();
     await user.click(nextButton());
     expect(onClose).toHaveBeenCalledOnce();
+    expect(await screen.findByText(live)).toBeVisible();
   });
 
   it("says why a new message was not filed", async () => {
@@ -395,6 +400,18 @@ describe("the owner's link and its approval", () => {
       ),
     ).toBeVisible();
     expect(nextButton()).toBeEnabled();
+  });
+
+  it("copies the bot name the owner searches for", async () => {
+    const { user } = await toOwnerLinks(fakeServer({ bots: [bot] }));
+    await user.click(await findButton("addChannel.account.copyBotName"));
+    expect(
+      await screen.findByRole("button", {
+        name: copy("connectors.business.copiedField", {
+          field: en["addChannel.account.botName"],
+        }),
+      }),
+    ).toBeVisible();
   });
 
   it("asks which account when several links wait", async () => {

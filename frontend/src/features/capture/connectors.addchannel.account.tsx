@@ -9,7 +9,6 @@ import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ChoiceList } from "../../design-system/choicelist";
-import { CopyableText } from "../../design-system/clipboardcopy";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
@@ -30,6 +29,7 @@ import {
   useTelegramBot,
 } from "./connectors.addchannel.telegram";
 import { businessAccountProgress } from "./connectors.businesshealth";
+import { SetupValue } from "./connectors.businesssetup";
 import { readers, useBusinessConnections } from "./connectors.telegrambusiness";
 import { ApproveBusinessDialog } from "./connectors.telegrambusiness.dialogs";
 
@@ -125,9 +125,10 @@ function OwnerLinks({
         <li>{t("connectors.tgbiz.step2", { username: bot.channelLabel })}</li>
         <li>{t("connectors.tgbiz.step3")}</li>
       </ol>
-      <CopyableText
-        text={`@${bot.channelLabel}`}
+      <SetupValue
         label={t("addChannel.account.botName")}
+        copy={t("addChannel.account.copyBotName")}
+        value={`@${bot.channelLabel}`}
       />
       {choices.length > 1 && (
         <ChoiceList

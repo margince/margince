@@ -215,6 +215,11 @@ describe("connecting a Zalo OA", () => {
     await user.click(nextButton());
     expect(nextButton()).toBeDisabled();
     await user.click(await findButton("addChannel.zalo.enter"));
+    expect(
+      await screen.findByLabelText(en["connectors.business.oaSecretKey"], {
+        exact: false,
+      }),
+    ).toHaveAccessibleDescription(en["connectors.business.oaSecretKeyHint"]);
     await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
     expect(
       await screen.findByText(en["addChannel.zalo.accepted"]),
@@ -228,6 +233,14 @@ describe("connecting a Zalo OA", () => {
         name: en["connectors.business.webhookUrl"],
       }),
     ).toHaveTextContent(`${WEBHOOK}/zalo`);
+    await user.click(button("connectors.business.copyWebhook"));
+    expect(
+      await screen.findByRole("button", {
+        name: copy("connectors.business.copiedField", {
+          field: en["connectors.business.webhookUrl"],
+        }),
+      }),
+    ).toBeVisible();
     await user.click(nextButton());
     expect(
       await screen.findByText(

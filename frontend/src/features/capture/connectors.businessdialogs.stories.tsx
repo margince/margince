@@ -79,3 +79,21 @@ export const ReplaceCredentials: Story = {
     </StoryProviders>
   ),
 };
+
+export const ReplaceZaloCredentials: Story = {
+  render: () => (
+    <StoryProviders>
+      <BusinessCredentialsDialog
+        provider="zalo-oa"
+        account={{
+          id: "oa-demo",
+          name: "Demo OA",
+          status: "reauth_required",
+          captureEnabled: true,
+        }}
+        onClose={() => undefined}
+        onDone={() => undefined}
+      />
+    </StoryProviders>
+  ),
+};

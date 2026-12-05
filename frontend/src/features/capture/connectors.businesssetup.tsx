@@ -27,7 +27,8 @@ type SetupValues = Readonly<{
   revealToken?: ReactNode;
 }>;
 
-function SetupValue({
+/** A value to paste somewhere else, with its Copy verb beside its name. */
+export function SetupValue({
   label,
   help,
   copy,
@@ -35,7 +36,7 @@ function SetupValue({
   fallback,
 }: Readonly<{
   label: string;
-  help: string;
+  help?: string;
   copy: string;
   value?: string;
   fallback?: ReactNode;
@@ -57,7 +58,7 @@ function SetupValue({
         )}
       </div>
       {value ? <CopyableText text={value} label={label} /> : fallback}
-      <p>{help}</p>
+      {help && <p>{help}</p>}
     </div>
   );
 }
@@ -75,14 +76,12 @@ export function BusinessSetupInstructions({
     return (
       <div className="form-stack">
         <p>{t("connectors.business.zaloSetup")}</p>
-        {httpsUrl ? (
-          <CopyableText
-            text={httpsUrl}
-            label={t("connectors.business.webhookUrl")}
-          />
-        ) : (
-          missingUrl
-        )}
+        <SetupValue
+          label={t("connectors.business.webhookUrl")}
+          copy={t("connectors.business.copyWebhook")}
+          value={httpsUrl}
+          fallback={missingUrl}
+        />
         <p>{t("connectors.business.zaloEvents")}</p>
         <p>{t("connectors.business.testSetup")}</p>
         <p>{t("connectors.business.historyLimit")}</p>
