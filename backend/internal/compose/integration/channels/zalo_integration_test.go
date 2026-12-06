@@ -275,7 +275,7 @@ func awaitZalo(t *testing.T, sub <-chan *river.Event) {
 	awaitJobKind(t, sub, compose.ZaloOAIngestArgs{}.Kind())
 }
 
-// Zalo shows an OA's secret key only once its webhook URL is saved, so the
+// Zalo shows an OA's secret key only once its webhook URL is saved. So the
 // list gives that URL before any OA is connected, and the same URL after.
 func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
 	c := setupZalo(t)

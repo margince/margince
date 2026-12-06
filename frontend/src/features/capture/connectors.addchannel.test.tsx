@@ -169,7 +169,7 @@ describe("choosing how customers reach you", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
-      expect.stringContaining(en["addChannel.step.console"]),
+      expect.stringContaining(en["addChannel.step.zaloApp"]),
       expect.stringContaining(en["addChannel.step.webhook"]),
       expect.stringContaining(en["addChannel.step.connect"]),
       expect.stringContaining(en["addChannel.step.firstMessage"]),

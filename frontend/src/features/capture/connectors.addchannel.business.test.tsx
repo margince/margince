@@ -20,11 +20,7 @@ import {
   WEBHOOK,
   ZALO_OA_NAME,
 } from "./connectors.addchannel.testkit";
-import { businessTitles } from "./connectors.businessapi";
-import {
-  ZALO_API_EXPLORER,
-  ZALO_SETUP_GUIDE,
-} from "./connectors.businesssetup";
+import { PROVIDER_LINKS } from "./connectors.businesssetup";
 
 afterEach(() => {
   cleanup();
@@ -39,14 +35,15 @@ const WHATSAPP_FIELDS: readonly MessageKey[] = [
   "connectors.business.appSecret",
 ];
 
+// In the order the setup steps reach them: the app, the webhook, API Explorer.
 const ZALO_FIELDS: readonly MessageKey[] = [
-  "connectors.business.oaId",
   "connectors.business.appId",
-  "connectors.business.name",
-  "connectors.business.accessToken",
-  "connectors.business.refreshToken",
   "connectors.business.appSecret",
   "connectors.business.oaSecretKey",
+  "connectors.business.oaId",
+  "connectors.business.accessToken",
+  "connectors.business.refreshToken",
+  "connectors.business.name",
 ];
 
 /** Fills the provider's existing connect dialog and submits it. */
@@ -55,13 +52,15 @@ async function connectInDialog(
   fields: readonly MessageKey[],
   confirm: MessageKey,
 ) {
-  const provider = fields === WHATSAPP_FIELDS ? "whatsapp" : "zalo-oa";
-  // The flow's own dialog carries the provider's name too; the connect
-  // dialog is stacked on top of it.
-  const named = await screen.findAllByRole("dialog", {
-    name: en[businessTitles[provider]],
-  });
-  const dialog = within(named[named.length - 1]);
+  const dialog = within(
+    await screen.findByRole("dialog", {
+      name: en[
+        fields === WHATSAPP_FIELDS
+          ? "connectors.business.enterWhatsApp"
+          : "connectors.business.enterZalo"
+      ],
+    }),
+  );
   for (const [index, label] of fields.entries()) {
     await user.type(
       dialog.getByLabelText(en[label], { exact: false }),
@@ -84,6 +83,14 @@ async function connectInDialog(
   await user.click(dialog.getByRole("button", { name: en[confirm] }));
 }
 
+/** The titles of the steps in the checklist that holds `inside`. */
+function stepsAround(inside: Element) {
+  const steps = inside.closest("ol, ul");
+  return [...(steps?.querySelectorAll(":scope > li") ?? [])].map(
+    (step) => step.textContent,
+  );
+}
+
 async function connectWhatsApp(server: ReturnType<typeof fakeServer>) {
   const mounted = mountDialog(server, "whatsapp");
   await mounted.user.click(await findButton("addChannel.whatsapp.manual"));
@@ -98,7 +105,7 @@ async function connectWhatsApp(server: ReturnType<typeof fakeServer>) {
 
 describe("connecting a WhatsApp number", () => {
   it("offers Connect with Meta once the Meta app is set up", async () => {
-    mountDialog(
+    const { user } = mountDialog(
       fakeServer({ meta: { configured: true, config_id: "cfg-1" } }),
       "whatsapp",
     );
@@ -106,7 +113,52 @@ describe("connecting a WhatsApp number", () => {
       await screen.findByText(en["addChannel.whatsapp.metaHelp"]),
     ).toBeVisible();
     expect(button("connectors.whatsapp.signup")).toBeVisible();
+    // The longer way by hand stays folded under the shorter one.
+    const fold = screen
+      .getByText(en["addChannel.whatsapp.manualSteps"])
+      .closest("summary");
+    if (!fold) throw new Error("the manual steps are not folded");
+    expect(fold).toHaveAttribute("aria-expanded", "false");
+    await user.click(fold);
+    expect(fold).toHaveAttribute("aria-expanded", "true");
     expect(button("addChannel.whatsapp.manual")).toBeVisible();
+  });
+
+  it("says where in Meta each detail of the manual connect comes from", async () => {
+    mountDialog(fakeServer(), "whatsapp");
+    const steps = await screen.findByRole("list", {
+      name: en["addChannel.whatsapp.manualSteps"],
+    });
+    expect(
+      within(steps)
+        .getAllByRole("listitem")
+        .map((step) => step.textContent),
+    ).toEqual([
+      expect.stringContaining(en["addChannel.whatsapp.appStep"]),
+      expect.stringContaining(en["addChannel.whatsapp.wabaStep"]),
+      expect.stringContaining(en["addChannel.whatsapp.tokenStep"]),
+      expect.stringContaining(en["addChannel.whatsapp.secretStep"]),
+      expect.stringContaining(en["addChannel.whatsapp.enterStep"]),
+    ]);
+    const links = Object.fromEntries(
+      within(steps)
+        .getAllByRole("link")
+        .map((link) => [link.getAttribute("href"), link.textContent]),
+    );
+    expect(links).toEqual({
+      [PROVIDER_LINKS.metaDashboard]: expect.stringContaining(
+        en["connectors.business.metaDashboard"],
+      ),
+      [PROVIDER_LINKS.metaGetStarted]: expect.stringContaining(
+        en["addChannel.whatsapp.getStartedGuide"],
+      ),
+      [PROVIDER_LINKS.metaSystemUsers]: expect.stringContaining(
+        en["addChannel.whatsapp.systemUsersLink"],
+      ),
+      [PROVIDER_LINKS.metaTokenGuide]: expect.stringContaining(
+        en["connectors.business.metaTokenGuide"],
+      ),
+    });
   });
 
   it("falls back to manual entry without a Meta app", async () => {
@@ -230,35 +282,26 @@ describe("connecting a Zalo OA", () => {
     const guide = await screen.findByRole("link", {
       name: new RegExp(en["addChannel.zalo.guideLink"]),
     });
-    expect(guide).toHaveAttribute("href", ZALO_SETUP_GUIDE);
-    const app = guide.closest("ol, ul");
+    expect(guide).toHaveAttribute("href", PROVIDER_LINKS.zaloSetupGuide);
     expect(
-      [...(app?.querySelectorAll(":scope > li") ?? [])].map(
-        (step) => step.textContent,
-      ),
-    ).toEqual([
+      screen.getByRole("link", {
+        name: new RegExp(en["addChannel.zalo.consoleLink"]),
+      }),
+    ).toHaveAttribute("href", PROVIDER_LINKS.zaloConsole);
+    expect(stepsAround(guide)).toEqual([
       expect.stringContaining(en["addChannel.zalo.consoleCreate"]),
       expect.stringContaining(en["addChannel.zalo.consoleDomain"]),
-      expect.stringContaining(en["addChannel.zalo.consoleTokens"]),
-      expect.stringContaining(en["addChannel.zalo.consoleKeep"]),
     ]);
     expect(
       await screen.findByRole("textbox", {
         name: en["addChannel.zalo.domain"],
       }),
     ).toHaveTextContent(/^crm\.example$/);
-    expect(
-      screen.getByRole("link", {
-        name: new RegExp(en["addChannel.zalo.explorerLink"]),
-      }),
-    ).toHaveAttribute("href", ZALO_API_EXPLORER);
     await user.click(button("addChannel.zalo.copyDomain"));
     expect(clipboard.written).toEqual(["crm.example"]);
 
     await user.click(nextButton());
-    expect(
-      await screen.findByText(en["addChannel.zalo.secretKeyHelp"]),
-    ).toBeVisible();
+    expect(screen.getByText(en["addChannel.zalo.secretKeyHelp"])).toBeVisible();
     expect(
       screen.getByRole("textbox", {
         name: en["connectors.business.webhookUrl"],
@@ -276,10 +319,21 @@ describe("connecting a Zalo OA", () => {
 
     await user.click(nextButton());
     expect(nextButton()).toBeDisabled();
-    await user.click(await findButton("addChannel.zalo.enter"));
+    // The single-use refresh token is fetched right before the connect.
+    const explorer = screen.getByRole("link", {
+      name: new RegExp(en["addChannel.zalo.explorerLink"]),
+    });
+    expect(explorer).toHaveAttribute("href", PROVIDER_LINKS.zaloApiExplorer);
     expect(
-      screen.queryByText(en["connectors.business.zaloFirstTitle"]),
-    ).not.toBeInTheDocument();
+      screen.getByRole("link", {
+        name: new RegExp(en["addChannel.zalo.tokenGuide"]),
+      }),
+    ).toHaveAttribute("href", PROVIDER_LINKS.zaloTokenGuide);
+    expect(stepsAround(explorer)).toEqual([
+      expect.stringContaining(en["addChannel.zalo.consoleTokens"]),
+      expect.stringContaining(en["addChannel.zalo.enterStep"]),
+    ]);
+    await user.click(button("addChannel.zalo.enter"));
     await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
     const checked = await screen.findByRole("list", {
       name: en["addChannel.step.connect"],
@@ -316,6 +370,16 @@ describe("connecting a Zalo OA", () => {
     ).not.toBeInTheDocument();
   });
 
+  it("claims no missing address while the address is unread", async () => {
+    mountDialog(fakeServer({ zalo: 500 }), "zalo");
+    expect(
+      await screen.findByText(en["channelLink.refused.providerUnreachable"]),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(en["connectors.business.publicUrlMissing"]),
+    ).toBeNull();
+  });
+
   it("names the OA by its id when Zalo answers no name", async () => {
     const { user } = mountDialog(fakeServer({ zaloOAName: undefined }), "zalo");
     await user.click(await findButton("addChannel.next"));
@@ -325,7 +389,7 @@ describe("connecting a Zalo OA", () => {
     expect(
       await screen.findByText(
         // The id the admin typed, which the connect answers back.
-        copy("addChannel.zalo.account", { name: "demo-0" }),
+        copy("addChannel.zalo.account", { name: "demo-3" }),
       ),
     ).toBeVisible();
   });

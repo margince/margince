@@ -18,13 +18,12 @@ import {
   blankBusinessDraft,
   businessFields,
   businessReplaceHelp,
-  businessTitles,
   type CreatedBusinessAccount,
   changeBusinessVisibility,
   createBusinessAccount,
   replaceBusinessCredentials,
 } from "./connectors.businessapi";
-import { META_ACCESS_TOKEN_GUIDE } from "./connectors.businesssetup";
+import { PROVIDER_LINKS } from "./connectors.businesssetup";
 import {
   BusinessVisibilityDialog,
   readersDifferMessage,
@@ -70,7 +69,11 @@ export function ConnectBusinessDialog({
       open
       intent="form"
       onClose={onClose}
-      title={t(businessTitles[provider])}
+      title={t(
+        provider === "whatsapp"
+          ? "connectors.business.enterWhatsApp"
+          : "connectors.business.enterZalo",
+      )}
       confirmLabel={t(
         provider === "whatsapp"
           ? "connectors.whatsapp.verifyAndConnect"
@@ -103,10 +106,12 @@ export function ConnectBusinessDialog({
       <div className="form-stack">
         <p>{t("connectors.business.connectHelp")}</p>
         {provider === "whatsapp" && (
-          <OffsiteLink href={META_ACCESS_TOKEN_GUIDE}>
-            {t("connectors.business.metaTokenGuide")}
-            <NewTabMark size={14} />
-          </OffsiteLink>
+          <p>
+            <OffsiteLink href={PROVIDER_LINKS.metaTokenGuide}>
+              {t("connectors.business.metaTokenGuide")}
+              <NewTabMark size={14} />
+            </OffsiteLink>
+          </p>
         )}
         {businessFields[provider].map((field) => (
           <Field

@@ -9,11 +9,16 @@ and `/channel-events/whatsapp`).
 
 ## What you need
 
-- A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number.
-- The WhatsApp Business Account id, the phone number id, and the number in display form.
-- A system-user access token for the account, and the app secret from the app's settings. The token
+- A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number. Meta's
+  [get-started guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) sets
+  them up.
+- The WhatsApp Business Account id, the phone number id, and the number in display form. The app's WhatsApp
+  **API Setup** page shows the account id and the numbers.
+- A system-user access token for the account, and the app secret from **App settings → Basic**. The token
   needs the provider permissions for the account operations, media reads and colleague questions. Check
-  `whatsapp_business_management` and `whatsapp_business_messaging` for those operations.
+  `whatsapp_business_management` and `whatsapp_business_messaging` for those operations. Meta's
+  [access token guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/)
+  makes one in Business settings under **System users**. The token on **API Setup** expires within a day.
 - A team that reads the number's messages.
 - A credential store on this installation, because both secrets are sealed in it.
 - `--public-base-url` set, so Meta can reach `<public_base_url>/v1/channel-events/whatsapp`.
@@ -21,7 +26,8 @@ and `/channel-events/whatsapp`).
 
 ## Connect the number
 
-In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect account**, then
+In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect account**. Its
+first step lists where in Meta each value is, with a link to the page and to Meta's guide. The admin then chooses
 **Enter details**, enters the WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
 `GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
 Nothing is stored by the lookup. The admin picks a number and a reader team, then chooses **Verify and connect**.

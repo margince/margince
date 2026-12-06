@@ -19,15 +19,16 @@ does. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connec
 
 Create the app in the [developer console](https://developers.zalo.me/) and link the OA to it. Zalo's
 [setup guide](https://developers.zalo.me/docs/official-account/bat-dau/khoi-tao-ung-dung) covers each screen. Check
-the app's message-event grants and the OA's current API plan, quota and account requirements there.
+the app's message-event grants and the OA's current API plan, quota and account requirements there. The app's page
+shows the app id and the app secret key.
 
 ## Verify the domain and set the webhook
 
 Zalo fixes the order. It refuses a webhook URL until the app has verified the domain, and it shows the OA secret key
 only once the webhook URL is saved. So the webhook comes before the connect:
 
-1. In the app's **Domain verification**, add the host of `--public-base-url`. Zalo gives a tag to place on that
-   host. Margince does not serve it, so the operator places it, then verifies in Zalo.
+1. In the app's **Domain verification**, add the host of `--public-base-url`. Zalo offers a DNS TXT record, an
+   HTML file or a meta tag. Margince serves none of them, so the operator adds one, then verifies in Zalo.
 2. On the app's **Webhook** page, save `<public_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
    message events.
 3. Copy the OA secret key that the page now shows.
@@ -37,9 +38,12 @@ no key verifies an event, so each one answers `403` and nothing of it is stored.
 
 ## Get the tokens
 
-Margince does not run the OAuth grant. In Zalo's [API Explorer](https://developers.zalo.me/tools/explorer), choose the
-app, **Version 4** and **OA Access Token**, pick the OA and allow access. The OA administrator must allow it. The page
-then shows the access token and the refresh token.
+Margince does not run the OAuth grant. Get the pair last, right before the connect, because the connect spends the
+refresh token. In Zalo's [API Explorer](https://developers.zalo.me/tools/explorer), choose the app, **Version 4** and
+**OA Access Token**, pick the OA and allow access. The OA administrator must allow it. The page then shows the access
+token and the refresh token. Zalo's
+[authorization guide](https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new)
+covers the grant.
 
 Obtain a fresh access and refresh token pair together. Once pasted, leave renewal to Margince. Testing the same
 refresh token in another tool spends it. Keep the app and OA secrets separate; the webhook uses the OA secret

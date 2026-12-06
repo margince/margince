@@ -19,9 +19,7 @@ import { BusinessAccountsPanel } from "./connectors.business";
 import type { BusinessProvider } from "./connectors.businessapi";
 import {
   BusinessSetupInstructions,
-  META_ACCESS_TOKEN_GUIDE,
-  ZALO_API_EXPLORER,
-  ZALO_SETUP_GUIDE,
+  PROVIDER_LINKS,
 } from "./connectors.businesssetup";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
@@ -185,6 +183,7 @@ async function openConnectForm(
       name: en["connectors.business.connect"],
     }),
   );
+  // The steps open with the panel's click, so each button is there at once.
   if (provider === "whatsapp") {
     await user.click(
       await screen.findByRole("button", {
@@ -194,10 +193,10 @@ async function openConnectForm(
   } else {
     for (let step = 0; step < 2; step++)
       await user.click(
-        await screen.findByRole("button", { name: en["addChannel.next"] }),
+        screen.getByRole("button", { name: en["addChannel.next"] }),
       );
     await user.click(
-      await screen.findByRole("button", { name: en["addChannel.zalo.enter"] }),
+      screen.getByRole("button", { name: en["addChannel.zalo.enter"] }),
     );
   }
   await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(2));
@@ -415,8 +414,9 @@ describe("business account setup", () => {
         ],
         [
           "connectors.business.refreshToken",
-          "connectors.business.zaloTokenHint",
+          "connectors.business.zaloRefreshTokenHint",
         ],
+        ["connectors.business.name", "connectors.business.nameHint"],
         [
           "connectors.business.appSecret",
           "connectors.business.zaloAppSecretHint",
@@ -453,14 +453,9 @@ describe("business account setup", () => {
     ).toBeVisible();
     expect(
       steps.getByRole("link", {
-        name: new RegExp(en["addChannel.zalo.guideLink"]),
+        name: new RegExp(en["addChannel.zalo.consoleLink"]),
       }),
-    ).toHaveAttribute("href", ZALO_SETUP_GUIDE);
-    expect(
-      steps.getByRole("link", {
-        name: new RegExp(en["addChannel.zalo.explorerLink"]),
-      }),
-    ).toHaveAttribute("href", ZALO_API_EXPLORER);
+    ).toHaveAttribute("href", PROVIDER_LINKS.zaloConsole);
     expect(
       await steps.findByRole("textbox", { name: en["addChannel.zalo.domain"] }),
     ).toHaveTextContent("crm.example");
@@ -474,7 +469,7 @@ describe("business account setup", () => {
       dialog.getByRole("link", {
         name: new RegExp(en["connectors.business.metaTokenGuide"]),
       }),
-    ).toHaveAttribute("href", META_ACCESS_TOKEN_GUIDE);
+    ).toHaveAttribute("href", PROVIDER_LINKS.metaTokenGuide);
   });
 
   it("names the team that already reads a reconnected account and connects with it", async () => {

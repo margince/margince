@@ -13993,7 +13993,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Lass die öffentliche API-Adresse einrichten, bevor du den Webhook abonnierst.",
   "connectors.business.metaTitle": "WhatsApp-Einrichtung in Meta abschließen",
   "connectors.business.metaOpen": "Webhook-Einstellungen in Meta öffnen",
-  "connectors.business.metaDashboard": "Meta App Dashboard",
+  "connectors.business.metaDashboard": "Meta App Dashboard öffnen",
+  "connectors.business.metaWebhookGuide": "Webhook-Anleitung von Meta",
   "connectors.business.metaNavigate":
     "Wähle die App für diese WhatsApp-Nummer. Öffne WhatsApp, dann Configuration, dann Webhook. In der Ansicht mit Anwendungsfällen öffne Connect on WhatsApp, dann Configuration.",
   "connectors.business.metaPaste": "Diese beiden Werte in Meta einfügen",
@@ -14031,9 +14032,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.zaloEventsTitle": "Ereignisse aktivieren",
   "connectors.business.zaloEvents":
     "Aktiviere jedes Ereignis, dessen Name mit user_send_ (Kundennachrichten) oder oa_send_ (Antworten aus OA Admin) beginnt.",
-  "connectors.business.zaloFirstTitle": "Zuerst den Webhook in Zalo einrichten",
-  "connectors.business.zaloFirst":
-    "Verifiziere diese Domain in der Zalo-App und speichere dann diese URL auf ihrer Webhook-Seite. Erst danach zeigt Zalo den geheimen Schlüssel des OA.",
   "connectors.business.testSetup":
     "Sende eine Kundentestnachricht und antworte in der Anbieter-App. Prüfe, ob beide einmal beim richtigen Kontakt im Verlauf erscheinen.",
   "connectors.business.historyLimit":
@@ -14124,7 +14122,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zugangsdaten des Kontos eingeben und das Team wählen, das seine Nachrichten liest.",
   "connectors.business.wabaId": "WhatsApp Business-Konto-ID",
   "connectors.business.wabaIdHint":
-    "Nicht die App-ID. Meta zeigt sie auf der Seite API Setup unter WhatsApp in der App und in den Business settings unter WhatsApp accounts.",
+    "Auf der Seite API Setup unter WhatsApp in der App. Nicht die App-ID.",
   "connectors.business.oaId": "OA-ID",
   "connectors.business.appId": "App-ID",
   "connectors.business.oaIdHint": "Die ID des Zalo OA, angezeigt in OA Admin.",
@@ -14132,15 +14130,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die ID der App, angezeigt auf ihrer Seite in der Zalo-Entwicklerkonsole.",
   "connectors.business.zaloTokenHint":
     "Aus dem API Explorer von Zalo: Version 4, OA Access Token.",
+  "connectors.business.zaloRefreshTokenHint":
+    "Steht im API Explorer unter dem Zugriffstoken. Füge es nur hier ein: Jede Erneuerung verbraucht es.",
   "connectors.business.name": "Kontoname",
+  "connectors.business.nameHint":
+    "Unter diesem Namen sehen Kollegen das Konto und seine Nachrichten in History.",
   "connectors.business.accessToken": "Zugriffstoken",
   "connectors.business.refreshToken": "Erneuerungstoken",
   "connectors.business.appSecret": "App-Geheimnis",
   "connectors.business.metaAppSecretHint":
     "Das Geheimnis der App steht im Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "Verwende das Token eines Systemnutzers: Öffne in den Business settings System users und wähle Generate token mit whatsapp_business_management und whatsapp_business_messaging. Das Token auf der Seite API Setup läuft nach einem Tag ab.",
+    "Das Token eines Systemnutzers, das nicht abläuft. Das Token auf API Setup läuft nach einem Tag ab.",
   "connectors.business.metaTokenGuide": "Anleitung von Meta zu Zugriffstokens",
+  "connectors.business.enterWhatsApp": "WhatsApp-Angaben eingeben",
+  "connectors.business.enterZalo": "Zalo-Werte eingeben",
   "connectors.business.oaSecretKey": "OA-Geheimschlüssel",
   "connectors.business.zaloAppSecretHint":
     "Der geheime Schlüssel der App aus der Zalo-Entwicklerkonsole, mit dem die Tokens erneuert werden.",
@@ -14330,7 +14334,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.step.approve": "Freigeben",
   "addChannel.step.connect": "Verbinden",
   "addChannel.step.webhook": "Webhook",
-  "addChannel.step.console": "Konsole",
+  "addChannel.step.zaloApp": "Zalo-App",
   "addChannel.testTitle": "Testnachricht senden",
   "addChannel.listening": "Wartet auf Nachricht…",
   "addChannel.preparing": "Startet…",
@@ -14398,6 +14402,24 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.manualHelp":
     "Von Hand: die Konto-ID, das Zugriffstoken und das App-Geheimnis. Meta prüft sie, bevor etwas gespeichert wird.",
   "addChannel.whatsapp.manual": "Angaben eingeben",
+  "addChannel.whatsapp.manualSteps": "Wo du jede Angabe in Meta findest",
+  "addChannel.whatsapp.appStep": "WhatsApp zu einer Meta-App hinzufügen",
+  "addChannel.whatsapp.appStepHelp":
+    "Erstelle oder öffne im Meta App Dashboard eine App deines Business-Portfolios und füge den Anwendungsfall Connect with customers through WhatsApp hinzu.",
+  "addChannel.whatsapp.getStartedGuide": "Einstiegsanleitung von Meta",
+  "addChannel.whatsapp.wabaStep": "WhatsApp-Business-Konto-ID kopieren",
+  "addChannel.whatsapp.wabaStepHelp":
+    "Öffne in der App WhatsApp, dann API Setup. In der Ansicht mit Anwendungsfällen öffne Use cases, Customize, dann API Setup. Es ist nicht die App-ID.",
+  "addChannel.whatsapp.tokenStep": "Token ohne Ablauf erzeugen",
+  "addChannel.whatsapp.tokenStepHelp":
+    "Öffne in den Business settings System users und füge einen Admin hinzu. Weise ihm die App zu und wähle Generate token: Ablauf Never, mit whatsapp_business_management und whatsapp_business_messaging. Meta zeigt das Token nur einmal.",
+  "addChannel.whatsapp.systemUsersLink": "System users öffnen",
+  "addChannel.whatsapp.secretStep": "App-Geheimnis kopieren",
+  "addChannel.whatsapp.secretStepHelp":
+    "Öffne in der App App settings, dann Basic, und wähle Show neben App secret.",
+  "addChannel.whatsapp.enterStep": "Angaben eingeben",
+  "addChannel.whatsapp.enterStepHelp":
+    "Margince prüft sie bei Meta und listet dann die Nummern des Kontos zur Auswahl.",
   "addChannel.whatsapp.checkLabel": "Was Meta bestätigt hat",
   "addChannel.whatsapp.connectFirst": "Verbinde zuerst eine Nummer",
   "addChannel.whatsapp.send":
@@ -14405,32 +14427,34 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.choice":
     "Kunden schreiben an dein Zalo OA. Ein Team deiner Wahl liest die Nachrichten und antwortet in OA Admin.",
   "addChannel.zalo.guideLink": "Einrichtungsanleitung von Zalo",
-  "addChannel.zalo.explorerLink": "Zalo API Explorer",
+  "addChannel.zalo.explorerLink": "Zalo API Explorer öffnen",
+  "addChannel.zalo.consoleLink": "Zalo for Developers öffnen",
+  "addChannel.zalo.tokenGuide": "Anleitung von Zalo zu Tokens",
   "addChannel.zalo.console3":
     "Wähle Version 4 und OA Access Token, dann dein Zalo OA, und erlaube den Zugriff. Kopiere das Zugriffstoken und das Erneuerungstoken.",
-  "addChannel.zalo.console4":
-    "Verwende das Erneuerungstoken in keinem anderen Tool. Margince erneuert es, und jede Erneuerung verbraucht es.",
   "addChannel.zalo.consoleCreate": "App erstellen und mit deinem OA verknüpfen",
+  "addChannel.zalo.consoleCreateHelp":
+    "Kopiere auf der Seite der App die App-ID und den geheimen App-Schlüssel.",
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
-  "addChannel.zalo.consoleKeep": "Erneuerungstoken nur für Margince",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
-    "Öffne in der App Domain verification und füge diese Domain hinzu. Wer Margince betreibt, legt das Tag von Zalo darauf ab. Bis die Domain verifiziert ist, lehnt Zalo die Webhook-URL ab.",
+    "Öffne in der App Domain verification und füge diese Domain hinzu. Zalo gibt einen DNS-Eintrag, eine Datei oder ein Meta-Tag aus: Schicke es an den Betrieb von Margince und wähle dann Verify in Zalo. Bis dahin lehnt Zalo die Webhook-URL ab.",
   "addChannel.zalo.domain": "Domain",
   "addChannel.zalo.copyDomain": "Domain kopieren",
   "addChannel.zalo.secretKey": "Geheimen Schlüssel des OA kopieren",
   "addChannel.zalo.secretKeyHelp":
     "Zalo zeigt ihn auf der Webhook-Seite, sobald die URL gespeichert ist. Gib ihn im nächsten Schritt mit den Tokens ein.",
   "addChannel.zalo.valuesHelp":
-    "Füge die IDs, Tokens und Geheimnisse ein und wähle das Team, das das Konto liest. Zalo prüft sie, bevor etwas gespeichert wird.",
+    "Füge die Werte ein und wähle das Team, das das Konto liest. Zalo prüft die App und die Tokens, bevor etwas gespeichert wird. Die Testnachricht prüft den geheimen Schlüssel.",
   "addChannel.zalo.enter": "Werte eingeben",
+  "addChannel.zalo.enterStep": "Werte eingeben",
   "addChannel.zalo.accepted": "Zalo hat die Tokens angenommen",
   "addChannel.zalo.acceptedHelp":
     "Margince hat sie einmal erneuert und behält das neue Paar.",
   "addChannel.zalo.account": "Zalo OA: {name}",
   "addChannel.zalo.accountHelp":
     "Die Tokens öffnen dieses Zalo OA, also prüfe, ob es das ist, das du verbindest.",
-  "addChannel.zalo.connectFirst": "Verbinde zuerst das Konto",
+  "addChannel.zalo.connectFirst": "Gib zuerst die Werte ein",
   "addChannel.zalo.send": "Schreibe von einem privaten Zalo-Konto an {name}.",
 
   "connectors.bot.provDispact": "Dispact",

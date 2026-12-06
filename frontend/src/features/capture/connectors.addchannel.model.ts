@@ -37,7 +37,7 @@ export const CHANNEL_STEPS: Readonly<
     "addChannel.step.firstMessage",
   ],
   zalo: [
-    "addChannel.step.console",
+    "addChannel.step.zaloApp",
     "addChannel.step.webhook",
     "addChannel.step.connect",
     "addChannel.step.firstMessage",

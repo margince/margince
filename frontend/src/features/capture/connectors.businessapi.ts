@@ -86,25 +86,12 @@ export const businessFields: Record<
     { ...appSecret, hint: "connectors.business.metaAppSecretHint" },
   ],
   // Zalo asks for two IDs and two secrets that are easy to mix up, so each
-  // says where it comes from.
+  // says where it comes from. They follow the order the setup steps reach them.
   "zalo-oa": [
-    {
-      key: "oaId",
-      label: "connectors.business.oaId",
-      hint: "connectors.business.oaIdHint",
-    },
     {
       key: "appId",
       label: "connectors.business.appId",
       hint: "connectors.business.zaloAppIdHint",
-    },
-    { key: "displayName", label: "connectors.business.name" },
-    { ...access, hint: "connectors.business.zaloTokenHint" },
-    {
-      key: "refreshToken",
-      label: "connectors.business.refreshToken",
-      hint: "connectors.business.zaloTokenHint",
-      secret: true,
     },
     { ...appSecret, hint: "connectors.business.zaloAppSecretHint" },
     {
@@ -112,6 +99,23 @@ export const businessFields: Record<
       label: "connectors.business.oaSecretKey",
       hint: "connectors.business.oaSecretKeyHint",
       secret: true,
+    },
+    {
+      key: "oaId",
+      label: "connectors.business.oaId",
+      hint: "connectors.business.oaIdHint",
+    },
+    { ...access, hint: "connectors.business.zaloTokenHint" },
+    {
+      key: "refreshToken",
+      label: "connectors.business.refreshToken",
+      hint: "connectors.business.zaloRefreshTokenHint",
+      secret: true,
+    },
+    {
+      key: "displayName",
+      label: "connectors.business.name",
+      hint: "connectors.business.nameHint",
     },
   ],
 };

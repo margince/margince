@@ -8,11 +8,9 @@ import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ErrorLine } from "../../design-system/errorline";
-import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
-import { useOAuthApp } from "../../lib/oauth-app";
 import { useViewerZone } from "../../lib/viewerzone";
 import { accountArrival, settledAnswer } from "./connectors.addchannel.model";
 import {
@@ -21,6 +19,7 @@ import {
   type StepNav,
   useBaseline,
 } from "./connectors.addchannel.parts";
+import { WhatsAppConnectChoice } from "./connectors.addchannel.whatsapp";
 import {
   type BusinessProvider,
   businessAccountsKey,
@@ -31,15 +30,14 @@ import {
 import { ConnectBusinessDialog } from "./connectors.businessdialogs";
 import { businessAccountProgress } from "./connectors.businesshealth";
 import {
-  BusinessSetupInstructions,
   httpsWebhook,
+  PROVIDER_LINKS,
   SetupValue,
-  ZALO_API_EXPLORER,
-  ZALO_SETUP_GUIDE,
+  StepLinks,
+  WhatsAppWebhookSteps,
   ZaloWebhookSteps,
 } from "./connectors.businesssetup";
 import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
-import { WhatsAppSignupButton } from "./connectors.whatsappsignup";
 
 const LISTEN_MS = 5000;
 
@@ -91,8 +89,7 @@ export function WhatsAppFlow({
   } else if (created && step === 1) {
     body = (
       <>
-        <BusinessSetupInstructions
-          provider="whatsapp"
+        <WhatsAppWebhookSteps
           webhookUrl={created.webhookUrl}
           verifyToken={created.verifyToken}
         />
@@ -113,36 +110,6 @@ export function WhatsAppFlow({
     <>
       {body}
       {connect.dialog}
-    </>
-  );
-}
-
-function WhatsAppConnectChoice({
-  onManual,
-}: Readonly<{ onManual: () => void }>) {
-  const t = useT();
-  const metaApp = useOAuthApp("meta");
-  const signup = Boolean(metaApp.data?.configured && metaApp.data.config_id);
-  return (
-    <>
-      <p>
-        {t(
-          signup
-            ? "addChannel.whatsapp.metaHelp"
-            : "addChannel.whatsapp.metaMissing",
-        )}
-      </p>
-      {signup && (
-        <div>
-          <WhatsAppSignupButton provider="whatsapp" />
-        </div>
-      )}
-      <p>{t("addChannel.whatsapp.manualHelp")}</p>
-      <div>
-        <Button aria-haspopup="dialog" onClick={onManual}>
-          {t("addChannel.whatsapp.manual")}
-        </Button>
-      </div>
     </>
   );
 }
@@ -187,7 +154,7 @@ function WhatsAppConfirmed({
 }
 
 /** Zalo's own order: the app and its domain, the webhook, which makes Zalo
- *  show the OA secret key, then the values Zalo checks, then a test. */
+ *  show the OA secret key, then the tokens and the values, then a test. */
 export function ZaloFlow({
   step,
   nav,
@@ -204,7 +171,7 @@ export function ZaloFlow({
   if (step === 0) {
     body = (
       <>
-        <ZaloAppSteps webhookUrl={webhookUrl} />
+        <ZaloAppSteps webhookUrl={webhookUrl} loaded={list.isSuccess} />
         <ErrorLine error={list.isError && list.error} />
         <StepActions nav={nav} />
       </>
@@ -214,6 +181,7 @@ export function ZaloFlow({
       <>
         <ZaloWebhookSteps
           webhookUrl={webhookUrl}
+          loaded={list.isSuccess}
           last={
             <ChecklistStep
               state="open"
@@ -231,14 +199,7 @@ export function ZaloFlow({
         {created ? (
           <ZaloValuesChecked officialAccount={created.officialAccount} />
         ) : (
-          <>
-            <p>{t("addChannel.zalo.valuesHelp")}</p>
-            <div>
-              <Button aria-haspopup="dialog" onClick={connect.open}>
-                {t("addChannel.zalo.enter")}
-              </Button>
-            </div>
-          </>
+          <ZaloConnectSteps onEnter={connect.open} />
         )}
         <RosterFailedLine kind="team" roster={connect.roster} />
         <StepActions
@@ -289,18 +250,33 @@ export function ZaloValuesChecked({
   );
 }
 
-/** The app, its domain and the token pair. Zalo refuses the webhook URL until
- *  the domain that serves it is verified; API Explorer issues the pair. */
-function ZaloAppSteps({ webhookUrl }: Readonly<{ webhookUrl?: string }>) {
+/** The app and its domain. Zalo refuses the webhook URL until the domain
+ *  that serves it is verified. */
+function ZaloAppSteps({
+  webhookUrl,
+  loaded,
+}: Readonly<{ webhookUrl?: string; loaded: boolean }>) {
   const t = useT();
   const https = httpsWebhook(webhookUrl);
   return (
     <Checklist>
-      <ChecklistStep state="open" title={t("addChannel.zalo.consoleCreate")}>
-        <OffsiteLink href={ZALO_SETUP_GUIDE}>
-          {t("addChannel.zalo.guideLink")}
-          <NewTabMark size={14} />
-        </OffsiteLink>
+      <ChecklistStep
+        state="open"
+        title={t("addChannel.zalo.consoleCreate")}
+        caption={t("addChannel.zalo.consoleCreateHelp")}
+      >
+        <StepLinks
+          links={[
+            {
+              href: PROVIDER_LINKS.zaloConsole,
+              label: "addChannel.zalo.consoleLink",
+            },
+            {
+              href: PROVIDER_LINKS.zaloSetupGuide,
+              label: "addChannel.zalo.guideLink",
+            },
+          ]}
+        />
       </ChecklistStep>
       <ChecklistStep
         state="open"
@@ -313,27 +289,53 @@ function ZaloAppSteps({ webhookUrl }: Readonly<{ webhookUrl?: string }>) {
           copy={t("addChannel.zalo.copyDomain")}
           value={https && new URL(https).host}
           fallback={
-            <p className="t-caption">
-              {t("connectors.business.publicUrlMissing")}
-            </p>
+            loaded && (
+              <p className="t-caption">
+                {t("connectors.business.publicUrlMissing")}
+              </p>
+            )
           }
         />
       </ChecklistStep>
+    </Checklist>
+  );
+}
+
+/** The token pair, then the values. The refresh token is single use, so it
+ *  is fetched right before the connect spends it. */
+function ZaloConnectSteps({ onEnter }: Readonly<{ onEnter: () => void }>) {
+  const t = useT();
+  return (
+    <Checklist>
       <ChecklistStep
         state="open"
         title={t("addChannel.zalo.consoleTokens")}
         caption={t("addChannel.zalo.console3")}
       >
-        <OffsiteLink href={ZALO_API_EXPLORER}>
-          {t("addChannel.zalo.explorerLink")}
-          <NewTabMark size={14} />
-        </OffsiteLink>
+        <StepLinks
+          links={[
+            {
+              href: PROVIDER_LINKS.zaloApiExplorer,
+              label: "addChannel.zalo.explorerLink",
+            },
+            {
+              href: PROVIDER_LINKS.zaloTokenGuide,
+              label: "addChannel.zalo.tokenGuide",
+            },
+          ]}
+        />
       </ChecklistStep>
       <ChecklistStep
         state="open"
-        title={t("addChannel.zalo.consoleKeep")}
-        caption={t("addChannel.zalo.console4")}
-      />
+        title={t("addChannel.zalo.enterStep")}
+        caption={t("addChannel.zalo.valuesHelp")}
+      >
+        <div>
+          <Button aria-haspopup="dialog" onClick={onEnter}>
+            {t("addChannel.zalo.enter")}
+          </Button>
+        </div>
+      </ChecklistStep>
     </Checklist>
   );
 }
