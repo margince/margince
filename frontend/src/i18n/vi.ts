@@ -3846,6 +3846,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn không được xem số liệu của người chịu trách nhiệm này. Hãy bỏ bộ lọc theo người chịu trách nhiệm, hoặc liên hệ quản trị viên để mở rộng phạm vi của bạn.",
   "common.permissionDenied":
     "Bạn không có quyền thực hiện thao tác này. Liên hệ quản trị viên hoặc người đã chia sẻ hồ sơ này để được cấp thêm quyền.",
+  "common.attachAuthority":
+    "Bạn xem được hồ sơ này nhưng không thể thêm vào đó. Hãy nhờ chủ sở hữu chia sẻ hồ sơ cho bạn với quyền chỉnh sửa.",
   "common.seatReadOnly":
     "Tài khoản này chỉ có quyền xem. Liên hệ quản trị viên để nâng cấp tài khoản.",
   "common.versionSkew":

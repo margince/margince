@@ -3967,6 +3967,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Zahlen dieser verantwortlichen Person darfst du nicht auswerten. Entferne den Filter nach verantwortlicher Person, oder lass deine Reichweite von einem Admin erweitern.",
   "common.permissionDenied":
     "Du hast keine Berechtigung für diese Aktion. Lass deinen Zugriff von einem Admin oder der Person erweitern, die diesen Datensatz mit dir geteilt hat.",
+  "common.attachAuthority":
+    "Du kannst das sehen, aber nichts daran anhängen. Bitte den Besitzer, es zum Bearbeiten mit dir zu teilen.",
   "common.seatReadOnly":
     "Die Anfrage wurde abgelehnt, da dieser Platz nur Lesezugriff hat. Lass den Platz von einem Admin hochstufen.",
   "common.versionSkew":

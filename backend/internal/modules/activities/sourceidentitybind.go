@@ -156,13 +156,17 @@ func sameKindAs(ctx context.Context, tx pgx.Tx, incumbent ids.ActivityID, kind s
 
 func attachImportedIdentityLinks(ctx context.Context, tx pgx.Tx, bound crmcontracts.Activity, in LogActivityInput) error {
 	var missing []ActivityLinkInput
+	attendees, err := attendeesNeedOnlySight(ctx, tx, in.Kind, in.Links)
+	if err != nil {
+		return err
+	}
 	for _, link := range in.Links {
 		if bound.Links != nil && slices.ContainsFunc(*bound.Links, func(existing crmcontracts.ActivityLink) bool {
 			return string(existing.EntityType) == link.EntityType && ids.UUID(existing.EntityId) == link.EntityID
 		}) {
 			continue
 		}
-		if err := mayAttach(ctx, tx, link); err != nil {
+		if err := gateFor(nil, attendees, link)(ctx, tx, link); err != nil {
 			return err
 		}
 		if err := CheckActivityLinkKind(in.Kind, link); err != nil {
