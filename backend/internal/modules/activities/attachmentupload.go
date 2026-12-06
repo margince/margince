@@ -214,7 +214,7 @@ func recordUploadedAttachment(ctx context.Context, tx pgx.Tx, in AttachmentInput
 		"id": id, "parent_type": in.EntityType, "parent": in.EntityID, "filename": in.Filename,
 		"media": nullIfEmpty(in.ContentType), "size": size, "storage": key, "checksum": checksum,
 		fieldSource: source, "by": by, "agreement": in.ContractID, "on_hold": in.HoldForChatCapture,
-		fieldTitle: in.Title, fieldCategory: storedCategory(in.Category),
+		fieldTitle: in.Title, fieldCategory: storedCategory(in.Category, in.ContractID),
 	}); err != nil {
 		return crmcontracts.Attachment{}, err
 	}
