@@ -557,6 +557,29 @@ describe("ChannelPanel", () => {
     expect(screen.queryByText(/try again/)).not.toBeInTheDocument();
   });
 
+  it("offers to link the existing channel when a channel already holds the name", async () => {
+    stubServer({ state: "none" }, () =>
+      jsonResponse({ code: "channel_name_taken", detail: "name taken" }, 409),
+    );
+    const user = userEvent.setup();
+    renderPanel();
+    await user.click(
+      await screen.findByRole("button", {
+        name: englishCopy["channelLink.create"],
+      }),
+    );
+    expect(
+      await screen.findByText(englishCopy["channelLink.refused.nameTaken"]),
+    ).toBeInTheDocument();
+    const refusal = await screen.findByRole("alert");
+    await user.click(
+      within(refusal).getByRole("button", {
+        name: englishCopy["channelLink.linkExisting"],
+      }),
+    );
+    expect(await screen.findByRole("dialog")).toBeInTheDocument();
+  });
+
   it("changes how much Margince posts into a linked channel", async () => {
     const writes = stubServer({ state: "linked", link }, (write) =>
       jsonResponse({

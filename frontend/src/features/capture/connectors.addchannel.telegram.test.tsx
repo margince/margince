@@ -333,6 +333,23 @@ describe("before a Telegram account links the bot", () => {
     await waitFor(() => expect(nextButton()).toBeEnabled());
   });
 
+  it("holds a bot that has not polled lately and says since when", async () => {
+    const stale = new Date(Date.now() - 45 * 60_000).toISOString();
+    mountDialog(
+      fakeServer({
+        bots: [{ ...bot, lastPolledAt: stale, pollingStopped: true }],
+      }),
+      "account",
+    );
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botStopped", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/has not polled this bot since/)).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
   it("asks for Business Mode and checks it again on request", async () => {
     const server = fakeServer({
       bots: [bot],

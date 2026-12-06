@@ -2621,6 +2621,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_data_enrich": "Bổ sung dữ liệu liên hệ",
   "systemJob.dead_work_banner_read": "Kiểm tra tình trạng tác vụ",
   "systemJob.deal_key_names": "Bổ sung tên deal",
+  "systemJob.deal_owner_follow":
+    "Chuyển tác vụ cho thành viên phụ trách mới của deal",
   "systemJob.deal_room_link_request": "Yêu cầu liên kết Deal Room",
   "systemJob.deal_room_timeline": "Lịch sử Deal Room",
   "systemJob.chat_links": "Kênh chat",
@@ -3846,6 +3848,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn không được xem số liệu của người chịu trách nhiệm này. Hãy bỏ bộ lọc theo người chịu trách nhiệm, hoặc liên hệ quản trị viên để mở rộng phạm vi của bạn.",
   "common.permissionDenied":
     "Bạn không có quyền thực hiện thao tác này. Liên hệ quản trị viên hoặc người đã chia sẻ hồ sơ này để được cấp thêm quyền.",
+  "common.attachAuthority":
+    "Bạn xem được hồ sơ này nhưng không thể thêm vào đó. Hãy nhờ chủ sở hữu chia sẻ hồ sơ cho bạn với quyền chỉnh sửa.",
   "common.seatReadOnly":
     "Tài khoản này chỉ có quyền xem. Liên hệ quản trị viên để nâng cấp tài khoản.",
   "common.versionSkew":
@@ -4927,6 +4931,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thả tệp PDF đã ký vào đây, hoặc bấm để chọn. Tệp được lưu vào hợp đồng này và hiển thị trong tài liệu của công ty.",
   "contracts.form.fileEmpty": "Thả tệp vào đây hoặc bấm để chọn",
   "contracts.form.fileAdd": "Thả tệp khác vào đây hoặc bấm để chọn",
+  "contracts.form.attachExisting": "Gắn tài liệu có sẵn",
+  "contracts.form.attachExistingFailed":
+    "Không thể gắn tài liệu vào hợp đồng này.",
   "contracts.perYear": "{amount}/năm",
   "contracts.state.title": "Đang có hợp đồng · {count} có hiệu lực",
   "contracts.state.none": "Chưa ghi nhận hợp đồng nào",
@@ -6674,6 +6681,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal đã đóng, nhưng một số việc chưa hoàn thành được. Hãy hoàn thành chúng trong Danh sách công việc.",
   "deals.winNoEvidence":
     "Chưa đính kèm hợp đồng đã ký. Ghi lại cách chốt được deal; câu trả lời sẽ được lưu trên deal và tính vào báo cáo.",
+  "deals.winMissingNoContract":
+    "Deal này chưa có hợp đồng. Hãy liên kết một hợp đồng với deal, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingContractDraft":
+    "Hợp đồng của deal vẫn là bản nháp. Hãy chuyển sang có hiệu lực, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingContractUnsigned":
+    "Hợp đồng của deal chưa có ngày ký. Hãy nhập ngày ký, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingNoPaper":
+    "Hợp đồng của deal chưa có tệp đính kèm. Hãy gắn tài liệu đã ký vào hợp đồng, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingPaperNotContract":
+    "Tệp trên hợp đồng của deal chưa được lưu là hợp đồng hoặc tài liệu pháp lý, hoặc đã bị bản mới hơn thay thế. Hãy lưu nó là hợp đồng hiện hành, hoặc ghi lại cách chốt được deal.",
   "deals.winEvidenceChecking": "Đang kiểm tra hợp đồng của deal…",
   "deals.winEvidenceRequired":
     "Deal này chưa có hợp đồng đã ký kèm tệp đính kèm. Hãy ghi lại cách chốt được deal rồi xác nhận.",
@@ -13821,6 +13838,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+  "connectors.telegramNotPolling": "Không truy vấn",
+  "connectors.telegramNotPolled":
+    "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Hãy kiểm tra worker có đang chạy và Telegram có truy cập được không.",
+  "connectors.telegramNeverPolled":
+    "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Hãy kiểm tra worker có đang chạy và Telegram có truy cập được không.",
+  "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
+  "connectors.telegramLastUpdate": "Tin nhắn mới nhất {date}",
   "connectors.telegramSetup.check": "Kiểm tra thiết lập",
   "connectors.telegramSetup.title": "Kiểm tra thiết lập của @{username}",
   "connectors.telegramSetup.label": "Những gì Telegram cho biết về bot này",
@@ -14127,6 +14151,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Có nhiều kênh trùng tên này. Hãy chọn kênh từ danh sách.",
   "channelLink.refused.nameRefused":
     "Chat từ chối tên kênh này. Hãy đổi tên hồ sơ, hoặc liên kết một kênh có sẵn.",
+  "channelLink.refused.nameTaken":
+    "Đã có một kênh trùng tên này. Liên hệ quản trị viên của kênh để thêm bot, rồi liên kết kênh đó trong Liên kết kênh có sẵn.",
   "channelLink.refused.channelNotPrivate":
     "Kênh này là kênh công khai. Hãy liên kết một kênh riêng tư.",
   "channelLink.refused.botNotMember":
@@ -16559,6 +16585,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.filing.basis.stakeholder": "một bên liên quan trong deal",
   "captureActivity.filing.basis.named_stakeholder":
     "một bên liên quan được nêu trong thư",
+  "captureActivity.filing.basis.delivering_company":
+    "công ty còn có một dự án đang triển khai, đã hỏi đồng nghiệp",
   "captureActivity.filing.basis.ambiguous":
     "nhiều deal phù hợp, đã hỏi đồng nghiệp",
   "captureActivity.filing.ext.linked":

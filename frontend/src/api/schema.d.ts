@@ -27584,6 +27584,48 @@ export interface paths {
         patch: operations["updateAttachmentMetadata"];
         trace?: never;
     };
+    "/attachments/{id}/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * File an existing document as paper for a contract.
+         * @description Sets `contract_id` on a document that is already listed, so a signed PDF that arrived by
+         *     mail or was uploaded to the company counts as the contract's paper without a second
+         *     upload. It runs the check an upload naming a contract runs: the caller must be able to
+         *     see the contract, and may change the document's own record.
+         *
+         *     The document must be in the Documents list of the contract's company: the company's
+         *     own files, those of its deals and contacts, and the files of mails filed to it. A file
+         *     of another company answers 404.
+         *
+         *     In the same write the category becomes `contract` when it is `email_attachment`,
+         *     `message_attachment` or `other`; `contract`, `offer` and `legal` stay as they are.
+         *     Filing a document on the contract it already holds changes nothing. A document filed on
+         *     another contract answers 422 `document_on_another_contract`; detach it there first.
+         *     The caller needs update on the contract the document goes to, and on the one it leaves.
+         */
+        put: operations["fileAttachmentOnContract"];
+        post?: never;
+        /**
+         * Take a document off its contract.
+         * @description Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
+         *     a deal that won on this paper loses that evidence on its next win check.
+         *     A document on no contract changes nothing.
+         */
+        delete: operations["detachAttachmentFromContract"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attachments/{id}": {
         parameters: {
             query?: never;
@@ -35202,6 +35244,18 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            /**
+             * Format: date-time
+             * @description Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.
+             */
+            readonly lastPolledAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent poll that brought an update.
+             */
+            readonly lastUpdateAt?: string | null;
+            /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider. */
+            readonly pollingStopped?: boolean;
         };
         /** @description What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again. */
         TelegramBotSetup: {
@@ -46201,6 +46255,17 @@ export interface components {
              *     no reason; any other win names why there is none.
              */
             has_signed_contract: boolean;
+            /**
+             * @description Present when `has_signed_contract` is false: the first condition that fails, read
+             *     in this order. `no_contract`: no live contract linked to the deal.
+             *     `contract_draft`: every contract is still a draft. `contract_unsigned`: no contract
+             *     past draft has a signing date. `no_paper`: no live file is attached to such a
+             *     contract. `paper_not_contract`: the attached files are not `contract` or `legal`
+             *     paper, or are not `current` or `final`. A refused win carries the same value as
+             *     `params.missing` on its `win_evidence_required` field error.
+             * @enum {string}
+             */
+            missing?: "no_contract" | "contract_draft" | "contract_unsigned" | "no_paper" | "paper_not_contract";
         };
         /**
          * @description One thing that must be true of a deal before it leaves a stage. Mirrors the
@@ -47984,6 +48049,10 @@ export interface components {
          * @enum {string}
          */
         ReaderCalendar: "connected" | "not_connected" | "unreadable";
+        FileAttachmentOnContractRequest: {
+            /** Format: uuid */
+            contract_id: string;
+        };
         /**
          * @description A sparse patch. An absent field is untouched; `title` and `supersedes_id` accept
          *     null to clear, because clearing either is an edit a human makes deliberately.
@@ -68296,7 +68365,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description RBAC object/action denial — the authenticated principal's role lacks the grant for this object+action (`code: permission_denied`, ErrPermissionDenied). Distinct from `scope_exceeds_grantor`/`seat_tier_insufficient` (agent-passport limits) and `approval_required` (🟡 gate). On an analytics, report, forecast, target or team-week read, `code: individual_performance_off` means the installation switched off `individual_performance` and the request names a colleague, splits by owner or host, or has a figure that only one other member contributes to. On the same reads, `code: owner_not_measurable` means a filter names an owner whose figures the caller may not measure. */
+        /** @description RBAC object/action denial — the authenticated principal's role lacks the grant for this object+action (`code: permission_denied`, ErrPermissionDenied). Distinct from `scope_exceeds_grantor`/`seat_tier_insufficient` (agent-passport limits) and `approval_required` (🟡 gate). On an analytics, report, forecast, target or team-week read, `code: individual_performance_off` means the installation switched off `individual_performance` and the request names a colleague, splits by owner or host, or has a figure that only one other member contributes to. On the same reads, `code: owner_not_measurable` means a filter names an owner whose figures the caller may not measure. On any write that adds something to a record (an activity link, an attachment, a relink), `code: attach_authority` means the caller can see the record but may not change it; the `detail` names the kind and says to ask its owner to share it for editing. A row the caller cannot see is `404`, never this. A call or meeting that also names a deal the caller may attach to takes its contacts on sight alone. */
         PermissionDenied: {
             headers: {
                 [name: string]: unknown;
@@ -90969,7 +91038,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), or the channel already belongs to another record (`code: channel_already_linked`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat's admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). A member linking who may not open the record under their own grants is refused with 403 before any channel is made. An owner whom record access leaves out, or who has no email, is reported as `owner: skipped`; an owner the chat refuses, including one outside the app audience, is reported as `owner: refused`. Otherwise the channel stays in the chat; on Dispact a retry takes the same one. */
+            /** @description No bot is connected (`code: channel_bot_not_connected`), the record already has a channel (`code: record_already_linked`), the channel already belongs to another record (`code: channel_already_linked`), or on `create` a channel the team made holds the record's name (`code: channel_name_taken`). On `create`, the chat left the member linking out of the new channel: they have no active chat account under their email (`code: channel_member_not_in_chat`), the chat's admin has not opened the app to them (`code: channel_member_not_in_app_audience`), or the chat refused for another reason, such as a permission the app lacks (`code: channel_member_not_added`). A member linking who may not open the record under their own grants is refused with 403 before any channel is made. An owner whom record access leaves out, or who has no email, is reported as `owner: skipped`; an owner the chat refuses, including one outside the app audience, is reported as `owner: refused`. Otherwise the channel stays in the chat; on Dispact a retry takes the same one. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -112293,6 +112362,64 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    fileAttachmentOnContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileAttachmentOnContractRequest"];
+            };
+        };
+        responses: {
+            /** @description The document after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    detachAttachmentFromContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     downloadAttachment: {

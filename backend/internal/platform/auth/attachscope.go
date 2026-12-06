@@ -200,7 +200,7 @@ func (e *AttachAuthorityError) Unwrap() error { return apperrors.ErrPermissionDe
 
 // MessageFault names the kind of record and the remedy.
 func (e *AttachAuthorityError) MessageFault() (code, message string) {
-	return "permission_denied", fmt.Sprintf(
+	return "attach_authority", fmt.Sprintf(
 		"You can see this %s but cannot add to it. Only its owner, their team, or someone it is shared with "+
 			"for editing can. Ask the owner to share it with you with edit access.", e.Kind)
 }

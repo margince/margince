@@ -2698,6 +2698,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_data_enrich": "Anreicherung von Kontaktdaten",
   "systemJob.dead_work_banner_read": "Prüfung der Hintergrund-Jobs",
   "systemJob.deal_key_names": "Ergänzung von Deal-Schlüsseln",
+  "systemJob.deal_owner_follow":
+    "Übergabe von Aufgaben an die neuen Verantwortlichen eines Deals",
   "systemJob.deal_room_link_request": "Link-Anfrage für den Deal Room",
   "systemJob.deal_room_timeline": "Verlauf im Deal Room",
   "systemJob.chat_links": "Chat-Kanäle",
@@ -3967,6 +3969,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Die Zahlen dieser verantwortlichen Person darfst du nicht auswerten. Entferne den Filter nach verantwortlicher Person, oder lass deine Reichweite von einem Admin erweitern.",
   "common.permissionDenied":
     "Du hast keine Berechtigung für diese Aktion. Lass deinen Zugriff von einem Admin oder der Person erweitern, die diesen Datensatz mit dir geteilt hat.",
+  "common.attachAuthority":
+    "Du kannst das sehen, aber nichts daran anhängen. Lass es vom verantwortlichen Mitglied zum Bearbeiten mit dir teilen.",
   "common.seatReadOnly":
     "Die Anfrage wurde abgelehnt, da dieser Platz nur Lesezugriff hat. Lass den Platz von einem Admin hochstufen.",
   "common.versionSkew":
@@ -5073,6 +5077,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contracts.form.fileEmpty": "Datei hier ablegen oder zum Auswählen klicken",
   "contracts.form.fileAdd":
     "Weitere Datei hier ablegen oder zum Auswählen klicken",
+  "contracts.form.attachExisting": "Vorhandenes Dokument zuordnen",
+  "contracts.form.attachExistingFailed":
+    "Das Dokument konnte diesem Vertrag nicht zugeordnet werden.",
   "contracts.perYear": "{amount}/Jahr",
   "contracts.state.title": "Unter Vertrag · {count} aktiv",
   "contracts.state.none": "Kein Vertrag erfasst",
@@ -6861,6 +6868,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Deal ist geschlossen, aber einige Aufgaben konnten nicht erledigt werden. Erledige diese Aufgaben in der Worklist.",
   "deals.winNoEvidence":
     "Es ist kein unterschriebener Vertrag angehängt. Erfasse, wie der Deal gewonnen wurde. Die Antwort bleibt am Deal und wird in Berichten gezählt.",
+  "deals.winMissingNoContract":
+    "Zu diesem Deal gibt es keinen Vertrag. Verknüpfe einen Vertrag mit dem Deal oder erfasse, wie er gewonnen wurde.",
+  "deals.winMissingContractDraft":
+    "Der Vertrag des Deals ist noch ein Entwurf. Setze ihn auf aktiv oder erfasse, wie der Deal gewonnen wurde.",
+  "deals.winMissingContractUnsigned":
+    "Der Vertrag des Deals hat kein Unterschriftsdatum. Trage das Datum der Unterschrift ein oder erfasse, wie der Deal gewonnen wurde.",
+  "deals.winMissingNoPaper":
+    "Am Vertrag des Deals hängt keine Datei. Ordne dem Vertrag das unterschriebene Dokument zu oder erfasse, wie der Deal gewonnen wurde.",
+  "deals.winMissingPaperNotContract":
+    "Die Datei am Vertrag des Deals ist nicht als Vertrag oder Rechtsdokument abgelegt oder durch eine neuere ersetzt. Lege sie als aktuellen Vertrag ab oder erfasse, wie der Deal gewonnen wurde.",
   "deals.winEvidenceChecking": "Der Vertrag des Deals wird geprüft…",
   "deals.winEvidenceRequired":
     "Zu diesem Deal gibt es keinen unterschriebenen Vertrag mit angehängter Datei. Gib an, wie er gewonnen wurde, und bestätige dann.",
@@ -14205,6 +14222,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Telegram lehnt Margince ab. Ein anderes Programm liest die Nachrichten dieses Bots. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
   "connectors.telegramTokenReason":
     "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
+  "connectors.telegramNotPolling": "Fragt nicht ab",
+  "connectors.telegramNotPolled":
+    "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Prüfe, ob der Worker läuft und Telegram erreichbar ist.",
+  "connectors.telegramNeverPolled":
+    "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Prüfe, ob der Worker läuft und Telegram erreichbar ist.",
+  "connectors.telegramLastPolled": "Zuletzt abgefragt {date}",
+  "connectors.telegramLastUpdate": "Letzte Nachricht {date}",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
   "connectors.telegramSetup.title": "Einrichtung von @{username} prüfen",
   "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",
@@ -14519,6 +14543,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Mehrere Kanäle haben diesen Namen. Wähle den Kanal aus der Liste.",
   "channelLink.refused.nameRefused":
     "Der Chat lehnt diesen Kanalnamen ab. Benenne den Datensatz um oder verknüpfe einen bestehenden Kanal.",
+  "channelLink.refused.nameTaken":
+    "Ein Kanal mit diesem Namen besteht bereits. Frage die Admins des Kanals, den Bot hinzuzufügen, und verknüpfe ihn dann unter Vorhandenen Kanal verknüpfen.",
   "channelLink.refused.channelNotPrivate":
     "Dieser Kanal ist öffentlich. Verknüpfe stattdessen einen privaten Kanal.",
   "channelLink.refused.botNotMember":
@@ -17037,6 +17063,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureActivity.filing.basis.stakeholder": "ein Beteiligter am Deal",
   "captureActivity.filing.basis.named_stakeholder":
     "ein in der Mail genannter Beteiligter",
+  "captureActivity.filing.basis.delivering_company":
+    "das Unternehmen hat auch ein laufendes Projekt, ein Mitglied wurde gefragt",
   "captureActivity.filing.basis.ambiguous":
     "mehrere Deals passen, ein Mitglied wurde gefragt",
   "captureActivity.filing.ext.linked":

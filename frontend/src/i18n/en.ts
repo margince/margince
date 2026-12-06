@@ -2600,6 +2600,7 @@ export const en = {
   "systemJob.contact_data_enrich": "Contact data enrichment",
   "systemJob.dead_work_banner_read": "Job health check",
   "systemJob.deal_key_names": "Deal key fill-in",
+  "systemJob.deal_owner_follow": "Handing tasks to a deal’s new owner",
   "systemJob.deal_room_link_request": "Deal Room link request",
   "systemJob.deal_room_timeline": "Deal Room timeline",
   "systemJob.chat_links": "Chat channels",
@@ -3857,6 +3858,8 @@ export const en = {
     "This owner’s figures are outside what you may measure. Remove the owner filter, or ask an administrator to widen your reach.",
   "common.permissionDenied":
     "You do not have permission for this action. Ask an administrator, or the user who shared this record, to extend your access.",
+  "common.attachAuthority":
+    "You can see this record but cannot add to it. Ask its owner to share it with you for editing.",
   // The licensing ceiling, decided before any role is consulted: a read seat is
   // refused every mutating request, so a reader whose role admits the action is
   // refused anyway. Names the SEAT rather than the reader, because the same code
@@ -4995,6 +4998,9 @@ export const en = {
     "Drop the signed PDF here, or click to choose it. It is filed on this contract and appears in the company’s documents.",
   "contracts.form.fileEmpty": "Drop a file here or click to choose",
   "contracts.form.fileAdd": "Drop another file here or click to choose",
+  "contracts.form.attachExisting": "Attach existing document",
+  "contracts.form.attachExistingFailed":
+    "The document could not be attached to this contract.",
   "contracts.perYear": "{amount}/year",
   "contracts.state.title": "Under contract · {count} active",
   "contracts.state.none": "No contract on record",
@@ -6756,6 +6762,16 @@ export const en = {
     "The deal closed, but some of its tasks could not be completed. Complete them from the Worklist.",
   "deals.winNoEvidence":
     "No signed contract is attached. Record how the deal was won; the answer is kept on the deal and counted in reports.",
+  "deals.winMissingNoContract":
+    "This deal has no contract. Link a contract to the deal, or record how it was won.",
+  "deals.winMissingContractDraft":
+    "The deal’s contract is still a draft. Make it active, or record how the deal was won.",
+  "deals.winMissingContractUnsigned":
+    "The deal’s contract has no signing date. Add the date it was signed, or record how the deal was won.",
+  "deals.winMissingNoPaper":
+    "The deal’s contract has no file attached. Attach the signed document to the contract, or record how the deal was won.",
+  "deals.winMissingPaperNotContract":
+    "The file on the deal’s contract is not filed as contract or legal paper, or it is replaced by a newer one. File it as the current contract, or record how the deal was won.",
   "deals.winEvidenceChecking": "Checking the deal’s contract…",
   "deals.winEvidenceRequired":
     "This deal has no signed contract with its file attached. Say how it was won, then confirm.",
@@ -14098,6 +14114,13 @@ export const en = {
     "Another program reads this bot’s messages, so Telegram refuses Margince. It can be a second install, a test server or a script with the same token. Stop it, then use Replace token.",
   "connectors.telegramTokenReason":
     "Telegram refused the token. Create a new one in BotFather with /token, then use Replace token.",
+  "connectors.telegramNotPolling": "Not polling",
+  "connectors.telegramNotPolled":
+    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Check that the worker runs and that Telegram is reachable.",
+  "connectors.telegramNeverPolled":
+    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Check that the worker runs and that Telegram is reachable.",
+  "connectors.telegramLastPolled": "Last polled {date}",
+  "connectors.telegramLastUpdate": "Last update {date}",
   "connectors.telegramSetup.check": "Check setup",
   "connectors.telegramSetup.title": "Check setup of @{username}",
   "connectors.telegramSetup.label": "What Telegram says about this bot",
@@ -14404,6 +14427,8 @@ export const en = {
     "Several channels have this name. Pick the channel from the list.",
   "channelLink.refused.nameRefused":
     "The chat refused this channel name. Rename the record, or link an existing channel.",
+  "channelLink.refused.nameTaken":
+    "A channel with this name exists. Ask its owner to add the bot, then link it under Link an existing channel.",
   "channelLink.refused.channelNotPrivate":
     "This channel is public. Link a private channel instead.",
   "channelLink.refused.botNotMember":
@@ -16898,6 +16923,8 @@ export const en = {
   "captureActivity.filing.basis.stakeholder": "a stakeholder on the deal",
   "captureActivity.filing.basis.named_stakeholder":
     "a stakeholder named in the mail",
+  "captureActivity.filing.basis.delivering_company":
+    "the company also has a project in delivery, a colleague was asked",
   "captureActivity.filing.basis.ambiguous":
     "several deals fit, a colleague was asked",
   "captureActivity.filing.ext.linked": "{unit} filed it on a deal: {reason}",

@@ -49,14 +49,16 @@ func TestOtherCaptureLabelsSurvivePagingRollbackAndReplay(t *testing.T) {
 		t.Fatalf("bounded estimate = %d, %t, %v", count, capped, err)
 	}
 	original := task.Steps[0].Batch
+	interrupted := false
 	task.Steps[0].Batch = func(ctx context.Context, tx pgx.Tx, in datatask.BatchIn) (datatask.BatchOut, error) {
 		out, err := original(ctx, tx, in)
 		if err != nil {
 			return out, err
 		}
+		interrupted = true
 		return out, errors.New("interrupt after domain write")
 	}
-	e.RunDataTask(ctx, t, task)
+	e.RunDataTaskUntil(ctx, t, task, func() bool { return interrupted })
 	if got := e.WsCount(t, `SELECT count(*) FROM activity WHERE id = ANY($1) AND capture_label = 'noise'`, legacy); got != 2 {
 		t.Fatalf("rollback kept %d legacy labels, want 2", got)
 	}

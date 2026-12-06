@@ -99,6 +99,7 @@ const (
 var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
 	"internal/modules/chatlinks:deliverMessenger":             "the CRM record supplies context only; the writer records the caller's private send receipt and changes no company, deal or project",
 	"internal/modules/chatlinks:MessengerTeam":                "the record's readable assignments supply recipients; personal identity bindings change no company, deal or project",
+	"internal/modules/chatlinks:visibleLinkSlugs":             "Asks whether a channel name belongs to a link on a deal or project the caller may read, so the create neither copies nor discloses a hidden one. The write is the new link on the caller's own record, gated by requireRecordUpdate; no linked record changes.",
 	"internal/modules/chatlinks:prepareAttempt":               "the CRM record supplies context only; the writer reserves a private send receipt and changes no company, deal or project",
 	"internal/modules/deals:readReadableBuyer":                "Reads the offer's buyer company names under the caller's company scope before a send freezes them or a render prints them. It decides whether the offer's own operation may proceed, and no company changes.",
 	"internal/modules/contacts:memberMayReadTx":               "Asks whether some member of a shared mailbox's reader team may see the contact or lead before the mail is filed under it. Filing shared mail where its readers can find it is a read decision about the mail, and the record itself does not change.",
@@ -107,6 +108,7 @@ var readAuthorityOnAWritePath = gatekit.Waive(map[string]string{
 	"internal/modules/capture:companyOfDomainTx":              "names the company a domain belongs to in a refusal, and only when the caller may read it. The write is a capture list entry; no company changes.",
 	"internal/modules/activities:declineEveryOfferedDeal":     "Leaves a deal the caller cannot see out of \"none of them\", so the answer neither declines nor names it. Each deal it keeps is declined through declineDealTx, which asks EnsureChangeable before it marks a link; this probe changes no deal.",
 	"internal/modules/activities:ownCompanyTestScopes":        "Read scopes classify a meeting counterparty; the only possible mutation is on the activity. No company is changed.",
+	"internal/modules/activities:ensureInContractCompany":     "Asks whether the caller may read the company's Documents list, as that list asks. The filing changes the document's contract, gated by ensureAttachmentParentWritable on the document's record and EnsureWritable on the contract's anchor; no company changes.",
 	"internal/modules/activities:readableContactScope":        "Read scopes classify visible meeting participants. The outcome writer gates the activity separately and changes no contact.",
 	"internal/modules/activities:withReadablePreviewSubjects": "Decides which recipients' records a send preview may name. The preview commits nothing, and no contact or lead changes; the send itself is gated at staging.",
 

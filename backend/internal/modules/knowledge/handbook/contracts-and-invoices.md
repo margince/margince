@@ -24,6 +24,11 @@ To create a contract in Margince, or upload a customer's signed contract documen
 A new contract starts as **Draft**; without the Create permission there is no button.
 Also called: add an agreement, upload a signed contract.
 
+### How do I attach a document the company already has to a contract?
+To file a document that is already on the company, open the contract's edit form and choose **Attach existing document**. A signed PDF that arrived by mail is one such document. The list holds the company's documents that are not filed on any contract. Changing a contract's paper needs the right to edit that contract and to see its company.
+
+A document that only said how it arrived (a mail attachment or **Other**) is filed as **SOW/Contract**. An offer or legal document keeps its category. A file you drop on **Signed document** is filed as **SOW/Contract** the same way.
+
 ### How do I make a contract active or change its status?
 To change a contract's status in Margince, open the company's **Documents** tab and use the contract row's actions menu → **Change status**.
 1. Open the actions menu on the contract's row. A screen reader names it **Actions for** and the contract's title, then its number or, without one, its start day. Two menus that would still read the same end in (1) and (2).
@@ -131,7 +136,14 @@ of it must hold:
 - it has a live attachment filed under **SOW/Contract** or **NDA/Legal**, in the
   **Current** or **Final** state.
 
-A contract record with no paper on it does not clear the bar.
+A contract record with no paper on it does not clear the bar. When a win is
+refused, the dialog names the first thing still missing. It is one of these:
+
+- no contract on the deal;
+- a contract still in draft;
+- a contract with no signed date;
+- a contract with no file;
+- a file that is not filed as **SOW/Contract** or **NDA/Legal**, or has been replaced.
 
 Superseded, expired and cancelled contracts all still count. A deal won last year
 stays won when the agreement later ends.
