@@ -151,6 +151,12 @@ func mayAttach(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
 	return mayLink(ctx, tx, link, auth.EnsureAttachTarget)
 }
 
+// MayAttachTx answers the question a link insert asks before it files an
+// activity on the record, for a caller that offers the record to choose.
+func MayAttachTx(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
+	return mayAttach(ctx, tx, link)
+}
+
 // gateFor picks the question one link is asked: mayCarry for a link the
 // continued activity holds and for an attendee (see attendeesNeedOnlySight),
 // mayAttach for every other.

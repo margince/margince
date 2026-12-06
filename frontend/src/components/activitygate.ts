@@ -48,6 +48,20 @@ export function writableTarget(
 }
 
 /**
+ * A contact as the target of a verb that may log a call or meeting. The server
+ * asks only for sight of the contact when the same request files the call on a
+ * deal the reader may attach to, and the reader picks that deal in the form, so
+ * a contact the reader may not change cannot refuse the verb ahead of time.
+ * The save answers `attach_authority` for a note, task or mail, or for a call
+ * with no such deal. Null is a contact still loading.
+ */
+export function contactOnSight(
+  contact: object | null | undefined,
+): AttachTarget | null | undefined {
+  return contact ? { attachable: true } : contact;
+}
+
+/**
  * Gates the activity verbs on a record of kind `object`. Blaming the role
  * needs a role that may not change that record either; one that may is only
  * missing this action.
