@@ -90,13 +90,9 @@ func insertActivityLinks(ctx context.Context, tx pgx.Tx, activityID ids.Activity
 		return err
 	}
 	// Stable target order makes probe failures deterministic when the caller
-	// names several invalid links. The deal comes first: its refusal is the one
-	// that explains why a contact beside it is held to the stricter question.
+	// names several invalid links.
 	ordered := slices.Clone(links)
 	slices.SortStableFunc(ordered, func(a, b ActivityLinkInput) int {
-		if dealFirst := dealRank(a) - dealRank(b); dealFirst != 0 {
-			return dealFirst
-		}
 		if c := cmp.Compare(a.EntityType, b.EntityType); c != 0 {
 			return c
 		}
@@ -133,13 +129,6 @@ func insertActivityLinks(ctx context.Context, tx pgx.Tx, activityID ids.Activity
 		}
 	}
 	return insertInheritedProject(ctx, tx, activityID, inherited)
-}
-
-func dealRank(link ActivityLinkInput) int {
-	if link.EntityType == linkEntityDeal {
-		return 0
-	}
-	return 1
 }
 
 // mayAttach asks everything the caller must be allowed before one link is
