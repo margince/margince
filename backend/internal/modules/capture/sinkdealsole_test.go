@@ -40,6 +40,7 @@ func (c soleDealCompany) CompanyHasDeliveringProject(context.Context, pgx.Tx, id
 func TestACompanysOneOpenDealTakesMailBesideADeliveringProjectOnlyThroughItsStakeholder(t *testing.T) {
 	company, deal, stakeholder, projectContact := ids.NewV7(), ids.NewV7(), ids.NewV7(), ids.NewV7()
 	linked := DealVerdict{Outcome: DealLinked, Deal: deal, Basis: DealBasisSoleOpenDeal}
+	staked := DealVerdict{Outcome: DealLinked, Deal: deal, Basis: DealBasisStakeholder}
 	asked := DealVerdict{Outcome: DealAmbiguous, Question: WhichDeal{CompanyID: company}, Basis: DealBasisDeliveringCompany}
 	cases := []struct {
 		name       string
@@ -50,8 +51,7 @@ func TestACompanysOneOpenDealTakesMailBesideADeliveringProjectOnlyThroughItsStak
 	}{
 		{"mail from a project contact asks", true, false, []ids.UUID{projectContact}, asked},
 		{"mail with no contact asks", true, false, nil, asked},
-		{"mail from the deal's stakeholder files on it", true, false, []ids.UUID{projectContact, stakeholder},
-			DealVerdict{Outcome: DealLinked, Deal: deal, Basis: DealBasisStakeholder}},
+		{"mail from the deal's stakeholder files on it", true, false, []ids.UUID{projectContact, stakeholder}, staked},
 		{"a meeting is never asked about", true, true, []ids.UUID{projectContact}, linked},
 		{"without delivery the one deal takes the mail", false, false, []ids.UUID{projectContact}, linked},
 	}

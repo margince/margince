@@ -557,7 +557,7 @@ func TestARelinkAndTheDealRuleRacingLeaveOneDeal(t *testing.T) {
 			},
 		})
 		_, err := capturemod.FileOnDealChecked(connectorCtx, e.DB(), mail, capturemod.DealAttribution{
-			Candidates: capturedeals.Candidates(w.store), Filer: compose.ActivityDealFiler{}, Check: compose.NewDealTopicCheck(e.Pool, &topicModel{}),
+			Candidates: capturedeals.Candidates{OpenDeals: w.store}, Filer: compose.ActivityDealFiler{}, Check: compose.NewDealTopicCheck(e.Pool, &topicModel{}),
 		})
 		ruled <- err
 	}()

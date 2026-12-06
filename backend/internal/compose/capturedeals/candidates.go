@@ -19,16 +19,12 @@ import (
 
 // Candidates joins the open deals of the deals module to the delivery fact
 // of the projects module.
-func Candidates(open capture.OpenDeals) capture.DealCandidates {
-	return candidates{open}
-}
-
-type candidates struct{ capture.OpenDeals }
+type Candidates struct{ capture.OpenDeals }
 
 // CompanyHasDeliveringProject answers from the projects module, which counts
 // only projects the deciding seat may read. A company the seat cannot see has
 // no delivery it can weigh.
-func (candidates) CompanyHasDeliveringProject(ctx context.Context, tx pgx.Tx, companyID ids.UUID) (bool, error) {
+func (Candidates) CompanyHasDeliveringProject(ctx context.Context, tx pgx.Tx, companyID ids.UUID) (bool, error) {
 	delivering, _, err := projects.CompanyDeliveryTx(ctx, tx, ids.From[ids.CompanyKind](companyID), false)
 	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
 		return false, nil

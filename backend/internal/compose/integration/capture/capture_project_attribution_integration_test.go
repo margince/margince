@@ -625,13 +625,11 @@ func TestAReplayFilesAMessageItsFirstCaptureLeftUnfiled(t *testing.T) {
 }
 
 // projectIn creates a project of the seeder's company that starts in phase.
-func (s projectSeeder) projectIn(t *testing.T, name, phase string) ids.UUID {
+func (s projectSeeder) projectIn(t *testing.T, name, phase string) {
 	t.Helper()
-	created, err := s.projects.CreateProject(s.ctx, projects.CreateProjectInput{
+	if _, err := s.projects.CreateProject(s.ctx, projects.CreateProjectInput{
 		Name: name, CompanyID: ids.From[ids.CompanyKind](s.companyID), Source: "manual", Phase: phase,
-	})
-	if err != nil {
+	}); err != nil {
 		t.Fatalf("creating project %q: %v", name, err)
 	}
-	return ids.UUID(created.Id)
 }
