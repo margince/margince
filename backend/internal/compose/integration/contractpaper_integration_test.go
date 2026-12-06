@@ -15,16 +15,19 @@ package integration
 import (
 	"bytes"
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/agents"
 	"github.com/margince/margince/backend/internal/modules/contracts"
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 type paperFixture struct {
@@ -101,29 +104,34 @@ func TestTheWinRefusalNamesTheFirstThingTheAgreementLacks(t *testing.T) {
 		name   string
 		build  func(t *testing.T, e *Env) paperFixture
 		expect deals.WinEvidenceGap
+		says   string
 	}{
 		{"no contract", func(t *testing.T, e *Env) paperFixture {
 			f := paperDeal(t, e, agreementState{})
 			e.WsExec(t, `UPDATE contract SET archived_at = now() WHERE id = $1`, f.contract)
 			return f
-		}, deals.GapNoContract},
-		{"draft", func(t *testing.T, e *Env) paperFixture { return paperDeal(t, e, agreementState{signed: true}) }, deals.GapContractDraft},
-		{"active without a signing date", func(t *testing.T, e *Env) paperFixture { return paperDeal(t, e, agreementState{active: true}) }, deals.GapContractUnsigned},
+		}, deals.GapNoContract, "The deal has no contract."},
+		{"draft", func(t *testing.T, e *Env) paperFixture { return paperDeal(t, e, agreementState{signed: true}) }, deals.GapContractDraft, "still a draft"},
+		{"active without a signing date", func(t *testing.T, e *Env) paperFixture { return paperDeal(t, e, agreementState{active: true}) }, deals.GapContractUnsigned, "no signing date"},
 		{"signed without paper", func(t *testing.T, e *Env) paperFixture {
 			return paperDeal(t, e, agreementState{signed: true, active: true})
-		}, deals.GapNoPaper},
+		}, deals.GapNoPaper, "no file attached"},
 		{"paper filed as an offer", func(t *testing.T, e *Env) paperFixture {
 			f := paperDeal(t, e, agreementState{signed: true, active: true})
 			f.upload(t, e, "offer", &f.contract)
 			return f
-		}, deals.GapPaperNotContract},
+		}, deals.GapPaperNotContract, "not filed as contract or legal"},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			e := Setup(t)
 			f := c.build(t, e)
-			if got := gapOf(t, f.advance(e)); got != c.expect {
+			err := f.advance(e)
+			if got := gapOf(t, err); got != c.expect {
 				t.Errorf("the refusal names %q, want %q", got, c.expect)
+			}
+			if told := agents.RunRefusal(err); !strings.Contains(told, c.says) {
+				t.Errorf("an agent is told %q, want it to say %q", told, c.says)
 			}
 			signed, read, err := e.Deals.DealWinEvidence(e.Admin(), ids.From[ids.DealKind](f.deal))
 			if err != nil || signed || read != c.expect {
@@ -211,5 +219,81 @@ func TestFilingADocumentNeedsWriteAuthorityOnItsRecord(t *testing.T) {
 	}
 	if got := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id IS NULL`, ids.UUID(doc.Id)); got != 1 {
 		t.Errorf("a refused filing still changed the document")
+	}
+}
+
+// paperEditor holds the grants to file paper: the company, deal and contract
+// kinds, with update on the contract only when contractUpdate is set.
+func paperEditor(contractUpdate bool) principal.Permissions {
+	return principal.Permissions{
+		Objects: map[string]principal.ObjectGrant{
+			"company":  {Read: true, Update: true},
+			"deal":     {Read: true, Update: true},
+			"contract": {Read: true, Update: contractUpdate},
+		},
+		RowScope: principal.RowScopeAll,
+	}
+}
+
+func TestFilingPaperNeedsUpdateOnTheContractItIsFiledOn(t *testing.T) {
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := f.upload(t, e, "", nil)
+	docID := ids.UUID(doc.Id)
+	reader := e.As(e.Rep1, []ids.UUID{e.Team1}, paperEditor(false))
+
+	if _, err := f.files.SetAttachmentContract(reader, docID, &f.contract); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("filing without update on the contract: err = %v, want permission denied", err)
+	}
+
+	f.upload(t, e, "", &f.contract)
+	paper := e.WsScalar(t, `SELECT id::text FROM attachment WHERE contract_id = $1`, f.contract)
+	paperID, err := ids.Parse(paper)
+	if err != nil {
+		t.Fatalf("reading the paper id: %v", err)
+	}
+	if _, err := f.files.SetAttachmentContract(reader, paperID, nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("detaching without update on the contract: err = %v, want permission denied", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id = $2`, paperID, f.contract); n != 1 {
+		t.Errorf("a refused detach still moved the paper")
+	}
+
+	writer := e.As(e.Rep1, []ids.UUID{e.Team1}, paperEditor(true))
+	if _, err := f.files.SetAttachmentContract(writer, paperID, nil); err != nil {
+		t.Fatalf("detaching with update on the contract: %v", err)
+	}
+}
+
+func TestFilingPaperOnAHiddenContractIsNotFound(t *testing.T) {
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := f.upload(t, e, "", nil)
+	hidden := e.SeedCompany(t, "Hidden Ltd", nil)
+	contract := seedContract(t, e, contracts.CreateContractInput{
+		CompanyID: companyIDOf(hidden), Title: "Hidden agreement", ValueBasis: contracts.BasisTotal, Source: "manual",
+	}).UUID
+	e.MakeCapturePrivate(t, "company", hidden, e.Rep3)
+	outsider := e.As(e.Rep1, []ids.UUID{e.Team1}, paperEditor(true))
+	if _, err := f.files.SetAttachmentContract(outsider, ids.UUID(doc.Id), &contract); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("err = %v, want not found", err)
+	}
+}
+
+func TestADocumentOnOneContractIsNotMovedToAnother(t *testing.T) {
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	second := ids.UUID(seedContract(t, e, contracts.CreateContractInput{
+		CompanyID: companyIDOf(f.company), Title: "Second agreement", ValueBasis: contracts.BasisTotal, Source: "manual",
+	}).UUID)
+	paper := f.upload(t, e, "", &f.contract)
+
+	_, err := f.files.SetAttachmentContract(e.Admin(), ids.UUID(paper.Id), &second)
+	var refusal *values.ParseError
+	if !errors.As(err, &refusal) || refusal.Code != "document_on_another_contract" {
+		t.Fatalf("err = %v, want document_on_another_contract", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id = $2`, ids.UUID(paper.Id), f.contract); n != 1 {
+		t.Errorf("the refused move changed the paper's contract")
 	}
 }

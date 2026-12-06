@@ -74,8 +74,19 @@ const (
 type WinEvidenceMissingError struct{ Missing WinEvidenceGap }
 
 func (e *WinEvidenceMissingError) Error() string {
-	return "a won deal needs a signed contract with its paper attached, " +
+	return gapSentences[e.Missing] + "a won deal needs a signed contract with its paper attached, " +
 		"or a reason why there is none (" + strings.Join(WonWithoutContractReasons, ", ") + ")"
+}
+
+// gapSentences says what is missing in the refusal's own message. An agent
+// reads a refusal's field, code and message, not its params. Each sentence ends
+// in a space and leads the message, where a length bound will not cut it.
+var gapSentences = map[WinEvidenceGap]string{
+	GapNoContract:       "The deal has no contract. ",
+	GapContractDraft:    "The deal's contract is still a draft. ",
+	GapContractUnsigned: "The deal's contract has no signing date. ",
+	GapNoPaper:          "The deal's contract has no file attached. ",
+	GapPaperNotContract: "The file on the deal's contract is not filed as contract or legal paper, or is replaced. ",
 }
 
 // FieldFault answers 422 naming the field the caller can act on. Without it the
@@ -219,7 +230,7 @@ func ensureDetailWithinBound(detail *string) error {
 }
 
 // The conditions of the gate's question. The question and the diagnosis of a
-// refusal (winEvidenceGapQuery) both embed these constants, so a refusal names
+// refusal (winEvidenceQuery) both embed these constants, so a refusal names
 // a condition the gate applies.
 const (
 	contractLeftDraftSQL = `c.status <> 'draft'`
@@ -250,31 +261,37 @@ var signedAgreementFrom = `
 			  AND ` + paperLiveSQL + `
 			  AND ` + paperCountsSQL
 
+// winEvidenceQuery is the gate's question and the diagnosis of a "no" in a
+// single statement, so both read one snapshot. Each count covers the deal's
+// live contracts that cleared every condition up to its own, in the gate's
+// order. The first count at zero is the gap. `qualified` uses the constants
+// the question embeds.
+func winEvidenceQuery(lock string) string {
+	return `
+		SELECT found.ok, g.contracts, g.left_draft, g.signed, g.with_paper, g.qualified
+		  FROM (SELECT EXISTS (
+			SELECT 1` + signedAgreementFrom + lock + `
+		  )) AS found(ok),
+		  LATERAL (
+		    SELECT count(*) AS contracts,
+		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + `) AS left_draft,
+		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + ` AND ` + contractSignedSQL + `) AS signed,
+		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + ` AND ` + contractSignedSQL + ` AND EXISTS (
+		           SELECT 1 FROM attachment a WHERE a.contract_id = c.id AND ` + paperLiveSQL + `)) AS with_paper,
+		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + ` AND ` + contractSignedSQL + ` AND EXISTS (
+		           SELECT 1 FROM attachment a WHERE a.contract_id = c.id AND ` + paperLiveSQL + ` AND ` + paperCountsSQL + `)) AS qualified
+		    ` + dealContractsFrom + `
+		  ) AS g`
+}
+
 // evidenceQuery is the advance's question: it locks what it finds, because the
 // check and the write share a transaction.
-var evidenceQuery = `
-		SELECT EXISTS (
-			SELECT 1` + signedAgreementFrom + `
-			FOR SHARE OF c, a
-		)`
+var evidenceQuery = winEvidenceQuery(`
+			FOR SHARE OF c, a`)
 
 // readEvidenceQuery is the same question for a reader that writes nothing.
 // It takes no lock, because showing a form must not hold up an archive.
-var readEvidenceQuery = `
-		SELECT EXISTS (
-			SELECT 1` + signedAgreementFrom + `
-		)`
-
-// winEvidenceGapQuery counts the deal's live contracts that clear each
-// condition, in the order the gate reads them. The first count at zero is the
-// gap. A contract counts at a step only if it cleared the steps before it.
-var winEvidenceGapQuery = `
-		SELECT count(*),
-		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + `),
-		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + ` AND ` + contractSignedSQL + `),
-		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + ` AND ` + contractSignedSQL + ` AND EXISTS (
-		           SELECT 1 FROM attachment a WHERE a.contract_id = c.id AND ` + paperLiveSQL + `))
-` + dealContractsFrom
+var readEvidenceQuery = winEvidenceQuery("")
 
 // signedAgreementGap asks whether this deal has an agreement a human called
 // signed, with paper a human called current.
@@ -308,19 +325,15 @@ var winEvidenceGapQuery = `
 // evidence between the two and the deal would commit as won against nothing.
 //
 // When the answer is no it also says which condition fails first, so a refusal
-// names the one thing still missing. The diagnosis runs only after a no, so the
-// ordinary win pays for one statement.
+// names the one thing still missing. The same statement answers both.
 func signedAgreementGap(ctx context.Context, tx pgx.Tx, dealID ids.DealID, question string) (bool, WinEvidenceGap, error) {
 	var found bool
-	if err := tx.QueryRow(ctx, question, dealID).Scan(&found); err != nil {
+	var contracts, leftDraft, signed, withPaper, qualified int
+	if err := tx.QueryRow(ctx, question, dealID).Scan(&found, &contracts, &leftDraft, &signed, &withPaper, &qualified); err != nil {
 		return false, "", fmt.Errorf("check the deal's signed agreement: %w", err)
 	}
 	if found {
 		return true, "", nil
-	}
-	var contracts, leftDraft, signed, withPaper int
-	if err := tx.QueryRow(ctx, winEvidenceGapQuery, dealID).Scan(&contracts, &leftDraft, &signed, &withPaper); err != nil {
-		return false, "", fmt.Errorf("find what the deal's agreement lacks: %w", err)
 	}
 	switch {
 	case contracts == 0:
@@ -331,8 +344,13 @@ func signedAgreementGap(ctx context.Context, tx pgx.Tx, dealID ids.DealID, quest
 		return false, GapContractUnsigned, nil
 	case withPaper == 0:
 		return false, GapNoPaper, nil
+	case qualified == 0:
+		return false, GapPaperNotContract, nil
 	}
-	return false, GapPaperNotContract, nil
+	// A contract qualifies yet the locked question found none: a row changed
+	// while it waited for its lock. Naming a gap would be false, so the
+	// refusal names none and a retry asks again.
+	return false, "", nil
 }
 
 // DealWinEvidence answers whether the deal has the signed agreement a win rests

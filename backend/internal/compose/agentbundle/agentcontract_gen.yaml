@@ -26420,7 +26420,7 @@ paths:
       security: [{bearerAuth: []}]
       summary: Take a document off its contract.
       description: |-
-        Clears `contract_id`. The document stays on the company and keeps its category, so
+        Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
         a deal that won on this paper loses that evidence on its next win check.
         A document on no contract changes nothing.
 

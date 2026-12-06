@@ -27608,13 +27608,15 @@ export interface paths {
          *
          *     In the same write the category becomes `contract` when it is `email_attachment`,
          *     `message_attachment` or `other`; `contract`, `offer` and `legal` stay as they are.
-         *     Filing a document on the contract it already holds changes nothing.
+         *     Filing a document on the contract it already holds changes nothing. A document filed on
+         *     another contract answers 422 `document_on_another_contract`; detach it there first.
+         *     The caller needs update on the contract the document goes to, and on the one it leaves.
          */
         put: operations["fileAttachmentOnContract"];
         post?: never;
         /**
          * Take a document off its contract.
-         * @description Clears `contract_id`. The document stays on the company and keeps its category, so
+         * @description Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
          *     a deal that won on this paper loses that evidence on its next win check.
          *     A document on no contract changes nothing.
          */

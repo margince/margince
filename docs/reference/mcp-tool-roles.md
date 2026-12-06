@@ -1437,8 +1437,8 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Documents | `change_activities.archive_document` | `delete_attachment` | `company.update` |
 | Documents | `change_activities.attach` | `attach_document` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
 | Documents | `change_activities.attach_link` | `attach_link` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
-| Documents | `change_activities.detach_document_from_contract` | `detach_document_from_contract` | `company.update` |
-| Documents | `change_activities.file_document_on_contract` | `file_document_on_contract` | `company.update` `contract.read` |
+| Documents | `change_activities.detach_document_from_contract` | `detach_document_from_contract` | `company.update` `contract.update` |
+| Documents | `change_activities.file_document_on_contract` | `file_document_on_contract` | `company.update` `contract.update` |
 | Documents | `change_activities.hide_document` | `hide_deal_document` | `activity.read` `company.read` `contact.read` `deal.read` `deal.update` `project.read` |
 | Documents | `change_activities.read_document_fields` | `read_attachment_for_fields` | `deal.update` |
 | Documents | `change_activities.request_document_access` | `request_attachment_access` | `activity.create` `activity.read` `company.read` |

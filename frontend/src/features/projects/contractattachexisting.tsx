@@ -9,16 +9,40 @@ import { companyDocumentsKey, fileListKeys } from "../../lib/attachmentkeys";
 import { attachmentTitle } from "../../lib/attachmentlink";
 import { unwrap } from "../../lib/problem";
 
-// The company's documents, up to the endpoint's largest page. A mail's signed
-// PDF is saved on the company, so this is the list it appears in.
+// The company's documents, read a page at a time at the endpoint's largest
+// size. A mail's signed PDF is saved on the company, so this is the list it
+// appears in. The walk is bounded, so one company's library cannot turn the
+// picker into an unbounded series of requests.
 const PICKER_PAGE_LIMIT = 200;
+const PICKER_MAX_PAGES = 10;
+
+async function companyDocuments(companyId: string) {
+  const documents = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < PICKER_MAX_PAGES; page += 1) {
+    const body = unwrap(
+      await api.GET("/companies/{id}/documents", {
+        params: {
+          path: { id: companyId },
+          query: { limit: PICKER_PAGE_LIMIT, cursor },
+        },
+      }),
+    );
+    documents.push(...(body?.data ?? []));
+    cursor = body?.page?.next_cursor ?? undefined;
+    if (!body?.page?.has_more || !cursor) {
+      break;
+    }
+  }
+  return documents;
+}
 
 /**
  * AttachExistingDocument files a document the company already holds, such as a
  * signed PDF that arrived by mail, as paper for this contract.
  *
- * It lists the company's documents, leaving out those already on this
- * contract. Picking one files it at once. The server moves the category to
+ * It lists the company's documents, leaving out those filed on any contract:
+ * the server refuses to move paper between contracts. Picking one files it at once. The server moves the category to
  * `contract` where it only said how the file arrived, so the paper counts for
  * the win check. It draws nothing while there is nothing to pick.
  */
@@ -30,15 +54,7 @@ export function AttachExistingDocument({
   const queryClient = useQueryClient();
   const documents = useQuery({
     queryKey: [...companyDocumentsKey(companyId), "attachable"],
-    queryFn: async () =>
-      unwrap(
-        await api.GET("/companies/{id}/documents", {
-          params: {
-            path: { id: companyId },
-            query: { limit: PICKER_PAGE_LIMIT },
-          },
-        }),
-      ),
+    queryFn: () => companyDocuments(companyId),
   });
   const attach = useMutation({
     mutationFn: async (attachmentId: string) =>
@@ -61,8 +77,8 @@ export function AttachExistingDocument({
     },
   });
 
-  const options = (documents.data?.data ?? [])
-    .filter((doc) => doc.contract_id !== contractID)
+  const options = (documents.data ?? [])
+    .filter((doc) => !doc.contract_id)
     .map((doc) => ({ value: doc.id, label: attachmentTitle(doc) }));
   if (options.length === 0) {
     return null;

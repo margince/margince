@@ -11,10 +11,12 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
 const (
@@ -42,12 +44,12 @@ func categoryOnContract(current string, contractID *ids.UUID) string {
 // takes it off (contractID nil). The uploads set the column on a new row; this
 // sets it on one that exists.
 //
-// The caller must be able to change the document's own record, and to file
-// against the contract (ensureContractFileable), as an upload asks.
-//
-// The document must be in the Documents list of the contract's company, read
-// through documentMembership. A file of another company is not found, which
-// keeps its existence hidden.
+// The caller needs update on the document's own record. They also need it on
+// the contract the paper goes to and on the one it leaves. A document on
+// another contract is refused, not moved. One write then never strips a
+// contract the caller did not name. The document must be in the Documents list
+// of the contract's company (documentMembership); another company's file is
+// not found.
 func (s *Store) SetAttachmentContract(
 	ctx context.Context, id ids.UUID, contractID *ids.UUID,
 ) (crmcontracts.Attachment, error) {
@@ -57,14 +59,15 @@ func (s *Store) SetAttachmentContract(
 		if err != nil {
 			return err
 		}
+		lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly)
+		if err != nil {
+			return err
+		}
 		before, err := readAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}
-		if err := ensureContractFileable(ctx, tx, contractID); err != nil {
-			return err
-		}
-		if err := ensureInContractCompany(ctx, tx, id, contractID); err != nil {
+		if err := authorizeContractFiling(ctx, tx, id, before, contractID); err != nil {
 			return err
 		}
 		p := storekit.NewPatch()
@@ -78,10 +81,6 @@ func (s *Store) SetAttachmentContract(
 			out = before
 			return nil
 		}
-		lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly)
-		if err != nil {
-			return err
-		}
 		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 			return err
 		}
@@ -92,6 +91,51 @@ func (s *Store) SetAttachmentContract(
 		return err
 	})
 	return out, err
+}
+
+// authorizeContractFiling asks the contract authorities for a filing or a
+// detach, against the attachment as it stands under its lock.
+func authorizeContractFiling(
+	ctx context.Context, tx pgx.Tx, id ids.UUID, before crmcontracts.Attachment, target *ids.UUID,
+) error {
+	current := (*ids.UUID)(nil)
+	if before.ContractId != nil {
+		held := ids.UUID(*before.ContractId)
+		current = &held
+	}
+	if target == nil {
+		if current == nil {
+			return nil
+		}
+		return ensureContractWritable(ctx, tx, *current)
+	}
+	if err := ensureContractWritable(ctx, tx, *target); err != nil {
+		return err
+	}
+	if err := ensureContractFileable(ctx, tx, target); err != nil {
+		return err
+	}
+	if current != nil && *current != *target {
+		return &values.ParseError{
+			Field: fieldContractID, Code: "document_on_another_contract",
+			Message: "this document is already filed on another contract; detach it there first",
+		}
+	}
+	return ensureInContractCompany(ctx, tx, id, target)
+}
+
+// ensureContractWritable asks what the contracts module asks of a write to an
+// agreement. First the object grant, then sight of it (not found when hidden).
+// Last, write authority on its deal or company (denied when visible only).
+func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID) error {
+	if err := auth.Require(ctx, "contract", principal.ActionUpdate); err != nil {
+		return err
+	}
+	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, contractID, false)
+	if err != nil {
+		return err
+	}
+	return auth.EnsureWritable(ctx, tx, anchor, anchorID)
 }
 
 // ensureInContractCompany answers not-found unless the document is in the

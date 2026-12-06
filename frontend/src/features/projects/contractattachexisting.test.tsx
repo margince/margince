@@ -58,10 +58,11 @@ function show() {
   );
 }
 
-it("offers the company's documents except those already on the contract, and files the one picked", async () => {
+it("offers the company's documents except those filed on a contract, and files the one picked", async () => {
   const put = stub([
     doc("a-1", "Signed by mail"),
     doc("a-2", "Already here", "ct-1"),
+    doc("a-3", "On another contract", "ct-2"),
   ]);
   const user = userEvent.setup();
   show();
@@ -74,6 +75,9 @@ it("offers the company's documents except those already on the contract, and fil
     await screen.findByRole("option", { name: "Signed by mail" }),
   ).toBeTruthy();
   expect(screen.queryByRole("option", { name: "Already here" })).toBeNull();
+  expect(
+    screen.queryByRole("option", { name: "On another contract" }),
+  ).toBeNull();
   await user.keyboard("{Escape}");
   await pickOption(user, picker, "Signed by mail");
 
@@ -90,4 +94,30 @@ it("draws nothing when every document is already on the contract", async () => {
       screen.queryByRole("combobox", { name: "Attach existing document" }),
     ).toBeNull(),
   );
+});
+
+it("reaches documents past the first page", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (input: Request | string | URL) => {
+      const url = new URL(
+        input instanceof Request ? input.url : String(input),
+        "http://x",
+      );
+      const second = url.searchParams.get("cursor") === "next";
+      return Response.json({
+        data: [second ? doc("a-9", "Older paper") : doc("a-1", "Newest")],
+        page: { has_more: !second, next_cursor: second ? null : "next" },
+      });
+    }),
+  );
+  const user = userEvent.setup();
+  show();
+  const picker = await screen.findByRole("combobox", {
+    name: "Attach existing document",
+  });
+  await user.click(picker);
+  expect(
+    await screen.findByRole("option", { name: "Older paper" }),
+  ).toBeTruthy();
 });
