@@ -255,7 +255,9 @@ const (
 	// Raised by 1 test line measured when that case met main in the sync.
 	// Raised by 385 test lines for the deal owner hand-over cases, which drive
 	// the unexported nightly check, the overnight sweep and the decision seam.
-	composeRootTestLines = 365_091
+	// Raised by 69 test lines for the poll-time cases, which drive the
+	// unexported Telegram poll worker.
+	composeRootTestLines = 365_160
 )
 
 // A read under these floors stopped early or read the wrong place, and would

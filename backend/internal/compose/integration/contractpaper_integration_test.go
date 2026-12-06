@@ -280,6 +280,40 @@ func TestFilingPaperOnAHiddenContractIsNotFound(t *testing.T) {
 	}
 }
 
+// A contract on the caller's own deal is writable through the deal. Its
+// company's Documents list is not theirs to read when the company is hidden.
+func TestFilingPaperFromTheDocumentsOfAHiddenCompanyIsNotFound(t *testing.T) {
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc, err := f.files.UploadAttachment(e.Admin(), activities.AttachmentInput{
+		EntityType: "deal", EntityID: f.deal, Filename: "signed.pdf",
+		ContentType: "application/pdf", Content: bytes.NewReader([]byte("%PDF-1.4 on the deal")),
+	})
+	if err != nil {
+		t.Fatalf("uploading the paper on the deal: %v", err)
+	}
+	e.MakeCapturePrivate(t, "company", f.company, e.Rep3)
+	dealOwner := e.As(e.Rep1, []ids.UUID{e.Team1}, paperEditor(true))
+	if _, err := f.files.SetAttachmentContract(dealOwner, ids.UUID(doc.Id), &f.contract); !errors.Is(err, apperrors.ErrNotFound) {
+		t.Fatalf("err = %v, want not found", err)
+	}
+	if got := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id IS NULL`, ids.UUID(doc.Id)); got != 1 {
+		t.Errorf("a refused filing still changed the document")
+	}
+}
+
+func TestFilingPaperNeedsReadOnTheContractsCompany(t *testing.T) {
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := f.upload(t, e, "", nil)
+	grants := paperEditor(true)
+	grants.Objects["company"] = principal.ObjectGrant{Update: true}
+	editor := e.As(e.Rep1, []ids.UUID{e.Team1}, grants)
+	if _, err := f.files.SetAttachmentContract(editor, ids.UUID(doc.Id), &f.contract); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("filing without read on the company: err = %v, want permission denied", err)
+	}
+}
+
 func TestADocumentOnOneContractIsNotMovedToAnother(t *testing.T) {
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})
