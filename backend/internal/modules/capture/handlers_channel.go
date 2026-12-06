@@ -220,6 +220,8 @@ func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
 		Version:         c.Version,
 		CreatedAt:       &c.CreatedAt,
 		UpdatedAt:       &c.UpdatedAt,
+		LastPolledAt:    c.LastPolledAt,
+		LastUpdateAt:    c.LastUpdateAt,
 	}
 }
 

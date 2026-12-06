@@ -14100,6 +14100,13 @@ export const en = {
     "Another program reads this bot’s messages, so Telegram refuses Margince. It can be a second install, a test server or a script with the same token. Stop it, then use Replace token.",
   "connectors.telegramTokenReason":
     "Telegram refused the token. Create a new one in BotFather with /token, then use Replace token.",
+  "connectors.telegramNotPolling": "Not polling",
+  "connectors.telegramNotPolled":
+    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Check that the worker runs and that Telegram is reachable.",
+  "connectors.telegramNeverPolled":
+    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Check that the worker runs and that Telegram is reachable.",
+  "connectors.telegramLastPolled": "Last polled {date}",
+  "connectors.telegramLastUpdate": "Last update {date}",
   "connectors.telegramSetup.check": "Check setup",
   "connectors.telegramSetup.title": "Check setup of @{username}",
   "connectors.telegramSetup.label": "What Telegram says about this bot",

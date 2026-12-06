@@ -8,10 +8,13 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { useT } from "../../i18n";
+import { formatDateTime, formatNumber } from "../../format/format";
+import { useNow } from "../../format/now";
+import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { statusLabel, statusTone } from "../../lib/connector-status";
@@ -22,8 +25,10 @@ import {
   unwrap,
 } from "../../lib/problem";
 import { useMe } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import { channelConnectionsNotConfigured } from "./channelconfiguration";
+import { pollStopped } from "./connectors.businesshealth";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
@@ -53,6 +58,17 @@ export function botStopReason(
   status: ChannelConnection["status"],
 ): MessageKey | undefined {
   return TELEGRAM_STOP_REASON[status];
+}
+
+/** Why a connected bot is silent: when it last polled, or that it never has. */
+export function notPolledReason(
+  bot: Pick<ChannelConnection, "lastPolledAt">,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+): string {
+  return bot.lastPolledAt
+    ? t("connectors.telegramNotPolled", { date: date(bot.lastPolledAt) })
+    : t("connectors.telegramNeverPolled");
 }
 
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {
@@ -100,27 +116,73 @@ export function useChannelConnections() {
   });
 }
 
+// What the row says about polling: the two times, and why a silent bot is.
+function botRowHealth(
+  polled: boolean,
+  connection: ChannelConnection,
+  now: number,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+) {
+  const silent =
+    polled && connection.status === "connected" && pollStopped(connection, now);
+  const stopReason = polled ? botStopReason(connection.status) : undefined;
+  let reason: string | undefined;
+  if (stopReason) reason = t(stopReason);
+  else if (silent) reason = notPolledReason(connection, t, date);
+  const facts = [
+    connection.address,
+    polled && connection.lastPolledAt
+      ? t("connectors.telegramLastPolled", {
+          date: date(connection.lastPolledAt),
+        })
+      : null,
+    polled && connection.lastUpdateAt
+      ? t("connectors.telegramLastUpdate", {
+          date: date(connection.lastUpdateAt),
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return { silent, reason, facts: facts || undefined };
+}
+
 // One live bot as a row. Which bot it is sits on the left and whether it is live
 // on the right. Then come whichever of the two verbs that change it this reader
 // holds.
 function BotConnectionRow({
   provider,
   connection,
+  now,
+  retrying,
   onEdit,
   onCheck,
+  onRetry,
   onDisconnect,
 }: Readonly<{
   provider: BotProvider;
   connection: ChannelConnection;
+  now: number;
+  retrying?: boolean;
   onEdit?: () => void;
   onCheck?: () => void;
+  onRetry?: () => void;
   onDisconnect?: () => void;
 }>) {
   const t = useT();
-  const tone = statusTone(connection.status);
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const date = (instant: string) => formatDateTime(instant, locale, zone);
+  const { silent, reason, facts } = botRowHealth(
+    provider === "telegram",
+    connection,
+    now,
+    t,
+    date,
+  );
+  const tone = silent ? "warning" : statusTone(connection.status);
   const Mark = BOT_MARK[provider];
-  const reason =
-    provider === "telegram" ? botStopReason(connection.status) : undefined;
   return (
     // The wrapper names the row for its tests; the hairline between rows is
     // the list's, drawn between any two children.
@@ -129,15 +191,22 @@ function BotConnectionRow({
         mark={<Mark />}
         name={t(BOT_COPY[provider].name)}
         account={`@${connection.channelLabel}`}
-        facts={connection.address}
-        reason={reason && t(reason)}
+        facts={facts}
+        reason={reason}
         status={{
           tone: tone ?? "default",
-          label: t(statusLabel(connection.status)),
+          label: silent
+            ? t("connectors.telegramNotPolling")
+            : t(statusLabel(connection.status)),
         }}
         action={
-          onEdit || onCheck || onDisconnect ? (
+          onEdit || onCheck || onRetry || onDisconnect ? (
             <>
+              {onRetry && (
+                <Button pending={retrying} onClick={onRetry}>
+                  {t("connectors.business.retryEvents")}
+                </Button>
+              )}
               {onCheck && (
                 <Button aria-haspopup="dialog" onClick={onCheck}>
                   {t("connectors.telegramSetup.check")}
@@ -162,6 +231,43 @@ function BotConnectionRow({
         }
       />
     </div>
+  );
+}
+
+function useBotRetry() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(
+        await api.POST("/channel-connections/{id}/retry", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["channel-connections"] });
+    },
+  });
+}
+
+function BotRetryOutcome({
+  retry,
+}: Readonly<{ retry: ReturnType<typeof useBotRetry> }>) {
+  const plural = usePlural();
+  const { locale } = useLocale();
+  if (retry.isError) {
+    return (
+      <PanelBody>
+        <ErrorLine error={retry.error} />
+      </PanelBody>
+    );
+  }
+  if (!retry.data) return null;
+  return (
+    <PanelBody>
+      {plural("connectors.business.retryResult", retry.data.retried, {
+        count: formatNumber(retry.data.retried, locale),
+      })}
+    </PanelBody>
   );
 }
 
@@ -201,7 +307,8 @@ export function WorkspaceBotPanel({
     null,
   );
   const [checkingId, setCheckingId] = useState<string | null>(null);
-
+  const now = useNow(60_000);
+  const retry = useBotRetry();
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
       unwrap(
@@ -289,6 +396,15 @@ export function WorkspaceBotPanel({
                   key={connection.id}
                   provider={provider}
                   connection={connection}
+                  now={now}
+                  retrying={
+                    retry.isPending && retry.variables === connection.id
+                  }
+                  onRetry={
+                    canEdit && provider === "telegram"
+                      ? () => retry.mutate(connection.id)
+                      : undefined
+                  }
                   onEdit={
                     canEdit ? () => setEditingConnection(connection) : undefined
                   }
@@ -308,6 +424,7 @@ export function WorkspaceBotPanel({
           )}
         </QueryStates>
       </PanelBody>
+      <BotRetryOutcome retry={retry} />
       <BotConnectForm
         provider={provider}
         // Keyed to the row that opened it, so the form never carries one

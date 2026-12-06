@@ -50,6 +50,26 @@ export function filingDelayed(
   );
 }
 
+/** Whether the bot has not polled for longer than the grace a retry needs.
+ *  The poll runs every thirty seconds, so two minutes is four missed ticks. A
+ *  bot never polled counts from its connection. */
+export function pollStopped(
+  bot: Readonly<{ lastPolledAt?: string | null; createdAt?: string }>,
+  now: number | undefined,
+): boolean {
+  const since = bot.lastPolledAt ?? bot.createdAt;
+  if (now === undefined || !since) return false;
+  return now - Date.parse(since) > FILING_GRACE_MS;
+}
+
+/** Whether the bot polled within that grace: a bot never polled has not. */
+export function polledRecently(
+  bot: Readonly<{ lastPolledAt?: string | null; createdAt?: string }>,
+  now: number | undefined,
+): boolean {
+  return Boolean(bot.lastPolledAt) && !pollStopped(bot, now);
+}
+
 /** Whether deliveries naming the account fail their signature check. A stored
  *  message sets the server's count back to zero, so any count is current. */
 export function deliveriesRefused(account: BusinessHealth): boolean {

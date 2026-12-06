@@ -204,7 +204,8 @@ const (
 	// Raised by 3 for the logged activity's deal choice keeping only deals the
 	// caller may file on.
 	// Raised by 4 for the capture deal candidates subpackage: its imports and keyed literals.
-	composeRootProductionLines = 234_128
+	// Raised by 5 for the poll time the Telegram poll worker records.
+	composeRootProductionLines = 234_133
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

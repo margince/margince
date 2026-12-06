@@ -265,7 +265,7 @@ func (s *ChannelStore) readChannelRow(ctx context.Context, id ids.UUID) (channel
 			 FROM channel_connection WHERE id = $1 AND archived_at IS NULL AND `+botConnectionRow, id)
 		var address *string
 		if err := row.Scan(&out.ID, &out.Provider, &out.ChannelID, &out.ChannelLabel, &address,
-			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &credentialRef, &eventsRef); err != nil {
+			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &out.LastPolledAt, &out.LastUpdateAt, &credentialRef, &eventsRef); err != nil {
 			return err
 		}
 		if address != nil {

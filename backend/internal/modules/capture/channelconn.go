@@ -88,7 +88,7 @@ const botConnectionRow = "account_id IS NULL AND parent_connection_id IS NULL"
 // channelConnectionColumns is the read shape, spelled once so every scan
 // agrees with every select.
 const channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
-	events_credential_ref IS NOT NULL`
+	events_credential_ref IS NOT NULL, last_polled_at, last_update_at`
 
 // ChannelConnection is one channel binding as read back. No vault ref rides this
 // shape: the bot token lives sealed in the vault, addressed by a ref no caller
@@ -113,6 +113,11 @@ type ChannelConnection struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	// LastPolledAt is the last getUpdates Telegram answered, and LastUpdateAt
+	// the last poll that brought an update. Both are nil for a provider that
+	// is not polled, and before the first poll.
+	LastPolledAt *time.Time
+	LastUpdateAt *time.Time
 }
 
 // ConnectRequest is Connect's input: which provider, and the BotFather token to
@@ -417,7 +422,7 @@ func scanChannelConnection(r pgx.Row) (ChannelConnection, error) {
 	var c ChannelConnection
 	var address *string
 	err := r.Scan(&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
-		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet)
+		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt)
 	if address != nil {
 		c.Address = *address
 	}

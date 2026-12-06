@@ -42555,9 +42555,15 @@ type ChannelConnection struct {
 	CreatedAt    *time.Time `json:"createdAt,omitempty"`
 
 	// EventsSecretSet Whether a Dispact events secret is sealed for this connection, so signed notices of new messages are taken. The secret itself is never shown.
-	EventsSecretSet *bool                     `json:"eventsSecretSet,omitempty"`
-	Id              openapi_types.UUID        `json:"id"`
-	Provider        ChannelConnectionProvider `json:"provider"`
+	EventsSecretSet *bool              `json:"eventsSecretSet,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
+
+	// LastPolledAt Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.
+	LastPolledAt *time.Time `json:"lastPolledAt,omitempty"`
+
+	// LastUpdateAt Most recent poll that brought an update.
+	LastUpdateAt *time.Time                `json:"lastUpdateAt,omitempty"`
+	Provider     ChannelConnectionProvider `json:"provider"`
 
 	// Status Only `connected` is live, and it is the only state a connect can produce: a pull ingress makes no provider call after the write, so there is no half-connected state. `error` and `reauth_required` are where ingress parks a binding it can no longer poll (another consumer holds the bot's updates; the token was refused), and neither is polled again until an operator acts. `pending_approval` is the state of a Telegram Business link nobody has approved. It is served by the telegram-business operations and never appears on a bot connection.
 	Status    ChannelConnectionStatus `json:"status"`

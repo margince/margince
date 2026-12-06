@@ -38,6 +38,8 @@ type StubOpts = {
   channelsFail?: boolean;
   /** What GET /channel-connections/{id}/setup answers. */
   setup?: components["schemas"]["TelegramBotSetup"];
+  /** What POST /channel-connections/{id}/retry answers; the ids it was asked for land in `retried`. */
+  retry?: { retried: number; asked: string[] };
 };
 
 function stubApi(opts: StubOpts) {
@@ -56,6 +58,10 @@ function stubApi(opts: StubOpts) {
           );
         }
         return jsonResponse({ data: opts.channels ?? [] });
+      }
+      if (path.endsWith("/retry") && opts.retry) {
+        opts.retry.asked.push(path);
+        return jsonResponse({ retried: opts.retry.retried });
       }
       if (path.endsWith("/setup") && opts.setup) {
         return jsonResponse(opts.setup);
@@ -529,5 +535,84 @@ describe("a stopped Telegram bot", () => {
         name: englishCopy["connectors.telegramSetup.check"],
       }),
     ).toBeNull();
+  });
+});
+
+describe("a Telegram bot that stopped polling", () => {
+  const minutesAgo = (minutes: number) =>
+    new Date(Date.now() - minutes * 60_000).toISOString();
+  const bot: ChannelConnection = {
+    id: "018f3a1b-0000-7000-8000-0000000000e9",
+    provider: "telegram",
+    channelId: "555000444",
+    channelLabel: "quiet_bot",
+    status: "connected",
+    version: 1,
+    createdAt: minutesAgo(600),
+  };
+  const botManager = meFixture({
+    allow: { channel_connection: ["read", "create", "update", "delete"] },
+  });
+
+  it("shows when it last polled and saw an update, with no warning", async () => {
+    stubApi({
+      channels: [
+        { ...bot, lastPolledAt: minutesAgo(1), lastUpdateAt: minutesAgo(30) },
+      ],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(within(row).getByText(/Last polled/)).toBeVisible();
+    expect(within(row).getByText(/Last update/)).toBeVisible();
+    expect(
+      within(row).queryByText(englishCopy["connectors.telegramNotPolling"]),
+    ).toBeNull();
+  });
+
+  it("warns that it has not polled since the last poll", async () => {
+    stubApi({
+      channels: [{ ...bot, lastPolledAt: minutesAgo(45) }],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.telegramNotPolling"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(/has not polled this bot since/),
+    ).toBeVisible();
+  });
+
+  it("says a bot that never polled has not polled yet", async () => {
+    stubApi({ channels: [bot], me: botManager });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.telegramNeverPolled"]),
+    ).toBeVisible();
+  });
+
+  it("retries the failed events of the bot and reports how many", async () => {
+    const retry = { retried: 2, asked: [] as string[] };
+    stubApi({
+      channels: [{ ...bot, lastPolledAt: minutesAgo(1) }],
+      me: botManager,
+      retry,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await userEvent.setup().click(
+      within(row).getByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    );
+    expect(await screen.findByText(/Queued 2 retained events/)).toBeVisible();
+    expect(retry.asked).toEqual([`/v1/channel-connections/${bot.id}/retry`]);
   });
 });

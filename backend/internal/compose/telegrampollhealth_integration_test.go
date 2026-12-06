@@ -247,3 +247,54 @@ func telegramConnectionIsDue(t *testing.T, e *integration.Env, conn capture.Chan
 	}
 	return false
 }
+
+// The bot row's poll health. An empty poll records only that Telegram answered.
+// A poll with an update also records the update. Neither moves the version.
+func TestAPollRecordsWhenTheBotLastPolledAndLastSawAnUpdate(t *testing.T) {
+	e := integration.Setup(t)
+	integration.ApplyRiverSchema(t)
+	vault := keyvault.NewMemory()
+
+	api := &telegramPollFakeAPI{bot: telegram.Bot{ID: 92000021, Username: "health_bot"}}
+	conn := connectTestTelegramBot(t, e, vault, api, 92000021, "health_bot")
+	store := capture.NewChannelStore(e.DB(), vault, api, quietTestLogger())
+	ctx := telegramAdminContext(e.WS, e.Rep1)
+	worker := newTestPollWorker(e, vault, api, ambientPollInserter(t, e))
+
+	before, err := store.Get(ctx, conn.ID)
+	if err != nil {
+		t.Fatalf("reading the connection before any poll: %v", err)
+	}
+	if before.LastPolledAt != nil || before.LastUpdateAt != nil {
+		t.Fatalf("a bot that never polled reads polled %v, update %v, want neither", before.LastPolledAt, before.LastUpdateAt)
+	}
+
+	if err := runOnePoll(t, worker, e.WS, conn); err != nil {
+		t.Fatalf("the empty poll: %v", err)
+	}
+	empty, err := store.Get(ctx, conn.ID)
+	if err != nil {
+		t.Fatalf("reading the connection after an empty poll: %v", err)
+	}
+	if empty.LastPolledAt == nil {
+		t.Fatal("an answered poll left last_polled_at empty, so a stopped worker cannot be told from a quiet bot")
+	}
+	if empty.LastUpdateAt != nil {
+		t.Errorf("an empty poll set last_update_at to %v, want none", empty.LastUpdateAt)
+	}
+
+	api.held = append(api.held, telegramPrivateUpdate(8101, 782101, 201, "hello"))
+	if err := runOnePoll(t, worker, e.WS, conn); err != nil {
+		t.Fatalf("the poll with an update: %v", err)
+	}
+	after, err := store.Get(ctx, conn.ID)
+	if err != nil {
+		t.Fatalf("reading the connection after an update: %v", err)
+	}
+	if after.LastUpdateAt == nil || after.LastPolledAt == nil || after.LastPolledAt.Before(*empty.LastPolledAt) {
+		t.Fatalf("after an update: polled %v, update %v, want both set and the poll time not earlier", after.LastPolledAt, after.LastUpdateAt)
+	}
+	if after.Version != before.Version {
+		t.Errorf("version moved from %d to %d across two polls, so every edit would be refused as stale", before.Version, after.Version)
+	}
+}
