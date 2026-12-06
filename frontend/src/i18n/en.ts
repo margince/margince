@@ -4998,6 +4998,9 @@ export const en = {
     "Drop the signed PDF here, or click to choose it. It is filed on this contract and appears in the company’s documents.",
   "contracts.form.fileEmpty": "Drop a file here or click to choose",
   "contracts.form.fileAdd": "Drop another file here or click to choose",
+  "contracts.form.attachExisting": "Attach existing document",
+  "contracts.form.attachExistingFailed":
+    "The document could not be attached to this contract.",
   "contracts.perYear": "{amount}/year",
   "contracts.state.title": "Under contract · {count} active",
   "contracts.state.none": "No contract on record",
@@ -6759,6 +6762,16 @@ export const en = {
     "The deal closed, but some of its tasks could not be completed. Complete them from the Worklist.",
   "deals.winNoEvidence":
     "No signed contract is attached. Record how the deal was won; the answer is kept on the deal and counted in reports.",
+  "deals.winMissingNoContract":
+    "This deal has no contract. Link a contract to the deal, or record how it was won.",
+  "deals.winMissingContractDraft":
+    "The deal’s contract is still a draft. Make it active, or record how the deal was won.",
+  "deals.winMissingContractUnsigned":
+    "The deal’s contract has no signing date. Add the date it was signed, or record how the deal was won.",
+  "deals.winMissingNoPaper":
+    "The deal’s contract has no file attached. Attach the signed document to the contract, or record how the deal was won.",
+  "deals.winMissingPaperNotContract":
+    "The file on the deal’s contract is not filed as contract or legal paper, or it is replaced by a newer one. File it as the current contract, or record how the deal was won.",
   "deals.winEvidenceChecking": "Checking the deal’s contract…",
   "deals.winEvidenceRequired":
     "This deal has no signed contract with its file attached. Say how it was won, then confirm.",
