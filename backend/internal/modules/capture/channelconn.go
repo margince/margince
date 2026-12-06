@@ -88,7 +88,7 @@ const botConnectionRow = "account_id IS NULL AND parent_connection_id IS NULL"
 // channelConnectionColumns is the read shape, spelled once so every scan
 // agrees with every select.
 const channelConnectionColumns = `id, provider, channel_id, channel_label, address, status, version, created_at, updated_at,
-	events_credential_ref IS NOT NULL`
+	events_credential_ref IS NOT NULL, last_polled_at, last_update_at`
 
 // ChannelConnection is one channel binding as read back. No vault ref rides this
 // shape: the bot token lives sealed in the vault, addressed by a ref no caller
@@ -113,6 +113,28 @@ type ChannelConnection struct {
 	Version         int64
 	CreatedAt       time.Time
 	UpdatedAt       time.Time
+	// LastPolledAt is the last getUpdates Telegram answered, and LastUpdateAt
+	// the last poll that brought an update. Both are nil for a provider that
+	// is not polled, and before the first poll.
+	LastPolledAt *time.Time
+	LastUpdateAt *time.Time
+}
+
+// pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep
+// in api/jobs.yaml. Capture cannot import that cadence from compose.
+const pollStoppedAfter = 2 * time.Minute
+
+// PollingStopped reports a connected Telegram bot whose last poll is older than
+// the grace. A bot never polled counts from its connection.
+func (c ChannelConnection) PollingStopped(now time.Time) bool {
+	if c.Provider != ProviderTelegram || c.Status != channelStatusConnected {
+		return false
+	}
+	since := c.CreatedAt
+	if c.LastPolledAt != nil {
+		since = *c.LastPolledAt
+	}
+	return now.Sub(since) > pollStoppedAfter
 }
 
 // ConnectRequest is Connect's input: which provider, and the BotFather token to
@@ -163,6 +185,8 @@ type ChannelStore struct {
 	// telegram answers the Telegram setup check, which reads and never connects.
 	telegram telegram.API
 	log      *slog.Logger
+	// now is the server clock that judges poll freshness; tests inject it.
+	now func() time.Time
 	// whatsappGraph checks a WhatsApp number with Meta before and after it is
 	// connected. Nil leaves those checks unavailable.
 	whatsappGraph *whatsapp.Client
@@ -180,7 +204,14 @@ func NewChannelStore(db *database.DB, vault keyvault.Vault, api telegram.API, lo
 		log = slog.Default()
 	}
 	bots := map[string]ChannelBotCheck{ProviderTelegram: telegramBotCheck{api: api}}
-	return &ChannelStore{db: db, vault: vault, bots: bots, telegram: api, log: log}
+	return &ChannelStore{db: db, vault: vault, bots: bots, telegram: api, log: log, now: time.Now}
+}
+
+// WithClock returns a copy of the store that judges poll freshness by now.
+func (s *ChannelStore) WithClock(now func() time.Time) *ChannelStore {
+	next := *s
+	next.now = now
+	return &next
 }
 
 // withVault returns a copy of the store carrying the credential custodian. The
@@ -417,7 +448,7 @@ func scanChannelConnection(r pgx.Row) (ChannelConnection, error) {
 	var c ChannelConnection
 	var address *string
 	err := r.Scan(&c.ID, &c.Provider, &c.ChannelID, &c.ChannelLabel, &address,
-		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet)
+		&c.Status, &c.Version, &c.CreatedAt, &c.UpdatedAt, &c.EventsSecretSet, &c.LastPolledAt, &c.LastUpdateAt)
 	if address != nil {
 		c.Address = *address
 	}

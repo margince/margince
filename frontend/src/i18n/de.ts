@@ -14222,6 +14222,13 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Telegram lehnt Margince ab. Ein anderes Programm liest die Nachrichten dieses Bots. Das kann eine zweite Installation, ein Testserver oder ein Skript mit demselben Token sein. Beende es und wähle dann „Token ersetzen“.",
   "connectors.telegramTokenReason":
     "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
+  "connectors.telegramNotPolling": "Fragt nicht ab",
+  "connectors.telegramNotPolled":
+    "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Prüfe, ob der Worker läuft und Telegram erreichbar ist.",
+  "connectors.telegramNeverPolled":
+    "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Prüfe, ob der Worker läuft und Telegram erreichbar ist.",
+  "connectors.telegramLastPolled": "Zuletzt abgefragt {date}",
+  "connectors.telegramLastUpdate": "Letzte Nachricht {date}",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
   "connectors.telegramSetup.title": "Einrichtung von @{username} prüfen",
   "connectors.telegramSetup.label": "Was Telegram über diesen Bot meldet",

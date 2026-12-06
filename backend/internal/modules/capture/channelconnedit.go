@@ -147,7 +147,7 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 		}
 		out, err := scanChannelConnection(tx.QueryRow(ctx, `
 			UPDATE channel_connection
-			   SET channel_id=@channel, channel_label=@label, credential_ref=@token, poll_offset=0, status=@status,
+			   SET channel_id=@channel, channel_label=@label, credential_ref=@token, poll_offset=0, last_polled_at=NULL, last_update_at=NULL, status=@status,
  events_credential_ref=coalesce(NULLIF(@events, ''), events_credential_ref)
  WHERE id=@id AND version=@version AND archived_at IS NULL
  RETURNING `+channelConnectionColumns, pgx.NamedArgs{"id": current.ID, sqlArgChannel: bot.ID, sqlArgLabel: bot.Label, "token": string(refs.token), sqlArgVersion: current.Version, sqlArgEvents: string(refs.events), columnStatus: channelStatusConnected}))
@@ -265,7 +265,7 @@ func (s *ChannelStore) readChannelRow(ctx context.Context, id ids.UUID) (channel
 			 FROM channel_connection WHERE id = $1 AND archived_at IS NULL AND `+botConnectionRow, id)
 		var address *string
 		if err := row.Scan(&out.ID, &out.Provider, &out.ChannelID, &out.ChannelLabel, &address,
-			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &credentialRef, &eventsRef); err != nil {
+			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &out.LastPolledAt, &out.LastUpdateAt, &credentialRef, &eventsRef); err != nil {
 			return err
 		}
 		if address != nil {

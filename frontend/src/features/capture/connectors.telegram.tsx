@@ -11,7 +11,8 @@ import { ConfirmModal } from "../../design-system/confirmmodal";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { useT } from "../../i18n";
+import { formatDateTime } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { statusLabel, statusTone } from "../../lib/connector-status";
@@ -22,8 +23,11 @@ import {
   unwrap,
 } from "../../lib/problem";
 import { useMe } from "../../lib/session";
+import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import { channelConnectionsNotConfigured } from "./channelconfiguration";
+import { pollStopped } from "./connectors.businesshealth";
+import { BotRetryOutcome, useBotRetry } from "./connectors.telegramretry";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
@@ -48,11 +52,33 @@ export function botStopped(status: ChannelConnection["status"]): boolean {
   return Object.hasOwn(TELEGRAM_STOP_REASON, status);
 }
 
+/** The statuses the retry endpoint accepts; any other bot has nothing to replay. */
+const RETRYABLE_STATUSES: ReadonlySet<ChannelConnection["status"]> = new Set([
+  "connected",
+  "reauth_required",
+]);
+
+/** Whether "Retry failed events" can act on a bot in this status. */
+export function botRetryable(status: ChannelConnection["status"]): boolean {
+  return RETRYABLE_STATUSES.has(status);
+}
+
 /** Why a stopped Telegram bot stopped, and what fixes it. */
 export function botStopReason(
   status: ChannelConnection["status"],
 ): MessageKey | undefined {
   return TELEGRAM_STOP_REASON[status];
+}
+
+/** Why a connected bot is silent: when it last polled, or that it never has. */
+export function notPolledReason(
+  bot: Pick<ChannelConnection, "lastPolledAt">,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+): string {
+  return bot.lastPolledAt
+    ? t("connectors.telegramNotPolled", { date: date(bot.lastPolledAt) })
+    : t("connectors.telegramNeverPolled");
 }
 
 const BOT_MARK: Readonly<Record<BotProvider, LucideIcon>> = {
@@ -100,27 +126,69 @@ export function useChannelConnections() {
   });
 }
 
+// What the row says about polling: the two times, and why a silent bot is.
+function botRowHealth(
+  polled: boolean,
+  connection: ChannelConnection,
+  t: ReturnType<typeof useT>,
+  date: (instant: string) => string,
+) {
+  const silent =
+    polled && connection.status === "connected" && pollStopped(connection);
+  const stopReason = polled ? botStopReason(connection.status) : undefined;
+  let reason: string | undefined;
+  if (stopReason) reason = t(stopReason);
+  else if (silent) reason = notPolledReason(connection, t, date);
+  const facts = [
+    connection.address,
+    polled && connection.lastPolledAt
+      ? t("connectors.telegramLastPolled", {
+          date: date(connection.lastPolledAt),
+        })
+      : null,
+    polled && connection.lastUpdateAt
+      ? t("connectors.telegramLastUpdate", {
+          date: date(connection.lastUpdateAt),
+        })
+      : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  return { silent, reason, facts: facts || undefined };
+}
+
 // One live bot as a row. Which bot it is sits on the left and whether it is live
 // on the right. Then come whichever of the two verbs that change it this reader
 // holds.
 function BotConnectionRow({
   provider,
   connection,
+  retrying,
   onEdit,
   onCheck,
+  onRetry,
   onDisconnect,
 }: Readonly<{
   provider: BotProvider;
   connection: ChannelConnection;
+  retrying?: boolean;
   onEdit?: () => void;
   onCheck?: () => void;
+  onRetry?: () => void;
   onDisconnect?: () => void;
 }>) {
   const t = useT();
-  const tone = statusTone(connection.status);
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const date = (instant: string) => formatDateTime(instant, locale, zone);
+  const { silent, reason, facts } = botRowHealth(
+    provider === "telegram",
+    connection,
+    t,
+    date,
+  );
+  const tone = silent ? "warning" : statusTone(connection.status);
   const Mark = BOT_MARK[provider];
-  const reason =
-    provider === "telegram" ? botStopReason(connection.status) : undefined;
   return (
     // The wrapper names the row for its tests; the hairline between rows is
     // the list's, drawn between any two children.
@@ -129,15 +197,22 @@ function BotConnectionRow({
         mark={<Mark />}
         name={t(BOT_COPY[provider].name)}
         account={`@${connection.channelLabel}`}
-        facts={connection.address}
-        reason={reason && t(reason)}
+        facts={facts}
+        reason={reason}
         status={{
           tone: tone ?? "default",
-          label: t(statusLabel(connection.status)),
+          label: silent
+            ? t("connectors.telegramNotPolling")
+            : t(statusLabel(connection.status)),
         }}
         action={
-          onEdit || onCheck || onDisconnect ? (
+          onEdit || onCheck || onRetry || onDisconnect ? (
             <>
+              {onRetry && (
+                <Button pending={retrying} onClick={onRetry}>
+                  {t("connectors.business.retryEvents")}
+                </Button>
+              )}
               {onCheck && (
                 <Button aria-haspopup="dialog" onClick={onCheck}>
                   {t("connectors.telegramSetup.check")}
@@ -162,6 +237,32 @@ function BotConnectionRow({
         }
       />
     </div>
+  );
+}
+
+// The setup check of one bot, led by the same reason its row gives.
+function CheckedBotDialog({
+  bot,
+  onClose,
+}: Readonly<{ bot: ChannelConnection; onClose: () => void }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const silent = bot.status === "connected" && pollStopped(bot);
+  return (
+    <TelegramSetupDialog
+      connectionId={bot.id}
+      username={bot.channelLabel}
+      stopReason={botStopReason(bot.status)}
+      silentNote={
+        silent
+          ? notPolledReason(bot, t, (instant) =>
+              formatDateTime(instant, locale, zone),
+            )
+          : undefined
+      }
+      onClose={onClose}
+    />
   );
 }
 
@@ -201,7 +302,7 @@ export function WorkspaceBotPanel({
     null,
   );
   const [checkingId, setCheckingId] = useState<string | null>(null);
-
+  const retry = useBotRetry();
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
       unwrap(
@@ -289,6 +390,16 @@ export function WorkspaceBotPanel({
                   key={connection.id}
                   provider={provider}
                   connection={connection}
+                  retrying={
+                    retry.isPending && retry.variables === connection.id
+                  }
+                  onRetry={
+                    canEdit &&
+                    provider === "telegram" &&
+                    botRetryable(connection.status)
+                      ? () => retry.mutate(connection.id)
+                      : undefined
+                  }
                   onEdit={
                     canEdit ? () => setEditingConnection(connection) : undefined
                   }
@@ -308,6 +419,7 @@ export function WorkspaceBotPanel({
           )}
         </QueryStates>
       </PanelBody>
+      <BotRetryOutcome retry={retry} />
       <BotConnectForm
         provider={provider}
         // Keyed to the row that opened it, so the form never carries one
@@ -319,12 +431,7 @@ export function WorkspaceBotPanel({
         onConnected={closeForms}
       />
       {checking && (
-        <TelegramSetupDialog
-          connectionId={checking.id}
-          username={checking.channelLabel}
-          stopReason={botStopReason(checking.status)}
-          onClose={() => setCheckingId(null)}
-        />
+        <CheckedBotDialog bot={checking} onClose={() => setCheckingId(null)} />
       )}
       <ConfirmModal
         open={disconnecting !== null}
