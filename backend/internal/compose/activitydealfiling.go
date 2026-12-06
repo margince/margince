@@ -44,8 +44,7 @@ func (f ActivityDealFiling) Resolve(ctx context.Context, tx pgx.Tx, records []ac
 	if err != nil {
 		return out, err
 	}
-	candidates, err = f.attachable(ctx, tx, candidates)
-	if err != nil {
+	if candidates, err = activities.AttachableDealsTx(ctx, tx, candidates); err != nil {
 		return out, err
 	}
 	// Manual logs ask on several deals, even when capture could use a thread or stakeholder seat.
@@ -59,23 +58,6 @@ func (f ActivityDealFiling) Resolve(ctx context.Context, tx pgx.Tx, records []ac
 	// The link writer locks the deal before checking attach permission.
 	out.SuggestedDealId = new(crmcontracts.Id(candidates[0]))
 	return out, nil
-}
-
-// attachable keeps the deals the caller may file an activity on. A deal the
-// caller can read but not change is not offered, because the save refuses it.
-func (f ActivityDealFiling) attachable(ctx context.Context, tx pgx.Tx, candidates []ids.UUID) ([]ids.UUID, error) {
-	kept := make([]ids.UUID, 0, len(candidates))
-	for _, deal := range candidates {
-		err := activities.MayAttachTx(ctx, tx, activities.ActivityLinkInput{EntityType: string(recordTypeDeal), EntityID: deal})
-		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrArchived) {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		kept = append(kept, deal)
-	}
-	return kept, nil
 }
 
 // IsOpenDealOfRecords answers whether deal is an open deal of a company the

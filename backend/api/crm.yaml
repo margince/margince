@@ -43551,7 +43551,7 @@ components:
             denied:
               value: { type: 'https://errors.gradion.com/permission_denied', title: Permission denied, status: 403, code: permission_denied, detail: Your role does not grant permission for this action on this object. }
             attach:
-              value: { type: 'https://errors.gradion.com/attach_authority', title: Permission denied, status: 403, code: attach_authority, detail: You can see this deal but cannot add to it. Only its owner, their team, or someone it is shared with for editing can. Ask the owner to share it with you with edit access. }
+              value: { type: 'https://errors.gradion.com/attach_authority', title: Permission denied, status: 403, code: attach_authority, detail: 'You can see this deal but cannot add to it. Only its owner, their team, or someone it is shared with for editing can. Ask the owner to share it with you with edit access.' }
     ScopeExceeded:
       description: 'Agent-Passport ceiling — the Passport requested/attempted more than its granting human''s effective RBAC allows (`code: scope_exceeds_grantor`, ErrScopeExceeded; agent ≤ human, ADR-0013/ADR-0026). Distinct from `permission_denied` (plain RBAC) and `seat_tier_insufficient` (seat ceiling).'
       content:

@@ -151,15 +151,26 @@ func mayAttach(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
 	return mayLink(ctx, tx, link, auth.EnsureAttachTarget)
 }
 
-// MayAttachTx answers the question a link insert asks before it files an
-// activity on the record, for a caller that offers the record to choose.
-func MayAttachTx(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
-	return mayAttach(ctx, tx, link)
+// AttachableDealsTx keeps the deals a link insert would let the caller file an
+// activity on. A caller that offers deals to choose from offers only these.
+func AttachableDealsTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) ([]ids.UUID, error) {
+	kept := make([]ids.UUID, 0, len(deals))
+	for _, deal := range deals {
+		err := mayAttach(ctx, tx, ActivityLinkInput{EntityType: linkEntityDeal, EntityID: deal})
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrArchived) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		kept = append(kept, deal)
+	}
+	return kept, nil
 }
 
-// gateFor picks the question one link is asked: mayCarry for a link the
-// continued activity holds and for an attendee (see attendeesNeedOnlySight),
-// mayAttach for every other.
+// gateFor picks the question one link is asked. A link the continued activity
+// holds, and an attendee (attendeesNeedOnlySight), are asked mayCarry. Every
+// other link is asked mayAttach.
 func gateFor(carried map[ActivityLinkInput]bool, attendees bool, link ActivityLinkInput) func(context.Context, pgx.Tx, ActivityLinkInput) error {
 	if carried[link] || (attendees && link.EntityType == linkEntityContact) {
 		return mayCarry
@@ -169,9 +180,9 @@ func gateFor(carried map[ActivityLinkInput]bool, attendees bool, link ActivityLi
 
 // attendeesNeedOnlySight reports whether the contacts of this call or meeting
 // are asked mayCarry instead of mayAttach. That holds when the same request
-// files it on a deal the caller may attach to: the attendee is named on the
-// deal's own call, as capture names a contact on a mail. Every other kind, and
-// a call with no deal the caller may attach to, keeps the strict question.
+// files it on a deal the caller may attach to. The attendee is then named on
+// the deal's own call, as capture names a contact on a mail. Every other kind,
+// and a call with no such deal, keeps the strict question.
 func attendeesNeedOnlySight(ctx context.Context, tx pgx.Tx, kind string, links []ActivityLinkInput) (bool, error) {
 	if !personalActivityKinds[kind] {
 		return false, nil

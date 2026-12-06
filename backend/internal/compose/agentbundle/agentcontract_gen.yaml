@@ -27969,7 +27969,7 @@ components:
             denied:
               value: {type: 'https://errors.gradion.com/permission_denied', title: Permission denied, status: 403, code: permission_denied, detail: Your role does not grant permission for this action on this object.}
             attach:
-              value: {type: 'https://errors.gradion.com/attach_authority', title: Permission denied, status: 403, code: attach_authority, detail: You can see this deal but cannot add to it. Only its owner, their team: '', or someone it is shared with for editing can. Ask the owner to share it with you with edit access.: ''}
+              value: {type: 'https://errors.gradion.com/attach_authority', title: Permission denied, status: 403, code: attach_authority, detail: 'You can see this deal but cannot add to it. Only its owner, their team, or someone it is shared with for editing can. Ask the owner to share it with you with edit access.'}
     WebsiteFormBusy:
       description: The form is being changed. Retry the same request with the same ID.
       content:
