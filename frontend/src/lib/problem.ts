@@ -210,6 +210,13 @@ export function problemCodeOf(error: unknown): string | null {
   return error instanceof ProblemError ? problemCode(error.problem) : null;
 }
 
+// A write the caller's access refused: the role's denial, or a record they can
+// see but not add to (`attach_authority`).
+export function isAccessRefusal(error: unknown): boolean {
+  const code = problemCodeOf(error);
+  return code === "permission_denied" || code === "attach_authority";
+}
+
 // The free-form details of a failure, on the same terms as problemCodeOf.
 export function problemDetailsOf(
   error: unknown,
