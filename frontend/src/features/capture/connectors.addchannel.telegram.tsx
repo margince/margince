@@ -9,9 +9,11 @@ import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates } from "../../design-system/querystates";
-import { useT } from "../../i18n";
+import { formatDateTime } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
+import { useViewerZone } from "../../lib/viewerzone";
 import { entryOutcomeWords } from "./capture-activity-messages";
 import { botArrival, settledAnswer } from "./connectors.addchannel.model";
 import {
@@ -20,7 +22,12 @@ import {
   type StepNav,
   useBaseline,
 } from "./connectors.addchannel.parts";
-import { botStopReason, useChannelConnections } from "./connectors.telegram";
+import { polledRecently } from "./connectors.businesshealth";
+import {
+  botStopReason,
+  notPolledReason,
+  useChannelConnections,
+} from "./connectors.telegram";
 import {
   TelegramSetupChecklist,
   useTelegramSetupCheck,
@@ -140,12 +147,15 @@ function BotChecks({
   const check = useTelegramSetupCheck(bot.id);
   const answer = settledAnswer(check);
   const stopReason = botStopReason(bot.status);
-  // A webhook or a parked poller stops polling outright; a backlog and
-  // Business Mode do not stop a test message from arriving.
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  // A parked or silent poller stops messages outright. A backlog and Business
+  // Mode do not stop a test message from arriving.
   const polls =
     !stopReason &&
     answer?.tokenAccepted === true &&
-    answer.webhookRegistered !== true;
+    answer.webhookRegistered !== true &&
+    polledRecently(bot);
   return (
     <>
       <p>{t("connectors.telegramSetup.changesNothing")}</p>
@@ -154,6 +164,16 @@ function BotChecks({
         username={bot.channelLabel}
         stopReason={stopReason}
       />
+      {!polls &&
+        !stopReason &&
+        answer?.tokenAccepted === true &&
+        answer.webhookRegistered !== true && (
+          <p>
+            {notPolledReason(bot, t, (instant) =>
+              formatDateTime(instant, locale, zone),
+            )}
+          </p>
+        )}
       {(stopReason || answer?.tokenAccepted === false) && (
         <div>
           <ReplaceToken onClick={onReplaceToken} />

@@ -4,16 +4,19 @@
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
-import { useT } from "../../i18n";
+import { formatDateTime } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { problemMessageOf } from "../../lib/problem";
+import { useViewerZone } from "../../lib/viewerzone";
 import {
   accountReadiness,
   type Readiness,
   settledAnswer,
 } from "./connectors.addchannel.model";
 import { StepActions, type StepNav } from "./connectors.addchannel.parts";
-import { botStopReason } from "./connectors.telegram";
+import { polledRecently } from "./connectors.businesshealth";
+import { botStopReason, notPolledReason } from "./connectors.telegram";
 import { useTelegramSetupCheck } from "./connectors.telegramsetup";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
@@ -56,11 +59,13 @@ function BeforeYouStart({
 }: BeforeProps & Readonly<{ check?: SetupCheck }>) {
   const t = useT();
   const answer = check && settledAnswer(check);
-  // A webhook takes the updates the bot would poll, so the owner's link
-  // would never reach Margince.
+  // A stopped worker, an outage or a webhook ends the polling. The owner's
+  // link would then never arrive.
   const rows = accountReadiness({
     botPolling:
-      bot?.status === "connected" && answer?.webhookRegistered !== true,
+      bot?.status === "connected" &&
+      polledRecently(bot) &&
+      answer?.webhookRegistered !== true,
     businessMode: answer?.tokenAccepted ? answer.businessMode : undefined,
     teams: teams?.length,
   });
@@ -136,6 +141,8 @@ function BotStep({
   onConnectBot: () => void;
 }>) {
   const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
   if (row.state === "done" && bot) {
     return (
       <ChecklistStep
@@ -145,11 +152,22 @@ function BotStep({
     );
   }
   if (bot?.status === "connected" && check) {
+    const webhook = settledAnswer(check)?.webhookRegistered === true;
     return (
       <ChecklistStep
         state={row.state}
-        title={t("connectors.telegramSetup.webhookSet")}
-        caption={t("connectors.telegramSetup.webhookSetHelp")}
+        title={
+          webhook
+            ? t("connectors.telegramSetup.webhookSet")
+            : t("addChannel.account.botStopped", { username: bot.channelLabel })
+        }
+        caption={
+          webhook
+            ? t("connectors.telegramSetup.webhookSetHelp")
+            : notPolledReason(bot, t, (instant) =>
+                formatDateTime(instant, locale, zone),
+              )
+        }
         action={<CheckAgain check={check} />}
       />
     );

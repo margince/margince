@@ -13838,6 +13838,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+  "connectors.telegramNotPolling": "Không truy vấn",
+  "connectors.telegramNotPolled":
+    "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Hãy kiểm tra worker có đang chạy và Telegram có truy cập được không.",
+  "connectors.telegramNeverPolled":
+    "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Hãy kiểm tra worker có đang chạy và Telegram có truy cập được không.",
+  "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
+  "connectors.telegramLastUpdate": "Tin nhắn mới nhất {date}",
   "connectors.telegramSetup.check": "Kiểm tra thiết lập",
   "connectors.telegramSetup.title": "Kiểm tra thiết lập của @{username}",
   "connectors.telegramSetup.label": "Những gì Telegram cho biết về bot này",

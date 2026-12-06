@@ -42,6 +42,7 @@ export const bot: ChannelConnection = {
   channelLabel: "acme_sales_bot",
   status: "connected",
   version: 1,
+  lastPolledAt: new Date().toISOString(),
 };
 
 export const healthySetup: BotSetup = {

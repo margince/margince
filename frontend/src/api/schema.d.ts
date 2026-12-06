@@ -35244,6 +35244,18 @@ export interface components {
             createdAt?: string;
             /** Format: date-time */
             updatedAt?: string;
+            /**
+             * Format: date-time
+             * @description Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.
+             */
+            readonly lastPolledAt?: string | null;
+            /**
+             * Format: date-time
+             * @description Most recent poll that brought an update.
+             */
+            readonly lastUpdateAt?: string | null;
+            /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider. */
+            readonly pollingStopped?: boolean;
         };
         /** @description What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again. */
         TelegramBotSetup: {

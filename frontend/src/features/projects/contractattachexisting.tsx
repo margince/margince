@@ -3,7 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
-import { ErrorLine } from "../../design-system/errorline";
+import { WriteRefused } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { companyDocumentsKey, fileListKeys } from "../../lib/attachmentkeys";
@@ -95,9 +95,10 @@ export function AttachExistingDocument({
         disabled={attach.isPending}
         onChange={(attachmentId) => attach.mutate(attachmentId)}
       />
-      {attach.isError && (
-        <ErrorLine>{t("contracts.form.attachExistingFailed")}</ErrorLine>
-      )}
+      <WriteRefused
+        titleKey="contracts.form.attachExistingFailed"
+        error={attach.error}
+      />
     </>
   );
 }
