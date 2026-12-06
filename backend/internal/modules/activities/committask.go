@@ -80,7 +80,7 @@ func (s *Store) FilingLinksTx(ctx context.Context, tx pgx.Tx, message ids.UUID, 
 	}
 	kept := make([]ActivityLinkInput, 0, len(links))
 	for _, link := range links {
-		err := gateFor(carried, link)(ctx, tx, link)
+		err := gateFor(carried, false, link)(ctx, tx, link)
 		if link.EntityType == linkEntityCompany && errors.Is(err, apperrors.ErrPermissionDenied) {
 			continue
 		}

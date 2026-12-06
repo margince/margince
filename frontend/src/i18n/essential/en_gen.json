@@ -1995,6 +1995,7 @@
   "common.individualPerformanceOff": "An administrator switched off individual performance. You can see your own figures. A figure is withheld when fewer than two other members make it up, or when taking another team’s total from it would leave fewer than two. A forecast is withheld in full if any of its groups would show one colleague’s figures.",
   "common.ownerNotMeasurable": "This owner’s figures are outside what you may measure. Remove the owner filter, or ask an administrator to widen your reach.",
   "common.permissionDenied": "You do not have permission for this action. Ask an administrator, or the user who shared this record, to extend your access.",
+  "common.attachAuthority": "You can see this record but cannot add to it. Ask its owner to share it with you for editing.",
   "common.seatReadOnly": "This seat is read-only, so the request was refused. Ask an administrator to upgrade the seat.",
   "common.versionSkew": "This record changed after you opened it. Reload it to see the change, then make yours again.",
   "common.recordArchived": "This record is archived and can no longer be changed.",

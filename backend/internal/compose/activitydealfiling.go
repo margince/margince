@@ -44,6 +44,9 @@ func (f ActivityDealFiling) Resolve(ctx context.Context, tx pgx.Tx, records []ac
 	if err != nil {
 		return out, err
 	}
+	if candidates, err = activities.AttachableDealsTx(ctx, tx, candidates); err != nil {
+		return out, err
+	}
 	// Manual logs ask on several deals, even when capture could use a thread or stakeholder seat.
 	if len(candidates) > 1 {
 		out.ChoiceRequired = true

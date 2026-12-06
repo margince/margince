@@ -246,3 +246,15 @@ it.each([en, de, vi])(
     expect(refusal(false)).toBe(catalog["common.recordArchived"]);
   },
 );
+
+it.each([en, de, vi])(
+  "words an attach refusal in the catalog's language",
+  (catalog) => {
+    expect(
+      problemMessage(
+        { code: "attach_authority", detail: "You can see this deal" },
+        (key: MessageKey) => catalog[key],
+      ),
+    ).toBe(catalog["common.attachAuthority"]);
+  },
+);

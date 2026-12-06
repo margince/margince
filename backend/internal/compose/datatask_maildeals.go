@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/capturedeals"
 	"github.com/margince/margince/backend/internal/compose/mailhooks"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -42,8 +43,10 @@ func mailDealsDataTask(pool *pgxpool.Pool) datatask.Task {
 func mailDealRepair(pool *pgxpool.Pool) capture.DealRepair {
 	store := deals.NewStore(InstallationDB(pool), DealsInstallation())
 	return capture.DealRepair{
-		Candidates: store, Authority: identity.NewService(pool), Filer: ActivityDealFiler{},
-		AdmitClosed: func(deal ids.UUID) capture.DealCandidates { return store.CandidatesOnly(deal) },
-		Hooks:       mailhooks.New(ComposedExtensions, pool),
+		Candidates: capturedeals.Candidates{OpenDeals: store}, Authority: identity.NewService(pool), Filer: ActivityDealFiler{},
+		AdmitClosed: func(deal ids.UUID) capture.DealCandidates {
+			return capturedeals.Candidates{OpenDeals: store.CandidatesOnly(deal)}
+		},
+		Hooks: mailhooks.New(ComposedExtensions, pool),
 	}
 }

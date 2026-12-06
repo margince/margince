@@ -29,6 +29,12 @@ describe("the filing line", () => {
     ).toHaveTextContent("Filed on its deal by the CRM: the mail’s project");
   });
 
+  it("says a project in delivery made the CRM ask about the one open deal", () => {
+    expect(
+      show({ actor: "core", result: "ambiguous", reason: "delivering_company" }),
+    ).toHaveTextContent("the company also has a project in delivery");
+  });
+
   it("names the unit and falls back to its reason key without its copy", () => {
     expect(
       show({
