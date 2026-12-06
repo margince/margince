@@ -14028,7 +14028,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Mit Metas Testnummer kannst du zuerst den Empfang testen. Sende dann von einem anderen Handy eine WhatsApp-Nachricht an die verbundene Nummer. Öffne in Margince den zugehörigen Kontakt und prüfe den Verlauf. Antworte bei einer Coexistence-Nummer aus der WhatsApp Business App auf dem Handy und prüfe, ob beide Nachrichten beim Kontakt je einmal erscheinen.",
   "connectors.business.zaloPaste": "Diese URL in Zalo einfügen",
   "connectors.business.zaloPasteHelp":
-    "Auf der Webhook-Seite der App. Zalo speichert sie nur für eine verifizierte Domain.",
+    "Speichere sie auf der Webhook-Seite der App. Zalo nimmt sie nur für eine verifizierte Domain an.",
   "connectors.business.zaloEventsTitle": "Ereignisse aktivieren",
   "connectors.business.zaloEvents":
     "Aktiviere jedes Ereignis, dessen Name mit user_send_ (Kundennachrichten) oder oa_send_ (Antworten aus OA Admin) beginnt.",
@@ -14134,7 +14134,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Steht im API Explorer unter dem Zugriffstoken. Füge es nur hier ein: Jede Erneuerung verbraucht es.",
   "connectors.business.name": "Kontoname",
   "connectors.business.nameHint":
-    "Unter diesem Namen sehen Kollegen das Konto und seine Nachrichten in History.",
+    "Unter diesem Namen sehen Teammitglieder das Konto und seine Nachrichten im Verlauf.",
   "connectors.business.accessToken": "Zugriffstoken",
   "connectors.business.refreshToken": "Erneuerungstoken",
   "connectors.business.appSecret": "App-Geheimnis",
@@ -14399,6 +14399,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "„Mit Meta verbinden“ ist der kürzere Weg: Meta sendet die Nachrichten an Margince, daher ist kein Webhook einzufügen. Meta kehrt auf diese Seite zurück, wo du die Nummer wählst.",
   "addChannel.whatsapp.metaMissing":
     "„Mit Meta verbinden“ braucht die Meta-App für WhatsApp auf dieser Seite. Bis sie eingerichtet ist, gib die Angaben von Hand ein.",
+  "addChannel.whatsapp.loading": "WhatsApp-Einrichtung wird geladen…",
   "addChannel.whatsapp.manualHelp":
     "Von Hand: die Konto-ID, das Zugriffstoken und das App-Geheimnis. Meta prüft sie, bevor etwas gespeichert wird.",
   "addChannel.whatsapp.manual": "Angaben eingeben",
@@ -14438,7 +14439,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.consoleTokens": "Tokens im API Explorer abrufen",
   "addChannel.zalo.consoleDomain": "Diese Domain verifizieren",
   "addChannel.zalo.consoleDomainHelp":
-    "Öffne in der App Domain verification und füge diese Domain hinzu. Zalo gibt einen DNS-Eintrag, eine Datei oder ein Meta-Tag aus: Schicke es an den Betrieb von Margince und wähle dann Verify in Zalo. Bis dahin lehnt Zalo die Webhook-URL ab.",
+    "Öffne in der App Domain verification und füge diese Domain hinzu. Schicke den DNS-Eintrag, die Datei oder das Meta-Tag von Zalo an die Systemadministration von Margince und wähle dann Verify.",
   "addChannel.zalo.domain": "Domain",
   "addChannel.zalo.copyDomain": "Domain kopieren",
   "addChannel.zalo.secretKey": "Geheimen Schlüssel des OA kopieren",

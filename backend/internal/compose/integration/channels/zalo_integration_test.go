@@ -280,13 +280,15 @@ func awaitZalo(t *testing.T, sub <-chan *river.Event) {
 func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
 	c := setupZalo(t)
 	var list struct {
-		Data       []struct{ WebhookUrl string }
-		WebhookUrl string
+		Data []struct {
+			WebhookURL string `json:"webhookUrl"`
+		}
+		WebhookURL string `json:"webhookUrl"`
 	}
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
 		t.Fatalf("listing with no OA → %d, want 200", status)
 	}
-	before := list.WebhookUrl
+	before := list.WebhookURL
 	if len(list.Data) != 0 || !strings.HasPrefix(before, "https://") || !strings.HasSuffix(before, "/v1/channel-events/zalo-oa") {
 		t.Fatalf("an empty list answered %d accounts and webhookUrl %q, want none and the public Zalo route", len(list.Data), before)
 	}
@@ -294,7 +296,7 @@ func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
 		t.Fatalf("listing after a connect → %d, want 200", status)
 	}
-	if len(list.Data) != 1 || list.Data[0].WebhookUrl != before || list.WebhookUrl != before {
+	if len(list.Data) != 1 || list.Data[0].WebhookURL != before || list.WebhookURL != before {
 		t.Errorf("after a connect the list answered %+v, want one account and both URLs %q", list, before)
 	}
 }

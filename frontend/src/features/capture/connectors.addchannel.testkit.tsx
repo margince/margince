@@ -119,7 +119,7 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     meta: { configured: false },
     whatsappSetup: { subscribedNow: false, number: metaNumber },
     zaloOAName: ZALO_OA_NAME,
-    zaloWebhook: `${WEBHOOK}/zalo`,
+    zaloWebhook: `${WEBHOOK}/zalo-oa`,
     activity: [],
     writes: [],
     ...overrides,
@@ -214,7 +214,7 @@ function writes(
         id: "oa-new",
         oaId: body.oaId,
         oaName: server.zaloOAName,
-        webhookUrl: `${WEBHOOK}/zalo`,
+        webhookUrl: `${WEBHOOK}/zalo-oa`,
       },
       201,
     );

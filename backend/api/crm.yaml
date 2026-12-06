@@ -51084,6 +51084,8 @@ components:
         data: { type: array, items: { $ref: '#/components/schemas/ZaloOAConnection' } }
         webhookUrl:
           type: string
+          format: uri
+          readOnly: true
           description: >-
             Where Zalo posts the events of every Official Account on this installation,
             `<public_base_url>/v1/channel-events/zalo-oa`. Absent while the public base URL is unset. It is

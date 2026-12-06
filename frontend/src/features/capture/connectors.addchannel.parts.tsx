@@ -9,7 +9,6 @@ import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
 import type { Arrival } from "./connectors.addchannel.model";
-import "./connectors.css";
 
 /** How a step moves the flow: one back, one on, and the way out at the end. */
 export type StepNav = Readonly<{
@@ -31,7 +30,6 @@ export function StepActions({
   const t = useT();
   return (
     <ActionRow
-      className="step-actions"
       primary={
         <Button
           variant="primary"

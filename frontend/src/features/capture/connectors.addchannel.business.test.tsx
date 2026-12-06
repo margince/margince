@@ -306,7 +306,7 @@ describe("connecting a Zalo OA", () => {
       screen.getByRole("textbox", {
         name: en["connectors.business.webhookUrl"],
       }),
-    ).toHaveTextContent(`${WEBHOOK}/zalo`);
+    ).toHaveTextContent(`${WEBHOOK}/zalo-oa`);
     await user.click(button("connectors.business.copyWebhook"));
     expect(
       await screen.findByRole("button", {
@@ -315,7 +315,7 @@ describe("connecting a Zalo OA", () => {
         }),
       }),
     ).toBeVisible();
-    expect(clipboard.written).toEqual(["crm.example", `${WEBHOOK}/zalo`]);
+    expect(clipboard.written).toEqual(["crm.example", `${WEBHOOK}/zalo-oa`]);
 
     await user.click(nextButton());
     expect(nextButton()).toBeDisabled();

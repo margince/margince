@@ -15,7 +15,7 @@ Each step says what to do and shows what Margince checked. Where a step has a ch
 - **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
 - **Zalo Official Account**: work in the order Zalo sets. Create the app and confirm the domain Margince shows. Then save the webhook URL in Zalo, turn on its events and copy the OA secret key Zalo then shows. Get the tokens in **API Explorer** last, and enter all the values.
 
-Each step that sends you to Meta or Zalo has two links. One opens the page for the step, such as **Open Zalo API Explorer**. The other opens the provider's own help for it.
+Where a step has links, one opens the page for the step, such as **Open Zalo API Explorer**. The other opens the provider's own help for it.
 
 The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** then closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on without that confirmation, and you check that contact's **History** yourself.
 
@@ -24,7 +24,7 @@ Also called: add customer channel, set up a customer chat, connect a messaging a
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
-To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** choose **Connect account** in the WhatsApp panel, then **Connect with Meta**. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
+To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel, then **Connect with Meta**. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
 
 Margince keeps the Meta token sealed and tells Meta to send the account's messages to this Margince. For a number new to the Cloud API, Margince also makes its two-step PIN and registers the number. A number that stays in the WhatsApp Business app gets no PIN and is not registered again. The same holds for a number Meta already lists on the Cloud API.
 
@@ -39,7 +39,7 @@ To connect WhatsApp Business by hand, open **Settings → Integrations → Messa
 
 1. In the **Meta App Dashboard**, add the WhatsApp use case to an app of your business.
 2. Copy the WhatsApp Business Account ID from the app's WhatsApp **API Setup** page. It is not the App ID.
-3. In **Business settings**, open **System users** and add an admin. Give it the app, then make a token that does not expire. The token on **API Setup** expires within a day.
+3. In **Business settings**, open **System users** and add an admin. Give it the app, then choose **Generate token** with **Never** and the permissions `whatsapp_business_management` and `whatsapp_business_messaging`. The token on **API Setup** expires within a day.
 4. Copy the app secret from **App settings → Basic**.
 5. Choose **Enter details**, enter the three values and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**.
 

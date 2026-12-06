@@ -13644,7 +13644,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước. Sau đó, dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
   "connectors.business.zaloPaste": "Dán URL này vào Zalo",
   "connectors.business.zaloPasteHelp":
-    "Trên trang Webhook của ứng dụng. Zalo chỉ lưu URL cho tên miền đã xác thực.",
+    "Lưu URL trên trang Webhook của ứng dụng. Zalo chỉ nhận URL cho tên miền đã xác thực.",
   "connectors.business.zaloEventsTitle": "Bật các sự kiện",
   "connectors.business.zaloEvents":
     "Bật mọi sự kiện có tên bắt đầu bằng user_send_ (tin nhắn của khách hàng) hoặc oa_send_ (trả lời từ OA Admin).",
@@ -13751,7 +13751,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Hiện bên dưới mã truy cập trong API Explorer. Chỉ dán mã ở đây: mỗi lần gia hạn sẽ dùng hết mã.",
   "connectors.business.name": "Tên tài khoản",
   "connectors.business.nameHint":
-    "Đồng nghiệp thấy tên này trên tài khoản và trong History.",
+    "Đồng nghiệp thấy tên này trên tài khoản và trong Lịch sử.",
   "connectors.business.accessToken": "Mã truy cập",
   "connectors.business.refreshToken": "Mã làm mới",
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
@@ -14009,6 +14009,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kết nối với Meta là cách ngắn hơn: Meta gửi tin nhắn đến Margince nên không cần dán webhook. Meta quay lại trang này để bạn chọn số.",
   "addChannel.whatsapp.metaMissing":
     "Kết nối với Meta cần ứng dụng Meta cho WhatsApp trên trang này. Khi ứng dụng chưa được thiết lập, nhập thông tin thủ công.",
+  "addChannel.whatsapp.loading": "Đang tải thiết lập WhatsApp…",
   "addChannel.whatsapp.manualHelp":
     "Thủ công: ID tài khoản, mã truy cập và khóa bí mật ứng dụng. Meta kiểm tra trước khi lưu.",
   "addChannel.whatsapp.manual": "Nhập thông tin",
@@ -14039,7 +14040,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
   "addChannel.zalo.explorerLink": "Mở API Explorer của Zalo",
   "addChannel.zalo.consoleLink": "Mở Zalo for Developers",
-  "addChannel.zalo.tokenGuide": "Hướng dẫn của Zalo về mã",
+  "addChannel.zalo.tokenGuide": "Hướng dẫn của Zalo về token",
   "addChannel.zalo.console3":
     "Chọn Version 4 và OA Access Token, chọn Official Account rồi cho phép truy cập. Sao chép mã truy cập và mã làm mới.",
   "addChannel.zalo.consoleCreate": "Tạo ứng dụng và liên kết Official Account",
@@ -14048,7 +14049,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.consoleTokens": "Lấy mã trong API Explorer",
   "addChannel.zalo.consoleDomain": "Xác thực tên miền này",
   "addChannel.zalo.consoleDomainHelp":
-    "Trong ứng dụng, mở Xác thực domain và thêm tên miền này. Zalo cấp một bản ghi DNS, một tệp hoặc một thẻ meta: gửi cho bộ phận vận hành Margince, rồi chọn Xác thực trong Zalo. Zalo từ chối URL webhook cho đến lúc đó.",
+    "Trong ứng dụng, mở Xác thực tên miền và thêm tên miền này. Gửi bản ghi DNS, tệp hoặc thẻ meta mà Zalo cấp cho bộ phận vận hành Margince, rồi chọn Xác thực.",
   "addChannel.zalo.domain": "Tên miền",
   "addChannel.zalo.copyDomain": "Sao chép tên miền",
   "addChannel.zalo.secretKey": "Sao chép khóa bí mật của Official Account",

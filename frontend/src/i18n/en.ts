@@ -13888,7 +13888,7 @@ export const en = {
     "Ask your operator to configure the public API address before subscribing the webhook.",
   "connectors.business.metaTitle": "Finish WhatsApp setup in Meta",
   "connectors.business.metaOpen": "Open the webhook settings in Meta",
-  "connectors.business.metaDashboard": "Open the Meta App Dashboard",
+  "connectors.business.metaDashboard": "Open Meta App Dashboard",
   "connectors.business.metaWebhookGuide": "Meta’s webhook guide",
   "connectors.business.metaNavigate":
     "Select the app for this WhatsApp number. Open WhatsApp, then Configuration, then Webhook. In the use-case layout, open Connect on WhatsApp, then Configuration.",
@@ -13921,7 +13921,7 @@ export const en = {
     "You can test incoming messages with Meta’s test number first. Then, from a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
   "connectors.business.zaloPaste": "Paste this URL into Zalo",
   "connectors.business.zaloPasteHelp":
-    "On the app’s Webhook page. Zalo saves it only for a verified domain.",
+    "Save it on the app’s Webhook page. Zalo accepts it only for a verified domain.",
   "connectors.business.zaloEventsTitle": "Turn on the events",
   "connectors.business.zaloEvents":
     "Turn on every event whose name starts with user_send_ (customer messages) or oa_send_ (replies from OA Admin).",
@@ -14283,25 +14283,26 @@ export const en = {
     "Connect with Meta is the shorter way: Meta sends the messages to Margince, so there is no webhook to paste. Meta returns to this page, where you pick the number.",
   "addChannel.whatsapp.metaMissing":
     "Connect with Meta needs the Meta app for WhatsApp on this page. Until it is set up, enter the details by hand.",
+  "addChannel.whatsapp.loading": "Loading WhatsApp setup…",
   "addChannel.whatsapp.manualHelp":
     "By hand: the account ID, the access token and the app secret. Meta checks them before anything is saved.",
   "addChannel.whatsapp.manual": "Enter details",
   "addChannel.whatsapp.manualSteps": "Where to find each detail in Meta",
-  "addChannel.whatsapp.appStep": "Add WhatsApp to a Meta app",
+  "addChannel.whatsapp.appStep": "Add WhatsApp to Meta app",
   "addChannel.whatsapp.appStepHelp":
     "In the Meta App Dashboard, create or open an app of your business portfolio and add the use case Connect with customers through WhatsApp.",
   "addChannel.whatsapp.getStartedGuide": "Meta’s get-started guide",
-  "addChannel.whatsapp.wabaStep": "Copy the WhatsApp Business Account ID",
+  "addChannel.whatsapp.wabaStep": "Copy WhatsApp Business Account ID",
   "addChannel.whatsapp.wabaStepHelp":
     "In the app, open WhatsApp, then API Setup. In the use-case layout, open Use cases, Customize, then API Setup. It is not the App ID.",
-  "addChannel.whatsapp.tokenStep": "Generate a token that does not expire",
+  "addChannel.whatsapp.tokenStep": "Generate token that never expires",
   "addChannel.whatsapp.tokenStepHelp":
     "In Business settings, open System users and add an admin. Assign it the app, then choose Generate token: expiry Never, with whatsapp_business_management and whatsapp_business_messaging. Meta shows the token once.",
   "addChannel.whatsapp.systemUsersLink": "Open System users",
-  "addChannel.whatsapp.secretStep": "Copy the app secret",
+  "addChannel.whatsapp.secretStep": "Copy app secret",
   "addChannel.whatsapp.secretStepHelp":
     "In the app, open App settings, then Basic, and choose Show next to App secret.",
-  "addChannel.whatsapp.enterStep": "Enter the details",
+  "addChannel.whatsapp.enterStep": "Enter details in Margince",
   "addChannel.whatsapp.enterStepHelp":
     "Margince checks them with Meta, then lists the account’s numbers to choose from.",
   "addChannel.whatsapp.checkLabel": "What Meta confirmed",
@@ -14316,23 +14317,22 @@ export const en = {
   "addChannel.zalo.tokenGuide": "Zalo’s guide to tokens",
   "addChannel.zalo.console3":
     "Choose Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token.",
-  "addChannel.zalo.consoleCreate":
-    "Create an app and link your Official Account",
+  "addChannel.zalo.consoleCreate": "Create app and link Official Account",
   "addChannel.zalo.consoleCreateHelp":
     "On the app’s page, copy the App ID and the app secret key.",
-  "addChannel.zalo.consoleTokens": "Get the tokens in API Explorer",
+  "addChannel.zalo.consoleTokens": "Get tokens in API Explorer",
   "addChannel.zalo.consoleDomain": "Verify this domain",
   "addChannel.zalo.consoleDomainHelp":
-    "In the app, open Domain verification and add this domain. Zalo gives a DNS record, a file or a meta tag: send it to whoever runs Margince, then choose Verify in Zalo. Zalo refuses the webhook URL until then.",
+    "In the app, open Domain verification and add this domain. Send the DNS record, file or meta tag Zalo gives to whoever runs Margince, then choose Verify.",
   "addChannel.zalo.domain": "Domain",
   "addChannel.zalo.copyDomain": "Copy domain",
-  "addChannel.zalo.secretKey": "Copy the Official Account secret key",
+  "addChannel.zalo.secretKey": "Copy Official Account secret key",
   "addChannel.zalo.secretKeyHelp":
     "Zalo shows it on the Webhook page once the URL is saved. Enter it with the tokens in the next step.",
   "addChannel.zalo.valuesHelp":
     "Paste the values and choose the team that reads the account. Zalo checks the app and the tokens before anything is saved. The test message checks the secret key.",
   "addChannel.zalo.enter": "Enter values",
-  "addChannel.zalo.enterStep": "Enter the values",
+  "addChannel.zalo.enterStep": "Enter values in Margince",
   "addChannel.zalo.accepted": "Zalo accepted the tokens",
   "addChannel.zalo.acceptedHelp":
     "Margince renewed them once and keeps the new pair.",

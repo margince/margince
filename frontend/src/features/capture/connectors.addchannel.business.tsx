@@ -190,6 +190,7 @@ export function ZaloFlow({
             />
           }
         />
+        <ErrorLine error={list.isError && list.error} />
         <StepActions nav={nav} />
       </>
     );

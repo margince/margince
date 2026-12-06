@@ -146,6 +146,8 @@ export const PROVIDER_LINKS = {
     "https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/",
   metaWebhookGuide:
     "https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint/",
+  metaSubscribedApps:
+    "https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps/",
 } as const;
 
 export type ProviderLink = Readonly<{
@@ -322,7 +324,7 @@ export function BusinessSetupInstructions({
               <p className="t-caption">
                 {t("connectors.business.metaAccountCheck")}
               </p>
-              <OffsiteLink href="https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps/">
+              <OffsiteLink href={PROVIDER_LINKS.metaSubscribedApps}>
                 {t("connectors.business.metaAccountDocs")}
                 <NewTabMark size={14} />
               </OffsiteLink>

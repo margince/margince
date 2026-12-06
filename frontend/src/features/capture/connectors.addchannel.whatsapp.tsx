@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { Button } from "../../design-system/atoms";
+import { Button, PendingBody } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { Disclosure } from "../../design-system/disclosure";
 import { useT } from "../../i18n";
@@ -19,7 +19,7 @@ export function WhatsAppConnectChoice({
   const signup = Boolean(metaApp.data?.configured && metaApp.data.config_id);
   // Drawn once the Meta app is read, so the choice does not move under focus.
   if (metaApp.isPending) {
-    return null;
+    return <PendingBody label={t("addChannel.whatsapp.loading")} lines={3} />;
   }
   const manual = <WhatsAppManualSteps onEnter={onManual} />;
   return (

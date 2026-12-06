@@ -86,16 +86,16 @@
 }
 
 /* As tall as the mark, so a one-line title sits on its centre. */
-/* A step's body (a link, a value to copy, a button) stands apart from the
-   sentence above it. */
-.checklist-text > div {
-  margin-top: var(--space-1);
-}
-
 .checklist-title {
   display: flex;
   align-items: center;
   min-block-size: 24px;
+}
+
+/* A step's body (a link, a value to copy, a button) stands apart from the
+   sentence above it. */
+.checklist-text > div {
+  margin-top: var(--space-1);
 }
 
 .checklist-action {

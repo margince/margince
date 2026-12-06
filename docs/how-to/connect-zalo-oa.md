@@ -34,7 +34,7 @@ only once the webhook URL is saved. So the webhook comes before the connect:
 3. Copy the OA secret key that the page now shows.
 
 `GET /v1/channel-connections/zalo-oa` returns this URL as `webhookUrl` before any OA is connected. Until the connect,
-no key verifies an event, so each one answers `403` and nothing of it is stored.
+no key verifies an event, so each one answers `403` and nothing of it is stored. An empty body or `{}` answers `200`.
 
 ## Get the tokens
 
