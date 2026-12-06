@@ -3,6 +3,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "../../api/client";
+import { ErrorLine } from "../../design-system/errorline";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { companyDocumentsKey, fileListKeys } from "../../lib/attachmentkeys";
@@ -95,9 +96,7 @@ export function AttachExistingDocument({
         onChange={(attachmentId) => attach.mutate(attachmentId)}
       />
       {attach.isError && (
-        <p role="alert" className="t-caption">
-          {t("contracts.form.attachExistingFailed")}
-        </p>
+        <ErrorLine>{t("contracts.form.attachExistingFailed")}</ErrorLine>
       )}
     </>
   );

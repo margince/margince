@@ -9,6 +9,7 @@ import { afterEach, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
+import { en as englishCopy } from "../../i18n/en";
 import { AttachExistingDocument } from "./contractattachexisting";
 
 afterEach(() => {
@@ -68,7 +69,7 @@ it("offers the company's documents except those filed on a contract, and files t
   show();
 
   const picker = await screen.findByRole("combobox", {
-    name: "Attach existing document",
+    name: englishCopy["contracts.form.attachExisting"],
   });
   await user.click(picker);
   expect(
@@ -91,7 +92,9 @@ it("draws nothing when every document is already on the contract", async () => {
   show();
   await waitFor(() =>
     expect(
-      screen.queryByRole("combobox", { name: "Attach existing document" }),
+      screen.queryByRole("combobox", {
+        name: englishCopy["contracts.form.attachExisting"],
+      }),
     ).toBeNull(),
   );
 });
@@ -114,7 +117,7 @@ it("reaches documents past the first page", async () => {
   const user = userEvent.setup();
   show();
   const picker = await screen.findByRole("combobox", {
-    name: "Attach existing document",
+    name: englishCopy["contracts.form.attachExisting"],
   });
   await user.click(picker);
   expect(

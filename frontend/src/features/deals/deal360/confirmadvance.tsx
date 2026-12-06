@@ -6,7 +6,7 @@ import { Select } from "../../../design-system/select";
 import { PHASE_LABEL } from "../../../format/projectphase";
 import { useT } from "../../../i18n";
 import { useAgentTierMap, verbTier } from "../../../lib/autonomy";
-import { labelFor } from "../../../lib/labelfor";
+import { labelFor, valueFor } from "../../../lib/labelfor";
 import {
   choosableLossReasons,
   useLossReasons,
@@ -381,7 +381,13 @@ function WonReasonFields({
   const t = useT();
   return (
     <>
-      <p>{t(gap ? WIN_GAP_COPY[gap] : "deals.winNoEvidence")}</p>
+      <p>
+        {t(
+          gap
+            ? valueFor(WIN_GAP_COPY, gap, "deals.winNoEvidence")
+            : "deals.winNoEvidence",
+        )}
+      </p>
       <Field label={t("deals.winReason")}>
         {(control) => (
           <Select
