@@ -174,11 +174,6 @@ export const WhatsAppConnect: Story = {
   render: flowStory({ metaApp: true }, "whatsapp"),
 };
 
-/** No Meta app on this installation: the steps by hand are the only way. */
-export const WhatsAppByHand: Story = {
-  render: flowStory({}, "whatsapp"),
-};
-
 export const ZaloConsole: Story = { render: flowStory({}, "zalo") };
 
 export const Dark: Story = {
