@@ -203,7 +203,8 @@ const (
 	// the Meta and Zalo fakes the channel tests swap in, which need its handlers.
 	// Raised by 3 for the logged activity's deal choice keeping only deals the
 	// caller may file on.
-	composeRootProductionLines = 234_124
+	// Raised by 4 for the capture deal candidates subpackage: its imports and keyed literals.
+	composeRootProductionLines = 234_128
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

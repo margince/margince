@@ -16900,6 +16900,8 @@ export const en = {
   "captureActivity.filing.basis.stakeholder": "a stakeholder on the deal",
   "captureActivity.filing.basis.named_stakeholder":
     "a stakeholder named in the mail",
+  "captureActivity.filing.basis.delivering_company":
+    "the company also has a project in delivery, a colleague was asked",
   "captureActivity.filing.basis.ambiguous":
     "several deals fit, a colleague was asked",
   "captureActivity.filing.ext.linked": "{unit} filed it on a deal: {reason}",

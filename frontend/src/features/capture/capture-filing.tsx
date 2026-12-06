@@ -29,6 +29,7 @@ const CORE_BASES = [
   "sole_open_deal",
   "stakeholder",
   "named_stakeholder",
+  "delivering_company",
   "ambiguous",
 ] as const;
 

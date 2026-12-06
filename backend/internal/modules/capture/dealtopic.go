@@ -37,6 +37,10 @@ const (
 	// the mail alone. The contact is only named in a header, or holds seats on
 	// several deals. It asks a colleague, and the topic check never picks.
 	DealBasisNamedStakeholder DealBasis = "named_stakeholder"
+	// DealBasisDeliveringCompany is a company's one open deal beside a project
+	// in delivery, with no stakeholder of the deal on the mail. The mail may be
+	// about the project, so a colleague is asked and the topic check never picks.
+	DealBasisDeliveringCompany DealBasis = "delivering_company"
 )
 
 // NeedsTopicCheck says which verdicts are suggestions
