@@ -52,7 +52,7 @@ func FollowDealSystemTasksTx(ctx context.Context, tx pgx.Tx, dealID ids.UUID, fr
 // deal still holds to the deal's current owner. It reads that owner itself
 // under a lock on the deal. This is the move FollowDealSystemTasksTx makes,
 // found from the audit history, for an owner change that did not move them.
-// A task a person ever assigned stays.
+// A task a colleague ever assigned stays.
 func RepairDealSystemTasksTx(ctx context.Context, tx pgx.Tx, dealID ids.UUID) (int, error) {
 	var owner *ids.UserID
 	err := tx.QueryRow(ctx, `SELECT owner_id FROM deal WHERE id = $1 AND archived_at IS NULL FOR SHARE`, dealID).Scan(&owner)
@@ -63,7 +63,7 @@ func RepairDealSystemTasksTx(ctx context.Context, tx pgx.Tx, dealID ids.UUID) (i
 		return 0, fmt.Errorf("activities: reading the deal's owner: %w", err)
 	}
 	return moveDealSystemTasks(ctx, tx, dealID, *owner, func(arg func(any) int) string {
-		return "a.assignee_id IN (" + previousOwnersSQL(fmt.Sprintf("$%d", arg(dealID))) + ") AND " + neverAssignedByAPersonSQL
+		return "a.assignee_id IN (" + previousOwnersSQL(fmt.Sprintf("$%d", arg(dealID))) + ") AND " + neverAssignedByAMemberSQL
 	})
 }
 
@@ -78,9 +78,9 @@ func (s *Store) RepairDealSystemTasks(ctx context.Context, dealID ids.UUID) (int
 	return moved, err
 }
 
-// neverAssignedByAPersonSQL holds a task whose assignee only the system has
-// set, so a colleague a person chose is not taken for a stranded holder.
-const neverAssignedByAPersonSQL = `NOT EXISTS (SELECT 1 FROM audit_log t
+// neverAssignedByAMemberSQL holds a task whose assignee only the system has
+// set, so a colleague a member chose is not taken for a stranded holder.
+const neverAssignedByAMemberSQL = `NOT EXISTS (SELECT 1 FROM audit_log t
 	 WHERE t.entity_type = 'activity' AND t.entity_id = a.id AND t.actor_type <> 'system' AND t.after ? 'assignee_id')`
 
 // previousOwnersSQL selects every owner the deal has had before its current
@@ -108,11 +108,13 @@ func moveDealSystemTasks(
 ) (int, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	rows, err := tx.Query(ctx, fmt.Sprintf(`
+	open := openDealSystemTasksSQL(arg, fmt.Sprintf("$%d", arg(dealID)))
+	notOwner, held := arg(owner), holder(arg)
+	query := fmt.Sprintf(`
 		SELECT a.id FROM activity a
 		 WHERE %s AND a.assignee_id IS DISTINCT FROM $%d AND %s
-		 ORDER BY a.id FOR UPDATE OF a`,
-		openDealSystemTasksSQL(arg, fmt.Sprintf("$%d", arg(dealID))), arg(owner), holder(arg)), args...)
+		 ORDER BY a.id FOR UPDATE OF a`, open, notOwner, held)
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return 0, fmt.Errorf("activities: selecting the deal's system tasks: %w", err)
 	}
@@ -163,7 +165,7 @@ func strandedSystemTasksDealSQL(arg func(any) int) string {
 		    WHERE id = d.owner_id AND removed_at IS NULL) u WHERE ` + auth.AssigneeEligibleSQL("u") + `)
 		 AND EXISTS (SELECT 1 FROM activity a WHERE ` +
 		openDealSystemTasksSQL(arg, "d.id") + ` AND a.assignee_id IS DISTINCT FROM d.owner_id
-		   AND a.assignee_id IN (` + previousOwnersSQL("d.id") + `) AND ` + neverAssignedByAPersonSQL + `)`
+		   AND a.assignee_id IN (` + previousOwnersSQL("d.id") + `) AND ` + neverAssignedByAMemberSQL + `)`
 }
 
 // CountDealsWithStrandedSystemTasks counts the deals the data task still has to visit.
@@ -174,8 +176,9 @@ func CountDealsWithStrandedSystemTasks(ctx context.Context, q datatask.Querier, 
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	var count int64
-	err := q.QueryRow(ctx, fmt.Sprintf(`SELECT count(*) FROM (SELECT d.id FROM deal d WHERE %s ORDER BY d.id LIMIT $%d) p`,
-		strandedSystemTasksDealSQL(arg), arg(maximum+1)), args...).Scan(&count)
+	scope := strandedSystemTasksDealSQL(arg)
+	query := fmt.Sprintf(`SELECT count(*) FROM (SELECT d.id FROM deal d WHERE %s ORDER BY d.id LIMIT $%d) p`, scope, arg(maximum+1))
+	err := q.QueryRow(ctx, query, args...).Scan(&count)
 	if err != nil {
 		return 0, false, fmt.Errorf("activities: counting deals with stranded system tasks: %w", err)
 	}
@@ -192,8 +195,10 @@ func repairStrandedSystemTasksBatch(ctx context.Context, tx pgx.Tx, in datatask.
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT d.id FROM deal d WHERE d.id > $%d AND %s ORDER BY d.id LIMIT $%d`,
-		arg(after), strandedSystemTasksDealSQL(arg), arg(in.Limit)), args...)
+	afterAt := arg(after)
+	scope := strandedSystemTasksDealSQL(arg)
+	query := fmt.Sprintf(`SELECT d.id FROM deal d WHERE d.id > $%d AND %s ORDER BY d.id LIMIT $%d`, afterAt, scope, arg(in.Limit))
+	rows, err := tx.Query(ctx, query, args...)
 	if err != nil {
 		return datatask.BatchOut{}, fmt.Errorf("activities: paging deals with stranded system tasks: %w", err)
 	}

@@ -14,7 +14,6 @@ import (
 	"context"
 	"fmt"
 	"testing"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
@@ -23,6 +22,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -186,7 +186,7 @@ func TestTheOvernightFollowUpMovesAndADecisionStays(t *testing.T) {
 		Decision: "Call the buyer about the budget",
 		DealId:   openapi_types.UUID(deal),
 		OwnerId:  openapi_types.UUID(e.Rep1),
-		ReviewOn: openapi_types.Date{Time: time.Now().AddDate(0, 0, 7)},
+		ReviewOn: openapi_types.Date{Time: clocktest.Now(t).AddDate(0, 0, 7)},
 	})
 	if err != nil {
 		t.Fatalf("recording the decision: %v", err)
@@ -271,9 +271,9 @@ func TestABulkReassignmentMovesTheDealsSystemTask(t *testing.T) {
 	wantHolder(t, "the nightly task after the bulk change", e.assigneeOf(t, task), e.Rep2)
 }
 
-// A task a person gave to a former owner stays there. The next run's repair
+// A task a colleague gave to a former owner stays there. The next run's repair
 // and the data task move only what nobody assigned.
-func TestATaskAPersonGaveToAFormerOwnerStaysAfterTheRepair(t *testing.T) {
+func TestATaskAColleagueGaveToAFormerOwnerStaysAfterTheRepair(t *testing.T) {
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	e.handDealTo(t, deal, e.Rep2, DealsInstallation())
@@ -346,7 +346,7 @@ func TestTheDataTaskPagesThroughDealsAndReplaysQuietly(t *testing.T) {
 			INSERT INTO deal (pipeline_id, stage_id, name, owner_id, status, source, captured_by,
 			                  amount_minor, currency, expected_close_date, win_probability_override, win_probability_set_by)
 			VALUES ($1, $2, $3, $4, 'open', 'manual', 'test', 3100000, 'EUR', $5, 95, 'human')`,
-			pipeline, stage, fmt.Sprintf("Assurance Faulted %d", i), e.Rep1, e.at.AddDate(0, 0, -7)); err != nil {
+			pipeline, stage, fmt.Sprintf("Assurance Faulted %d", i), e.Rep1, clocktest.Now(t).AddDate(0, 0, -7)); err != nil {
 			t.Fatalf("seeding another faulted deal: %v", err)
 		}
 	}
