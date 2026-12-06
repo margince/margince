@@ -2309,6 +2309,14 @@ kinds:
       every thirty seconds, so the tick is the real retry — and because the
       insert dedupes over retryable, a longer ladder would suppress those ticks
       and stop the connection being polled at all.
+    fault:
+      nil_after_logging: >-
+        The one logged failure is the poll-time stamp, written after the batch
+        and its offset committed. The poll's work is done, so a failed job would
+        report a stored batch as lost, and its retryable row would suppress the
+        sweep's next ticks. The retry policy is the cadence: the next poll,
+        thirty seconds on, stamps the time again, and a bot whose stamp goes
+        stale shows as stopped on its connection row.
 
   telegram_poll_sweep:
     role: dispatcher

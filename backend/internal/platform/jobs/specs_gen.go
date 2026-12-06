@@ -11,7 +11,7 @@ import "time"
 // would believe. It says nothing about the file on disk — a pair
 // regenerated TOGETHER from a stale contract matches here, and the drift
 // gate is what catches that.
-const JobContractHash = "78bba21b897eb5ac030d89f75210f9a119ab08cd3e7dc046f7f1744daa0a696a"
+const JobContractHash = "9f0c9dca878787791f0af3a5a78798c7502a448dc65d998a632412c539bdd46a"
 
 // specs is every declared kind. A kind absent from this table is a kind
 // nobody declared, and MustBeTotal is what names them: the runner calls it
@@ -1099,6 +1099,7 @@ var specs = map[string]Spec{
 		MaxAttempts:  3,
 		OptsOwner:    OptsArgs,
 		Registration: Registration{When: []string{"ChannelVault"}},
+		Fault:        FaultPolicy{NilAfterLogging: "The one logged failure is the poll-time stamp, written after the batch and its offset committed. The poll's work is done, so a failed job would report a stored batch as lost, and its retryable row would suppress the sweep's next ticks. The retry policy is the cadence: the next poll, thirty seconds on, stamps the time again, and a bot whose stamp goes stale shows as stopped on its connection row."},
 		Args:         []ArgField{{Name: "ConnectionID"}},
 	},
 	"telegram_poll_sweep": {
