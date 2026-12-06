@@ -12,16 +12,39 @@ does. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connec
 - An access token and a refresh token for the OA, from the OAuth grant.
 - A team that reads the OA's messages.
 - A credential store on this installation, because every secret is sealed in it.
-- `--public-base-url` set, so Zalo can reach `<public_base_url>/v1/channel-events/zalo-oa`.
+- `--api-base-url` or `--public-base-url` set, so Zalo can reach `<api_base_url>/v1/channel-events/zalo-oa`. Here
+  `<api_base_url>` is `--api-base-url`, or `--public-base-url` when that is unset.
 - A worker running. The API stores each message and queues its job; the worker files it and renews the tokens.
 
-## Authorize the app
+## Create the app
 
-The OA administrator must authorize the app through Zalo's OAuth flow. Follow
-[Zalo's authorization guide](https://stc-developers.zdn.vn/docs/v2/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new).
-Check the app's message-event grants and the OA's current API plan, quota and account requirements in the
-[developer console](https://developers.zalo.me/). Complete any domain verification the console requires before
-adding the public webhook. Margince does not run the OAuth grant or verify domain ownership for the operator.
+Create the app in the [developer console](https://developers.zalo.me/) and link the OA to it. Zalo's
+[setup guide](https://developers.zalo.me/docs/official-account/bat-dau/khoi-tao-ung-dung) covers each screen. Check
+the app's message-event grants and the OA's current API plan, quota and account requirements there. The app's page
+shows the app id and the app secret key.
+
+## Verify the domain and set the webhook
+
+Zalo fixes the order. It refuses a webhook URL until the app has verified the domain, and it shows the OA secret key
+only once the webhook URL is saved. So the webhook comes before the connect:
+
+1. In the app's **Domain verification**, add the host of `<api_base_url>`. Zalo offers a DNS TXT record, an
+   HTML file or a meta tag. Margince serves none of them, so the operator adds one, then verifies in Zalo.
+2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
+   message events.
+3. Copy the OA secret key that the page now shows.
+
+`GET /v1/channel-connections/zalo-oa` returns this URL as `webhookUrl` before any OA is connected. Until the connect,
+no key verifies an event, so each one answers `403` and nothing of it is stored. An empty body or `{}` answers `200`.
+
+## Get the tokens
+
+Margince does not run the OAuth grant. Get the pair last, right before the connect, because the connect spends the
+refresh token. In Zalo's [API Explorer](https://developers.zalo.me/tools/explorer), choose the app, **Version 4** and
+**OA Access Token**, pick the OA and allow access. The OA administrator must allow it. The page then shows the access
+token and the refresh token. Zalo's
+[authorization guide](https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new)
+covers the grant.
 
 Obtain a fresh access and refresh token pair together. Once pasted, leave renewal to Margince. Testing the same
 refresh token in another tool spends it. Keep the app and OA secrets separate; the webhook uses the OA secret
@@ -67,10 +90,9 @@ A held seat shows its messages to the reader team only. `PATCH /v1/channel-conne
 as for a shared mailbox. Sharing needs the workspace setting `capture.shared_posture_allowed`. Messages filed before
 the change keep their audience.
 
-## Subscribe the webhook in Zalo
+## What Zalo expects of the webhook
 
-In the Zalo app, set the webhook URL to `<public_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
-message events. Zalo expects a `200` within two seconds and retries a failed delivery after 30 seconds, 5 minutes,
+Zalo expects a `200` within two seconds and retries a failed delivery after 30 seconds, 5 minutes,
 15 minutes, 30 minutes and one hour.
 
 ## What the webhook does with an event

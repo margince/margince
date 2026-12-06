@@ -62,7 +62,9 @@
   min-width: 0;
 }
 
-/* A step's values stand apart from the sentence that introduces them. */
-.checklist-text > .t-caption + div:has(.setup-value) {
-  margin-top: var(--space-2);
+/* A step's links: the provider's tool, then its guide to the step. */
+.setup-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-4);
 }

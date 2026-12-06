@@ -26,6 +26,8 @@ import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { AddChannelDialog } from "./connectors.addchannel";
+import type { CustomerChannel } from "./connectors.addchannel.model";
 import {
   type BusinessAccount,
   type BusinessProvider,
@@ -39,7 +41,6 @@ import { BusinessCaptureSwitch } from "./connectors.businesscapture";
 import {
   BusinessCredentialsDialog,
   BusinessReadersDialog,
-  ConnectBusinessDialog,
 } from "./connectors.businessdialogs";
 import {
   businessAccountProgress,
@@ -49,11 +50,14 @@ import {
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
-import {
-  WhatsAppSignupButton,
-  WhatsAppSignupLanding,
-} from "./connectors.whatsappsignup";
+import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
 
+// The panel's Connect opens the same guided steps as Add customer channel,
+// so a provider's setup has one order and one set of instructions.
+const PROVIDER_CHANNEL: Readonly<Record<BusinessProvider, CustomerChannel>> = {
+  whatsapp: "whatsapp",
+  "zalo-oa": "zalo",
+};
 export function BusinessAccountsPanel({
   provider,
 }: Readonly<{ provider: BusinessProvider }>) {
@@ -112,12 +116,9 @@ export function BusinessAccountsPanel({
       title={t(businessTitles[provider])}
       actions={
         canConnect && query.isSuccess && !query.data.notConfigured ? (
-          <>
-            <WhatsAppSignupButton provider={provider} />
-            <Button aria-haspopup="dialog" onClick={() => setConnecting(true)}>
-              {t("connectors.business.connect")}
-            </Button>
-          </>
+          <Button aria-haspopup="dialog" onClick={() => setConnecting(true)}>
+            {t("connectors.business.connect")}
+          </Button>
         ) : undefined
       }
     >
@@ -212,14 +213,9 @@ export function BusinessAccountsPanel({
         />
       )}
       {connecting && (
-        <ConnectBusinessDialog
-          provider={provider}
-          teams={teams}
+        <AddChannelDialog
+          startWith={PROVIDER_CHANNEL[provider]}
           onClose={() => {
-            setConnecting(false);
-            refresh();
-          }}
-          onDone={() => {
             setConnecting(false);
             refresh();
           }}

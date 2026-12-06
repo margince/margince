@@ -12245,7 +12245,7 @@ export interface paths {
          *     refresh token in that check, so the renewed pair is what is sealed, with the app secret and
          *     the OA secret key, in the credential store. Then makes a live connection for the Official
          *     Account, with a team seat that the team in `readerTeamId` reads. The seat starts `held`.
-         *     Set the webhook URL of the Zalo app to `<public_base_url>/v1/channel-events/zalo-oa`. A
+         *     Set the webhook URL of the Zalo app to the list's `webhookUrl`, `<api_base_url>/v1/channel-events/zalo-oa`. A
          *     background job replaces the token pair before the access token expires.
          *
          *     A refusal saves nothing, except that after `zalo_token_spent` the save may have finished.
@@ -35340,6 +35340,11 @@ export interface components {
         };
         ZaloOAConnectionListResponse: {
             data: components["schemas"]["ZaloOAConnection"][];
+            /**
+             * Format: uri
+             * @description Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
+             */
+            readonly webhookUrl?: string;
         };
         CreateZaloOAConnectionRequest: {
             /**
