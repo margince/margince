@@ -63,6 +63,8 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["provider_unavailable", "common.providerUnavailable"],
   ["calendar_unavailable", "scheduling.calendarUnavailable"],
   ["permission_denied", "common.permissionDenied"],
+  // The record is visible but not the caller's to change; the detail is English.
+  ["attach_authority", "common.attachAuthority"],
   ["consumer_mail_domain", "captureValue.consumerMail"],
   ["seat_tier_insufficient", "common.seatReadOnly"],
   ["trial_ended", "common.trialEnded"],

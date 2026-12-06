@@ -269,7 +269,8 @@ func recheckMachineDeal(f dealFiling, tx pgx.Tx, mail ids.ActivityID, current id
 	// A hook's `none` is the unit's ruling, not a suggestion waiting for a topic
 	// check, so it may take the link back. A narrowed question is still one.
 	ruled := verdict.Outcome != DealAmbiguous && len(hookChanges(verdict.Hooks)) > 0
-	if verdict.Basis.NeedsTopicCheck() && !ruled {
+	// A delivering company's doubt is about new mail; a link the rule wrote stays.
+	if (verdict.Basis.NeedsTopicCheck() || verdict.Basis == DealBasisDeliveringCompany) && !ruled {
 		return DealNone, nil
 	}
 	outcome, err := replaceMachineDeal(f, tx, mail, current, verdict, candidates)

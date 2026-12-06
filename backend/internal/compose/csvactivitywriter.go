@@ -90,7 +90,7 @@ func (w *csvWriters) predictActivityCreate(ctx context.Context, row migration.Ro
 	}
 	err := w.activities.ProbeLoggedOutcome(ctx, in)
 	if err == nil {
-		err = w.activities.ProbeLinkWrites(ctx, in.Links)
+		err = w.activities.ProbeLinkWrites(ctx, in.Kind, in.Links)
 	}
 	if why, refused := activityRefusalOf(err, textFields(row.Fields)); refused {
 		return predictUnwritable, why, nil

@@ -623,3 +623,13 @@ func TestAReplayFilesAMessageItsFirstCaptureLeftUnfiled(t *testing.T) {
 		t.Fatalf("the replay filed the message under %s, want %s", got, erp.ID)
 	}
 }
+
+// projectIn creates a project of the seeder's company that starts in phase.
+func (s projectSeeder) projectIn(t *testing.T, name, phase string) {
+	t.Helper()
+	if _, err := s.projects.CreateProject(s.ctx, projects.CreateProjectInput{
+		Name: name, CompanyID: ids.From[ids.CompanyKind](s.companyID), Source: "manual", Phase: phase,
+	}); err != nil {
+		t.Fatalf("creating project %q: %v", name, err)
+	}
+}
