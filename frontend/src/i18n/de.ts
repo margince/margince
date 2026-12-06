@@ -2698,7 +2698,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_data_enrich": "Anreicherung von Kontaktdaten",
   "systemJob.dead_work_banner_read": "Prüfung der Hintergrund-Jobs",
   "systemJob.deal_key_names": "Ergänzung von Deal-Schlüsseln",
-  "systemJob.deal_owner_follow": "Übergabe von Aufgaben an die neuen Verantwortlichen eines Deals",
+  "systemJob.deal_owner_follow":
+    "Übergabe von Aufgaben an die neuen Verantwortlichen eines Deals",
   "systemJob.deal_room_link_request": "Link-Anfrage für den Deal Room",
   "systemJob.deal_room_timeline": "Verlauf im Deal Room",
   "systemJob.chat_links": "Chat-Kanäle",
