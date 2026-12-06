@@ -22,16 +22,30 @@ import (
 // the task has no work left.
 func (e *Env) RunDataTask(ctx context.Context, t *testing.T, task datatask.Task) {
 	t.Helper()
-	runDataTask(ctx, t, e.Pool, task)
+	runDataTask(ctx, t, e.Pool, task, nil)
+}
+
+// RunDataTaskUntil is RunDataTask that stops once stop holds, such as after a
+// failure a test injected. Without it the task retries the failure until it is
+// failed for good, and a failed task does not resume.
+func (e *Env) RunDataTaskUntil(ctx context.Context, t *testing.T, task datatask.Task, stop func() bool) {
+	t.Helper()
+	runDataTask(ctx, t, e.Pool, task, stop)
 }
 
 // RunDataTask is Env.RunDataTask for the search fixture's database.
 func (e *SearchEnv) RunDataTask(ctx context.Context, t *testing.T, task datatask.Task) {
 	t.Helper()
-	runDataTask(ctx, t, e.Pool, task)
+	runDataTask(ctx, t, e.Pool, task, nil)
 }
 
-func runDataTask(ctx context.Context, t *testing.T, pool *pgxpool.Pool, task datatask.Task) {
+// RunDataTaskUntil is Env.RunDataTaskUntil for the search fixture's database.
+func (e *SearchEnv) RunDataTaskUntil(ctx context.Context, t *testing.T, task datatask.Task, stop func() bool) {
+	t.Helper()
+	runDataTask(ctx, t, e.Pool, task, stop)
+}
+
+func runDataTask(ctx context.Context, t *testing.T, pool *pgxpool.Pool, task datatask.Task, stop func() bool) {
 	t.Helper()
 	now := clocktest.Now(t)
 	engine, err := datatask.New(pool, []datatask.Task{task}, "test", func() time.Time { return now },
@@ -42,12 +56,12 @@ func runDataTask(ctx context.Context, t *testing.T, pool *pgxpool.Pool, task dat
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	DrainDataTask(ctx, t, engine, &now, nil)
+	DrainDataTask(ctx, t, engine, &now, stop)
 }
 
-// DrainDataTask executes batches until stop holds, or, with a nil stop, until
-// the engine has no work left. Other tests share the global executor lock and
-// the database, so a fixed number of Execute calls can stop short. The engine's
+// DrainDataTask executes batches until stop holds, or until the engine reports
+// no work and is not busy. Other tests share the global executor lock and the
+// database, so a fixed number of Execute calls can stop short. The engine's
 // clock must read *now, which moves past each retry wait.
 func DrainDataTask(ctx context.Context, t *testing.T, engine *datatask.Engine, now *time.Time, stop func() bool) {
 	t.Helper()
