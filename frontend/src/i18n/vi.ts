@@ -2621,6 +2621,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_data_enrich": "Bổ sung dữ liệu liên hệ",
   "systemJob.dead_work_banner_read": "Kiểm tra tình trạng tác vụ",
   "systemJob.deal_key_names": "Bổ sung tên deal",
+  "systemJob.deal_owner_follow":
+    "Chuyển tác vụ cho thành viên phụ trách mới của deal",
   "systemJob.deal_room_link_request": "Yêu cầu liên kết Deal Room",
   "systemJob.deal_room_timeline": "Lịch sử Deal Room",
   "systemJob.chat_links": "Kênh chat",
