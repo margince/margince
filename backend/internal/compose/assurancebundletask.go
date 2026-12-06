@@ -266,8 +266,8 @@ func adoptOpenTask(
 		}
 	}
 	// An owner change whose move of the deal's tasks did not happen is repaired here.
-	if owner := subject.findings[0].OwnerID; owner != nil && subject.kind == "deal" {
-		if _, err := deps.activities.RepairDealSystemTasks(ctx, subject.id, *owner); err != nil {
+	if subject.kind == "deal" {
+		if _, err := deps.activities.RepairDealSystemTasks(ctx, subject.id); err != nil {
 			return ids.UUID{}, false, fmt.Errorf("compose: handing the deal's tasks to its owner: %w", err)
 		}
 	}

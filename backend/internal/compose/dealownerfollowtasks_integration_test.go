@@ -12,12 +12,14 @@ package compose
 
 import (
 	"context"
+	"fmt"
 	"testing"
 	"time"
 
 	"github.com/jackc/pgx/v5"
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
+	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/deals"
@@ -234,4 +236,149 @@ func TestTheDataTaskHandsStrandedTasksToTheDealsOwner(t *testing.T) {
 	}
 	runMachineAddressTask(ctx, t, e.Env, activities.DealOwnerSystemTasksDataTask())
 	wantHolder(t, "the task given to a colleague after a second run", e.assigneeOf(t, task), e.Rep3)
+}
+
+// A claim is an owner change too: the task goes to the member who claimed.
+func TestTheNightlyTaskFollowsAClaimedDeal(t *testing.T) {
+	e := setupAssuranceJob(t)
+	task, deal := e.nightlyTask(t)
+
+	if _, err := deals.NewStore(e.DB(), DealsInstallation()).ClaimDeal(e.Admin(), ids.From[ids.DealKind](deal), nil); err != nil {
+		t.Fatalf("claiming the deal: %v", err)
+	}
+
+	wantHolder(t, "the nightly task after the claim", e.assigneeOf(t, task), e.AdminUser)
+}
+
+// A bulk reassignment hands the deal's tasks on with the deal.
+func TestABulkReassignmentMovesTheDealsSystemTask(t *testing.T) {
+	e := setupAssuranceJob(t)
+	task, deal := e.nightlyTask(t)
+	var version int64
+	if err := e.Pool.QueryRow(context.Background(), `SELECT version FROM deal WHERE id = $1`, deal).Scan(&version); err != nil {
+		t.Fatalf("reading the deal's version: %v", err)
+	}
+	engine := bulkEngineFor(e.Env)
+
+	out, err := engine.Execute(e.Admin(), bulkChange{
+		recordType: crmcontracts.BulkRecordTypeDeal, verb: crmcontracts.BulkVerbReassignOwner, ownerID: &e.Rep2,
+		items: []crmcontracts.BulkItem{{Id: openapi_types.UUID(deal), Version: version}},
+	})
+	if err != nil || out.Changed != 1 {
+		t.Fatalf("reassigning in bulk: changed %d, %v", out.Changed, err)
+	}
+
+	wantHolder(t, "the nightly task after the bulk change", e.assigneeOf(t, task), e.Rep2)
+}
+
+// A task a person gave to a former owner stays there. The next run's repair
+// and the data task move only what nobody assigned.
+func TestATaskAPersonGaveToAFormerOwnerStaysAfterTheRepair(t *testing.T) {
+	e := setupAssuranceJob(t)
+	task, deal := e.nightlyTask(t)
+	e.handDealTo(t, deal, e.Rep2, DealsInstallation())
+	if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](task),
+		activities.UpdateActivityInput{AssigneeID: new(ids.From[ids.UserKind](e.Rep1))}); err != nil {
+		t.Fatalf("giving the task back to the former owner: %v", err)
+	}
+
+	if err := e.run(t); err != nil {
+		t.Fatalf("the check after the hand-over: %v", err)
+	}
+	wantHolder(t, "the task after the nightly repair", e.assigneeOf(t, task), e.Rep1)
+
+	runMachineAddressTask(principal.SystemActing(e.Admin(), "system:datatask-test"), t, e.Env, activities.DealOwnerSystemTasksDataTask())
+	wantHolder(t, "the task after the data task", e.assigneeOf(t, task), e.Rep1)
+}
+
+// The repair reads the deal's owner itself. A deal handed on after the scan
+// gives its tasks to the owner it has now.
+func TestTheRepairGivesTasksToTheOwnerTheDealHasNow(t *testing.T) {
+	e := setupAssuranceJob(t)
+	task, deal := e.nightlyTask(t)
+	noFollow := DealsInstallation()
+	noFollow.FollowOwner = func(context.Context, pgx.Tx, ids.UUID, *ids.UUID, *ids.UUID) error { return nil }
+	e.handDealTo(t, deal, e.Rep2, noFollow)
+	e.handDealTo(t, deal, e.Rep3, noFollow)
+
+	if _, err := e.Activities.RepairDealSystemTasks(principal.SystemActing(context.Background(), "system:test"), deal); err != nil {
+		t.Fatalf("repairing the deal's tasks: %v", err)
+	}
+
+	wantHolder(t, "the task", e.assigneeOf(t, task), e.Rep3)
+}
+
+// The data task skips a deal whose owner cannot hold work, so finishing it
+// leaves nothing in scope, and a second run changes nothing.
+func TestTheDataTaskLeavesADealWhoseOwnerCannotHoldWork(t *testing.T) {
+	e := setupAssuranceJob(t)
+	task, deal := e.nightlyTask(t)
+	noFollow := DealsInstallation()
+	noFollow.FollowOwner = func(context.Context, pgx.Tx, ids.UUID, *ids.UUID, *ids.UUID) error { return nil }
+	e.handDealTo(t, deal, e.Rep3, noFollow)
+	e.WsExec(t, `UPDATE app_user SET status = 'invited' WHERE id = $1`, e.Rep3)
+	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+	var estimated int64
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		var err error
+		estimated, _, err = activities.DealOwnerSystemTasksDataTask().Steps[0].Estimate(ctx, tx, 1000)
+		return err
+	}); err != nil || estimated != 0 {
+		t.Fatalf("estimate = %d, %v, want no deal in scope", estimated, err)
+	}
+
+	runMachineAddressTask(ctx, t, e.Env, activities.DealOwnerSystemTasksDataTask())
+
+	wantHolder(t, "the task", e.assigneeOf(t, task), e.Rep1)
+}
+
+// The data task walks several pages, hands every stranded task on, and a second
+// run writes nothing more.
+func TestTheDataTaskPagesThroughDealsAndReplaysQuietly(t *testing.T) {
+	e := setupAssuranceJob(t)
+	var pipeline, stage ids.UUID
+	if err := e.Pool.QueryRow(context.Background(), `SELECT pipeline_id, stage_id FROM deal LIMIT 1`).Scan(&pipeline, &stage); err != nil {
+		t.Fatalf("reading the fixture's pipeline: %v", err)
+	}
+	owner := integration.OwnerConn(t)
+	for i := range 2 {
+		if _, err := owner.Exec(context.Background(), `
+			INSERT INTO deal (pipeline_id, stage_id, name, owner_id, status, source, captured_by,
+			                  amount_minor, currency, expected_close_date, win_probability_override, win_probability_set_by)
+			VALUES ($1, $2, $3, $4, 'open', 'manual', 'test', 3100000, 'EUR', $5, 95, 'human')`,
+			pipeline, stage, fmt.Sprintf("Assurance Faulted %d", i), e.Rep1, e.at.AddDate(0, 0, -7)); err != nil {
+			t.Fatalf("seeding another faulted deal: %v", err)
+		}
+	}
+	if err := e.run(t); err != nil {
+		t.Fatalf("the nightly check: %v", err)
+	}
+	tasks := e.bundledTasks(t)
+	if len(tasks) != 3 {
+		t.Fatalf("the nightly check minted %d tasks, want 3", len(tasks))
+	}
+	noFollow := DealsInstallation()
+	noFollow.FollowOwner = func(context.Context, pgx.Tx, ids.UUID, *ids.UUID, *ids.UUID) error { return nil }
+	for _, task := range tasks {
+		e.handDealTo(t, *task.dealID, e.Rep2, noFollow)
+	}
+	data := activities.DealOwnerSystemTasksDataTask()
+	data.Steps[0].Limit, data.Steps[0].MinLimit = 1, 1
+	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+
+	runMachineAddressTask(ctx, t, e.Env, data)
+
+	moves := func() int {
+		return e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'activity' AND after->>'assignee_id' = $1`, e.Rep2.String())
+	}
+	for _, task := range tasks {
+		wantHolder(t, "a stranded task", e.assigneeOf(t, task.id), e.Rep2)
+	}
+	if got := moves(); got != 3 {
+		t.Fatalf("%d task moves audited, want 3", got)
+	}
+	runMachineAddressTask(ctx, t, e.Env, data)
+	if got := moves(); got != 3 {
+		t.Errorf("a second run audited %d task moves, want it to add none", got-3)
+	}
 }

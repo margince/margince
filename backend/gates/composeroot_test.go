@@ -252,9 +252,9 @@ const (
 	// Raised by 55 for develop's contact brief case on a note no contact wrote,
 	// which reuses the unexported relationship fixture.
 	// Raised by 1 test line measured when that case met main in the sync.
-	// Raised by 238 test lines for the deal owner hand-over cases, which drive
+	// Raised by 385 test lines for the deal owner hand-over cases, which drive
 	// the unexported nightly check, the overnight sweep and the decision seam.
-	composeRootTestLines = 364_944
+	composeRootTestLines = 365_091
 )
 
 // A read under these floors stopped early or read the wrong place, and would

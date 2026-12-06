@@ -48,26 +48,40 @@ func FollowDealSystemTasksTx(ctx context.Context, tx pgx.Tx, dealID ids.UUID, fr
 	})
 }
 
-// RepairDealSystemTasksTx moves every open system task of a deal that sits
-// with a previous owner of the deal to its current one. It is the same move as
-// FollowDealSystemTasksTx, found from the deal's audit history, for an owner
-// change whose move did not happen.
-func RepairDealSystemTasksTx(ctx context.Context, tx pgx.Tx, dealID, owner ids.UUID) (int, error) {
-	return moveDealSystemTasks(ctx, tx, dealID, ids.From[ids.UserKind](owner), func(arg func(any) int) string {
-		return "a.assignee_id IN (" + previousOwnersSQL(fmt.Sprintf("$%d", arg(dealID))) + ")"
+// RepairDealSystemTasksTx moves every open system task a previous owner of the
+// deal still holds to the deal's current owner. It reads that owner itself
+// under a lock on the deal. This is the move FollowDealSystemTasksTx makes,
+// found from the audit history, for an owner change that did not move them.
+// A task a person ever assigned stays.
+func RepairDealSystemTasksTx(ctx context.Context, tx pgx.Tx, dealID ids.UUID) (int, error) {
+	var owner *ids.UserID
+	err := tx.QueryRow(ctx, `SELECT owner_id FROM deal WHERE id = $1 AND archived_at IS NULL FOR SHARE`, dealID).Scan(&owner)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && owner == nil) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, fmt.Errorf("activities: reading the deal's owner: %w", err)
+	}
+	return moveDealSystemTasks(ctx, tx, dealID, *owner, func(arg func(any) int) string {
+		return "a.assignee_id IN (" + previousOwnersSQL(fmt.Sprintf("$%d", arg(dealID))) + ") AND " + neverAssignedByAPersonSQL
 	})
 }
 
 // RepairDealSystemTasks is RepairDealSystemTasksTx in a transaction of its own.
-func (s *Store) RepairDealSystemTasks(ctx context.Context, dealID, owner ids.UUID) (int, error) {
+func (s *Store) RepairDealSystemTasks(ctx context.Context, dealID ids.UUID) (int, error) {
 	moved := 0
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error
-		moved, err = RepairDealSystemTasksTx(ctx, tx, dealID, owner)
+		moved, err = RepairDealSystemTasksTx(ctx, tx, dealID)
 		return err
 	})
 	return moved, err
 }
+
+// neverAssignedByAPersonSQL holds a task whose assignee only the system has
+// set, so a colleague a person chose is not taken for a stranded holder.
+const neverAssignedByAPersonSQL = `NOT EXISTS (SELECT 1 FROM audit_log t
+	 WHERE t.entity_type = 'activity' AND t.entity_id = a.id AND t.actor_type <> 'system' AND t.after ? 'assignee_id')`
 
 // previousOwnersSQL selects every owner the deal has had before its current
 // one. deal is a SQL expression naming the deal.
@@ -140,12 +154,16 @@ func DealOwnerSystemTasksDataTask() datatask.Task {
 	}
 }
 
-// strandedSystemTasksDealSQL is a live deal whose owner differs from a previous
-// owner who still holds one of its open system tasks.
+// strandedSystemTasksDealSQL is a live deal whose owner can hold work and whose
+// open system task a previous owner still holds. An owner who cannot hold work
+// leaves the deal out of scope, as the live hand-over leaves its tasks.
 func strandedSystemTasksDealSQL(arg func(any) int) string {
-	return `d.owner_id IS NOT NULL AND d.archived_at IS NULL AND EXISTS (SELECT 1 FROM activity a WHERE ` +
+	return `d.owner_id IS NOT NULL AND d.archived_at IS NULL AND EXISTS (SELECT 1 FROM (
+		   SELECT id AS owner_id, status, archived_at, is_agent, seat_type FROM app_user
+		    WHERE id = d.owner_id AND removed_at IS NULL) u WHERE ` + auth.AssigneeEligibleSQL("u") + `)
+		 AND EXISTS (SELECT 1 FROM activity a WHERE ` +
 		openDealSystemTasksSQL(arg, "d.id") + ` AND a.assignee_id IS DISTINCT FROM d.owner_id
-		   AND a.assignee_id IN (` + previousOwnersSQL("d.id") + `))`
+		   AND a.assignee_id IN (` + previousOwnersSQL("d.id") + `) AND ` + neverAssignedByAPersonSQL + `)`
 }
 
 // CountDealsWithStrandedSystemTasks counts the deals the data task still has to visit.
@@ -174,25 +192,22 @@ func repairStrandedSystemTasksBatch(ctx context.Context, tx pgx.Tx, in datatask.
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT d.id, d.owner_id FROM deal d WHERE d.id > $%d AND %s ORDER BY d.id LIMIT $%d`,
+	rows, err := tx.Query(ctx, fmt.Sprintf(`SELECT d.id FROM deal d WHERE d.id > $%d AND %s ORDER BY d.id LIMIT $%d`,
 		arg(after), strandedSystemTasksDealSQL(arg), arg(in.Limit)), args...)
 	if err != nil {
 		return datatask.BatchOut{}, fmt.Errorf("activities: paging deals with stranded system tasks: %w", err)
 	}
-	type dealOwner struct{ Deal, Owner ids.UUID }
-	page, err := pgx.CollectRows(rows, pgx.RowToStructByPos[dealOwner])
+	page, err := pgx.CollectRows(rows, pgx.RowTo[ids.UUID])
 	if err != nil {
 		return datatask.BatchOut{}, fmt.Errorf("activities: reading deals with stranded system tasks: %w", err)
 	}
-	scanned := make([]ids.UUID, 0, len(page))
 	changed := 0
-	for _, d := range page {
-		scanned = append(scanned, d.Deal)
-		moved, err := RepairDealSystemTasksTx(ctx, tx, d.Deal, d.Owner)
+	for _, deal := range page {
+		moved, err := RepairDealSystemTasksTx(ctx, tx, deal)
 		if err != nil {
 			return datatask.BatchOut{}, err
 		}
 		changed += moved
 	}
-	return datatask.AdvanceUUID(in, scanned, changed)
+	return datatask.AdvanceUUID(in, page, changed)
 }
