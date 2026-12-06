@@ -19,18 +19,12 @@ func CompanyDeliveryTx(ctx context.Context, tx pgx.Tx, company ids.CompanyID, lo
 	if err := auth.EnsureLinkTarget(ctx, tx, "company", company.UUID); err != nil {
 		return false, false, err
 	}
-	if !auth.ReadGranted(ctx, projectObject) {
-		return false, false, nil
-	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos, phasePos := arg(company), arg(PhaseDelivering)
-	scope, err := auth.ScopeClauseFor(ctx, projectObject, "p", arg)
-	if err != nil {
+	scope, granted, err := projectReadScope(ctx, arg)
+	if err != nil || !granted {
 		return false, false, err
-	}
-	if scope == "" {
-		scope = "TRUE"
 	}
 	// Whether an account still has delivery is a fact about the account, so
 	// the edges are read whole, whatever this caller may read of them.
@@ -62,15 +56,32 @@ func companyProjectSQL(companyPos int) string {
 		" AND c.company_id = $%d AND c.archived_at IS NULL)", auth.ProjectCompanyKind, companyPos)
 }
 
+// projectReadScope is the clause that holds p to the projects the caller may
+// read; granted is false for a caller without the project read grant.
+func projectReadScope(ctx context.Context, arg func(any) int) (scope string, granted bool, err error) {
+	if !auth.ReadGranted(ctx, projectObject) {
+		return "", false, nil
+	}
+	scope, err = auth.ScopeClauseFor(ctx, projectObject, "p", arg)
+	if scope == "" {
+		scope = "TRUE"
+	}
+	return scope, err == nil, err
+}
+
 // CompanyHasDeliveringProjectTx answers whether the company is on a project
-// in delivery. Like the open-deal reads the capture rule weighs, it counts
-// every project, because the answer only decides whether a mail is asked about.
+// in delivery that the caller may read. A project the caller cannot read
+// changes nothing, so the answer discloses no hidden project.
 func CompanyHasDeliveringProjectTx(ctx context.Context, tx pgx.Tx, company ids.UUID) (bool, error) {
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
 	companyPos, phasePos := arg(company), arg(PhaseDelivering)
-	query := storekit.SQLf(`SELECT EXISTS (SELECT 1 FROM project p WHERE p.phase = $%d AND p.archived_at IS NULL AND %s)`,
-		phasePos, companyProjectSQL(companyPos))
+	scope, granted, err := projectReadScope(ctx, arg)
+	if err != nil || !granted {
+		return false, err
+	}
+	query := storekit.SQLf(`SELECT EXISTS (SELECT 1 FROM project p WHERE p.phase = $%d AND p.archived_at IS NULL AND %s AND %s)`,
+		phasePos, scope, companyProjectSQL(companyPos))
 	var delivering bool
 	if err := tx.QueryRow(ctx, query, args...).Scan(&delivering); err != nil {
 		return false, fmt.Errorf("read whether the company has a delivering project: %w", err)

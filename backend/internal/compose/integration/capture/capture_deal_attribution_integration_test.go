@@ -969,3 +969,21 @@ func TestCaptureAsksAboutTheOneOpenDealWhenTheCompanyAlsoDelivers(t *testing.T) 
 	env.sync(t, mailFrom("eve@beta.example", "dp3@beta.example", "", "pilot"))
 	wantDeals(t, e, "dp3@beta.example", betaDeal)
 }
+
+// A link the rule wrote to a company's one open deal stays when the company
+// later starts delivering a project: the doubt is about new mail only.
+func TestTheDealRepairKeepsASoleDealLinkOnceTheCompanyDelivers(t *testing.T) {
+	env := newCaptureEnv(t)
+	e := env.e
+	w := newDealWorld(t, e)
+	w.employee(t, "pat@acme.example", w.customer)
+	renewal := w.deal(t, "Acme renewal")
+	env.sync(t, mailFrom("pat@acme.example", "kept1@acme.example", "", "renewal"))
+	wantDeals(t, e, "kept1@acme.example", renewal)
+
+	w.projectIn(t, "Acme rollout", projects.PhaseDelivering)
+	if changed := newRepairer(e, w).run(t); changed != 0 {
+		t.Fatalf("the repair changed %d mails, want the sole-deal link kept", changed)
+	}
+	wantDeals(t, e, "kept1@acme.example", renewal)
+}
