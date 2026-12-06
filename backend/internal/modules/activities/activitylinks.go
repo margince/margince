@@ -142,7 +142,24 @@ func mayAttach(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
 
 // AttachableDealsTx keeps the deals a link insert would let the caller file an
 // activity on. A caller that offers deals to choose from offers only these.
+//
+// The probes run in a savepoint that is always rolled back, so they keep no
+// FOR SHARE lock. Two filings on one deal that kept it would deadlock when
+// LockLastActivityTargets upgrades it. The insert asks mayAttach again under
+// that lock.
 func AttachableDealsTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) ([]ids.UUID, error) {
+	probe, err := tx.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open the deal probe's savepoint: %w", err)
+	}
+	kept, err := attachableDeals(ctx, probe, deals)
+	if rollbackErr := probe.Rollback(ctx); rollbackErr != nil && err == nil {
+		err = fmt.Errorf("roll the deal probe back: %w", rollbackErr)
+	}
+	return kept, err
+}
+
+func attachableDeals(ctx context.Context, tx pgx.Tx, deals []ids.UUID) ([]ids.UUID, error) {
 	kept := make([]ids.UUID, 0, len(deals))
 	for _, deal := range deals {
 		err := mayAttach(ctx, tx, ActivityLinkInput{EntityType: linkEntityDeal, EntityID: deal})
