@@ -256,6 +256,7 @@ var refusals = []struct {
 	{ErrChannelNotFound, http.StatusNotFound, "channel_not_found", "Channel not found. Check the link."},
 	{ErrChannelAmbiguous, http.StatusUnprocessableEntity, "channel_ambiguous", "Several channels have this name. Pick one from the list."},
 	{ErrChannelNameRefused, http.StatusUnprocessableEntity, "channel_name_refused", "The chat refused this channel name. Rename the record, or link an existing channel."},
+	{ErrChannelNameTaken, http.StatusConflict, "channel_name_taken", "A channel with this name exists. Ask its owner to add the bot, then link it under Link an existing channel."},
 	{ErrChannelNotPrivate, http.StatusUnprocessableEntity, "channel_not_private", "This channel is public. Pick a private channel."},
 	{ErrBotNotMember, http.StatusUnprocessableEntity, "channel_bot_not_member", "The bot is not in this channel. Add it, then try again."},
 	{ErrChannelAlreadyLinked, http.StatusConflict, "channel_already_linked", "This channel already belongs to another record."},

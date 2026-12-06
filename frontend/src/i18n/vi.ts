@@ -14151,6 +14151,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Có nhiều kênh trùng tên này. Hãy chọn kênh từ danh sách.",
   "channelLink.refused.nameRefused":
     "Chat từ chối tên kênh này. Hãy đổi tên hồ sơ, hoặc liên kết một kênh có sẵn.",
+  "channelLink.refused.nameTaken":
+    "Đã có một kênh trùng tên này. Liên hệ quản trị viên của kênh để thêm bot, rồi liên kết kênh đó trong Liên kết kênh có sẵn.",
   "channelLink.refused.channelNotPrivate":
     "Kênh này là kênh công khai. Hãy liên kết một kênh riêng tư.",
   "channelLink.refused.botNotMember":

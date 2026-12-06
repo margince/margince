@@ -4111,6 +4111,7 @@
   "channelLink.refused.channelNotFound": "The bot is in no channel with this name. Add the bot to the channel in the chat, then try again.",
   "channelLink.refused.channelAmbiguous": "Several channels have this name. Pick the channel from the list.",
   "channelLink.refused.nameRefused": "The chat refused this channel name. Rename the record, or link an existing channel.",
+  "channelLink.refused.nameTaken": "A channel with this name exists. Ask its owner to add the bot, then link it under Link an existing channel.",
   "channelLink.refused.channelNotPrivate": "This channel is public. Link a private channel instead.",
   "channelLink.refused.botNotMember": "The bot is not a member of this channel. Add it to the channel, then try again.",
   "channelLink.refused.channelAlreadyLinked": "This channel already belongs to another deal or project.",
