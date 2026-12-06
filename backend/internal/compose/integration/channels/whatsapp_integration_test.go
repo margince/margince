@@ -655,14 +655,7 @@ func assertWhatsAppCustomerPhoneAndUpgrade(t *testing.T, c *telegramEnv, contact
 	if err := rollback.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range c.count(t, `SELECT count(*) FROM contact_channel_identity`) + 1 {
-		if _, err := rollback.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-		if injected {
-			break
-		}
-	}
+	integration.DrainDataTask(ctx, t, rollback, &now, func() bool { return injected })
 	if !injected {
 		t.Fatal("the rollback probe never reached a phone write")
 	}
@@ -676,13 +669,7 @@ func assertWhatsAppCustomerPhoneAndUpgrade(t *testing.T, c *telegramEnv, contact
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	// One identity a run, so the runs the task needs depend on how many
-	// identities the other tests in this package left in the database.
-	for range c.count(t, `SELECT count(*) FROM contact_channel_identity`) + 2 {
-		if _, err := engine.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
+	integration.DrainDataTask(ctx, t, engine, &now, nil)
 	progress, err := engine.List(ctx)
 	if err != nil || len(progress) != 1 || progress[0].Status != "done" {
 		t.Fatalf("phone upgrade did not finish: %+v, %v", progress, err)

@@ -76,19 +76,16 @@ func wsExec(t *testing.T, e *integration.SearchEnv, sql string, args ...any) {
 func runInvitationSenders(t *testing.T, e *integration.SearchEnv) {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+	now := captureNow
 	engine, err := datatask.New(e.Pool, []datatask.Task{invitationsenders.DataTask()}, "test",
-		func() time.Time { return captureNow }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
+		func() time.Time { return now }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range 20 {
-		if _, err := engine.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
+	integration.DrainDataTask(ctx, t, engine, &now, nil)
 }
 
 func senderAudits(t *testing.T, e *integration.SearchEnv) int {
