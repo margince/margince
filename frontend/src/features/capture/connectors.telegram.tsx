@@ -8,12 +8,11 @@ import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDateTime, formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { formatDateTime } from "../../format/format";
+import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { statusLabel, statusTone } from "../../lib/connector-status";
@@ -28,6 +27,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import { channelConnectionsNotConfigured } from "./channelconfiguration";
 import { pollStopped } from "./connectors.businesshealth";
+import { BotRetryOutcome, useBotRetry } from "./connectors.telegramretry";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
@@ -237,43 +237,6 @@ function BotConnectionRow({
         }
       />
     </div>
-  );
-}
-
-function useBotRetry() {
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(
-        await api.POST("/channel-connections/{id}/retry", {
-          params: { path: { id } },
-        }),
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["channel-connections"] });
-    },
-  });
-}
-
-function BotRetryOutcome({
-  retry,
-}: Readonly<{ retry: ReturnType<typeof useBotRetry> }>) {
-  const plural = usePlural();
-  const { locale } = useLocale();
-  if (retry.isError) {
-    return (
-      <PanelBody>
-        <ErrorLine error={retry.error} />
-      </PanelBody>
-    );
-  }
-  if (!retry.data) return null;
-  return (
-    <PanelBody>
-      {plural("connectors.business.retryResult", retry.data.retried, {
-        count: formatNumber(retry.data.retried, locale),
-      })}
-    </PanelBody>
   );
 }
 
