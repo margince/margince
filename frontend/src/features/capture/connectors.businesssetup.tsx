@@ -127,32 +127,55 @@ export function TelegramOwnerSteps({
   );
 }
 
-function ZaloSetupSteps({ value }: Readonly<{ value: ReactNode }>) {
+/** Zalo's guide to an Official Account app, from creating it to its webhook. */
+export const ZALO_SETUP_GUIDE =
+  "https://developers.zalo.me/docs/official-account/bat-dau/khoi-tao-ung-dung";
+
+/** Meta's guide to the system user token a WhatsApp connect needs. */
+export const META_ACCESS_TOKEN_GUIDE =
+  "https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/";
+
+/** Zalo's tool that issues an Official Account's access and refresh tokens. */
+export const ZALO_API_EXPLORER = "https://developers.zalo.me/tools/explorer";
+
+/** A webhook URL Meta or Zalo can call: they refuse plain http. */
+export function httpsWebhook(url: string | undefined) {
+  return url?.startsWith("https://") ? url : undefined;
+}
+
+/** The webhook steps on the app's Webhook page in Zalo. `last` is the step
+ *  that follows: before a connect, copying the key Zalo now shows; after it,
+ *  the test message. */
+export function ZaloWebhookSteps({
+  webhookUrl,
+  last,
+}: Readonly<{ webhookUrl?: string; last: ReactNode }>) {
   const t = useT();
   return (
-    <div className="form-stack">
-      <Checklist>
-        <ChecklistStep
-          state="open"
-          title={t("connectors.business.zaloPaste")}
-          caption={t("connectors.business.zaloPasteHelp")}
-        >
-          {value}
-        </ChecklistStep>
-        <ChecklistStep
-          state="open"
-          title={t("connectors.business.zaloEventsTitle")}
-          caption={t("connectors.business.zaloEvents")}
+    <Checklist>
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.zaloPaste")}
+        caption={t("connectors.business.zaloPasteHelp")}
+      >
+        <SetupValue
+          label={t("connectors.business.webhookUrl")}
+          copy={t("connectors.business.copyWebhook")}
+          value={httpsWebhook(webhookUrl)}
+          fallback={
+            <p className="t-caption">
+              {t("connectors.business.publicUrlMissing")}
+            </p>
+          }
         />
-        <ChecklistStep
-          state="open"
-          title={t("connectors.business.metaTest")}
-          caption={t("connectors.business.testSetup")}
-        />
-      </Checklist>
-      <p className="t-caption">{t("addChannel.zalo.console4")}</p>
-      <p className="t-caption">{t("connectors.business.historyLimit")}</p>
-    </div>
+      </ChecklistStep>
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.zaloEventsTitle")}
+        caption={t("connectors.business.zaloEvents")}
+      />
+      {last}
+    </Checklist>
   );
 }
 
@@ -164,22 +187,26 @@ export function BusinessSetupInstructions({
   revealToken,
 }: SetupValues) {
   const t = useT();
-  const httpsUrl = webhookUrl?.startsWith("https://") ? webhookUrl : undefined;
+  const httpsUrl = httpsWebhook(webhookUrl);
   const missingUrl = (
     <p className="t-caption">{t("connectors.business.publicUrlMissing")}</p>
   );
   if (provider === "zalo-oa") {
     return (
-      <ZaloSetupSteps
-        value={
-          <SetupValue
-            label={t("connectors.business.webhookUrl")}
-            copy={t("connectors.business.copyWebhook")}
-            value={httpsUrl}
-            fallback={missingUrl}
-          />
-        }
-      />
+      <div className="form-stack">
+        <ZaloWebhookSteps
+          webhookUrl={webhookUrl}
+          last={
+            <ChecklistStep
+              state="open"
+              title={t("connectors.business.metaTest")}
+              caption={t("connectors.business.testSetup")}
+            />
+          }
+        />
+        <p className="t-caption">{t("addChannel.zalo.console4")}</p>
+        <p className="t-caption">{t("connectors.business.historyLimit")}</p>
+      </div>
     );
   }
 

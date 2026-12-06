@@ -30,7 +30,14 @@ import {
 } from "./connectors.businessapi";
 import { ConnectBusinessDialog } from "./connectors.businessdialogs";
 import { businessAccountProgress } from "./connectors.businesshealth";
-import { BusinessSetupInstructions } from "./connectors.businesssetup";
+import {
+  BusinessSetupInstructions,
+  httpsWebhook,
+  SetupValue,
+  ZALO_API_EXPLORER,
+  ZALO_SETUP_GUIDE,
+  ZaloWebhookSteps,
+} from "./connectors.businesssetup";
 import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
 import { WhatsAppSignupButton } from "./connectors.whatsappsignup";
 
@@ -49,7 +56,6 @@ function useConnectDialog(provider: BusinessProvider) {
       provider={provider}
       teams={teams}
       onClose={() => setOpen(false)}
-      onDone={() => setOpen(false)}
       onCreated={(account) => {
         setOpen(false);
         setCreated(account);
@@ -180,7 +186,8 @@ function WhatsAppConfirmed({
   );
 }
 
-/** The console steps, the values Zalo checks, the webhook, then a test. */
+/** Zalo's own order: the app and its domain, the webhook, which makes Zalo
+ *  show the OA secret key, then the values Zalo checks, then a test. */
 export function ZaloFlow({
   step,
   nav,
@@ -188,15 +195,37 @@ export function ZaloFlow({
   const t = useT();
   const connect = useConnectDialog("zalo-oa");
   const { created } = connect;
+  const list = useQuery({
+    queryKey: businessAccountsKey("zalo-oa"),
+    queryFn: () => listBusinessAccounts("zalo-oa"),
+  });
+  const webhookUrl = list.data?.webhookUrl;
   let body = null;
   if (step === 0) {
     body = (
       <>
-        <ZaloConsoleSteps />
+        <ZaloAppSteps webhookUrl={webhookUrl} />
+        <ErrorLine error={list.isError && list.error} />
         <StepActions nav={nav} />
       </>
     );
   } else if (step === 1) {
+    body = (
+      <>
+        <ZaloWebhookSteps
+          webhookUrl={webhookUrl}
+          last={
+            <ChecklistStep
+              state="open"
+              title={t("addChannel.zalo.secretKey")}
+              caption={t("addChannel.zalo.secretKeyHelp")}
+            />
+          }
+        />
+        <StepActions nav={nav} />
+      </>
+    );
+  } else if (step === 2) {
     body = (
       <>
         {created ? (
@@ -216,16 +245,6 @@ export function ZaloFlow({
           nav={nav}
           waitFor={created ? undefined : t("addChannel.zalo.connectFirst")}
         />
-      </>
-    );
-  } else if (created && step === 2) {
-    body = (
-      <>
-        <BusinessSetupInstructions
-          provider="zalo-oa"
-          webhookUrl={created.webhookUrl}
-        />
-        <StepActions nav={nav} />
       </>
     );
   } else if (created) {
@@ -270,26 +289,46 @@ export function ZaloValuesChecked({
   );
 }
 
-function ZaloConsoleSteps() {
+/** The app, its domain and the token pair. Zalo refuses the webhook URL until
+ *  the domain that serves it is verified; API Explorer issues the pair. */
+function ZaloAppSteps({ webhookUrl }: Readonly<{ webhookUrl?: string }>) {
   const t = useT();
+  const https = httpsWebhook(webhookUrl);
   return (
     <Checklist>
       <ChecklistStep state="open" title={t("addChannel.zalo.consoleCreate")}>
-        <OffsiteLink href="https://developers.zalo.me/">
-          {t("addChannel.zalo.consoleLink")}
+        <OffsiteLink href={ZALO_SETUP_GUIDE}>
+          {t("addChannel.zalo.guideLink")}
           <NewTabMark size={14} />
         </OffsiteLink>
       </ChecklistStep>
       <ChecklistStep
         state="open"
-        title={t("addChannel.zalo.consoleAuthorize")}
-        caption={t("addChannel.zalo.console2")}
-      />
+        title={t("addChannel.zalo.consoleDomain")}
+        caption={t("addChannel.zalo.consoleDomainHelp")}
+      >
+        <SetupValue
+          hideLabel
+          label={t("addChannel.zalo.domain")}
+          copy={t("addChannel.zalo.copyDomain")}
+          value={https && new URL(https).host}
+          fallback={
+            <p className="t-caption">
+              {t("connectors.business.publicUrlMissing")}
+            </p>
+          }
+        />
+      </ChecklistStep>
       <ChecklistStep
         state="open"
         title={t("addChannel.zalo.consoleTokens")}
         caption={t("addChannel.zalo.console3")}
-      />
+      >
+        <OffsiteLink href={ZALO_API_EXPLORER}>
+          {t("addChannel.zalo.explorerLink")}
+          <NewTabMark size={14} />
+        </OffsiteLink>
+      </ChecklistStep>
       <ChecklistStep
         state="open"
         title={t("addChannel.zalo.consoleKeep")}

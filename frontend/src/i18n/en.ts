@@ -13920,10 +13920,13 @@ export const en = {
     "You can test incoming messages with Meta’s test number first. Then, from a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
   "connectors.business.zaloPaste": "Paste this URL into Zalo",
   "connectors.business.zaloPasteHelp":
-    "Set it as the webhook URL in the Zalo developer console.",
+    "On the app’s Webhook page. Zalo saves it only for a verified domain.",
   "connectors.business.zaloEventsTitle": "Turn on the events",
   "connectors.business.zaloEvents":
     "Turn on every event whose name starts with user_send_ (customer messages) or oa_send_ (replies from OA Admin).",
+  "connectors.business.zaloFirstTitle": "Set up the webhook in Zalo first",
+  "connectors.business.zaloFirst":
+    "Verify this domain in the Zalo app, then save this URL on its Webhook page. Zalo shows the Official Account secret key only after that.",
   "connectors.business.testSetup":
     "Send a customer test message, reply in the provider app, and check that both appear once on the correct contact in History.",
   "connectors.business.historyLimit":
@@ -14013,23 +14016,30 @@ export const en = {
   "connectors.business.connectHelp":
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
+  "connectors.business.wabaIdHint":
+    "Not the App ID. Meta shows it on the app’s WhatsApp API Setup page, and in Business settings under WhatsApp accounts.",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
   "connectors.business.oaIdHint":
     "The Official Account’s ID, shown in OA Admin.",
   "connectors.business.zaloAppIdHint":
     "The app’s ID, shown on its page in the Zalo developer console.",
+  "connectors.business.zaloTokenHint":
+    "From Zalo’s API Explorer: Version 4, OA Access Token.",
   "connectors.business.name": "Account name",
   "connectors.business.accessToken": "Access token",
   "connectors.business.refreshToken": "Refresh token",
   "connectors.business.appSecret": "App secret",
   "connectors.business.metaAppSecretHint":
     "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
+  "connectors.business.metaAccessTokenHint":
+    "Use a system user token: in Business settings, open System users, then Generate token with whatsapp_business_management and whatsapp_business_messaging. The token on the API Setup page expires within a day.",
+  "connectors.business.metaTokenGuide": "Meta’s guide to access tokens",
   "connectors.business.oaSecretKey": "Official Account secret key",
   "connectors.business.zaloAppSecretHint":
     "The app’s secret key from the Zalo developer console, used to renew the tokens.",
   "connectors.business.oaSecretKeyHint":
-    "The key Zalo signs each webhook event with, from the app’s Webhook page.",
+    "Zalo shows it on the app’s Webhook page once the webhook URL is saved, and signs each event with it.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
@@ -14278,17 +14288,24 @@ export const en = {
     "From another phone, send a WhatsApp message to {number}.",
   "addChannel.zalo.choice":
     "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
-  "addChannel.zalo.consoleLink": "Zalo developer console",
-  "addChannel.zalo.console2":
-    "Link the app to your Official Account and authorize it.",
+  "addChannel.zalo.guideLink": "Zalo’s setup guide",
+  "addChannel.zalo.explorerLink": "Zalo API Explorer",
   "addChannel.zalo.console3":
-    "Exchange the authorization code for an access token and a refresh token. The code expires within minutes.",
+    "Choose Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token.",
   "addChannel.zalo.console4":
     "Keep the refresh token out of every other tool. Margince renews it, and each renewal spends it.",
-  "addChannel.zalo.consoleCreate": "Create an app",
-  "addChannel.zalo.consoleAuthorize": "Authorize the app",
-  "addChannel.zalo.consoleTokens": "Get the tokens",
+  "addChannel.zalo.consoleCreate":
+    "Create an app and link your Official Account",
+  "addChannel.zalo.consoleTokens": "Get the tokens in API Explorer",
   "addChannel.zalo.consoleKeep": "Keep the refresh token for Margince",
+  "addChannel.zalo.consoleDomain": "Verify this domain",
+  "addChannel.zalo.consoleDomainHelp":
+    "In the app, open Domain verification and add this domain. Whoever runs Margince places the tag Zalo gives on it. Zalo refuses the webhook URL until the domain is verified.",
+  "addChannel.zalo.domain": "Domain",
+  "addChannel.zalo.copyDomain": "Copy domain",
+  "addChannel.zalo.secretKey": "Copy the Official Account secret key",
+  "addChannel.zalo.secretKeyHelp":
+    "Zalo shows it on the Webhook page once the URL is saved. Enter it with the tokens in the next step.",
   "addChannel.zalo.valuesHelp":
     "Paste the IDs, tokens and secrets, and choose the team that reads the account. Zalo checks them before anything is saved.",
   "addChannel.zalo.enter": "Enter values",

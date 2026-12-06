@@ -170,13 +170,13 @@ describe("choosing how customers reach you", () => {
         .map((item) => item.textContent),
     ).toEqual([
       expect.stringContaining(en["addChannel.step.console"]),
-      expect.stringContaining(en["addChannel.step.connect"]),
       expect.stringContaining(en["addChannel.step.webhook"]),
+      expect.stringContaining(en["addChannel.step.connect"]),
       expect.stringContaining(en["addChannel.step.firstMessage"]),
     ]);
     await user.click(nextButton());
     expect(
-      await screen.findByText(en["addChannel.zalo.valuesHelp"]),
+      await screen.findByText(en["addChannel.zalo.secretKeyHelp"]),
     ).toBeVisible();
     await user.click(button("addChannel.back"));
     await user.click(button("addChannel.back"));

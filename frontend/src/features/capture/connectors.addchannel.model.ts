@@ -38,8 +38,8 @@ export const CHANNEL_STEPS: Readonly<
   ],
   zalo: [
     "addChannel.step.console",
-    "addChannel.step.connect",
     "addChannel.step.webhook",
+    "addChannel.step.connect",
     "addChannel.step.firstMessage",
   ],
 };

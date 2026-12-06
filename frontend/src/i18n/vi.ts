@@ -13643,10 +13643,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước. Sau đó, dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
   "connectors.business.zaloPaste": "Dán URL này vào Zalo",
   "connectors.business.zaloPasteHelp":
-    "Đặt URL này làm URL webhook trong bảng điều khiển nhà phát triển Zalo.",
+    "Trên trang Webhook của ứng dụng. Zalo chỉ lưu URL cho tên miền đã xác thực.",
   "connectors.business.zaloEventsTitle": "Bật các sự kiện",
   "connectors.business.zaloEvents":
     "Bật mọi sự kiện có tên bắt đầu bằng user_send_ (tin nhắn của khách hàng) hoặc oa_send_ (trả lời từ OA Admin).",
+  "connectors.business.zaloFirstTitle": "Thiết lập webhook trong Zalo trước",
+  "connectors.business.zaloFirst":
+    "Xác thực tên miền này trong ứng dụng Zalo, rồi lưu URL này trên trang Webhook. Chỉ sau đó Zalo mới hiện khóa bí mật của Official Account.",
   "connectors.business.testSetup":
     "Gửi tin nhắn thử từ khách hàng và trả lời trong ứng dụng của nhà cung cấp. Kiểm tra cả hai xuất hiện một lần trong Lịch sử của đúng liên hệ.",
   "connectors.business.historyLimit":
@@ -13736,23 +13739,30 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.connectHelp":
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
+  "connectors.business.wabaIdHint":
+    "Không phải App ID. Meta hiện ID này trên trang API Setup của WhatsApp trong ứng dụng, và trong Business settings ở mục WhatsApp accounts.",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
   "connectors.business.oaIdHint":
     "ID của Official Account, hiển thị trong OA Admin.",
   "connectors.business.zaloAppIdHint":
     "ID của ứng dụng, hiển thị trên trang của ứng dụng trong bảng điều khiển nhà phát triển Zalo.",
+  "connectors.business.zaloTokenHint":
+    "Lấy trong API Explorer của Zalo: Version 4, OA Access Token.",
   "connectors.business.name": "Tên tài khoản",
   "connectors.business.accessToken": "Mã truy cập",
   "connectors.business.refreshToken": "Mã làm mới",
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
   "connectors.business.metaAppSecretHint":
     "Khóa bí mật của ứng dụng nằm trong Meta App Dashboard: App settings, Basic.",
+  "connectors.business.metaAccessTokenHint":
+    "Dùng mã của tài khoản hệ thống (System user): trong Business settings, mở System users, rồi chọn Generate token với whatsapp_business_management và whatsapp_business_messaging. Mã trên trang API Setup hết hạn trong vòng một ngày.",
+  "connectors.business.metaTokenGuide": "Hướng dẫn của Meta về mã truy cập",
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
   "connectors.business.zaloAppSecretHint":
     "Khóa bí mật của ứng dụng trong bảng điều khiển nhà phát triển Zalo, dùng để gia hạn token.",
   "connectors.business.oaSecretKeyHint":
-    "Khóa trên trang Webhook của ứng dụng, mà Zalo dùng để ký mỗi sự kiện webhook.",
+    "Zalo hiện khóa này trên trang Webhook của ứng dụng sau khi lưu URL webhook, và dùng nó để ký mỗi sự kiện.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Cần gia hạn quyền truy cập. Chọn Thay thông tin xác thực để gia hạn mà không ngắt kết nối.",
@@ -14004,17 +14014,23 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
   "addChannel.zalo.choice":
     "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
-  "addChannel.zalo.consoleLink": "Bảng điều khiển nhà phát triển Zalo",
-  "addChannel.zalo.console2":
-    "Liên kết ứng dụng với Official Account và cấp quyền cho ứng dụng.",
+  "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
+  "addChannel.zalo.explorerLink": "API Explorer của Zalo",
   "addChannel.zalo.console3":
-    "Đổi mã ủy quyền lấy mã truy cập và mã làm mới. Mã ủy quyền hết hạn sau vài phút.",
+    "Chọn Version 4 và OA Access Token, chọn Official Account rồi cho phép truy cập. Sao chép mã truy cập và mã làm mới.",
   "addChannel.zalo.console4":
     "Không dùng mã làm mới trong công cụ khác. Margince gia hạn mã này, và mỗi lần gia hạn sẽ dùng hết mã.",
-  "addChannel.zalo.consoleCreate": "Tạo ứng dụng",
-  "addChannel.zalo.consoleAuthorize": "Cấp quyền cho ứng dụng",
-  "addChannel.zalo.consoleTokens": "Lấy mã",
+  "addChannel.zalo.consoleCreate": "Tạo ứng dụng và liên kết Official Account",
+  "addChannel.zalo.consoleTokens": "Lấy mã trong API Explorer",
   "addChannel.zalo.consoleKeep": "Chỉ Margince dùng mã làm mới",
+  "addChannel.zalo.consoleDomain": "Xác thực tên miền này",
+  "addChannel.zalo.consoleDomainHelp":
+    "Trong ứng dụng, mở Xác thực domain và thêm tên miền này. Bộ phận vận hành Margince đặt thẻ Zalo cấp lên tên miền. Zalo từ chối URL webhook cho đến khi tên miền được xác thực.",
+  "addChannel.zalo.domain": "Tên miền",
+  "addChannel.zalo.copyDomain": "Sao chép tên miền",
+  "addChannel.zalo.secretKey": "Sao chép khóa bí mật của Official Account",
+  "addChannel.zalo.secretKeyHelp":
+    "Zalo hiện khóa này trên trang Webhook sau khi lưu URL. Nhập khóa cùng các mã ở bước tiếp theo.",
   "addChannel.zalo.valuesHelp":
     "Dán các ID, mã và khóa bí mật, rồi chọn nhóm đọc tài khoản. Zalo kiểm tra trước khi lưu.",
   "addChannel.zalo.enter": "Nhập giá trị",

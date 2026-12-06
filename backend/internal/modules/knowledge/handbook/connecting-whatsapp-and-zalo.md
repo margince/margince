@@ -6,14 +6,14 @@ WhatsApp Business and Zalo OA accounts capture customer conversations in **Histo
 
 ### How do I add a customer channel step by step?
 <!-- opens: settings/integrations -->
-To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram account**, **WhatsApp Business** or **Zalo Official Account**. Each card says who reads the messages and where staff reply. A channel that Margince cannot connect here says so on its card, for example **Zalo is not available on this installation**.
+To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram account**, **WhatsApp Business** or **Zalo Official Account**. Each card says who reads the messages and where staff reply. A channel that Margince cannot connect here says so on its card, for example **Zalo is not available on this installation**. **Connect account** in the WhatsApp or Zalo panel opens the same steps for that channel.
 
 Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The steps that only say what to do in Zalo or Meta, such as the webhook values, have no check.
 
 - **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
 - **Telegram account**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy** beside the bot name copies the name they enter. You approve the account with the team that reads it. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
 - **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
-- **Zalo Official Account**: follow the steps listed for the Zalo app and enter the values. Then set the webhook in Zalo and turn on its events.
+- **Zalo Official Account**: work in Zalo's order. Create the app, verify the domain Margince shows and get the tokens in **Zalo API Explorer**. Then save the webhook URL in Zalo, turn on its events and copy the OA secret key Zalo then shows. Enter all the values last. **Zalo’s setup guide** opens Zalo's own instructions.
 
 The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** then closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on without that confirmation, and you check that contact's **History** yourself.
 
@@ -22,7 +22,7 @@ Also called: add customer channel, set up a customer chat, connect a messaging a
 
 ### How do I connect WhatsApp with Meta?
 <!-- opens: settings/integrations -->
-To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** and choose **Connect with Meta** in the WhatsApp panel. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
+To connect a WhatsApp number through Meta, open **Settings → Integrations → Messaging accounts** choose **Connect account** in the WhatsApp panel, then **Connect with Meta**. Choose whether the number is new to the Cloud API or stays in use in the WhatsApp Business app, then choose **Continue to Meta**. Log in to Meta and pick the business and its number in the Meta window. Back in Margince, pick the number and its reader team and choose **Connect number**.
 
 Margince keeps the Meta token sealed and tells Meta to send the account's messages to this Margince. For a number new to the Cloud API, Margince also makes its two-step PIN and registers the number. A number that stays in the WhatsApp Business app gets no PIN and is not registered again. The same holds for a number Meta already lists on the Cloud API.
 
@@ -33,24 +33,24 @@ Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. After Meta onboarding, enter the account ID, access token and app secret, and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**.
+To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel, then **Enter details**. After Meta onboarding, enter the account ID, access token and app secret, and choose **Find numbers**. The account ID is not the App ID: Meta shows it on the app's WhatsApp **API Setup** page. Use a system user token from Meta's Business settings, because the token on **API Setup** expires within a day. The hint under each field says where it is, and **Meta’s guide to access tokens** has the steps. Pick the number and a reader team, then choose **Verify and connect**.
 
 Margince asks Meta whether the number is in the account and whether the app gets the account's messages. Meta also checks that the access token and the app secret belong to the same app. Each answer shows as a ticked line. If Meta refuses a step, nothing is connected and the message says what to fix.
 
-Then follow **Finish WhatsApp setup in Meta**. Paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account menu asks Meta again and never disconnects the number.
+On the next step, paste the **Callback URL** and **Verify token** into Meta. Choose **Verify and save** there and turn on incoming messages. **Check setup** in the account menu asks Meta again and never disconnects the number.
 
 Coexistence onboarding and the reply subscription are needed to capture replies from the Business phone app. Ask the Meta app admin to confirm the account subscription. **Close** ends the setup steps. To return to it, choose **Setup guide** in the account menu and select **Show verification token** when you need the token again.
 Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?
 <!-- opens: settings/integrations -->
-To connect a Zalo OA, have its administrator authorize the Zalo app. Open **Settings → Integrations → Messaging accounts**, choose **Connect account** in the Zalo panel, enter its credentials and choose the reader team.
+To connect a Zalo OA, first set it up in Zalo. Verify the domain of the webhook URL in the Zalo app, then save that URL on the app's **Webhook** page. Zalo shows the OA secret key only after that. Get the tokens in Zalo's API Explorer: choose **Version 4** and **OA Access Token**, pick the OA and allow access. The OA's administrator must allow it. **Connect account** in the Zalo panel walks these steps in this order. It shows the domain and the webhook URL to copy, with links to Zalo's setup guide and API Explorer. **Enter values** at the end takes the credentials and the reader team.
 
 Margince checks the tokens with Zalo before it saves them. In **Add customer channel**, one ticked line shows that Zalo accepted the tokens. A second names the OA they open, as Zalo shows it, or gives its OA ID when Zalo shows no name. Check that it is the right one.
 
 If the tokens belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. After a message that the tokens belong to another OA, connect with a new pair, because Zalo may have used up the refresh token. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected does not use up the tokens, but an earlier connect of this OA may have.
 
-Open **Setup guide** in its menu and have your admin set up the webhook in Zalo. Other tools must not use the same refresh token.
+**Setup guide** in its menu shows the webhook URL and events again. Other tools must not use the same refresh token.
 Also called: connect Zalo OA, Zalo customer chat.
 
 ### How do I check that setup worked?

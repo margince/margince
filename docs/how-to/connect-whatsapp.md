@@ -21,8 +21,8 @@ and `/channel-events/whatsapp`).
 
 ## Connect the number
 
-In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect**, enters the
-WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
+In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect account**, then
+**Enter details**, enters the WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
 `GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
 Nothing is stored by the lookup. The admin picks a number and a reader team, then chooses **Verify and connect**.
 
@@ -149,7 +149,7 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 
 ## Subscribe the webhook in Meta
 
-1. In Margince, use the guide shown after **Connect account** or reopen **Setup guide** from the account menu.
+1. In Margince, use the webhook step that follows **Verify and connect**, or reopen **Setup guide** from the account menu.
    Open the [Meta App Dashboard](https://developers.facebook.com/apps/), select the app for this number and open
    **WhatsApp → Configuration → Webhook**. In the use-case layout, open **Connect on WhatsApp → Configuration**.
 2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**

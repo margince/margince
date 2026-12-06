@@ -22,6 +22,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 
@@ -272,6 +273,30 @@ func (c *telegramEnv) zaloFiled(t *testing.T, msgID string) (filedMessage, bool)
 func awaitZalo(t *testing.T, sub <-chan *river.Event) {
 	t.Helper()
 	awaitJobKind(t, sub, compose.ZaloOAIngestArgs{}.Kind())
+}
+
+// Zalo shows an OA's secret key only once its webhook URL is saved, so the
+// list gives that URL before any OA is connected, and the same URL after.
+func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
+	c := setupZalo(t)
+	var list struct {
+		Data       []struct{ WebhookUrl string }
+		WebhookUrl string
+	}
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
+		t.Fatalf("listing with no OA → %d, want 200", status)
+	}
+	before := list.WebhookUrl
+	if len(list.Data) != 0 || !strings.HasPrefix(before, "https://") || !strings.HasSuffix(before, "/v1/channel-events/zalo-oa") {
+		t.Fatalf("an empty list answered %d accounts and webhookUrl %q, want none and the public Zalo route", len(list.Data), before)
+	}
+	c.connectOA(t, "7101")
+	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
+		t.Fatalf("listing after a connect → %d, want 200", status)
+	}
+	if len(list.Data) != 1 || list.Data[0].WebhookUrl != before || list.WebhookUrl != before {
+		t.Errorf("after a connect the list answered %+v, want one account and both URLs %q", list, before)
+	}
 }
 
 func TestAZaloCustomerMessageAndTheOAAdminReplyFileInOneThreadOnOneContact(t *testing.T) {

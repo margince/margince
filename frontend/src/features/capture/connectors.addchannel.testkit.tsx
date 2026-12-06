@@ -98,6 +98,8 @@ export type FakeServer = {
   whatsappSetup: WhatsAppSetup | number;
   /** The name Zalo answers for the OA a connect checks; absent, it gave none. */
   zaloOAName?: string;
+  /** The Zalo webhook URL the list answers; null when no public URL is set. */
+  zaloWebhook: string | null;
   activity: TraceEntry[];
   /** "METHOD /path" of every write, in order. */
   writes: string[];
@@ -117,6 +119,7 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     meta: { configured: false },
     whatsappSetup: { subscribedNow: false, number: metaNumber },
     zaloOAName: ZALO_OA_NAME,
+    zaloWebhook: `${WEBHOOK}/zalo`,
     activity: [],
     writes: [],
     ...overrides,
@@ -161,7 +164,10 @@ function reads(server: FakeServer, path: string): Response | undefined {
   if (path === "/teams") return page(server.teams);
   if (path === "/channel-connections/whatsapp")
     return businessList(server.whatsapp);
-  if (path === "/channel-connections/zalo-oa") return businessList(server.zalo);
+  if (path === "/channel-connections/zalo-oa")
+    return Array.isArray(server.zalo)
+      ? json({ data: server.zalo, webhookUrl: server.zaloWebhook ?? undefined })
+      : businessList(server.zalo);
   if (path === "/installation/oauth-apps/meta")
     return json({ provider: "meta", redirect_uris: [], ...server.meta });
   if (path === "/capture/activity/workspace") return page(server.activity);

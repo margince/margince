@@ -79443,6 +79443,9 @@ type ZaloOAConnectionStatus string
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
 type ZaloOAConnectionListResponse struct {
 	Data []ZaloOAConnection `json:"data"`
+
+	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<public_base_url>/v1/channel-events/zalo-oa`. Absent while the public base URL is unset. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
+	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
 
 // ZaloWebhookEvent One event from Zalo, as the signature covers it. The route reads the raw body and the server decodes it, so only the fields every event carries are named here.

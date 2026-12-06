@@ -17,7 +17,12 @@ import { en } from "../../i18n/en";
 import { meFixture } from "../../testing/mefixture";
 import { BusinessAccountsPanel } from "./connectors.business";
 import type { BusinessProvider } from "./connectors.businessapi";
-import { BusinessSetupInstructions } from "./connectors.businesssetup";
+import {
+  BusinessSetupInstructions,
+  META_ACCESS_TOKEN_GUIDE,
+  ZALO_API_EXPLORER,
+  ZALO_SETUP_GUIDE,
+} from "./connectors.businesssetup";
 
 const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
 const metaNumber = {
@@ -100,7 +105,12 @@ function mount(
             },
             503,
           );
-        return json({ data: options.accounts ?? [] });
+        return json({
+          data: options.accounts ?? [],
+          webhookUrl: path.endsWith("/zalo-oa")
+            ? "https://crm.example/v1/channel-events/zalo-oa"
+            : undefined,
+        });
       }
       writes.push(
         request.method === "DELETE"
@@ -164,7 +174,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function fillAccount(
+/** The connect form, reached as an admin reaches it: the panel's Connect
+ *  opens the guided steps, and the form opens from their connect step. */
+async function openConnectForm(
   user: ReturnType<typeof userEvent.setup>,
   provider: BusinessProvider,
 ) {
@@ -173,6 +185,36 @@ async function fillAccount(
       name: en["connectors.business.connect"],
     }),
   );
+  if (provider === "whatsapp") {
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["addChannel.whatsapp.manual"],
+      }),
+    );
+  } else {
+    for (let step = 0; step < 2; step++)
+      await user.click(
+        await screen.findByRole("button", { name: en["addChannel.next"] }),
+      );
+    await user.click(
+      await screen.findByRole("button", { name: en["addChannel.zalo.enter"] }),
+    );
+  }
+  await waitFor(() => expect(screen.getAllByRole("dialog")).toHaveLength(2));
+  return connectForm();
+}
+
+/** The form opens over the guided steps, so it is the last dialog. */
+function connectForm() {
+  const dialogs = screen.getAllByRole("dialog");
+  return dialogs[dialogs.length - 1];
+}
+
+async function fillAccount(
+  user: ReturnType<typeof userEvent.setup>,
+  provider: BusinessProvider,
+) {
+  await openConnectForm(user, provider);
   const fields =
     provider === "whatsapp"
       ? [
@@ -289,7 +331,7 @@ describe("business account setup", () => {
       const user = userEvent.setup({ delay: null });
       await fillAccount(user, provider);
       await user.click(
-        within(screen.getByRole("dialog")).getByRole("button", {
+        within(connectForm()).getByRole("button", {
           name: connectLabel(provider),
         }),
       );
@@ -316,14 +358,10 @@ describe("business account setup", () => {
               oaSecretKey: "demo-6",
             },
       );
+      // The steps keep the new account and go on from what the connect proved.
       if (provider === "whatsapp") {
         expect(
-          await screen.findByRole("textbox", {
-            name: en["connectors.business.verifyToken"],
-          }),
-        ).toHaveTextContent("demo-verification-once");
-        expect(
-          screen.getByText(
+          await screen.findByText(
             en["connectors.whatsapp.numberVerified"].replace(
               "{number}",
               "+49 30 1",
@@ -331,40 +369,35 @@ describe("business account setup", () => {
           ),
         ).toBeVisible();
         expect(
-          screen.getByText(en["connectors.whatsapp.subscribedNow"]),
-        ).toBeVisible();
-        expectMetaSetupFields("https://crm.example/v1/channel-events/whatsapp");
-        expect(
           screen.queryByLabelText(en["connectors.business.accessToken"], {
             exact: false,
           }),
         ).not.toBeInTheDocument();
+        await user.click(
+          screen.getByRole("button", { name: en["addChannel.next"] }),
+        );
+        expect(
+          await screen.findByRole("textbox", {
+            name: en["connectors.business.verifyToken"],
+          }),
+        ).toHaveTextContent("demo-verification-once");
       } else {
         expect(
-          screen.getByText(en["connectors.business.zaloPasteHelp"]),
+          await screen.findByText(en["addChannel.zalo.accepted"]),
         ).toBeVisible();
-        expect(screen.getByText(en["addChannel.zalo.console4"])).toBeVisible();
-        expect(
-          screen.queryByRole("link", {
-            name: `${en["connectors.business.metaDashboard"]} ${en["common.opensNewTab"]}`,
-          }),
-        ).not.toBeInTheDocument();
-        expect(
-          screen.queryByText(en["connectors.business.verifyToken"]),
-        ).not.toBeInTheDocument();
       }
-      await user.click(
-        screen.getByRole("button", { name: en["common.close"] }),
-      );
-      await waitFor(() =>
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
-      );
+      expect(screen.getAllByRole("dialog")).toHaveLength(1);
     },
   );
   it.each([
     [
       "whatsapp",
       [
+        ["connectors.business.wabaId", "connectors.business.wabaIdHint"],
+        [
+          "connectors.business.accessToken",
+          "connectors.business.metaAccessTokenHint",
+        ],
         [
           "connectors.business.appSecret",
           "connectors.business.metaAppSecretHint",
@@ -376,6 +409,14 @@ describe("business account setup", () => {
       [
         ["connectors.business.oaId", "connectors.business.oaIdHint"],
         ["connectors.business.appId", "connectors.business.zaloAppIdHint"],
+        [
+          "connectors.business.accessToken",
+          "connectors.business.zaloTokenHint",
+        ],
+        [
+          "connectors.business.refreshToken",
+          "connectors.business.zaloTokenHint",
+        ],
         [
           "connectors.business.appSecret",
           "connectors.business.zaloAppSecretHint",
@@ -391,18 +432,51 @@ describe("business account setup", () => {
     async (provider, hints) => {
       mount(provider);
       const user = userEvent.setup({ delay: null });
-      await user.click(
-        await screen.findByRole("button", {
-          name: en["connectors.business.connect"],
-        }),
-      );
-      const dialog = within(screen.getByRole("dialog"));
+      const dialog = within(await openConnectForm(user, provider));
       for (const [label, hint] of hints)
         expect(
           dialog.getByLabelText(en[label], { exact: false }),
         ).toHaveAccessibleDescription(en[hint]);
     },
   );
+  it("opens the guided steps from the panel's Connect, at the provider's first step", async () => {
+    mount("zalo-oa");
+    const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.business.connect"],
+      }),
+    );
+    const steps = within(await screen.findByRole("dialog"));
+    expect(
+      steps.getByRole("heading", { name: en["connectors.business.zalo"] }),
+    ).toBeVisible();
+    expect(
+      steps.getByRole("link", {
+        name: new RegExp(en["addChannel.zalo.guideLink"]),
+      }),
+    ).toHaveAttribute("href", ZALO_SETUP_GUIDE);
+    expect(
+      steps.getByRole("link", {
+        name: new RegExp(en["addChannel.zalo.explorerLink"]),
+      }),
+    ).toHaveAttribute("href", ZALO_API_EXPLORER);
+    expect(
+      await steps.findByRole("textbox", { name: en["addChannel.zalo.domain"] }),
+    ).toHaveTextContent("crm.example");
+  });
+
+  it("links Meta's token guide from the WhatsApp connect form", async () => {
+    mount("whatsapp");
+    const user = userEvent.setup({ delay: null });
+    const dialog = within(await openConnectForm(user, "whatsapp"));
+    expect(
+      dialog.getByRole("link", {
+        name: new RegExp(en["connectors.business.metaTokenGuide"]),
+      }),
+    ).toHaveAttribute("href", META_ACCESS_TOKEN_GUIDE);
+  });
+
   it("names the team that already reads a reconnected account and connects with it", async () => {
     const support = {
       id: "018f3a1b-0000-7000-8000-0000000000e2",
@@ -414,7 +488,7 @@ describe("business account setup", () => {
     });
     const user = userEvent.setup({ delay: null });
     await fillAccount(user, "zalo-oa");
-    const dialog = screen.getByRole("dialog");
+    const dialog = connectForm();
     const connect = within(dialog).getByRole("button", {
       name: connectLabel("zalo-oa"),
     });
@@ -437,7 +511,7 @@ describe("business account setup", () => {
       oaId: "demo-0",
     });
     expect(
-      await screen.findByText(en["connectors.business.zaloPasteHelp"]),
+      await screen.findByText(en["addChannel.zalo.accepted"]),
     ).toBeVisible();
   });
   it("keeps credentials in the form when connecting is refused", async () => {
@@ -445,7 +519,7 @@ describe("business account setup", () => {
     const user = userEvent.setup({ delay: null });
     await fillAccount(user, "whatsapp");
     await user.click(
-      within(screen.getByRole("dialog")).getByRole("button", {
+      within(connectForm()).getByRole("button", {
         name: connectLabel("whatsapp"),
       }),
     );

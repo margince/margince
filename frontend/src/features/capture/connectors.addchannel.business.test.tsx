@@ -21,6 +21,10 @@ import {
   ZALO_OA_NAME,
 } from "./connectors.addchannel.testkit";
 import { businessTitles } from "./connectors.businessapi";
+import {
+  ZALO_API_EXPLORER,
+  ZALO_SETUP_GUIDE,
+} from "./connectors.businesssetup";
 
 afterEach(() => {
   cleanup();
@@ -219,33 +223,41 @@ describe("connecting a WhatsApp number", () => {
 });
 
 describe("connecting a Zalo OA", () => {
-  it("walks the console, the values, the webhook and the test", async () => {
+  it("walks Zalo's order: app and domain, webhook and key, values, test", async () => {
     const server = fakeServer();
     const { user, poll } = mountDialog(server, "zalo");
     const clipboard = stubClipboard("accepts");
-    const console = await screen.findByRole("link", {
-      name: new RegExp(en["addChannel.zalo.consoleLink"]),
+    const guide = await screen.findByRole("link", {
+      name: new RegExp(en["addChannel.zalo.guideLink"]),
     });
-    expect(console).toHaveAttribute("href", "https://developers.zalo.me/");
-    await user.click(nextButton());
-    expect(nextButton()).toBeDisabled();
-    await user.click(await findButton("addChannel.zalo.enter"));
-    await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
-    const checked = await screen.findByRole("list", {
-      name: en["addChannel.step.connect"],
-    });
-    expect(within(checked).getAllByRole("listitem")).toHaveLength(2);
+    expect(guide).toHaveAttribute("href", ZALO_SETUP_GUIDE);
+    const app = guide.closest("ol, ul");
     expect(
-      within(checked).getByText(en["addChannel.zalo.accepted"]),
-    ).toBeVisible();
-    expect(
-      within(checked).getByText(
-        copy("addChannel.zalo.account", { name: ZALO_OA_NAME }),
+      [...(app?.querySelectorAll(":scope > li") ?? [])].map(
+        (step) => step.textContent,
       ),
-    ).toBeVisible();
+    ).toEqual([
+      expect.stringContaining(en["addChannel.zalo.consoleCreate"]),
+      expect.stringContaining(en["addChannel.zalo.consoleDomain"]),
+      expect.stringContaining(en["addChannel.zalo.consoleTokens"]),
+      expect.stringContaining(en["addChannel.zalo.consoleKeep"]),
+    ]);
+    expect(
+      await screen.findByRole("textbox", {
+        name: en["addChannel.zalo.domain"],
+      }),
+    ).toHaveTextContent(/^crm\.example$/);
+    expect(
+      screen.getByRole("link", {
+        name: new RegExp(en["addChannel.zalo.explorerLink"]),
+      }),
+    ).toHaveAttribute("href", ZALO_API_EXPLORER);
+    await user.click(button("addChannel.zalo.copyDomain"));
+    expect(clipboard.written).toEqual(["crm.example"]);
+
     await user.click(nextButton());
     expect(
-      await screen.findByText(en["connectors.business.zaloEvents"]),
+      await screen.findByText(en["addChannel.zalo.secretKeyHelp"]),
     ).toBeVisible();
     expect(
       screen.getByRole("textbox", {
@@ -260,7 +272,28 @@ describe("connecting a Zalo OA", () => {
         }),
       }),
     ).toBeVisible();
-    expect(clipboard.written).toEqual([`${WEBHOOK}/zalo`]);
+    expect(clipboard.written).toEqual(["crm.example", `${WEBHOOK}/zalo`]);
+
+    await user.click(nextButton());
+    expect(nextButton()).toBeDisabled();
+    await user.click(await findButton("addChannel.zalo.enter"));
+    expect(
+      screen.queryByText(en["connectors.business.zaloFirstTitle"]),
+    ).not.toBeInTheDocument();
+    await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");
+    const checked = await screen.findByRole("list", {
+      name: en["addChannel.step.connect"],
+    });
+    expect(within(checked).getAllByRole("listitem")).toHaveLength(2);
+    expect(
+      within(checked).getByText(en["addChannel.zalo.accepted"]),
+    ).toBeVisible();
+    expect(
+      within(checked).getByText(
+        copy("addChannel.zalo.account", { name: ZALO_OA_NAME }),
+      ),
+    ).toBeVisible();
+
     await user.click(nextButton());
     expect(
       await screen.findByText(
@@ -273,8 +306,19 @@ describe("connecting a Zalo OA", () => {
     expect(server.writes).toEqual(["POST /channel-connections/zalo-oa"]);
   });
 
+  it("asks the operator for the public address when the API has none", async () => {
+    mountDialog(fakeServer({ zaloWebhook: null }), "zalo");
+    expect(
+      await screen.findByText(en["connectors.business.publicUrlMissing"]),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: en["addChannel.zalo.copyDomain"] }),
+    ).not.toBeInTheDocument();
+  });
+
   it("names the OA by its id when Zalo answers no name", async () => {
     const { user } = mountDialog(fakeServer({ zaloOAName: undefined }), "zalo");
+    await user.click(await findButton("addChannel.next"));
     await user.click(await findButton("addChannel.next"));
     await user.click(await findButton("addChannel.zalo.enter"));
     await connectInDialog(user, ZALO_FIELDS, "connectors.business.connect");

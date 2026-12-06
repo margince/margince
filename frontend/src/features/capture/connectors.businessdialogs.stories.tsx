@@ -39,7 +39,7 @@ export const WhatsApp: Story = {
         provider="whatsapp"
         teams={teams}
         onClose={() => undefined}
-        onDone={() => undefined}
+        onCreated={() => undefined}
       />
     </StoryProviders>
   ),
@@ -59,7 +59,7 @@ export const Zalo: Story = {
         provider="zalo-oa"
         teams={teams}
         onClose={() => undefined}
-        onDone={() => undefined}
+        onCreated={() => undefined}
       />
     </StoryProviders>
   ),
