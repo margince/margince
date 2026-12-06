@@ -83,7 +83,12 @@ function stubInstallation(installation: Installation) {
         jsonResponse({ data: installation.links ?? [] }),
       "GET /channel-connections/whatsapp": () => jsonResponse({ data: [] }),
       "GET /channel-connections/zalo-oa": () =>
-        installation.zaloOff ? notConfigured() : jsonResponse({ data: [] }),
+        installation.zaloOff
+          ? notConfigured()
+          : jsonResponse({
+              data: [],
+              webhookUrl: "https://crm.example/v1/channel-events/zalo-oa",
+            }),
       "GET /installation/oauth-apps/meta": () =>
         jsonResponse({
           provider: "meta",
@@ -213,9 +218,15 @@ export const AccountOwnerLinked: Story = {
   ),
 };
 
-export const ZaloValues: Story = {
+export const ZaloWebhook: Story = {
   render: stepStory({}, "connectors.business.zalo", () => (
     <ZaloFlow step={1} nav={nav} />
+  )),
+};
+
+export const ZaloValues: Story = {
+  render: stepStory({}, "connectors.business.zalo", () => (
+    <ZaloFlow step={2} nav={nav} />
   )),
 };
 

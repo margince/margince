@@ -92,6 +92,12 @@
   min-block-size: 24px;
 }
 
+/* A step's body (a link, a value to copy, a button) stands apart from the
+   sentence above it. */
+.checklist-text > div {
+  margin-top: var(--space-1);
+}
+
 .checklist-action {
   display: flex;
   align-items: center;
@@ -130,6 +136,12 @@
   height: 1px;
   margin-inline-start: var(--space-1);
   background: var(--borderStrong);
+}
+/* On a phone the trail wraps, and a hairline would hang at a line's end. */
+@media (max-width: 480px) {
+  .checklist-inline > .checklist-step::after {
+    display: none;
+  }
 }
 .checklist-inline .checklist-title {
   font-weight: var(--fontWeightMedium);

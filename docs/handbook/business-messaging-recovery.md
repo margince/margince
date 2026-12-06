@@ -39,7 +39,7 @@ To renew WhatsApp or Zalo access, open the account's menu in **Settings → Inte
 
 Margince checks them with Meta or Zalo first; for Zalo that covers the app and the token pair, not the OA secret key. With a wrong key, events that reach Margince fail their signature check, and the account's row can show **Deliveries refused**. If the checked credentials are refused, Margince saves nothing, and the message says what to fix or to try again. Only a Zalo message that the refresh token may be used up can follow a finished save; try again with a new pair. The account, readers, conversation keys and WhatsApp verification token stay.
 
-For Zalo, get a new access and refresh token pair together, because a refused check may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
+For Zalo, get a new access and refresh token pair together in **API Explorer**. A check that reached Zalo may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
 Also called: renew Zalo token, new WhatsApp credentials.
 
 ### How do I retry failed events?

@@ -102,9 +102,15 @@ afterEach(() => {
 describe("connecting WhatsApp with Meta", () => {
   it("offers Connect with Meta only once the Meta app names its configuration", async () => {
     mount();
-    expect(
+    const user = userEvent.setup({ delay: null });
+    await user.click(
       await screen.findByRole("button", {
         name: en["connectors.business.connect"],
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["addChannel.whatsapp.manual"],
       }),
     ).toBeVisible();
     expect(
@@ -118,6 +124,11 @@ describe("connecting WhatsApp with Meta", () => {
       .mockImplementation(() => undefined);
     const writes = mount({ configId: "cfg" });
     const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.business.connect"],
+      }),
+    );
     await user.click(
       await screen.findByRole("button", {
         name: en["connectors.whatsapp.signup"],
