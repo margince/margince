@@ -10,7 +10,6 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useCan } from "../../lib/capability";
 import { throwProblem } from "../../lib/problem";
@@ -150,14 +149,13 @@ function BotChecks({
   const stopReason = botStopReason(bot.status);
   const { locale } = useLocale();
   const zone = useViewerZone();
-  const now = useNow(15_000);
   // A parked or silent poller stops messages outright. A backlog and Business
   // Mode do not stop a test message from arriving.
   const polls =
     !stopReason &&
     answer?.tokenAccepted === true &&
     answer.webhookRegistered !== true &&
-    polledRecently(bot, now);
+    polledRecently(bot);
   return (
     <>
       <p>{t("connectors.telegramSetup.changesNothing")}</p>

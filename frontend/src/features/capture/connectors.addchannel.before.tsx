@@ -5,7 +5,6 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { formatDateTime } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { problemMessageOf } from "../../lib/problem";
@@ -60,13 +59,12 @@ function BeforeYouStart({
 }: BeforeProps & Readonly<{ check?: SetupCheck }>) {
   const t = useT();
   const answer = check && settledAnswer(check);
-  const now = useNow(15_000);
   // A stopped worker, an outage or a webhook ends the polling. The owner's
   // link would then never arrive.
   const rows = accountReadiness({
     botPolling:
       bot?.status === "connected" &&
-      polledRecently(bot, now) &&
+      polledRecently(bot) &&
       answer?.webhookRegistered !== true,
     businessMode: answer?.tokenAccepted ? answer.businessMode : undefined,
     teams: teams?.length,

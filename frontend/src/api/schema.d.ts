@@ -35212,6 +35212,8 @@ export interface components {
              * @description Most recent poll that brought an update.
              */
             readonly lastUpdateAt?: string | null;
+            /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider. */
+            readonly pollingStopped?: boolean;
         };
         /** @description What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again. */
         TelegramBotSetup: {

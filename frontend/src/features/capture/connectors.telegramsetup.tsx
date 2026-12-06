@@ -27,6 +27,8 @@ export type TelegramSetupStep = Readonly<
     id: "stopped" | "token" | "webhook" | "backlog" | "business";
     state: Exclude<ChecklistStepState, "waiting">;
     help?: MessageKey;
+    /** A sentence already written, for a cause that carries a date. */
+    note?: string;
   } & (
     | { title: MessageKey; counted?: never }
     | { title?: never; counted: { base: PluralBase; count: number } }
@@ -42,6 +44,7 @@ export type TelegramSetupStep = Readonly<
 export function telegramSetupSteps(
   setup: TelegramBotSetup,
   stopReason?: MessageKey,
+  silentNote?: string,
 ): TelegramSetupStep[] {
   if (!setup.tokenAccepted) {
     return [
@@ -54,16 +57,18 @@ export function telegramSetupSteps(
     ];
   }
   const pending = setup.pendingUpdates ?? 0;
-  const stopped: TelegramSetupStep[] = stopReason
-    ? [
-        {
-          id: "stopped",
-          state: "open",
-          title: "addChannel.account.botStopped",
-          help: stopReason,
-        },
-      ]
-    : [];
+  const stopped: TelegramSetupStep[] =
+    stopReason || silentNote
+      ? [
+          {
+            id: "stopped",
+            state: "open",
+            title: "addChannel.account.botStopped",
+            help: stopReason,
+            note: silentNote,
+          },
+        ]
+      : [];
   const steps: TelegramSetupStep[] = [
     ...stopped,
     { id: "token", state: "done", title: "connectors.telegramSetup.tokenOk" },
@@ -137,16 +142,21 @@ export function TelegramSetupChecklist({
   check,
   username,
   stopReason,
+  silentNote,
 }: Readonly<{
   check: ReturnType<typeof useTelegramSetupCheck>;
   username: string;
   /** The row's reason the poller parked the bot, from `botStopReason`. */
   stopReason?: MessageKey;
+  /** Why a connected bot that stopped polling is silent, already written. */
+  silentNote?: string;
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const steps = check.data ? telegramSetupSteps(check.data, stopReason) : [];
+  const steps = check.data
+    ? telegramSetupSteps(check.data, stopReason, silentNote)
+    : [];
   const botName = check.data?.botUsername ?? username;
   return (
     <>
@@ -164,7 +174,7 @@ export function TelegramSetupChecklist({
                     })
                   : t(step.title, { username: botName })
               }
-              caption={step.help && t(step.help)}
+              caption={step.note ?? (step.help && t(step.help))}
             />
           ))}
         </Checklist>
@@ -190,11 +200,13 @@ export function TelegramSetupDialog({
   connectionId,
   username,
   stopReason,
+  silentNote,
   onClose,
 }: Readonly<{
   connectionId: string;
   username: string;
   stopReason?: MessageKey;
+  silentNote?: string;
   onClose: () => void;
 }>) {
   const t = useT();
@@ -211,6 +223,7 @@ export function TelegramSetupDialog({
           check={check}
           username={username}
           stopReason={stopReason}
+          silentNote={silentNote}
         />
       </div>
       <div className="actions">

@@ -120,6 +120,23 @@ type ChannelConnection struct {
 	LastUpdateAt *time.Time
 }
 
+// pollStoppedAfter is four missed ticks of the thirty-second telegram_poll_sweep
+// in api/jobs.yaml. Capture cannot import that cadence from compose.
+const pollStoppedAfter = 2 * time.Minute
+
+// PollingStopped reports a connected Telegram bot whose last poll is older than
+// the grace. A bot never polled counts from its connection.
+func (c ChannelConnection) PollingStopped(now time.Time) bool {
+	if c.Provider != ProviderTelegram || c.Status != channelStatusConnected {
+		return false
+	}
+	since := c.CreatedAt
+	if c.LastPolledAt != nil {
+		since = *c.LastPolledAt
+	}
+	return now.Sub(since) > pollStoppedAfter
+}
+
 // ConnectRequest is Connect's input: which provider, and the BotFather token to
 // seal. Everything else about the connection — the bot id, its label, the
 // connecting human — is server-derived, so a caller cannot claim a bot identity
@@ -168,6 +185,8 @@ type ChannelStore struct {
 	// telegram answers the Telegram setup check, which reads and never connects.
 	telegram telegram.API
 	log      *slog.Logger
+	// now is the server clock that judges poll freshness; tests inject it.
+	now func() time.Time
 	// whatsappGraph checks a WhatsApp number with Meta before and after it is
 	// connected. Nil leaves those checks unavailable.
 	whatsappGraph *whatsapp.Client
@@ -185,7 +204,14 @@ func NewChannelStore(db *database.DB, vault keyvault.Vault, api telegram.API, lo
 		log = slog.Default()
 	}
 	bots := map[string]ChannelBotCheck{ProviderTelegram: telegramBotCheck{api: api}}
-	return &ChannelStore{db: db, vault: vault, bots: bots, telegram: api, log: log}
+	return &ChannelStore{db: db, vault: vault, bots: bots, telegram: api, log: log, now: time.Now}
+}
+
+// WithClock returns a copy of the store that judges poll freshness by now.
+func (s *ChannelStore) WithClock(now func() time.Time) *ChannelStore {
+	next := *s
+	next.now = now
+	return &next
 }
 
 // withVault returns a copy of the store carrying the credential custodian. The

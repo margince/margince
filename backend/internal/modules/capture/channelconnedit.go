@@ -147,7 +147,7 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 		}
 		out, err := scanChannelConnection(tx.QueryRow(ctx, `
 			UPDATE channel_connection
-			   SET channel_id=@channel, channel_label=@label, credential_ref=@token, poll_offset=0, status=@status,
+			   SET channel_id=@channel, channel_label=@label, credential_ref=@token, poll_offset=0, last_polled_at=NULL, last_update_at=NULL, status=@status,
  events_credential_ref=coalesce(NULLIF(@events, ''), events_credential_ref)
  WHERE id=@id AND version=@version AND archived_at IS NULL
  RETURNING `+channelConnectionColumns, pgx.NamedArgs{"id": current.ID, sqlArgChannel: bot.ID, sqlArgLabel: bot.Label, "token": string(refs.token), sqlArgVersion: current.Version, sqlArgEvents: string(refs.events), columnStatus: channelStatusConnected}))

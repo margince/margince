@@ -18,6 +18,7 @@ import (
 	"errors"
 	"net/http"
 	"strings"
+	"time"
 
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
@@ -104,7 +105,7 @@ func (h ChannelHandlers) ListChannelConnections(w http.ResponseWriter, r *http.R
 	}
 	data := make([]crmcontracts.ChannelConnection, 0, len(conns))
 	for _, c := range conns {
-		data = append(data, wireChannelConnection(c))
+		data = append(data, wireChannelConnection(c, h.store.now()))
 	}
 	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ChannelConnectionListResponse{Data: data})
 }
@@ -128,7 +129,7 @@ func (h ChannelHandlers) ConnectChannel(w http.ResponseWriter, r *http.Request) 
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusCreated, wireChannelConnection(conn))
+	httperr.WriteJSON(w, http.StatusCreated, wireChannelConnection(conn, h.store.now()))
 }
 
 // ReplaceChannelToken rotates a connection's bot token in place and returns the
@@ -151,7 +152,7 @@ func (h ChannelHandlers) ReplaceChannelToken(w http.ResponseWriter, r *http.Requ
 		writeChannelErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, wireChannelConnection(conn))
+	httperr.WriteJSON(w, http.StatusOK, wireChannelConnection(conn, h.store.now()))
 }
 
 // DisconnectChannel withdraws the binding.
@@ -208,7 +209,8 @@ func (h ChannelHandlers) composed(w http.ResponseWriter, r *http.Request) bool {
 	return false
 }
 
-func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
+func wireChannelConnection(c ChannelConnection, now time.Time) crmcontracts.ChannelConnection {
+	pollingStopped := c.PollingStopped(now)
 	return crmcontracts.ChannelConnection{
 		Id:              openapi_types.UUID(c.ID),
 		Provider:        crmcontracts.ChannelConnectionProvider(c.Provider),
@@ -222,6 +224,7 @@ func wireChannelConnection(c ChannelConnection) crmcontracts.ChannelConnection {
 		UpdatedAt:       &c.UpdatedAt,
 		LastPolledAt:    c.LastPolledAt,
 		LastUpdateAt:    c.LastUpdateAt,
+		PollingStopped:  &pollingStopped,
 	}
 }
 

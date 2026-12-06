@@ -50,24 +50,19 @@ export function filingDelayed(
   );
 }
 
-/** Whether the bot has not polled for longer than the grace a retry needs.
- *  The poll runs every thirty seconds, so two minutes is four missed ticks. A
- *  bot never polled counts from its connection. */
+/** Whether the server judged the bot silent: no poll within the grace its
+ *  poll cadence needs. The browser clock plays no part in it. */
 export function pollStopped(
-  bot: Readonly<{ lastPolledAt?: string | null; createdAt?: string }>,
-  now: number | undefined,
+  bot: Readonly<{ pollingStopped?: boolean }>,
 ): boolean {
-  const since = bot.lastPolledAt ?? bot.createdAt;
-  if (now === undefined || !since) return false;
-  return now - Date.parse(since) > FILING_GRACE_MS;
+  return bot.pollingStopped === true;
 }
 
 /** Whether the bot polled within that grace: a bot never polled has not. */
 export function polledRecently(
-  bot: Readonly<{ lastPolledAt?: string | null; createdAt?: string }>,
-  now: number | undefined,
+  bot: Readonly<{ lastPolledAt?: string | null; pollingStopped?: boolean }>,
 ): boolean {
-  return Boolean(bot.lastPolledAt) && !pollStopped(bot, now);
+  return Boolean(bot.lastPolledAt) && !pollStopped(bot);
 }
 
 /** Whether deliveries naming the account fail their signature check. A stored

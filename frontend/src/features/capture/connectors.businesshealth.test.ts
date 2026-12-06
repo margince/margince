@@ -267,31 +267,16 @@ describe("an account whose deliveries fail their signature check", () => {
 });
 
 describe("bot poll health", () => {
-  const now = Date.parse("2026-11-01T10:10:00Z");
-
-  it("is silent while the last poll is within two minutes", () => {
-    const bot = { lastPolledAt: "2026-11-01T10:08:30Z" };
-    expect(pollStopped(bot, now)).toBe(false);
-    expect(polledRecently(bot, now)).toBe(true);
+  it("reads the server's verdict, not the browser clock", () => {
+    const bot = { lastPolledAt: "2020-01-01T00:00:00Z" };
+    expect(pollStopped({ ...bot, pollingStopped: false })).toBe(false);
+    expect(polledRecently({ ...bot, pollingStopped: false })).toBe(true);
+    expect(pollStopped({ ...bot, pollingStopped: true })).toBe(true);
+    expect(polledRecently({ ...bot, pollingStopped: true })).toBe(false);
   });
 
-  it("stops after two minutes without a poll", () => {
-    const bot = { lastPolledAt: "2026-11-01T10:07:00Z" };
-    expect(pollStopped(bot, now)).toBe(true);
-    expect(polledRecently(bot, now)).toBe(false);
-  });
-
-  it("counts a bot never polled from its connection, but never calls it polled", () => {
-    expect(pollStopped({ createdAt: "2026-11-01T10:09:45Z" }, now)).toBe(false);
-    expect(pollStopped({ createdAt: "2026-11-01T09:00:00Z" }, now)).toBe(true);
-    expect(polledRecently({ createdAt: "2026-11-01T10:09:45Z" }, now)).toBe(
-      false,
-    );
-  });
-
-  it("judges nothing before the clock is known", () => {
-    expect(
-      pollStopped({ lastPolledAt: "2026-01-01T00:00:00Z" }, undefined),
-    ).toBe(false);
+  it("never calls a bot polled that has no poll on record", () => {
+    expect(polledRecently({ pollingStopped: false })).toBe(false);
+    expect(pollStopped({})).toBe(false);
   });
 });

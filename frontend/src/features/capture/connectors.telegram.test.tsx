@@ -573,7 +573,9 @@ describe("a Telegram bot that stopped polling", () => {
 
   it("warns that it has not polled since the last poll", async () => {
     stubApi({
-      channels: [{ ...bot, lastPolledAt: minutesAgo(45) }],
+      channels: [
+        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
+      ],
       me: botManager,
     });
     render(<WorkspaceBotPanel provider="telegram" />);
@@ -588,13 +590,55 @@ describe("a Telegram bot that stopped polling", () => {
   });
 
   it("says a bot that never polled has not polled yet", async () => {
-    stubApi({ channels: [bot], me: botManager });
+    stubApi({ channels: [{ ...bot, pollingStopped: true }], me: botManager });
     render(<WorkspaceBotPanel provider="telegram" />);
 
     const row = await screen.findByTestId("telegram-connection");
     expect(
       within(row).getByText(englishCopy["connectors.telegramNeverPolled"]),
     ).toBeVisible();
+  });
+
+  it("leads the setup check with the same silence the row reports", async () => {
+    stubApi({
+      channels: [
+        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
+      ],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      },
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await userEvent.setup().click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(/has not polled this bot since/),
+    ).toBeVisible();
+  });
+
+  it("offers no retry for a bot the endpoint would refuse", async () => {
+    stubApi({
+      channels: [{ ...bot, status: "error", lastPolledAt: minutesAgo(1) }],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await within(row).findByRole("button", { name: "Disconnect" });
+    expect(
+      within(row).queryByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    ).toBeNull();
   });
 
   it("retries the failed events of the bot and reports how many", async () => {

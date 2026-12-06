@@ -13,7 +13,6 @@ import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
-import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
@@ -51,6 +50,17 @@ const TELEGRAM_STOP_REASON: Partial<
 /** Whether a bot no longer polls, so nothing reaches its linked accounts. */
 export function botStopped(status: ChannelConnection["status"]): boolean {
   return Object.hasOwn(TELEGRAM_STOP_REASON, status);
+}
+
+/** The statuses the retry endpoint accepts; any other bot has nothing to replay. */
+const RETRYABLE_STATUSES: ReadonlySet<ChannelConnection["status"]> = new Set([
+  "connected",
+  "reauth_required",
+]);
+
+/** Whether "Retry failed events" can act on a bot in this status. */
+export function botRetryable(status: ChannelConnection["status"]): boolean {
+  return RETRYABLE_STATUSES.has(status);
 }
 
 /** Why a stopped Telegram bot stopped, and what fixes it. */
@@ -120,12 +130,11 @@ export function useChannelConnections() {
 function botRowHealth(
   polled: boolean,
   connection: ChannelConnection,
-  now: number,
   t: ReturnType<typeof useT>,
   date: (instant: string) => string,
 ) {
   const silent =
-    polled && connection.status === "connected" && pollStopped(connection, now);
+    polled && connection.status === "connected" && pollStopped(connection);
   const stopReason = polled ? botStopReason(connection.status) : undefined;
   let reason: string | undefined;
   if (stopReason) reason = t(stopReason);
@@ -154,7 +163,6 @@ function botRowHealth(
 function BotConnectionRow({
   provider,
   connection,
-  now,
   retrying,
   onEdit,
   onCheck,
@@ -163,7 +171,6 @@ function BotConnectionRow({
 }: Readonly<{
   provider: BotProvider;
   connection: ChannelConnection;
-  now: number;
   retrying?: boolean;
   onEdit?: () => void;
   onCheck?: () => void;
@@ -177,7 +184,6 @@ function BotConnectionRow({
   const { silent, reason, facts } = botRowHealth(
     provider === "telegram",
     connection,
-    now,
     t,
     date,
   );
@@ -271,6 +277,32 @@ function BotRetryOutcome({
   );
 }
 
+// The setup check of one bot, led by the same reason its row gives.
+function CheckedBotDialog({
+  bot,
+  onClose,
+}: Readonly<{ bot: ChannelConnection; onClose: () => void }>) {
+  const t = useT();
+  const { locale } = useLocale();
+  const zone = useViewerZone();
+  const silent = bot.status === "connected" && pollStopped(bot);
+  return (
+    <TelegramSetupDialog
+      connectionId={bot.id}
+      username={bot.channelLabel}
+      stopReason={botStopReason(bot.status)}
+      silentNote={
+        silent
+          ? notPolledReason(bot, t, (instant) =>
+              formatDateTime(instant, locale, zone),
+            )
+          : undefined
+      }
+      onClose={onClose}
+    />
+  );
+}
+
 // One provider's workspace bot, as its own panel.
 //
 // A bot connects for the WHOLE workspace rather than per-user (Task 17,
@@ -307,7 +339,6 @@ export function WorkspaceBotPanel({
     null,
   );
   const [checkingId, setCheckingId] = useState<string | null>(null);
-  const now = useNow(60_000);
   const retry = useBotRetry();
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
@@ -396,12 +427,13 @@ export function WorkspaceBotPanel({
                   key={connection.id}
                   provider={provider}
                   connection={connection}
-                  now={now}
                   retrying={
                     retry.isPending && retry.variables === connection.id
                   }
                   onRetry={
-                    canEdit && provider === "telegram"
+                    canEdit &&
+                    provider === "telegram" &&
+                    botRetryable(connection.status)
                       ? () => retry.mutate(connection.id)
                       : undefined
                   }
@@ -436,12 +468,7 @@ export function WorkspaceBotPanel({
         onConnected={closeForms}
       />
       {checking && (
-        <TelegramSetupDialog
-          connectionId={checking.id}
-          username={checking.channelLabel}
-          stopReason={botStopReason(checking.status)}
-          onClose={() => setCheckingId(null)}
-        />
+        <CheckedBotDialog bot={checking} onClose={() => setCheckingId(null)} />
       )}
       <ConfirmModal
         open={disconnecting !== null}
