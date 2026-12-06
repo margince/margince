@@ -40,7 +40,7 @@ const fieldURL = "url"
 // provenance values and `link` describe how something arrived, which a user
 // adding an address cannot claim.
 var addableLinkCategories = map[string]struct{}{
-	"contract": {}, "offer": {}, "legal": {}, "other": {},
+	"contract": {}, "offer": {}, "legal": {}, categoryOther: {},
 }
 
 // LinkInput is one link a user adds to a record.
@@ -191,7 +191,7 @@ func insertAttachmentLink(ctx context.Context, tx pgx.Tx, in LinkInput, by strin
 // default, and paper for an agreement as contract paper (categoryOnContract).
 func storedCategory(category string, contractID *ids.UUID) string {
 	if category == "" {
-		category = "other"
+		category = categoryOther
 	}
 	return categoryOnContract(category, contractID)
 }
