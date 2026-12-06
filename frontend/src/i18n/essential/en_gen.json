@@ -1460,6 +1460,7 @@
   "systemJob.contact_data_enrich": "Contact data enrichment",
   "systemJob.dead_work_banner_read": "Job health check",
   "systemJob.deal_key_names": "Deal key fill-in",
+  "systemJob.deal_owner_follow": "Handing tasks to a deal’s new owner",
   "systemJob.deal_room_link_request": "Deal Room link request",
   "systemJob.deal_room_timeline": "Deal Room timeline",
   "systemJob.chat_links": "Chat channels",

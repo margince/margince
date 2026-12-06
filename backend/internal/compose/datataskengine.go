@@ -144,6 +144,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		capture.PersonalStandingDataTask(),
 		gmailDedupeScanDataTask(),
 		retiredReviewsDataTask(pool),
+		activities.DealOwnerSystemTasksDataTask(),
 		viabilitytasks.DataTask(activities.NewStore(InstallationDB(pool))),
 		auditRedactionDataTask(),
 		linkedAuditRedactionDataTask(pool),

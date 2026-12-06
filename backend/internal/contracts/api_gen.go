@@ -12742,6 +12742,33 @@ func (e DealWinChanceEffectSignal) Valid() bool {
 	}
 }
 
+// Defines values for DealWinEvidenceMissing.
+const (
+	DealWinEvidenceMissingContractDraft    DealWinEvidenceMissing = "contract_draft"
+	DealWinEvidenceMissingContractUnsigned DealWinEvidenceMissing = "contract_unsigned"
+	DealWinEvidenceMissingNoContract       DealWinEvidenceMissing = "no_contract"
+	DealWinEvidenceMissingNoPaper          DealWinEvidenceMissing = "no_paper"
+	DealWinEvidenceMissingPaperNotContract DealWinEvidenceMissing = "paper_not_contract"
+)
+
+// Valid indicates whether the value is a known member of the DealWinEvidenceMissing enum.
+func (e DealWinEvidenceMissing) Valid() bool {
+	switch e {
+	case DealWinEvidenceMissingContractDraft:
+		return true
+	case DealWinEvidenceMissingContractUnsigned:
+		return true
+	case DealWinEvidenceMissingNoContract:
+		return true
+	case DealWinEvidenceMissingNoPaper:
+		return true
+	case DealWinEvidenceMissingPaperNotContract:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DecideCommissionRequestDecision.
 const (
 	DecideCommissionRequestDecisionApprove DecideCommissionRequestDecision = "approve"
@@ -52544,7 +52571,25 @@ type DealWinEvidence struct {
 	// current or final contract or legal file attached. A win on such a deal needs
 	// no reason; any other win names why there is none.
 	HasSignedContract bool `json:"has_signed_contract"`
+
+	// Missing Present when `has_signed_contract` is false: the first condition that fails, read
+	// in this order. `no_contract`: no live contract linked to the deal.
+	// `contract_draft`: every contract is still a draft. `contract_unsigned`: no contract
+	// past draft has a signing date. `no_paper`: no live file is attached to such a
+	// contract. `paper_not_contract`: the attached files are not `contract` or `legal`
+	// paper, or are not `current` or `final`. A refused win carries the same value as
+	// `params.missing` on its `win_evidence_required` field error.
+	Missing *DealWinEvidenceMissing `json:"missing,omitempty"`
 }
+
+// DealWinEvidenceMissing Present when `has_signed_contract` is false: the first condition that fails, read
+// in this order. `no_contract`: no live contract linked to the deal.
+// `contract_draft`: every contract is still a draft. `contract_unsigned`: no contract
+// past draft has a signing date. `no_paper`: no live file is attached to such a
+// contract. `paper_not_contract`: the attached files are not `contract` or `legal`
+// paper, or are not `current` or `final`. A refused win carries the same value as
+// `params.missing` on its `win_evidence_required` field error.
+type DealWinEvidenceMissing string
 
 // DecideCommissionRequest defines model for DecideCommissionRequest.
 type DecideCommissionRequest struct {
@@ -54236,6 +54281,11 @@ type FieldHistoryEntryEntityType string
 type FieldHistoryListResponse struct {
 	Data []FieldHistoryEntry `json:"data"`
 	Page PageInfo            `json:"page"`
+}
+
+// FileAttachmentOnContractRequest defines model for FileAttachmentOnContractRequest.
+type FileAttachmentOnContractRequest struct {
+	ContractId openapi_types.UUID `json:"contract_id"`
 }
 
 // FileChannelMessageRequest defines model for FileChannelMessageRequest.
@@ -89844,6 +89894,9 @@ type AddAttachmentLinkJSONRequestBody = AddAttachmentLinkRequest
 // PreviewAttachmentLinkJSONRequestBody defines body for PreviewAttachmentLink for application/json ContentType.
 type PreviewAttachmentLinkJSONRequestBody PreviewAttachmentLinkJSONBody
 
+// FileAttachmentOnContractJSONRequestBody defines body for FileAttachmentOnContract for application/json ContentType.
+type FileAttachmentOnContractJSONRequestBody = FileAttachmentOnContractRequest
+
 // ReadAttachmentForFieldsJSONRequestBody defines body for ReadAttachmentForFields for application/json ContentType.
 type ReadAttachmentForFieldsJSONRequestBody = AttachmentReadRequest
 
@@ -105644,6 +105697,12 @@ type ServerInterface interface {
 	// Download an attachment's file bytes.
 	// (GET /attachments/{id})
 	DownloadAttachment(w http.ResponseWriter, r *http.Request, id Id)
+	// Take a document off its contract.
+	// (DELETE /attachments/{id}/contract)
+	DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id Id)
+	// File an existing document as paper for a contract.
+	// (PUT /attachments/{id}/contract)
+	FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id Id)
 	// The newest reading of this attachment — its progress, what it grounded, and what it honestly omitted.
 	// (GET /attachments/{id}/extraction)
 	GetAttachmentExtraction(w http.ResponseWriter, r *http.Request, id Id, params GetAttachmentExtractionParams)
@@ -109889,6 +109948,18 @@ func (_ Unimplemented) DeleteAttachment(w http.ResponseWriter, r *http.Request, 
 // Download an attachment's file bytes.
 // (GET /attachments/{id})
 func (_ Unimplemented) DownloadAttachment(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take a document off its contract.
+// (DELETE /attachments/{id}/contract)
+func (_ Unimplemented) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// File an existing document as paper for a contract.
+// (PUT /attachments/{id}/contract)
+func (_ Unimplemented) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -125480,6 +125551,74 @@ func (siw *ServerInterfaceWrapper) DownloadAttachment(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DownloadAttachment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DetachAttachmentFromContract operation middleware
+func (siw *ServerInterfaceWrapper) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DetachAttachmentFromContract(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FileAttachmentOnContract operation middleware
+func (siw *ServerInterfaceWrapper) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FileAttachmentOnContract(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170366,6 +170505,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/attachments/{id}", wrapper.DownloadAttachment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/attachments/{id}/contract", wrapper.DetachAttachmentFromContract)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/attachments/{id}/contract", wrapper.FileAttachmentOnContract)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/attachments/{id}/extraction", wrapper.GetAttachmentExtraction)

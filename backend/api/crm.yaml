@@ -41021,6 +41021,66 @@ paths:
             application/problem+json:
               schema: { $ref: '#/components/schemas/Problem' }
 
+  /attachments/{id}/contract:
+    parameters:
+      - $ref: '#/components/parameters/Id'
+    put:
+      tags: [Attachments]
+      operationId: fileAttachmentOnContract
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: file_document_on_contract, router: change_activities, action: file_document_on_contract, tier: auto_execute, scope: write, served_by: route }
+      summary: File an existing document as paper for a contract.
+      description: |
+        Sets `contract_id` on a document that is already listed, so a signed PDF that arrived by
+        mail or was uploaded to the company counts as the contract's paper without a second
+        upload. It runs the check an upload naming a contract runs: the caller must be able to
+        see the contract, and may change the document's own record.
+
+        The document must be in the Documents list of the contract's company: the company's
+        own files, those of its deals and contacts, and the files of mails filed to it. A file
+        of another company answers 404.
+
+        In the same write the category becomes `contract` when it is `email_attachment`,
+        `message_attachment` or `other`; `contract`, `offer` and `legal` stay as they are.
+        Filing a document on the contract it already holds changes nothing. A document filed on
+        another contract answers 422 `document_on_another_contract`; detach it there first.
+        The caller needs update on the contract the document goes to, and on the one it leaves.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/FileAttachmentOnContractRequest' }
+      responses:
+        '200':
+          description: The document after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attachment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+    delete:
+      tags: [Attachments]
+      operationId: detachAttachmentFromContract
+      security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
+      x-mcp-tool: { verb: detach_document_from_contract, router: change_activities, action: detach_document_from_contract, tier: auto_execute, scope: write, served_by: route }
+      summary: Take a document off its contract.
+      description: |
+        Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
+        a deal that won on this paper loses that evidence on its next win check.
+        A document on no contract changes nothing.
+      responses:
+        '200':
+          description: The document after the change.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Attachment' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationError' }
+
   /attachments/{id}:
     parameters:
       - $ref: '#/components/parameters/Id'
@@ -64581,6 +64641,18 @@ components:
             True when the deal has a contract that left draft, with a signing date and a
             current or final contract or legal file attached. A win on such a deal needs
             no reason; any other win names why there is none.
+        missing:
+          type: string
+          enum: [no_contract, contract_draft, contract_unsigned, no_paper, paper_not_contract]
+          x-extensible-enum: true
+          description: |
+            Present when `has_signed_contract` is false: the first condition that fails, read
+            in this order. `no_contract`: no live contract linked to the deal.
+            `contract_draft`: every contract is still a draft. `contract_unsigned`: no contract
+            past draft has a signing date. `no_paper`: no live file is attached to such a
+            contract. `paper_not_contract`: the attached files are not `contract` or `legal`
+            paper, or are not `current` or `final`. A refused win carries the same value as
+            `params.missing` on its `win_evidence_required` field error.
 
     StageExitCriterion:
       type: object
@@ -66988,6 +67060,12 @@ components:
         `not_connected` — the reader has no live calendar connection: none was made, or every
         one is parked or disconnected. `unreadable` — a calendar connection exists but needs
         reauthorisation, has errored, or its sync is failing. `connected` otherwise.
+
+    FileAttachmentOnContractRequest:
+      type: object
+      required: [contract_id]
+      properties:
+        contract_id: { type: string, format: uuid }
 
     UpdateAttachmentMetadataRequest:
       type: object
