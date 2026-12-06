@@ -39,7 +39,7 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 
 | Group | Calls | admin | management | manager | ops | read_only | rep |
 |---|---:|---|---|---|---|---|---|
-| [Business operations](#business-operations) | 400 | 398✓ 2✗ | 382✓ 18✗ | 384✓ 16✗ | 370✓ 30✗ | 185✓ 215✗ | 353✓ 47✗ |
+| [Business operations](#business-operations) | 402 | 400✓ 2✗ | 384✓ 18✗ | 386✓ 16✗ | 372✓ 30✗ | 185✓ 217✗ | 355✓ 47✗ |
 | [Compliance and privacy](#compliance-and-privacy) | 47 | 47✓ 0✗ | 27✓ 20✗ | 27✓ 20✗ | 32✓ 15✗ | 11✓ 36✗ | 26✓ 21✗ |
 | [Capture and connectors](#capture-and-connectors) | 44 | 44✓ 0✗ | 38✓ 6✗ | 38✓ 6✗ | 44✓ 0✗ | 28✓ 16✗ | 37✓ 7✗ |
 | [Workspace settings a non-admin can reach](#workspace-settings-a-non-admin-can-reach) | 40 | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 40✓ 0✗ | 35✓ 5✗ | 40✓ 0✗ |
@@ -488,6 +488,8 @@ Each cell counts the calls in the group that ran for the role, and those a gate 
 | `change_activities.archive_document` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.attach` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.attach_link` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `change_activities.detach_document_from_contract` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
+| `change_activities.file_document_on_contract` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.hide_document` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.read_document_fields` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
 | `change_activities.request_document_access` | ✓ | ✓ | ✓ | ✓ | ✗ | ✓ |
@@ -1435,6 +1437,8 @@ A check is `object.action`, or `object.a|b` for any one of them. `*.action` is t
 | Documents | `change_activities.archive_document` | `delete_attachment` | `company.update` |
 | Documents | `change_activities.attach` | `attach_document` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
 | Documents | `change_activities.attach_link` | `attach_link` | `activity.update,company.update,contact.update,deal.update,lead.update,project.update` |
+| Documents | `change_activities.detach_document_from_contract` | `detach_document_from_contract` | `company.update` |
+| Documents | `change_activities.file_document_on_contract` | `file_document_on_contract` | `company.update` `contract.read` |
 | Documents | `change_activities.hide_document` | `hide_deal_document` | `activity.read` `company.read` `contact.read` `deal.read` `deal.update` `project.read` |
 | Documents | `change_activities.read_document_fields` | `read_attachment_for_fields` | `deal.update` |
 | Documents | `change_activities.request_document_access` | `request_attachment_access` | `activity.create` `activity.read` `company.read` |

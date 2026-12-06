@@ -1,0 +1,9 @@
+{
+  "verb": "detach_document_from_contract",
+  "checks": [
+    "company.update"
+  ],
+  "takes": [
+    "attachment"
+  ]
+}

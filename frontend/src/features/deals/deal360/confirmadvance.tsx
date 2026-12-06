@@ -20,7 +20,12 @@ import {
 import { LostReasonFields } from "../lostreasonfields";
 import { closeReason, isSavedDeal } from "./closereviewoffer";
 import { CloseTasksQuestion, useCloseTasks } from "./closetasks";
-import { useWinQuestion } from "./winevidence";
+import {
+  useWinQuestion,
+  WIN_GAP_COPY,
+  type WinGap,
+  winGapOf,
+} from "./winevidence";
 import { MOVED_INTO_BY_A_WIN, useProjectMovedByWin } from "./winmovesproject";
 import "./deal360.css";
 
@@ -135,6 +140,8 @@ export function ConfirmAdvanceModal({
   // recorded as won-without-paper when it was not. That falsifies the exact
   // count the reason vocabulary exists to make truthful.
   const [refusedDealId, setRefusedDealId] = useState<string | null>(null);
+  // What the refused win said is missing.
+  const [refusedGap, setRefusedGap] = useState<WinGap | undefined>(undefined);
   // Still drawn while it animates out after `pending` clears.
   const [lastAsked, setLastAsked] = useState(pending);
   if (pending !== null && pending !== lastAsked) {
@@ -153,6 +160,7 @@ export function ConfirmAdvanceModal({
     setWonReason("");
     setWonDetail("");
     setRefusedDealId(null);
+    setRefusedGap(undefined);
     closeTasks.reset();
     onClose();
   };
@@ -163,7 +171,12 @@ export function ConfirmAdvanceModal({
   );
   // Only a win with no signed contract is asked how it happened. A question
   // every rep must answer gets the same lie from every rep.
-  const winQuestion = useWinQuestion(pending, refusedDealId, submitting);
+  const winQuestion = useWinQuestion(
+    pending,
+    refusedDealId,
+    refusedGap,
+    submitting,
+  );
   const needsWonReason = winQuestion.needed;
   const movedProject = useProjectMovedByWin(pending);
   const detailMissing =
@@ -217,6 +230,7 @@ export function ConfirmAdvanceModal({
     if (!isSavedDeal(result)) {
       if (winEvidenceRefused(result)) {
         setRefusedDealId(asked.dealId);
+        setRefusedGap(winGapOfRefusal(result));
         return;
       }
     } else {
@@ -279,6 +293,7 @@ export function ConfirmAdvanceModal({
               )}
               {needsWonReason && (
                 <WonReasonFields
+                  gap={winQuestion.missing}
                   reason={wonReason}
                   detail={wonDetail}
                   onReason={(next) => {
@@ -340,14 +355,24 @@ function winEvidenceRefused(error: unknown): boolean {
   );
 }
 
+// The first thing the refused win's agreement lacks, as the server named it.
+function winGapOfRefusal(error: unknown): WinGap | undefined {
+  const fault = problemFieldErrorsOf(error).find(
+    (entry) => entry.code === WIN_EVIDENCE_REQUIRED,
+  );
+  return winGapOf(fault?.params?.missing);
+}
+
 // The reason a deal was won with no paper behind it: a closed vocabulary, plus
 // the free-text detail the one open-ended member needs.
 function WonReasonFields({
+  gap,
   reason,
   detail,
   onReason,
   onDetail,
 }: Readonly<{
+  gap: WinGap | undefined;
   reason: WonReason | "";
   detail: string;
   onReason: (value: WonReason | "") => void;
@@ -356,7 +381,7 @@ function WonReasonFields({
   const t = useT();
   return (
     <>
-      <p>{t("deals.winNoEvidence")}</p>
+      <p>{t(gap ? WIN_GAP_COPY[gap] : "deals.winNoEvidence")}</p>
       <Field label={t("deals.winReason")}>
         {(control) => (
           <Select

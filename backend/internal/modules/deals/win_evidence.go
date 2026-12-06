@@ -48,10 +48,30 @@ var WonWithoutContractReasons = []string{
 // reasonRequiringDetail is the one member that explains nothing on its own.
 const reasonRequiringDetail = "other"
 
+// WinEvidenceGap names the first thing a deal's signed agreement still lacks.
+// The values are the `missing` codes the refusal and the evidence read carry;
+// a client words each in the reader's language.
+type WinEvidenceGap string
+
+// The gaps, in the order the check reads them: the first that fails is named.
+const (
+	GapNoContract       WinEvidenceGap = "no_contract"
+	GapContractDraft    WinEvidenceGap = "contract_draft"
+	GapContractUnsigned WinEvidenceGap = "contract_unsigned"
+	GapNoPaper          WinEvidenceGap = "no_paper"
+	GapPaperNotContract WinEvidenceGap = "paper_not_contract"
+)
+
+const (
+	winEvidenceGapParam   = "missing"
+	winEvidenceRequiredID = "win_evidence_required"
+)
+
 // WinEvidenceMissingError reports a win with neither a signed agreement nor a
 // stated reason. It names both ways forward, because a refusal that says only
-// "no" leaves the caller guessing which of them the product wanted.
-type WinEvidenceMissingError struct{}
+// "no" leaves the caller guessing which of them the product wanted. It also
+// carries the first thing the agreement lacks.
+type WinEvidenceMissingError struct{ Missing WinEvidenceGap }
 
 func (e *WinEvidenceMissingError) Error() string {
 	return "a won deal needs a signed contract with its paper attached, " +
@@ -62,7 +82,15 @@ func (e *WinEvidenceMissingError) Error() string {
 // refusal reaches a client as an opaque 500 — a rule the product enforces and
 // cannot explain, which teaches a caller to retry rather than to answer.
 func (e *WinEvidenceMissingError) FieldFault() (field, code, message string) {
-	return wonWithoutContractReasonField, "win_evidence_required", e.Error()
+	return wonWithoutContractReasonField, winEvidenceRequiredID, e.Error()
+}
+
+// FieldParams carries the gap beside the code.
+func (e *WinEvidenceMissingError) FieldParams() map[string]string {
+	if e.Missing == "" {
+		return nil
+	}
+	return map[string]string{winEvidenceGapParam: string(e.Missing)}
 }
 
 // InvalidWonReasonError reports a reason outside the closed vocabulary.
@@ -143,12 +171,12 @@ func ensureWinEvidence(ctx context.Context, tx pgx.Tx, dealID ids.DealID, in Adv
 	if in.WonWithoutContractReason != nil {
 		return validateWonReason(*in.WonWithoutContractReason, in.WonWithoutContractDetail)
 	}
-	signed, err := hasSignedContract(ctx, tx, dealID)
+	signed, gap, err := signedAgreementGap(ctx, tx, dealID, evidenceQuery)
 	if err != nil {
 		return err
 	}
 	if !signed {
-		return &WinEvidenceMissingError{}
+		return &WinEvidenceMissingError{Missing: gap}
 	}
 	return nil
 }
@@ -190,6 +218,24 @@ func ensureDetailWithinBound(detail *string) error {
 	return nil
 }
 
+// The conditions of the gate's question. The question and the diagnosis of a
+// refusal (winEvidenceGapQuery) both embed these constants, so a refusal names
+// a condition the gate applies.
+const (
+	contractLeftDraftSQL = `c.status <> 'draft'`
+	contractSignedSQL    = `c.signed_on IS NOT NULL`
+	paperLiveSQL         = `a.archived_at IS NULL`
+	paperCountsSQL       = `a.category IN ('contract', 'legal') AND a.doc_state IN ('current', 'final')`
+)
+
+// dealContractsFrom is the live contracts of one deal that agree with its
+// company, the set every condition is asked of.
+var dealContractsFrom = `
+			FROM contract c
+            JOIN deal d ON d.id = c.deal_id AND ` + auth.ContractDealMatchesSQL("c", "d") + `
+			WHERE c.deal_id = $1
+			  AND c.archived_at IS NULL`
+
 // signedAgreementFrom is the gate's one question, named so a test can read it.
 // The advance asks it under a lock (evidenceQuery) and the client's read asks
 // it without one (readEvidenceQuery). Both embed this text.
@@ -199,11 +245,10 @@ var signedAgreementFrom = `
             JOIN deal d ON d.id = c.deal_id AND ` + auth.ContractDealMatchesSQL("c", "d") + `
 			WHERE c.deal_id = $1
 			  AND c.archived_at IS NULL
-			  AND c.status <> 'draft'
-			  AND c.signed_on IS NOT NULL
-			  AND a.archived_at IS NULL
-			  AND a.category IN ('contract', 'legal')
-			  AND a.doc_state IN ('current', 'final')`
+			  AND ` + contractLeftDraftSQL + `
+			  AND ` + contractSignedSQL + `
+			  AND ` + paperLiveSQL + `
+			  AND ` + paperCountsSQL
 
 // evidenceQuery is the advance's question: it locks what it finds, because the
 // check and the write share a transaction.
@@ -220,7 +265,18 @@ var readEvidenceQuery = `
 			SELECT 1` + signedAgreementFrom + `
 		)`
 
-// hasSignedContract asks whether this deal has an agreement a human called
+// winEvidenceGapQuery counts the deal's live contracts that clear each
+// condition, in the order the gate reads them. The first count at zero is the
+// gap. A contract counts at a step only if it cleared the steps before it.
+var winEvidenceGapQuery = `
+		SELECT count(*),
+		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + `),
+		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + ` AND ` + contractSignedSQL + `),
+		       count(*) FILTER (WHERE ` + contractLeftDraftSQL + ` AND ` + contractSignedSQL + ` AND EXISTS (
+		           SELECT 1 FROM attachment a WHERE a.contract_id = c.id AND ` + paperLiveSQL + `))
+` + dealContractsFrom
+
+// signedAgreementGap asks whether this deal has an agreement a human called
 // signed, with paper a human called current.
 //
 // THREE DELIBERATE CHOICES, each of which the obvious query gets wrong.
@@ -250,36 +306,57 @@ var readEvidenceQuery = `
 // FOR SHARE locks what it finds. The check and the write share a transaction on
 // READ COMMITTED, so without the lock a concurrent archive could remove the
 // evidence between the two and the deal would commit as won against nothing.
-func hasSignedContract(ctx context.Context, tx pgx.Tx, dealID ids.DealID) (bool, error) {
+//
+// When the answer is no it also says which condition fails first, so a refusal
+// names the one thing still missing. The diagnosis runs only after a no, so the
+// ordinary win pays for one statement.
+func signedAgreementGap(ctx context.Context, tx pgx.Tx, dealID ids.DealID, question string) (bool, WinEvidenceGap, error) {
 	var found bool
-	err := tx.QueryRow(ctx, evidenceQuery, dealID).Scan(&found)
-	if err != nil {
-		return false, fmt.Errorf("check the deal's signed agreement: %w", err)
+	if err := tx.QueryRow(ctx, question, dealID).Scan(&found); err != nil {
+		return false, "", fmt.Errorf("check the deal's signed agreement: %w", err)
 	}
-	return found, nil
+	if found {
+		return true, "", nil
+	}
+	var contracts, leftDraft, signed, withPaper int
+	if err := tx.QueryRow(ctx, winEvidenceGapQuery, dealID).Scan(&contracts, &leftDraft, &signed, &withPaper); err != nil {
+		return false, "", fmt.Errorf("find what the deal's agreement lacks: %w", err)
+	}
+	switch {
+	case contracts == 0:
+		return false, GapNoContract, nil
+	case leftDraft == 0:
+		return false, GapContractDraft, nil
+	case signed == 0:
+		return false, GapContractUnsigned, nil
+	case withPaper == 0:
+		return false, GapNoPaper, nil
+	}
+	return false, GapPaperNotContract, nil
 }
 
 // DealWinEvidence answers whether the deal has the signed agreement a win rests
-// on. A client reads it to ask how a win happened before a refusal.
+// on, and when it has not, the first thing it lacks. A client reads it to ask
+// how a win happened before a refusal.
 //
 // Not a gate. The advance asks again under a lock when it runs, so an agreement
 // archived after this answered still ends in a refusal.
 //
-// Deal read is enough. The answer is one yes or no and names no contract, and a
-// deal writer learns the same from the advance's refusal.
-func (s *Store) DealWinEvidence(ctx context.Context, dealID ids.DealID) (bool, error) {
+// Deal read is enough. The answer names no contract, and a deal writer learns
+// the same from the advance's refusal.
+func (s *Store) DealWinEvidence(ctx context.Context, dealID ids.DealID) (bool, WinEvidenceGap, error) {
 	if err := auth.Require(ctx, "deal", principal.ActionRead); err != nil {
-		return false, err
+		return false, "", err
 	}
 	var signed bool
+	var gap WinEvidenceGap
 	err := s.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisibleLive(ctx, tx, dealTable, dealID.UUID); err != nil {
 			return err
 		}
-		if err := tx.QueryRow(ctx, readEvidenceQuery, dealID).Scan(&signed); err != nil {
-			return fmt.Errorf("read whether the deal has a signed agreement: %w", err)
-		}
-		return nil
+		var err error
+		signed, gap, err = signedAgreementGap(ctx, tx, dealID, readEvidenceQuery)
+		return err
 	})
-	return signed, err
+	return signed, gap, err
 }

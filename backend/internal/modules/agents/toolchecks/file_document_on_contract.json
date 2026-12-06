@@ -1,0 +1,11 @@
+{
+  "verb": "file_document_on_contract",
+  "checks": [
+    "company.update",
+    "contract.read"
+  ],
+  "takes": [
+    "attachment",
+    "contract"
+  ]
+}

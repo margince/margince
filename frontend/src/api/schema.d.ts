@@ -27584,6 +27584,46 @@ export interface paths {
         patch: operations["updateAttachmentMetadata"];
         trace?: never;
     };
+    "/attachments/{id}/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * File an existing document as paper for a contract.
+         * @description Sets `contract_id` on a document that is already listed, so a signed PDF that arrived by
+         *     mail or was uploaded to the company counts as the contract's paper without a second
+         *     upload. It runs the check an upload naming a contract runs: the caller must be able to
+         *     see the contract, and may change the document's own record.
+         *
+         *     The document must be in the Documents list of the contract's company: the company's
+         *     own files, those of its deals and contacts, and the files of mails filed to it. A file
+         *     of another company answers 404.
+         *
+         *     In the same write the category becomes `contract` when it is `email_attachment`,
+         *     `message_attachment` or `other`; `contract`, `offer` and `legal` stay as they are.
+         *     Filing a document on the contract it already holds changes nothing.
+         */
+        put: operations["fileAttachmentOnContract"];
+        post?: never;
+        /**
+         * Take a document off its contract.
+         * @description Clears `contract_id`. The document stays on the company and keeps its category, so
+         *     a deal that won on this paper loses that evidence on its next win check.
+         *     A document on no contract changes nothing.
+         */
+        delete: operations["detachAttachmentFromContract"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attachments/{id}": {
         parameters: {
             query?: never;
@@ -46201,6 +46241,17 @@ export interface components {
              *     no reason; any other win names why there is none.
              */
             has_signed_contract: boolean;
+            /**
+             * @description Present when `has_signed_contract` is false: the first condition that fails, read
+             *     in this order. `no_contract`: no live contract linked to the deal.
+             *     `contract_draft`: every contract is still a draft. `contract_unsigned`: no contract
+             *     past draft has a signing date. `no_paper`: no live file is attached to such a
+             *     contract. `paper_not_contract`: the attached files are not `contract` or `legal`
+             *     paper, or are not `current` or `final`. A refused win carries the same value as
+             *     `params.missing` on its `win_evidence_required` field error.
+             * @enum {string}
+             */
+            missing?: "no_contract" | "contract_draft" | "contract_unsigned" | "no_paper" | "paper_not_contract";
         };
         /**
          * @description One thing that must be true of a deal before it leaves a stage. Mirrors the
@@ -47984,6 +48035,10 @@ export interface components {
          * @enum {string}
          */
         ReaderCalendar: "connected" | "not_connected" | "unreadable";
+        FileAttachmentOnContractRequest: {
+            /** Format: uuid */
+            contract_id: string;
+        };
         /**
          * @description A sparse patch. An absent field is untouched; `title` and `supersedes_id` accept
          *     null to clear, because clearing either is an edit a human makes deliberately.
@@ -112293,6 +112348,64 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problem"];
                 };
             };
+        };
+    };
+    fileAttachmentOnContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileAttachmentOnContractRequest"];
+            };
+        };
+        responses: {
+            /** @description The document after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+        };
+    };
+    detachAttachmentFromContract: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The document after the change. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
         };
     };
     downloadAttachment: {
