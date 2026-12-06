@@ -280,7 +280,7 @@ func TestFilingPaperOnAHiddenContractIsNotFound(t *testing.T) {
 	}
 }
 
-// A contract on the caller's own deal is writable through the deal, but its
+// A contract on the caller's own deal is writable through the deal. Its
 // company's Documents list is not theirs to read when the company is hidden.
 func TestFilingPaperFromTheDocumentsOfAHiddenCompanyIsNotFound(t *testing.T) {
 	e := Setup(t)
