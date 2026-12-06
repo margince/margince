@@ -23,6 +23,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
+	"github.com/margince/margince/backend/internal/compose/capturedeals"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
@@ -569,7 +570,7 @@ type repairer struct {
 func newRepairer(e *integration.SearchEnv, w dealWorld) repairer {
 	return repairer{
 		e:      e,
-		repair: capturemod.DealRepair{Candidates: compose.CaptureDealCandidates(w.store), Authority: identity.NewService(e.Pool), Filer: compose.ActivityDealFiler{}},
+		repair: capturemod.DealRepair{Candidates: capturedeals.Candidates(w.store), Authority: identity.NewService(e.Pool), Filer: compose.ActivityDealFiler{}},
 		system: principal.SystemActing(context.Background(), "system:data-task"),
 	}
 }
