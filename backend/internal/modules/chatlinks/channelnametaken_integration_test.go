@@ -11,9 +11,12 @@ import (
 	"net/http/httptest"
 	"testing"
 
+	"github.com/jackc/pgx/v5"
+
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/dispact/dispacttest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // dispactEnv links against the in-memory Dispact server, which refuses a taken
@@ -83,5 +86,79 @@ func TestANameRefusedForItsRulesGetsTheKindSuffixName(t *testing.T) {
 	}
 	if want := "deal-" + idSuffix(e.deal); state.Link.ChannelName != want {
 		t.Errorf("channel = %q, want %q", state.Link.ChannelName, want)
+	}
+}
+
+func channelCount(t *testing.T, chat *dispact.Client) int {
+	t.Helper()
+	channels, err := chat.Channels(context.Background())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return len(channels)
+}
+
+func TestANameALinkOnAProjectTheCallerMayNotReadIsRefusedNotCopied(t *testing.T) {
+	e, chat, _ := dispactEnv(t)
+	e.exec(t, `UPDATE project SET name = 'Acme renewal' WHERE id = $1`, e.project)
+	if _, err := e.store.Link(e.seat(e.rep), RecordProject, e.project, LinkRequest{Mode: ModeCreate}); err != nil {
+		t.Fatal(err)
+	}
+	e.exec(t, `UPDATE deal SET owner_id = $2 WHERE id = $1`, e.second, e.other)
+	e.store.viewers = func(_ context.Context, _ pgx.Tx, _ string, _ ids.UUID, members []ids.UUID) ([]Viewer, error) {
+		return []Viewer{{ID: e.other, Email: "rep-" + e.other.String() + "@chat.test"}}, nil
+	}
+	before := channelCount(t, chat)
+	dealOnly := e.seatWith(e.other, principal.RowScopeOwn, map[string]principal.ObjectGrant{RecordDeal: {Read: true, Update: true}})
+	_, err := e.store.Link(dealOnly, RecordDeal, e.second, LinkRequest{Mode: ModeCreate})
+	if !errors.Is(err, ErrChannelNameTaken) {
+		t.Fatalf("create under a name a project the caller may not read holds = %v, want ErrChannelNameTaken", err)
+	}
+	if got := channelCount(t, chat); got != before {
+		t.Errorf("the chat has %d channels, want the %d it had", got, before)
+	}
+}
+
+func TestANameALinkedChannelWasRenamedAwayFromIsRefusedNotCopied(t *testing.T) {
+	e, chat, fake := dispactEnv(t)
+	first, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake.AddChannelNamed(first.Link.ChannelSlug, "Renamed in the chat")
+	fake.AddChannelNamed("by-hand", "Acme renewal")
+	before := channelCount(t, chat)
+	_, err = e.store.Link(e.seat(e.rep), RecordDeal, e.second, LinkRequest{Mode: ModeCreate})
+	if !errors.Is(err, ErrChannelNameTaken) {
+		t.Fatalf("create under a name only a renamed link remembers = %v, want ErrChannelNameTaken", err)
+	}
+	if got := channelCount(t, chat); got != before {
+		t.Errorf("the chat has %d channels, want the %d it had", got, before)
+	}
+}
+
+func TestANameALinkHoldsInOtherCaseStillGetsItsOwnChannel(t *testing.T) {
+	e, _, _ := dispactEnv(t)
+	if _, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate}); err != nil {
+		t.Fatal(err)
+	}
+	e.exec(t, `UPDATE deal SET name = 'ACME RENEWAL' WHERE id = $1`, e.second)
+	if _, err := e.store.Link(e.seat(e.rep), RecordDeal, e.second, LinkRequest{Mode: ModeCreate}); err != nil {
+		t.Fatalf("a name a link holds in other case = %v, want a channel", err)
+	}
+}
+
+func TestANameALinkOnAnotherConnectionHoldsIsRefused(t *testing.T) {
+	e, _, _ := dispactEnv(t)
+	if _, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate}); err != nil {
+		t.Fatal(err)
+	}
+	elsewhere := ids.NewV7()
+	e.exec(t, `INSERT INTO channel_connection (id, provider, channel_id, channel_label, address, credential_ref, status, connected_by, archived_at)
+		VALUES ($1, 'dispact', 'other-team', 'Other', 'https://other.test', 'ref', 'disconnected', $2, now())`, elsewhere, e.rep)
+	e.exec(t, `UPDATE chat_link SET connection_id = $1`, elsewhere)
+	_, err := e.store.Link(e.seat(e.rep), RecordDeal, e.second, LinkRequest{Mode: ModeCreate})
+	if !errors.Is(err, ErrChannelNameTaken) {
+		t.Fatalf("create under a name a link on another connection holds = %v, want ErrChannelNameTaken", err)
 	}
 }

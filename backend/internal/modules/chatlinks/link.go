@@ -161,7 +161,7 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 			return State{}, err
 		}
 	}
-	channel, err := resolveChannel(ctx, session.Chat, s.linkedName(session.ConnectionID), kind, id, facts.name, req)
+	channel, err := resolveChannel(ctx, session.Chat, s.linkedName(session.Chat, session.ConnectionID), kind, id, facts.name, req)
 	if err != nil {
 		return State{}, err
 	}

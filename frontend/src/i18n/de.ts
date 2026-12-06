@@ -14544,7 +14544,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.refused.nameRefused":
     "Der Chat lehnt diesen Kanalnamen ab. Benenne den Datensatz um oder verknüpfe einen bestehenden Kanal.",
   "channelLink.refused.nameTaken":
-    "Ein Kanal mit diesem Namen besteht bereits. Bitte seine Verwalter, den Bot hinzuzufügen, und verknüpfe ihn dann unter Vorhandenen Kanal verknüpfen.",
+    "Ein Kanal mit diesem Namen besteht bereits. Frage die Admins des Kanals, den Bot hinzuzufügen, und verknüpfe ihn dann unter Vorhandenen Kanal verknüpfen.",
   "channelLink.refused.channelNotPrivate":
     "Dieser Kanal ist öffentlich. Verknüpfe stattdessen einen privaten Kanal.",
   "channelLink.refused.botNotMember":
