@@ -31,7 +31,11 @@ describe("the filing line", () => {
 
   it("says a project in delivery made the CRM ask about the one open deal", () => {
     expect(
-      show({ actor: "core", result: "ambiguous", reason: "delivering_company" }),
+      show({
+        actor: "core",
+        result: "ambiguous",
+        reason: "delivering_company",
+      }),
     ).toHaveTextContent("the company also has a project in delivery");
   });
 

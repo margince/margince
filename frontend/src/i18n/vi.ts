@@ -2621,6 +2621,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_data_enrich": "Bổ sung dữ liệu liên hệ",
   "systemJob.dead_work_banner_read": "Kiểm tra tình trạng tác vụ",
   "systemJob.deal_key_names": "Bổ sung tên deal",
+  "systemJob.deal_owner_follow":
+    "Chuyển tác vụ cho thành viên phụ trách mới của deal",
   "systemJob.deal_room_link_request": "Yêu cầu liên kết Deal Room",
   "systemJob.deal_room_timeline": "Lịch sử Deal Room",
   "systemJob.chat_links": "Kênh chat",
@@ -4929,6 +4931,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thả tệp PDF đã ký vào đây, hoặc bấm để chọn. Tệp được lưu vào hợp đồng này và hiển thị trong tài liệu của công ty.",
   "contracts.form.fileEmpty": "Thả tệp vào đây hoặc bấm để chọn",
   "contracts.form.fileAdd": "Thả tệp khác vào đây hoặc bấm để chọn",
+  "contracts.form.attachExisting": "Gắn tài liệu có sẵn",
+  "contracts.form.attachExistingFailed":
+    "Không thể gắn tài liệu vào hợp đồng này.",
   "contracts.perYear": "{amount}/năm",
   "contracts.state.title": "Đang có hợp đồng · {count} có hiệu lực",
   "contracts.state.none": "Chưa ghi nhận hợp đồng nào",
@@ -6676,6 +6681,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal đã đóng, nhưng một số việc chưa hoàn thành được. Hãy hoàn thành chúng trong Danh sách công việc.",
   "deals.winNoEvidence":
     "Chưa đính kèm hợp đồng đã ký. Ghi lại cách chốt được deal; câu trả lời sẽ được lưu trên deal và tính vào báo cáo.",
+  "deals.winMissingNoContract":
+    "Deal này chưa có hợp đồng. Hãy liên kết một hợp đồng với deal, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingContractDraft":
+    "Hợp đồng của deal vẫn là bản nháp. Hãy chuyển sang có hiệu lực, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingContractUnsigned":
+    "Hợp đồng của deal chưa có ngày ký. Hãy nhập ngày ký, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingNoPaper":
+    "Hợp đồng của deal chưa có tệp đính kèm. Hãy gắn tài liệu đã ký vào hợp đồng, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingPaperNotContract":
+    "Tệp trên hợp đồng của deal chưa được lưu là hợp đồng hoặc tài liệu pháp lý, hoặc đã bị bản mới hơn thay thế. Hãy lưu nó là hợp đồng hiện hành, hoặc ghi lại cách chốt được deal.",
   "deals.winEvidenceChecking": "Đang kiểm tra hợp đồng của deal…",
   "deals.winEvidenceRequired":
     "Deal này chưa có hợp đồng đã ký kèm tệp đính kèm. Hãy ghi lại cách chốt được deal rồi xác nhận.",

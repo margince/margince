@@ -2698,6 +2698,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_data_enrich": "Anreicherung von Kontaktdaten",
   "systemJob.dead_work_banner_read": "Prüfung der Hintergrund-Jobs",
   "systemJob.deal_key_names": "Ergänzung von Deal-Schlüsseln",
+  "systemJob.deal_owner_follow":
+    "Übergabe von Aufgaben an die neuen Verantwortlichen eines Deals",
   "systemJob.deal_room_link_request": "Link-Anfrage für den Deal Room",
   "systemJob.deal_room_timeline": "Verlauf im Deal Room",
   "systemJob.chat_links": "Chat-Kanäle",
@@ -5075,6 +5077,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contracts.form.fileEmpty": "Datei hier ablegen oder zum Auswählen klicken",
   "contracts.form.fileAdd":
     "Weitere Datei hier ablegen oder zum Auswählen klicken",
+  "contracts.form.attachExisting": "Vorhandenes Dokument zuordnen",
+  "contracts.form.attachExistingFailed":
+    "Das Dokument konnte diesem Vertrag nicht zugeordnet werden.",
   "contracts.perYear": "{amount}/Jahr",
   "contracts.state.title": "Unter Vertrag · {count} aktiv",
   "contracts.state.none": "Kein Vertrag erfasst",
@@ -6863,6 +6868,16 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Deal ist geschlossen, aber einige Aufgaben konnten nicht erledigt werden. Erledige diese Aufgaben in der Worklist.",
   "deals.winNoEvidence":
     "Es ist kein unterschriebener Vertrag angehängt. Erfasse, wie der Deal gewonnen wurde. Die Antwort bleibt am Deal und wird in Berichten gezählt.",
+  "deals.winMissingNoContract":
+    "Zu diesem Deal gibt es keinen Vertrag. Verknüpfe einen Vertrag mit dem Deal oder erfasse, wie er gewonnen wurde.",
+  "deals.winMissingContractDraft":
+    "Der Vertrag des Deals ist noch ein Entwurf. Setze ihn auf aktiv oder erfasse, wie der Deal gewonnen wurde.",
+  "deals.winMissingContractUnsigned":
+    "Der Vertrag des Deals hat kein Unterschriftsdatum. Trage das Datum der Unterschrift ein oder erfasse, wie der Deal gewonnen wurde.",
+  "deals.winMissingNoPaper":
+    "Am Vertrag des Deals hängt keine Datei. Ordne dem Vertrag das unterschriebene Dokument zu oder erfasse, wie der Deal gewonnen wurde.",
+  "deals.winMissingPaperNotContract":
+    "Die Datei am Vertrag des Deals ist nicht als Vertrag oder Rechtsdokument abgelegt oder durch eine neuere ersetzt. Lege sie als aktuellen Vertrag ab oder erfasse, wie der Deal gewonnen wurde.",
   "deals.winEvidenceChecking": "Der Vertrag des Deals wird geprüft…",
   "deals.winEvidenceRequired":
     "Zu diesem Deal gibt es keinen unterschriebenen Vertrag mit angehängter Datei. Gib an, wie er gewonnen wurde, und bestätige dann.",

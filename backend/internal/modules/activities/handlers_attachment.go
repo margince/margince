@@ -330,6 +330,34 @@ func (h Handlers) UpdateAttachmentMetadata(w http.ResponseWriter, r *http.Reques
 	httperr.WriteJSON(w, http.StatusOK, out)
 }
 
+// FileAttachmentOnContract files an existing document as paper for a contract.
+func (h Handlers) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	var req crmcontracts.FileAttachmentOnContractRequest
+	if !httperr.Decode(w, r, &req) {
+		return
+	}
+	contractID := ids.UUID(req.ContractId)
+	if contractID == ids.Nil {
+		httperr.Write(w, r, httperr.Validation("contract_id", "required", "The contract_id must name a contract."))
+		return
+	}
+	h.writeContractFiling(w, r, ids.UUID(id), &contractID)
+}
+
+// DetachAttachmentFromContract takes a document off its contract.
+func (h Handlers) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
+	h.writeContractFiling(w, r, ids.UUID(id), nil)
+}
+
+func (h Handlers) writeContractFiling(w http.ResponseWriter, r *http.Request, id ids.UUID, contractID *ids.UUID) {
+	out, err := h.store.SetAttachmentContract(r.Context(), id, contractID)
+	if err != nil {
+		writeStoreErr(w, r, err)
+		return
+	}
+	httperr.WriteJSON(w, http.StatusOK, out)
+}
+
 // AddAttachmentLink lists a web link with a record's files.
 func (h Handlers) AddAttachmentLink(w http.ResponseWriter, r *http.Request) {
 	var req crmcontracts.AddAttachmentLinkRequest
