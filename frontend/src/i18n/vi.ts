@@ -14030,7 +14030,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Trong ứng dụng, mở App settings, rồi Basic, và chọn Show cạnh App secret.",
   "addChannel.whatsapp.enterStep": "Nhập thông tin",
   "addChannel.whatsapp.enterStepHelp":
-    "Margince kiểm tra với Meta, rồi liệt kê các số của tài khoản để chọn.",
+    "Meta liệt kê các số của tài khoản theo ID và token. Meta kiểm tra khóa bí mật ứng dụng khi bạn kết nối một số.",
   "addChannel.whatsapp.checkLabel": "Những gì Meta đã xác nhận",
   "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
   "addChannel.whatsapp.send":

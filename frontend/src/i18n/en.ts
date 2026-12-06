@@ -14304,7 +14304,7 @@ export const en = {
     "In the app, open App settings, then Basic, and choose Show next to App secret.",
   "addChannel.whatsapp.enterStep": "Enter details in Margince",
   "addChannel.whatsapp.enterStepHelp":
-    "Margince checks them with Meta, then lists the account’s numbers to choose from.",
+    "Meta lists the account’s numbers for the ID and token. It checks the app secret when you connect one.",
   "addChannel.whatsapp.checkLabel": "What Meta confirmed",
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":

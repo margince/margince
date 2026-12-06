@@ -21,13 +21,15 @@ and `/channel-events/whatsapp`).
   makes one in Business settings under **System users**. The token on **API Setup** expires within a day.
 - A team that reads the number's messages.
 - A credential store on this installation, because both secrets are sealed in it.
-- `--public-base-url` set, so Meta can reach `<public_base_url>/v1/channel-events/whatsapp`.
+- `--api-base-url` or `--public-base-url` set, so Meta can reach `<api_base_url>/v1/channel-events/whatsapp`. Here
+  `<api_base_url>` is `--api-base-url`, or `--public-base-url` when that is unset.
 - A worker running. The API stores each item and queues its job; the worker files it.
 
 ## Connect the number
 
 In **Settings → Integrations → Messaging accounts → WhatsApp Business**, an admin chooses **Connect account**. Its
-first step lists where in Meta each value is, with a link to the page and to Meta's guide. The admin then chooses
+first step lists where in Meta each value is, with a link to the page and to Meta's guide. When **Connect with Meta**
+is on offer, that list is folded under **Where to find each detail in Meta**, which the admin opens first. The admin then chooses
 **Enter details**, enters the WhatsApp Business Account id, the access token and the app secret, and chooses **Find numbers**. The server reads
 `GET /{waba-id}/phone_numbers` from Meta, page by page, with that token (`POST /v1/channel-connections/whatsapp/phone-numbers`).
 Nothing is stored by the lookup. The admin picks a number and a reader team, then chooses **Verify and connect**.
@@ -113,7 +115,7 @@ The flow:
 4. `POST /v1/channel-connections/whatsapp/signup/connect` connects the picked number. It refuses an account the token
    does not manage and a number not in the account. It writes the connection like a hand connect, with the token and
    the app secret sealed. For a number to register, it also seals a random six-digit registration PIN. Then it
-   subscribes the app with `override_callback_uri` set to `<public_base_url>/v1/channel-events/whatsapp` and the
+   subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
    number's verify token; Meta checks that address before it answers. It confirms the subscription, and registers the
    number with the PIN (`POST /{phone-id}/register`). It registers no number when the signup was for Coexistence, or
    when Meta already lists the number's `platform_type` as `CLOUD_API`. When a step on Meta's side fails, the

@@ -35,6 +35,7 @@ import {
   SetupValue,
   StepLinks,
   WhatsAppWebhookSteps,
+  ZALO_APP_LINKS,
   ZaloWebhookSteps,
 } from "./connectors.businesssetup";
 import { WhatsAppSetupFacts } from "./connectors.whatsappsetup";
@@ -266,18 +267,7 @@ function ZaloAppSteps({
         title={t("addChannel.zalo.consoleCreate")}
         caption={t("addChannel.zalo.consoleCreateHelp")}
       >
-        <StepLinks
-          links={[
-            {
-              href: PROVIDER_LINKS.zaloConsole,
-              label: "addChannel.zalo.consoleLink",
-            },
-            {
-              href: PROVIDER_LINKS.zaloSetupGuide,
-              label: "addChannel.zalo.guideLink",
-            },
-          ]}
-        />
+        <StepLinks links={ZALO_APP_LINKS} />
       </ChecklistStep>
       <ChecklistStep
         state="open"

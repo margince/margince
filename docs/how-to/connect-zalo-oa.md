@@ -12,7 +12,8 @@ does. The REST surface is the contract (`backend/api/crm.yaml`, `/channel-connec
 - An access token and a refresh token for the OA, from the OAuth grant.
 - A team that reads the OA's messages.
 - A credential store on this installation, because every secret is sealed in it.
-- `--public-base-url` set, so Zalo can reach `<public_base_url>/v1/channel-events/zalo-oa`.
+- `--api-base-url` or `--public-base-url` set, so Zalo can reach `<api_base_url>/v1/channel-events/zalo-oa`. Here
+  `<api_base_url>` is `--api-base-url`, or `--public-base-url` when that is unset.
 - A worker running. The API stores each message and queues its job; the worker files it and renews the tokens.
 
 ## Create the app
@@ -27,9 +28,9 @@ shows the app id and the app secret key.
 Zalo fixes the order. It refuses a webhook URL until the app has verified the domain, and it shows the OA secret key
 only once the webhook URL is saved. So the webhook comes before the connect:
 
-1. In the app's **Domain verification**, add the host of `--public-base-url`. Zalo offers a DNS TXT record, an
+1. In the app's **Domain verification**, add the host of `<api_base_url>`. Zalo offers a DNS TXT record, an
    HTML file or a meta tag. Margince serves none of them, so the operator adds one, then verifies in Zalo.
-2. On the app's **Webhook** page, save `<public_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
+2. On the app's **Webhook** page, save `<api_base_url>/v1/channel-events/zalo-oa` and subscribe the user and OA
    message events.
 3. Copy the OA secret key that the page now shows.
 

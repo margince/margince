@@ -14420,7 +14420,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Öffne in der App App settings, dann Basic, und wähle Show neben App secret.",
   "addChannel.whatsapp.enterStep": "Angaben eingeben",
   "addChannel.whatsapp.enterStepHelp":
-    "Margince prüft sie bei Meta und listet dann die Nummern des Kontos zur Auswahl.",
+    "Meta listet die Nummern des Kontos zu ID und Token. Das App-Geheimnis prüft Meta, wenn du eine verbindest.",
   "addChannel.whatsapp.checkLabel": "Was Meta bestätigt hat",
   "addChannel.whatsapp.connectFirst": "Verbinde zuerst eine Nummer",
   "addChannel.whatsapp.send":

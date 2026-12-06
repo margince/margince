@@ -155,6 +155,13 @@ export type ProviderLink = Readonly<{
   label: MessageKey;
 }>;
 
+/** The Zalo app's console and Zalo's guide to it, where the app, its domain
+ *  and its webhook are all set. */
+export const ZALO_APP_LINKS: readonly ProviderLink[] = [
+  { href: PROVIDER_LINKS.zaloConsole, label: "addChannel.zalo.consoleLink" },
+  { href: PROVIDER_LINKS.zaloSetupGuide, label: "addChannel.zalo.guideLink" },
+];
+
 /** A step's way out to the provider: the tool first, then its guide. */
 export function StepLinks({
   links,
@@ -206,6 +213,7 @@ export function ZaloWebhookSteps({
             )
           }
         />
+        <StepLinks links={ZALO_APP_LINKS} />
       </ChecklistStep>
       <ChecklistStep
         state="open"

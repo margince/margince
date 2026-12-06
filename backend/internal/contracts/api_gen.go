@@ -79444,7 +79444,7 @@ type ZaloOAConnectionStatus string
 type ZaloOAConnectionListResponse struct {
 	Data []ZaloOAConnection `json:"data"`
 
-	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<public_base_url>/v1/channel-events/zalo-oa`. Absent while the public base URL is unset. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
+	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
 	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
 
