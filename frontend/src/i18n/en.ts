@@ -3857,6 +3857,8 @@ export const en = {
     "This owner’s figures are outside what you may measure. Remove the owner filter, or ask an administrator to widen your reach.",
   "common.permissionDenied":
     "You do not have permission for this action. Ask an administrator, or the user who shared this record, to extend your access.",
+  "common.attachAuthority":
+    "You can see this record but cannot add to it. Ask its owner to share it with you for editing.",
   // The licensing ceiling, decided before any role is consulted: a read seat is
   // refused every mutating request, so a reader whose role admits the action is
   // refused anyway. Names the SEAT rather than the reader, because the same code

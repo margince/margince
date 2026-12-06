@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { type ReactNode, useCallback, useId, useState } from "react";
 import type { components } from "../../api/schema";
-import { useActivityGate } from "../../components/activitygate";
+import { contactOnSight, useActivityGate } from "../../components/activitygate";
 import { MergedIntoSentence } from "../../components/historymergedref";
 import {
   LatestInboundLine,
@@ -100,7 +100,10 @@ export function ContactPageV2({
   const view = useContact360(id, !record.data?.archived_at);
 
   const guard = useConsentGuard(id, live);
-  const activity = useActivityGate("contact", record.data ?? null);
+  const activity = useActivityGate(
+    "contact",
+    contactOnSight(record.data ?? null),
+  );
   const latest = useLatestInbound("contact", id);
   const writeRefusalId = useId();
 
