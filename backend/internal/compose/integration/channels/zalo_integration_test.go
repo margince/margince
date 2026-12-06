@@ -280,10 +280,8 @@ func awaitZalo(t *testing.T, sub <-chan *river.Event) {
 func TestTheZaloListGivesTheWebhookURLBeforeAnyOAIsConnected(t *testing.T) {
 	c := setupZalo(t)
 	var list struct {
-		Data []struct {
-			WebhookURL string `json:"webhookUrl"`
-		}
-		WebhookURL string `json:"webhookUrl"`
+		Data       []struct{ WebhookURL string }
+		WebhookURL string
 	}
 	if status := c.Call(t, http.MethodGet, "/v1/channel-connections/zalo-oa", nil, nil, &list); status != http.StatusOK {
 		t.Fatalf("listing with no OA → %d, want 200", status)
