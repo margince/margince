@@ -13,9 +13,9 @@ Each step says what to do and shows what Margince checked. Where a step has a ch
 - **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
 - **Telegram account**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy** beside the bot name copies the name they enter. You approve the account with the team that reads it. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
 - **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
-- **Zalo Official Account**: work in Zalo's order. Create the app and verify the domain Margince shows. Then save the webhook URL in Zalo, turn on its events and copy the OA secret key Zalo then shows. Get the tokens in Zalo's API Explorer last, and enter all the values.
+- **Zalo Official Account**: work in the order Zalo sets. Create the app and confirm the domain Margince shows. Then save the webhook URL in Zalo, turn on its events and copy the OA secret key Zalo then shows. Get the tokens in **API Explorer** last, and enter all the values.
 
-Each step that sends you to Meta or Zalo has two links: one opens the page where you do the step, such as **Open Zalo API Explorer**, and one opens the provider's own guide to it.
+Each step that sends you to Meta or Zalo has two links. One opens the page for the step, such as **Open Zalo API Explorer**. The other opens the provider's own help for it.
 
 The last step asks you to send a test message and waits for it. Once Margince has filed it, the step shows when it arrived and that it was filed. **Done** then closes the steps and confirms that the channel is set up and captures new messages. If the message arrived but was not filed, the step says why. For the Telegram bot, only a role that can read capture activity sees the test message arrive here. Without it, **Done** is on without that confirmation, and you check that contact's **History** yourself.
 
@@ -35,11 +35,11 @@ Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 
 ### How do I connect WhatsApp Business by hand?
 <!-- opens: settings/integrations -->
-To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. The first step lists where each value is in Meta, in the order of Meta's own guide. When **Connect with Meta** is on offer, these steps are folded under **Where to find each detail in Meta**.
+To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. The first step lists where each value is in Meta, in the order Meta sets. When **Connect with Meta** is on offer, these steps are folded under **Where to find each detail in Meta**.
 
-1. Add the WhatsApp use case to an app of your business portfolio, in the Meta App Dashboard.
+1. In the **Meta App Dashboard**, add the WhatsApp use case to an app of your business.
 2. Copy the WhatsApp Business Account ID from the app's WhatsApp **API Setup** page. It is not the App ID.
-3. In Business settings, open **System users**, add an admin, assign it the app and generate a token that does not expire. The token on **API Setup** expires within a day.
+3. In **Business settings**, open **System users** and add an admin. Give it the app, then make a token that does not expire. The token on **API Setup** expires within a day.
 4. Copy the app secret from **App settings → Basic**.
 5. Choose **Enter details**, enter the three values and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**.
 
@@ -52,17 +52,17 @@ Also called: connect a company number, WhatsApp Coexistence.
 
 ### How do I connect a Zalo OA?
 <!-- opens: settings/integrations -->
-To connect a Zalo OA, choose **Connect account** in the Zalo panel. The steps follow Zalo's order:
+To connect a Zalo OA, choose **Connect account** in the Zalo panel. The steps follow the order Zalo sets:
 
-1. **Zalo app**: create an app in Zalo for Developers, link the OA and copy the App ID and app secret key. Add the domain Margince shows under **Domain verification**. Zalo gives a DNS record, a file or a meta tag; whoever runs Margince adds it, then you verify in Zalo.
+1. **Zalo app**: create an app in **Zalo for Developers** and link the OA. Copy the App ID and app secret key. Add the domain Margince shows under **Domain verification**. Zalo gives a DNS record, a file or a tag. Whoever runs Margince adds it, then you confirm it in Zalo.
 2. **Webhook**: save the webhook URL on the app's **Webhook** page and turn on the events. Zalo then shows the OA secret key.
-3. **Connect**: in Zalo's API Explorer, choose **Version 4** and **OA Access Token**, pick the OA and allow access. The OA's administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
+3. **Connect**: in **API Explorer**, choose **Version 4** and **OA Access Token**, pick the OA and allow access. The OA administrator must allow it. Then choose **Enter values**, enter the values and pick the reader team.
 
 Margince checks the tokens with Zalo before it saves them. In **Add customer channel**, one ticked line shows that Zalo accepted the tokens. A second names the OA they open, as Zalo shows it, or gives its OA ID when Zalo shows no name. Check that it is the right one.
 
 If the tokens belong to another OA, or Zalo refuses them, nothing is saved and the message says what to fix. After a message that the tokens belong to another OA, connect with a new pair, because Zalo may have used up the refresh token. If Zalo may have used up the refresh token, the save may have finished: open the page again before you connect with a new pair. A message that the OA is already connected does not use up the tokens, but an earlier connect of this OA may have.
 
-**Setup guide** in its menu shows the webhook URL and events again. Other tools must not use the same refresh token, because each renewal spends it. Margince checks the secret key only when a signed message arrives, so send the test message.
+**Setup guide** in its menu shows the webhook URL and events again. Other tools must not use the same refresh token, because each renewal uses it up. Margince checks the secret key only when a signed message arrives, so send the test message.
 Also called: connect Zalo OA, Zalo customer chat.
 
 ### How do I check that setup worked?
