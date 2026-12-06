@@ -18,8 +18,8 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// RunDataTask seeds one data task and runs its batches on the test clock. The
-// cap on runs ends a task that never reports done instead of hanging the test.
+// RunDataTask seeds one data task and runs its batches on the test clock until
+// the task has no work left.
 func (e *Env) RunDataTask(ctx context.Context, t *testing.T, task datatask.Task) {
 	t.Helper()
 	runDataTask(ctx, t, e.Pool, task)
@@ -42,9 +42,31 @@ func runDataTask(ctx context.Context, t *testing.T, pool *pgxpool.Pool, task dat
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range 40 {
-		if _, err := engine.Execute(ctx); err != nil {
+	DrainDataTask(ctx, t, engine, &now, nil)
+}
+
+// DrainDataTask executes batches until stop holds, or, with a nil stop, until
+// the engine has no work left. Other tests share the global executor lock and
+// the database, so a fixed number of Execute calls can stop short. The engine's
+// clock must read *now, which moves past each retry wait.
+func DrainDataTask(ctx context.Context, t *testing.T, engine *datatask.Engine, now *time.Time, stop func() bool) {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	for stop == nil || !stop() {
+		outcome, err := engine.Execute(ctx)
+		if err != nil {
 			t.Fatal(err)
+		}
+		if ctx.Err() != nil {
+			t.Fatal("data task still had work after a minute of batches")
+		}
+		if outcome.Wait > 0 {
+			*now = now.Add(outcome.Wait)
+			continue
+		}
+		if !outcome.More && !outcome.Busy {
+			return
 		}
 	}
 }

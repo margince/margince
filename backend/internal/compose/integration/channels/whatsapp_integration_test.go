@@ -655,7 +655,7 @@ func assertWhatsAppCustomerPhoneAndUpgrade(t *testing.T, c *telegramEnv, contact
 	if err := rollback.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	runDataTaskUntil(ctx, t, rollback, &now, func() bool { return injected })
+	integration.DrainDataTask(ctx, t, rollback, &now, func() bool { return injected })
 	if !injected {
 		t.Fatal("the rollback probe never reached a phone write")
 	}
@@ -669,38 +669,13 @@ func assertWhatsAppCustomerPhoneAndUpgrade(t *testing.T, c *telegramEnv, contact
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	runDataTaskUntil(ctx, t, engine, &now, func() bool { return false })
+	integration.DrainDataTask(ctx, t, engine, &now, nil)
 	progress, err := engine.List(ctx)
 	if err != nil || len(progress) != 1 || progress[0].Status != "done" {
 		t.Fatalf("phone upgrade did not finish: %+v, %v", progress, err)
 	}
 	if phoneCount() != 1 {
 		t.Fatal("upgrade did not restore the customer number exactly once")
-	}
-}
-
-// runDataTaskUntil executes batches until stop holds or the engine has no work
-// left. Other tests in the package seed identities and hold the global executor
-// lock, so neither a precomputed run count nor one Execute per batch holds.
-func runDataTaskUntil(ctx context.Context, t *testing.T, engine *datatask.Engine, now *time.Time, stop func() bool) {
-	t.Helper()
-	ctx, cancel := context.WithTimeout(ctx, time.Minute)
-	defer cancel()
-	for !stop() {
-		if ctx.Err() != nil {
-			t.Fatal("data task still had work after a minute of batches")
-		}
-		outcome, err := engine.Execute(ctx)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if outcome.Wait > 0 {
-			*now = now.Add(outcome.Wait)
-			continue
-		}
-		if !outcome.More && !outcome.Busy {
-			return
-		}
 	}
 }
 
