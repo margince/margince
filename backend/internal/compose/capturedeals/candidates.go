@@ -7,11 +7,13 @@ package capturedeals
 
 import (
 	"context"
+	"errors"
 
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/projects"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -23,7 +25,13 @@ func Candidates(open capture.OpenDeals) capture.DealCandidates {
 
 type candidates struct{ capture.OpenDeals }
 
-// CompanyHasDeliveringProject answers from the projects module.
+// CompanyHasDeliveringProject answers from the projects module, which counts
+// only projects the deciding seat may read. A company the seat cannot see has
+// no delivery it can weigh.
 func (candidates) CompanyHasDeliveringProject(ctx context.Context, tx pgx.Tx, companyID ids.UUID) (bool, error) {
-	return projects.CompanyHasDeliveringProjectTx(ctx, tx, companyID)
+	delivering, _, err := projects.CompanyDeliveryTx(ctx, tx, ids.From[ids.CompanyKind](companyID), false)
+	if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) {
+		return false, nil
+	}
+	return delivering, err
 }
