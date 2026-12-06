@@ -265,6 +265,12 @@ func adoptOpenTask(
 			return ids.UUID{}, false, fmt.Errorf("compose: settling a duplicate task: %w", err)
 		}
 	}
+	// An owner change whose move of the deal's tasks did not happen is repaired here.
+	if owner := subject.findings[0].OwnerID; owner != nil && subject.kind == "deal" {
+		if _, err := deps.activities.RepairDealSystemTasks(ctx, subject.id, *owner); err != nil {
+			return ids.UUID{}, false, fmt.Errorf("compose: handing the deal's tasks to its owner: %w", err)
+		}
+	}
 	return open[0].id, true, nil
 }
 
