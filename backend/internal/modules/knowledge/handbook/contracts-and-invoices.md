@@ -25,7 +25,7 @@ A new contract starts as **Draft**; without the Create permission there is no bu
 Also called: add an agreement, upload a signed contract.
 
 ### How do I attach a document the company already has to a contract?
-To file a document that is already on the company, open the contract's edit form and choose **Attach existing document**. A signed PDF that arrived by mail is one such document. The list holds the company's documents that are not filed on any contract. Changing a contract's paper needs the right to edit that contract.
+To file a document that is already on the company, open the contract's edit form and choose **Attach existing document**. A signed PDF that arrived by mail is one such document. The list holds the company's documents that are not filed on any contract. Changing a contract's paper needs the right to edit that contract and to see its company.
 
 A document that only said how it arrived (a mail attachment or **Other**) is filed as **SOW/Contract**. An offer or legal document keeps its category. A file you drop on **Signed document** is filed as **SOW/Contract** the same way.
 

@@ -302,6 +302,18 @@ func TestFilingPaperFromTheDocumentsOfAHiddenCompanyIsNotFound(t *testing.T) {
 	}
 }
 
+func TestFilingPaperNeedsReadOnTheContractsCompany(t *testing.T) {
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := f.upload(t, e, "", nil)
+	grants := paperEditor(true)
+	grants.Objects["company"] = principal.ObjectGrant{Update: true}
+	editor := e.As(e.Rep1, []ids.UUID{e.Team1}, grants)
+	if _, err := f.files.SetAttachmentContract(editor, ids.UUID(doc.Id), &f.contract); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("filing without read on the company: err = %v, want permission denied", err)
+	}
+}
+
 func TestADocumentOnOneContractIsNotMovedToAnother(t *testing.T) {
 	e := Setup(t)
 	f := paperDeal(t, e, agreementState{signed: true, active: true})

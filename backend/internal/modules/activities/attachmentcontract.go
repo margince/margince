@@ -153,8 +153,11 @@ func ensureInContractCompany(ctx context.Context, tx pgx.Tx, id ids.UUID, contra
 	if err != nil {
 		return fmt.Errorf("activities: reading the contract's company: %w", err)
 	}
-	// The Documents list is the company's, so a caller who cannot see the
-	// company cannot file from it, as the list itself answers not found.
+	// The Documents list is the company's. A caller who cannot read or see the
+	// company cannot file from it, and the list refuses them the same way.
+	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
+		return err
+	}
 	if err := auth.EnsureVisible(ctx, tx, "company", companyID); err != nil {
 		return err
 	}
