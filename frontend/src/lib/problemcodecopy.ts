@@ -95,6 +95,7 @@ export const PROBLEM_CODE_COPY = new Map<string, MessageKey>([
   ["channel_not_found", "channelLink.refused.channelNotFound"],
   ["channel_ambiguous", "channelLink.refused.channelAmbiguous"],
   ["channel_name_refused", "channelLink.refused.nameRefused"],
+  ["channel_name_taken", "channelLink.refused.nameTaken"],
   ["channel_not_private", "channelLink.refused.channelNotPrivate"],
   ["channel_bot_not_member", "channelLink.refused.botNotMember"],
   ["channel_already_linked", "channelLink.refused.channelAlreadyLinked"],

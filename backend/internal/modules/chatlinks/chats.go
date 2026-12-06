@@ -67,6 +67,9 @@ var (
 	// ErrChannelNameRefused means the chat will not make a channel under the
 	// record's name, even in the form derived from the record.
 	ErrChannelNameRefused = errors.New("chatlinks: the chat refused the channel name")
+	// ErrChannelNameTaken means a channel the team made holds the record's name,
+	// so the member links that one instead of getting a near-copy.
+	ErrChannelNameTaken = errors.New("chatlinks: a channel holds this name")
 	// ErrChannelNotPrivate means only a private channel may carry a record.
 	ErrChannelNotPrivate = errors.New("chatlinks: the channel is public")
 	// ErrBotNotMember means the bot must be in the channel before it is linked.

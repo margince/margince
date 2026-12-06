@@ -161,7 +161,7 @@ func (s *Store) Link(ctx context.Context, kind string, id ids.UUID, req LinkRequ
 			return State{}, err
 		}
 	}
-	channel, err := resolveChannel(ctx, session.Chat, kind, id, facts.name, req)
+	channel, err := resolveChannel(ctx, session.Chat, s.linkedName(session.ConnectionID), kind, id, facts.name, req)
 	if err != nil {
 		return State{}, err
 	}
@@ -371,9 +371,9 @@ func linkActor(ctx context.Context) (ids.UUID, error) {
 }
 
 // Public channels are accepted only when the provider explicitly disables outgoing sharing.
-func resolveChannel(ctx context.Context, chat Chat, kind string, id ids.UUID, name string, req LinkRequest) (chatwire.Channel, error) {
+func resolveChannel(ctx context.Context, chat Chat, held nameHeld, kind string, id ids.UUID, name string, req LinkRequest) (chatwire.Channel, error) {
 	if req.Mode == ModeCreate {
-		return createChannel(ctx, chat, kind, id, name)
+		return createChannel(ctx, chat, held, kind, id, name)
 	}
 	identity, err := ChannelIdentity(ctx, chat, req.Provider, req.Channel)
 	if err != nil {

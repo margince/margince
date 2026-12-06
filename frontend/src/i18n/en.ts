@@ -14427,6 +14427,8 @@ export const en = {
     "Several channels have this name. Pick the channel from the list.",
   "channelLink.refused.nameRefused":
     "The chat refused this channel name. Rename the record, or link an existing channel.",
+  "channelLink.refused.nameTaken":
+    "A channel with this name exists. Ask its owner to add the bot, then link it under Link an existing channel.",
   "channelLink.refused.channelNotPrivate":
     "This channel is public. Link a private channel instead.",
   "channelLink.refused.botNotMember":
