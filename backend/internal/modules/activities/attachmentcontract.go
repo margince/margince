@@ -138,9 +138,9 @@ func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID)
 	return auth.EnsureWritable(ctx, tx, anchor, anchorID)
 }
 
-// ensureInContractCompany answers not-found unless the document is in the
-// Documents list of the company the contract belongs to. A detach (nil
-// contract) has no company to compare against.
+// ensureInContractCompany answers not-found unless the caller sees the company
+// the contract belongs to and the document is in its Documents list. A detach
+// (nil contract) has no company to compare against.
 func ensureInContractCompany(ctx context.Context, tx pgx.Tx, id ids.UUID, contractID *ids.UUID) error {
 	if contractID == nil {
 		return nil
@@ -153,11 +153,20 @@ func ensureInContractCompany(ctx context.Context, tx pgx.Tx, id ids.UUID, contra
 	if err != nil {
 		return fmt.Errorf("activities: reading the contract's company: %w", err)
 	}
+	// The Documents list is the company's. A caller who cannot read or see the
+	// company cannot file from it, and the list refuses them the same way.
+	if err := auth.Require(ctx, "company", principal.ActionRead); err != nil {
+		return err
+	}
+	if err := auth.EnsureVisible(ctx, tx, "company", companyID); err != nil {
+		return err
+	}
 	args := []any{id}
 	arg := func(v any) int { args = append(args, v); return len(args) }
+	query := `SELECT EXISTS (SELECT 1 FROM attachment at WHERE at.id = $1 AND ` +
+		documentMembership(holderCompany, arg(companyID)) + `)`
 	var member bool
-	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM attachment at WHERE at.id = $1 AND `+
-		documentMembership(holderCompany, arg(companyID))+`)`, args...).Scan(&member); err != nil {
+	if err := tx.QueryRow(ctx, query, args...).Scan(&member); err != nil {
 		return fmt.Errorf("activities: checking the document belongs to the contract's company: %w", err)
 	}
 	if !member {
