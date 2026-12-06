@@ -22,6 +22,7 @@ import (
 const (
 	fieldContractID  = "contract_id"
 	categoryContract = "contract"
+	categoryOther    = "other"
 )
 
 // categoryOnContract is the category a file carries once it is paper for an
@@ -34,7 +35,7 @@ func categoryOnContract(current string, contractID *ids.UUID) string {
 		return current
 	}
 	switch current {
-	case "", "other", "email_attachment", "message_attachment":
+	case "", categoryOther, "email_attachment", "message_attachment":
 		return categoryContract
 	}
 	return current
