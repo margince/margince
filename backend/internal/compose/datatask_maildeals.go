@@ -42,8 +42,8 @@ func mailDealsDataTask(pool *pgxpool.Pool) datatask.Task {
 func mailDealRepair(pool *pgxpool.Pool) capture.DealRepair {
 	store := deals.NewStore(InstallationDB(pool), DealsInstallation())
 	return capture.DealRepair{
-		Candidates: store, Authority: identity.NewService(pool), Filer: ActivityDealFiler{},
-		AdmitClosed: func(deal ids.UUID) capture.DealCandidates { return store.CandidatesOnly(deal) },
+		Candidates: CaptureDealCandidates(store), Authority: identity.NewService(pool), Filer: ActivityDealFiler{},
+		AdmitClosed: func(deal ids.UUID) capture.DealCandidates { return CaptureDealCandidates(store.CandidatesOnly(deal)) },
 		Hooks:       mailhooks.New(ComposedExtensions, pool),
 	}
 }

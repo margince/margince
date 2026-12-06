@@ -16559,6 +16559,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.filing.basis.stakeholder": "một bên liên quan trong deal",
   "captureActivity.filing.basis.named_stakeholder":
     "một bên liên quan được nêu trong thư",
+  "captureActivity.filing.basis.delivering_company":
+    "công ty còn có một dự án đang triển khai, đã hỏi đồng nghiệp",
   "captureActivity.filing.basis.ambiguous":
     "nhiều deal phù hợp, đã hỏi đồng nghiệp",
   "captureActivity.filing.ext.linked":

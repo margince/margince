@@ -344,7 +344,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// The deal rule reads its candidates from the module that owns `deal`,
 		// and asks its one question through the store that owns tasks.
 		WithDealAttribution(capture.DealAttribution{
-			Candidates: deals.NewStore(InstallationDB(pool), DealsInstallation()),
+			Candidates: CaptureDealCandidates(deals.NewStore(InstallationDB(pool), DealsInstallation())),
 			Ask:        newWhichDealAsker(pool, cfg.clock()).Ask,
 			Filer:      ActivityDealFiler{},
 			Check:      NewDealTopicCheck(pool, cfg.DealTopicBrain),

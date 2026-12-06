@@ -21,11 +21,20 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/datasource"
 )
 
-// DealCandidates reads the open deals the rule chooses among. `deal` belongs
-// to the deals module, so compose injects it. Each read answers at most two
-// ids, because the rule only asks "only one?". It takes the caller's
-// transaction for the reason ProjectKeyMatcher does.
+// DealCandidates is what the rule chooses a deal by: the open deals, and
+// whether the company also has a project in delivery. compose injects it from
+// the deals and projects modules.
 type DealCandidates interface {
+	OpenDeals
+	// CompanyHasDeliveringProject answers whether the company is on a project
+	// in delivery, whose mail can reach its one open deal by mistake.
+	CompanyHasDeliveringProject(ctx context.Context, tx pgx.Tx, companyID ids.UUID) (bool, error)
+}
+
+// OpenDeals reads the open deals the rule chooses among. Each read answers at
+// most two ids, because the rule only asks "only one?". It takes the caller's
+// transaction for the reason ProjectKeyMatcher does.
+type OpenDeals interface {
 	OpenDealsOfProject(ctx context.Context, tx pgx.Tx, projectID ids.UUID) ([]ids.UUID, error)
 	OpenDealsOfCompany(ctx context.Context, tx pgx.Tx, companyID ids.UUID) ([]ids.UUID, error)
 	// OpenDealsWithStakeholders is the company's open deals on which one of
