@@ -27,8 +27,8 @@ import (
 type DealCandidates interface {
 	OpenDeals
 	// CompanyHasDeliveringProject answers whether the company is on a project
-	// in delivery the deciding seat may read, whose mail can reach its one open
-	// deal by mistake.
+	// in delivery that the deciding seat may read. Such mail can reach the one
+	// open deal by mistake.
 	CompanyHasDeliveringProject(ctx context.Context, tx pgx.Tx, companyID ids.UUID) (bool, error)
 }
 

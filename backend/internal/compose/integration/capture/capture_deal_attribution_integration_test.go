@@ -939,10 +939,10 @@ func TestTheDealQuestionIsAskedOnlyAboutCurrentMail(t *testing.T) {
 	})
 }
 
-// A company with a project in delivery and one open deal for something else:
-// the project contact's mail is asked about instead of landing on the deal,
-// and the deal's stakeholder still files on it. A company whose project is not
-// in delivery keeps its one open deal.
+// A company has a project in delivery and one open deal for something else.
+// The project contact's mail is asked about instead of landing on the deal.
+// The deal's stakeholder still files on it. A company whose project is not in
+// delivery keeps its one open deal.
 func TestCaptureAsksAboutTheOneOpenDealWhenTheCompanyAlsoDelivers(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e
@@ -972,7 +972,7 @@ func TestCaptureAsksAboutTheOneOpenDealWhenTheCompanyAlsoDelivers(t *testing.T) 
 }
 
 // A link the rule wrote to a company's one open deal stays when the company
-// later starts delivering a project: the doubt is about new mail only.
+// later starts delivering a project. The doubt is about new mail only.
 func TestTheDealRepairKeepsASoleDealLinkOnceTheCompanyDelivers(t *testing.T) {
 	env := newCaptureEnv(t)
 	e := env.e

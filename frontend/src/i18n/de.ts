@@ -17040,7 +17040,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureActivity.filing.basis.named_stakeholder":
     "ein in der Mail genannter Beteiligter",
   "captureActivity.filing.basis.delivering_company":
-    "die Firma hat auch ein laufendes Projekt, ein Mitglied wurde gefragt",
+    "das Unternehmen hat auch ein laufendes Projekt, ein Mitglied wurde gefragt",
   "captureActivity.filing.basis.ambiguous":
     "mehrere Deals passen, ein Mitglied wurde gefragt",
   "captureActivity.filing.ext.linked":
