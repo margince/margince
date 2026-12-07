@@ -201,7 +201,7 @@ Vocabulary table above does not name:
 
 | Rule | What fails |
 |---|---|
-| No dashes | An em dash, an en dash, or another long dash sign, such as a bar, a small dash or a wide dash |
+| No dashes | An em dash `U+2014`, an en dash `U+2013`, or one of `U+2012`, `U+2015`, `U+2E3A`, `U+2E3B`, `U+FE58`, `U+FE63` and `U+FF0D` |
 | No exclamation marks | Any `!` |
 | Curly apostrophes and quotes | A straight apostrophe between two letters, or any straight double quote |
 | Ellipsis | Three dots in a row instead of … |

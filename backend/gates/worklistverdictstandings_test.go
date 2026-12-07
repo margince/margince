@@ -16,10 +16,10 @@ package gates
 // mapper, is refused as unrecognised, and every row about such a deal quietly
 // loses its verdict while every test stays green.
 //
-// The card's side is deliberately not an enum — its own description says so, and
-// names DealRoomParticipantCapability as the precedent — so the four words live
-// in its PROSE, one per line, each written as a backticked word followed by an
-// em dash. That is the shape this reads.
+// The card's side is not an enum. Its own description says so, and
+// names DealRoomParticipantCapability as the precedent. So the four words live
+// in its PROSE, one per line, each a backticked word followed by a colon. That
+// is the shape this reads.
 //
 // THERE ARE THREE SPELLINGS, NOT TWO, and comparing only the two schemas would
 // leave the one that actually drops a row uncovered. attention/dealstanding.go's

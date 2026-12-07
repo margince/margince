@@ -27,12 +27,34 @@ func (r Register) EnglishText(t reporter, name, english string) {
 // as an enum value or a flag. A list marker, a rule or a table row of dashes is no dash.
 func EnglishMarkdown(t reporter, name, markdown string) {
 	t.Helper()
-	prose := withoutMarkdownStructure(withoutCodeSpans(markdown))
+	prose := withoutMarkdownStructure(withoutCodeSpans(withoutTildeFences(markdown)))
 	judge(asWrittenIn{t, prose, markdown}, member, textlang.English, name, prose, prose)
 }
 
 // codeStandIn takes a code span's place, so the words around it stay apart.
 const codeStandIn = "code"
+
+// withoutTildeFences puts codeStandIn in place of a ~~~ fenced block. As in
+// CommonMark, a fence that never closes runs to the end.
+func withoutTildeFences(markdown string) string {
+	lines := strings.Split(markdown, "\n")
+	var out []string
+	opened := ""
+	for _, line := range lines {
+		mark := strings.TrimLeft(line, " ")
+		run := mark[:len(mark)-len(strings.TrimLeft(mark, "~"))]
+		switch {
+		case opened == "" && len(run) >= 3 && len(line)-len(mark) <= 3:
+			opened = run
+			out = append(out, codeStandIn)
+		case opened == "":
+			out = append(out, line)
+		case len(run) >= len(opened) && strings.TrimSpace(mark[len(run):]) == "":
+			opened = ""
+		}
+	}
+	return strings.Join(out, "\n")
+}
 
 // withoutCodeSpans follows CommonMark: a backtick run that never closes is text,
 // so its dashes are read.
@@ -81,13 +103,30 @@ func withoutMarkdownStructure(markdown string) string {
 		switch {
 		case thematicBreak(item):
 			lines[i] = ""
-		case len(item) >= 2 && strings.ContainsRune("-*+", rune(item[0])) && item[1] == ' ':
-			lines[i] = line[:len(line)-len(item)] + " " + item[1:]
+		case listMarked(item) != item:
+			lines[i] = line[:len(line)-len(item)] + " " + listMarked(item)
 		case strings.Contains(item, "|") && strings.Contains(item, "-") && strings.Trim(item, "|-: \t") == "":
 			lines[i] = ""
 		}
 	}
 	return strings.Join(lines, "\n")
+}
+
+// listMarked is item without its list markers, nested ones too: -, * or +, or a
+// number of up to nine digits with . or ), each followed by a space.
+func listMarked(item string) string {
+	for {
+		digits := len(item) - len(strings.TrimLeft(item, "0123456789"))
+		switch {
+		case len(item) >= 2 && strings.ContainsRune("-*+", rune(item[0])) && item[1] == ' ':
+			item = strings.TrimLeft(item[2:], " ")
+		case digits > 0 && digits <= 9 && len(item) > digits+1 && strings.ContainsRune(".)", rune(item[digits])) &&
+			item[digits+1] == ' ':
+			item = strings.TrimLeft(item[digits+2:], " ")
+		default:
+			return item
+		}
+	}
 }
 
 // thematicBreak is a line of three or more of one of -, * or _, spaces between.

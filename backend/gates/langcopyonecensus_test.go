@@ -270,7 +270,7 @@ func unreadPhraseTables(pkg *languagePackage, scan phraseScan) []string {
 }
 
 // externallyCensused names the tables an external test package passes to the
-// census by selector. The shared walk reads such a selector as a field.
+// census by selector, directly or through a local. The shared walk reads such a selector as a field.
 func externallyCensused(pkg *languagePackage) map[string]bool {
 	census := map[string]bool{}
 	if len(pkg.paths) == 0 {
@@ -283,21 +283,38 @@ func externallyCensused(pkg *languagePackage) map[string]bool {
 		if subject == "" || tester == "" {
 			continue
 		}
-		ast.Inspect(file, func(node ast.Node) bool {
-			call, isCall := node.(*ast.CallExpr)
-			if !isCall || !selects(call.Fun, tester, "Census") {
-				return true
+		for _, decl := range file.Decls {
+			fn, isFunc := decl.(*ast.FuncDecl)
+			if !isFunc || fn.Body == nil {
+				continue
 			}
-			for _, argument := range call.Args {
-				ast.Inspect(argument, func(inner ast.Node) bool {
-					if selector, ok := inner.(*ast.SelectorExpr); ok && selects(selector, subject, selector.Sel.Name) {
-						census[selector.Sel.Name] = true
+			sources, seen := localSources(fn), map[string]bool{}
+			var read func(node ast.Node)
+			read = func(node ast.Node) {
+				ast.Inspect(node, func(inner ast.Node) bool {
+					switch n := inner.(type) {
+					case *ast.SelectorExpr:
+						if selects(n, subject, n.Sel.Name) {
+							census[n.Sel.Name] = true
+						}
+					case *ast.Ident:
+						if !seen[n.Name] {
+							seen[n.Name] = true
+							for _, source := range sources[n.Name] {
+								read(source)
+							}
+						}
 					}
 					return true
 				})
 			}
-			return true
-		})
+			ast.Inspect(fn.Body, func(node ast.Node) bool {
+				if call, isCall := node.(*ast.CallExpr); isCall && selects(call.Fun, tester, "Census") && len(call.Args) > 1 {
+					read(call.Args[1])
+				}
+				return true
+			})
+		}
 	}
 	return census
 }
@@ -710,6 +727,9 @@ var halves = pair{A: lc.Phrase{En: "A"}, B: lc.Phrase{En: "B"}}
 var wholes = pair{A: lc.Phrase{En: "A"}, B: lc.Phrase{En: "B"}}
 var fromConst = map[string]lc.Phrase{"c": {En: savedEn}}
 var orphan = map[string]lc.Phrase{"o": {En: "Orphan"}}
+var Outside = map[string]lc.Phrase{"o": {En: "Outside"}}
+var paired = map[string]lc.Phrase{"p": {En: "Paired"}}
+var spare = map[string]lc.Phrase{"s": {En: "Spare"}}
 var funcLit = lc.Phrase{En: func() string { return "Saved" }()}
 var emptied = labels{Saved: lc.Phrase{}}
 func (voiced) words() lc.Phrase { return lc.Phrase{En: "Voiced"} }
@@ -769,6 +789,13 @@ func TestMembers(t *testing.T) {
 	langcopytest.Census(t, map[string]lc.Phrase{"a": wholes.A, "b": wholes.B})
 }
 func unused(t *testing.T) { langcopytest.Census(t, orphan) }
+func TestPair(t *testing.T) {
+	words, _ := splitOf(paired)
+	langcopytest.Census(t, words)
+	left, right := read, spare, read
+	langcopytest.Census(t, left)
+	_ = right
+}
 func TestReceiver(t *testing.T) { langcopytest.Census(t, map[string]lc.Phrase{"a": ta{}.said()}) }
 `,
 		"external_test.go": `package copy_test
@@ -777,14 +804,15 @@ import (
 	copy "github.com/margince/margince/backend/copy"
 )
 func TestShelf(t *testing.T) { langcopytest.Census(t, copy.Shelved) }
+func TestAssignedOutside(t *testing.T) { words := copy.Outside; langcopytest.Census(t, words) }
 `,
 	}
 	pkg := parsedLanguagePackage(t, files)
 	scan := phraseTables(pkg)
 	want := []string{
-		"Shelved", "assigned", "constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "helped",
+		"Outside", "Shelved", "assigned", "constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "helped",
 		"indexKey", "indexed", "keyed", "label", "late", "listed", "localWord", "mentioned", "named", "optioned", "orphan",
-		"read", "relay", "relayUnread", "shelfCopy.words", "sprinted", "ta.said", "tb.said", "unread", "viaBuilt",
+		"paired", "read", "relay", "relayUnread", "shelfCopy.words", "spare", "sprinted", "ta.said", "tb.said", "unread", "viaBuilt",
 		"voiced.words", "wholes",
 	}
 	if got := slices.Sorted(maps.Keys(scan.tables)); !slices.Equal(got, want) {
@@ -795,7 +823,7 @@ func TestShelf(t *testing.T) { langcopytest.Census(t, copy.Shelved) }
 	}
 	want = []string{
 		"constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "indexKey", "keyed", "label",
-		"listed", "localWord", "mentioned", "optioned", "orphan", "relayUnread", "sprinted", "tb.said", "unread", "voiced.words",
+		"listed", "localWord", "mentioned", "optioned", "orphan", "relayUnread", "spare", "sprinted", "tb.said", "unread", "voiced.words",
 	}
 	if got := unreadPhraseTables(pkg, scan); !slices.Equal(got, want) {
 		t.Errorf("the arm reports %v unread, want %v", got, want)

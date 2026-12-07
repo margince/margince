@@ -184,7 +184,7 @@ describe("en copy style", () => {
 
   it("spells American English", () => {
     const british =
-      /\b(?:re|un|de|non|pre|mis)?(?:colour\w*|organis\w*|behaviour\w*|favour\w*|honour\w*|neighbour\w*|labour\w*|endeavour\w*|humour\w*|rumour\w*|flavour\w*|centre[ds]?|licence[ds]?|defences?|offences?|judgements?|(?:cancell|labell|modell|travell|signall|channell|levell|fuell|totall|counsell|tunnell)(?:ed|ing|ers?)|analyse[dr]?|analysing|catalogue[ds]?|recognis\w*|customis\w*|authoris\w*|prioritis\w*|summaris\w*|initialis\w*|normalis\w*|utilis\w*|standardis\w*|serialis\w*|categoris\w*|visualis\w*|personalis\w*|minimis\w*|maximis\w*|finalis(?:e[ds]?|ing|ations?)|optimis(?:e[ds]?|ing|ations?|ers?|ab(?:le|ly|ility))|synchronis\w*|programmes?|grey(?:s|ed|ish)?|enrolments?|enrols?)\b/i;
+      /\b(?:re|un|de|non|pre|mis)?(?:colour\w*|organis\w*|behaviour\w*|favour\w*|honour\w*|neighbour\w*|labour\w*|endeavour\w*|humour\w*|rumour\w*|flavour\w*|centre[ds]?|licence[ds]?|defences?|offences?|judgements?|(?:cancell|labell|modell|travell|signall|channell|levell|fuell|totall|counsell|tunnell)(?:ed|ing|ers?|ors?)|analyse[dr]?|analysing|catalogue[ds]?|recognis\w*|customis\w*|authoris\w*|prioritis\w*|summaris\w*|initialis\w*|normalis\w*|utilis\w*|standardis\w*|serialis\w*|categoris\w*|visualis\w*|personalis\w*|minimis\w*|maximis\w*|finalis(?:e[ds]?|ing|ations?)|optimis(?:e[ds]?|ing|ations?|ers?|ab(?:le|ly|ility))|synchronis\w*|programmes?|grey(?:s|ed|ish)?|enrolments?|enrols?)\b/i;
     expect(british.test("Optimise the forecast")).toBe(true);
     expect(british.test("An optimisable plan")).toBe(true);
     expect(british.test("An optimistic forecast")).toBe(false);
@@ -199,6 +199,8 @@ describe("en copy style", () => {
       "reauthorisation",
       "normalised",
       "judgement",
+      "counsellor",
+      "counsellors",
     ]) {
       expect(british.test(word)).toBe(true);
     }
@@ -212,6 +214,7 @@ describe("en copy style", () => {
       "reauthorization",
       "normalized",
       "judgment",
+      "counselor",
       "cancellation",
       "finalist",
     ]) {

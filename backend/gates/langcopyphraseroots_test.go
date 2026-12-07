@@ -177,8 +177,8 @@ func localSources(node ast.Node) map[string][]ast.Expr {
 			case name == "":
 			case len(values) == len(targets):
 				sources[name] = append(sources[name], values[i])
-			default:
-				sources[name] = append(sources[name], values...)
+			case len(values) == 1:
+				sources[name] = append(sources[name], values[0])
 			}
 		}
 	}
