@@ -83,12 +83,13 @@ Sections 4 and 5.1 of the Commission guidance describe these tests.
 Decision: before the end date, Gradion issues a new declaration with a new support period for the release
 that is current at that time. Owner: Lars. Date: 7 December 2026, in [#13593](https://github.com/margince/margince/issues/13593).
 
-Reason: a customer who keeps upgrading to the latest release stays covered. Article 13(8) owes fixes only for a declared period,
-so without a new period that customer would lose the promise on the end date, although the latest release
-still gets fixes.
+Reason: a customer who keeps upgrading to the latest release stays covered. Article 13(8) owes fixes for the
+support period that Gradion sets, so without a new period that customer would lose the promise on the end date,
+although the latest release still gets fixes.
 
 The new declaration does not move the end date of the earlier one, and a routine release still keeps the
-declared dates. A user of an earlier release, which the new declaration does not cover, keeps the end date
+declared dates. Until the new declaration is issued, the current release carries the period of the earlier
+declaration; the new declaration then sets a new period for it. A user of an earlier release, which the new declaration does not cover, keeps the end date
 of the declaration for that release. Which date the new period counts from, and whether the new declaration
 places a new version on the market, are part of the counsel review.
 
