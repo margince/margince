@@ -212,9 +212,37 @@ describe.each(SHAPES)("a long pipeline in the %s shape", (variant) => {
       />,
     );
 
+    const whileShown = listening();
+
     unmount();
 
+    expect(whileShown).toBeGreaterThan(0);
     expect(listening()).toBe(0);
+  });
+
+  it("rests on a renamed current stage when a font lands", () => {
+    const { land } = stubFontSet();
+    const { rerender } = render(
+      <StageLadder
+        label="Stage"
+        variant={variant}
+        steps={pipeline("Negotiation")}
+      />,
+    );
+    const renamed = pipeline("Negotiation").map((step) =>
+      step.current ? { ...step, key: "Terms", label: "Terms" } : step,
+    );
+    rerender(<StageLadder label="Stage" variant={variant} steps={renamed} />);
+    pitch = 130;
+
+    act(land);
+
+    const scroller = screen
+      .getByRole("group")
+      .querySelector("ol")?.parentElement;
+    expect(scroller?.scrollLeft).toBe(
+      centredOn(OPEN.indexOf("Negotiation"), 130),
+    );
   });
 
   // Every rung of a refused ladder is a disabled button, which no keyboard

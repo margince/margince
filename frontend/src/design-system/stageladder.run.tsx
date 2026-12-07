@@ -39,13 +39,18 @@ export function LadderRun({
     if (!scroller) {
       return;
     }
-    const rung = scroller.firstElementChild?.children[settleOn];
-    if (!rung) {
+    // Looked up at each settle: a renamed stage is a new element at one index.
+    const restingRung = () => scroller.firstElementChild?.children[settleOn];
+    if (!restingRung()) {
       scroller.scrollLeft = 0;
       return;
     }
     let rested = Number.NaN;
     const settle = () => {
+      const rung = restingRung();
+      if (!rung) {
+        return;
+      }
       // Measured against the scroller's own box, so no ancestor needs a
       // position. The browser clamps past either end, so a ladder that fits
       // stays put.
