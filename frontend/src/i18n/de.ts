@@ -26775,9 +26775,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.setupDetails": "Details zur Kontoeinrichtung",
   "messenger.appReady": "Konten können jetzt verbunden werden.",
   "messenger.appMissing": "Ein Admin muss zuerst die App einrichten.",
-  "messenger.participantScopes": "Erforderliche Mitgliederberechtigungen",
-  "messenger.teamsTenant":
-    "Verbinde die Microsoft-App mit deiner Verzeichnis-ID. Ein Admin muss die aufgeführten delegierten Berechtigungen in Entra freigeben, bevor Teammitglieder sich verbinden können.",
   "messenger.editDraft": "Entwurf bearbeiten",
   "messenger.reviewDelivery": "Vor dem Bearbeiten die Zustellung prüfen",
   "messenger.checkedConversation": "Unterhaltung geprüft",
