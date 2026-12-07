@@ -35,7 +35,7 @@ type upgrade struct {
 
 // withArrays puts the database where an upgraded installation stands until its
 // task finishes: both arrays are there and the migration dropping them is
-// pending. The test's end applies that migration again.
+// pending, in the test's own database.
 func withArrays(t *testing.T) upgrade {
 	t.Helper()
 	core, err := migrations.Core()
@@ -57,13 +57,6 @@ func withArrays(t *testing.T) upgrade {
 	}); err != nil {
 		t.Fatalf("reverting %s: %v", arraysDropped, err)
 	}
-	t.Cleanup(func() {
-		finished := u.core
-		finished.DataTaskDone = func(context.Context, dbmigrate.Querier, string) (bool, error) { return true, nil }
-		if _, err := dbmigrate.UpWithReport(context.Background(), u.owner, finished); err != nil {
-			t.Errorf("applying %s again: %v", arraysDropped, err)
-		}
-	})
 	u.core.DataTaskDone = datatask.Ledger([]datatask.Task{DataTask()})
 	return u
 }
@@ -147,6 +140,7 @@ func finishRunning(t *testing.T, e *integration.Env, list []ids.UUID) (site, tra
 // to its keyed rows. The readers read the keyed rows in both schemas, and the
 // copy still runs once the arrays are gone.
 func TestTheArraysGoOnlyAfterTheTaskAndTheCodeRunsOnBothSchemas(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	u := withArrays(t)
 	first, second := approval(t, e), approval(t, e)
