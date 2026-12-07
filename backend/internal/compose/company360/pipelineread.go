@@ -20,7 +20,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/deals"
-	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/shared/kernel/idlebase"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -208,7 +207,8 @@ func openPipeline(
 	// masked row arrives with a null amount, which this surface already treats
 	// as "priced at nothing and still counted", so the deal keeps its place in
 	// the band and its size stays withheld.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
+	// A masked currency leaves the deal unpriced, like a masked amount.
+	amountSQL, currencySQL, err := maskedDealMoney(ctx, tx, arg)
 	if err != nil {
 		return pipeline{}, err
 	}
@@ -224,11 +224,11 @@ func openPipeline(
 		       -- it against real rows (deals/fxrates_integration_test.go) — so
 		       -- this is about the shape of the value, not about the driver.
 		       d.expected_close_date::timestamptz,
-		       d.currency
+		       %[6]s
 		FROM deal d
 		%[1]s
 		ORDER BY %[2]s, d.id`,
-		openDealsWhere(companyPos, dealScope), idlebase.SQL("d"), amountSQL, deals.MeetingAheadSQL("d"), deals.PauseEndsSQL("d")), args...)
+		openDealsWhere(companyPos, dealScope), idlebase.SQL("d"), amountSQL, deals.MeetingAheadSQL("d"), deals.PauseEndsSQL("d"), currencySQL), args...)
 	if err != nil {
 		return pipeline{}, fmt.Errorf("read the account's open pipeline: %w", err)
 	}

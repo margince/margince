@@ -71,7 +71,7 @@ func (s *Store) ProjectDealTotalsTx(ctx context.Context, tx pgx.Tx, id ids.Proje
 	// projects report excludes it from the same two measures. It belongs to the
 	// row set rather than to either sum because every figure this statement
 	// answers is that money: a count would need its own unmasked filter.
-	priceable, masked, err := auth.MaskExcludedClause(ctx, tx, maskObject, dealAmountField, "d", arg)
+	priceable, masked, err := auth.MaskDerivedExcludedClause(ctx, tx, maskObject, "amount_minor_base", "d", arg)
 	if err != nil {
 		return ProjectDealTotals{}, err
 	}
