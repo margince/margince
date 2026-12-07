@@ -8,13 +8,11 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { MessageCircle } from "lucide-react";
-import { useState } from "react";
-import { api } from "../../api/client";
+import { type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { ErrorLine } from "../../design-system/errorline";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
@@ -24,7 +22,7 @@ import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { problemMessageOf } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { AddChannelDialog } from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
@@ -49,6 +47,7 @@ import {
   refusalReason,
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
+import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
 
@@ -62,8 +61,6 @@ export function BusinessAccountsPanel({
   provider,
 }: Readonly<{ provider: BusinessProvider }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const qc = useQueryClient();
   const canConnect = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
@@ -80,16 +77,8 @@ export function BusinessAccountsPanel({
   const roster = useRoster("team", allowed);
   const teams = (roster.data ?? []).filter(isTeam);
   const [connecting, setConnecting] = useState(false);
-  const retry = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(
-        await api.POST("/channel-connections/{id}/retry", {
-          params: { path: { id } },
-        }),
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey });
-    },
+  const retry = useRetryEvents(() => {
+    void qc.invalidateQueries({ queryKey });
   });
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
   const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
@@ -159,6 +148,9 @@ export function BusinessAccountsPanel({
                       : undefined
                   }
                   retrying={retry.isPending && retry.variables === account.id}
+                  retryOutcome={
+                    <RetryEventsOutcome retry={retry} account={account.id} />
+                  }
                   onCredentials={
                     canManage ? () => setReplacing(account) : undefined
                   }
@@ -182,18 +174,6 @@ export function BusinessAccountsPanel({
         </QueryStates>
         <RosterFailedLine kind="team" roster={roster} />
       </PanelBody>
-      {retry.isError && (
-        <PanelBody>
-          <ErrorLine error={retry.error} />
-        </PanelBody>
-      )}
-      {retry.data && (
-        <PanelBody>
-          {plural("connectors.business.retryResult", retry.data.retried, {
-            count: formatNumber(retry.data.retried, locale),
-          })}
-        </PanelBody>
-      )}
       {settingUp && (
         <BusinessSetupDialog
           provider={provider}
@@ -273,6 +253,7 @@ function BusinessAccountRow({
   canManage,
   onRetry,
   retrying,
+  retryOutcome,
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
@@ -289,6 +270,7 @@ function BusinessAccountRow({
   canManage: boolean;
   onRetry?: () => void;
   retrying: boolean;
+  retryOutcome: ReactNode;
   onCredentials?: () => void;
 }>) {
   const t = useT();
@@ -378,6 +360,7 @@ function BusinessAccountRow({
           queryKey={captureQuery}
         />
       )}
+      {retryOutcome}
     </ProviderRow>
   );
 }
