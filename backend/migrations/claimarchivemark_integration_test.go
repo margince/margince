@@ -13,12 +13,14 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose"
-	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/platform/dbmigrate"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/migrations"
 )
+
+// archivedClaimsTask deletes the duplicate claims that migration 1791101875 archived.
+const archivedClaimsTask = "core/1795851263_archived_claims_deleted"
 
 // claimIndexesWiden is the first migration that stops reading the claim mark.
 const claimIndexesWiden = "1796663682"
@@ -55,7 +57,7 @@ func TestTheClaimMarkGoesOnlyAfterTheArchivedDuplicatesAreDeleted(t *testing.T) 
 	}
 	var deferred []string
 	for _, d := range first.Deferred {
-		if d.Task == contacts.ArchivedClaimsDataTask().ID {
+		if d.Task == archivedClaimsTask {
 			deferred = append(deferred, d.Version)
 		}
 	}
@@ -89,7 +91,7 @@ func TestTheClaimMarkGoesOnlyAfterTheArchivedDuplicatesAreDeleted(t *testing.T) 
 func seedArchivedClaimPair(t *testing.T, conn *pgx.Conn) (kept, archived string) {
 	t.Helper()
 	err := conn.QueryRow(context.Background(), `
-		WITH person AS (
+		WITH customer AS (
 		  INSERT INTO contact (full_name, source, captured_by) VALUES ('Upgraded customer', 'manual', 'human:test') RETURNING id),
 		message AS (
 		  INSERT INTO activity (kind, subject, source, captured_by, occurred_at)
@@ -97,9 +99,9 @@ func seedArchivedClaimPair(t *testing.T, conn *pgx.Conn) (kept, archived string)
 		pair AS (
 		  INSERT INTO conversation_claim (contact_id, kind, body, source_activity_id, source_quote,
 		         evidence_fingerprint, source, captured_by, status, archived_at)
-		  SELECT person.id, 'commitment_ours', 'send it', message.id, 'we will send it', 'quote', 'manual',
+		  SELECT customer.id, 'commitment_ours', 'send it', message.id, 'we will send it', 'quote', 'manual',
 		         'human:test', twin.status, twin.archived_at
-		    FROM person, message, (VALUES ('done', NULL::timestamptz), ('open', now())) AS twin(status, archived_at)
+		    FROM customer, message, (VALUES ('done', NULL::timestamptz), ('open', now())) AS twin(status, archived_at)
 		  RETURNING id, archived_at IS NOT NULL AS is_archived)
 		SELECT (SELECT id::text FROM pair WHERE NOT is_archived), (SELECT id::text FROM pair WHERE is_archived)`).
 		Scan(&kept, &archived)
@@ -116,7 +118,12 @@ func assertTaskIdleWithoutMark(t *testing.T) {
 	ownerDSN, _ := dsns(t)
 	ctx := principal.SystemActing(context.Background(), "system:migrations-test")
 	conn := connect(t, ownerDSN)
-	step := contacts.ArchivedClaimsDataTask().Steps[0]
+	catalog := compose.DataTasks()
+	at := slices.IndexFunc(catalog, func(task datatask.Task) bool { return task.ID == archivedClaimsTask })
+	if at < 0 {
+		t.Fatalf("the worker's catalog does not hold %s", archivedClaimsTask)
+	}
+	step := catalog[at].Steps[0]
 	if err := pgx.BeginFunc(ctx, conn, func(tx pgx.Tx) error {
 		count, _, err := step.Estimate(ctx, tx, 10)
 		if err != nil || count != 0 {
