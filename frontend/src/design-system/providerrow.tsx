@@ -139,3 +139,16 @@ export function ProviderList({
     </ListHeadingLevel.Provider>
   );
 }
+
+/** A line about the rows of a ProviderList, such as why they offer no verbs.
+ *  It sits between the rows, so it takes a row's block padding. */
+export function ProviderListNote({
+  id,
+  children,
+}: Readonly<{ id?: string; children: ReactNode }>) {
+  return (
+    <p id={id} className="provider-list-note t-caption">
+      {children}
+    </p>
+  );
+}

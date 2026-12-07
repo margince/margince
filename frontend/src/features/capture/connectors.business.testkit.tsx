@@ -99,20 +99,32 @@ function listAnswer(path: string, options: ServerOptions) {
   });
 }
 
+function changeReaders(
+  path: string,
+  asked: { mail_visibility?: string },
+  options: ServerOptions,
+) {
+  const at = (options.accounts ?? []).findIndex((account) =>
+    path.includes(`/${idOf(account)}/`),
+  );
+  const account = options.accounts?.[at];
+  if (
+    options.accounts === undefined ||
+    typeof account !== "object" ||
+    account === null
+  )
+    return problem(404, "not_found");
+  const changed = { ...account, mailVisibility: asked.mail_visibility };
+  options.accounts = options.accounts.with(at, changed);
+  return json(changed);
+}
+
 function writeAnswer(
   provider: BusinessProvider,
   path: string,
   asked: { readerTeamId?: string; mail_visibility?: string },
   options: ServerOptions,
 ) {
-  if (path.endsWith("/visibility")) {
-    const changed = options.accounts?.find((account) =>
-      path.includes(`/${idOf(account)}/`),
-    );
-    return typeof changed === "object" && changed !== null
-      ? json({ ...changed, mailVisibility: asked.mail_visibility })
-      : problem(404, "not_found");
-  }
   if (path.endsWith("/retry"))
     return json({ retried: options.retryCount ?? 0 });
   if (path.endsWith("/credentials") && options.credentialsRefused)
@@ -120,6 +132,7 @@ function writeAnswer(
       detail: "An English sentence from the server.",
     });
   if (options.failure) return problem(409, "conflict");
+  if (path.endsWith("/visibility")) return changeReaders(path, asked, options);
   if (options.seatTeam && asked.readerTeamId !== options.seatTeam)
     return problem(409, "chat_account_readers_differ", {
       details: { reader_team_id: options.seatTeam },

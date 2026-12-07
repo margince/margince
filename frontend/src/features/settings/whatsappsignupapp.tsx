@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useId } from "react";
+import { ProviderListNote } from "../../design-system/providerrow";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { OAuthProviderRow } from "./oauth-apps-card";
@@ -19,7 +20,11 @@ export function WhatsAppSignupAppRow() {
         provider="meta"
         refusedBy={canManage ? undefined : reason}
       />
-      {!canManage && <p id={reason}>{t("oauthApp.noWriteReason")}</p>}
+      {!canManage && (
+        <ProviderListNote id={reason}>
+          {t("oauthApp.noWriteReason")}
+        </ProviderListNote>
+      )}
     </>
   );
 }

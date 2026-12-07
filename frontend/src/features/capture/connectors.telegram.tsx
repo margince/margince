@@ -10,7 +10,7 @@ import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { usePanelFocusAfterWrite } from "../../design-system/panel";
-import { ProviderRow } from "../../design-system/providerrow";
+import { ProviderListNote, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -344,12 +344,18 @@ export function WorkspaceBotRows({
   const me = useMe();
   const listed = query.data?.notConfigured ? undefined : query.data;
   const live = listed !== undefined;
-  // Every grant reads false while /me is in flight, so the line waits for it.
-  const readOnly =
-    me.isSuccess && live && !canCreate && !canEdit && !canDisconnect;
   const connections = (listed?.data ?? []).filter(
     (connection) => connection.provider === provider,
   );
+  // Every grant reads false until /me answers with its grants, so the line
+  // waits for them, and for a row it can explain.
+  const readOnly =
+    me.data?.authorization !== undefined &&
+    live &&
+    (connections.length > 0 || setUpFacts !== undefined) &&
+    !canCreate &&
+    !canEdit &&
+    !canDisconnect;
   const checking = checkedConnection(query.data, checkingId);
   const closeForms = () => {
     setConnectOpen(false);
@@ -411,7 +417,9 @@ export function WorkspaceBotRows({
           }
         />
       ))}
-      {readOnly && <p>{t("connectors.telegramReadOnly")}</p>}
+      {readOnly && (
+        <ProviderListNote>{t("connectors.telegramReadOnly")}</ProviderListNote>
+      )}
       <BotConnectForm
         provider={provider}
         // Keyed to the row that opened it, so the form never carries one

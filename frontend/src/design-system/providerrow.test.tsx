@@ -7,7 +7,12 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { BADGE_TONES, Button } from "./atoms";
 import { ProviderMark } from "./provider-mark";
-import { PROVIDER_ROW_TONES, ProviderList, ProviderRow } from "./providerrow";
+import {
+  PROVIDER_ROW_TONES,
+  ProviderList,
+  ProviderListNote,
+  ProviderRow,
+} from "./providerrow";
 
 afterEach(cleanup);
 
@@ -192,6 +197,21 @@ describe("ProviderRow", () => {
     expect(
       container.querySelectorAll(".provider-list > .provider-row"),
     ).toHaveLength(2);
+  });
+
+  it("sets a note among the rows apart by the list's own hairline", () => {
+    const { container } = render(
+      <ProviderList>
+        <ProviderRow mark={null} name="Google" />
+        <ProviderListNote id="why">You may not change these.</ProviderListNote>
+      </ProviderList>,
+    );
+    const note = screen.getByText("You may not change these.");
+    expect(note.id).toBe("why");
+    expect(note.classList.contains("t-caption")).toBe(true);
+    expect(
+      container.querySelector(".provider-list > p.provider-list-note"),
+    ).toBe(note);
   });
 });
 

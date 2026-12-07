@@ -335,7 +335,7 @@ function TwoRowsHarness({ failed }: Readonly<{ failed: () => void }>) {
   );
 }
 
-it("clears a refused press's focus handoff after a later press started", async () => {
+it("runs a refused press's own failure handler after a later press started", async () => {
   let refuseA: () => void = () => {};
   const heldA = new Promise<void>((resolve) => {
     refuseA = resolve;
