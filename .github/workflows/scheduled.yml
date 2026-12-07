@@ -294,8 +294,8 @@ jobs:
   # Postgres.
   #
   # One job per suite slice. A runner whose clock is moved stops renewing its
-  # job lock, and GitHub drops it about an hour after the job started, so no
-  # runner may live that long; scripts/clock-drift-host.sh says why.
+  # job lock, and GitHub drops it about fifteen minutes after the move, so no
+  # slice may run that long; scripts/clock-drift-host.sh says why.
   backend-clock-drift-slices:
     # The DAILY cadence, spelled per job: a job with no `if` runs on every
     # trigger the workflow has, so the weekly perf cron would run this too.
@@ -325,9 +325,9 @@ jobs:
     needs: backend-clock-drift-slices
     name: backend clock drift ${{ matrix.slice }} (main, +200 days)
     runs-on: ubuntu-latest
-    # Setup plus clock-drift-host.sh's 30-minute slice budget and its 30 s kill
-    # grace, well short of the hour after which a moved runner is dropped.
-    timeout-minutes: 45
+    # Setup at the real date, then clock-drift-host.sh's slice budget and its
+    # 30 s kill grace.
+    timeout-minutes: 20
     permissions:
       contents: read
     strategy:

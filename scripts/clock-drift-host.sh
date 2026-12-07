@@ -148,10 +148,11 @@ finish_run() {
 # The most one slice may run at the moved clock. Each slice is its own job, and
 # a runner whose clock is moved stops renewing its job lock: the first renewal
 # that fails retries only until the lock's expiry plus five minutes, read
-# against the moved local clock, which is already 200 days past. Runs that kept
-# the clock moved were dropped about an hour after the job started, so a slice
-# and its setup stay well inside that.
-SLICE_BUDGET=30m
+# against the moved local clock, which is already 200 days past. Slices that
+# finished inside nine minutes kept their runner; none lasted past eighteen,
+# and most were dropped near fifteen. A slice over this budget ends with a
+# verdict that names it, before its runner can vanish without one.
+SLICE_BUDGET=10m
 
 # run_shifted runs ONE slice at the moved clock and puts the clock back.
 run_shifted() {
