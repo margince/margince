@@ -19,13 +19,14 @@ import {
 import { Callout } from "../../design-system/callout";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { ErrorLine } from "../../design-system/errorline";
 import { WriteRefused } from "../../design-system/querystates";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { IMAP_PORT_DEFAULT, imapRefusal } from "../../lib/imapconnect";
 import { problemMessageOf, unwrap } from "../../lib/problem";
-import { EstimateLines } from "../capture/backfill";
+import { EstimateLines } from "../../mail-history/estimate-lines";
 import { ImportWindowPicker } from "../../mail-history/window-picker";
 import {
   checkedFields,
@@ -392,7 +393,9 @@ export function SharedMailboxHistoryDialog({
           preview={preview.data}
         />
         {preview.isPending && <p>{t("backfill.previewLoading")}</p>}
-        {preview.isError && <p>{problemMessageOf(preview.error, t)}</p>}
+        {preview.isError && (
+          <ErrorLine>{problemMessageOf(preview.error, t)}</ErrorLine>
+        )}
         <EstimateLines preview={preview.data} />
       </div>
     </ConfirmModal>

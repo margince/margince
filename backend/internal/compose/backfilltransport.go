@@ -51,10 +51,11 @@ type backfillEstimator interface {
 }
 
 type backfillHandlers struct {
-	registry  *capture.Registry
-	inserter  *jobs.Runner
-	estimator backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
-	log       *slog.Logger
+	registry        *capture.Registry
+	inserter        *jobs.Runner
+	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
+	sharedEstimator backfillEstimator
+	log             *slog.Logger
 }
 
 // WithCaptureBackfill wires the backfill ops over the connect registry and
@@ -91,7 +92,7 @@ func WithBackfillEstimator(router *ai.Router) Option {
 		if s.backfillHandlers.registry == nil || router == nil {
 			return
 		}
-		s.estimator = costestimate.NewEstimator(
+		estimator := costestimate.NewEstimator(
 			ai.NewCallReadStore(InstallationDB(pool)),
 			ai.NewRateStore(InstallationDB(pool)),
 			router,
@@ -99,6 +100,8 @@ func WithBackfillEstimator(router *ai.Router) Option {
 			s.backfillHandlers.registry,
 			systemClock{},
 		)
+		s.estimator = estimator
+		s.sharedEstimator = estimator.WithYields(costestimate.SharedYields{Registry: s.backfillHandlers.registry})
 	}
 }
 

@@ -32,10 +32,12 @@ type History struct {
 	Refuse func(http.ResponseWriter, *http.Request, error)
 	// Accepted renders a queued run.
 	Accepted func(*capture.BackfillRun) crmcontracts.BackfillStatus
-	// Price projects the AI cost of reading a message count; nil leaves a preview
-	// with the count alone.
-	Price func(ctx context.Context, mailbox capture.Mailbox, messages int64) (costestimate.BackfillCost, error)
-	Log   *slog.Logger
+	// Estimator projects the AI cost of reading a message count; nil leaves a
+	// preview with the count alone.
+	Estimator interface {
+		EstimateBackfill(context.Context, capture.Mailbox, ids.UserID, int64) (costestimate.BackfillCost, error)
+	}
+	Log *slog.Logger
 }
 
 // Start queues the import for one window.
@@ -85,8 +87,8 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 			preview.EstimateIsFloor = &floor
 		}
 		// Cost is advisory: a failed projection leaves the count alone.
-		if h.Price != nil {
-			cost, err := h.Price(r.Context(), capture.Mailbox{ID: ids.UUID(id)}, int64(counted.Messages))
+		if h.Estimator != nil {
+			cost, err := h.Estimator.EstimateBackfill(r.Context(), capture.Mailbox{ID: ids.UUID(id)}, ids.UserID{}, int64(counted.Messages))
 			if err != nil {
 				h.Log.ErrorContext(r.Context(), "shared history preview cost estimate", "err", err)
 			} else {

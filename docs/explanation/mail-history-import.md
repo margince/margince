@@ -67,7 +67,7 @@ no headers, `snippet` or body. The call that fetches a message is used by the im
 preview.
 
 A shared mailbox has its own preview, `POST /shared-mailboxes/{id}/history-import/preview`. It counts the
-window the same way and prices it with the same estimator, so the import dialog shows the same count and AI cost.
+window the same way and prices it the same way, so the import dialog shows the same count and AI cost.
 
 Two decisions shape the count:
 

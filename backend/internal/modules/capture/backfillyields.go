@@ -39,9 +39,26 @@ type BackfillYields struct {
 // transaction. The scope is inherited from the resolve, not applied by the
 // database — core 0217 retired the policies that used to apply one.
 func (r *Registry) BackfillYields(ctx context.Context, mailbox Mailbox, userID ids.UserID) (BackfillYields, error) {
+	return r.yieldsOf(ctx, func(tx pgx.Tx) (ids.UUID, error) {
+		return r.connectionForUser(ctx, tx, mailbox, userID)
+	})
+}
+
+// SharedBackfillYields is BackfillYields for a shared mailbox. Only a shared
+// mailbox admin may read it, as only one may preview or start its import.
+func (r *Registry) SharedBackfillYields(ctx context.Context, id ids.UUID) (BackfillYields, error) {
+	if _, err := RequireSharedMailboxAdmin(ctx); err != nil {
+		return BackfillYields{}, err
+	}
+	return r.yieldsOf(ctx, func(tx pgx.Tx) (ids.UUID, error) {
+		return liveSharedConnectionTx(ctx, tx, id)
+	})
+}
+
+func (r *Registry) yieldsOf(ctx context.Context, resolve func(pgx.Tx) (ids.UUID, error)) (BackfillYields, error) {
 	var y BackfillYields
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		connID, err := r.connectionForUser(ctx, tx, mailbox, userID)
+		connID, err := resolve(tx)
 		if err != nil {
 			return err
 		}

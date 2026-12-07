@@ -106,6 +106,13 @@ func NewEstimator(totals ServedTotalsReader, rates RateResolver, ladder LadderRe
 	return &Estimator{totals: totals, rates: rates, ladder: ladder, labels: labels, yields: yields, clock: clock}
 }
 
+// WithYields returns an estimator that reads its yields from y instead.
+func (e *Estimator) WithYields(y YieldReader) *Estimator {
+	copied := *e
+	copied.yields = y
+	return &copied
+}
+
 const (
 	// estimateWindow is the trailing history the per-unit cost is measured over.
 	estimateWindow = 7 * 24 * time.Hour

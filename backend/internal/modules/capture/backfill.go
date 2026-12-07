@@ -115,9 +115,6 @@ type BackfillRun struct {
 
 // connectionForUser resolves the calling user's live connection mailbox names.
 func (r *Registry) connectionForUser(ctx context.Context, tx pgx.Tx, mailbox Mailbox, userID ids.UserID) (ids.UUID, error) {
-	if userID.IsZero() {
-		return liveSharedConnectionTx(ctx, tx, mailbox.ID)
-	}
 	rows, err := tx.Query(ctx, `
 		SELECT id FROM capture_connection
 		WHERE provider = $1 AND user_id = $2 AND status IN ('connected','error')

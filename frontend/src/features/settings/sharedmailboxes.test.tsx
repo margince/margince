@@ -67,10 +67,14 @@ function backend(
         sent.push({ method: "POST", path, body: await request.json() });
         return connect();
       }
-      if (request.method === "POST" && path.endsWith("/history-import/preview")) {
+      if (
+        request.method === "POST" &&
+        path.endsWith("/history-import/preview")
+      ) {
         sent.push({ method: "POST", path, body: await request.json() });
         return json({
           window: "6m",
+          after_date: "2026-06-07",
           estimated_messages: 120,
           estimated_cost_minor: 42,
           currency: "USD",
@@ -195,7 +199,8 @@ describe("the Shared mailboxes card", () => {
     );
 
     expect(await screen.findByText("120 emails in that time.")).toBeTruthy();
-    expect(screen.getByText("AI cost: about $0.42.")).toBeTruthy();
+    expect(screen.getByText("AI cost: about US$0.42.")).toBeTruthy();
+    expect(screen.getByText(/^Emails since .+2026/)).toBeTruthy();
     expect(sent.at(-1)?.body).toEqual({ window: "6m" });
   });
 

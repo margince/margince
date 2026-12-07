@@ -3,7 +3,20 @@
 
 package costestimate
 
-import crmcontracts "github.com/margince/margince/backend/internal/contracts"
+import (
+	"context"
+
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+)
+
+// SharedYields reads a shared mailbox's yields by the id its mailbox carries.
+type SharedYields struct{ Registry *capture.Registry }
+
+func (y SharedYields) BackfillYields(ctx context.Context, mailbox capture.Mailbox, _ ids.UserID) (capture.BackfillYields, error) {
+	return y.Registry.SharedBackfillYields(ctx, mailbox.ID)
+}
 
 // ApplyTo writes the estimate onto a backfill preview's wire fields, so a
 // member's preview and a shared mailbox's preview show the same cost.
