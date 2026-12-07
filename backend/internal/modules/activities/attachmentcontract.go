@@ -137,7 +137,17 @@ func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID)
 	if err := auth.EnsureWritable(ctx, tx, anchor, anchorID); err != nil {
 		return err
 	}
-	return auth.RefuseArchived(ctx, tx, contractTable, contractID)
+	return refuseArchivedContract(ctx, tx, contractID)
+}
+
+// refuseArchivedContract answers Archived for an archived agreement, which
+// takes no new paper. The share lock holds until the write commits, so an
+// archive cannot land between this check and the write.
+func refuseArchivedContract(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM contract WHERE id = $1 FOR SHARE`, id); err != nil {
+		return fmt.Errorf("activities: holding the contract: %w", err)
+	}
+	return auth.RefuseArchived(ctx, tx, contractTable, id)
 }
 
 // ensureInContractCompany answers not-found unless the caller sees the company

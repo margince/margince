@@ -10,12 +10,14 @@ package integration
 // still gets 404.
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
 	"github.com/margince/margince/backend/internal/modules/contracts"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -132,5 +134,53 @@ func TestAnArchivedDocumentTheCallerCannotSeeIsNotFound(t *testing.T) {
 	outsider := e.As(e.Rep1, []ids.UUID{e.Team1}, paperEditor(true))
 	if _, err := f.files.SetAttachmentContract(outsider, doc, nil); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("err = %v, want not found", err)
+	}
+}
+
+// A filing that queues behind an archive of its agreement reads that archive,
+// so no paper lands on an agreement archived while the filing ran.
+func TestAFilingQueuedBehindAnArchiveOfItsContractAnswersArchived(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := ids.UUID(f.upload(t, e, "", nil).Id)
+	ctx := context.Background()
+	holder, err := e.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("opening the holding transaction: %v", err)
+	}
+	defer rollbackHolder(t, holder)
+	var holderPID int32
+	if err := holder.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&holderPID); err != nil {
+		t.Fatalf("reading the holder's backend: %v", err)
+	}
+	if _, err := holder.Exec(ctx, `SELECT 1 FROM contract WHERE id = $1 FOR UPDATE`, f.contract); err != nil {
+		t.Fatalf("holding the agreement: %v", err)
+	}
+
+	archive, filing := make(chan error, 1), make(chan error, 1)
+	returned := make(chan struct{}, 2)
+	go func() {
+		archive <- e.Contracts.ArchiveContract(e.Admin(), ids.From[ids.ContractKind](f.contract))
+		returned <- struct{}{}
+	}()
+	testdb.AwaitQueuedBehind(t, OwnerConn(t), holderPID, 1, returned, "the archive")
+	go func() {
+		_, err := f.files.SetAttachmentContract(e.Admin(), doc, &f.contract)
+		filing <- err
+		returned <- struct{}{}
+	}()
+	testdb.AwaitQueuedBehind(t, OwnerConn(t), holderPID, 2, returned, "the archive and the filing")
+	if err := holder.Rollback(ctx); err != nil {
+		t.Fatalf("releasing the agreement: %v", err)
+	}
+	if err := <-archive; err != nil {
+		t.Fatalf("archiving the agreement: %v", err)
+	}
+	if err := <-filing; !errors.Is(err, apperrors.ErrArchived) {
+		t.Errorf("the filing behind the archive: err = %v, want archived", err)
+	}
+	if n := e.WsCount(t, `SELECT count(*) FROM attachment WHERE id = $1 AND contract_id IS NULL`, doc); n != 1 {
+		t.Errorf("the refused filing still put the document on the agreement")
 	}
 }

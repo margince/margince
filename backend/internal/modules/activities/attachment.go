@@ -493,6 +493,5 @@ func ensureContractFileable(ctx context.Context, tx pgx.Tx, contractID *ids.UUID
 	if err := auth.EnsureAttachTarget(ctx, tx, anchor, anchorID); err != nil {
 		return err
 	}
-	// An archived agreement takes no new paper.
-	return auth.RefuseArchived(ctx, tx, contractTable, *contractID)
+	return refuseArchivedContract(ctx, tx, *contractID)
 }

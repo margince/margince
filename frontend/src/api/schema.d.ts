@@ -26287,7 +26287,7 @@ export interface paths {
          *     principal, never the request. The parent entity must be visible to the caller
          *     (a hidden or cross-tenant entity answers 404, never leaks existence). An archived
          *     parent other than an activity, or an archived agreement named in `contract_id`, answers
-         *     409 `record_archived`.
+         *     409 `record_archived` to a caller who may change it; one who may only read it gets 403.
          *     The file must be an accepted kind (PDF, Office, OpenDocument, RTF, text, CSV,
          *     Markdown, HTML, PNG, JPEG, GIF, WebP, HEIC, HEIF, TIFF, zip, .eml or .msg); any other type
          *     answers 422 `unsupported_file_type`. So does a file whose content does not match its
@@ -26318,11 +26318,12 @@ export interface paths {
          * @description A document that lives somewhere else, such as a Google Doc or a web page, listed with the
          *     record's files. The row keeps the address and holds no bytes: `url` is set,
          *     `bytes_withheld` is true, and the download route answers 404 for it. The server does not
-         *     fetch the address here; `title` is what the caller read or typed.
+         *     fetch the address here; `title` is what the caller read or typed. An archived parent other
+         *     than an activity, or an archived agreement named in `contract_id`, answers 409
+         *     `record_archived` to a caller who may change it; one who may only read it gets 403.
          *
          *     The parent rules are the upload's: Update on the parent's type, and a parent the caller can
-         *     see (a hidden or cross-tenant one answers 404). An archived parent other than an activity,
-         *     or an archived agreement named in `contract_id`, answers 409 `record_archived`. `category` is what the document is; the two
+         *     see (a hidden or cross-tenant one answers 404). `category` is what the document is; the two
          *     provenance values and `link`, which marks a link a mail carried, are refused (422
          *     `category_not_assertable`). The same address listed live on the same record answers 422
          *     `link_already_listed`.
@@ -27672,14 +27673,14 @@ export interface paths {
          * Set a document's category, title, state or supersedes pointer.
          * @description The bytes, the filename and the checksum are NOT patchable here:
          *     they are what arrived, and a surface that let a human edit them would make the
-         *     record a description of itself rather than of the file.
+         *     record a description of itself rather than of the file. An archived document answers 409
+         *     `record_archived` to a caller who may change it; one who may only read it gets 403.
          *
          *     NOT version-guarded, and deliberately so: an attachment carries no version column,
          *     so there is no value a client could have last seen and nothing a precondition could
          *     compare against. Advertising `If-Match` here would name a guarantee this record
          *     cannot give. Concurrent edits to a document's meaning are last-write-wins, and each
-         *     one is recorded in the audit trail. An archived document the caller can see answers
-         *     409 `record_archived`.
+         *     one is recorded in the audit trail.
          */
         patch: operations["updateAttachmentMetadata"];
         trace?: never;
@@ -27700,7 +27701,9 @@ export interface paths {
          * @description Sets `contract_id` on a document that is already listed, so a signed PDF that arrived by
          *     mail or was uploaded to the company counts as the contract's paper without a second
          *     upload. It runs the check an upload naming a contract runs: the caller must be able to
-         *     see the contract, and may change the document's own record.
+         *     see the contract, and may change the document's own record. An archived document or
+         *     contract answers 409 `record_archived` to a caller who may change it; one who may only
+         *     read it gets 403.
          *
          *     The document must be in the Documents list of the contract's company: the company's
          *     own files, those of its deals and contacts, and the files of mails filed to it. A file
@@ -27711,7 +27714,6 @@ export interface paths {
          *     Filing a document on the contract it already holds changes nothing. A document filed on
          *     another contract answers 422 `document_on_another_contract`; detach it there first.
          *     The caller needs update on the contract the document goes to, and on the one it leaves.
-         *     An archived document or contract the caller can see answers 409 `record_archived`.
          */
         put: operations["fileAttachmentOnContract"];
         post?: never;
@@ -27719,8 +27721,8 @@ export interface paths {
          * Take a document off its contract.
          * @description Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
          *     a deal that won on this paper loses that evidence on its next win check.
-         *     A document on no contract changes nothing. An archived document or contract the caller
-         *     can see answers 409 `record_archived`.
+         *     A document on no contract changes nothing. An archived document or contract answers
+         *     409 `record_archived` to a caller who may change it; one who may only read it gets 403.
          */
         delete: operations["detachAttachmentFromContract"];
         options?: never;
