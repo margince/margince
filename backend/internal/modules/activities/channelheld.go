@@ -49,20 +49,19 @@ func freezeChannelReply(m outboundChannelMessage) scheduledPayload {
 	for _, id := range m.in.AttachmentIDs {
 		files = append(files, id.String())
 	}
-	return scheduledPayload{
+	frozen := scheduledPayload{
 		// Empty rather than absent, so the scheduled list reads an empty list.
-		Recipients:     []string{},
-		Body:           m.in.Body,
-		AttachmentIDs:  files,
-		ConsentPurpose: m.in.ConsentPurpose,
-		sendClaims: sendClaims{
-			Context:          string(m.in.Context),
-			MarketingPurpose: m.in.MarketingPurpose,
-			OperatorReason:   m.in.OperatorReason,
-			Evidence:         freezeEvidence(m.in.Evidence),
-		},
+		Recipients:      []string{},
+		Body:            m.in.Body,
+		AttachmentIDs:   files,
+		ConsentPurpose:  m.in.ConsentPurpose,
 		ChannelProvider: m.provider,
 	}
+	frozen.Context = string(m.in.Context)
+	frozen.MarketingPurpose = m.in.MarketingPurpose
+	frozen.OperatorReason = m.in.OperatorReason
+	frozen.Evidence = freezeEvidence(m.in.Evidence)
+	return frozen
 }
 
 func (p scheduledPayload) thawChannel() (SendMessageInput, error) {
