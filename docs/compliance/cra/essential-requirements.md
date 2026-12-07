@@ -26,7 +26,7 @@ The decisions for I.2(c) and I.2(l) are recorded under [Applicability decisions]
 ## Applicability decisions
 
 Lars, the product decision owner, made these decisions in
-[#13593](https://github.com/margince/margince/issues/13593):
+[#13593](https://github.com/margince/margince/issues/13593) and in the issues that each record names:
 
 | Date | Decision | Rows it settles | Record |
 | --- | --- | --- | --- |
@@ -104,12 +104,13 @@ Compensating measures, both still to build:
   [#14428](https://github.com/margince/margince/issues/14428).
 
 Decision: the in-app notice learns of releases from a public, signed feed of releases and advisories.
-The operator turns the feed on and can turn it off, and the request for it sends nothing that identifies the
-installation. There is no feed that the operator supplies. Owner: Lars. Date: 7 December 2026,
+The operator turns the feed on and can turn it off. The request for it carries nothing that identifies the
+installation, such as an installation ID, its version or workspace data; the host of the feed still sees the
+network address the request comes from. There is no feed that the operator supplies. Owner: Lars. Date: 7 December 2026,
 in [#14427](https://github.com/margince/margince/issues/14427) and [#13593](https://github.com/margince/margince/issues/13593).
 
-Reason: Margince runs on the operator's servers and sends no data to Gradion unless the operator chooses it.
-The signature lets the installation refuse a feed that someone changed on the way, so a forged feed cannot
+Reason: Margince runs on the operator's servers and sends no data to Gradion, and the notice must not change
+that without the operator's choice. The signature lets the installation refuse a feed that someone changed on the way, so a forged feed cannot
 hide a security release or announce a false one.
 
 Residual risk: an installation without outbound access, or with the feed turned off, shows no notice.
@@ -150,7 +151,7 @@ The switch is [#14429](https://github.com/margince/margince/issues/14429). The p
 | Failed sign-in and lockout, with a hash of the address tried, keyed when the installation has a root key (password), or the provider and reason (SSO) | `system_log`, action `login` | [lockout](../../../backend/internal/modules/identity/lockout.go), [SSO](../../../backend/internal/modules/identity/ssologin.go) | Security monitoring, admin switch |
 | Failed second factor at sign-in | `system_log`, action `mfa_challenge_failed` | [second factor](../../../backend/internal/modules/identity/mfachallenge.go) | Security monitoring, admin switch |
 | Wrong current password when a member changes the password or turns on a second factor | `system_log`, actions `password_change_failed` and `mfa_enrol_failed` | [password change](../../../backend/internal/modules/identity/changepassword.go), [second factor](../../../backend/internal/modules/identity/mfa.go) | Security monitoring, admin switch; the decision of 7 December 2026 does not name it, the owner confirms this side in [#14429](https://github.com/margince/margince/issues/14429) |
-| Credential changes: a member's password change, a reset request and the reset (also by the operator command), a member's own second factor on and off with the other sessions it ends, and a session ended by its member or by an admin | `system_log`, actions `password_changed`, `password_reset_requested`, `password_reset`, `mfa_enrolled`, `mfa_disabled`, `mfa_sessions_revoked` and `session_revoked` | [password change](../../../backend/internal/modules/identity/changepassword.go), [reset](../../../backend/internal/modules/identity/reset.go), [second factor](../../../backend/internal/modules/identity/mfa.go), [own sessions](../../../backend/internal/modules/identity/sessions.go), [member sessions](../../../backend/internal/modules/identity/usersessions.go) | Always recorded, outside the admin switch |
+| Credential changes: a member's password change, a reset request and the reset (also by the operator command), a member's own second factor on and off with the other sessions it ends, and a session ended by its member or by an admin | `system_log`, actions `password_changed`, `password_reset_requested`, `password_reset`, `mfa_enrolled`, `mfa_disabled`, `mfa_sessions_revoked` and `session_revoked` | [password change](../../../backend/internal/modules/identity/changepassword.go), [reset](../../../backend/internal/modules/identity/reset.go), [second factor](../../../backend/internal/modules/identity/mfa.go), [own sessions](../../../backend/internal/modules/identity/sessions.go), [member sessions](../../../backend/internal/modules/identity/usersessions.go) | Always recorded, outside the admin switch; `password_reset` and `password_reset_requested` age out after 400 days, as below |
 | IP address and browser of a session | `session.ip` and `session.user_agent`, kept after the session is revoked or expired, until a later session start deletes it, at most 200 rows each time | [session start](../../../backend/internal/modules/identity/sessiontoken.go), [removal](../../../backend/internal/modules/identity/expiredcredentialreap.go) | Security monitoring, admin switch |
 | Request line: method, path, route, status and timings, with no address or user | process log output | [access log](../../../backend/internal/platform/httpserver/observe.go) | Security monitoring, admin switch; the decision of 7 December 2026 does not name it, the owner confirms this side in [#14429](https://github.com/margince/margince/issues/14429). Today only the operator drops it, with `--log-level warn`, which also drops every other info line |
 

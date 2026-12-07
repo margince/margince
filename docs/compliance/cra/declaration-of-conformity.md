@@ -58,7 +58,7 @@ procedure and certificate identification here.
 - Support period: [date the version is first placed on the market] to [end date, five years later].
 - Retained dossier reference: [approved release record].
 
-Before the support period ends, issue a new declaration with a new support period for the release that is
+Before the support period ends, Gradion issues a new declaration with a new support period for the release that is
 current at that time ([decision](support-period.md#support-period-and-end-date)). The new declaration does not change
 the end date of this one. Legal counsel has not yet reviewed the wording of this decision.
 

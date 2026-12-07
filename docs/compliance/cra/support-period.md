@@ -102,6 +102,7 @@ Release evidence and retention are tracked in [#13592](https://github.com/margin
 The counsel review of the decisions above is tracked in [#13593](https://github.com/margince/margince/issues/13593).
 
 - [ ] Legal counsel has reviewed the wording of the support-period decisions: the five-year period and the new declaration before the end date.
+- [ ] An owner and a date by which the new declaration is issued before the end date are set.
 - [ ] The expected use time is written down, and counsel confirms that five years matches it or the period is set longer.
 - [ ] Each release, its images and its server bundles stay downloadable for 10 years.
 - [ ] The page of each release that gets no more fixes, because a newer release replaced it or its end date
