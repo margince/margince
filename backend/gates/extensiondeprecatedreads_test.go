@@ -95,6 +95,11 @@ func deprecatedCalls(file *ast.File, deprecated map[string][]string) []string {
 			bindDeclared(bound, x.Names, x.Type, deprecated)
 		case *ast.ValueSpec:
 			bindDeclared(bound, x.Names, x.Type, deprecated)
+			for i, value := range x.Values {
+				if port := portOf(value); port != "" && i < len(x.Names) {
+					bound[x.Names[i].Name] = port
+				}
+			}
 		case *ast.CallExpr:
 			sel, ok := x.Fun.(*ast.SelectorExpr)
 			if !ok {
@@ -148,8 +153,8 @@ func TestNoUnitCallsADeprecatedSystemRead(t *testing.T) {
 	}
 }
 
-// The census sees an accessor call, a name bound from one and a parameter of
-// the port type. It leaves a seat-bound read alone.
+// The census sees an accessor call, a name bound from one by := or var, and a
+// parameter of the port type. It leaves a seat-bound read alone.
 func TestTheDeprecatedReadCensusSeesEachForm(t *testing.T) {
 	t.Parallel()
 	const unit = `package unit
@@ -158,6 +163,8 @@ func tick(ctx context.Context, rt extension.Runtime, d extension.Directory) {
 	deals := rt.Deals()
 	deals.Responsible(ctx, "x")
 	d.Emails(ctx, nil)
+	var later = rt.Deals()
+	later.Get(ctx, "x")
 	rt.Deals().GetAs(ctx, "m", "x")
 	cache.Get("x")
 }`
@@ -166,7 +173,7 @@ func tick(ctx context.Context, rt extension.Runtime, d extension.Directory) {
 		t.Fatal(err)
 	}
 	got := deprecatedCalls(file, deprecatedReads(t))
-	want := []string{"Deals.Get", "Deals.Responsible", "Directory.Emails"}
+	want := []string{"Deals.Get", "Deals.Responsible", "Directory.Emails", "Deals.Get"}
 	if !slices.Equal(got, want) {
 		t.Fatalf("the census found %v, want %v", got, want)
 	}
