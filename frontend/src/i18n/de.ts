@@ -6676,6 +6676,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "lead.promotedOutcomeUnavailable":
     "Das Ergebnis der Qualifizierung kann nicht angezeigt werden.",
   "lead.terminalPromoted": "Qualifiziert. Dieser Lead ist schreibgeschützt.",
+  "lead.terminalMerged": "Zusammengeführt. Dieser Lead ist schreibgeschützt.",
+  "lead.terminalArchived": "Archiviert. Dieser Lead ist schreibgeschützt.",
   "lead.statusNew": "Neu",
   "lead.statusContacted": "Kontaktiert",
   "lead.statusEngaged": "Im Gespräch",

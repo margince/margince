@@ -2,9 +2,8 @@ import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import type { ReadingTone } from "../../design-system/readingtone";
 import { StageLadder } from "../../design-system/stageladder";
+import { leadStatusLabel } from "../../format/leadstatus";
 import { useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
-import { labelFor } from "../../lib/labelfor";
 
 type Lead = components["schemas"]["Lead"];
 
@@ -16,14 +15,6 @@ type Lead = components["schemas"]["Lead"];
 
 export const LADDER_OPEN_STEPS = ["new", "contacted", "engaged"] as const;
 export type LadderOpenStep = (typeof LADDER_OPEN_STEPS)[number];
-
-const STEP_LABEL: Record<Lead["status"], MessageKey> = {
-  new: "lead.status.new",
-  contacted: "lead.status.contacted",
-  engaged: "lead.status.engaged",
-  promoted: "lead.statusPromoted",
-  disqualified: "lead.statusDisqualified",
-};
 
 function rungOf(status: Lead["status"]): number {
   switch (status) {
@@ -103,7 +94,7 @@ export function LeadStepper({
       tone={tone}
       steps={steps.map((step) => ({
         key: step.key,
-        label: t(labelFor(STEP_LABEL, step.key)),
+        label: t(leadStatusLabel(step.key)),
         done: step.filled && !step.current,
         current: step.current,
         // Qualified and disqualified are the two ways out of the ladder, not
