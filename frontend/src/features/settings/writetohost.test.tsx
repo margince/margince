@@ -106,7 +106,8 @@ describe("WriteToHost", () => {
       />,
     );
 
-    await userEvent.click(
+    const user = userEvent.setup();
+    await user.click(
       await screen.findByRole("button", { name: "dung.ly@newsky.example" }),
     );
     const dialog = await screen.findByRole("dialog", { name: /New email/ });
@@ -115,6 +116,8 @@ describe("WriteToHost", () => {
         englishCopy["compose.mailboxNotConnected"],
       ),
     ).toBeTruthy();
+    const send = within(dialog).getByRole("button", { name: "Send" });
+    expect(send.hasAttribute("disabled")).toBe(true);
     expect(
       screen.queryByRole("link", { name: "dung.ly@newsky.example" }),
     ).toBeNull();
