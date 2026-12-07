@@ -40,6 +40,8 @@ type ServerOptions = {
   seatTeam?: string;
   /** Rows the page passes into the card after the accounts. */
   children?: ReactNode;
+  /** The reader's `channel_connection` grants; every verb when unset. */
+  grants?: ("read" | "create" | "update" | "delete")[];
 };
 
 function json(body: unknown, status = 200) {
@@ -58,7 +60,14 @@ function fixedAnswer(path: string, options: ServerOptions) {
   if (path.endsWith("/me"))
     return json(
       meFixture({
-        allow: { channel_connection: ["read", "create", "update", "delete"] },
+        allow: {
+          channel_connection: options.grants ?? [
+            "read",
+            "create",
+            "update",
+            "delete",
+          ],
+        },
       }),
     );
   if (path.endsWith("/teams"))
@@ -93,9 +102,17 @@ function listAnswer(path: string, options: ServerOptions) {
 function writeAnswer(
   provider: BusinessProvider,
   path: string,
-  asked: { readerTeamId?: string },
+  asked: { readerTeamId?: string; mail_visibility?: string },
   options: ServerOptions,
 ) {
+  if (path.endsWith("/visibility")) {
+    const changed = options.accounts?.find((account) =>
+      path.includes(`/${idOf(account)}/`),
+    );
+    return typeof changed === "object" && changed !== null
+      ? json({ ...changed, mailVisibility: asked.mail_visibility })
+      : problem(404, "not_found");
+  }
   if (path.endsWith("/retry"))
     return json({ retried: options.retryCount ?? 0 });
   if (path.endsWith("/credentials") && options.credentialsRefused)

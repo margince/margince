@@ -435,6 +435,13 @@ describe("business account setup", () => {
         expect(screen.getByText(en["connectors.tile.notSetUp"])).toBeVisible();
     },
   );
+  it("keeps the rows with a gate of their own in a withheld card", async () => {
+    mount("whatsapp", { grants: ["read"], children: <p>Meta app</p> });
+    expect(
+      await screen.findByText(en["connectors.channel.withheld"]),
+    ).toBeVisible();
+    expect(screen.getByText("Meta app")).toBeVisible();
+  });
   it("says the installation does not serve the channel, without a Set up that must fail", async () => {
     mount("whatsapp", { notConfigured: true });
     expect(
@@ -513,6 +520,41 @@ describe("business account setup", () => {
       expect(screen.queryByRole("dialog")).not.toBeInTheDocument(),
     );
   });
+  it("keeps a reader change the server confirmed through a failed refresh", async () => {
+    const options = {
+      listRefused: false,
+      accounts: [
+        {
+          id: "wa-demo",
+          displayPhoneNumber: "+49 170 1234567",
+          status: "connected",
+          readerTeamId: team.id,
+          mailVisibility: "held",
+        },
+      ],
+    };
+    mount("whatsapp", options);
+    const user = userEvent.setup({ delay: null });
+    await screen.findByText(/Read by Sales desk · Held/);
+    options.listRefused = true;
+    await user.click(
+      screen.getByRole("button", { name: "Actions for +49 170 1234567" }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.tgbiz.changeReaders"],
+      }),
+    );
+    await user.click(screen.getByRole("radio", { name: /Shared/ }));
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.tgbiz.visibilityConfirm"],
+      }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByText(/Read by Sales desk · Shared/)).toBeVisible();
+  });
+
   it("asks explicitly before disconnecting an account whose access expired", async () => {
     const writes = mount("zalo-oa", {
       accounts: [

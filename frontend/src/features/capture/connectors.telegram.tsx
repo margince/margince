@@ -23,6 +23,7 @@ import {
   throwProblem,
   unwrap,
 } from "../../lib/problem";
+import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import {
@@ -331,8 +332,12 @@ export function WorkspaceBotRows({
   const canCreate = useCanWrite("channel_connection", "create");
   const canEdit = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
+  const me = useMe();
   const listed = query.data?.notConfigured ? undefined : query.data;
   const live = listed !== undefined;
+  // Every grant reads false while /me is in flight, so the line waits for it.
+  const readOnly =
+    me.isSuccess && live && !canCreate && !canEdit && !canDisconnect;
   const connections = (listed?.data ?? []).filter(
     (connection) => connection.provider === provider,
   );
@@ -397,6 +402,7 @@ export function WorkspaceBotRows({
           }
         />
       ))}
+      {readOnly && <p>{t("connectors.telegramReadOnly")}</p>}
       <BotConnectForm
         provider={provider}
         // Keyed to the row that opened it, so the form never carries one

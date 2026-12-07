@@ -114,7 +114,9 @@ export function BusinessAccountsPanel({
       <ChannelWithheldPanel
         title={title}
         intro={t(PROVIDER_CARD[provider].intro)}
-      />
+      >
+        {children}
+      </ChannelWithheldPanel>
     );
   return (
     <Panel title={title}>
@@ -287,10 +289,7 @@ function BusinessAccountsBody({
           provider={provider}
           account={changing}
           onClose={() => setChanging(null)}
-          onDone={() => {
-            setChanging(null);
-            refresh();
-          }}
+          onDone={() => setChanging(null)}
         />
       )}
       <DisconnectAccountDialog

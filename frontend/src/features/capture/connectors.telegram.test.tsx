@@ -440,6 +440,9 @@ describe("the workspace bot rows", () => {
     await screen.findByText("settled");
     expect(within(row).getByText("@margince")).toBeVisible();
     expect(within(row).queryByRole("button")).toBeNull();
+    expect(
+      screen.getByText(englishCopy["connectors.telegramReadOnly"]),
+    ).toBeVisible();
   });
 
   it("gates each menu item on its own grant", async () => {
@@ -459,6 +462,9 @@ describe("the workspace bot rows", () => {
       }),
     ).toBeVisible();
     expect(screen.queryByRole("button", { name: "Disconnect" })).toBeNull();
+    expect(
+      screen.queryByText(englishCopy["connectors.telegramReadOnly"]),
+    ).toBeNull();
   });
 
   // No channels on this deployment withholds the verbs from an admin too: the

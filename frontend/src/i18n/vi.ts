@@ -13849,6 +13849,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramTitle": "Bot Telegram",
   "connectors.telegramSub": "Một bot nhận và gửi tin nhắn cho cả công ty.",
 
+  "connectors.telegramReadOnly":
+    "Bạn không được kết nối hoặc đổi bot này.",
   "connectors.telegramEditToken": "Thay token",
   "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":

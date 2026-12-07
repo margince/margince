@@ -300,7 +300,7 @@ export async function changeBusinessVisibility(
   mail_visibility: "held" | "shared",
   readerTeamId?: string,
 ) {
-  unwrap(
+  return unwrap(
     await api.PATCH(
       provider === "whatsapp"
         ? "/channel-connections/whatsapp/{id}/visibility"

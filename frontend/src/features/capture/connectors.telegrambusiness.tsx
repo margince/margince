@@ -36,6 +36,7 @@ import {
   type CaptureToggle,
   ChannelSetUpRow,
   dropCachedConnection,
+  updateCachedConnection,
   useCaptureFocus,
   useCaptureToggle,
   useConnectionWriting,
@@ -316,9 +317,14 @@ export function TelegramBusinessRows({
           connection={approving}
           teams={teams}
           onClose={() => setApproving(null)}
-          onDone={() => {
+          onDone={(approved) => {
             setApproving(null);
-            void refresh();
+            void updateCachedConnection(
+              qc,
+              BUSINESS_LINKS_KEY,
+              approved.id,
+              approved,
+            );
           }}
           onSwitchedOff={() => void refresh()}
         />
@@ -329,8 +335,8 @@ export function TelegramBusinessRows({
           readerTeamId={changing.readerTeamId}
           owner={changing.ownerLabel}
           mailVisibility={changing.mailVisibility}
-          patch={async (mail_visibility, readerTeamId) =>
-            unwrap(
+          patch={async (mail_visibility, readerTeamId) => {
+            const changed = unwrap(
               await api.PATCH(
                 "/channel-connections/telegram-business/{id}/visibility",
                 {
@@ -338,13 +344,16 @@ export function TelegramBusinessRows({
                   body: { mail_visibility, confirm: true, readerTeamId },
                 },
               ),
-            )
-          }
-          onClose={() => setChanging(null)}
-          onDone={() => {
-            setChanging(null);
-            void refresh();
+            );
+            void updateCachedConnection(
+              qc,
+              BUSINESS_LINKS_KEY,
+              changed.id,
+              changed,
+            );
           }}
+          onClose={() => setChanging(null)}
+          onDone={() => setChanging(null)}
         />
       )}
       <ConfirmModal

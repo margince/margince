@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
@@ -16,6 +16,7 @@ import {
   type BusinessDraft,
   type BusinessProvider,
   blankBusinessDraft,
+  businessAccountsKey,
   businessFields,
   businessReplaceHelp,
   type CreatedBusinessAccount,
@@ -24,6 +25,7 @@ import {
   replaceBusinessCredentials,
 } from "./connectors.businessapi";
 import { PROVIDER_LINKS } from "./connectors.businesssetup";
+import { updateCachedConnection } from "./connectors.channelrows";
 import {
   BusinessVisibilityDialog,
   readersDifferMessage,
@@ -189,15 +191,27 @@ export function BusinessReadersDialog({
   onClose: () => void;
   onDone: () => void;
 }>) {
+  const qc = useQueryClient();
   return (
     <BusinessVisibilityDialog
       owner={account.name}
       mailVisibility={account.mailVisibility}
       teams={teams}
       readerTeamId={account.readerTeamId}
-      patch={(next, team) =>
-        changeBusinessVisibility(provider, account.id, next, team)
-      }
+      patch={async (next, team) => {
+        const changed = await changeBusinessVisibility(
+          provider,
+          account.id,
+          next,
+          team,
+        );
+        void updateCachedConnection(
+          qc,
+          businessAccountsKey(provider),
+          account.id,
+          changed,
+        );
+      }}
       onClose={onClose}
       onDone={onDone}
     />

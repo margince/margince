@@ -14235,6 +14235,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramSub":
     "Ein Bot empfängt und sendet Nachrichten für das gesamte Unternehmen.",
 
+  "connectors.telegramReadOnly":
+    "Du darfst diesen Bot nicht verbinden oder ändern.",
   "connectors.telegramEditToken": "Token ersetzen",
   "connectors.telegramDisconnectTitle": "Diesen Bot trennen?",
   "connectors.telegramDisconnectBody":

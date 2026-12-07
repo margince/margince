@@ -18,7 +18,9 @@ Also called: connected but no WhatsApp messages, Zalo not receiving.
 ### Why does an account say Deliveries refused?
 **Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. If it did, choose **Replace credentials**, the row's own button, and enter the current secret. The count clears once a message is stored.
 
-A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it arrives, the count clears and the refusals came from somewhere else. If it does not arrive, a higher count still does not prove the secret wrong, because a delivery from somewhere else counts too. Check the provider's delivery result for the test message before you replace the secret.
+A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it arrives, the count clears and deliveries work now, but that does not say where the earlier refusals came from.
+
+If it does not arrive, a higher count still does not prove the secret wrong, because a delivery from somewhere else counts too. Check the provider's delivery result for the test message before you replace the secret.
 Also called: signature did not match, wrong app secret, webhook refused.
 
 ### Why does an account say Capturing?
@@ -34,7 +36,7 @@ While events wait, the row also shows **Last event processed** with its date, bu
 Also called: messages not filed, capture is late.
 
 ### Why does an account say Paused?
-**Paused** means someone chose **Pause capture** in the row's **…** menu. New messages stay in the messaging app, and History stays. A paused row still shows its **Last event received** date. Choose **Resume capture** on the row, or in its **…** menu when the row's button is **Replace credentials**, to capture new messages again.
+**Paused** means someone chose **Pause capture** in the row's **…** menu. New messages stay in the messaging app, and History stays. A paused row still shows its **Last event received** date if an event was received. Choose **Resume capture** on the row, or in its **…** menu when the row's button is **Replace credentials**, to capture new messages again.
 Also called: capture off, capture paused.
 
 ### Why does a Telegram Business account say Bot stopped?
@@ -57,9 +59,9 @@ Also called: renew Zalo token, new WhatsApp credentials.
 To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it only to a role that may change messaging accounts, and only on these rows:
 - the **Telegram bot** row while it shows **Capturing**, **Not polling** or **Needs reconnect**, but not **Sync error**;
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on. An account in **Waiting for approval** has no retry;
-- a WhatsApp or Zalo row that is not **Disconnected**, while its capture is on.
+- a WhatsApp or Zalo row that is connected or whose access needs renewing, while its capture is on. A **Disconnected** row or one in any other state has no retry.
 
-Seeing it does not mean that failed events wait. A short message then says how many events were queued again, which may be none.
+Retry takes only events that failed since capture last resumed. So retry before you pause an account. Seeing it does not mean that failed events wait. A short message then says how many events were queued again, which may be none.
 
 Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry.
 

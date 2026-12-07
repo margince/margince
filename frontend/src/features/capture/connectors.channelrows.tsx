@@ -12,13 +12,13 @@ import { type ReactNode, useEffect, useRef } from "react";
 import { api } from "../../api/client";
 import { Button } from "../../design-system/atoms";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
-import { ProviderRow } from "../../design-system/providerrow";
+import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { useToast } from "../../design-system/toast";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { accessRefused, problemMessageOf, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 
 // The rows a channel card shows before it has an account. They are the
@@ -109,16 +109,19 @@ export function WithheldAccounts({ label }: Readonly<{ label: string }>) {
   );
 }
 
-/** A channel card whose accounts this reader may not see. */
+/** A channel card whose accounts this reader may not see. `children` are rows
+ *  with a gate of their own, such as the app the accounts sign in with. */
 export function ChannelWithheldPanel({
   title,
   intro,
-}: Readonly<{ title: string; intro: string }>) {
+  children,
+}: Readonly<{ title: string; intro: string; children?: ReactNode }>) {
   return (
     <Panel title={title}>
       <PanelBody>
         <PanelIntro>{intro}</PanelIntro>
         <WithheldAccounts label={title} />
+        {children && <ProviderList headingLevel="h4">{children}</ProviderList>}
       </PanelBody>
     </Panel>
   );
@@ -171,16 +174,18 @@ function hasId(item: unknown, id: string): item is object {
 }
 
 // A read in flight was sent before the write. Its answer is cancelled so it
-// cannot land over the confirmed rows, and the list is then read again.
+// cannot land over the confirmed rows, and the list is then read again. A list
+// the server refused stays refused: writing it would mark the rows readable.
 async function confirmCachedRows(
   qc: QueryClient,
   queryKey: QueryKey,
   rows: (items: readonly unknown[]) => unknown[],
 ) {
   await qc.cancelQueries({ queryKey });
-  qc.setQueryData<unknown>(queryKey, (cached: unknown) =>
-    mapCachedRows(cached, rows),
-  );
+  if (!accessRefused(qc.getQueryState(queryKey)?.error))
+    qc.setQueryData<unknown>(queryKey, (cached: unknown) =>
+      mapCachedRows(cached, rows),
+    );
   await qc.invalidateQueries({ queryKey });
 }
 
@@ -314,7 +319,9 @@ export function CaptureButton({
       pending={useConnectionWriting(id)}
       onClick={() => {
         focus?.pressed();
-        toggle.mutate({ id, enabled }, { onError: focus?.failed });
+        // Per-call callbacks run only for the latest press, so a refusal is
+        // caught on this press's own promise. The hook's onError shows it.
+        toggle.mutateAsync({ id, enabled }).catch(() => focus?.failed());
       }}
     >
       {t(enabled ? "connectors.capture.resume" : "connectors.capture.pause")}

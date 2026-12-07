@@ -22,6 +22,7 @@ import {
   Panel,
   PanelBody,
   usePanelFocusAfterWrite,
+  usePanelTitle,
 } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
@@ -78,6 +79,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const canSwitch = useCanWrite("channel_connection", "delete");
   const client = useQueryClient();
   const focus = usePanelFocusAfterWrite();
+  const panelTitle = usePanelTitle();
   const [intent, Intent] = useState<"select" | "disconnect" | null>(null);
   const [choice, Choose] = useState<MessengerProvider | null>(null);
   const [plan, Plan] = useState<Distribution | null>(null);
@@ -190,6 +192,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
                 tone: conflict ? "warning" : "success",
                 label: t("messenger.inUse"),
               }}
+              facts={canSwitch ? undefined : t("messenger.adminChoosesService")}
               action={
                 conflict &&
                 canSwitch && (
@@ -249,7 +252,8 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
         }
         pending={change.isPending}
         error={change.error}
-        returnFocusTo={focus.target}
+        // A refused refresh takes the row away with the menu that opened this.
+        returnFocusTo={() => focus.target() ?? (answered ? null : panelTitle())}
         onChoose={Choose}
         onPlan={Plan}
         onClose={close}

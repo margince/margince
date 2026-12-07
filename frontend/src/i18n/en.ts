@@ -14126,6 +14126,8 @@ export const en = {
   "connectors.telegramSub":
     "One bot receives and sends messages for the whole company.",
 
+  "connectors.telegramReadOnly":
+    "You may not connect or change this bot.",
   "connectors.telegramEditToken": "Replace token",
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":

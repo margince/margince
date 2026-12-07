@@ -14,6 +14,7 @@ import { ProviderList } from "../../design-system/providerrow";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
 import { en } from "../../i18n/en";
+import { ProblemError } from "../../lib/problem";
 import { meFixture } from "../../testing/mefixture";
 import {
   CaptureButton,
@@ -185,6 +186,22 @@ it("says a channel the installation does not serve is not available, with no ver
   expect(screen.queryByRole("button")).not.toBeInTheDocument();
 });
 
+it("keeps the rows a withheld channel holds under their own gate", async () => {
+  installServer();
+  mount(
+    <ChannelWithheldPanel
+      title="WhatsApp Business"
+      intro="Customers write to your WhatsApp number."
+    >
+      <ChannelUnavailableRow mark={<MessageCircle />} name="Meta app" />
+    </ChannelWithheldPanel>,
+  );
+  expect(
+    await screen.findByText(en["connectors.channel.withheld"]),
+  ).toBeVisible();
+  expect(screen.getByRole("heading", { name: "Meta app" })).toBeVisible();
+});
+
 it("names who sees a withheld channel only once the session has loaded", async () => {
   const server = installServer({ holdMe: true });
   mount(
@@ -249,6 +266,103 @@ describe("pausing and resuming capture", () => {
       screen.queryByText(en["connectors.capture.paused"]),
     ).not.toBeInTheDocument();
   });
+});
+
+describe("a confirmed capture change in the cached list", () => {
+  function seed(client: QueryClient, refusedRead: boolean) {
+    client.setQueryData(accountsKey, {
+      data: [{ id: "wa-demo", captureEnabled: true }],
+    });
+    if (refusedRead)
+      client
+        .getQueryCache()
+        .find({ queryKey: accountsKey })
+        ?.setState({
+          status: "error",
+          error: new ProblemError({ status: 403, title: "Forbidden" }),
+        });
+  }
+
+  it("writes the change the server confirmed into its row", async () => {
+    installServer();
+    const { client, user } = mount(<CaptureHarness id="wa-demo" />);
+    seed(client, false);
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.capture.pause"] }),
+    );
+    await screen.findByText(en["connectors.capture.paused"]);
+    expect(client.getQueryData(accountsKey)).toEqual({
+      data: [{ id: "wa-demo", captureEnabled: false }],
+    });
+  });
+
+  it("leaves a list the server refused as refused", async () => {
+    installServer();
+    const { client, user } = mount(<CaptureHarness id="wa-demo" />);
+    seed(client, true);
+    await user.click(
+      screen.getByRole("button", { name: en["connectors.capture.pause"] }),
+    );
+    await screen.findByText(en["connectors.capture.paused"]);
+    expect(client.getQueryState(accountsKey)?.status).toBe("error");
+    expect(client.getQueryData(accountsKey)).toEqual({
+      data: [{ id: "wa-demo", captureEnabled: true }],
+    });
+  });
+});
+
+function TwoRowsHarness({ failed }: Readonly<{ failed: () => void }>) {
+  const toggle = useCaptureToggle(accountsKey);
+  const focus = {
+    resume: { current: null },
+    pressed: () => {},
+    failed,
+  };
+  return (
+    <>
+      <span>
+        <CaptureButton
+          toggle={toggle}
+          id="wa-a"
+          enabled={false}
+          focus={focus}
+        />
+      </span>
+      <span>
+        <CaptureButton toggle={toggle} id="wa-b" enabled={false} />
+      </span>
+    </>
+  );
+}
+
+it("clears a refused press's focus handoff after a later press started", async () => {
+  let refuseA: () => void = () => {};
+  const heldA = new Promise<void>((resolve) => {
+    refuseA = resolve;
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      if (path.endsWith("/me"))
+        return json(meFixture({ allow: { channel_connection: ["read"] } }));
+      if (path.includes("wa-a")) {
+        await heldA;
+        return refused();
+      }
+      return json({});
+    }),
+  );
+  const failed = vi.fn();
+  const { user } = mount(<TwoRowsHarness failed={failed} />);
+  const [pauseA, pauseB] = screen.getAllByRole("button", {
+    name: en["connectors.capture.pause"],
+  });
+  await user.click(pauseA);
+  await user.click(pauseB);
+  refuseA();
+  await expectDangerToast(refusal);
+  expect(failed).toHaveBeenCalledTimes(1);
 });
 
 function RetryHarness({ id }: Readonly<{ id: string }>) {

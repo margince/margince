@@ -96,7 +96,7 @@ export function ApproveBusinessDialog({
   connection: BusinessConnection;
   teams: readonly Team[];
   onClose: () => void;
-  onDone: () => void;
+  onDone: (approved: BusinessConnection) => void;
   onSwitchedOff: () => void;
 }>) {
   const t = useT();

@@ -208,7 +208,11 @@ function stubApi(opts: StubOpts) {
             422,
           );
         }
-        return jsonResponse(live);
+        const asked = bodies[key] as { mail_visibility?: string } | undefined;
+        return jsonResponse({
+          ...live,
+          mailVisibility: asked?.mail_visibility,
+        });
       }
       if (key.startsWith("DELETE")) {
         return new Response(null, { status: 204 });
@@ -481,6 +485,26 @@ describe("the Telegram Business accounts", () => {
     return dialog;
   }
 
+  it("keeps an approval the server confirmed through a failed refresh", async () => {
+    const opts: StubOpts = { accounts: [pending] };
+    stubApi(opts);
+    const user = userEvent.setup();
+    render();
+    const row = await screen.findByTestId("telegram-business-connection");
+    opts.listRefused = true;
+    await approveWithTeam(user);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(
+      within(row).queryByText(englishCopy["connectors.tgbiz.statusPending"]),
+    ).toBeNull();
+    expect(
+      within(row).queryByRole("button", {
+        name: englishCopy["connectors.tgbiz.approve"],
+      }),
+    ).toBeNull();
+  });
+
   it("starts the approval with the team the account's seat already has", async () => {
     const calls = stubApi({
       accounts: [{ ...pending, readerTeamId: otherTeam.id }],
@@ -673,6 +697,20 @@ describe("the Telegram Business accounts", () => {
       ),
     );
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("keeps a reader change the server confirmed through a failed refresh", async () => {
+    const opts: StubOpts = { accounts: [live] };
+    stubApi(opts);
+    const user = userEvent.setup();
+    render();
+    const row = await screen.findByTestId("telegram-business-connection");
+    await within(row).findByText(/Read by Sales desk · Held/);
+    opts.listRefused = true;
+    await openVisibility(user);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(within(row).getByText(/Read by Sales desk · Shared/)).toBeVisible();
   });
 
   it("shows the refusal when the company has not opted in to shared", async () => {
