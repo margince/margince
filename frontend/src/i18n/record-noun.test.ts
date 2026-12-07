@@ -410,7 +410,6 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "oauthApp.drawer.slack.scopesBody",
     "messenger.disconnectBody",
     "messenger.appReady",
-    "messenger.participantScopes",
     "messenger.noTeam",
     "messenger.failureReview",
     "messenger.viewAudience",

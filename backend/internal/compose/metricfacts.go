@@ -197,7 +197,7 @@ func reportingFactValue(ctx context.Context, tx pgx.Tx, frame crmcontracts.Repor
 			value = deals.BaseValueSQL(b.add(frame.EvaluatedAt), b.add(frame.Currency), "t")
 		}
 		var err error
-		value, err = auth.MaskedExpressionSQL(ctx, tx, string(recordTypeDeal), "amount_minor", "t", value, b.arg)
+		value, err = auth.MaskedDerivedSQL(ctx, tx, string(recordTypeDeal), "amount_minor_base", "t", value, b.arg)
 		if err != nil {
 			return "", err
 		}

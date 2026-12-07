@@ -9425,6 +9425,46 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{address} hat die Grenze für Werbenachrichten erreicht.",
   "compose.sendAnyway.finding.lawfulBasis":
     "Für {address} ist keine Rechtsgrundlage erfasst.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "Diese Nachricht nennt für {address} keinen Zweck, den die Prüfung kennt.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} passt zu keinem einzelnen Kontakt.",
+  "compose.sendAnyway.finding.labelMissing":
+    "Dem Betreff fehlt die Werbekennzeichnung, die {address} braucht.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} braucht eine andere Werbekennzeichnung als die übrigen Empfangsadressen.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Nichts Erfasstes zeigt, dass diese Nachricht an {address} zu einem Geschäftsvorgang gehört.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "Laut den erfassten Daten ist diese Nachricht an {address} von anderer Art als angegeben.",
+  "compose.sendAnyway.editChannel":
+    "Bearbeite die Nachricht, um sie zu senden.",
+  "compose.sendAnyway.channelFinding.objected":
+    "Dieser Kontakt hat Werbung widersprochen.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "Dieser Kontakt hat die Einwilligung für diese Art von Nachricht widerrufen.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "Dieser Kontakt möchte nicht kontaktiert werden.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Die Verarbeitung der Daten zu diesem Kontakt ist eingeschränkt.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "Dieser Kontakt hat nach der Angebotsanfrage Werbung abbestellt.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "Für diesen Kontakt ist kein Grund zur Kontaktaufnahme erfasst.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "Für diesen Kontakt ist keine Werbeerlaubnis erfasst.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "Dieser Kontakt hat die Grenze für Werbenachrichten erreicht.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "Für diesen Kontakt ist keine Rechtsgrundlage erfasst.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "Diese Nachricht nennt für diesen Kontakt keinen Zweck, den die Prüfung kennt.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Nichts Erfasstes zeigt, dass diese Nachricht an diesen Kontakt zu einem Geschäftsvorgang gehört.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "Laut den erfassten Daten ist diese Nachricht an diesen Kontakt von anderer Art als angegeben.",
+  "compose.sendAnyway.channelFinding.other":
+    "Diese Nachricht kann so nicht an diesen Kontakt gesendet werden.",
   "compose.sendAnyway.finding.other":
     "Diese Nachricht kann so nicht an {address} gesendet werden.",
   "compose.sendAnyway.finding.none":
@@ -14223,6 +14263,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Auf dieser Installation nicht verfügbar",
   "connectors.telegramReadOnly":
     "Nur Admins und Operations können den Bot verbinden oder ändern.",
+  "connectors.botEntity": "Rechtsträger von {name}",
+  "connectors.botEntityHint":
+    "Nachrichten an den Bot werden für diesen Rechtsträger erfasst, und Antworten über ihn gehen in seinem Namen hinaus. Bereits erfasste Nachrichten behalten ihren Rechtsträger.",
+  "connectors.botEntitySaved": "{name} spricht jetzt für {entity}",
   "connectors.telegramEditToken": "Token ersetzen",
   "connectors.telegramDisconnectTitle": "Diesen Bot trennen?",
   "connectors.telegramDisconnectBody":
@@ -22742,6 +22786,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
   "sched.edit": "Bearbeiten",
+  "sched.channelReply": "Antwort im Chat",
+  "sched.channelReplyTo": "An das Gespräch, auf das sie antwortet",
   "sched.editFor": "Bearbeiten: {subject}",
   "sched.deleteFor": "Löschen: {subject}",
   "sched.editRefused.operatorReason":
@@ -26733,9 +26779,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.setupDetails": "Details zur Kontoeinrichtung",
   "messenger.appReady": "Konten können jetzt verbunden werden.",
   "messenger.appMissing": "Ein Admin muss zuerst die App einrichten.",
-  "messenger.participantScopes": "Erforderliche Mitgliederberechtigungen",
-  "messenger.teamsTenant":
-    "Verbinde die Microsoft-App mit deiner Verzeichnis-ID. Ein Admin muss die aufgeführten delegierten Berechtigungen in Entra freigeben, bevor Teammitglieder sich verbinden können.",
   "messenger.editDraft": "Entwurf bearbeiten",
   "messenger.reviewDelivery": "Vor dem Bearbeiten die Zustellung prüfen",
   "messenger.checkedConversation": "Unterhaltung geprüft",

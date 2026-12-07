@@ -221,7 +221,7 @@ func closedInWeek(
 	// Both halves of the closed figure sum the converted amount, so both take
 	// the mask: a withheld number reappears whole in a total, and won-and-lost
 	// is the total a review is read for.
-	amountSQL, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d",
+	amountSQL, err := auth.MaskedDerivedSQL(ctx, tx, "deal", "amount_minor_base", "d",
 		deals.BaseValueSQL(fmt.Sprintf("$%d", arg(weekValuedAt(end))), fmt.Sprintf("$%d", arg(base)), "d"), arg)
 	if err != nil {
 		return nil, nil, gaps, err

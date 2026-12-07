@@ -31,12 +31,12 @@ type AlreadyMergedError struct {
 
 func (e *AlreadyMergedError) Error() string { return e.Kind + " is already merged" }
 
-// MergedTargetError maps to 422: the chosen survivor is itself archived or
-// merged away, and nothing can merge into a dead record.
+// MergedTargetError maps to 422: the chosen survivor was itself merged away,
+// and nothing can merge into a dead record.
 type MergedTargetError struct{ Kind string }
 
 func (e *MergedTargetError) Error() string {
-	return "merge target " + e.Kind + " is archived; the survivor must be live"
+	return "merge target " + e.Kind + " was merged away; merge into the record it now lives in"
 }
 
 // FieldFault refuses merging into a record that was itself already merged away.

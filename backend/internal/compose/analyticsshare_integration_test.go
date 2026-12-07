@@ -276,21 +276,24 @@ func TestAMaskedRecipientReadsNoMoneyOutOfAFrozenSnapshot(t *testing.T) {
 	e := setupForecast(t)
 	id := e.freezeTwoTeams(t, mine, theirs)
 
-	// MaskAlways withholds the amount on every row, so every row leaves the
-	// money. The counts go with them: a masked row excluded from the total and
-	// counted in eligible_count would advertise a deal whose value is withheld,
-	// and the two numbers would not reconcile against each other.
-	got := e.readShared(e.forecastReader(e.maskedDealReader(principal.MaskAlways)), t, id)
-	if got.Readings.OpenMinor != 0 {
-		t.Errorf("a fully masked reader read %d open and may read no amount at all",
-			got.Readings.OpenMinor)
-	}
-	if got.Readings.EligibleCount != 0 {
-		t.Errorf("a fully masked reader counted %d deals; every row left the sum",
-			got.Readings.EligibleCount)
-	}
-	if !got.Withheld {
-		t.Error("every row was withheld and the answer does not say so")
+	// MaskAlways withholds the field on every row, so every row leaves the
+	// money and its count goes with it. A counted deal whose value is withheld
+	// would not reconcile with the total. The base value is converted through
+	// the currency, so a mask on the currency alone counts too.
+	for _, field := range []string{"amount_minor", "currency"} {
+		ctx := e.maskedDealReader(principal.MaskAlways)
+		actor, _ := principal.Actor(ctx)
+		actor.Permissions.FieldMasks[0].Field = field
+		got := e.readShared(e.forecastReader(principal.WithActor(ctx, actor)), t, id)
+		if got.Readings.OpenMinor != 0 {
+			t.Errorf("a reader masked on %s read %d open", field, got.Readings.OpenMinor)
+		}
+		if got.Readings.EligibleCount != 0 {
+			t.Errorf("a reader masked on %s counted %d deals; every row left the sum", field, got.Readings.EligibleCount)
+		}
+		if !got.Withheld {
+			t.Errorf("a reader masked on %s had every row withheld and the answer does not say so", field)
+		}
 	}
 }
 

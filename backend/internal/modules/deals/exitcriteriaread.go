@@ -17,6 +17,7 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -60,6 +61,9 @@ var criterionKeyShape = regexp.MustCompile(`^[a-z][a-z0-9_]{0,63}$`)
 // row taken first by all three writers removes the race rather than
 // diagnosing it afterwards.
 func lockCriteriaList(ctx context.Context, tx pgx.Tx, stageID ids.StageID) (storekit.RowLock, error) {
+	if err := auth.RefuseArchived(ctx, tx, "stage", stageID.UUID); err != nil {
+		return storekit.RowLock{}, err
+	}
 	return storekit.LockRow(ctx, tx, "stage", stageID.UUID, storekit.LiveOnly)
 }
 

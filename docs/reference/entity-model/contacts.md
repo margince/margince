@@ -1700,7 +1700,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 
 ## legal_entity
 
-30 columns · primary key `(id)` · referenced by 9 foreign keys
+30 columns · primary key `(id)` · referenced by 10 foreign keys
 
 | Column | Type | Required | What it is |
 |---|---|---|---|

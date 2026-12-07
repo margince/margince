@@ -1116,6 +1116,7 @@ var Declared = map[string][]string{
 	"PUT /v1/capture/blocked-domains":                                          {},
 	"PUT /v1/capture/senders/{address}/decision":                               {},
 	"PUT /v1/capture/unrouted-mail/{address}/refusal":                          {},
+	"PUT /v1/channel-connections/{id}/legal-entity":                            {},
 	"PUT /v1/companies/{id}/partner":                                           {},
 	"PUT /v1/company":                                                          {},
 	"PUT /v1/connectors/{provider}/context-tag":                                {"connection_id"},

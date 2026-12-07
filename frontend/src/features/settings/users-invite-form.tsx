@@ -15,6 +15,10 @@ import { type Locale, type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useHoldsAdminRole } from "../../lib/capability";
 import { emailFault } from "../../lib/emailshape";
+import {
+  entityOptions,
+  useEntityChoice,
+} from "../../lib/legalentities.queries";
 import { nameFromEmail } from "../../lib/namefromemail";
 import {
   type FieldLabels,
@@ -29,11 +33,7 @@ import {
 import { roleOptions, useAssignableRoles } from "../../lib/roles.queries";
 import { TEXT_LIMITS } from "../../lib/textlimits_gen";
 import { AccessPreviewPanel } from "./users-access";
-import {
-  entityOptions,
-  useEntityChoice,
-  useMayAssignEntity,
-} from "./users-entitycell";
+import { useMayAssignEntity } from "./users-entitycell";
 import { useMemberRefresh } from "./users-members";
 import { MemberTeamsField } from "./users-teams";
 import "./users-admin.css";

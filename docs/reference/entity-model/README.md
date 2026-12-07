@@ -31,8 +31,8 @@ module to put a change in, read [modules.md](../modules.md).
 | | |
 |---|--:|
 | Tables | 367 |
-| Columns | 4502 |
-| Foreign keys | 650 |
+| Columns | 4503 |
+| Foreign keys | 651 |
 | Owning areas | 40 |
 
 ## The 12 records everything else hangs off
@@ -48,8 +48,8 @@ Ranked by how many foreign keys point at them.
 | [`deal`](deals.md#deal) | [deals](deals.md) | 53 | 32 |
 | [`lead`](contacts.md#lead) | [contacts](contacts.md) | 51 | 21 |
 | [`project`](projects.md#project) | [projects](projects.md) | 24 | 14 |
+| [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 10 |
 | [`language`](compose.md#language) | [compose](compose.md) | 3 | 9 |
-| [`legal_entity`](contacts.md#legal_entity) | [contacts](contacts.md) | 30 | 9 |
 | [`team`](identity.md#team) | [identity](identity.md) | 6 | 9 |
 | [`consent_purpose`](consent.md#consent_purpose) | [consent](consent.md) | 8 | 8 |
 | [`passport`](identity.md#passport) | [identity](identity.md) | 14 | 7 |
@@ -224,7 +224,7 @@ erDiagram
 | [`capture_test_mailbox_sent`](capture.md#capture_test_mailbox_sent) | capture | 8 | 0 |
 | [`capture_thread_verdict`](capture.md#capture_thread_verdict) | capture | 16 | 0 |
 | [`capture_trace`](capture.md#capture_trace) | capture | 13 | 0 |
-| [`channel_connection`](capture.md#channel_connection) | capture | 25 | 4 |
+| [`channel_connection`](capture.md#channel_connection) | capture | 26 | 4 |
 | [`channel_provider`](compose.md#channel_provider) | compose | 5 | 2 |
 | [`chat_bot_delivery`](chatlinks.md#chat_bot_delivery) | chatlinks | 10 | 0 |
 | [`chat_channel_watch`](chatlinks.md#chat_channel_watch) | chatlinks | 18 | 0 |
@@ -360,7 +360,7 @@ erDiagram
 | [`lead_origin`](contacts.md#lead_origin) | contacts | 13 | 2 |
 | [`lead_privacy_notice`](consent.md#lead_privacy_notice) | consent | 12 | 0 |
 | [`lead_score_history`](contacts.md#lead_score_history) | contacts | 9 | 0 |
-| [`legal_entity`](contacts.md#legal_entity) | contacts | 30 | 9 |
+| [`legal_entity`](contacts.md#legal_entity) | contacts | 30 | 10 |
 | [`legal_entity_member`](contacts.md#legal_entity_member) | contacts | 4 | 0 |
 | [`legal_review`](deals.md#legal_review) | deals | 17 | 1 |
 | [`linkedin_account`](contacts.md#linkedin_account) | contacts | 6 | 0 |

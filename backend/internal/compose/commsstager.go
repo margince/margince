@@ -148,40 +148,8 @@ func (s commsStager) StageTx(ctx context.Context, tx pgx.Tx, in activities.Deliv
 	decided := time.Since(decisionStarted)
 	refusal := refuseAtStaging(set)
 	sendmetrics.ObserveDecision(ctx, in.ResumingIntentID, decided, refusal == nil)
-	if refusal != nil {
-		// A REFUSAL IS NOT ALWAYS THE END. If this message is being resumed
-		// from a held row, a named human may have read this very refusal and
-		// decided in writing that it goes anyway. That decision is spent here,
-		// inside the transaction that stages the message, so the send and the
-		// spending are one fact.
-		//
-		// The refusal itself is untouched whichever way this goes: the decision
-		// rows above still record what the engine said, and no suppression is
-		// lifted. What a spent instruction changes is the AUTHORITY the message
-		// leaves under.
-		//
-		// Already resolved and spent by the staging call above, which had to do
-		// it there: the authority is written into the decision rows as they are
-		// inserted, and re-asking here would spend a second decision after the
-		// record of the first had already been written without it.
-		if instruction.IsZero() {
-			// CARRIED OUT, NOT WRITTEN HERE. Recording the review needs its own
-			// transaction — this one is about to roll back and would take the
-			// row with it — and opening one now would hold two connections from
-			// the same pool at once. Sixteen concurrent refusals would then wait
-			// on each other for a connection none of them can release.
-			//
-			// So the snapshot travels on the error, and whoever unwinds the
-			// transaction writes it once the connection is back.
-			return &pendingReviewError{set: set, cause: refusal}
-		}
-		// The delivery says so too, because the WORKER reads this row and never
-		// reads the per-recipient decisions. A build that does not recognise
-		// the authority parks the message rather than sending one it has no
-		// rules for.
-		if err := s.store.RecordDirectedExecutionTx(ctx, tx, id, instruction); err != nil {
-			return err
-		}
+	if err := s.stageDespiteRefusalTx(ctx, tx, id, set, instruction, refusal); err != nil {
+		return err
 	}
 	return s.runner.EnqueueTx(ctx, tx, SendEmailArgs{
 		DeliveryID: id.String(),
@@ -335,19 +303,36 @@ func (s commsStager) StageChannelTx(ctx context.Context, tx pgx.Tx, in activitie
 	if s.authority == nil {
 		return errors.New("compose: no authorization authority is wired on this send path")
 	}
-	set, err := s.authority.AuthorizeStagingTx(ctx, tx, id, in.Authorization)
+	// A released held reply names its intent, so a recorded decision is spent
+	// here as on the mail path. A channel reply's words are its body alone.
+	set, instruction, err := s.authority.AuthorizeStagingWithDecisionTx(
+		ctx, tx, id, in.Authorization, in.ResumingIntentID, consent.SendingDigest("", in.Body, ""))
 	if err != nil {
 		return err
 	}
-	if err := refuseAtStaging(set); err != nil {
-		// Carried out for the email path's reason: this transaction is about
-		// to roll back, and opening a second one now would hold two pool
-		// connections at once.
-		return &pendingReviewError{set: set, cause: err}
+	if err := s.stageDespiteRefusalTx(ctx, tx, id, set, instruction, refuseAtStaging(set)); err != nil {
+		return err
 	}
 	return s.runner.EnqueueTx(ctx, tx, SendEmailArgs{
 		DeliveryID: id.String(),
 	}, sendInsertOpts())
+}
+
+// stageDespiteRefusalTx lets a refused delivery stay staged only on a named
+// human's decision, which staging already spent. The delivery row says so too,
+// because the worker reads it and never the per-recipient decisions. With no
+// decision the refusal travels out as a pendingReviewError: this transaction
+// rolls back, and its review is recorded once the connection is free.
+func (s commsStager) stageDespiteRefusalTx(
+	ctx context.Context, tx pgx.Tx, id ids.UUID, set commsauthz.DecisionSet, instruction ids.UUID, refusal error,
+) error {
+	if refusal == nil {
+		return nil
+	}
+	if instruction.IsZero() {
+		return &pendingReviewError{set: set, cause: refusal}
+	}
+	return s.store.RecordDirectedExecutionTx(ctx, tx, id, instruction)
 }
 
 // refuseAtStaging stops a send at the keyboard for an absolute denial, which no
@@ -380,8 +365,8 @@ func anyEnforcedDenial(denied []commsauthz.Decision) bool {
 // list is a real answer: the caller may only stop and report, and the review
 // reference still travels.
 func actionsForRefusal(ctx context.Context, review consent.Review) []string {
-	// The directed send resumes the held message, so a refusal with none (a
-	// channel reply) offers nothing.
+	// The directed send resumes the held message, so a refusal that held
+	// nothing offers nothing.
 	if review.IntentID.IsZero() {
 		return nil
 	}
