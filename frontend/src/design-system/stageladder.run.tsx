@@ -2,7 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
+import {
+  type ReactNode,
+  type RefObject,
+  useCallback,
+  useLayoutEffect,
+  useRef,
+} from "react";
 import { useT } from "../i18n";
 import { useScrollRegion } from "./atoms";
 import { IconAction } from "./iconaction";
@@ -13,6 +19,7 @@ import {
   useClippedEdges,
 } from "./scrollregion";
 import type { StageStep } from "./stageladder";
+import { watchSize } from "./watchsize";
 
 /**
  * The scrolling row of open stages that both shapes of `StageLadder` draw. It
@@ -33,23 +40,43 @@ export function LadderRun({
   // needs its own keyboard stop. The hook gives one only while it overflows.
   const region = useScrollRegion(runRef, label);
   const settleOn = restingStage(steps);
+  const readerMoved = useRef(false);
+  const holdPlace = useCallback(() => {
+    readerMoved.current = true;
+  }, []);
   useLayoutEffect(() => {
     const scroller = runRef.current;
     if (!scroller) {
       return;
     }
-    const rung = scroller.firstElementChild?.children[settleOn];
-    if (!rung) {
-      scroller.scrollLeft = 0;
-      return;
+    readerMoved.current = false;
+    settle(scroller, settleOn);
+    // A late font or a renamed stage moves the rest position after this first
+    // settle. The run's own scroll event is not a reader move, so it is not heard.
+    const resettle = () => {
+      if (!readerMoved.current) {
+        settle(scroller, settleOn);
+      }
+    };
+    const list = scroller.firstElementChild;
+    const stops = [scroller, list instanceof HTMLElement ? list : null].map(
+      (box) => watchSize({ current: box })(resettle),
+    );
+    for (const move of READER_MOVES) {
+      scroller.addEventListener(move, holdPlace, { passive: true });
     }
-    // Measured against the scroller's own box, so no ancestor needs a position.
-    // The browser clamps past either end, so a ladder that fits stays put.
-    scroller.scrollLeft += restingShift(rung.getBoundingClientRect(), scroller);
-  }, [settleOn]);
+    return () => {
+      for (const stop of stops) {
+        stop();
+      }
+      for (const move of READER_MOVES) {
+        scroller.removeEventListener(move, holdPlace);
+      }
+    };
+  }, [settleOn, holdPlace]);
   const edges = useClippedEdges(runRef);
   return (
-    <RunPager runRef={runRef} edges={edges}>
+    <RunPager runRef={runRef} edges={edges} onPage={holdPlace}>
       {/* The scroller is a box of its own because the region it may
           become would otherwise replace the list's role. */}
       <div className={runClass(edges)} ref={runRef} {...region}>
@@ -63,6 +90,20 @@ export function LadderRun({
 // offer. One the reader may not take and the record never took says nothing.
 export function isOfferedExit(step: StageStep): boolean {
   return step.terminal === true && (step.current === true || !!step.onPick);
+}
+
+// What a reader does to move the run: drag it, wheel or swipe it, or key it.
+const READER_MOVES = ["pointerdown", "wheel", "touchstart", "keydown"] as const;
+
+function settle(scroller: HTMLElement, settleOn: number) {
+  const rung = scroller.firstElementChild?.children[settleOn];
+  if (!rung) {
+    scroller.scrollLeft = 0;
+    return;
+  }
+  // Measured against the scroller's own box, so no ancestor needs a position.
+  // The browser clamps past either end, so a ladder that fits stays put.
+  scroller.scrollLeft += restingShift(rung.getBoundingClientRect(), scroller);
 }
 
 // The rung the run centres on: where the record stands, or, for a record that
@@ -107,10 +148,12 @@ const PAGE_SHARE = 0.75;
 function RunPager({
   runRef,
   edges,
+  onPage,
   children,
 }: Readonly<{
   runRef: RefObject<HTMLDivElement | null>;
   edges: ClippedEdges;
+  onPage: () => void;
   children: ReactNode;
 }>) {
   const t = useT();
@@ -143,6 +186,7 @@ function RunPager({
       return;
     }
     pressed.current = side;
+    onPage();
     // scrollLeft grows rightward, toward the start of a right-to-left run.
     const rightward =
       (side === "end") === (getComputedStyle(scroller).direction !== "rtl");
