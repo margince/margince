@@ -53,8 +53,8 @@ export type WriteTo = (target: WriteToTarget) => void;
 const WriteToContext = createContext<WriteTo | null>(null);
 
 /**
- * The way to write to an address from the product, or null when nothing
- * hosts a composer (a story or a test that mounted a surface on its own). A
+ * The way to write to an address from the product. It is null when nothing
+ * hosts a composer, such as a story or a test that mounts a surface alone. A
  * surface answers null with the reader's own mail client, never with a press
  * that opens nothing.
  */
