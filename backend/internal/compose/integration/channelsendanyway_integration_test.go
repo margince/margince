@@ -10,7 +10,10 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/modules/consent"
+	"github.com/margince/margince/backend/internal/modules/privacy"
+	"github.com/margince/margince/backend/internal/modules/search"
 )
 
 // refusedChannelReply is a channel reply the engine refused and held, with the
@@ -74,5 +77,22 @@ func TestAHeldChannelReplyPressedAgainIsOneHeldReply(t *testing.T) {
 	}
 	if n := heldChannelReplies(t, reviews); n != 1 {
 		t.Fatalf("%d channel replies held after two presses, want 1", n)
+	}
+}
+
+// A held channel reply names no address, so the erasure finds it through the
+// conversation it answers: it is cancelled and its words are gone.
+func TestErasingTheCustomerCancelsTheirHeldChannelReply(t *testing.T) {
+	c, reviews, _ := refusedChannelReply(t)
+	admin := (&preflightEnv{AppEnv: c.AppEnv, user: c.User}).privacyAdmin(t)
+	if err := privacy.NewEraser(compose.InstallationDB(c.Pool)).WithEdgeInvalidator(search.RecomputeEdgesForActivities).
+		EraseContact(admin, uuidOf(t, c.ContactID), "art-17"); err != nil {
+		t.Fatalf("erasing the customer: %v", err)
+	}
+	if n := heldChannelReplies(t, reviews); n != 0 {
+		t.Fatalf("%d channel replies still held for an erased customer, want 0", n)
+	}
+	if n := reviews.count(t, `SELECT count(*) FROM scheduled_send WHERE payload::text LIKE '%Our spring offer%'`); n != 0 {
+		t.Fatal("the words of a reply to an erased customer survive in its held row")
 	}
 }
