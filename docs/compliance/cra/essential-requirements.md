@@ -111,8 +111,8 @@ Decision: the audit trail of domain changes, `audit_log`, stays mandatory. Secur
 that trail gets a control a workspace admin can switch off. Owner: Lars. Date: 30 November 2026,
 in [#13593](https://github.com/margince/margince/issues/13593).
 
-Reason: every mutation writes its domain row, its `audit_log` row and its outbox row in one transaction
-([write backbone](../../explanation/write-backbone.md)). The trail is also how a workspace shows who changed
+Reason: a domain change writes its `audit_log` row in the same transaction as the change
+([write backbone](../../explanation/write-backbone.md)), so the trail cannot miss a change that committed. The trail is also how a workspace shows who changed
 personal data, which the accountability duty of Article 5(2) GDPR asks for. Sign-in records and the IP address
 of a session are personal data of the members, and a workspace can have reasons not to keep them.
 
@@ -125,13 +125,14 @@ The switch is [#14429](https://github.com/margince/margince/issues/14429). The p
 | Successful sign-in: password, second factor or SSO | `system_log`, action `login` | [login](../../../backend/internal/modules/identity/login.go), [second factor](../../../backend/internal/modules/identity/mfachallenge.go), [SSO](../../../backend/internal/modules/identity/federatedidentity.go) | Security monitoring, admin switch |
 | Failed sign-in and lockout, with a hash of the address tried, keyed when the installation has a root key (password), or the provider and reason (SSO) | `system_log`, action `login` | [lockout](../../../backend/internal/modules/identity/lockout.go), [SSO](../../../backend/internal/modules/identity/ssologin.go) | Security monitoring, admin switch |
 | Failed second factor and wrong current password | `system_log` | [second factor](../../../backend/internal/modules/identity/mfachallenge.go), [password change](../../../backend/internal/modules/identity/changepassword.go) | Security monitoring, admin switch |
-| Credential changes a member makes: password change and reset, own second factor on and off, ended sessions | `system_log` | [password change](../../../backend/internal/modules/identity/changepassword.go), [reset](../../../backend/internal/modules/identity/reset.go), [second factor](../../../backend/internal/modules/identity/mfa.go), [own sessions](../../../backend/internal/modules/identity/sessions.go), [member sessions](../../../backend/internal/modules/identity/usersessions.go) | Security monitoring, admin switch; the owner confirms this side in #14429 |
-| IP address and browser of a session | `session.ip` and `session.user_agent`, deleted once the session is revoked or expired, at most 200 rows each time a new session starts | [session start](../../../backend/internal/modules/identity/sessiontoken.go), [removal](../../../backend/internal/modules/identity/expiredcredentialreap.go) | Security monitoring, admin switch |
+| Credential changes: a member's password change and reset, a member's own second factor on and off, and a session ended by its member or by an admin | `system_log` | [password change](../../../backend/internal/modules/identity/changepassword.go), [reset](../../../backend/internal/modules/identity/reset.go), [second factor](../../../backend/internal/modules/identity/mfa.go), [own sessions](../../../backend/internal/modules/identity/sessions.go), [member sessions](../../../backend/internal/modules/identity/usersessions.go) | Security monitoring, admin switch; the owner confirms this side in #14429 |
+| IP address and browser of a session | `session.ip` and `session.user_agent`, kept after the session is revoked or expired, until a later session start deletes it, at most 200 rows each time | [session start](../../../backend/internal/modules/identity/sessiontoken.go), [removal](../../../backend/internal/modules/identity/expiredcredentialreap.go) | Security monitoring, admin switch |
 | Request line: method, path, route, status and timings, with no address or user | process log output | [access log](../../../backend/internal/platform/httpserver/observe.go) | Security monitoring, admin switch ([#14429](https://github.com/margince/margince/issues/14429)); today only the operator drops it, with `--log-level warn`, which also drops every other info line |
 
 The product never reads `session.ip`; the session lists show only the browser.
 Sign-in entries and password-reset entries of `system_log` age out after 400 days
 ([windows](../../../backend/internal/platform/database/storekit/systemlogprune.go)); the other entries above have no window.
+A failed sign-in row whose address hash still waits for its key stays past 400 days, until the re-key pass reaches it.
 
 Three stored items are outside the split, because they do not record activity:
 

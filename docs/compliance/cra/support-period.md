@@ -64,8 +64,11 @@ a longer period when the expected use is longer. Whether five years matches the 
 declaration promises after its end date, are part of the counsel review.
 
 The images and server bundles carry the application's dependencies, so those move with the latest release.
-PostgreSQL, Redis, the object store, the proxy and the host stay with the operator. An upgrade that needs new
-hardware or a basic change to them counts as an added cost, and the *No added cost* row applies.
+On a server install, PostgreSQL, Redis, the object store, the proxy and the host stay with the operator.
+The Compose folder of a release pins PostgreSQL, Redis and nginx images
+([compose.yaml](../../../scripts/deploy/compose/compose.yaml)), so on that path they can change with the release.
+On either path, an upgrade that needs new hardware or a basic change to the environment counts as an added
+cost, and the *No added cost* row applies.
 The decision rests on this reading of Article 13(8) and 13(10); legal counsel reviews its wording before
 Gradion Pte. Ltd. signs a declaration.
 
