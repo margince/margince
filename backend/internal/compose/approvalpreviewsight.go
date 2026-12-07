@@ -354,8 +354,7 @@ func (r approvalPreviewReader) viewerReadsEvery(ctx context.Context, touched map
 }
 
 // viewerReadsEach answers, for each set, whether the caller opens every record
-// in it. Each type is named once for all the sets together, so a page of
-// approvals costs one read per type.
+// in it. One label read per type covers all the sets together.
 func (r approvalPreviewReader) viewerReadsEach(ctx context.Context, sets []map[string][]ids.UUID) ([]bool, error) {
 	wanted := map[string][]ids.UUID{}
 	for _, set := range sets {

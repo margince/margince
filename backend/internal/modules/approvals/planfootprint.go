@@ -24,7 +24,7 @@ type PlanSight struct {
 	Footprint func(context.Context, crmcontracts.Approval) (*approvalplan.Footprint, error)
 	// Clears answers, for each approval, whether the caller opens every record
 	// and sees every field its footprint names. A nil footprint is one no
-	// writer stored. A page asks once, so its records are read once per type.
+	// writer stored. A page asks in one call, so each record type is read one time.
 	Clears func(context.Context, []crmcontracts.Approval, []*approvalplan.Footprint) ([]bool, error)
 }
 
