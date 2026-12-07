@@ -81,7 +81,8 @@ func sarMessagingSections(pkg *SARPackage, contactID ids.ContactID, emails, ownE
 		                          coalesce(s.payload->'recipients', '[]'::jsonb)
 		                          || coalesce(s.payload->'cc', '[]'::jsonb)
 		                          || coalesce(s.payload->'bcc', '[]'::jsonb)) AS addr
-		           WHERE lower(addr) IN (SELECT email FROM contact_email WHERE contact_id = $1))`, nil},
+		           WHERE lower(addr) IN (SELECT email FROM contact_email WHERE contact_id = $1))
+		      OR ` + heldChannelReplyOfSQL("s", "$1"), nil},
 		// The messages still waiting for a human to decide them. A staged
 		// approval holds a whole composed message before any scheduled row or
 		// activity exists, so neither section above can see it — and a subject

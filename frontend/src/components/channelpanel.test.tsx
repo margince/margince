@@ -603,7 +603,10 @@ describe("ChannelPanel", () => {
     );
     await waitFor(() =>
       expect(writes).toEqual([
-        { method: "PATCH", body: { verbosity: "silent" } },
+        {
+          method: "PATCH",
+          body: { verbosity: "silent", expected_link_id: link.id },
+        },
       ]),
     );
     await waitFor(() =>

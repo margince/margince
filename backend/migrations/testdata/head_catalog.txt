@@ -2902,6 +2902,7 @@ public.channel_connection.capture_resumed_at timestamp with time zone gen=- def=
 public.channel_connection.channel_connection_address_check CHECK ((((provider = 'dispact'::text) = (address IS NOT NULL)) AND ((address IS NULL) OR (address ~ '^https?://'::text))))
 public.channel_connection.channel_connection_child_names_account CHECK (((parent_connection_id IS NULL) OR (account_id IS NOT NULL)))
 public.channel_connection.channel_connection_connected_by_fkey FOREIGN KEY (connected_by) REFERENCES app_user(id) ON DELETE RESTRICT
+public.channel_connection.channel_connection_legal_entity_id_fkey FOREIGN KEY (legal_entity_id) REFERENCES legal_entity(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_owner_shape CHECK (((ownership = 'member'::text) = (owner_user_id IS NOT NULL)))
 public.channel_connection.channel_connection_owner_user_id_fkey FOREIGN KEY (owner_user_id) REFERENCES app_user(id) ON DELETE RESTRICT
 public.channel_connection.channel_connection_ownership_check CHECK ((ownership = ANY (ARRAY['workspace'::text, 'member'::text])))
@@ -2921,6 +2922,7 @@ public.channel_connection.home_read_fence_business_connection CREATE TRIGGER hom
 public.channel_connection.id uuid NOT NULL gen=- def=uuidv7()
 public.channel_connection.last_polled_at timestamp with time zone gen=- def=-
 public.channel_connection.last_update_at timestamp with time zone gen=- def=-
+public.channel_connection.legal_entity_id uuid gen=- def=-
 public.channel_connection.owner_user_id uuid gen=- def=-
 public.channel_connection.ownership text NOT NULL gen=- def='workspace'::text
 public.channel_connection.parent_connection_id uuid gen=- def=-
@@ -2930,7 +2932,7 @@ public.channel_connection.seat_id uuid gen=- def=-
 public.channel_connection.status text NOT NULL gen=- def=-
 public.channel_connection.text_bound_insert CREATE TRIGGER text_bound_insert AFTER INSERT ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), NULL::jsonb, '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
 public.channel_connection.text_bound_update CREATE TRIGGER text_bound_update AFTER UPDATE ON public.channel_connection FOR EACH ROW WHEN (text_row_exceeds_bounds(to_jsonb(new.*), to_jsonb(old.*), '{"status": 20000, "address": 500, "provider": 20000, "ownership": 20000, "account_id": 20000, "channel_id": 20000, "channel_label": 120, "credential_ref": 20000, "events_credential_ref": 20000}'::jsonb)) EXECUTE FUNCTION refuse_oversized_text('{"account_id":20000,"address":500,"channel_id":20000,"channel_label":120,"credential_ref":20000,"events_credential_ref":20000,"ownership":20000,"provider":20000,"status":20000}')
-public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN (((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) IS DISTINCT FROM (((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
+public.channel_connection.trg_channel_connection_updated CREATE TRIGGER trg_channel_connection_updated BEFORE UPDATE ON public.channel_connection FOR EACH ROW WHEN ((((((to_jsonb(old.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text) IS DISTINCT FROM ((((to_jsonb(new.*) - 'poll_offset'::text) - 'last_polled_at'::text) - 'last_update_at'::text) - 'legal_entity_id'::text))) EXECUTE FUNCTION set_updated_at_bump_version()
 public.channel_connection.updated_at timestamp with time zone NOT NULL gen=- def=now()
 public.channel_connection.version bigint NOT NULL gen=- def=1
 public.channel_connection_owner_idx CREATE INDEX channel_connection_owner_idx ON public.channel_connection USING btree (owner_user_id) WHERE (owner_user_id IS NOT NULL)
@@ -7191,6 +7193,7 @@ public.idx_ai_call_occurred CREATE INDEX idx_ai_call_occurred ON public.ai_call 
 public.idx_alink_company CREATE INDEX idx_alink_company ON public.activity_link USING btree (company_id) WHERE (company_id IS NOT NULL)
 public.idx_alink_contact CREATE INDEX idx_alink_contact ON public.activity_link USING btree (contact_id) WHERE (contact_id IS NOT NULL)
 public.idx_alink_deal CREATE INDEX idx_alink_deal ON public.activity_link USING btree (deal_id) WHERE (deal_id IS NOT NULL)
+public.idx_alink_deal_judged CREATE INDEX idx_alink_deal_judged ON public.activity_link USING btree (deal_id, activity_id) WHERE (deal_relevance = ANY (ARRAY['unrelated'::text, 'uncertain'::text]))
 public.idx_alink_lead CREATE INDEX idx_alink_lead ON public.activity_link USING btree (lead_id) WHERE (lead_id IS NOT NULL)
 public.idx_alink_project CREATE INDEX idx_alink_project ON public.activity_link USING btree (project_id) WHERE (project_id IS NOT NULL)
 public.idx_alink_work_given_by CREATE INDEX idx_alink_work_given_by ON public.activity_link USING btree (work_given_by) WHERE (work_given_by IS NOT NULL)

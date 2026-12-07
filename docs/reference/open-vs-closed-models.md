@@ -13,7 +13,7 @@ This page sets the open-weight model setups beside the closed ones, with Gemini 
 | Anthropic Claude | closed | 31 | 4 | 3 | 0 | 11 | $0.2566 | 4.0× |
 | OpenAI models, through OpenRouter | closed | 24 | 9 | 5 | 0 | 11 | $0.0470 | 0.7× |
 | Gemma 4 you could run yourself, through OpenRouter | open (Gemma 4) | 28 | 8 | 2 | 0 | 11 | $0.0317 | 0.5× |
-| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 31 | 5 | 2 | 0 | 2 | $0.0453 | 0.7× |
+| DeepSeek V4.1 Flash, through OpenRouter | open (DeepSeek) | 31 | 5 | 2 | 0 | 3 | $0.0453 | 0.7× |
 | Mistral models in the EU, through OpenRouter | open (Mistral) | 8 | 9 | 21 | 0 | 11 | $0.0875 | 1.3× |
 
 Read the counts as a rough order. Each grade rests on one run, and an older record may be graded by another judge, so a gap of one or two features says little.
@@ -85,7 +85,7 @@ The standard is Google Gemini.
 | Feature | Gemini | Open setup | Cost of one run: Gemini | Cost of one run: open |
 |---|---|---|---:|---:|
 | Reading what a company needs | Ready · re-check pending (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0006 | $0.0005 |
-| Agent reasoning loop | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet (`deepseek/deepseek-v4.1-flash`) | $0.0192 | $0.0189 |
+| Agent reasoning loop | Usable with care · re-check pending (`gemini-3.8-flash`) | Not reliable yet · re-check pending (`deepseek/deepseek-v4.1-flash`) | $0.0192 | $0.0189 |
 | Morning brief ranking | Ready (`gemini-3.8-flash`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0008 | $0.0001 |
 | Message classification | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0003 | $0.0002 |
 | Thread confidentiality check | Ready (`gemini-3.1-flash-lite`) | Ready (`deepseek/deepseek-v4.1-flash`) | $0.0004 | $0.0002 |

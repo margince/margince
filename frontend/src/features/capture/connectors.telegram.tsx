@@ -30,6 +30,7 @@ import {
   CHANNEL_CONNECTIONS_KEY,
   channelConnectionsNotConfigured,
 } from "./channelconfiguration";
+import { BotEntity } from "./connectors.botentity";
 import { pollStopped } from "./connectors.businesshealth";
 import {
   ChannelSetUpRow,
@@ -252,7 +253,15 @@ function BotConnectionRow({
             </OverflowMenu>
           )
         }
-      />
+      >
+        {/* Only a Telegram bot talks to customers, so only it needs a company. */}
+        {provider === "telegram" && (
+          <BotEntity
+            connection={connection}
+            name={t("connectors.channel.telegram")}
+          />
+        )}
+      </ProviderRow>
     </div>
   );
 }

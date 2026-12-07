@@ -149,6 +149,7 @@ func chatRecord(binding connector.ChatBinding, msg connector.ChatMessage) (conne
 			pinnedPosture:            binding.PinnedPosture,
 			businessChatLink:         businessLink,
 			businessChatCustomerKeys: businessCustomerKeys,
+			through:                  throughConnectionOf(binding),
 			sourceRevision:           msg.Revision,
 			sourceRevisionSeq:        msg.RevisionSeq,
 		},

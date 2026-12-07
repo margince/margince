@@ -9166,6 +9166,45 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{address} đã đạt giới hạn thư quảng cáo.",
   "compose.sendAnyway.finding.lawfulBasis":
     "Chưa ghi nhận căn cứ pháp lý cho {address}.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "Tin nhắn này không nêu mục đích nào mà bước kiểm tra biết cho {address}.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} không khớp với một liên hệ duy nhất.",
+  "compose.sendAnyway.finding.labelMissing":
+    "Tiêu đề thiếu nhãn quảng cáo mà {address} cần.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} cần nhãn quảng cáo khác với các địa chỉ nhận còn lại.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Không có dữ liệu nào cho thấy tin nhắn này tới {address} thuộc một giao dịch.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "Theo dữ liệu đã ghi nhận, tin nhắn này tới {address} thuộc loại khác với loại được nêu.",
+  "compose.sendAnyway.editChannel": "Sửa tin nhắn để gửi.",
+  "compose.sendAnyway.channelFinding.objected":
+    "Liên hệ này đã phản đối quảng cáo.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "Liên hệ này đã rút lại sự đồng ý cho loại thư này.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "Liên hệ này đã yêu cầu không liên hệ.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Dữ liệu về liên hệ này đang bị hạn chế xử lý.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "Liên hệ này đã hủy nhận quảng cáo sau khi yêu cầu báo giá này.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "Chưa ghi nhận lý do liên hệ với liên hệ này.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "Chưa ghi nhận quyền gửi quảng cáo cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "Liên hệ này đã đạt giới hạn thư quảng cáo.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "Chưa ghi nhận căn cứ pháp lý cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "Tin nhắn này không nêu mục đích nào mà bước kiểm tra biết cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Không có dữ liệu nào cho thấy tin nhắn này tới liên hệ này thuộc một giao dịch.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "Theo dữ liệu đã ghi nhận, tin nhắn này tới liên hệ này thuộc loại khác với loại được nêu.",
+  "compose.sendAnyway.channelFinding.other":
+    "Không thể gửi tin nhắn này tới liên hệ này ở dạng hiện tại.",
   "compose.sendAnyway.finding.other":
     "Không thể gửi tin nhắn này tới {address} ở dạng hiện tại.",
   "compose.sendAnyway.finding.none":
@@ -13849,8 +13888,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramTitle": "Bot Telegram",
   "connectors.telegramSub": "Một bot nhận và gửi tin nhắn cho cả công ty.",
 
-  "connectors.telegramReadOnly":
-    "Bạn không được kết nối hoặc đổi bot này.",
+  "connectors.telegramReadOnly": "Bạn không được kết nối hoặc đổi bot này.",
+  "connectors.botEntity": "Pháp nhân của {name}",
+  "connectors.botEntityHint":
+    "Tin nhắn gửi tới bot được ghi nhận cho pháp nhân này, và câu trả lời qua bot được gửi thay mặt pháp nhân đó. Tin nhắn đã lưu giữ nguyên pháp nhân của chúng.",
+  "connectors.botEntitySaved": "{name} giờ đại diện cho {entity}",
   "connectors.telegramEditToken": "Thay token",
   "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":
@@ -22140,6 +22182,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
   "sched.edit": "Chỉnh sửa",
+  "sched.channelReply": "Trả lời qua kênh",
+  "sched.channelReplyTo": "Gửi tới cuộc trò chuyện mà nó trả lời",
   "sched.editFor": "Chỉnh sửa: {subject}",
   "sched.deleteFor": "X\u00f3a: {subject}",
   "sched.editRefused.operatorReason":
@@ -26023,9 +26067,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.appReady": "Mọi người có thể kết nối tài khoản.",
   "messenger.appMissing":
     "Quản trị viên cần hoàn tất thiết lập ứng dụng trước.",
-  "messenger.participantScopes": "Quyền cần thiết của người tham gia",
-  "messenger.teamsTenant":
-    "Gắn ứng dụng Microsoft với ID thư mục của bạn. Quản trị viên thư mục phải cấp các quyền được ủy quyền trong Entra trước khi đồng nghiệp kết nối.",
   "messenger.editDraft": "Sửa bản nháp",
   "messenger.reviewDelivery": "Kiểm tra việc gửi trước khi sửa",
   "messenger.checkedConversation": "Đã kiểm tra cuộc trò chuyện",

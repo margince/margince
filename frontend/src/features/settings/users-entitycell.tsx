@@ -7,13 +7,14 @@ import type { DataTableColumn } from "../../design-system/datatable";
 import { InlineChoice } from "../../design-system/inlinechoice";
 import { Select } from "../../design-system/select";
 import { useToast } from "../../design-system/toast";
-import { type Translator, useT } from "../../i18n";
-import { useCan, useCanWrite } from "../../lib/capability";
+import { useT } from "../../i18n";
+import { useCanWrite } from "../../lib/capability";
 import {
+  entityOptions,
   type LegalEntity,
   useAssignLegalEntity,
+  useEntityChoice,
   useEntityOfUser,
-  useLegalEntities,
 } from "../../lib/legalentities.queries";
 import type { User } from "./users-members";
 
@@ -49,24 +50,6 @@ export function useEntityColumn(
         />
       ),
   };
-}
-
-/**
- * The entities a member can be placed in, and the default one a member with
- * no assignment works for. The default is undefined while there is nothing to
- * choose: the reader may not read entities, or the installation has only one.
- */
-export function useEntityChoice(enabled: boolean): Readonly<{
-  entities: readonly LegalEntity[];
-  fallback: LegalEntity | undefined;
-}> {
-  const shown = useCan("legal_entity", "read") && enabled;
-  const entities = useLegalEntities(shown).data ?? [];
-  const fallback = entities.find((entity) => entity.is_default);
-  if (!shown || entities.length < 2) {
-    return { entities: [], fallback: undefined };
-  }
-  return { entities, fallback };
 }
 
 /** Whether the reader may place a member in an entity: both assignment grants. */
@@ -128,17 +111,6 @@ export function MemberEntityField({
       )}
     </Field>
   );
-}
-
-/** An entity picker's options, each entity under the name it shows. */
-export function entityOptions(
-  t: Translator,
-  entities: readonly LegalEntity[],
-): { value: string; label: string }[] {
-  return entities.map((entity) => ({
-    value: entity.id,
-    label: entity.display_name || t("legalEntities.defaultUnnamed"),
-  }));
 }
 
 export function MemberEntity({
