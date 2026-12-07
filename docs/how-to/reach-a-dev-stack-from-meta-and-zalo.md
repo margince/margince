@@ -42,7 +42,7 @@ does.
    download the file.
 2. Put the file in an empty folder under the name Zalo shows after `zalo_verifier`. The name is case sensitive,
    and Zalo's font draws a lowercase `l` like a capital `I`. Copy it from the file Zalo downloaded.
-3. Save this as `zalo-proxy.mjs` outside the checkout. It serves the files in that folder and forwards every
+3. Save this as a script file outside the checkout. It serves the files in that folder and forwards every
    other request to the API:
 
    ```js
@@ -68,7 +68,7 @@ does.
    }).listen(listen, "127.0.0.1");
    ```
 
-4. Run `node zalo-proxy.mjs <folder> 18081 18080`, and open the tunnel to the proxy port, `18081`, instead of the
+4. Run it with `node <script> <folder> 18081 18080`, and open the tunnel to the proxy port, `18081`, instead of the
    API port. A quick tunnel cannot be pointed elsewhere later, so the proxy comes first. Repeat the steps above
    for the new address.
 5. In Zalo, choose **Authentication**. Then save the webhook URL from the setup guide on the app's **Webhook**

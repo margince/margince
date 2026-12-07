@@ -61,8 +61,8 @@ func TestReceiveRefusesAnUnsignedOrMisSignedEventBeforeStoringAnything(t *testin
 	}
 }
 
-// Zalo's registration sample: posted when an admin saves the webhook URL, before
-// the admin has the OA secret key that Zalo shows only once the URL is saved.
+// Zalo posts its registration sample when an admin saves the webhook URL. Zalo
+// shows the OA secret key only after that, so the sample cannot be signed by it.
 const zaloRegistrationSample = `{"app_id":"` + unitApp + `","event_name":"user_send_text","timestamp":"` + unitTime + `","sender":{"id":"5550001"},"recipient":{"id":"` + unitOA + `"},"message":{"msg_id":"This is message id","text":"This is testing message"}}`
 
 func TestReceiveAcknowledgesZalosRegistrationSampleWhateverAccountsAreConnected(t *testing.T) {
