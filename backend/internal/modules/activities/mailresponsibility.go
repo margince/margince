@@ -26,8 +26,16 @@ func personalMailResponsibilitySQL(owner *ids.UUID, identities string, arg func(
 		return "(a.kind <> 'email' OR " + soleDirectSeatSQL(identities) + " IS NOT NULL)"
 	}
 	seat := fmt.Sprintf("$%d::uuid", arg(*owner))
-	return fmt.Sprintf("(a.kind = 'email' AND a.id IN (SELECT unnest(%s)) AND %s = %s)",
-		storekit.DirectMailActivitiesSQL(identities, seat, waitingMailCutoffSQL(asOf, days), heldRequestIDsSQL()), soleDirectSeatSQL(identities), seat)
+	return fmt.Sprintf("(a.kind = 'email' AND %s AND %s = %s)",
+		messageAmongSQL(storekit.DirectMailActivitiesSQL(identities, seat, waitingMailCutoffSQL(asOf, days), heldRequestIDsSQL())),
+		soleDirectSeatSQL(identities), seat)
+}
+
+// messageAmongSQL keeps the waiting message `a` among the ids of list, an SQL
+// array. As a semi-join Postgres reads those messages by id. As `= ANY` it added
+// the list to a walk of the date index, which read every young inbound mail.
+func messageAmongSQL(list string) string {
+	return "a.id IN (SELECT unnest(" + list + "))"
 }
 
 // mailSeats is whose mail one waiting scan reads before WaitingScanCap. It is
