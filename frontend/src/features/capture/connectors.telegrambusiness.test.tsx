@@ -161,6 +161,7 @@ function stubApi(opts: StubOpts) {
           );
         }
         if (opts.approveStatus === 409) {
+          opts.accounts = [{ ...pending, status: "disconnected" }];
           return jsonResponse(
             { status: 409, code: "conflict", title: "Conflict" },
             409,
@@ -606,8 +607,8 @@ describe("the Telegram Business accounts", () => {
     ).toEqual({ readerTeamId: otherTeam.id });
   });
 
-  it("says the owner switched the link off when approving answers 409", async () => {
-    const calls = stubApi({ accounts: [pending], approveStatus: 409 });
+  it("says the owner switched the link off when approving answers 409, and closes onto the group title", async () => {
+    stubApi({ accounts: [pending], approveStatus: 409 });
     const user = userEvent.setup();
     render();
     const dialog = await approveWithTeam(user);
@@ -617,9 +618,18 @@ describe("the Telegram Business accounts", () => {
       ),
     ).toBeVisible();
     await waitFor(() =>
-      expect(calls.filter((c) => c === "GET /telegram-business")).toHaveLength(
-        2,
-      ),
+      expect(
+        within(screen.getByTestId("telegram-business-connection")).queryByRole(
+          "button",
+          { name: englishCopy["connectors.tgbiz.approve"], hidden: true },
+        ),
+      ).toBeNull(),
+    );
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() =>
+      expect(
+        screen.getByText(englishCopy["connectors.channel.businessGroup"]),
+      ).toHaveFocus(),
     );
   });
 
@@ -926,23 +936,18 @@ describe("the rows of the Telegram Business group", () => {
     expect(within(row).getByText("Jonas Weiss")).toBeVisible();
   });
 
-  it("says only who reads an account, without when it was linked or approved", async () => {
+  it("heads each account at h5 under the h4 group, and says only who reads it", async () => {
     stubApi({ accounts: [live] });
     render();
     const row = await screen.findByTestId("telegram-business-connection");
     const facts = row.querySelector(".provider-row-facts");
     expect(facts?.textContent).toMatch(/^Read by Sales desk · /);
     expect(row.textContent).not.toMatch(/Linked|Approved/);
-  });
-
-  it("heads each account at h5 under the h4 group head", async () => {
-    stubApi({ accounts: [live] });
-    render();
-    const group = await screen.findByRole("heading", {
+    const group = screen.getByRole("heading", {
       name: englishCopy["connectors.channel.businessGroup"],
     });
     expect(group.tagName).toBe("H4");
-    const name = await screen.findByRole("heading", { name: "Jonas Weiss" });
+    const name = screen.getByRole("heading", { name: "Jonas Weiss" });
     expect(name.tagName).toBe("H5");
   });
 
@@ -969,7 +974,6 @@ describe("focus after disconnecting a Telegram Business account", () => {
     await user.click(
       within(dialog).getByRole("button", { name: "Disconnect" }),
     );
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() =>
       expect(
         screen.getByText(englishCopy["connectors.channel.businessGroup"]),
@@ -985,7 +989,6 @@ describe("focus after disconnecting a Telegram Business account", () => {
     await user.click(await menuItem("connectors.disconnect"));
     const dialog = await screen.findByRole("dialog");
     await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     await waitFor(() =>
       expect(
         screen.getByRole("button", { name: "Actions for Jonas Weiss" }),

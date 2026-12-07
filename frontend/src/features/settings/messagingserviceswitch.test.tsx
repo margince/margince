@@ -498,15 +498,15 @@ describe("with two services in use", () => {
       client,
     );
     const user = userEvent.setup();
-    const keep = { name: fill(en["messenger.keepService"], "Dispact") };
-    await user.click(await screen.findByRole("button", keep));
+    const keep = fill(en["messenger.keepService"], "Dispact");
+    await user.click(await screen.findByRole("button", { name: keep }));
     const dialog = await screen.findByRole("dialog");
     resolved = true;
     await client.invalidateQueries({ queryKey: ["messenger-service"] });
     // The Dispact row stays, but its Keep button went with the conflict.
     await waitFor(() =>
       expect(
-        screen.queryByRole("button", { ...keep, hidden: true }),
+        screen.queryByRole("button", { name: keep, hidden: true }),
       ).toBeNull(),
     );
     await user.click(

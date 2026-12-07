@@ -333,7 +333,11 @@ export function TelegramBusinessRows({
               approved,
             );
           }}
-          onSwitchedOff={() => void refresh()}
+          onSwitchedOff={() => {
+            // A link switched off loses its Approve button on the refresh.
+            focus.landed();
+            void refresh();
+          }}
         />
       )}
       {changing && (

@@ -16,7 +16,7 @@ Send a test customer message, as the row says. The row stops showing that line o
 Also called: connected but no WhatsApp messages, Zalo not receiving.
 
 ### Why does an account say Deliveries refused?
-**Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. If it did, choose **Replace credentials**, the row's own button, and enter the current secret. The count clears when a delivery for the account is received, even if filing its message fails later.
+**Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. If it did, choose **Replace credentials**, the row's own button, and enter the current secret. The count clears once a message from the account is stored, even if filing it fails later.
 
 A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it arrives, the count clears and deliveries work now, but that does not say where the earlier refusals came from.
 
