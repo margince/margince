@@ -155,7 +155,7 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 			return err
 		}
 		if bot.ID != current.ChannelID {
-			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID); err != nil {
+			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID, s.replyWork); err != nil {
 				return err
 			}
 		}
@@ -243,7 +243,7 @@ func (s *ChannelStore) archiveDisconnected(ctx context.Context, current channelR
 			channelAuditImage(current.ChannelConnection), channelAuditImage(after)); err != nil {
 			return err
 		}
-		return archiveBusinessConnectionsOfTx(ctx, tx, after.ID)
+		return archiveBusinessConnectionsOfTx(ctx, tx, after.ID, s.replyWork)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The lock resolved a LIVE row — an already-archived or absent one fails

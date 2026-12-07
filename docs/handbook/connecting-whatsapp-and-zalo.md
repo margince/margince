@@ -104,7 +104,7 @@ The account's reader team sees one open reply task on **Home** and **Worklist** 
 
 A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
 
-Earlier chats stay in History when reply tasks are introduced or the account is disconnected.
+Earlier chats stay in History when reply tasks are introduced or the account is disconnected. Disconnecting the account closes its open reply tasks.
 
 
 ### Where is the customer's WhatsApp number?

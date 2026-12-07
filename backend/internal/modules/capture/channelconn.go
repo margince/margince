@@ -193,6 +193,8 @@ type ChannelStore struct {
 	// zalo checks an Official Account's credentials before they are saved.
 	// Nil refuses the Zalo connect and the replacement of its credentials.
 	zalo *zalo.Client
+	// replyWork closes a business account's reply tasks when it disconnects.
+	replyWork ReplyWorkCloser
 }
 
 // NewChannelStore wires the channel-connection store. vault may be nil when the

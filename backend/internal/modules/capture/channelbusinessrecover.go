@@ -50,9 +50,9 @@ func UnknownTelegramBusinessLinks(ctx context.Context, pool *pgxpool.Pool, bot i
 // asked, as their business_connection updates would have. It runs before the
 // batch, as those updates come before the messages they carry. An enabled link
 // waits for approval, and nothing of the message that named it is stored.
-func RecordTelegramBusinessConnectionsTx(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, links []telegram.BusinessConnection) error {
+func RecordTelegramBusinessConnectionsTx(ctx context.Context, tx pgx.Tx, botConnection ids.UUID, links []telegram.BusinessConnection, replyWork ReplyWorkCloser) error {
 	for _, bc := range links {
-		if err := recordTelegramBusinessConnection(ctx, tx, botConnection, bc); err != nil {
+		if err := recordTelegramBusinessConnection(ctx, tx, botConnection, bc, replyWork); err != nil {
 			return err
 		}
 	}

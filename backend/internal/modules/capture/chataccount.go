@@ -246,6 +246,9 @@ func (s *ChannelStore) disconnectChatAccount(ctx context.Context, provider strin
 		after := make(map[string]any, len(before))
 		maps.Copy(after, before)
 		after[columnStatus] = channelStatusDisconnected
+		if err := s.replyWork.closeTx(ctx, tx, id); err != nil {
+			return err
+		}
 		if _, err := tx.Exec(ctx, `UPDATE channel_connection SET status = $2, archived_at = now() WHERE id = $1`,
 			id, channelStatusDisconnected); err != nil {
 			return err
