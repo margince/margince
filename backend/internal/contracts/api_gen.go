@@ -7512,6 +7512,7 @@ func (e CompanySiteReadStatus) Valid() bool {
 
 // Defines values for CompanySiteReadStatusCode.
 const (
+	CompanySiteReadStatusCodeAiNotConfigured  CompanySiteReadStatusCode = "ai_not_configured"
 	CompanySiteReadStatusCodeBotBlocked       CompanySiteReadStatusCode = "bot_blocked"
 	CompanySiteReadStatusCodeBudgetDeferred   CompanySiteReadStatusCode = "budget_deferred"
 	CompanySiteReadStatusCodeDns              CompanySiteReadStatusCode = "dns"
@@ -7528,6 +7529,8 @@ const (
 // Valid indicates whether the value is a known member of the CompanySiteReadStatusCode enum.
 func (e CompanySiteReadStatusCode) Valid() bool {
 	switch e {
+	case CompanySiteReadStatusCodeAiNotConfigured:
+		return true
 	case CompanySiteReadStatusCodeBotBlocked:
 		return true
 	case CompanySiteReadStatusCodeBudgetDeferred:
@@ -25977,6 +25980,7 @@ func (e SiteReadReportStatus) Valid() bool {
 
 // Defines values for SiteReadReportStatusCode.
 const (
+	SiteReadReportStatusCodeAiNotConfigured  SiteReadReportStatusCode = "ai_not_configured"
 	SiteReadReportStatusCodeBotBlocked       SiteReadReportStatusCode = "bot_blocked"
 	SiteReadReportStatusCodeBudgetDeferred   SiteReadReportStatusCode = "budget_deferred"
 	SiteReadReportStatusCodeDns              SiteReadReportStatusCode = "dns"
@@ -25993,6 +25997,8 @@ const (
 // Valid indicates whether the value is a known member of the SiteReadReportStatusCode enum.
 func (e SiteReadReportStatusCode) Valid() bool {
 	switch e {
+	case SiteReadReportStatusCodeAiNotConfigured:
+		return true
 	case SiteReadReportStatusCodeBotBlocked:
 		return true
 	case SiteReadReportStatusCodeBudgetDeferred:
@@ -26835,10 +26841,11 @@ func (e TechnicalEnrichLaneLane) Valid() bool {
 
 // Defines values for TechnicalEnrichLaneOutcome.
 const (
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeApplied TechnicalEnrichLaneOutcome = "applied"
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeEmpty   TechnicalEnrichLaneOutcome = "empty"
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeFailed  TechnicalEnrichLaneOutcome = "failed"
-	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeRefused TechnicalEnrichLaneOutcome = "refused"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeApplied       TechnicalEnrichLaneOutcome = "applied"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeEmpty         TechnicalEnrichLaneOutcome = "empty"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeFailed        TechnicalEnrichLaneOutcome = "failed"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeNotConfigured TechnicalEnrichLaneOutcome = "not_configured"
+	TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeRefused       TechnicalEnrichLaneOutcome = "refused"
 )
 
 // Valid indicates whether the value is a known member of the TechnicalEnrichLaneOutcome enum.
@@ -26849,6 +26856,8 @@ func (e TechnicalEnrichLaneOutcome) Valid() bool {
 	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeEmpty:
 		return true
 	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeFailed:
+		return true
+	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeNotConfigured:
 		return true
 	case TechnicalEnrichLaneOutcomeTechnicalEnrichLaneOutcomeRefused:
 		return true
@@ -45889,7 +45898,7 @@ type CompanySiteRead struct {
 	RootUrl       string                `json:"root_url"`
 	Status        CompanySiteReadStatus `json:"status"`
 
-	// StatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+	// StatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 	StatusCode *CompanySiteReadStatusCode `json:"status_code"`
 
 	// StatusDetail Safe guidance only; never provider payload, prompt, SQL, or stack data.
@@ -45908,7 +45917,7 @@ type CompanySiteReadPhase string
 // CompanySiteReadStatus defines model for CompanySiteRead.Status.
 type CompanySiteReadStatus string
 
-// CompanySiteReadStatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+// CompanySiteReadStatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 type CompanySiteReadStatusCode string
 
 // CompanySiteReadStoppedReason Why the crawl ended early; null when it exhausted discovery. Same column and vocabulary as SiteReadReport: one deep-read engine serves onboarding and every company.
@@ -72074,7 +72083,7 @@ type SiteReadReport struct {
 	Skipped     []SiteReadSkip       `json:"skipped"`
 	Status      SiteReadReportStatus `json:"status"`
 
-	// StatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+	// StatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 	StatusCode *SiteReadReportStatusCode `json:"status_code"`
 
 	// StatusDetail Safe guidance only; never provider payload, prompt, SQL, or stack data.
@@ -72090,7 +72099,7 @@ type SiteReadReportPhase string
 // SiteReadReportStatus defines model for SiteReadReport.Status.
 type SiteReadReportStatus string
 
-// SiteReadReportStatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+// SiteReadReportStatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 type SiteReadReportStatusCode string
 
 // SiteReadReportStoppedReason Why the crawl ended early; null when it exhausted discovery.
@@ -73396,7 +73405,7 @@ type TeamsChannelSetup struct {
 
 // TechnicalEnrichLane What one public source last did.
 type TechnicalEnrichLane struct {
-	// Attempts How many times this lane has been tried since it last succeeded.
+	// Attempts How many times this lane has been tried since it last succeeded. A pass that found it not set up counts too.
 	Attempts int `json:"attempts"`
 
 	// Lane The public source: DNS records, certificate-transparency logs, or the company's own homepage.
@@ -73411,7 +73420,8 @@ type TechnicalEnrichLane struct {
 	// Outcome What the last attempt did. `empty` is an authoritative nothing (the source answered
 	// and the company publishes none of what this lane reads), while `failed` is a lookup
 	// that did not complete, which changes nothing on the record. `refused` is the site's
-	// robots.txt declining the homepage read.
+	// robots.txt declining the homepage read. `not_configured` is an installation with no
+	// technical lookup set up, so nothing was asked.
 	Outcome *TechnicalEnrichLaneOutcome `json:"outcome,omitempty"`
 }
 
@@ -73421,7 +73431,8 @@ type TechnicalEnrichLaneLane string
 // TechnicalEnrichLaneOutcome What the last attempt did. `empty` is an authoritative nothing (the source answered
 // and the company publishes none of what this lane reads), while `failed` is a lookup
 // that did not complete, which changes nothing on the record. `refused` is the site's
-// robots.txt declining the homepage read.
+// robots.txt declining the homepage read. `not_configured` is an installation with no
+// technical lookup set up, so nothing was asked.
 type TechnicalEnrichLaneOutcome string
 
 // TechnicalEnrichStarted The 202 handle for a queued technical lookup.

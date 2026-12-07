@@ -6137,6 +6137,9 @@ export const en = {
   "co.tech.laneRefused": "The site blocked the read.",
   "co.tech.laneFailedFirst":
     "{lane} did not respond, so nothing has been read from it yet.",
+  "co.tech.notSetUp":
+    "Technical lookups are not set up on this installation, so nothing is read here.",
+  "co.tech.laneNotSetUp": "{lane} is not set up on this installation.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Certificates",
   "co.tech.lane.homepage": "Homepage",

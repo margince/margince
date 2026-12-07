@@ -265,11 +265,13 @@ const (
 	// the unexported nightly check, the overnight sweep and the decision seam.
 	// Raised by 69 test lines for the poll-time cases, which drive the
 	// unexported Telegram poll worker.
+	// Raised by 7 test lines for the site-read case with no AI model, which
+	// drives the unexported crawl diagnosis.
 	// Raised by the per-test state and t.Parallel lines that let every root
 	// compose test run in parallel, met with main's in the merge.
 	// Raised by 73 for the late VAT binding cases and the composed-kind posture
 	// case, which drive the unexported store queues and job registry.
-	composeRootTestLines = 369_472
+	composeRootTestLines = 369_479
 )
 
 // A read under these floors stopped early or read the wrong place, and would
