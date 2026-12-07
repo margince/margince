@@ -58,8 +58,12 @@ func TestReadAdmissionCancellationAndQueueDeadlineReleaseWaiters(t *testing.T) {
 					want = context.Canceled
 					cancel()
 				}
-				if err := <-finished; !errors.Is(err, want) {
+				err := <-finished
+				if !errors.Is(err, want) {
 					t.Fatalf("got %v, want %v", err, want)
+				}
+				if errors.Is(err, ErrReadCapacity) == canceled {
+					t.Fatalf("got %v: only a full wait with the caller still there is ErrReadCapacity", err)
 				}
 				if !canceled && meter.Cost().AdmissionWait != readAdmissionTimeout {
 					t.Fatalf("queue wait=%s, want %s", meter.Cost().AdmissionWait, readAdmissionTimeout)

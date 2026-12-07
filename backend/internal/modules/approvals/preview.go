@@ -119,23 +119,26 @@ func (s *Service) readPlans(ctx context.Context, rows []crmcontracts.Approval, s
 	if s.preview == nil {
 		return nil
 	}
+	reads := make([]approvalplan.PreviewRead, len(rows))
 	for i := range rows {
 		preview, heldBack, err := s.proposalPreview(ctx, subjects[i], rows[i])
 		if err != nil {
 			return err
 		}
 		rows[i].Preview = preview
-		read := approvalplan.PreviewRead{Preview: preview, BuiltAsAgent: s.runsAsAgent(subjects[i]), HeldBack: heldBack}
-		if rows[i].Status != crmcontracts.ApprovalStatusPending {
-			if read.FootprintHidden, err = s.pastPlanHidden(ctx, rows[i], subjects[i]); err != nil {
-				return err
-			}
-		}
-		if read.PayloadWithheld() {
+		reads[i] = approvalplan.PreviewRead{Preview: preview, BuiltAsAgent: s.runsAsAgent(subjects[i]), HeldBack: heldBack}
+	}
+	hidden, err := s.pastPlansHidden(ctx, rows, subjects)
+	if err != nil {
+		return err
+	}
+	for i := range rows {
+		reads[i].FootprintHidden = hidden[i]
+		if reads[i].PayloadWithheld() {
 			// The staged call and its summary say what the preview held back.
 			withholdPayload(&rows[i])
 		}
-		if read.FootprintHidden {
+		if reads[i].FootprintHidden {
 			rows[i].Preview = withheldPlan()
 		}
 	}

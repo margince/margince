@@ -7193,6 +7193,7 @@ public.idx_ai_call_occurred CREATE INDEX idx_ai_call_occurred ON public.ai_call 
 public.idx_alink_company CREATE INDEX idx_alink_company ON public.activity_link USING btree (company_id) WHERE (company_id IS NOT NULL)
 public.idx_alink_contact CREATE INDEX idx_alink_contact ON public.activity_link USING btree (contact_id) WHERE (contact_id IS NOT NULL)
 public.idx_alink_deal CREATE INDEX idx_alink_deal ON public.activity_link USING btree (deal_id) WHERE (deal_id IS NOT NULL)
+public.idx_alink_deal_judged CREATE INDEX idx_alink_deal_judged ON public.activity_link USING btree (deal_id, activity_id) WHERE (deal_relevance = ANY (ARRAY['unrelated'::text, 'uncertain'::text]))
 public.idx_alink_lead CREATE INDEX idx_alink_lead ON public.activity_link USING btree (lead_id) WHERE (lead_id IS NOT NULL)
 public.idx_alink_project CREATE INDEX idx_alink_project ON public.activity_link USING btree (project_id) WHERE (project_id IS NOT NULL)
 public.idx_alink_work_given_by CREATE INDEX idx_alink_work_given_by ON public.activity_link USING btree (work_given_by) WHERE (work_given_by IS NOT NULL)
