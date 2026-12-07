@@ -48,7 +48,7 @@ How a case is chosen and added: [design-a-bench-case.md](../how-to/design-a-benc
 
 The first open after a restart is slower, because nothing is warmed up yet:
 
-- The Worklist for a rep, first open after a restart: about 7.9 seconds.
+- The Worklist for a rep, first open after a restart: about 2.7 seconds.
 - Search for a rep, first open after a restart: under a second.
 
 ## How quickly do I find a customer?
@@ -82,7 +82,7 @@ The first open after a restart is slower, because nothing is warmed up yet:
 |---|---|---|---|
 | A company's whole page | ⚪ About 2.8 seconds | ⚪ About 2.8 seconds | Measured only: no promise covers a history this long yet. |
 | A contact's whole story | ⚪ Under a second | ⚪ Under a second | Measured only: no promise covers a history this long yet. |
-| Search, then open the deal | ⚪ About 1.4 seconds | ⚪ About 1.4 seconds | Measured only: no promise covers a history this long yet. |
+| Search, then open the deal | ⚪ About 1.5 seconds | ⚪ About 1.4 seconds | Measured only: no promise covers a history this long yet. |
 | One long mail conversation | ⚪ Under a quarter of a second | ⚪ Under a quarter of a second | Measured only: no promise covers a history this long yet. |
 
 ## How fast is the analytics screen?
@@ -97,7 +97,7 @@ Every rep and manager opens the app, the Worklist, Home and a few records at the
 
 | Moment | Whole team | In plain words |
 |---|---|---|
-| A small request while everyone starts | 🔴 Some tries failed | Failed: some tries got no answer, so no time can be trusted. |
+| A small request while everyone starts | 🔴 About 0.2 seconds | Too slow, and nobody is working on it yet. We promise under 0.2 seconds. |
 
 ## What else did we measure?
 
