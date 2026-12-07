@@ -263,7 +263,12 @@ export function WorklistHeader({
           at the header's own interval, where it read as a third control in the
           strip. */}
       <div className="worklist-header-cuts">
-        <WorklistViewPicker day={day} view={view} onView={onView} />
+        <WorklistViewPicker
+          day={day}
+          loaded={loaded}
+          view={view}
+          onView={onView}
+        />
         {pills.length > 0 && (
           <FilterPills
             pills={pills.map((value) => ({

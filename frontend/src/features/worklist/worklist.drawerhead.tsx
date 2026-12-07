@@ -26,7 +26,7 @@ import type {
 import {
   VIEW_PILLS,
   type ViewPill,
-  viewCount,
+  viewFigures,
   viewHeadline,
 } from "./worklist.views";
 
@@ -46,15 +46,8 @@ type DrawerHeadProps = Readonly<{
 /** The view tabs, with whose work at their end. */
 export function DrawerViewTabs(props: DrawerHeadProps) {
   const t = useT();
-  const { day, view, onView } = props;
-  const counts: Partial<Record<WorklistView, number>> = {};
-  const floors: Partial<Record<WorklistView, boolean>> = {};
-  for (const option of WORKLIST_VIEWS) {
-    const figure = viewCount(day, option);
-    if (figure === undefined) continue;
-    counts[option] = figure.count;
-    floors[option] = figure.floor;
-  }
+  const { day, loaded, view, onView } = props;
+  const { counts, floors } = viewFigures(day, loaded);
   const scopes = day.scope_options;
   // A reader who can see only their own work is offered no switch at all.
   const chooses = scopes.length > 1 || scopes.includes("team");
