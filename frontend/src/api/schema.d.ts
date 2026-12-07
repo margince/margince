@@ -23947,7 +23947,7 @@ export interface paths {
         head?: never;
         /**
          * Rename, regroup or reorder a room document.
-         * @description The buyer reads the change at once, like adding one, so an agent spends `send` on it. A removed document, and any document of an archived room, answers `409 record_archived`. In a closed or expired room every edit answers `409 deal_room_content_not_editable` first.
+         * @description The buyer reads the change at once, like adding one, so an agent spends `send` on it. The answers come in this order. First the deal's write authority (`403`), then an archived deal or room (`409 record_archived`), then a closed or expired room (`409 deal_room_content_not_editable`), and last a removed document (`409 record_archived`).
          */
         patch: operations["updateDealRoomDocument"];
         trace?: never;
