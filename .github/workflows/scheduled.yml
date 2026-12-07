@@ -325,9 +325,9 @@ jobs:
     needs: backend-clock-drift-slices
     name: backend clock drift ${{ matrix.slice }} (main, +200 days)
     runs-on: ubuntu-latest
-    # Setup at the real date, then clock-drift-host.sh's slice budget and its
-    # 30 s kill grace.
-    timeout-minutes: 20
+    # Setup at the real date, which a cold cache can stretch to fifteen minutes,
+    # then clock-drift-host.sh's slice budget and its 30 s kill grace.
+    timeout-minutes: 25
     permissions:
       contents: read
     strategy:
