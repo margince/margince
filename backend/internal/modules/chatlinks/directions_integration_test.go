@@ -12,6 +12,7 @@ import (
 )
 
 func TestSyncDirectionsAreIndependentAndEnablingReadsStartsProspectively(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
@@ -74,6 +75,7 @@ func TestSyncDirectionsAreIndependentAndEnablingReadsStartsProspectively(t *test
 }
 
 func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirFormat(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate, Verbosity: VerbosityEverything})
@@ -107,6 +109,7 @@ func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirForm
 }
 
 func TestAnOldFrequencyDefaultSurvivesTheFirstIndependentSettingsChange(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate, Verbosity: VerbosityEverything})

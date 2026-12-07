@@ -131,6 +131,7 @@ func (w maskWorld) requireSight(t *testing.T, when string, reader, deal ids.UUID
 // Every surface that masks a deal's amount lifts the mask on the deal an open
 // task lets the assignee edit. No other deal or reader gains it.
 func TestAnAssigneeReadsTheTaskedDealsAmountOnEverySurface(t *testing.T) {
+	t.Parallel()
 	w := newMaskWorld(t)
 	e := w.e
 	w.requireSight(t, "before the task", e.Rep2, w.tasked, false)
@@ -143,6 +144,7 @@ func TestAnAssigneeReadsTheTaskedDealsAmountOnEverySurface(t *testing.T) {
 
 // The mask holds again once the task is done, on every surface at once.
 func TestTheMaskHoldsAgainOnEverySurfaceOnceTheTaskIsDone(t *testing.T) {
+	t.Parallel()
 	w := newMaskWorld(t)
 	e := w.e
 	w.fileTaskOn(t, e.Rep3, e.Rep2, "deal", w.tasked)

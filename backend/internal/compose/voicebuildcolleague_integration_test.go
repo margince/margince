@@ -20,6 +20,7 @@ import (
 )
 
 func TestAVoiceBuildWorksAsItsRequestersAgentAndKeepsItsRowAsTheSystem(t *testing.T) {
+	t.Parallel()
 	quote := "Colleague-path quote."
 	env, build := seedVoiceBuild(t, quote, 6)
 	worker := newVoiceBuildWorker(env.e.Pool, &scriptedBuildBrain{judgeScore: 0.9, quote: quote}, slog.New(slog.DiscardHandler))
@@ -53,6 +54,7 @@ func TestAVoiceBuildWorksAsItsRequestersAgentAndKeepsItsRowAsTheSystem(t *testin
 // A requester whose grants no longer cover the profile gets a failed build with
 // a reason, written by the system. Their corpus never reaches a model.
 func TestAVoiceBuildForARequesterWithoutTheGrantFailsAndNeverCallsTheModel(t *testing.T) {
+	t.Parallel()
 	quote := "Withdrawn-grant quote."
 	env, build := seedVoiceBuild(t, quote, 6)
 	env.e.WsExec(t, `DELETE FROM role_assignment WHERE user_id = $1`, env.e.Rep1)

@@ -43,6 +43,7 @@ func (e *env) refuse(t *testing.T, body []byte) {
 }
 
 func TestARefusedEventIsCountedOnTheAccountItNames(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990020", "k20")
 	bystander := e.connect(t, "9990021", "k21")
@@ -67,6 +68,7 @@ func TestARefusedEventIsCountedOnTheAccountItNames(t *testing.T) {
 }
 
 func TestAStoredMessageClearsTheRefusals(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990022", "k22")
 	e.refuse(t, inbound(a.oaID, "5550001", "msg-1", "hello"))
@@ -81,6 +83,7 @@ func TestAStoredMessageClearsTheRefusals(t *testing.T) {
 }
 
 func TestARefusalNamingNoLiveAccountIsNotCounted(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990023", "k23")
 	own := inbound(a.oaID, "5550001", "msg-1", "hello")
@@ -99,6 +102,7 @@ func TestARefusalNamingNoLiveAccountIsNotCounted(t *testing.T) {
 }
 
 func TestAnAccountTheSigningKeyDoesNotCoverCountsTheRefusal(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	signer := e.connect(t, "9990024", "k24")
 	named := e.connect(t, "9990025", "k25")
@@ -119,6 +123,7 @@ func TestAnAccountTheSigningKeyDoesNotCoverCountsTheRefusal(t *testing.T) {
 }
 
 func TestAnEventThatIsNoMessageCountsOnAnAccountTheSigningKeyDoesNotCover(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	signer := e.connect(t, "9990027", "k27")
 	named := e.connect(t, "9990028", "k28")
@@ -136,6 +141,7 @@ func TestAnEventThatIsNoMessageCountsOnAnAccountTheSigningKeyDoesNotCover(t *tes
 }
 
 func TestAnAccountWhoseKeyCannotBeReadCountsTheRefusal(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990026", "k26")
 	if _, err := e.owner.Exec(context.Background(), `UPDATE channel_connection SET events_credential_ref = 'a-ref-the-vault-lost' WHERE id = $1`, a.conn.ID); err != nil {
@@ -151,6 +157,7 @@ func TestAnAccountWhoseKeyCannotBeReadCountsTheRefusal(t *testing.T) {
 }
 
 func TestADisconnectedAccountDoesNotCountRefusals(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9990027", "k27")
 	if err := e.store.DisconnectZaloOA(e.admin, a.conn.ID); err != nil {

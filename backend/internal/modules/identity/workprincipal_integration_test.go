@@ -16,6 +16,7 @@ import (
 )
 
 func TestWorkAuthorityIncludesInvitedHumansWithoutAdmittingThemAsLiveMembers(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "work-authority")
 	invited := e.seat(t, "invited", "rep")
 	gone := e.seat(t, "gone", "rep")
@@ -42,14 +43,14 @@ func TestWorkAuthorityIncludesInvitedHumansWithoutAdmittingThemAsLiveMembers(t *
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			if err := e.svc.db.Tx(ctx, func(tx pgx.Tx) error {
-				member, eligible, err := WorkPrincipalTx(ctx, tx, tc.user.UUID)
+				member, eligible, err := WorkPrincipalTx(ctx, tx, RbacObjects{}, tc.user.UUID)
 				if err != nil {
 					return err
 				}
 				if eligible != tc.work {
 					t.Fatalf("work eligible=%v, want %v", eligible, tc.work)
 				}
-				_, live, err := MemberPrincipalTx(ctx, tx, tc.user.UUID)
+				_, live, err := MemberPrincipalTx(ctx, tx, RbacObjects{}, tc.user.UUID)
 				if err != nil {
 					return err
 				}
@@ -57,7 +58,7 @@ func TestWorkAuthorityIncludesInvitedHumansWithoutAdmittingThemAsLiveMembers(t *
 					t.Fatalf("live member=%v, want %v", live, tc.live)
 				}
 				if eligible {
-					grants, err := loadGrantsFor(ctx, tx, []ids.UUID{tc.user.UUID})
+					grants, err := loadGrantsFor(ctx, tx, RbacObjects{}, []ids.UUID{tc.user.UUID})
 					if err != nil {
 						return err
 					}

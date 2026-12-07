@@ -30,7 +30,7 @@ func (e *crmEnv) deliverCompanyCreated(t *testing.T, event ids.UUID, company str
 	sub := ComposedSubscription{Unit: ingressUnit, Version: "1.0.0", Sub: extension.Subscription{
 		Name: "on_company", Events: []string{"company.created"},
 		Handle: func(ctx context.Context, rt extension.Runtime, _ extension.Delivery) error { return fn(ctx, rt) },
-	}}
+	}, composed: e.composed}
 	return sub.Handler(e.Pool, quietTestLogger())(context.Background(), kevents.Envelope{
 		EventID: event, Type: "company.created",
 		Entity: kevents.EntityRef{Type: "company", ID: ids.MustParse(company)},
@@ -59,6 +59,7 @@ func (e *crmEnv) companyField(t *testing.T, label, kind string, options ...strin
 }
 
 func TestADeliveryReadsTheCompanyAsTheServiceMember(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	member := e.withServiceMember(t)
 	made := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
@@ -85,6 +86,7 @@ func TestADeliveryReadsTheCompanyAsTheServiceMember(t *testing.T) {
 }
 
 func TestADeliveryOfAUnitWithNoServiceMemberRefusesTheCore(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	made := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
 
@@ -105,6 +107,7 @@ func TestADeliveryOfAUnitWithNoServiceMemberRefusesTheCore(t *testing.T) {
 }
 
 func TestADeliverySetsACustomFieldAndKeepsOneAUserEdited(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	e.withServiceMember(t)
 	column := e.companyField(t, "Segment", customfields.TypeText)
@@ -152,6 +155,7 @@ func TestADeliverySetsACustomFieldAndKeepsOneAUserEdited(t *testing.T) {
 }
 
 func TestADeliveryCannotSetAnUnknownKeyOrAnOptionTheListLacks(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	e.withServiceMember(t)
 	tier := e.companyField(t, "Tier", customfields.TypePicklist, "gold", "silver")
@@ -191,14 +195,15 @@ func aMemberHolding(t *testing.T, role, name string, agent bool) ids.UUID {
 }
 
 func TestADeliveryListsTheActiveAdminsAndFilesOneTaskForTheFirst(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	e.withServiceMember(t)
-	composeUnit(t, extension.Extension{
+	e.compose(composeUnit(extension.Extension{
 		Name: extension.Name(ingressUnit), Version: "1.0.0",
 		Ingress: []extension.IngressSource{{System: crmSystem, Lands: []extension.RecordKind{extension.KindActivity, extension.KindCompany}}},
 		Secrets: []extension.SecretsRequest{{Key: ingressTestSecretKey, Scope: extension.SecretScopeUser}},
 		Needs:   []extension.Need{{Capability: extension.CapabilityMembers, Reason: "Finds an administrator to hand a task to."}},
-	})
+	}))
 	first := aMemberHolding(t, "admin", "Ada Admin", false)
 	aMemberHolding(t, "admin", "Agent Seat", true)
 	made := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))

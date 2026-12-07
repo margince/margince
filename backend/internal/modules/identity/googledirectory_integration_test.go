@@ -137,6 +137,7 @@ func (e *directoryEnv) directoryLog(t *testing.T) []string {
 }
 
 func TestAGoogleMemberInAMappedGroupHoldsTheMappedRole(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-grant")
 	e.storeCredential(t)
 	e.google.userKeys = nil
@@ -157,6 +158,7 @@ func TestAGoogleMemberInAMappedGroupHoldsTheMappedRole(t *testing.T) {
 }
 
 func TestAGoogleSignInWithoutACredentialMakesNoLookupAndGrantsNothing(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-nocred")
 
 	if _, err := e.signIn(t, "google", googleClaims()); err != nil {
@@ -171,6 +173,7 @@ func TestAGoogleSignInWithoutACredentialMakesNoLookupAndGrantsNothing(t *testing
 }
 
 func TestAGoogleSignInWithAnEmptyMapMakesNoLookup(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-nomap")
 	e.storeCredential(t)
 	e.google.userKeys = nil
@@ -185,6 +188,7 @@ func TestAGoogleSignInWithAnEmptyMapMakesNoLookup(t *testing.T) {
 }
 
 func TestAFailedLookupSignsTheMemberInWithNothingNewAndTakesNothingAway(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-fail")
 	e.storeCredential(t)
 	// A role the member already holds from an earlier sign-in whose token carried it.
@@ -218,6 +222,7 @@ func TestAFailedLookupSignsTheMemberInWithNothingNewAndTakesNothingAway(t *testi
 }
 
 func TestARecoveredLookupWritesOneRowAndABusyDirectoryWritesNoMore(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-recover")
 	e.storeCredential(t)
 	e.google.groupsStatus = http.StatusForbidden
@@ -237,6 +242,7 @@ func TestARecoveredLookupWritesOneRowAndABusyDirectoryWritesNoMore(t *testing.T)
 }
 
 func TestAMicrosoftSignInNeverCallsTheGoogleDirectory(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-microsoft")
 	e.storeCredential(t)
 	e.google.userKeys = nil
@@ -250,6 +256,7 @@ func TestAMicrosoftSignInNeverCallsTheGoogleDirectory(t *testing.T) {
 }
 
 func TestATokenThatCarriesGroupsWinsAndNoLookupRuns(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-claim")
 	e.storeCredential(t)
 	e.google.userKeys = nil
@@ -266,6 +273,7 @@ func TestATokenThatCarriesGroupsWinsAndNoLookupRuns(t *testing.T) {
 }
 
 func TestAnUninvitedGoogleAddressIsRefusedBeforeAnyLookup(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-uninvited")
 	e.storeCredential(t)
 	e.google.userKeys = nil
@@ -281,6 +289,7 @@ func TestAnUninvitedGoogleAddressIsRefusedBeforeAnyLookup(t *testing.T) {
 }
 
 func TestOnlyAnAdminReadsStoresOrRemovesTheCredential(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-gate")
 	ctx := e.wsCtx(e.member)
 
@@ -300,6 +309,7 @@ func TestOnlyAnAdminReadsStoresOrRemovesTheCredential(t *testing.T) {
 }
 
 func TestReplacingTheKeyDestroysTheOldSealedCopyAndTheStatusNeverHoldsTheKey(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-rotate")
 	e.storeCredential(t)
 	e.cred = testDirectoryCredential(t)
@@ -332,6 +342,7 @@ func TestReplacingTheKeyDestroysTheOldSealedCopyAndTheStatusNeverHoldsTheKey(t *
 }
 
 func TestACredentialGoogleRefusesIsNeverSealed(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-refused")
 	e.google.tokenStatus = http.StatusBadRequest
 
@@ -354,6 +365,7 @@ func TestACredentialGoogleRefusesIsNeverSealed(t *testing.T) {
 }
 
 func TestAGoogleTokenTheDirectoryDoesNotVouchForGetsNoGroupsAndNoRoles(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		claims OIDCClaims
@@ -383,6 +395,7 @@ func TestAGoogleTokenTheDirectoryDoesNotVouchForGetsNoGroupsAndNoRoles(t *testin
 }
 
 func TestAStatusBelongsToTheCredentialThatEarnedIt(t *testing.T) {
+	t.Parallel()
 	e := setupDirectoryEnv(t, "gdir-fingerprint")
 	e.storeCredential(t)
 	ctx := e.wsCtx(e.admin)

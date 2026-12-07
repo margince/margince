@@ -52,6 +52,7 @@ func (e *revocationEnv) verifyMemberMFA(t *testing.T, code string) bool {
 }
 
 func TestTOTPEnrolmentConfirmVerifyAndRecovery(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "mfa-enrol")
 	e.withVault()
 	base := time.Unix(1_760_000_000, 0)
@@ -128,6 +129,7 @@ func TestTOTPEnrolmentConfirmVerifyAndRecovery(t *testing.T) {
 }
 
 func TestMFACannotBeReEnrolledWhileConfirmedAndDisableDemandsTheFactor(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "mfa-reenrol")
 	e.withVault()
 	base := time.Unix(1_760_000_000, 0)
@@ -199,6 +201,7 @@ func TestMFACannotBeReEnrolledWhileConfirmedAndDisableDemandsTheFactor(t *testin
 }
 
 func TestConfirmTOTPRefusesAWrongCode(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "mfa-wrongcode")
 	e.withVault()
 	ctx := e.asMember()
@@ -216,6 +219,7 @@ func TestConfirmTOTPRefusesAWrongCode(t *testing.T) {
 }
 
 func TestConfirmTOTPEndsEveryOtherSessionOfTheMember(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "mfa-cutover")
 	e.withVault()
 
@@ -254,6 +258,7 @@ func TestConfirmTOTPEndsEveryOtherSessionOfTheMember(t *testing.T) {
 // it would end the owner's other sessions and demand a code they never held at
 // every later password sign-in.
 func TestConfirmTOTPRequiresTheCurrentPassword(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "mfa-confirm-password")
 	e.withVault()
 	_, owner, err := e.svc.Login(e.wsOnlyCtx(), e.member.Email, memberPassword, noDevice)

@@ -34,6 +34,7 @@ func (a olderActivity) plant(t *testing.T, owner *pgx.Conn) ids.UUID {
 // source_system where that column is free: not on a task, and not beside a
 // source_id. The system's own word names no writer.
 func TestTheTaskMovesOlderActivitiesOntoAChannel(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	owner := integration.OwnerConn(t)
 	sla, mail, transcript, dispact, hubspot, csv := "lead_sla", "email", "transcript", "dispact", "hubspot", "mirror:csv:bundle"
@@ -84,6 +85,7 @@ func TestTheTaskMovesOlderActivitiesOntoAChannel(t *testing.T) {
 // A restricted activity refuses every update, so the task leaves it and does
 // not count it. It is moved when the restriction is lifted.
 func TestTheTaskLeavesARestrictedActivity(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	restricted := integration.SeedBeforeSourceCheck(t, integration.OwnerConn(t), "activity",
 		`INSERT INTO activity (id, kind, subject, source, captured_by, archived_at, retention_class, retention_class_at,
@@ -104,6 +106,7 @@ func TestTheTaskLeavesARestrictedActivity(t *testing.T) {
 // An older activity is judged by the unvalidated check on its next write. An
 // edit before the task goes through and moves the row onto its channel.
 func TestAnEditBeforeTheTaskMovesAnOlderActivityOntoItsChannel(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	older := olderActivity{"note", "deal_room", "human:x", nil, nil, [2]string{}}.plant(t, integration.OwnerConn(t))
 	subject := "Renamed entry"

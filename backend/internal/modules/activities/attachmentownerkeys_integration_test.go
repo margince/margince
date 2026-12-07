@@ -35,6 +35,7 @@ func seedOwnerAttachment(t *testing.T, e *sendEnv, kind string, owner ids.UUID, 
 }
 
 func TestEveryAttachmentOwnerKeyRefusesMissingParentsAndCascades(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	lead, activity := ids.NewV7(), ids.NewV7()
 	e.execAttachment(t, `INSERT INTO lead(id,full_name,source,captured_by) VALUES($1,'Buyer','manual','human:test')`, lead)
@@ -77,6 +78,7 @@ func TestEveryAttachmentOwnerKeyRefusesMissingParentsAndCascades(t *testing.T) {
 }
 
 func TestAttachmentDeletionRollsBackItsFileIntentAndKeepsSharedFiles(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	owner := seedCustomer(t, e)
 	key := "test/attachment/shared"
@@ -106,6 +108,7 @@ func TestAttachmentDeletionRollsBackItsFileIntentAndKeepsSharedFiles(t *testing.
 }
 
 func TestDeletingAnAttachmentKeepsAnExistingReaperClaim(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	owner := seedCustomer(t, e)
 	key := "test/attachment/claimed"
@@ -119,6 +122,7 @@ func TestDeletingAnAttachmentKeepsAnExistingReaperClaim(t *testing.T) {
 }
 
 func TestDeletingTheLastSharedFileReferenceDefeatsAStaleRetire(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	owner := seedCustomer(t, e)
 	key := "test/attachment/retire-race"
@@ -147,6 +151,7 @@ func TestDeletingTheLastSharedFileReferenceDefeatsAStaleRetire(t *testing.T) {
 }
 
 func TestReowningAKeyedAttachmentMovesItsKeyAndEditTime(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	contact, company := seedCustomer(t, e), e.seedCompany(t)
 	id := seedOwnerAttachment(t, e, "contact", contact, "test/attachment/refile")

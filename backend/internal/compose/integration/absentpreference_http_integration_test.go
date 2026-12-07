@@ -59,6 +59,7 @@ func containsToken(values []string, token string) bool {
 }
 
 func TestAReadWithNothingYetAnswers204OnlyWhenTheClientPrefersIt(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 
@@ -80,6 +81,7 @@ func TestAReadWithNothingYetAnswers204OnlyWhenTheClientPrefersIt(t *testing.T) {
 // A company the reader cannot reach answers what a company that does not exist
 // answers, preference or not: 204 is only ever "visible, and nothing yet".
 func TestARowScopeMissStays404WhenTheClientPrefersAbsent(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 
@@ -97,6 +99,7 @@ func TestARowScopeMissStays404WhenTheClientPrefersAbsent(t *testing.T) {
 // An operation that does not declare the preference neither varies on it nor
 // honours it.
 func TestAnUndeclaredReadIgnoresTheAbsentPreference(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 

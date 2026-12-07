@@ -6,7 +6,7 @@ Gradion Pte. Ltd. is the manufacturer. Its EU-wide conformity documents stay her
 apart from the country packs and customer paperwork.
 
 - [Technical documentation](technical-documentation.md): product category, risk assessment, production and release evidence.
-- [Essential requirements](essential-requirements.md): each Annex I requirement, its controls and open gaps.
+- [Essential requirements](essential-requirements.md): each Annex I requirement, the applicability decisions, controls and open gaps.
 - [Draft declaration](declaration-of-conformity.md): unsigned until the assessment demonstrates conformity.
 - [Support period](support-period.md): security fixes, free upgrades and support dates.
 - [Operator security guide](../../how-to/run-margince-securely.md): setup, updates and decommissioning under Annex II.

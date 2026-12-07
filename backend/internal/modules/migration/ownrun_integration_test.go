@@ -34,6 +34,7 @@ func ownImporter(ctx context.Context, seat ids.UUID, kind principal.PrincipalTyp
 // A run an agent opens is kept to the seat it acts for. The agent and its
 // human read it, another seat does not, and a workspace importer reads it.
 func TestAnOwnImportRunIsReadByItsSeatWhoeverOpenedIt(t *testing.T) {
+	t.Parallel()
 	admin, db := testWorkspaceCtx(t, adminImportRunGrant())
 	s := NewRunStore(db)
 	seat := ids.NewV7()
@@ -55,6 +56,7 @@ func TestAnOwnImportRunIsReadByItsSeatWhoeverOpenedIt(t *testing.T) {
 // A source name an admin's run holds is free for a rep's own import, which
 // neither waits on that run nor replaces it.
 func TestAnOwnImportsSourceNameNeverMeetsAWorkspaceRun(t *testing.T) {
+	t.Parallel()
 	admin, db := testWorkspaceCtx(t, adminImportRunGrant())
 	s := NewRunStore(db)
 	adminRun := toReport(admin, t, s, newDraft(admin, t, s, fairName))

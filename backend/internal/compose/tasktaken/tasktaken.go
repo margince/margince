@@ -42,7 +42,7 @@ type linkedRecord struct {
 // The owner has left. The owner can no longer hold work. The record has no
 // owner, since automatic work has no fallback owner. The owner is outside the
 // task's audience, so the task is not theirs to see.
-func Hook() activities.TaskTakenHook {
+func Hook(rbac identity.RbacObjects) activities.TaskTakenHook {
 	store := notices.NewStore(nil)
 	return func(ctx context.Context, tx pgx.Tx, taken activities.TaskTaken) error {
 		if taken.Task.Version == nil {
@@ -69,7 +69,7 @@ func Hook() activities.TaskTakenHook {
 				continue
 			}
 			told[*owner] = true
-			may, err := mayBeTold(ctx, tx, *owner, ids.UUID(taken.Task.Id))
+			may, err := mayBeTold(ctx, tx, rbac, *owner, ids.UUID(taken.Task.Id))
 			if err != nil {
 				return err
 			}
@@ -115,11 +115,11 @@ func holdsWork(ctx context.Context, tx pgx.Tx, member ids.UUID) (bool, error) {
 
 // mayBeTold is whether the owner holds a seat that can hold work. It also asks
 // the task's content gate as that owner would read it.
-func mayBeTold(ctx context.Context, tx pgx.Tx, owner, task ids.UUID) (bool, error) {
+func mayBeTold(ctx context.Context, tx pgx.Tx, rbac identity.RbacObjects, owner, task ids.UUID) (bool, error) {
 	if colleague, err := holdsWork(ctx, tx, owner); err != nil || !colleague {
 		return false, err
 	}
-	members, err := identity.MemberPrincipalsTx(ctx, tx, []ids.UUID{owner})
+	members, err := identity.MemberPrincipalsTx(ctx, tx, rbac, []ids.UUID{owner})
 	if err != nil {
 		return false, err
 	}

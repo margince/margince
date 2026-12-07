@@ -19,6 +19,7 @@ import (
 )
 
 func TestActivityClockRollbackRespectsAnEarlierInstalledAdvance(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -82,6 +83,7 @@ func TestActivityClockRollbackRespectsAnEarlierInstalledAdvance(t *testing.T) {
 }
 
 func TestTheBatchClockMigrationReappliesAfterRollback(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)

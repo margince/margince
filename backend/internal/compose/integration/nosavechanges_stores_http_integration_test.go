@@ -43,6 +43,7 @@ func assertRepeatWritesNothing(t *testing.T, e *apptest.AppEnv, method, path str
 }
 
 func TestASettingsSaveSentTwiceWritesHistoryOnce(t *testing.T) {
+	t.Parallel()
 	e := setupRelationships(t)
 	t.Run("project company", func(t *testing.T) {
 		project := createdID(t, e.AppEnv, "/v1/projects", AnyMap{"name": "Twice", "company_id": e.companyID, "source": "manual"})
@@ -131,6 +132,7 @@ func TestASettingsSaveSentTwiceWritesHistoryOnce(t *testing.T) {
 }
 
 func TestACustomFieldOptionListSentTwiceWritesHistoryOnce(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupAppWithOptions(t, compose.WithSchemaPool(SchemaPool(t)))
 	e.BootstrapWorkspace(t)
 	field := createdID(t, e, "/v1/custom-fields", AnyMap{

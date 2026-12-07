@@ -15,7 +15,6 @@ package compose
 
 import (
 	"context"
-	"errors"
 	"log/slog"
 	"time"
 
@@ -173,28 +172,23 @@ func (w *technicalEnrichWorker) Work(ctx context.Context, job *river.Job[Technic
 	return nil
 }
 
-// recordNoEnricher answers a lookup this deployment cannot perform.
-//
-// The kind stays registered where no enricher is configured (api/jobs.yaml
-// declares `absent: registers_anyway`), so this is where that configuration is
-// reported — as the ledger the status poll already reads, rather than as a
-// River-internals refusal in a log nobody is watching. Every lane not
-// completed, which means the record keeps whatever the lanes last wrote and
-// earns the failed-lane backoff, so a permanently unconfigured deployment is
-// not asked the same question on every site read.
-//
-// No enrichment is applied: an empty read reconciles nothing, and writing one
-// would be this worker claiming it looked.
+// recordNoEnricher answers a lookup this deployment cannot perform. The kind
+// stays registered without an enricher (api/jobs.yaml, `absent:
+// registers_anyway`), so the answer goes in the ledger the status poll reads.
+// Each lane reads as not set up, not as a source that did not answer. Nothing
+// is applied: an empty read would claim this worker looked.
 func (w *technicalEnrichWorker) recordNoEnricher(
 	ctx, wsCtx context.Context, store *contacts.Store, companyID ids.CompanyID,
 ) error {
-	absent := errors.New("this deployment configures no technical enricher, so nothing read this company")
-	outcomes := make([]laneOutcome, 0, len(enricherLanes))
+	now := time.Now().UTC()
 	for _, lane := range enricherLanes {
-		outcomes = append(outcomes, laneOutcome{Lane: lane, Err: absent})
+		if err := store.RecordTechnicalLane(wsCtx, companyID, lane, contacts.TechnicalOutcomeNotConfigured, now); err != nil {
+			return err
+		}
 	}
-	return w.recordOutcomes(ctx, wsCtx, store, companyID,
-		contacts.TechnicalEnrichment{CompanyID: companyID, ObservedAt: time.Now().UTC()}, outcomes)
+	slog.InfoContext(ctx, "technical lookup skipped: this deployment configures no technical enricher",
+		"company", companyID.String())
+	return nil
 }
 
 // recordOutcomes writes each lane's verdict to the ledger.

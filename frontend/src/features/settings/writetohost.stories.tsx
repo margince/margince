@@ -4,6 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { Button } from "../../design-system/atoms";
+import { en } from "../../i18n/en";
 import { useWriteTo } from "../../lib/writeto";
 import { CONNECTED_ROSTER } from "../../testing/mailroster.testkit";
 import {
@@ -52,20 +53,32 @@ function host(connected: boolean) {
     </StoryProviders>
   );
 }
+async function pressAndOpen({
+  canvasElement,
+}: Readonly<{ canvasElement: HTMLElement }>) {
+  // state: the composer opens only on a press of the address.
+  const button = await within(canvasElement).findByRole("button", {
+    name: "Write to buyer",
+  });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  await visibleDialog();
+}
 export const Connected: Story = {
   render: () => host(true),
-  play: async ({ canvasElement }) => {
-    // state: the composer opens only on a press of the address.
-    const button = await within(canvasElement).findByRole("button", {
-      name: "Write to buyer",
-    });
-    await waitFor(() => expect(button).toBeEnabled());
-    await userEvent.click(button);
-    await visibleDialog();
-  },
+  play: pressAndOpen,
 };
 export const NoMailbox: Story = {
   render: () => host(false),
+  play: async (context) => {
+    // state: with no mailbox the composer still opens and says so itself.
+    await pressAndOpen(context);
+    const dialog = within(await visibleDialog());
+    await dialog.findByText(en["compose.mailboxNotConnected"]);
+    await expect(
+      dialog.getByRole("link", { name: en["compose.mailboxNotConnectedGoto"] }),
+    ).toBeVisible();
+  },
 };
 export const ConnectedDark: Story = {
   ...Connected,

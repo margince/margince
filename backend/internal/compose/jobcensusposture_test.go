@@ -17,6 +17,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/margince/margince/backend/internal/platform/jobs"
+	"github.com/margince/margince/backend/pkg/extension"
 )
 
 // wiringWithout is the registration a role gets with one dependency missing.
@@ -66,6 +69,34 @@ func TestAKindRegisteredWhereItsDeclarationSaysAbsentIsReported(t *testing.T) {
 	}
 }
 
+// A composed kind is held to its declaration as a core kind is. The walk reads
+// the registry's own table, so a composed worker that went missing is reported.
+func TestAComposedKindMissingUnderItsDeclarationIsReported(t *testing.T) {
+	t.Parallel()
+	decl := jobDecl()
+	composed, err := RegisterExtensions(composableAll([]extension.Extension{unitWithJob("refresh", noopTick)}), nil, []extension.JobDeclaration{decl})
+	if err != nil {
+		t.Fatalf("RegisterExtensions: %v", err)
+	}
+	full := censusJobConfig()
+	full.Extensions = composed
+	cfg, known := withholdDependency(full, "Geocoder")
+	if !known {
+		t.Fatal("withholdDependency does not know JobRunnerConfig.Geocoder")
+	}
+	reg, _ := wireJobs(nil, slog.New(slog.NewTextHandler(io.Discard, nil)), cfg)
+	if _, wired := reg.wired[decl.ChildKind()]; !wired {
+		t.Fatalf("%s is not registered in a role that serves it; the fixture below would prove nothing", decl.ChildKind())
+	}
+	delete(reg.wired, decl.ChildKind())
+
+	findings := posturesDisagreeingWithout(cfg, reg, "Geocoder")
+
+	if !mentions(findings, decl.ChildKind(), "is unregistered") {
+		t.Errorf("a composed kind went missing and the check said %v", findings)
+	}
+}
+
 // The one way this check could fail short. A declaration naming a dependency
 // withholdDependency has no entry for would be skipped, and every kind gated on
 // it would go unasked about while the census still reported PASS.
@@ -84,7 +115,7 @@ func TestEveryGatedDependencyCanBeWithheld(t *testing.T) {
 	t.Parallel()
 	assertTableAnswersExactly(t, "dependencyWithholders",
 		slices.Sorted(maps.Keys(dependencyWithholders())),
-		slices.Sorted(maps.Keys(gatedDependencyPaths())))
+		slices.Sorted(maps.Keys(gatedDependencyPaths(jobs.Composed{}))))
 }
 
 // mentions answers whether some finding names both the kind and the direction.

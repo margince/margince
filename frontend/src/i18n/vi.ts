@@ -6054,6 +6054,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không kiểm tra được {lane}. Vẫn giữ kết quả lần trước.",
   "co.tech.laneRefused": "Trang web đã chặn truy cập.",
   "co.tech.laneFailedFirst": "{lane} không phản hồi nên chưa có kết quả nào.",
+  "co.tech.notSetUp":
+    "Bản cài đặt này chưa thiết lập tra cứu kỹ thuật nên không có gì được đọc ở đây.",
+  "co.tech.laneNotSetUp": "{lane} chưa được thiết lập trên bản cài đặt này.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Chứng chỉ",
   "co.tech.lane.homepage": "Trang chủ",
@@ -6487,6 +6490,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.promotedOutcomeUnavailable":
     "Không thể hiển thị kết quả xác nhận đủ điều kiện.",
   "lead.terminalPromoted": "Đủ điều kiện. Lead này ở chế độ chỉ xem.",
+  "lead.terminalMerged": "Đã gộp. Lead này ở chế độ chỉ xem.",
+  "lead.terminalArchived": "Trong kho lưu trữ. Lead này ở chế độ chỉ xem.",
   "lead.statusNew": "Mới",
   "lead.statusContacted": "Đã liên hệ",
   "lead.statusEngaged": "Đang trao đổi",
@@ -10580,7 +10585,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "agent.ticker.read.contact360": "Đang tải tổng quan liên hệ",
   "agent.ticker.read.contactBrief": "Đang tóm tắt liên hệ",
   "agent.ticker.read.pipelines": "Đang tải pipeline",
-  "agent.ticker.read.meetingBrief": "Đang chuẩn bị tóm tắt cuộc họp",
+  "agent.ticker.read.meetingBrief": "Đang chuẩn bị bản tóm tắt trước cuộc họp",
   "agent.ticker.read.recordHistory": "Đang tải lịch sử hồ sơ",
   "agent.ticker.read.tasks": "Đang tải công việc",
   "agent.ticker.read.teams": "Đang tải nhóm",
@@ -13167,6 +13172,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} email trở lên. Đã dừng đếm ở đó.",
   "backfill.estimateCost": "Chi phí AI: khoảng {cost}.",
+  "backfill.estimateRate": "Chi phí AI cho mỗi 1.000 email: khoảng {rate}.",
+  "backfill.estimateRateUnder": "Chi phí AI cho mỗi 1.000 email: dưới {rate}.",
   "backfill.estimateNote":
     "Đây là ước tính, không phải hóa đơn. Chỉ tính phí cho phần đã dùng.",
   "backfill.startCta": "Bắt đầu nhập",
@@ -15354,7 +15361,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal360.bringInManager": "Mời quản lý tham gia",
   "deal360.managerAsked": "Đã nhờ quản lý",
   "deal360.followUpCreated": "Đã tạo việc tiếp theo",
-  "deal360.openBrief": "Mở bản tóm tắt cuộc họp",
+  "deal360.openBrief": "Mở bản tóm tắt trước cuộc họp",
   "deal360.unreadable":
     "Không thể tải bản tóm tắt này. Tải lại trang hoặc tạo lại bản tóm tắt.",
   "prefs.rateLimited":
@@ -21307,7 +21314,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.title": "Tóm tắt trước cuộc họp",
   "contact.meeting.brief": "Chuẩn bị cho cuộc họp",
   "contact.meeting.empty": "Chưa ghi nhận gì cho cuộc họp này.",
-  "contact.meeting.loading": "Đang chuẩn bị tóm tắt…",
+  "contact.meeting.loading": "Đang chuẩn bị bản tóm tắt trước cuộc họp…",
   "contact.meeting.header": "Tổng quan",
   "contact.meeting.what_changed": "Từ lần trao đổi gần nhất",
   "contact.meeting.goal": "Mục tiêu cuộc họp",
@@ -21339,7 +21346,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.meeting.about": "Cuộc họp này về điều gì",
   "contact.meeting.aboutUnstated": "Chưa ai trong cuộc họp này nói họ muốn gì.",
   "contact.meeting.writing":
-    "Margince vẫn đang soạn bản chuẩn bị đầy đủ. Bản này sẽ được thay thế khi hoàn tất.",
+    "Margince vẫn đang soạn đầy đủ bản tóm tắt trước cuộc họp. Bản này sẽ được thay thế khi hoàn tất.",
   "contact.meeting.questions": "Câu hỏi nên đặt",
   "contact.meeting.question.listenFor": "Lắng nghe",
 

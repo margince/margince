@@ -138,7 +138,12 @@ function TechnicalSections({
     return (
       <SurfaceState
         state="empty"
-        emptyLabel={t("co.tech.empty")}
+        emptyLabel={t(
+          // "Filled in automatically" would promise a lookup nobody set up.
+          lanes.some((lane) => lane.outcome === "not_configured")
+            ? "co.tech.notSetUp"
+            : "co.tech.empty",
+        )}
         loadingLabel={t("co.tech.title")}
       >
         {null}
@@ -218,7 +223,10 @@ function LaneNotices({
 }: Readonly<{ lanes: readonly TechnicalEnrichLane[] }>): ReactNode {
   const t = useT();
   const notices = lanes.filter(
-    (lane) => lane.outcome === "failed" || lane.outcome === "refused",
+    (lane) =>
+      lane.outcome === "failed" ||
+      lane.outcome === "refused" ||
+      lane.outcome === "not_configured",
   );
   if (notices.length === 0) {
     return null;
@@ -228,19 +236,31 @@ function LaneNotices({
       {notices.map((lane) => (
         <p key={lane.lane}>
           <Badge tone="warning">{t(laneLabel(lane.lane))}</Badge>{" "}
-          {lane.outcome === "refused"
-            ? t("co.tech.laneRefused")
-            : t(
-                // A previous result is promised only where one was ever read.
-                lane.last_success_at
-                  ? "co.tech.laneFailed"
-                  : "co.tech.laneFailedFirst",
-                { lane: t(laneLabel(lane.lane)) },
-              )}
+          {laneNotice(lane, t)}
         </p>
       ))}
     </div>
   );
+}
+
+/** What one lane that gave no answer says, by why it gave none. */
+function laneNotice(
+  lane: TechnicalEnrichLane,
+  t: ReturnType<typeof useT>,
+): string {
+  const name = t(laneLabel(lane.lane));
+  switch (lane.outcome) {
+    case "refused":
+      return t("co.tech.laneRefused");
+    case "not_configured":
+      return t("co.tech.laneNotSetUp", { lane: name });
+    default:
+      // A previous result is promised only where one was ever read.
+      return t(
+        lane.last_success_at ? "co.tech.laneFailed" : "co.tech.laneFailedFirst",
+        { lane: name },
+      );
+  }
 }
 
 function laneLabel(lane: TechnicalEnrichLane["lane"]): MessageKey {

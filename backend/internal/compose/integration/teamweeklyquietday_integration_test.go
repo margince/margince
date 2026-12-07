@@ -24,6 +24,7 @@ import (
 // date. At UTC+14 its noon-UTC anchor is already the next day. Counted from the
 // stored instant, the deal read a day less quiet than it is.
 func TestATeamsStalledDealCountsADateOnlyActivityFromItsDate(t *testing.T) {
+	t.Parallel()
 	e := setupTeamWeekly(t)
 	writeRepWeek(t, e, e.Rep1)
 	engine := weekly.NewEngine(e.Pool, identity.NewService(e.Pool)).WithAttention(compose.WeeklyAttention{})

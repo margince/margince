@@ -21,12 +21,14 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 func TestDispactPersonalConsentVerifiesIdentityAndCannotFollowAnotherInstallation(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.AdminUser, "admin")
 	ctx := integration.OnSeat(e.Admin(), principal.SeatFull)
@@ -44,7 +46,7 @@ func TestDispactPersonalConsentVerifiesIdentityAndCannotFollowAnotherInstallatio
 	installation := capture.LiveBot{ConnectionID: ids.NewV7(), TeamID: "TEAM", Address: provider.URL}
 	binding := func(context.Context) (capture.LiveBot, error) { return installation, nil } //nolint:unparam // The resolver keeps the production error-returning callback signature.
 	vault := keyvault.NewMemory()
-	store := chatlinks.NewStore(e.DB(), nil, nil, nil).WithMessenger(func() keyvault.Vault { return vault }, messengeraccounts.Clients(true, func(ctx context.Context, _ string) (capture.LiveBot, error) { return binding(ctx) })).WithMemberAuthority(messengeraccounts.MemberAuthority)
+	store := chatlinks.NewStore(e.DB(), nil, nil, nil).WithMessenger(func() keyvault.Vault { return vault }, messengeraccounts.Clients(true, func(ctx context.Context, _ string) (capture.LiveBot, error) { return binding(ctx) })).WithMemberAuthority(messengeraccounts.MemberAuthority(identity.RbacObjects{}))
 	handlers := messengerOAuthHandlers{store: store, http: provider.Client(), dispact: binding}
 	server := Server{messengerOAuthHandlers: handlers}
 	request := httptest.NewRequest(http.MethodPost, "/v1/messenger/dispact/credential", strings.NewReader(`{"personal_token":"pat_synthetic"}`)).WithContext(ctx)
@@ -72,6 +74,7 @@ func TestDispactPersonalConsentVerifiesIdentityAndCannotFollowAnotherInstallatio
 }
 
 func TestOutcomeHTTPRequiresTheLinkedChannelAndPersonalConsent(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.AdminUser, "admin")
 	company := e.SeedCompany(t, "Pilot", &e.AdminUser)

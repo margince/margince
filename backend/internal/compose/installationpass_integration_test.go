@@ -18,6 +18,7 @@ import (
 )
 
 func TestBindInstallationAdmitsAJobWhileTheInstallationHasACompany(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 
 	if _, err := bindInstallation(context.Background(), e.Pool); err != nil {
@@ -26,6 +27,7 @@ func TestBindInstallationAdmitsAJobWhileTheInstallationHasACompany(t *testing.T)
 }
 
 func TestAJobBeforeTheFirstCompanyFailsToBindInsteadOfRunningUnbound(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	archiveEveryWorkspace(t)
 
@@ -35,6 +37,7 @@ func TestAJobBeforeTheFirstCompanyFailsToBindInsteadOfRunningUnbound(t *testing.
 }
 
 func TestAnInstallationPassRunsOnceWithTheInstallationsWorkspace(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 
 	var seen []ids.UUID
@@ -51,6 +54,7 @@ func TestAnInstallationPassRunsOnceWithTheInstallationsWorkspace(t *testing.T) {
 }
 
 func TestAnInstallationPassReturnsItsErrorSoTheRowFails(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	failure := errors.New("the pass failed")
 
@@ -61,6 +65,7 @@ func TestAnInstallationPassReturnsItsErrorSoTheRowFails(t *testing.T) {
 }
 
 func TestAnInstallationPassWithNoCompanyDoesNotRun(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	archiveEveryWorkspace(t)
 
@@ -86,6 +91,7 @@ func archiveEveryWorkspace(t *testing.T) {
 // A privacy cleanup still reaches data in an archived workspace, and runs when
 // no workspace is live: archiving does not un-store what the workspace holds.
 func TestTheStoredObjectReapStillCleansAnArchivedWorkspace(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	blob := newReapBlobstore()
 	const key = "reap/attachment/archived-orphan"
@@ -101,6 +107,7 @@ func TestTheStoredObjectReapStillCleansAnArchivedWorkspace(t *testing.T) {
 }
 
 func TestACleanupPassRunsOnceWithNoCompanyAndReturnsTheFailure(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	archiveEveryWorkspace(t)
 

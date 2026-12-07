@@ -20,6 +20,7 @@ import (
 )
 
 func TestCompanyLeadsUseConfirmedLinksAndKeepTheReadersScope(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	company := ids.From[ids.CompanyKind](e.SeedCompany(t, "Company from leads", &e.Rep1))
 	other := ids.From[ids.CompanyKind](e.SeedCompany(t, "Another company", &e.Rep1))

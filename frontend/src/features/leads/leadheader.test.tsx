@@ -168,7 +168,7 @@ describe("the lead page's head", () => {
     expect(timeline?.textContent).not.toMatch(/mirror/i);
   });
 
-  it("puts a terminal status in its own tone", async () => {
+  it("draws a disqualified lead's status as a quiet result", async () => {
     stubLead({
       status: "disqualified",
       archived_at: "2026-07-01T00:00:00Z",
@@ -180,6 +180,6 @@ describe("the lead page's head", () => {
       .closest(".record-split-pills")
       ?.querySelector(".badge:last-child");
     expect(pill?.textContent).toBe(en["lead.disqualified"]);
-    expect(pill?.classList.contains("badge-warning")).toBe(true);
+    expect(pill?.className).toBe("badge badge-status");
   });
 });

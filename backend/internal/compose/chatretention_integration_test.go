@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -22,6 +23,7 @@ import (
 )
 
 func TestRetainedChatRecapStillFollowsLocalRetentionAfterUnlink(t *testing.T) {
+	t.Parallel()
 	f := setupChatRelease(t)
 	acts := activities.NewStore(f.e.DB())
 	subject, body := "Pilot remains conditional", "The pilot requires Legal approval; that approval has not been granted."
@@ -32,7 +34,7 @@ func TestRetainedChatRecapStillFollowsLocalRetentionAfterUnlink(t *testing.T) {
 	if err != nil || !created {
 		t.Fatalf("write recap: created=%v error=%v", created, err)
 	}
-	links := chatlinks.NewStore(f.e.DB(), nil, unqueuedChatJobs{}, chatsync.Viewers)
+	links := chatlinks.NewStore(f.e.DB(), nil, unqueuedChatJobs{}, chatsync.Viewers(identity.RbacObjects{}))
 	if err := links.Unlink(f.e.Admin(), "deal", f.deal); err != nil {
 		t.Fatal(err)
 	}

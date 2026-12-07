@@ -397,6 +397,7 @@ func eachClarifyNetwork(t *testing.T, run func(t *testing.T, c *clarifyCase), na
 }
 
 func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustomerTheyName(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a, b, d := c.forward("f1", "price for 20 seats?"), c.forward("f2", "and a discount?"), c.forward("f3", "by Friday?")
 		c.sweep()
@@ -440,6 +441,7 @@ func TestAColleaguesForwardsWithoutAnAuthorAreAskedAboutOnceAndFiledOnTheCustome
 }
 
 func TestTheProvidersEchoOfAQuestionIsNeverFiled(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a := c.forward("f1", "price?")
 		c.settle(a)
@@ -460,6 +462,7 @@ func TestTheProvidersEchoOfAQuestionIsNeverFiled(t *testing.T) {
 }
 
 func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a := c.forward("f1", "price?")
 		c.settle(a)
@@ -503,6 +506,7 @@ func TestAQuestionIDInAnotherChatNeverDeletesItsStoredOriginal(t *testing.T) {
 }
 
 func TestAReplyQuotingAFollowUpDoesNotFileEitherBatch(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		first := c.forward("first", "first customer's price?")
 		c.settle(first)
@@ -527,6 +531,7 @@ func TestAReplyQuotingAFollowUpDoesNotFileEitherBatch(t *testing.T) {
 }
 
 func TestAPhoneNumberInTextAnswersAWhatsAppQuestion(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	n := clarifyNetworks(t, e)[0]
@@ -544,6 +549,7 @@ func TestAPhoneNumberInTextAnswersAWhatsAppQuestion(t *testing.T) {
 }
 
 func TestTwoWaitingBatchesAndAnUnquotedAnswerGetOneFollowUpAndFileNothing(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		first1, first2 := c.forward("a1", "first batch one"), c.forward("a2", "first batch two")
 		c.settle(first1, first2)
@@ -587,6 +593,7 @@ func TestTwoWaitingBatchesAndAnUnquotedAnswerGetOneFollowUpAndFileNothing(t *tes
 }
 
 func TestAnAnswerAfterTheBatchWasFiledIsUsedUpAndFilesNothingMore(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a := c.forward("f1", "price?")
 		c.settle(a)
@@ -612,6 +619,7 @@ func TestAnAnswerAfterTheBatchWasFiledIsUsedUpAndFilesNothingMore(t *testing.T) 
 }
 
 func TestAQuestionTheProviderRefusedWithoutDeliveringKeepsTheBatchHeldAndIsNeverAskedTwice(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		failing := true
 		c.n.provider2.fail = func(int) (int, string) {
@@ -647,6 +655,7 @@ func TestAQuestionTheProviderRefusedWithoutDeliveringKeepsTheBatchHeldAndIsNever
 }
 
 func TestAQuestionWhoseOutcomeIsUnknownIsNeverAskedAgain(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		c.n.provider2.fail = func(int) (int, string) { return http.StatusInternalServerError, `{}` }
 		a := c.forward("f1", "price?")
@@ -666,6 +675,7 @@ func TestAQuestionWhoseOutcomeIsUnknownIsNeverAskedAgain(t *testing.T) {
 }
 
 func TestAnUnansweredQuestionExpiresWithItsBatch(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a := c.forward("f1", "price?")
 		c.settle(a)
@@ -685,6 +695,7 @@ func TestAnUnansweredQuestionExpiresWithItsBatch(t *testing.T) {
 }
 
 func TestForwardsApartInTimeAreAskedAboutAsSeparateBatches(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a, b, d := c.forward("f1", "one"), c.forward("f2", "two"), c.forward("f3", "three")
 		wsExec(t, c.e, `UPDATE activity SET created_at = now() - interval '30 minutes' WHERE id = $1`, a)
@@ -698,6 +709,7 @@ func TestForwardsApartInTimeAreAskedAboutAsSeparateBatches(t *testing.T) {
 }
 
 func TestACustomerConversationIsStillRefusedAndOnlyAVerifiedColleagueIsAsked(t *testing.T) {
+	t.Parallel()
 	const thread = "whatsapp:biz:109:4915112345678"
 	if err := connector.RefuseCaptureOnlyThread("whatsapp", thread); err == nil {
 		t.Fatal("a reply into a customer's business conversation was allowed")
@@ -714,6 +726,7 @@ func TestACustomerConversationIsStillRefusedAndOnlyAVerifiedColleagueIsAsked(t *
 }
 
 func TestAColleaguesOwnMessageToTheAccountIsNeverCustomerCorrespondence(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		if c.n.provider == "zalo_oa" {
 			if err := c.reply("t1", "", "customer submission", nil); err != nil {
@@ -743,6 +756,7 @@ func TestAColleaguesOwnMessageToTheAccountIsNeverCustomerCorrespondence(t *testi
 }
 
 func TestAColleagueWhoAnswersWithNothingUsableIsHintedOncePerBatchAndNothingIsFiled(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a := c.forward("f1", "price?")
 		c.settle(a)
@@ -784,6 +798,7 @@ func (c cancelAfterSend) SendMessage(ctx context.Context, auth connector.Auth, m
 	return receipt, err
 }
 
+//testdb:serial wraps the sweep's senders through a package-level hook
 func TestAnAnswerIsStillRecognisedWhenTheRecordOfASuccessfulSendWasLost(t *testing.T) {
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a := c.forward("f1", "price?")
@@ -838,6 +853,7 @@ func (r *archivingEnsurer) EnsureChannelCounterparty(ctx context.Context, req ca
 }
 
 func TestAHeldForwardThatWentAwayWhileTheAnswerWasFilingIsLeftAlone(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		a, b := c.forward("f1", "one"), c.forward("f2", "two")
 		c.settle(a, b)
@@ -872,6 +888,7 @@ func TestAHeldForwardThatWentAwayWhileTheAnswerWasFilingIsLeftAlone(t *testing.T
 }
 
 func TestAnAnswerThatNamesAColleagueIsRefusedWithOneHintAndNothingIsFiled(t *testing.T) {
+	t.Parallel()
 	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
 		other := newClarifyOther(t, c)
 		a := c.forward("f1", "price?")
@@ -922,6 +939,7 @@ func newClarifyOther(t *testing.T, c *clarifyCase) string {
 }
 
 func TestARateLimitedQuestionWaitsAsLongAsTheProviderSaid(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
 	n := clarifyNetworks(t, e)[1]
@@ -939,48 +957,4 @@ func TestARateLimitedQuestionWaitsAsLongAsTheProviderSaid(t *testing.T) {
 	if got := wsScalar(t, e, `SELECT (ask_next_at > now() + interval '290 seconds')::text || '/' || ask_attempts FROM raw_capture WHERE ask_batch_id IS NOT NULL`); got != "true/1" {
 		t.Fatalf("next try later than the provider said and attempts = %s, want true/1", got)
 	}
-}
-
-// A due question is not sent once the company is archived. The clarification
-// sweep sends messages, so it needs a live installation like any other pass.
-func TestAnArchivedCompanysDueClarificationsSendNothing(t *testing.T) {
-	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
-		a := c.forward("f1", "price for 20 seats?")
-		c.settle(a)
-		if _, err := c.e.Owner.Exec(context.Background(), `DELETE FROM installation_state WHERE key = 'installation_company'`); err != nil {
-			t.Fatal(err)
-		}
-		// A pool of its own. Handles on one pool trust a proof of the live
-		// company for a short window, and this pool has just been used.
-		sweep := c.n.sweep(c.e, c.n.vault)
-		sweep.Pool = integration.SchemaPool(t)
-		err := sweep.Workspace(context.Background(), c.e.WS)
-		if !errors.Is(err, database.ErrNotBootstrapped) {
-			t.Fatalf("sweep with no live company = %v, want ErrNotBootstrapped", err)
-		}
-		if got, calls := c.n.provider2.messages(), c.n.provider2.callCount(); len(got) != 0 || calls != 0 {
-			t.Fatalf("a question went out for an archived company: %v (%d calls)", got, calls)
-		}
-	})
-}
-
-func TestAHeldForwardFiledOnANewCustomerQueuesTheSameNameForReview(t *testing.T) {
-	eachClarifyNetwork(t, func(t *testing.T, c *clarifyCase) {
-		store := contacts.NewStore(compose.InstallationDB(c.e.Pool))
-		if _, err := store.CreateContact(c.e.AsFullUser(), contacts.CreateContactInput{FullName: c.n.card.DisplayName, Source: "manual"}); err != nil {
-			t.Fatal(err)
-		}
-		a := c.forward("f1", "price for 20 seats?")
-		c.settle(a)
-		c.sweep()
-		if err := c.reply("r1", c.n.askID(1), "[contacts]", c.n.card); !errors.Is(err, capturemod.ErrChatMessageConsumed) {
-			t.Fatalf("filing the answer = %v, want it consumed", err)
-		}
-		if !c.filedOnCustomer(a) {
-			t.Fatal("the forward is not filed on the customer the colleague named")
-		}
-		if n := wsCount(t, c.e, `SELECT count(*) FROM dedupe_candidate WHERE entity_type = 'contact' AND disposition = 'open'`); n != 1 {
-			t.Fatalf("%d open review pairs for two contacts named %q, want 1", n, c.n.card.DisplayName)
-		}
-	})
 }

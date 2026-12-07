@@ -26,6 +26,7 @@ func (p statedBookingPrivacy) BookingPrivacyInformation(context.Context) (string
 }
 
 func TestAllBookingProfileDoorsShowTheSamePrivacyAddress(t *testing.T) {
+	t.Parallel()
 	f := newInvitationFixture(t)
 	profile := savePage(t, f, true)
 	address := "https://example.test/privacy"

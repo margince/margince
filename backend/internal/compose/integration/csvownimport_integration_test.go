@@ -46,6 +46,7 @@ func roleSeat(t *testing.T, e *apptest.AppEnv, email, role string) *apptest.AppE
 // colleague's lead by id is skipped: the lead keeps its name and does
 // not become theirs.
 func TestAnOwnImportLeavesAColleaguesRecordAlone(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	e.DescribeCompany(t)
 	lead := createdRecord(t, e, "/v1/leads", AnyMap{"source": "manual", "full_name": "Ada Kept", "email": "kept@own-import.example"})
@@ -72,6 +73,7 @@ func TestAnOwnImportLeavesAColleaguesRecordAlone(t *testing.T) {
 // A rep imports their own leads. Every row they import is theirs, even where
 // the file names a colleague as its owner.
 func TestARepImportsLeadsTheyOwn(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	e.DescribeCompany(t)
 	rep := repSeat(t, e, "rep@own-import.test")
@@ -98,6 +100,7 @@ func TestARepImportsLeadsTheyOwn(t *testing.T) {
 // Companies are a workspace import: a rep's run that names them is refused
 // before anything is tested.
 func TestARepCannotImportCompanies(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	e.DescribeCompany(t)
 	rep := repSeat(t, e, "rep@no-companies.test")
@@ -110,6 +113,7 @@ func TestARepCannotImportCompanies(t *testing.T) {
 
 // A rep sees the runs they started and no one else's.
 func TestARepDoesNotSeeAnAdminsImportRun(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	e.DescribeCompany(t)
 	rep := repSeat(t, e, "rep@own-runs.test")

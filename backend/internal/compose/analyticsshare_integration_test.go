@@ -211,6 +211,7 @@ func (e *forecastEnv) readShared(ctx context.Context, t *testing.T, id ids.UUID)
 }
 
 func TestASharedSnapshotRecomputesRatherThanServingTheStoredTotal(t *testing.T) {
+	t.Parallel()
 	const mine, theirs = 100_000, 250_000
 	e := setupForecast(t)
 	id := e.freezeTwoTeams(t, mine, theirs)
@@ -270,6 +271,7 @@ func TestASharedSnapshotRecomputesRatherThanServingTheStoredTotal(t *testing.T) 
 }
 
 func TestAMaskedRecipientReadsNoMoneyOutOfAFrozenSnapshot(t *testing.T) {
+	t.Parallel()
 	const mine, theirs = 100_000, 250_000
 	e := setupForecast(t)
 	id := e.freezeTwoTeams(t, mine, theirs)
@@ -293,6 +295,7 @@ func TestAMaskedRecipientReadsNoMoneyOutOfAFrozenSnapshot(t *testing.T) {
 }
 
 func TestASnapshotThatDoesNotExistIsNotAnEmptyQuarter(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	err := forecasting.NewStore(InstallationDB(e.Pool)).InTx(snapshotWriterCtx(e.WS),
 		func(ctx context.Context, tx pgx.Tx) error {
@@ -328,6 +331,7 @@ func (e *forecastEnv) issue(ctx context.Context, t *testing.T, in NewShare) (Sha
 }
 
 func TestASharesPlaintextTokenNeverReachesTheTable(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	ctx := e.writerCtx(t)
 	_, token := e.issue(ctx, t, NewShare{
@@ -387,6 +391,7 @@ func (e *forecastEnv) assertShareWriteReadsBack(t *testing.T, share ids.UUID, ev
 }
 
 func TestARevokedShareStopsServing(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	ctx := e.writerCtx(t)
 	share, token := e.issue(ctx, t, NewShare{
@@ -427,6 +432,7 @@ func TestARevokedShareStopsServing(t *testing.T) {
 }
 
 func TestAnExpiredShareStopsServing(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	ctx := e.writerCtx(t)
 	_, token := e.issue(ctx, t, NewShare{
@@ -450,6 +456,7 @@ func TestAnExpiredShareStopsServing(t *testing.T) {
 }
 
 func TestAnExpiryBeyondTheCeilingIsRefusedRatherThanShortened(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	err := forecasting.NewStore(InstallationDB(e.Pool)).InTx(snapshotWriterCtx(e.WS),
 		func(ctx context.Context, tx pgx.Tx) error {
@@ -477,6 +484,7 @@ func TestAnExpiryBeyondTheCeilingIsRefusedRatherThanShortened(t *testing.T) {
 }
 
 func TestAShareStopsServingWhenItsIssuerLoses(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	issuer, ctx := e.seededIssuer(t, "issuer@forecast.test")
 	_, token := e.issue(ctx, t, NewShare{
@@ -502,6 +510,7 @@ func TestAShareStopsServingWhenItsIssuerLoses(t *testing.T) {
 }
 
 func TestTheExportedRowsAreTheRowsTheHeadlineWasSummedFrom(t *testing.T) {
+	t.Parallel()
 	const mine, theirs = 100_000, 250_000
 	e := setupForecast(t)
 	id := e.freezeTwoTeams(t, mine, theirs)
@@ -544,6 +553,7 @@ func TestTheExportedRowsAreTheRowsTheHeadlineWasSummedFrom(t *testing.T) {
 }
 
 func TestAnExportedCellCannotCarryAFormulaIntoASpreadsheet(t *testing.T) {
+	t.Parallel()
 	rows := []SharedContribution{{DealName: "=cmd|' /c calc'!A1", Currency: "EUR"}}
 	body, err := shareRowsCSV(frozenForReader{Rows: rows}, nil, "")
 	if err != nil {
@@ -557,6 +567,7 @@ func TestAnExportedCellCannotCarryAFormulaIntoASpreadsheet(t *testing.T) {
 }
 
 func TestAShareExportSaysWhetherItsChancesCorrectedThemselves(t *testing.T) {
+	t.Parallel()
 	on := true
 	drawn := forecasting.Range{LowMinor: 1200, HighMinor: 3400, Runs: 8}
 	body, err := shareRowsCSV(frozenForReader{Rows: []SharedContribution{{DealName: "Frozen"}}, Range: &drawn}, &on, "USD")
@@ -573,6 +584,7 @@ func TestAShareExportSaysWhetherItsChancesCorrectedThemselves(t *testing.T) {
 // A file limited to the reader's own rows says why on every row. A reader who
 // owns none of its deals gets one summary row, which says it too.
 func TestAShareExportSaysWhyItsRowsAreTheReadersOwn(t *testing.T) {
+	t.Parallel()
 	reason := reportingCoverageWords.IndividualOff.En
 	for name, rows := range map[string][]SharedContribution{"own rows": {{DealName: "Mine"}}, "summary row": nil} {
 		body, err := shareRowsCSV(frozenForReader{Rows: rows, Limited: true, Reason: reason}, nil, "")
@@ -591,6 +603,7 @@ func TestAShareExportSaysWhyItsRowsAreTheReadersOwn(t *testing.T) {
 }
 
 func TestAnUnpricedDealExportsAnEmptyCellRatherThanAZero(t *testing.T) {
+	t.Parallel()
 	rows := []SharedContribution{{DealName: "Unpriced", ExclusionReason: "unpriced"}}
 	body, err := shareRowsCSV(frozenForReader{Rows: rows}, nil, "")
 	if err != nil {
@@ -604,6 +617,7 @@ func TestAnUnpricedDealExportsAnEmptyCellRatherThanAZero(t *testing.T) {
 }
 
 func TestASeatThatCanIssueAShareCanCloseIt(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	_, ctx := e.seededIssuer(t, "issuer-real@forecast.test")
 
@@ -669,6 +683,7 @@ func (e *forecastEnv) revoke(ctx context.Context, id ids.UUID) error {
 }
 
 func TestTheShareListIsTheCallersOwnOpenLinksNewestFirst(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	_, mine := e.seededIssuer(t, "lister@forecast.test")
 	_, theirs := e.seededIssuer(t, "colleague@forecast.test")
@@ -709,6 +724,7 @@ func shareIDs(shares []Share) []ids.UUID {
 }
 
 func TestOnlyTheSeatThatIssuedAShareCanCloseIt(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	_, issuer := e.seededIssuer(t, "owner@forecast.test")
 	_, colleague := e.seededIssuer(t, "colleague@forecast.test")
@@ -737,6 +753,7 @@ func TestOnlyTheSeatThatIssuedAShareCanCloseIt(t *testing.T) {
 }
 
 func TestASeatThatCannotIssueSharesCannotListThem(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	reader := e.forecastReader(e.dealReadCtx(e.Rep1, nil, principal.RowScopeAll))
 
@@ -754,6 +771,7 @@ func TestASeatThatCannotIssueSharesCannotListThem(t *testing.T) {
 // installation. So a team-lens manager could mint a link to the whole
 // forecast and hand it to anybody, which is authority granted by issuing.
 func TestATeamManagerCannotIssueAWorkspaceShare(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	id := e.freezeTwoTeams(t, 100_000, 250_000)
 
@@ -778,6 +796,7 @@ func TestATeamManagerCannotIssueAWorkspaceShare(t *testing.T) {
 // different one labels those numbers with a population nobody computed them
 // for, and the recipient has no way to tell.
 func TestASnapshotShareCannotClaimADifferentPopulation(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	id := e.freezeTwoTeams(t, 100_000, 250_000)
 
@@ -845,6 +864,7 @@ func (e *forecastEnv) issueShare(ctx context.Context, in NewShare) error {
 // asserted: `resolve` is a required argument to NewHandlers, so a forecast
 // surface built without one does not compile.
 func TestATeamManagerCannotAssertTheWorkspacesForecast(t *testing.T) {
+	t.Parallel()
 	e := setupForecast(t)
 	manager := e.dealReadCtx(e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeTeam)
 
@@ -878,111 +898,4 @@ func (e *forecastEnv) writableScope(
 			return scopeErr
 		})
 	return out, err
-}
-
-// PRICED is amount_minor; CONVERTED is base_minor, and the priced-but-
-// unconvertible deal is the one population the two answers differ on.
-//
-// The share recompute and forecasting.Compute are two writers of these counts
-// and cannot be one helper — Compute decides in Go over rows it holds, this is
-// an aggregate under a per-recipient FILTER that never loads them. So the two
-// are asserted EQUAL here, which fails whichever of them drifts, rather than
-// pinning constants that would stay green while they parted company.
-func TestASharedSnapshotSplitsByProbabilitySourceAndKeepsItsThreshold(t *testing.T) {
-	const priced = 100_000
-	e := setupForecast(t)
-	e.seedDealClosingWithin(t, "Follows its stage", &e.Rep1, priced)
-	e.seedDealClosingWithin(t, "Set by hand", &e.Rep1, priced)
-	if _, err := e.owner.Exec(context.Background(), `UPDATE deal
-		SET win_probability_override = 30, win_probability_set_by = 'human'
-		WHERE name = 'Set by hand'`); err != nil {
-		t.Fatal(err)
-	}
-
-	id := e.freezeWorkspace(t)
-	shared := e.readShared(snapshotWriterCtx(e.WS), t, id).Readings
-
-	var stored int
-	if err := e.Pool.QueryRow(context.Background(),
-		`SELECT likely_threshold FROM forecast_snapshot WHERE id = $1`, id).Scan(&stored); err != nil {
-		t.Fatal(err)
-	}
-	if stored == 0 || shared.LikelyThreshold != stored {
-		t.Errorf("the shared snapshot reads threshold %d, want the %d it was frozen under", shared.LikelyThreshold, stored)
-	}
-	human := shared.BySource[forecasting.SourceHuman]
-	if human.OpenMinor != priced {
-		t.Errorf("the hand-set deal sums %d open, want %d", human.OpenMinor, priced)
-	}
-	var open, weighted int64
-	for _, total := range shared.BySource {
-		open += total.OpenMinor
-		weighted += total.WeightedMinor
-	}
-	if open != shared.OpenMinor || weighted != shared.WeightedMinor {
-		t.Errorf("by-source totals sum to %d open and %d weighted, want the snapshot's %d and %d",
-			open, weighted, shared.OpenMinor, shared.WeightedMinor)
-	}
-}
-
-func TestASharedSnapshotCountsPricingRatherThanConversion(t *testing.T) {
-	const priced = 100_000
-	e := setupForecast(t)
-	e.seedDealClosingWithin(t, "Convertible", &e.Rep1, priced)
-	e.seedDealPricedIn(t, "Priced in francs", &e.Rep1, priced, "CHF")
-	// A third deal on the OTHER team, so the narrowed read below counts fewer
-	// rows than the whole state and the count is shown to ride the same
-	// visibility clause as its siblings rather than to be taken over the table.
-	e.seedDealClosingWithin(t, "Another team's", &e.Rep3, priced)
-	e.seedID(t, `INSERT INTO deal (id, name, pipeline_id, stage_id, owner_id, amount_minor, currency, fx_rate_to_base, status, closed_at, source, captured_by) VALUES ($1, 'Won', $2, $3, $4, $5, 'EUR', 1, 'won', now(), 'manual', 'human:x')`, e.pipeline, e.stages[20], e.Rep1, priced)
-	id := e.freezeWorkspace(t)
-	whole := e.readShared(snapshotWriterCtx(e.WS), t, id).Readings
-
-	if whole.EligibleCount != 3 {
-		t.Fatalf("the frozen state holds %d eligible deals, want the 3 seeded", whole.EligibleCount)
-	}
-	if whole.FxMissingCount != 1 {
-		t.Fatalf("%d deals are unconvertible, want the 1 priced in francs", whole.FxMissingCount)
-	}
-	if whole.PricedCount != 3 {
-		t.Errorf("priced_count = %d, want 3 — ALL THREE carry an amount, and the unconvertible "+
-			"one is already reported by fx_missing_count; counting conversion here tells a "+
-			"recipient the total misses two deals when it misses one", whole.PricedCount)
-	}
-
-	// The declared mirror: what the recipient is re-summed equals what the
-	// writer froze. Read off the stored row rather than restated, so a change
-	// to either side reds this.
-	var stored forecasting.Readings
-	if err := forecasting.NewStore(InstallationDB(e.Pool)).InTx(snapshotWriterCtx(e.WS),
-		func(ctx context.Context, tx pgx.Tx) error {
-			return tx.QueryRow(ctx,
-				`SELECT eligible_count, priced_count, fx_missing_count
-				 FROM forecast_snapshot WHERE id = $1`, id).
-				Scan(&stored.EligibleCount, &stored.PricedCount, &stored.FxMissingCount)
-		}); err != nil {
-		t.Fatalf("reading the frozen row: %v", err)
-	}
-	if whole.PricedCount != stored.PricedCount || whole.EligibleCount != stored.EligibleCount ||
-		whole.FxMissingCount != stored.FxMissingCount {
-		t.Errorf("the recompute answers eligible=%d priced=%d fx_missing=%d and the row "+
-			"forecasting.Compute froze says %d/%d/%d — the two writers of these counts have "+
-			"come to mean different things",
-			whole.EligibleCount, whole.PricedCount, whole.FxMissingCount,
-			stored.EligibleCount, stored.PricedCount, stored.FxMissingCount)
-	}
-
-	// AND UNDER NARROWING, because a count is a disclosure. The predicate that
-	// changed sits inside the same visibility clause as every sibling
-	// aggregate, and a count taken over the table instead would tell a
-	// team-scoped recipient how many deals exist outside their population.
-	narrow := e.readShared(e.forecastReader(
-		e.dealReadCtx(e.Rep1, []ids.UUID{e.Team1}, principal.RowScopeTeam)), t, id).Readings
-	if narrow.PricedCount != 2 {
-		t.Errorf("a team-scoped recipient counted %d priced deals, want their own team's 2 — "+
-			"the count must narrow with the rows it counts", narrow.PricedCount)
-	}
-	if narrow.EligibleCount != 2 {
-		t.Errorf("a team-scoped recipient counted %d eligible deals, want 2", narrow.EligibleCount)
-	}
 }

@@ -46,6 +46,7 @@ func (e *sendEnv) fileStore(blob blobstore.Store) *Store {
 // A copied file is a new row on the target with its own bytes under its own
 // key, written with its audit row. The source keeps its row and bytes.
 func TestACopiedFileHasItsOwnBytesOnTheOtherDeal(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.asDealWriter()
 	blob := blobstore.NewMemory()
@@ -93,6 +94,7 @@ func TestACopiedFileHasItsOwnBytesOnTheOtherDeal(t *testing.T) {
 
 // A copy no transaction filed is removed with its bytes.
 func TestAnUnfiledCopyIsDiscarded(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.asDealWriter()
 	blob := blobstore.NewMemory()
@@ -127,6 +129,7 @@ func TestAnUnfiledCopyIsDiscarded(t *testing.T) {
 
 // A listed link has no bytes, so it cannot be copied as a file.
 func TestALinkIsNotCopiedAsAFile(t *testing.T) {
+	t.Parallel()
 	e := setupSend(t)
 	ctx := e.asDealWriter()
 	store := e.fileStore(blobstore.NewMemory())

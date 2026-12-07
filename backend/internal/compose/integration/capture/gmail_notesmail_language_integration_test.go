@@ -36,6 +36,7 @@ var notesSubjects = map[string]func(title string, sent time.Time) string{
 // language Google writes the subject in. The public booking path has its own
 // test beside the booking one.
 func TestANotesMailInAnyLanguageLandsOnItsMeeting(t *testing.T) {
+	t.Parallel()
 	for language, subject := range notesSubjects {
 		t.Run(language, func(t *testing.T) {
 			start := captureNow.Add(-4 * time.Hour)
@@ -53,6 +54,7 @@ func TestANotesMailInAnyLanguageLandsOnItsMeeting(t *testing.T) {
 // which one the notes are about, and a mail that arrives days late still finds
 // the older meeting.
 func TestTheSubjectDatePicksAmongMeetingsOfOneTitle(t *testing.T) {
+	t.Parallel()
 	older, newer := captureNow.Add(-76*time.Hour), captureNow.Add(-4*time.Hour)
 	for name, test := range map[string]struct {
 		named, sent time.Time
@@ -81,6 +83,7 @@ func TestTheSubjectDatePicksAmongMeetingsOfOneTitle(t *testing.T) {
 // A date Google writes in a form that cannot be read leaves the time the mail
 // was sent to pick the meeting.
 func TestASubjectWithoutAReadableDateFallsBackToTheDayOfTheMail(t *testing.T) {
+	t.Parallel()
 	start := captureNow.Add(-4 * time.Hour)
 	w := syncedMeetings(t, map[string]time.Time{"review": start}, meetingTitle)
 
@@ -100,6 +103,7 @@ func assertNotesLanded(t *testing.T, env captureEnv, meeting ids.UUID) {
 
 // A German notes mail for a meeting that does not exist stays held, and says why.
 func TestAGermanNotesMailForNoMeetingLeavesATrace(t *testing.T) {
+	t.Parallel()
 	start := captureNow.Add(-4 * time.Hour)
 	w := syncedMeetings(t, map[string]time.Time{"review": start}, "Another meeting")
 
@@ -115,6 +119,7 @@ func TestAGermanNotesMailForNoMeetingLeavesATrace(t *testing.T) {
 // Two meetings share the title and the date, so a German notes mail attaches to neither and
 // says that it could not tell them apart.
 func TestAGermanNotesMailNamingTwoMeetingsLeavesATrace(t *testing.T) {
+	t.Parallel()
 	start := captureNow.Add(-5 * time.Hour)
 	w := syncedMeetings(t, map[string]time.Time{"review": start, "review2": start.Add(time.Hour)}, meetingTitle)
 

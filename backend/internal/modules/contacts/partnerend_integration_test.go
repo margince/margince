@@ -17,6 +17,7 @@ import (
 )
 
 func TestEndingAPartnerProgramKeepsTheCompanyAndStoredTerms(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := asAdmin(e)
 	company, err := e.store.CreateCompany(ctx, CreateCompanyInput{DisplayName: "Program ends, company stays", Source: "manual"})
@@ -103,6 +104,7 @@ func TestEndingAPartnerProgramKeepsTheCompanyAndStoredTerms(t *testing.T) {
 }
 
 func TestMergeRefusesALiveProgramIntoAnEndedSurvivor(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := asAdmin(e)
 	var companies []ids.CompanyID

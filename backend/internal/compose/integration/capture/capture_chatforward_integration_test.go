@@ -70,6 +70,7 @@ func humanCtx(e *integration.SearchEnv, member ids.UUID) context.Context {
 }
 
 func TestAVerifiedMembersForwardWithAnAuthorFilesOnTheAuthorsContact(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	verifyTelegram(t, e)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
@@ -94,6 +95,7 @@ func TestAVerifiedMembersForwardWithAnAuthorFilesOnTheAuthorsContact(t *testing.
 }
 
 func TestAVerifiedWhatsAppMembersForwardWithNoAuthorIsHeldForThatMemberAlone(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	wsExec(t, e, `UPDATE app_user SET chat_whatsapp_phone = '491701234567', chat_whatsapp_verified_at = now() WHERE id = $1`, e.Rep1)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
@@ -111,6 +113,7 @@ func TestAVerifiedWhatsAppMembersForwardWithNoAuthorIsHeldForThatMemberAlone(t *
 }
 
 func TestAnUnverifiedAccountNeverRecognisesAMember(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	if _, _, err := identity.NewServiceFor(compose.InstallationDB(e.Pool)).StartChatVerification(humanCtx(e, e.Rep1), identity.ChatTelegram); err != nil {
 		t.Fatal(err)
@@ -129,6 +132,7 @@ func TestAnUnverifiedAccountNeverRecognisesAMember(t *testing.T) {
 }
 
 func TestAPendingForwardExpiresWithItsRawRow(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	verifyTelegram(t, e)
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
@@ -175,6 +179,7 @@ var codeCases = []codeCase{
 }
 
 func TestACodeSentFromAnAccountVerifiesItForTheMemberWhoAskedAndFilesNothing(t *testing.T) {
+	t.Parallel()
 	for _, c := range codeCases {
 		t.Run(string(c.network), func(t *testing.T) {
 			e := newCaptureEnv(t).e
@@ -216,6 +221,7 @@ func TestACodeSentFromAnAccountVerifiesItForTheMemberWhoAskedAndFilesNothing(t *
 }
 
 func TestAnExpiredCodeAndATakenAccountVerifyNothing(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	svc := identity.NewServiceFor(compose.InstallationDB(e.Pool))
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})

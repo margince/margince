@@ -78,12 +78,15 @@ run_case() {
 run_case success 0
 run_case 'caller applier cannot double the shift' 0 BACKEND_CLOCK_SKEW=database:200
 grep -q '^suite$' "$CLOCK_ACTIONS"
-SLICE=integration:2/6 run_case 'a run moves the clock once for the slice it names' 0
-[[ "$(sed -n 's/^slice //p' "$CLOCK_ACTIONS")" == integration:2/6 ]]
+# Taken from the slice list, so a change to the slice count leaves these cases whole.
+named="$(bash "$root/scripts/backend-clock-drift.sh" slices | grep '^integration:' | sed -n 2p)"
+past="integration:$(( ${named##*/} + 1 ))/${named##*/}"
+SLICE=$named run_case 'a run moves the clock once for the slice it names' 0
+[[ "$(sed -n 's/^slice //p' "$CLOCK_ACTIONS")" == "$named" ]]
 [[ "$(grep -c '^date +200 days$' "$CLOCK_ACTIONS")" == 1 ]]
 [[ "$(grep -c '^date -200 days$' "$CLOCK_ACTIONS")" == 1 ]]
-grep -q 'slice integration:2/6 ran 0s at the moved clock' "$fixtures/output"
-SLICE=integration:9/6 run_case 'a misspelt slice moves no clock' 2
+grep -qF "slice $named ran 0s at the moved clock" "$fixtures/output"
+SLICE=$past run_case 'a misspelt slice moves no clock' 2
 [[ ! -s "$CLOCK_ACTIONS" ]]
 run_case 'suite failure stays red' 23 MOCK_SUITE_STATUS=23
 run_case 'timeout restores clock' 124 MOCK_TIMEOUT=1

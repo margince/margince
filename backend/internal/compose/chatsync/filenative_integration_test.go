@@ -41,6 +41,7 @@ func (s *chosenSummaryBoundary) Complete(ctx context.Context, request model.Requ
 }
 
 func TestNativeOneOffFilingKeepsTheSelectedScopeAndRefusesChangedSources(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	const root = "1794301200.000001"
 	const reply = "1794301200.000002"

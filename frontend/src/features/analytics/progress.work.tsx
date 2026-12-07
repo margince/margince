@@ -11,9 +11,9 @@ import {
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import { AppLink } from "../../design-system/applink";
 import {
-  Badge,
   Button,
   EmptyState,
   SegmentedControl,
@@ -23,10 +23,9 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { taskDueOnDay } from "../../format/calendarday";
 import { formatDate } from "../../format/format";
+import { leadStatusLabel } from "../../format/leadstatus";
 import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import { useHealthScope } from "../../lib/healthscope";
-import { labelFor } from "../../lib/labelfor";
 import { useMemberNames } from "../../lib/membernames";
 import { unwrap } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
@@ -43,13 +42,6 @@ const LEAD_STATUSES: readonly OpenLeadStatus[] = [
   "engaged",
 ];
 const PAGE = 25;
-const LEAD_STATUS_LABEL = {
-  new: "lead.status.new",
-  contacted: "lead.status.contacted",
-  engaged: "lead.status.engaged",
-  promoted: "lead.statusPromoted",
-  disqualified: "lead.statusDisqualified",
-} as const satisfies Record<Lead["status"], MessageKey>;
 
 type Paged<Row> = Readonly<{
   data: Row[];
@@ -220,7 +212,10 @@ function OpenLeads({
       key: "status",
       header: t("progress.work.status"),
       render: (lead) => (
-        <Badge>{t(labelFor(LEAD_STATUS_LABEL, lead.status))}</Badge>
+        <LeadStatusBadge
+          status={lead.status}
+          archived={Boolean(lead.archived_at)}
+        />
       ),
     },
     {
@@ -266,9 +261,9 @@ function OpenLeads({
         options={LEAD_STATUSES}
         value={status}
         labels={{
-          new: t(LEAD_STATUS_LABEL.new),
-          contacted: t(LEAD_STATUS_LABEL.contacted),
-          engaged: t(LEAD_STATUS_LABEL.engaged),
+          new: t(leadStatusLabel("new")),
+          contacted: t(leadStatusLabel("contacted")),
+          engaged: t(leadStatusLabel("engaged")),
         }}
         counts={counts}
         onChange={setStatus}

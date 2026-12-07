@@ -34,6 +34,7 @@ import (
 )
 
 func TestListRecordsNarrowsRatherThanAnsweringEveryRow(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	pipeline, open, won := DealFixture(t, e)
 	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
@@ -71,6 +72,7 @@ func TestListRecordsNarrowsRatherThanAnsweringEveryRow(t *testing.T) {
 // list. `owner_id` is the filter every record type carries, so a break in the
 // reference binding would widen four enumerations at once.
 func TestListRecordsNarrowsByOwner(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	registry := compose.NewRegistry(e.Pool, compose.SendPath{})
 	ctx := e.As(e.Rep1, []ids.UUID{e.Team1}, AdminPerms)
@@ -96,6 +98,7 @@ func TestListRecordsNarrowsByOwner(t *testing.T) {
 
 // An offset page through the tool is the HTTP list's page at that offset: the same rows in the same order.
 func TestListRecordsAtAnOffsetAnswersTheRowsTheHTTPListAnswersThere(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	apptest.BootstrapWorkspaceSession(t, e, "Tool Offset", "admin@tooloffset.test", "Admin")
 	for _, name := range []string{"Offset Alpha", "Offset Beta", "Offset Gamma", "Offset Delta"} {
@@ -152,6 +155,7 @@ func TestListRecordsAtAnOffsetAnswersTheRowsTheHTTPListAnswersThere(t *testing.T
 // Every type outside offsetlists.Types is refused an offset before a
 // module is asked, and every type inside it opens its list at one.
 func TestSearchRefusesAnOffsetOnEveryOtherType(t *testing.T) {
+	t.Parallel()
 	for _, et := range datasource.EntityTypes() {
 		if slices.Contains(offsetlists.Types(), et) {
 			continue
@@ -164,6 +168,7 @@ func TestSearchRefusesAnOffsetOnEveryOtherType(t *testing.T) {
 }
 
 func TestEveryOffsetListTypePagesByOffset(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	pipeline, open, _ := DealFixture(t, e)
 	company := e.SeedCompany(t, "Offset customer", &e.Rep1)
