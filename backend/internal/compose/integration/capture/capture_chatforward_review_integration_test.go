@@ -39,6 +39,7 @@ func heldForwardOlderThanItsWindow(t *testing.T, e *integration.SearchEnv, id st
 }
 
 func TestTheTraceSweepAsWiredExpiresHeldForwardsWithAndWithoutAnObjectStore(t *testing.T) {
+	t.Parallel()
 	for name, store := range map[string]blobstore.Store{"no object store": nil, "object store": blobstore.NewMemory()} {
 		t.Run(name, func(t *testing.T) {
 			e := newCaptureEnv(t).e
@@ -74,6 +75,7 @@ func TestTheTraceSweepAsWiredExpiresHeldForwardsWithAndWithoutAnObjectStore(t *t
 }
 
 func TestAForwardFiledOnAContactAfterItWasSelectedForExpiryIsKept(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	held := heldForwardOlderThanItsWindow(t, e, "10")
 	sink := compose.NewCaptureSink(e.Pool, compose.CaptureConfig{})
@@ -102,6 +104,7 @@ func TestAForwardFiledOnAContactAfterItWasSelectedForExpiryIsKept(t *testing.T) 
 }
 
 func TestAForwardOfAColleaguesMessageIsHeldAndMakesNoContactForTheColleague(t *testing.T) {
+	t.Parallel()
 	e := newCaptureEnv(t).e
 	verifyTelegram(t, e)
 	wsExec(t, e, `UPDATE app_user SET chat_telegram_user_id = '7001', chat_telegram_verified_at = now() WHERE id = $1`, e.Rep3)

@@ -42,6 +42,7 @@ func (e *env) zaloRows(t *testing.T) int {
 }
 
 func TestAConnectWithTokensOfAnotherOAWritesNothingAndSpendsNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.grant("9992002", "app-secret", "access", "refresh")
 
@@ -55,6 +56,7 @@ func TestAConnectWithTokensOfAnotherOAWritesNothingAndSpendsNothing(t *testing.T
 }
 
 func TestAConnectTheSeatWouldRefuseIsRefusedBeforeZalo(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.grant("9992003", "app-secret", "access", "refresh")
 
@@ -68,6 +70,7 @@ func TestAConnectTheSeatWouldRefuseIsRefusedBeforeZalo(t *testing.T) {
 }
 
 func TestASecondConnectOfAConnectedOAIsRefusedBeforeZalo(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.connect(t, "9992006", "k")
 	reached := e.zalo.Requests()
@@ -84,6 +87,7 @@ func TestASecondConnectOfAConnectedOAIsRefusedBeforeZalo(t *testing.T) {
 // A connect that loses the OA to another connect after Zalo renewed its pair
 // is not a 409. Its pasted refresh token is spent, so the admin needs a new pair.
 func TestAConnectThatLosesAfterZaloAnswersTokenSpent(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.grant("9992010", "app-secret", "access", "refresh")
 	e.hook.beforePut = func() { e.connect(t, "9992010", "theirs") }
@@ -98,6 +102,7 @@ func TestAConnectThatLosesAfterZaloAnswersTokenSpent(t *testing.T) {
 }
 
 func TestAConnectSealsThePairZaloRenewed(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9992004", "k")
 
@@ -107,6 +112,7 @@ func TestAConnectSealsThePairZaloRenewed(t *testing.T) {
 }
 
 func TestReplacedZaloCredentialsAreCheckedAgainstTheConnectedOA(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9992005", "old-key")
 	before := e.credentialRef(t, a.conn.ID)
@@ -216,6 +222,7 @@ func (e *env) wantTheirReplacementStands(t *testing.T, a account, err error) {
 // A replacement whose save meets another admin's replacement leaves that one
 // standing.
 func TestAZaloReplacementDoesNotOverwriteAnotherAdminsReplacement(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9992007", "old-key")
 	e.hook.beforePut = func() { e.sealOver(t, a.conn.ID, theirTokens, theirSecrets) }
@@ -226,6 +233,7 @@ func TestAZaloReplacementDoesNotOverwriteAnotherAdminsReplacement(t *testing.T) 
 // The renewer's rotation sends the replacement to its retry; another admin's
 // replacement that lands before the retry stands too.
 func TestAZaloReplacementRetryDoesNotOverwriteAReplacementAfterTheRenewer(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9992008", "old-key")
 	e.hook.beforePut = func() { e.renewerRotates(t, a.conn.ID) }
@@ -236,6 +244,7 @@ func TestAZaloReplacementRetryDoesNotOverwriteAReplacementAfterTheRenewer(t *tes
 
 // The renewer rotates the token pair alone, so the replacement is sealed over it.
 func TestAZaloReplacementIsSealedOverTheRenewersRotation(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "9992009", "old-key")
 	e.hook.beforePut = func() { e.renewerRotates(t, a.conn.ID) }

@@ -17,6 +17,7 @@ import (
 )
 
 func TestConcurrentMemberReadsShareOneRotatingRefreshWithoutChangingAudienceVersion(t *testing.T) {
+	t.Parallel()
 	e := setupSlackMemberLinks(t)
 	vault := keyvault.NewMemory()
 	e.store.WithMessenger(func() keyvault.Vault { return vault }, func(context.Context, MemberGrant, []byte) (messaging.Client, error) {

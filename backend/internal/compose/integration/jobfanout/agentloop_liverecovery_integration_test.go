@@ -117,6 +117,7 @@ func measureLiveRecovery(sc agentloope2e.Scenario, snap agentloope2e.Snapshot, s
 }
 
 func TestLiveLaneRecoversEachRealRefusalAndFilesTheDatabaseResult(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"bad_arguments", "unknown_field", "field_shape", "unsupported"} {
 		t.Run(kind, func(t *testing.T) {
 			lane, sc, _, _ := scriptedLane(t, "morning_brief_recovers_"+kind, 1)
@@ -155,6 +156,7 @@ func TestLiveLaneRecoversEachRealRefusalAndFilesTheDatabaseResult(t *testing.T) 
 }
 
 func TestLiveRecoveryCannotPassARepeatedTerminalCallOrAnUnfinishedGoal(t *testing.T) {
+	t.Parallel()
 	sc := agentloope2e.Scenario{Agent: agentloope2e.MorningBrief, Recovery: "unsupported", NoWrites: true}
 	seed := runner.Step{ModelID: "fixture/recovery", Tool: "read_record", Args: []byte(`{"id":"same","record_type":"deal"}`), Admission: runner.AdmissionRefused, TerminalRefusal: true}
 	repeated := seed
@@ -181,6 +183,7 @@ func sameRecoveryArgs(a, b []byte) bool {
 }
 
 func TestACompletedWorkerStillFailsWhenItRepeatsARefusedRequest(t *testing.T) {
+	t.Parallel()
 	lane, sc, _, _ := scriptedLane(t, "morning_brief_recovers_bad_arguments", 1)
 	candidate := scriptedModelNamed(t, "repeats_refused_request")
 	lane.serve = servedBy(candidate)

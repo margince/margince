@@ -140,6 +140,7 @@ func holds(preview crmcontracts.MemberRetirementPreview, blocker string) bool {
 }
 
 func TestTwoUsedAccountsMergeOnlyAfterBothHoldersConfirm(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-both")
 	source, survivor := m.used("both-source"), m.used("both-survivor")
 
@@ -193,6 +194,7 @@ func TestTwoUsedAccountsMergeOnlyAfterBothHoldersConfirm(t *testing.T) {
 }
 
 func TestADeactivatedSideNeedsNoConfirmation(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-deactivated-source")
 	source, survivor := m.used("deact-source"), m.used("deact-survivor")
 	m.deactivate(source)
@@ -213,6 +215,7 @@ func TestADeactivatedSideNeedsNoConfirmation(t *testing.T) {
 }
 
 func TestTwoDeactivatedAccountsMergeOnAnAdministratorsSayAlone(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-both-deactivated")
 	source, survivor := m.used("gone-source"), m.used("gone-survivor")
 	m.deactivate(source)
@@ -229,6 +232,7 @@ func TestTwoDeactivatedAccountsMergeOnAnAdministratorsSayAlone(t *testing.T) {
 }
 
 func TestTheAdministratorCannotBeEitherSideOfARequestedMerge(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-admin-side")
 	used := m.used("admin-side-used")
 	other := m.used("admin-side-other")
@@ -246,6 +250,7 @@ func TestTheAdministratorCannotBeEitherSideOfARequestedMerge(t *testing.T) {
 }
 
 func TestAConfirmationCountsOnlyForItsOwnPair(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-own-pair")
 	source, survivor, third := m.used("pair-source"), m.used("pair-survivor"), m.account("pair-third")
 	links := m.request(source, survivor)
@@ -262,6 +267,7 @@ func TestAConfirmationCountsOnlyForItsOwnPair(t *testing.T) {
 }
 
 func TestAnExpiredConfirmationNoLongerCounts(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-expired")
 	source, survivor := m.used("expired-source"), m.used("expired-survivor")
 	links := m.request(source, survivor)
@@ -278,6 +284,7 @@ func TestAnExpiredConfirmationNoLongerCounts(t *testing.T) {
 }
 
 func TestAConfirmationGivenAfterThePreviewChangesTheReviewedToken(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-stale-preview")
 	source, survivor := m.used("stale-source"), m.used("stale-survivor")
 	links := m.request(source, survivor)
@@ -294,6 +301,7 @@ func TestAConfirmationGivenAfterThePreviewChangesTheReviewedToken(t *testing.T) 
 }
 
 func TestReactivatingADeactivatedSourceAsksItsHolderAgain(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-reactivated")
 	source, survivor := m.used("react-source"), m.used("react-survivor")
 	m.deactivate(source)
@@ -311,6 +319,7 @@ func TestReactivatingADeactivatedSourceAsksItsHolderAgain(t *testing.T) {
 }
 
 func TestDeactivatingASideWithdrawsItsConfirmation(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-withdrawn")
 	source, survivor := m.used("withdraw-source"), m.used("withdraw-survivor")
 	links := m.request(source, survivor)
@@ -325,6 +334,7 @@ func TestDeactivatingASideWithdrawsItsConfirmation(t *testing.T) {
 }
 
 func TestAnAddressChangeWithdrawsTheConfirmationsOfItsPair(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-address")
 	source, survivor := m.used("addr-source"), m.account("addr-survivor")
 	links := m.request(source, survivor)
@@ -343,6 +353,7 @@ func TestAnAddressChangeWithdrawsTheConfirmationsOfItsPair(t *testing.T) {
 }
 
 func TestAnUnusedSourceStillMergesWithoutAnyConfirmation(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-unused")
 	source, survivor := m.account("unused-source"), m.used("unused-survivor")
 	ready := m.preview(source, survivor)
@@ -355,6 +366,7 @@ func TestAnUnusedSourceStillMergesWithoutAnyConfirmation(t *testing.T) {
 }
 
 func TestAConfirmationOfAIntoBIsNoneOfBIntoA(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-direction")
 	a, b := m.used("dir-a"), m.used("dir-b")
 	links := m.request(a, b)
@@ -373,6 +385,7 @@ func TestAConfirmationOfAIntoBIsNoneOfBIntoA(t *testing.T) {
 }
 
 func TestASuspendedSideBlocksTheMergeAndGetsNoLink(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-suspended")
 	source, survivor := m.used("susp-source"), m.used("susp-survivor")
 	if _, err := m.owner.Exec(context.Background(), `UPDATE app_user SET status = 'suspended' WHERE id = $1`, survivor); err != nil {
@@ -396,6 +409,7 @@ func TestASuspendedSideBlocksTheMergeAndGetsNoLink(t *testing.T) {
 }
 
 func TestInvitingSomeoneKeepsAConfirmedMergeToken(t *testing.T) {
+	t.Parallel()
 	m := setupMergeEnv(t, "merge-reaper")
 	source, survivor := m.used("reap-source"), m.used("reap-survivor")
 	links := m.request(source, survivor)

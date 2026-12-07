@@ -115,7 +115,12 @@ func memberWorkReceiverTx(ctx context.Context, tx pgx.Tx, target *ids.UUID) (pri
 	if target == nil {
 		return principal.Principal{}, false, nil
 	}
-	return identity.MemberPrincipalTx(ctx, tx, *target)
+	members, err := identity.MemberPrincipalsTx(ctx, tx, installedRbacObjects(), []ids.UUID{*target})
+	if err != nil {
+		return principal.Principal{}, false, err
+	}
+	receiver, exists := members[*target]
+	return receiver, exists, nil
 }
 
 func inspectMemberStaffingTx(ctx context.Context, tx pgx.Tx, table string, source ids.UUID, receiver *principal.Principal) (workforce.MemberWorkSnapshot, error) {

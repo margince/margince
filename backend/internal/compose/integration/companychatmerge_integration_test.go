@@ -12,6 +12,7 @@ import (
 )
 
 func TestCompanyMergeKeepsTheSurvivorChannelAndRetiresTheOtherBinding(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	admin := e.Admin()
 	from, to := seedMergePair(t, e, "Chat rooms")

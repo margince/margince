@@ -15,6 +15,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/assignments"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
@@ -31,6 +32,7 @@ func (rosterDirectory) ResolvePerson(_ context.Context, email string) (messaging
 }
 
 func TestMessengerRecordTeamUsesOwnerAndActualAssignmentsRatherThanEveryReader(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	e.GrantRole(t, e.AdminUser, "admin")
 	ctx := integration.OnSeat(e.Admin(), principal.SeatFull)
@@ -45,7 +47,7 @@ func TestMessengerRecordTeamUsesOwnerAndActualAssignmentsRatherThanEveryReader(t
 	vault := keyvault.NewMemory()
 	store := chatlinks.NewStore(e.DB(), nil, nil, nil).WithMessenger(func() keyvault.Vault { return vault }, func(context.Context, chatlinks.MemberGrant, []byte) (messaging.Client, error) {
 		return rosterDirectory{}, nil
-	}).WithMessengerRoster(messengeraccounts.RecordRoster).WithMemberAuthority(messengeraccounts.MemberAuthority)
+	}).WithMessengerRoster(messengeraccounts.RecordRoster).WithMemberAuthority(messengeraccounts.MemberAuthority(identity.RbacObjects{}))
 	if _, err := store.ConnectMember(ctx, chatlinks.MemberGrant{Provider: "slack", Workspace: "TEAM", Member: "ADMIN"}, []byte("synthetic-member-token")); err != nil {
 		t.Fatal(err)
 	}

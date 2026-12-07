@@ -43,7 +43,7 @@ type memberManager struct{ service *identity.Service }
 
 func newMemberManager(db *database.DB) memberManager {
 	engine := newBulkEngine(db, nil)
-	return memberManager{identity.NewServiceFor(db).WithMemberGrantWithdrawal(chatlinks.WithdrawMemberGrantsTx).WithMemberWork(memberWork{newHandoverSeam(engine)})}
+	return memberManager{identityServiceFor(db).WithMemberGrantWithdrawal(chatlinks.WithdrawMemberGrantsTx).WithMemberWork(memberWork{newHandoverSeam(engine)})}
 }
 
 func (m memberManager) Preview(ctx context.Context, source ids.UUID, target *ids.UUID, merge bool) (crmcontracts.MemberRetirementPreview, error) {

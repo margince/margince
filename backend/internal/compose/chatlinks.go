@@ -20,7 +20,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/ai"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/chatlinks"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
@@ -71,7 +70,7 @@ func (ChatPullArgs) InsertOpts() river.InsertOpts {
 }
 
 func chatLinks(pool *pgxpool.Pool, vault func() keyvault.Vault, in chatsync.TxInserter, delay time.Duration, private bool) (*chatlinks.Store, *chatsync.LiveChats) {
-	return chatsync.Wire(InstallationDB(pool), vault, chatsync.Enqueuer{
+	return chatsync.Wire(InstallationDB(pool), installedRbacObjects(), vault, chatsync.Enqueuer{
 		Inserter: in, Delay: delay, MaxAttempts: oneOffJobMaxAttempts, States: activeSweepStates,
 		Job:  func(link ids.UUID) river.JobArgs { return ChatLinkFlushArgs{LinkID: link} },
 		Pull: func(bot ids.UUID) river.JobArgs { return ChatPullArgs{ConnectionID: bot} },
@@ -98,7 +97,7 @@ func WithChatLinks(inserter *jobs.Runner, private bool, lane ai.Completer) Optio
 		store.WithMessenger(func() keyvault.Vault { return s.vault }, messengeraccounts.Clients(private, registry.LiveBotIdentity, chats.HistoryProfile))
 		s.messengerOAuthHandlers.store = store
 		store.WithMessengerRoster(messengeraccounts.RecordRoster)
-		store.WithMemberAuthority(messengeraccounts.MemberAuthority)
+		store.WithMemberAuthority(messengeraccounts.MemberAuthority(installedRbacObjects()))
 		store.WithMemberRefresh(func(ctx context.Context, grant chatlinks.MemberGrant, raw []byte) ([]byte, error) {
 			h := s.messengerOAuthHandlers
 			if h.resolve == nil {
@@ -122,7 +121,7 @@ func WithChatLinks(inserter *jobs.Runner, private bool, lane ai.Completer) Optio
 }
 
 func (s *Server) channelFilingAuthority(pool *pgxpool.Pool) func(context.Context) (context.Context, error) {
-	resolver := identity.NewService(pool)
+	resolver := IdentityService(pool)
 	return func(ctx context.Context) (context.Context, error) {
 		actor, ok := principal.Actor(ctx)
 		if !ok {
@@ -168,7 +167,7 @@ func registerChatLinkFlush(reg *jobRegistry, pool *pgxpool.Pool, cfg JobRunnerCo
 		chats.App = func(ctx context.Context, provider string) (capture.ConnectorApp, error) {
 			return resolveMessagingApp(ctx, provider, cfg.MessagingGraph, apps)
 		}
-		flusher := chatsync.NewFlusher(pool, chats, store, cfg.SendOrigin.PublicBaseURL, log)
+		flusher := chatsync.NewFlusher(pool, installedRbacObjects(), chats, store, cfg.SendOrigin.PublicBaseURL, log)
 		flusher.Lane = cfg.ChatSummaryBrain
 		addDeclaredWorker[ChatLinkFlushArgs](reg, &chatsync.Worker[ChatLinkFlushArgs]{
 			Flusher: flusher,

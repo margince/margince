@@ -48,6 +48,7 @@ func countUnder(ctx context.Context, t *testing.T, blob blobstore.Store, prefix 
 }
 
 func TestAnAttachmentUploadLandsUnderTheLegacyPrefix(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	stored := storedKeyOf(t, e)
 	blob := blobstore.NewMemory()
@@ -64,6 +65,7 @@ func TestAnAttachmentUploadLandsUnderTheLegacyPrefix(t *testing.T) {
 }
 
 func TestACapturedFileWhoseBytesAnAttachmentHoldsIsNotStoredAgain(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	stored := storedKeyOf(t, e)
 	blob := blobstore.NewMemory()
@@ -86,6 +88,7 @@ func TestACapturedFileWhoseBytesAnAttachmentHoldsIsNotStoredAgain(t *testing.T) 
 }
 
 func TestAKnowledgeDocumentLandsUnderTheLegacyPrefix(t *testing.T) {
+	t.Parallel()
 	ie := newIngestEnv(t)
 	stored := storedKeyOf(t, ie.env)
 	ie.upload(t, "page.md", "text/markdown", "# Page")
@@ -95,6 +98,7 @@ func TestAKnowledgeDocumentLandsUnderTheLegacyPrefix(t *testing.T) {
 }
 
 func TestACompanyLogoKeyIsMintedUnderTheLegacyPrefix(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	stored := storedKeyOf(t, e)
 	base, err := e.Contacts.NewLogoBase(e.Admin(), "legal-entity/"+ids.NewV7().String())
@@ -107,6 +111,7 @@ func TestACompanyLogoKeyIsMintedUnderTheLegacyPrefix(t *testing.T) {
 }
 
 func TestAnExtensionObjectStoredUnderTheLegacyPrefixIsStillRead(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	ws := storedKeyOf(t, e)
 	blob := blobstore.NewMemory()

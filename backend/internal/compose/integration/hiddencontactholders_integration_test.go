@@ -38,6 +38,7 @@ func holderIDs(c crmcontracts.Company) []ids.UUID {
 }
 
 func TestCompanyNamesTheColleaguesWhoHoldContactsTheReaderCannotSee(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	empty := e.SeedCompany(t, "Open Account", &e.Rep1)
@@ -91,6 +92,7 @@ func TestCompanyNamesTheColleaguesWhoHoldContactsTheReaderCannotSee(t *testing.T
 }
 
 func TestAnAllRowsReaderIsToldOnlyOfTheCapturePrivateHolders(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	other := e.SeedCompany(t, "Other Account", &e.Rep1)
@@ -115,6 +117,7 @@ func TestAnAllRowsReaderIsToldOnlyOfTheCapturePrivateHolders(t *testing.T) {
 }
 
 func TestHolderNamesAreAbsentWhereTheCountIs(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	seedEmployee(t, e, company, "Hidden Sponsor", e.Rep3, true)
@@ -140,6 +143,7 @@ func TestHolderNamesAreAbsentWhereTheCountIs(t *testing.T) {
 // of the same account is told. Rep2's ordinary capture-private contact is
 // reported to both, so the agent's silence comes from the restriction.
 func TestAnAgentIsNotToldAboutARestrictedContactOrItsHolder(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	seedEmployee(t, e, company, "Visible Buyer", e.Rep1, false)

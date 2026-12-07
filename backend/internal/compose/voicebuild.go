@@ -122,7 +122,7 @@ type voiceBuildWorker struct {
 
 func newVoiceBuildWorker(pool *pgxpool.Pool, brain completer, log *slog.Logger) *voiceBuildWorker {
 	return &voiceBuildWorker{
-		pool: pool, store: ai.NewVoiceStore(InstallationDB(pool)), users: identity.NewService(pool),
+		pool: pool, store: ai.NewVoiceStore(InstallationDB(pool)), users: IdentityService(pool),
 		brain: brain, log: log, now: time.Now,
 	}
 }

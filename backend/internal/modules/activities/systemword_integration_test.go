@@ -49,6 +49,7 @@ func (e *resolveEnv) scalar(t *testing.T, sql string, args ...any) string {
 // completes the system's work on either side of the correction, and still
 // leaves a commitment's task to its own lifecycle.
 func TestALeadLeavingThePoolCompletesTheSystemsWorkBeforeAndAfterTheCorrection(t *testing.T) {
+	t.Parallel()
 	e := setupResolve(t)
 	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
 	sla, commitment := provenance.LeadSLATaskSource, provenance.CommitmentTaskSource

@@ -16,6 +16,7 @@ import (
 // An agent whose colleague has been deactivated lends nobody's authority, even
 // while it still holds the passport the colleague issued.
 func TestAnAgentOfADeactivatedMemberActsForNobody(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "agent-actor-departed")
 	issued, err := e.svc.IssuePassport(e.wsCtx(e.member), e.member, IssuePassportInput{Label: new(testPassportLabel), Scopes: []string{"read"}})
 	if err != nil {

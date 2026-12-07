@@ -17,6 +17,7 @@ import (
 // reaches the seat rule, the dearest per-message subquery of the waiting scan.
 // The times that rule ran are the messages it judged.
 func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
+	t.Parallel()
 	const settledShare = 90
 	statement := `SELECT a.id FROM activity a
 		WHERE a.direction = 'inbound' AND a.archived_at IS NULL
@@ -48,6 +49,7 @@ func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
 // The waiting queue states the settled rule once, as the term the scan orders
 // ahead of its subqueries.
 func TestTheWaitingQueueCarriesTheSettledRuleOnce(t *testing.T) {
+	t.Parallel()
 	if got := strings.Count(waitingEligibleFromSQL, settledOrIntendedSQL("$%[1]d")); got != 1 {
 		t.Fatalf("the waiting queue carries the settled rule %d times, want once", got)
 	}

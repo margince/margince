@@ -131,6 +131,7 @@ func seedBusyAccountFiles(ctx context.Context, t *testing.T, tx pgx.Tx) {
 var attachmentKey = regexp.MustCompile(`[( ](?:entity_id|id) = `)
 
 func TestASmallAccountsDocumentsListStartsFromTheAccount(t *testing.T) {
+	t.Parallel()
 	checkDocumentsListStartsFromTheAccount(t, smallBusyAccount)
 }
 

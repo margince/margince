@@ -16,12 +16,14 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // An archived prospect is frozen: a reassignment of its handoff is refused as
 // archived, and the handoff's read offers none.
 func TestAHandoffOfAnArchivedProspectIsRefusedAsArchived(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	contact := e.SeedContact(t, "Archived prospect", &e.Rep1)
@@ -32,7 +34,7 @@ func TestAHandoffOfAnArchivedProspectIsRefusedAsArchived(t *testing.T) {
 	if _, err := e.Contacts.ArchiveContact(ctx, ids.From[ids.ContactKind](contact), nil); err != nil {
 		t.Fatal(err)
 	}
-	server := NewHandlers(e.DB())
+	server := NewHandlers(e.DB(), identity.RbacObjects{})
 
 	read := httptest.NewRecorder()
 	server.GetHandoffAssignee(read, httptest.NewRequestWithContext(ctx, http.MethodGet, "/", nil), crmcontracts.Id(handoff))

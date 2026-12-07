@@ -20,6 +20,7 @@ import (
 )
 
 func TestAMemberEditKeepsAnUnchangedLegacyEmail(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "legacy-member-email")
 	address := strings.Repeat("a", values.MaxEmailLength) + "@legacy.test"
 	seedHistoricalMemberEmail(t, e, e.member.UserID, address)
@@ -54,6 +55,7 @@ func TestAMemberEditKeepsAnUnchangedLegacyEmail(t *testing.T) {
 }
 
 func TestAChangedMemberEmailMustMeetTheAddressBound(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "bounded-member-email")
 	ctx := e.wsCtx(e.admin)
 	member, err := e.svc.CreateFormerMember(ctx, e.admin, FormerMemberInput{Email: "imported@example.test", DisplayName: "Imported colleague"})
@@ -81,6 +83,7 @@ func TestAChangedMemberEmailMustMeetTheAddressBound(t *testing.T) {
 }
 
 func TestPasswordResetFindsALegacyEmailPastTheWriteBound(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "legacy-reset-email")
 	address := strings.Repeat("a", values.MaxEmailLength) + "@legacy.test"
 	seedHistoricalMemberEmail(t, e, e.member.UserID, address)
@@ -101,6 +104,7 @@ func TestPasswordResetFindsALegacyEmailPastTheWriteBound(t *testing.T) {
 }
 
 func TestNewMembersCannotBypassTheAddressBound(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name   string
 		invite bool
@@ -124,6 +128,7 @@ func TestNewMembersCannotBypassTheAddressBound(t *testing.T) {
 }
 
 func TestAFormerMemberLookupKeepsALegacyMergedAddress(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "legacy-former-email")
 	address := strings.Repeat("a", values.MaxEmailLength) + "@legacy.test"
 	seedHistoricalMemberEmail(t, e, e.member.UserID, address)

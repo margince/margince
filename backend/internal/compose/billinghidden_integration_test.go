@@ -25,6 +25,7 @@ import (
 // one store read. So a scoped reader is told the same withheld count and the
 // same colleagues on both.
 func TestTheFinanceCardAndTheCompanyPageWithholdTheSameBillingContacts(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	mine := e.SeedContact(t, "Visible Payer", &e.Rep1)

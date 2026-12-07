@@ -79,6 +79,7 @@ func keyed(t *testing.T, e *integration.Env, table string, read ids.UUID) []ids.
 // keeps its first place, and an id whose approval is gone is left out. A row
 // already keyed stays as it was, and a second pass changes nothing.
 func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	u := withArrays(t)
 	first, second, third := approval(t, e), approval(t, e), approval(t, e)
@@ -130,6 +131,7 @@ func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
 // Through the real executor, batches of two walk every read in key order,
 // including the reads that hold no list.
 func TestBatchesOfTwoReachEveryRead(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	u := withArrays(t)
 	staged := approval(t, e)
@@ -159,6 +161,7 @@ func TestBatchesOfTwoReachEveryRead(t *testing.T) {
 // A batch that fails after its copy leaves no keyed row, and a cursor that is
 // no key is refused.
 func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	u := withArrays(t)
 	read := u.olderTranscriptRead(t, e, approval(t, e))
@@ -193,6 +196,7 @@ func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
 // Only the system actor the executor supplies may copy, and only a reader of
 // data tasks may estimate.
 func TestACopyRefusesAHumanAndAnEstimateRefusesAStranger(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	human := e.As(e.Rep1, nil, integration.AdminPerms)
 	stranger := e.As(e.Rep1, nil, principal.Permissions{})
@@ -212,6 +216,7 @@ func TestACopyRefusesAHumanAndAnEstimateRefusesAStranger(t *testing.T) {
 // A copy or a count whose statement cannot run reports the failure instead of
 // an empty page that would finish the step.
 func TestACancelledCopyOrCountIsAnError(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	u := withArrays(t)
 	u.olderSiteRead(t, e, approval(t, e))
@@ -236,6 +241,7 @@ func TestACancelledCopyOrCountIsAnError(t *testing.T) {
 // The key refuses a writer that names an approval that does not exist. The
 // read stays running, with neither its list nor a keyed row written.
 func TestAFinishNamingAMissingApprovalIsRefused(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	u := withArrays(t)
 	ctx := e.As(e.Rep1, nil, integration.AdminPerms)

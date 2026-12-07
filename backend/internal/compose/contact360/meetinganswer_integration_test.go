@@ -78,6 +78,7 @@ func lenaMeeting(p integration.PromiseThread, event string, response string) int
 }
 
 func TestEverySurfaceClearsWaitingWhenTheContactAcceptsAndNoneWhenTheyHaveNot(t *testing.T) {
+	t.Parallel()
 	for response, clears := range map[string]bool{
 		connector.ResponseAccepted:    true,
 		connector.ResponseNeedsAction: false,
@@ -103,6 +104,7 @@ func TestEverySurfaceClearsWaitingWhenTheContactAcceptsAndNoneWhenTheyHaveNot(t 
 }
 
 func TestAContactOnlyCopiedInDoesNotAnswerTheMailByAcceptingAMeeting(t *testing.T) {
+	t.Parallel()
 	e, p, _ := plainThread(t)
 	copied := e.SeedThreadContact(t, "Cory Cc", "cory@kunde.example")
 	at := p.SentAt.AddDate(0, 0, 1)
@@ -140,6 +142,7 @@ func TestAContactOnlyCopiedInDoesNotAnswerTheMailByAcceptingAMeeting(t *testing.
 }
 
 func TestAPendingGuestWhoLaterAcceptsClearsEverySurfaceAndOneWhoThenDeclinesRestoresThem(t *testing.T) {
+	t.Parallel()
 	e, p, mail := plainThread(t)
 	now := p.SentAt.AddDate(0, 0, 4)
 	lenaMeeting(p, "evt-answers-late", connector.ResponseNeedsAction).Capture(t, e)
@@ -157,6 +160,7 @@ func TestAPendingGuestWhoLaterAcceptsClearsEverySurfaceAndOneWhoThenDeclinesRest
 }
 
 func TestAcceptingClearsTheWaitForThatAddresseeOnlyWhileTheOtherStillWaits(t *testing.T) {
+	t.Parallel()
 	e, p, _ := plainThread(t)
 	bob := e.SeedThreadContact(t, "Bob Buyer", "bob@kunde.example")
 	at := p.SentAt.AddDate(0, 0, 1)

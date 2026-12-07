@@ -18,6 +18,7 @@ import (
 // turns. SaveCompany waits on the advisory lock while a transaction that read
 // the state is open, and runs once that transaction ends.
 func TestSaveCompanyWaitsForATransactionHoldingTheCompanyStateLock(t *testing.T) {
+	t.Parallel()
 	e := newAnchorEnv(t)
 	ctx := e.ctx
 	locked, release := make(chan struct{}), make(chan struct{})

@@ -54,6 +54,7 @@ func addTeamMember(t *testing.T, e *Env, n int, at time.Time) {
 // The first count is taken with six members, not one. From a handful of tasks
 // the task lane is cut and its backlog tail starts. That is a fixed step.
 func TestTheTeamWorklistCostDoesNotGrowWithItsMembersMailAndTasks(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	at := clocktest.Now(t).UTC()
 	service, _ := meteredAttention(t, e, at)

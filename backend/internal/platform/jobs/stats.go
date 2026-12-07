@@ -177,9 +177,10 @@ func subWorkspaceFanOutsOf(units map[string]FanOutUnit) (kinds, argsKeys []strin
 
 // fanOutDispatcherKinds answers the kinds statsBySweep leaves out: a dispatcher
 // that fans out to children. Its own row enqueues and does no work, so the
-// children it enqueues are the real signal.
+// children it enqueues are the real signal. A composed kind is never a
+// dispatcher of this shape, so the core table is the whole answer.
 func fanOutDispatcherKinds() []string {
-	return fanOutDispatcherKindsOf(allSpecs())
+	return fanOutDispatcherKindsOf(Composed{}.allSpecs())
 }
 
 // fanOutDispatcherKindsOf is the selection itself, over a table a test can

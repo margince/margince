@@ -22,6 +22,7 @@ import (
 //
 // Mutation: drop idx_contact_phone_live_phone from the migrations.
 func TestThePhoneLookupReadsItsIndex(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.as()
 	e.execAs(ctx, t, `

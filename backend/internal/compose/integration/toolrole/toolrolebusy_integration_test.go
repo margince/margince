@@ -14,6 +14,7 @@ import (
 )
 
 func TestTheSweepSendsAgainACallThatMetAnotherRolesWork(t *testing.T) {
+	t.Parallel()
 	if !answeredWriteContention(apptest.MCPResult{IsError: true, Text: agents.RunRefusal(customfields.ErrTableBusy)}) {
 		t.Fatalf("the sweep would not send again the busy answer an agent reads: %s", agents.RunRefusal(customfields.ErrTableBusy))
 	}

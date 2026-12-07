@@ -22,8 +22,9 @@ import (
 // it neither from the employment flag nor from the lead order. The advisor
 // sorts first by name, so the buyer leads only through the edge.
 func TestTheLeadOrderNeedsTheEdgeGrant(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN(t))
+	owner, err := pgx.Connect(ctx, testdb.New(t).OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}

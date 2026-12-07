@@ -49,6 +49,7 @@ func changeWhileASaveWaits(t *testing.T, change func(context.Context, pgx.Tx) er
 }
 
 func TestARepeatedWorkingHoursSaveComparesUnderTheSeatLock(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	seat := e.As(e.Rep1, nil, AdminPerms)
 	svc := identity.NewService(e.Pool)
@@ -78,6 +79,7 @@ func TestARepeatedWorkingHoursSaveComparesUnderTheSeatLock(t *testing.T) {
 }
 
 func TestARepeatedDomainDecisionComparesUnderTheAdmissionLock(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	const domain, reason = "racing.test", "They became a client."
 	if _, err := e.Contacts.SetDomainAdmission(e.Admin(), domain, "admitted", reason); err != nil {

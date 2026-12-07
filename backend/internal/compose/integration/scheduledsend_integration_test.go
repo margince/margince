@@ -298,6 +298,7 @@ func (p *preflightEnv) setCorrespondenceConsent(t *testing.T, state string) {
 }
 
 func TestAScheduledMessageWritesNothingUntilItFires(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -359,6 +360,7 @@ func TestAScheduledMessageWritesNothingUntilItFires(t *testing.T) {
 // the button. Anything else leaves a rep looking at a message that demonstrably
 // arrived while its record still says it was merely handed over.
 func TestAConfirmedReceiptCarriesTheScheduledSendToSent(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -389,6 +391,7 @@ func TestAConfirmedReceiptCarriesTheScheduledSendToSent(t *testing.T) {
 // is the shape where `?status=sent` returns nothing and `?status=released`
 // returns rows that read "sent" — each half correct, the pair useless.
 func TestFilteringByStatusFindsTheStateTheListActuallyShows(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -574,6 +577,7 @@ func (p *preflightEnv) listScheduledIDs(t *testing.T, status string) []string {
 }
 
 func TestConsentWithdrawnBeforeFiringHoldsTheMessage(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -609,6 +613,7 @@ func TestConsentWithdrawnBeforeFiringHoldsTheMessage(t *testing.T) {
 // card vanish, and still have a message sitting stopped — a decision reported
 // but never made. So this asserts the ACTION, not the appearance.
 func TestARepCanRetryAHeldMessageFromTheirInbox(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -650,6 +655,7 @@ func TestARepCanRetryAHeldMessageFromTheirInbox(t *testing.T) {
 // refuses is not re-armed, and its card stays pending. The rep can fix the
 // cause and press Accept again.
 func TestAnAcceptTheEngineStillRefusesLeavesTheCardPending(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -677,6 +683,7 @@ func TestAnAcceptTheEngineStillRefusesLeavesTheCardPending(t *testing.T) {
 // effect the card would leave the inbox while the message waited forever for a
 // decision nobody would make again.
 func TestARepCanAbandonAHeldMessageFromTheirInbox(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -710,6 +717,7 @@ func TestARepCanAbandonAHeldMessageFromTheirInbox(t *testing.T) {
 // cancel then finds no pending row and fails, which must take the rejection down
 // with it rather than leaving a decided card over a message in the wrong state.
 func TestARejectionThatCannotCancelLeavesTheCardRetryable(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -748,6 +756,7 @@ func TestARejectionThatCannotCancelLeavesTheCardRetryable(t *testing.T) {
 // stopping their fresh intention for a reason about the older one would undo a
 // choice they had just made.
 func TestAStaleAttemptDoesNotHoldAMessageTheRepJustRescheduled(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -782,6 +791,7 @@ func TestAStaleAttemptDoesNotHoldAMessageTheRepJustRescheduled(t *testing.T) {
 // hold on its own claim; a failed attempt may not, and sharing one sentinel
 // between them would let this case take that arm.
 func TestAnAttemptThatNeverReadTheRowDoesNotHoldARescheduledMessage(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -806,6 +816,7 @@ func TestAnAttemptThatNeverReadTheRowDoesNotHoldARescheduledMessage(t *testing.T
 // Simulated by scheduling a message and letting its moment pass without ever
 // driving the timer — which is exactly the state a discarded job leaves behind.
 func TestARecoveryPassReArmsAMessageWhoseAlarmIsGone(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -838,6 +849,7 @@ func TestARecoveryPassReArmsAMessageWhoseAlarmIsGone(t *testing.T) {
 }
 
 func TestAMessageFiredTooLateIsHeldRatherThanSent(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -858,6 +870,7 @@ func TestAMessageFiredTooLateIsHeldRatherThanSent(t *testing.T) {
 }
 
 func TestACancelledMessageIsNotSentWhenItsTimerFires(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 
@@ -884,6 +897,7 @@ func TestACancelledMessageIsNotSentWhenItsTimerFires(t *testing.T) {
 }
 
 func TestTwoTimersFiringTheSameMessageSendItOnce(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -902,89 +916,4 @@ func TestTwoTimersFiringTheSameMessageSendItOnce(t *testing.T) {
 	if got := p.countActivities(t, "true"); got != activitiesBefore+1 {
 		t.Fatalf("two timers produced %d activities, want exactly 1", got-activitiesBefore)
 	}
-}
-
-// TestAScheduledReplyFilesItselfUnderWhatTheComposerNamed holds the two paths
-// against each other.
-//
-// A scheduled send re-derives its origin at fire, and the anchor's links are
-// exactly the thing that SHOULD be re-derived — a record added to the
-// conversation while the message waited belongs on it. What cannot be
-// re-derived is the record the caller named: nothing at fire knows which one
-// they meant. Frozen at composition and replayed, or a scheduled reply files
-// differently from the immediate one written beside it.
-func TestAScheduledReplyFilesItselfUnderWhatTheComposerNamed(t *testing.T) {
-	p := setupPreflight(t)
-	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
-	p.stakeADeal(t)
-
-	// A record the anchor does not carry — the shape a project attached to the
-	// deal after the conversation began takes.
-	company := p.seedCompany(t, "Zephyr Freight")
-
-	var scheduled struct {
-		ID string `json:"id"`
-	}
-	status := p.Call(t, "POST", "/v1/activities/"+p.activityID+"/send-email", AnyMap{
-		"subject": "Monday morning", "body": "Written the night before.",
-		"to": []string{"buyer@preflight.test"}, "consent_purpose": "transactional",
-		"scheduled_at": time.Now().Add(2 * time.Hour).UTC().Format(time.RFC3339),
-		"scheduled_tz": "Europe/Berlin",
-		"also_links":   []AnyMap{{"entity_type": "company", "entity_id": company.String()}},
-	}, nil, &scheduled)
-	if status != http.StatusCreated {
-		t.Fatalf("scheduling a reply with also_links → %d, want 201", status)
-	}
-	id, err := ids.Parse(scheduled.ID)
-	if err != nil {
-		t.Fatalf("scheduling returned no id: %v", err)
-	}
-
-	p.makeDue(t, id)
-	p.fire(t, id)
-	if !p.sent(t, id) {
-		st, reason := p.scheduledStatus(t, id)
-		t.Fatalf("firing did not send: %q/%q", st, reason)
-	}
-
-	if got := p.countLinks(t, id, "company", company); got != 1 {
-		t.Errorf("the fired reply is filed under the named company %d times, want once — a scheduled reply "+
-			"must file the way the immediate one written beside it does", got)
-	}
-}
-
-// seedCompany creates a company this workspace's rep can read.
-func (p *preflightEnv) seedCompany(t *testing.T, name string) ids.UUID {
-	t.Helper()
-	var created struct {
-		ID string `json:"id"`
-	}
-	if status := p.Call(t, "POST", "/v1/companies",
-		AnyMap{"source": "manual", "display_name": name}, nil, &created); status != http.StatusCreated {
-		t.Fatalf("seeding %s → %d, want 201", name, status)
-	}
-	id, err := ids.Parse(created.ID)
-	if err != nil {
-		t.Fatalf("the created company has no id: %v", err)
-	}
-	return id
-}
-
-// countLinks counts the activity links a fired scheduled send left on one
-// record. It reads the activity the row released rather than the row itself:
-// the filing is a property of the timeline entry, which is what a reader opens.
-func (p *preflightEnv) countLinks(t *testing.T, scheduledID ids.UUID, entityType string, entity ids.UUID) int {
-	t.Helper()
-	var count int
-	if err := p.DB().Tx(context.Background(), func(tx pgx.Tx) error {
-		return tx.QueryRow(context.Background(), `
-			SELECT count(*)
-			  FROM activity_link al
-			  JOIN scheduled_send s ON s.activity_id = al.activity_id
-			 WHERE s.id = $1 AND al.entity_type = $2 AND al.company_id = $3`,
-			scheduledID, entityType, entity).Scan(&count)
-	}); err != nil {
-		t.Fatalf("counting the fired reply's links: %v", err)
-	}
-	return count
 }

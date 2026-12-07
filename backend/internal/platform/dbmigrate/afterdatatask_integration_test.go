@@ -8,7 +8,6 @@ package dbmigrate_test
 import (
 	"context"
 	"fmt"
-	"os"
 	"slices"
 	"testing"
 	"time"
@@ -36,10 +35,7 @@ type gatedFixture struct {
 
 func newGatedFixture(t *testing.T, name string) gatedFixture {
 	t.Helper()
-	dsn := os.Getenv("MARGINCE_TEST_DSN")
-	if dsn == "" {
-		t.Fatal("MARGINCE_TEST_DSN is required; run make test-it")
-	}
+	dsn := testdb.New(t).OwnerDSN
 	ctx := principal.SystemActing(t.Context(), "system:dbmigrate-test")
 	conn, err := pgx.Connect(ctx, dsn)
 	if err != nil {
@@ -172,6 +168,7 @@ func (f gatedFixture) floorValidated(t *testing.T) bool {
 // An upgrade whose data task has not finished defers the gated migration and
 // applies the rest. It stays ready, and the run after the task applies it.
 func TestAGatedMigrationWaitsForItsDataTaskAndThenApplies(t *testing.T) {
+	t.Parallel()
 	f := newGatedFixture(t, "gated_upgrade_probe")
 	f.up(t, 1)
 	if _, err := f.conn.Exec(f.ctx, "INSERT INTO "+f.ns.Name+" (n) VALUES (-1), (4)"); err != nil {
@@ -212,6 +209,7 @@ func TestAGatedMigrationWaitsForItsDataTaskAndThenApplies(t *testing.T) {
 // A namespace built from nothing holds only rows its own migrations wrote. So
 // the gated migration applies in the same run, though no task ran.
 func TestAFreshNamespaceAppliesItsGatedMigrationAtOnce(t *testing.T) {
+	t.Parallel()
 	f := newGatedFixture(t, "gated_fresh_probe")
 	report := f.up(t, len(f.ns.Migrations))
 	if report.Applied != 4 || len(report.Deferred) != 0 {
@@ -225,6 +223,7 @@ func TestAFreshNamespaceAppliesItsGatedMigrationAtOnce(t *testing.T) {
 // A migrator given no ledger reader cannot know the task finished, so it
 // defers rather than validate against rows nobody corrected.
 func TestAMigratorWithoutTheLedgerDefers(t *testing.T) {
+	t.Parallel()
 	f := newGatedFixture(t, "gated_unwired_probe")
 	f.up(t, 2)
 	f.finishTask(t)

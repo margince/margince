@@ -48,6 +48,7 @@ func (e *transcriptEnv) filed(t *testing.T) int {
 }
 
 func TestReReadingAMeetingAnOldIDRunFiledFilesNothingTwice(t *testing.T) {
+	t.Parallel()
 	for name, promiser := range map[string]func(t *testing.T, e *transcriptEnv) (string, string){
 		"the requester's own promise": func(_ *testing.T, e *transcriptEnv) (string, string) {
 			return "Priya", "seat:" + e.Rep1.String()

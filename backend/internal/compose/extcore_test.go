@@ -274,19 +274,19 @@ func TestTheRuntimeBindsTheUnitsAttribution(t *testing.T) {
 	}
 }
 func TestTheRosterRefusesAUnitThatDeclaredNoNeed(t *testing.T) {
-	composeUnit(t, extension.Extension{Name: "plain", Version: "1.0.0"})
-	_, err := extensionCore{unit: "plain"}.Members().List(context.Background(), extension.MemberQuery{Role: "admin"})
+	composed := composeUnit(extension.Extension{Name: "plain", Version: "1.0.0"})
+	_, err := extensionCore{unit: "plain", deps: composed.binding()}.Members().List(context.Background(), extension.MemberQuery{Role: "admin"})
 	if !errors.Is(err, extension.ErrNotDeclared) {
 		t.Fatalf("err = %v, want ErrNotDeclared", err)
 	}
 }
 
 func TestTheRosterRefusesATickEvenForAUnitThatDeclaredTheNeed(t *testing.T) {
-	composeUnit(t, extension.Extension{
+	composed := composeUnit(extension.Extension{
 		Name: "roster", Version: "1.0.0",
 		Needs: []extension.Need{{Capability: extension.CapabilityMembers, Reason: "Finds an administrator."}},
 	})
-	_, err := extensionCore{unit: "roster", unattended: true}.Members().List(context.Background(), extension.MemberQuery{})
+	_, err := extensionCore{unit: "roster", unattended: true, deps: composed.binding()}.Members().List(context.Background(), extension.MemberQuery{})
 	if !errors.Is(err, extension.ErrForbidden) {
 		t.Fatalf("err = %v, want ErrForbidden", err)
 	}

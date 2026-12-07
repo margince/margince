@@ -15,6 +15,7 @@ import (
 )
 
 func TestAPurposeArchiveWaitsForAConcurrentReference(t *testing.T) {
+	t.Parallel()
 	for _, reference := range []string{"foreign key", "scheduled key"} {
 		t.Run(reference, func(t *testing.T) {
 			e := setupChannelConsent(t)
