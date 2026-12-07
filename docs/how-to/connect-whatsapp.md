@@ -13,12 +13,14 @@ and `/channel-events/whatsapp`).
   [get-started guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) sets
   them up.
 - The WhatsApp Business Account id, the phone number id, and the number in display form. In the app, **Use cases**,
-  **Customize**, **Step 1. Try it out** shows the account id, as **Messaging account ID**, and the number's id.
+  **Customize**, **Step 1. Try it out** shows the account id, as **Messaging account ID**. In the older layout,
+  the WhatsApp **API Setup** page shows the account id and the numbers.
 - A system-user access token for the account, and the app secret from **App settings → Basic**. The token
   needs the provider permissions for the account operations, media reads and colleague questions. Check
   `whatsapp_business_management` and `whatsapp_business_messaging` for those operations. Meta's
   [access token guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/)
-  makes one in Business settings under **System users**. The token on **Step 1. Try it out** expires within a day.
+  makes one in Business settings under **System users**. The token on **Step 1. Try it out**, or on **API Setup** in the older layout,
+  expires within a day.
 - A team that reads the number's messages.
 - A credential store on this installation, because both secrets are sealed in it.
 - `--api-base-url` or `--public-base-url` set, so Meta can reach `<api_base_url>/v1/channel-events/whatsapp`. Here

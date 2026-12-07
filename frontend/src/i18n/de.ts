@@ -14139,7 +14139,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zugangsdaten des Kontos eingeben und das Team wählen, das seine Nachrichten liest.",
   "connectors.business.wabaId": "WhatsApp Business-Konto-ID",
   "connectors.business.wabaIdHint":
-    "Auf Step 1. Try it out als Messaging account ID angezeigt. Nicht die Phone Number ID und nicht die App-ID.",
+    "Auf Step 1. Try it out als Messaging account ID angezeigt, in der älteren Ansicht auf API Setup. Nicht die Phone Number ID und nicht die App-ID.",
   "connectors.business.oaId": "OA-ID",
   "connectors.business.appId": "App-ID",
   "connectors.business.oaIdHint": "Die ID des Zalo OA, angezeigt in OA Admin.",
@@ -14158,7 +14158,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaAppSecretHint":
     "Das Geheimnis der App steht im Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "Das Token eines Systemnutzers, das nicht abläuft. Das Token auf Step 1. Try it out läuft nach einem Tag ab.",
+    "Das Token eines Systemnutzers, das nicht abläuft. Das Token auf Step 1. Try it out, in der älteren Ansicht auf API Setup, läuft innerhalb eines Tages ab.",
   "connectors.business.metaTokenGuide": "Anleitung von Meta zu Zugriffstokens",
   "connectors.business.enterWhatsApp": "WhatsApp-Angaben eingeben",
   "connectors.business.enterZalo": "Zalo-Werte eingeben",

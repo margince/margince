@@ -76,9 +76,14 @@ func TestReceiveAcknowledgesZalosRegistrationSampleWhateverAccountsAreConnected(
 }
 
 func TestReceiveStillRefusesAMessageThatOnlyLooksLikeTheRegistrationSample(t *testing.T) {
-	body := []byte(strings.Replace(zaloRegistrationSample, "This is testing message", "a customer's words", 1))
-	if _, err := unitReceiver().Receive(context.Background(), body, "mac=00"); !errors.Is(err, capture.ErrChannelEventRejected) {
-		t.Errorf("got %v, want the rejection", err)
+	for name, body := range map[string]string{
+		"other words":      strings.Replace(zaloRegistrationSample, "This is testing message", "a customer's words", 1),
+		"other message id": strings.Replace(zaloRegistrationSample, "This is message id", "m-1", 1),
+		"other event":      strings.Replace(zaloRegistrationSample, "user_send_text", "oa_send_text", 1),
+	} {
+		if _, err := unitReceiver().Receive(context.Background(), []byte(body), "mac=00"); !errors.Is(err, capture.ErrChannelEventRejected) {
+			t.Errorf("%s: got %v, want the rejection", name, err)
+		}
 	}
 }
 

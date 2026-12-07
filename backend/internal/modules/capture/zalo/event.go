@@ -164,6 +164,7 @@ func (s *idString) UnmarshalJSON(b []byte) error {
 // the OA secret key only after it accepts the URL, so the sample cannot be
 // checked against any key Margince holds yet.
 const (
+	registrationTestEvent     = "user_send_text"
 	registrationTestMessageID = "This is message id"
 	registrationTestText      = "This is testing message"
 )
@@ -171,6 +172,6 @@ const (
 // IsRegistrationTest reports whether the event is Zalo's registration sample.
 // It carries no customer content, so a receiver may acknowledge it unsigned.
 func (e Event) IsRegistrationTest() bool {
-	return e.Kind == KindMessage && e.Message != nil &&
+	return e.Kind == KindMessage && e.Name == registrationTestEvent && e.Message != nil &&
 		e.Message.ID == registrationTestMessageID && e.Message.Text == registrationTestText
 }

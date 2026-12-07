@@ -50,8 +50,9 @@ type Receiver struct {
 func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (crmcontracts.ZaloWebhookReceipt, error) {
 	var none crmcontracts.ZaloWebhookReceipt
 	skipped := crmcontracts.ZaloWebhookReceipt{Skipped: 1}
+	ev, decodeErr := zalo.Decode(body)
 	// Zalo's registration sample arrives before the admin has any key to sign it by.
-	if ev, err := zalo.Decode(body); err == nil && ev.IsRegistrationTest() {
+	if decodeErr == nil && ev.IsRegistrationTest() {
 		return skipped, nil
 	}
 	endpoints, err := r.Endpoints.LiveEndpoints(ctx)
@@ -65,15 +66,14 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		}
 	}
 	if len(verified) == 0 {
-		if ev, err := zalo.Decode(body); err == nil {
+		if decodeErr == nil {
 			r.countRefusal(ctx, ev)
 		}
 		return none, capture.ErrChannelEventRejected
 	}
-	ev, err := zalo.Decode(body)
-	if err != nil {
+	if decodeErr != nil {
 		// A retry cannot fix a signed body that is no event, so it is skipped and answered 200.
-		r.Log.WarnContext(ctx, "zalo: a signed delivery is not a decodable event", "err", err)
+		r.Log.WarnContext(ctx, "zalo: a signed delivery is not a decodable event", "err", decodeErr)
 		return skipped, nil
 	}
 	conn, ok := owner(verified, ev)
