@@ -32,7 +32,7 @@ Also called: capture health, last event received, last event processed.
 ### Why does an account say Delayed?
 **Delayed** means the newest event arrived more than two minutes ago and no event has been processed for more than 10 minutes. **Needs attention**, **Deliveries refused**, **Paused** and **Bot stopped** each show in place of **Delayed**. Check **System health** that the background worker runs. Received events wait until it does.
 
-Once the newest event has waited that long, the row also shows **Last event processed** with its date. It does so only if an earlier event was processed. So when no event was ever processed, the row shows **Delayed** with no processed date once the newest event is more than 10 minutes old.
+The same timing that sets **Delayed** also shows **Last event processed** with its date, if an earlier event was processed. So when no event was ever processed, the row shows **Delayed** with no processed date once the newest event is more than 10 minutes old.
 Also called: messages not filed, capture is late.
 
 ### Why does an account say Paused?
