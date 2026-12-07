@@ -5,7 +5,8 @@
 -- the deal once per activity, so a long deal history cost its square.
 SET lock_timeout = '3s';
 
-CREATE INDEX CONCURRENTLY IF NOT EXISTS idx_alink_deal_judged ON activity_link (deal_id, activity_id)
+DROP INDEX CONCURRENTLY IF EXISTS idx_alink_deal_judged;
+CREATE INDEX CONCURRENTLY idx_alink_deal_judged ON activity_link (deal_id, activity_id)
   WHERE deal_relevance IN ('unrelated', 'uncertain');
 
 RESET lock_timeout;
