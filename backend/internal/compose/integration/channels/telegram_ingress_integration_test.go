@@ -99,10 +99,20 @@ func (c *telegramEnv) channelIdentities(t *testing.T, u telegramUpdate) int {
 // shares one runner.
 func (c *telegramEnv) ingestOne(t *testing.T, u telegramUpdate, cfg compose.JobRunnerConfig) {
 	t.Helper()
+	c.ingestAll(t, cfg, u)
+}
+
+// ingestAll runs each update's leg in turn through one worker. A second worker
+// beside the first could complete an update's ingest on the first one, whose
+// completions no one is waiting on.
+func (c *telegramEnv) ingestAll(t *testing.T, cfg compose.JobRunnerConfig, updates ...telegramUpdate) {
+	t.Helper()
 	runner, sub := newTelegramWorker(t, c, cfg)
 	startTelegramWorker(t, runner)
-	c.arrive(t, sub, u)
-	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	for _, u := range updates {
+		c.arrive(t, sub, u)
+		awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
+	}
 }
 
 // TestAC_TG_3_UnknownSenderBecomesOwnerlessWorkspaceVisibleContact is AC-TG-3:

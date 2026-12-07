@@ -163,12 +163,7 @@ func TestARestrictedBotMessageDoesNotStopTheLegalEntityStamp(t *testing.T) {
 	c.addLegalEntity(t)
 	held := telegramUpdate{updateID: 7811, messageID: 81, senderID: 770811, username: "hal", firstName: "Hal", text: "keep this"}
 	open := telegramUpdate{updateID: 7812, messageID: 82, senderID: 770812, username: "ona", firstName: "Ona", text: "hello"}
-	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
-	startTelegramWorker(t, runner)
-	for _, u := range []telegramUpdate{held, open} {
-		c.arrive(t, sub, u)
-		awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
-	}
+	c.ingestAll(t, compose.JobRunnerConfig{}, held, open)
 	heldID, _ := c.capturedMessage(t, held)
 	openID, _ := c.capturedMessage(t, open)
 	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {

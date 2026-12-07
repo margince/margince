@@ -51,6 +51,8 @@ const (
 	SetupUnreachable             = "whatsapp_unreachable"
 	SetupRefused                 = "whatsapp_setup_refused"
 	SetupTwoStepPINSet           = "whatsapp_two_step_pin_set"
+	// SetupAccountReceivedElsewhere: another installation receives the account's events.
+	SetupAccountReceivedElsewhere = "whatsapp_account_received_elsewhere"
 )
 
 // WhatsAppSetupError is a setup step Meta refused. Code is one of the Setup

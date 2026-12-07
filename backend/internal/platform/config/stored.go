@@ -206,26 +206,9 @@ func StoredApplyPairTx[A, B any](ctx context.Context, tx pgx.Tx, c *Config, a *S
 	c = c.serving(ctx)
 	var zeroA A
 	var zeroB B
-	if err := requireMachinery(a); err != nil {
+	rows, err := appliedRows(ctx, tx, c, machineryRow(a), machineryRow(b))
+	if err != nil {
 		return zeroA, zeroB, err
-	}
-	if err := requireMachinery(b); err != nil {
-		return zeroA, zeroB, err
-	}
-	var unlocked []settings.Definition
-	if _, locked := c.Locked(ctx, a.Key()); !locked {
-		unlocked = append(unlocked, a.row)
-	}
-	if _, locked := c.Locked(ctx, b.Key()); !locked {
-		unlocked = append(unlocked, b.row)
-	}
-	rows := map[string]json.RawMessage{}
-	if len(unlocked) > 0 {
-		read, err := settings.ApplyManyTx(ctx, tx, unlocked...)
-		if err != nil {
-			return zeroA, zeroB, err
-		}
-		rows = read
 	}
 	va, err := appliedValue(c, a, rows)
 	if err != nil {
@@ -236,6 +219,61 @@ func StoredApplyPairTx[A, B any](ctx context.Context, tx pgx.Tx, c *Config, a *S
 		return zeroA, zeroB, err
 	}
 	return va, vb, nil
+}
+
+// StoredApplyTripleTx is StoredApplyPairTx for three settings read together.
+func StoredApplyTripleTx[A, B, C any](ctx context.Context, tx pgx.Tx, c *Config, a *Setting[A], b *Setting[B], d *Setting[C]) (A, B, C, error) {
+	c = c.serving(ctx)
+	var zeroA A
+	var zeroB B
+	var zeroC C
+	rows, err := appliedRows(ctx, tx, c, machineryRow(a), machineryRow(b), machineryRow(d))
+	if err != nil {
+		return zeroA, zeroB, zeroC, err
+	}
+	va, err := appliedValue(c, a, rows)
+	if err != nil {
+		return zeroA, zeroB, zeroC, err
+	}
+	vb, err := appliedValue(c, b, rows)
+	if err != nil {
+		return zeroA, zeroB, zeroC, err
+	}
+	vc, err := appliedValue(c, d, rows)
+	if err != nil {
+		return zeroA, zeroB, zeroC, err
+	}
+	return va, vb, vc, nil
+}
+
+// machineryEntry is one setting a batched machinery read asks for: its row,
+// its key, and whether it may be read without its gate.
+type machineryEntry struct {
+	row     settings.Definition
+	key     string
+	refusal error
+}
+
+func machineryRow[T any](s *Setting[T]) machineryEntry {
+	return machineryEntry{row: s.row, key: s.Key(), refusal: requireMachinery(s)}
+}
+
+// appliedRows reads, in one statement, the rows of the entries no boot source
+// locks. With every entry boot-locked it reads no row.
+func appliedRows(ctx context.Context, tx pgx.Tx, c *Config, entries ...machineryEntry) (map[string]json.RawMessage, error) {
+	var unlocked []settings.Definition
+	for _, entry := range entries {
+		if entry.refusal != nil {
+			return nil, entry.refusal
+		}
+		if _, locked := c.Locked(ctx, entry.key); !locked {
+			unlocked = append(unlocked, entry.row)
+		}
+	}
+	if len(unlocked) == 0 {
+		return map[string]json.RawMessage{}, nil
+	}
+	return settings.ApplyManyTx(ctx, tx, unlocked...)
 }
 
 // appliedValue is s's boot value, else the row ApplyManyTx read for it.
