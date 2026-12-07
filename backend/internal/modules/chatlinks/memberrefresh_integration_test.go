@@ -8,7 +8,6 @@ package chatlinks
 import (
 	"context"
 	"errors"
-	"os"
 	"sync/atomic"
 	"testing"
 
@@ -71,7 +70,7 @@ func TestConcurrentMemberReadsShareOneRotatingRefreshWithoutChangingAudienceVers
 // credential UPDATE breaks, as testdb.OwnPoolBreakingCommit describes.
 func memberStoreBreakingCommit(t *testing.T, e *linkEnv, landed bool, vault keyvault.Vault) (*Store, *atomic.Bool) {
 	t.Helper()
-	pool, fired, err := testdb.OwnPoolBreakingCommit(context.Background(), os.Getenv("MARGINCE_TEST_APP_DSN"),
+	pool, fired, err := testdb.OwnPoolBreakingCommit(context.Background(), testdb.For(t).AppDSN,
 		"UPDATE chat_member_grant SET credential_ref", landed)
 	if err != nil {
 		t.Fatal(err)
@@ -96,6 +95,7 @@ func memberStoreBreakingCommit(t *testing.T, e *linkEnv, landed bool, vault keyv
 }
 
 func TestAMemberRefreshWhoseCommitLandsKeepsTheCredentialTheGrantNames(t *testing.T) {
+	t.Parallel()
 	for name, landed := range map[string]bool{"the commit landed": true, "the commit never reached the server": false} {
 		t.Run(name, func(t *testing.T) {
 			e := setupSlackMemberLinks(t)

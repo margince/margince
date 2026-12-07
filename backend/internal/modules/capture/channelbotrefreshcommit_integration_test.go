@@ -7,7 +7,6 @@ package capture_test
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/capture"
@@ -43,7 +42,7 @@ func botRefreshContext(ctx context.Context) context.Context {
 // whose COMMIT breaks. It answers the sealed new ref and the refresh error.
 func refreshThroughBrokenCommit(t *testing.T, f *channelFixture, after bool) (keyvault.Ref, error) {
 	t.Helper()
-	pool, fired, err := testdb.OwnPoolBreakingCommit(context.Background(), os.Getenv("MARGINCE_TEST_APP_DSN"),
+	pool, fired, err := testdb.OwnPoolBreakingCommit(context.Background(), testdb.For(t).AppDSN,
 		"UPDATE channel_connection SET credential_ref", after)
 	if err != nil {
 		t.Fatal(err)
@@ -61,6 +60,7 @@ func refreshThroughBrokenCommit(t *testing.T, f *channelFixture, after bool) (ke
 }
 
 func TestABotRefreshWhoseCommitLandsKeepsTheCredentialTheRowNames(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	f.withPushProvider()
 	connection := f.connectPush(t, pushSecret)
@@ -88,6 +88,7 @@ func TestABotRefreshWhoseCommitLandsKeepsTheCredentialTheRowNames(t *testing.T) 
 }
 
 func TestABotRefreshThatRollsBackDropsOnlyTheUnnamedCredential(t *testing.T) {
+	t.Parallel()
 	f := newChannelFixture(t, nil)
 	f.withPushProvider()
 	connection := f.connectPush(t, pushSecret)
