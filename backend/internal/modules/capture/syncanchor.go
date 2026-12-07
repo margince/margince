@@ -218,21 +218,23 @@ func (c *syncCheckpointer) RecordLostCursor(ctx context.Context, readFrom time.T
 // finished history import read, and clears it when nothing is left.
 //
 // A window reads from its after_date to when it was asked for, a recovery
-// across its span. A run covers the period only when it reaches the period's
-// end, and leaves the part older than it reached. A run that failed a message
-// leaves the period whole.
+// across its span. What the run read leaves the period. The part older than it
+// reached stays, and so does a part that grew after it ended. A run that
+// failed a message leaves the period whole.
 func settleUnreadPeriodTx(ctx context.Context, tx pgx.Tx, backfillID ids.UUID) error {
 	_, err := tx.Exec(ctx, `
 		UPDATE capture_connection c
-		   SET unread_from = CASE WHEN run.since <= c.unread_from THEN NULL ELSE c.unread_from END,
-		       unread_to   = CASE WHEN run.since <= c.unread_from THEN NULL ELSE LEAST(c.unread_to, run.since) END
-		  FROM (SELECT connection_id, failed,
-		               COALESCE(recovers_from, after_date::timestamp AT TIME ZONE 'UTC') AS since,
+		   SET unread_from = CASE WHEN run.until >= c.unread_to AND run.since <= c.unread_from THEN NULL
+		                          WHEN run.since <= c.unread_from THEN run.until
+		                          ELSE c.unread_from END,
+		       unread_to   = CASE WHEN run.until >= c.unread_to AND run.since <= c.unread_from THEN NULL
+		                          WHEN run.since <= c.unread_from THEN c.unread_to
+		                          ELSE LEAST(c.unread_to, run.since) END
+		  FROM (SELECT connection_id, failed, `+runReadsFromSQL+` AS since,
 		               COALESCE(recovers_to, created_at) AS until
 		          FROM capture_backfill WHERE id = $1) run
-		 WHERE c.id = run.connection_id
-		   AND c.unread_from IS NOT NULL AND run.until >= c.unread_to
-		   AND run.failed = 0`,
+		 WHERE c.id = run.connection_id AND c.unread_from IS NOT NULL AND run.failed = 0
+		   AND (run.until >= c.unread_to OR (run.since <= c.unread_from AND run.until > c.unread_from))`,
 		backfillID)
 	if err != nil {
 		return fmt.Errorf("capture: settling the unread period an import read: %w", err)

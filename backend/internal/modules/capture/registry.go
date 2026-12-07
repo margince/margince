@@ -320,7 +320,7 @@ func (r *Registry) syncConnection(ctx context.Context, connectionID ids.UUID) er
 		}
 		return syncErr
 	}
-	superseded, err := r.commitSyncCursor(ctx, snapshot, next, tally.receivedAt(), gapRecovery(runCtx, c))
+	superseded, err := r.commitSyncCursor(ctx, snapshot, next, tally.receivedAt(), r.gapRecoveryStep(runCtx, c))
 	if err != nil {
 		return err
 	}

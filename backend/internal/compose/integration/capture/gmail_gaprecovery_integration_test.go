@@ -193,3 +193,49 @@ func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
 		t.Errorf("%d recoveries after a sync with nothing unread, want the one", got)
 	}
 }
+
+// An installation caps how far back an import may reach, and a recovery is held
+// to it like the owner's own import. The part of the gap older than the cap
+// stays unread, and a later sync does not queue it again.
+func TestARecoveryReachesNoFurtherBackThanTheImportCap(t *testing.T) {
+	connected := time.Date(2025, 6, 1, 9, 0, 0, 0, time.UTC)
+	r := newRecoveryEnv(t, connected)
+	r.registry.WithMaxBackfillMonths(3)
+	r.sync(t)
+
+	resumed := connected.AddDate(1, 0, 0)
+	floor := resumed.AddDate(0, -3, 0)
+	pastTheCap := gmailNote{
+		id: "past-the-cap", from: "Rep <" + recoveryOwner + ">", to: "Buyer <buyer@acme.example>",
+		subject: "Older than the cap", at: floor.AddDate(0, 0, -7), sent: true,
+	}
+	withinTheCap := gmailNote{
+		id: "within-the-cap", from: "Rep <" + recoveryOwner + ">", to: "Buyer <buyer@acme.example>",
+		subject: "Inside the cap", at: floor.AddDate(0, 0, 7), sent: true,
+	}
+	r.mailbox.deliver(append([]gmailNote{pastTheCap, withinTheCap}, newsletters(resumed.AddDate(0, 0, -1), 55)...)...)
+	*r.now = resumed
+	r.sync(t)
+
+	queued := r.recoveries(t)
+	if len(queued) != 1 || !queued[0].from.Equal(floor) {
+		t.Fatalf("the recoveries are %+v, want one starting at the cap %s", queued, floor)
+	}
+	r.page(t, queued[0].id)
+
+	if r.activityOf(t, withinTheCap).IsZero() {
+		t.Error("the recovery did not read the mail inside the cap")
+	}
+	if !r.activityOf(t, pastTheCap).IsZero() {
+		t.Error("the recovery read mail older than the installation lets any import reach")
+	}
+	row := r.connectionRow(t)
+	if row.UnreadFrom == nil || row.UnreadTo == nil || !row.UnreadFrom.Equal(connected) || !row.UnreadTo.Equal(floor) || row.Recovering {
+		t.Errorf("the connection reads unread %v..%v, recovering %v; want %s..%s left for the owner", row.UnreadFrom, row.UnreadTo, row.Recovering, connected, floor)
+	}
+	*r.now = resumed.Add(time.Hour)
+	r.sync(t)
+	if got := len(r.recoveries(t)); got != 1 {
+		t.Errorf("%d recoveries after a sync, want the one: the part past the cap is not queued again", got)
+	}
+}

@@ -70,20 +70,3 @@ export const ImportDoneWithMailUnread: Story = {
     },
   }),
 };
-
-// The sync that left the mail unread queued a recovery over those dates.
-export const RecoveringUnreadMail: Story = {
-  render: services({
-    ...mail,
-    provider: "gmail",
-    can_backfill: true,
-    last_success_at: "2026-08-24T12:00:00Z",
-    last_sync_error_class: null,
-    backfill: { state: "done", window: "3m" },
-    unread_period: {
-      from: "2026-08-01T09:00:00Z",
-      to: "2026-08-14T09:06:00Z",
-      recovering: true,
-    },
-  }),
-};

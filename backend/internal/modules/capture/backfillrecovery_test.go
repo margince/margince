@@ -68,10 +68,11 @@ func TestARecoveryIsNeverQueuedOrReadWhereTheSpanCannotBeKept(t *testing.T) {
 	if _, ok := readerFor(&windowOnly{}, &until); ok {
 		t.Error("a connector that cannot keep to a span was handed a recovery, which would read past the gap")
 	}
-	if gapRecovery(context.Background(), &windowOnly{}) != nil {
+	registry := &Registry{}
+	if registry.gapRecoveryStep(context.Background(), &windowOnly{}) != nil {
 		t.Error("a sync on a connector that cannot keep to a span would queue a recovery it cannot read")
 	}
-	if gapRecovery(context.Background(), &spanReader{}) == nil {
+	if registry.gapRecoveryStep(context.Background(), &spanReader{}) == nil {
 		t.Error("a sync on a connector that reads a span queues no recovery")
 	}
 }

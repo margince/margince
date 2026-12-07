@@ -278,6 +278,9 @@ func (r *Registry) openConnectionBackfillTx(ctx context.Context, tx pgx.Tx, conn
 	if err := lockConnectionTx(ctx, tx, connID); err != nil {
 		return run, err
 	}
+	if err := cancelLiveRecoveryTx(ctx, tx, connID); err != nil {
+		return run, err
+	}
 	// Only the current account binding's history bounds this import.
 	widest, err := widestWindowTx(ctx, tx, connID)
 	if err != nil {
@@ -382,7 +385,7 @@ func (r *Registry) CancelBackfill(ctx context.Context, mailbox Mailbox, userID i
 		}
 		tag, err := tx.Exec(ctx, `
 			UPDATE capture_backfill SET status = 'cancelled', completed_at = now()`+clearBackfillAdmission+resetInflightProgress+`
-			WHERE connection_id = $1 AND status IN ('queued','running')`, connID)
+			WHERE connection_id = $1 AND status IN ('queued','running') AND `+chosenWindowRun, connID)
 		if err != nil {
 			return err
 		}

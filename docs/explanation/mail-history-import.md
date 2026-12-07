@@ -286,8 +286,9 @@ gap nor any before it. The owner's status, widest window and the failed run a ne
 it out (`chosenWindowRun`). The connection row reports it as `unread_period.recovering`.
 
 A span gets one recovery. When that one stops or fails a message, the span waits for the owner's
-own import, whose window reaches back over it. A Graph connection has no `GapBackfiller` and only
-that import.
+own import, whose window reaches back over it. An import the owner starts stops a live recovery.
+A recovery reaches no further back than the installation's import cap, and the older part stays
+unread. A Graph connection has no `GapBackfiller` and only the owner's import.
 
 Either run reads through the same Sink as a sync. A message already captured lands on its provider key and writes no
 second activity, link, import row or audit row. Sender blocks, thread holds and audiences apply as

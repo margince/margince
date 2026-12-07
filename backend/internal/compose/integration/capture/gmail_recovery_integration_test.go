@@ -375,9 +375,9 @@ func newsletters(first time.Time, count int) []gmailNote {
 // The reported shape: the owner met a customer and sent the follow-up from
 // Gmail. The mailbox then went quiet longer than Gmail keeps a history cursor.
 // More mail arrived since than one recovery round lists. So the sync after the
-// stall reads the newest and never the follow-up. With the recovery it queued
-// stopped, the owner's import over the gap files it under the contact and
-// settles the reminder. Mail the sync already read lands no second time.
+// stall reads the newest and never the follow-up. The owner's import over the
+// gap stops the recovery the sync queued, files the follow-up under the contact
+// and settles the reminder. Mail the sync already read lands no second time.
 func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 	connected := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
 	r := newRecoveryEnv(t, connected)
@@ -432,17 +432,11 @@ func TestAHistoryImportRecoversASentFollowUpTheLostCursorLeftOut(t *testing.T) {
 		t.Fatalf("mail on a thread judged private reads to %q; the hold under test is not in place", audience)
 	}
 	before := r.captureState(t)
-	// The recovery the sync queued is stopped, so the owner's own import is the
-	// only reader of the gap. A sync after that leaves the gap to the owner.
-	if _, err := r.registry.CancelBackfill(r.owner, capturemod.ProviderMailbox("gmail"), ids.From[ids.UserKind](r.e.Rep1)); err != nil {
-		t.Fatalf("stopping the recovery the sync queued: %v", err)
-	}
-	r.sync(t)
-	if row := r.connectionRow(t); row.Recovering {
-		t.Fatal("a sync queued a second recovery over a gap whose recovery was stopped")
-	}
 
 	run := r.recoverWindow(t)
+	if queued := r.recoveries(t); len(queued) != 1 || queued[0].status != "cancelled" {
+		t.Fatalf("the recoveries after the owner's import are %+v, want the queued one stopped for it", queued)
+	}
 	if run.Status != "done" || run.Failed != 0 || run.Scanned != 58 {
 		t.Fatalf("the import ended %s, scanned %d with %d failed, want done over all 58 with none failed",
 			run.Status, run.Scanned, run.Failed)
