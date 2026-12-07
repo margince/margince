@@ -181,8 +181,8 @@ type SlackProfiles interface {
 }
 
 // KeepSlackHistoryProfile records the consented distribution as the
-// workspace's once the bot is installed, and not before: a consent that is
-// cancelled or fails must leave the live catch-up limits as they were. The
+// workspace's once the bot is installed, and not before. A consent that is
+// cancelled or fails leaves the live catch-up limits as they were. The
 // selection read now fences it, so a service changed since writes nothing.
 func KeepSlackHistoryProfile(ctx context.Context, profiles SlackProfiles, profile *chatwire.HistoryProfile, at time.Time) error {
 	selection, err := profiles.MessengerSelection(ctx)
