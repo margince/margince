@@ -127,12 +127,12 @@ func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, results map[string]string) []str
 		case *ast.KeyValueExpr:
 			visit(n.Value, "")
 		case *ast.CallExpr:
-			if method, ok := n.Fun.(*ast.SelectorExpr); ok {
+			if method, ok := uninstantiated(n).(*ast.SelectorExpr); ok {
 				if receiver := spelledReceiverType(method.X, sources, results); receiver != "" {
 					names = append(names, receiver+"."+method.Sel.Name)
 				}
 			} else {
-				visit(n.Fun, "")
+				visit(uninstantiated(n), "")
 			}
 			for _, arg := range n.Args {
 				visit(arg, "")
@@ -168,7 +168,7 @@ func spelledReceiverType(receiver ast.Expr, sources map[string][]ast.Expr, resul
 	case *ast.UnaryExpr:
 		return spelledReceiverType(r.X, sources, results)
 	case *ast.CallExpr:
-		if callee, named := r.Fun.(*ast.Ident); named {
+		if callee, named := uninstantiated(r).(*ast.Ident); named {
 			return results[callee.Name]
 		}
 	case *ast.Ident:
@@ -200,6 +200,8 @@ func namedTypeOf(typ ast.Expr) string {
 		return namedTypeOf(t.X)
 	case *ast.IndexExpr:
 		return namedTypeOf(t.X)
+	case *ast.IndexListExpr:
+		return namedTypeOf(t.X)
 	case *ast.Ident:
 		return t.Name
 	}
@@ -221,6 +223,12 @@ func creditedSources(node ast.Node) map[string][]ast.Expr {
 		case *ast.ValueSpec:
 			for _, name := range n.Names {
 				plain[name.Name] += min(1, len(n.Values))
+			}
+		case *ast.RangeStmt:
+			for _, target := range []ast.Expr{n.Key, n.Value} {
+				if name, whole := target.(*ast.Ident); whole && n.Tok == token.ASSIGN {
+					plain[name.Name]++
+				}
 			}
 		}
 		return true
@@ -360,7 +368,7 @@ func declaredCallee(node ast.Node, results map[string]string) string {
 	if !isExpr || !isCall {
 		return ""
 	}
-	switch fun := ast.Unparen(call.Fun).(type) {
+	switch fun := uninstantiated(call).(type) {
 	case *ast.Ident:
 		return fun.Name
 	case *ast.SelectorExpr:

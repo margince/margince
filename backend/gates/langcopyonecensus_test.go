@@ -310,7 +310,7 @@ func externallyCensused(pkg *languagePackage) map[string]bool {
 				})
 			}
 			ast.Inspect(fn.Body, func(node ast.Node) bool {
-				if call, isCall := node.(*ast.CallExpr); isCall && selects(call.Fun, tester, "Census") && len(call.Args) > 1 {
+				if call, isCall := node.(*ast.CallExpr); isCall && selects(uninstantiated(call), tester, "Census") && len(call.Args) > 1 {
 					read(call.Args[1])
 				}
 				return true
@@ -733,11 +733,11 @@ func TestThePhraseTableArmSeesEveryShapeOfTable(t *testing.T) {
 	pkg := parsedLanguagePackage(t, phraseArmPlant())
 	scan := phraseTables(pkg)
 	want := []string{
-		"Outside", "Shelved", "Unrun", "assigned", "checked", "constArgs", "constructed", "covered", "emptied", "empty",
-		"fromConst", "funcLit", "halves", "helped", "indexKey", "indexed", "keyed", "label", "late", "listed", "localWord",
-		"mentioned", "named", "optioned", "orphan", "paired", "partly", "read", "relay", "relayUnread", "shelfCopy.words",
-		"spare", "sprinted", "ta.said", "tb.said", "tc.said", "td.said", "unchecked", "unread", "viaBuilt", "voiced.words",
-		"wholes",
+		"Outside", "Shelved", "Unrun", "assigned", "box.said", "checked", "constArgs", "constructed", "covered", "duo.said",
+		"emptied", "empty", "fromConst", "funcLit", "halves", "helped", "indexKey", "indexed", "keyed", "label", "late", "listed",
+		"localWord", "mentioned", "named", "optioned", "orphan", "others", "paired", "partly", "ranged", "read", "relay",
+		"relayUnread", "shelfCopy.words", "spare", "sprinted", "ta.said", "tableOf", "tb.said", "tc.said", "td.said",
+		"tg.said", "unchecked", "unread", "viaBuilt", "voiced.words", "wholes",
 	}
 	if got := slices.Sorted(maps.Keys(scan.tables)); !slices.Equal(got, want) {
 		t.Errorf("the arm read the phrase tables %v, want %v", got, want)
@@ -747,8 +747,8 @@ func TestThePhraseTableArmSeesEveryShapeOfTable(t *testing.T) {
 	}
 	want = []string{
 		"Unrun", "checked", "constArgs", "constructed", "emptied", "empty", "fromConst", "funcLit", "halves", "indexKey",
-		"keyed", "label", "listed", "localWord", "mentioned", "optioned", "orphan", "partly", "relayUnread", "spare",
-		"sprinted", "tb.said", "tc.said", "unchecked", "unread", "voiced.words",
+		"keyed", "label", "listed", "localWord", "mentioned", "optioned", "orphan", "others", "partly", "ranged",
+		"relayUnread", "spare", "sprinted", "tb.said", "tc.said", "unchecked", "unread", "voiced.words",
 	}
 	if got := unreadPhraseTables(pkg, scan); !slices.Equal(got, want) {
 		t.Errorf("the arm reports %v unread, want %v", got, want)
@@ -811,6 +811,17 @@ type td struct{}
 func (tc) said() lc.Phrase { return lc.Phrase{En: "Tc"} }
 func (td) said() lc.Phrase { return lc.Phrase{En: "Td"} }
 func newTD() td { return td{} }
+type tg struct{}
+func (tg) said[T any]() lc.Phrase { return lc.Phrase{En: "Tg"} }
+type box[T any] struct{}
+func (box[T]) said() lc.Phrase { return lc.Phrase{En: "Box"} }
+func newBox[T any]() box[T] { return box[T]{} }
+type duo[K, V any] struct{}
+func (duo[K, V]) said() lc.Phrase { return lc.Phrase{En: "Duo"} }
+func newDuo[K, V any]() duo[K, V] { return duo[K, V]{} }
+func tableOf[T any]() lc.Phrase { return lc.Phrase{En: "Table of"} }
+var ranged = map[string]lc.Phrase{"r": {En: "Ranged"}}
+var others = []map[string]lc.Phrase{{"o": {En: "Other"}}}
 var paired = map[string]lc.Phrase{"p": {En: "Paired"}}
 var spare = map[string]lc.Phrase{"s": {En: "Spare"}}
 var funcLit = lc.Phrase{En: func() string { return "Saved" }()}
@@ -892,6 +903,16 @@ func TestReassigned(t *testing.T) {
 	words = checked
 	langcopytest.Census(t, words)
 }
+func TestGeneric(t *testing.T) {
+	langcopytest.Census(t, map[string]lc.Phrase{"g": tg{}.said[int](), "b": newBox[int]().said()})
+	langcopytest.Census(t, map[string]lc.Phrase{"d": newDuo[int, int]().said(), "t": tableOf[int]()})
+}
+func TestRangeReassigned(t *testing.T) {
+	words := ranged
+	for _, words = range others {
+	}
+	langcopytest.Census(t, words)
+}
 `,
 		"external_test.go": `package copy_test
 import (
@@ -923,6 +944,8 @@ func init() { late = build() }
 var Merged = merge(read, read)
 var Spelled = spelled()
 var Counted = count()
+var Generic = buildOf[string]()
+func buildOf[T any]() map[string]lc.Phrase { return other.Make() }
 var Elsewhere = other.Make()
 func build() map[string]lc.Phrase { return other.Make() }
 func (labels) built() map[string]lc.Phrase { return other.Make() }
@@ -934,10 +957,10 @@ import "github.com/margince/margince/backend/internal/shared/kernel/langcopy/lan
 func TestCopy(t *testing.T) { langcopytest.Census(t, read); langcopytest.Census(t, Built) }
 `})
 	scan := phraseTables(pkg)
-	if got, want := slices.Sorted(maps.Keys(scan.tables)), []string{"Built", "Method", "late", "read", "spelled"}; !slices.Equal(got, want) {
+	if got, want := slices.Sorted(maps.Keys(scan.tables)), []string{"Built", "Generic", "Method", "late", "read", "spelled"}; !slices.Equal(got, want) {
 		t.Errorf("the arm read the phrase tables %v, want %v", got, want)
 	}
-	if got, want := unreadPhraseTables(pkg, scan), []string{"Method", "late", "spelled"}; !slices.Equal(got, want) {
+	if got, want := unreadPhraseTables(pkg, scan), []string{"Generic", "Method", "late", "spelled"}; !slices.Equal(got, want) {
 		t.Errorf("the arm reports %v unread, want %v", got, want)
 	}
 }
