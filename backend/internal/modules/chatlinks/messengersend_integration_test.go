@@ -266,6 +266,7 @@ func TestRecordMessengerRejectsSendingToAnUnrelatedChannel(t *testing.T) {
 }
 
 func TestASendOnAnArchivedRecordIsRefusedAsArchived(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{}
 	e, in := setupMessengerSend(t, client)
 	e.exec(t, `UPDATE deal SET archived_at = now() WHERE id = $1`, e.deal)

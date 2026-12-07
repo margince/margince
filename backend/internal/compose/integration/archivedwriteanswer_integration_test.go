@@ -41,6 +41,7 @@ func assertArchivedAnswer(t *testing.T, e *apptest.AppEnv, what, method, path st
 }
 
 func TestTakingAnArchivedTaskIsRefusedAsArchived(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	task := made(t, e, "/v1/activities", AnyMap{"kind": "task", "subject": "Archived task"})
 	archived(t, e, "/v1/activities/"+task.ID)
@@ -54,6 +55,7 @@ func TestTakingAnArchivedTaskIsRefusedAsArchived(t *testing.T) {
 // A take that queues behind an archive on the task's row reads that archive.
 // It answers as a take of an archived task does.
 func TestATakeQueuedBehindAnArchiveIsRefusedAsArchived(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	ctx := context.Background()
 	task := made(t, e, "/v1/activities", AnyMap{"kind": "task", "subject": "Raced task"})
@@ -131,6 +133,7 @@ func callOffTheTest(e *apptest.AppEnv, method, path string, headers map[string]s
 // A removed document stays removed when its room closes, so a repeat of the
 // removal still answers the removed entry and writes nothing.
 func TestARemovalRepeatedAfterTheRoomClosedAnswersTheRemovedDocument(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	subject := archiveFixtures["removeDealRoomDocument"](t, e)
 	room := subject.params["id"]
@@ -153,6 +156,7 @@ func TestARemovalRepeatedAfterTheRoomClosedAnswersTheRemovedDocument(t *testing.
 }
 
 func TestAMergeWithAnArchivedEndIsRefusedAsArchived(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	for _, kind := range []struct {
 		path string
@@ -177,6 +181,7 @@ func TestAMergeWithAnArchivedEndIsRefusedAsArchived(t *testing.T) {
 }
 
 func TestEndingAProgramACompanyNeverHadIsNotFound(t *testing.T) {
+	t.Parallel()
 	e := archivingApp(t)
 	never := madeCompany(t, e)
 	if status := e.Call(t, "DELETE", "/v1/companies/"+never.ID+"/partner", nil, nil, nil); status != http.StatusNotFound {

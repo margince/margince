@@ -21,6 +21,7 @@ import (
 )
 
 func TestASecondDisconnectWritesNothing(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		name    string
 		connect func(t *testing.T) (*telegramEnv, string)
@@ -70,6 +71,7 @@ func TestASecondDisconnectWritesNothing(t *testing.T) {
 }
 
 func TestASecondUnlinkWritesNothing(t *testing.T) {
+	t.Parallel()
 	d := setupNativeDispact(t, true)
 	deal := apptest.CreateOpenDeal(t, d.E, apptest.DefaultPipeline(t, d.E))
 	path := "/v1/channel-links/deal/" + deal

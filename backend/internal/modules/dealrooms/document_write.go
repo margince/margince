@@ -224,8 +224,9 @@ func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id id
 	}
 	var out crmcontracts.DealRoomDocument
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		// A removed entry stays removed, so its repeat needs no lock, and a room
-		// closed since then still answers it. Only an archived room refuses it.
+		// A removed entry stays removed, so its repeat takes no lock on it, and a
+		// room closed since then still answers it. The deal gate and an archived
+		// room refuse it as they refuse the first removal.
 		removed, err := readArchivedDocument(ctx, tx, roomID, id)
 		if err != nil && !errors.Is(err, apperrors.ErrNotFound) {
 			return err
