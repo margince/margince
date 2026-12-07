@@ -107,13 +107,10 @@ const (
 type MicrosoftSignInConfig struct {
 	ClientID     string
 	ClientSecret string
-	// Tenant is the Entra DIRECTORY IDS (GUIDs, comma-separated) this
-	// installation's contacts sign in from. Deliberately not the authority aliases
-	// Microsoft also accepts in this position (`common`, `organizations`,
-	// `consumers`) and not a domain name: the value is compared against the
-	// token's `tid` claim, which is always a GUID, so anything else would be a
-	// comparison that can only fail — or, worse, a check somebody later "fixes"
-	// by dropping. Empty leaves the question to the stored app's own pin.
+	// Tenant holds the Entra directory IDs (GUIDs, comma-separated) contacts sign
+	// in from. It is compared with the token's `tid` claim, always a GUID, so the
+	// aliases `common`, `organizations` and `consumers` and domain names are
+	// refused. Empty leaves the question to the stored app's own pin.
 	Tenant   string
 	StateKey string
 	// RedirectBase is where MICROSOFT sends the browser back — the api's own

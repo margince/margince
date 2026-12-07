@@ -170,14 +170,14 @@ func censusContractCopy(node any) int {
 }
 
 // unwalkedContractProse names each x- member, nested ones by their outer
-// member, that holds a string with a space and is not in copyFields.
+// member, that holds a string with a space and is not a string copyFields names.
 //
 //craft:ignore naked-any the node is any part of the decoded contract
 func unwalkedContractProse(node any, extension string) []string {
 	var found []string
 	member := func(key, child any) {
 		name, _ := key.(string)
-		if slices.Contains(copyFields, name) {
+		if _, said := child.(string); said && slices.Contains(copyFields, name) {
 			return
 		}
 		within := extension
@@ -386,6 +386,11 @@ func TestTheCensusNamesAnExtensionSentenceTheWalkDoesNotRead(t *testing.T) {
 		{"x- list", map[string]any{"x-plant-list": []any{"one", "two words"}}, []string{"x-plant-list"}},
 		{"one word", map[string]any{"x-human-only-reason": "covered"}, nil},
 		{"walked member", map[string]any{"x-deprecated-reason": "Retired with its behavior."}, nil},
+		{
+			"walked member holding a mapping",
+			map[string]any{"x-review": map[string]any{"description": map[string]any{"reason": "Then we retry."}}},
+			[]string{"x-review"},
+		},
 		{"no extension", map[string]any{"title": "Two words"}, nil},
 	} {
 		if got := unwalkedContractProse(tc.doc, ""); !slices.Equal(got, tc.want) {
@@ -455,6 +460,15 @@ func (w operationWords) operation(route string) (item, operation *yaml.Node) {
 	}
 	item = yamlMember(yamlMember(w.doc, "paths"), path)
 	return item, yamlMember(item, strings.ToLower(method))
+}
+
+// summary answers the summary of route's operation, collapsed as the catalog prints it.
+func (w operationWords) summary(route string) string {
+	_, operation := w.operation(route)
+	if said := yamlMember(operation, "summary"); said != nil {
+		return strings.Join(strings.Fields(said.Value), " ")
+	}
+	return ""
 }
 
 // of answers the words of route, and false when no operation serves it.

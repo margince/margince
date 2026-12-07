@@ -4,9 +4,11 @@
 package gates
 
 import (
-	"cmp"
 	"go/ast"
+	"go/token"
+	"maps"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/margince/margince/backend/internal/shared/gatekit"
@@ -15,23 +17,15 @@ import (
 // phraseCensusRoots answers the names a test passes as langcopytest.Census's
 // table, and those a local it passes is assigned from. A test helper that passes
 // a parameter there takes its callers' arguments. Only functions a test runs count.
-func phraseCensusRoots(tests []*ast.File) []string {
-	funcs, qualifiers, spelled := map[string]*ast.FuncDecl{}, map[*ast.FuncDecl]string{}, map[string][]string{}
+func phraseCensusRoots(pkg *languagePackage) []string {
+	tests, results := pkg.tests, resultTypes(append(slices.Clone(pkg.files), pkg.tests...))
+	funcs, qualifiers := map[string]*ast.FuncDecl{}, map[*ast.FuncDecl]string{}
 	for _, file := range tests {
 		qualifier, _ := gatekit.ImportedAs(file, langcopytestImport)
 		for _, decl := range file.Decls {
-			fn, ok := decl.(*ast.FuncDecl)
-			if !ok || fn.Body == nil || fn.Recv != nil {
-				continue
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil && fn.Recv == nil {
+				funcs[fn.Name.Name], qualifiers[fn] = fn, qualifier
 			}
-			funcs[fn.Name.Name], qualifiers[fn] = fn, qualifier
-			local := declaredIn(fn)
-			ast.Inspect(fn.Body, func(node ast.Node) bool {
-				if ident, isIdent := node.(*ast.Ident); isIdent && !local[ident.Name] {
-					spelled[fn.Name.Name] = append(spelled[fn.Name.Name], ident.Name)
-				}
-				return true
-			})
 		}
 	}
 	passes := map[string]map[int]bool{}
@@ -56,7 +50,7 @@ func phraseCensusRoots(tests []*ast.File) []string {
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
 			if call, ok := node.(*ast.CallExpr); ok {
 				for _, arg := range censused(fn, call) {
-					for _, name := range flowsFrom(fn, arg) {
+					for _, name := range flowsFrom(fn, arg, results) {
 						each(name)
 					}
 				}
@@ -78,7 +72,7 @@ func phraseCensusRoots(tests []*ast.File) []string {
 		}
 	}
 	var roots []string
-	for name := range runByTests(spelled) {
+	for name := range testFunctionsRun(tests) {
 		local := declaredIn(funcs[name])
 		reached(funcs[name], func(source string) {
 			if base, _, _ := strings.Cut(source, "."); !local[base] {
@@ -89,13 +83,34 @@ func phraseCensusRoots(tests []*ast.File) []string {
 	return roots
 }
 
+// testFunctionsRun answers each test function a Test runs, directly or through another.
+func testFunctionsRun(tests []*ast.File) map[string]bool {
+	spelled := map[string][]string{}
+	for _, file := range tests {
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil || fn.Recv != nil {
+				continue
+			}
+			local := declaredIn(fn)
+			ast.Inspect(fn.Body, func(node ast.Node) bool {
+				if ident, isIdent := node.(*ast.Ident); isIdent && !local[ident.Name] {
+					spelled[fn.Name.Name] = append(spelled[fn.Name.Name], ident.Name)
+				}
+				return true
+			})
+		}
+	}
+	return runByTests(spelled)
+}
+
 // flowsFrom answers the names expr is built from in fn. A local is followed to
 // what it is assigned, or to the table its range value comes from.
 //
-// A selected member is kept as name.Member, and a method as Type.method, or as
-// *.method when the receiver's type is not spelled. An index reads its table, never its key.
-func flowsFrom(fn *ast.FuncDecl, expr ast.Expr) []string {
-	sources := localSources(fn)
+// A selected member is kept as name.Member, a string index as name["key"], and a
+// method as Type.method. A method of an unknown receiver, or another index, names nothing.
+func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, results map[string]string) []string {
+	sources := creditedSources(fn)
 	var names []string
 	seen := map[string]bool{}
 	var visit func(node ast.Expr, member string)
@@ -104,12 +119,18 @@ func flowsFrom(fn *ast.FuncDecl, expr ast.Expr) []string {
 		case *ast.SelectorExpr:
 			visit(n.X, "."+n.Sel.Name)
 		case *ast.IndexExpr:
-			visit(n.X, "")
+			if key, isString := n.Index.(*ast.BasicLit); isString && key.Kind == token.STRING {
+				if unquoted, err := strconv.Unquote(key.Value); err == nil {
+					visit(n.X, "["+unquoted+"]")
+				}
+			}
 		case *ast.KeyValueExpr:
 			visit(n.Value, "")
 		case *ast.CallExpr:
 			if method, ok := n.Fun.(*ast.SelectorExpr); ok {
-				names = append(names, cmp.Or(spelledReceiverType(method.X, sources), "*")+"."+method.Sel.Name)
+				if receiver := spelledReceiverType(method.X, sources, results); receiver != "" {
+					names = append(names, receiver+"."+method.Sel.Name)
+				}
 			} else {
 				visit(n.Fun, "")
 			}
@@ -138,22 +159,39 @@ func flowsFrom(fn *ast.FuncDecl, expr ast.Expr) []string {
 	return names
 }
 
-// spelledReceiverType names the type of a method's receiver where the test spells it:
-// a literal of the type, or a local assigned one.
-func spelledReceiverType(receiver ast.Expr, sources map[string][]ast.Expr) string {
+// spelledReceiverType names a method receiver's type where the package spells it.
+// That is a literal of the type, a call to a function declared to return it, or a local assigned either.
+func spelledReceiverType(receiver ast.Expr, sources map[string][]ast.Expr, results map[string]string) string {
 	switch r := ast.Unparen(receiver).(type) {
 	case *ast.CompositeLit:
 		return namedTypeOf(r.Type)
 	case *ast.UnaryExpr:
-		return spelledReceiverType(r.X, sources)
+		return spelledReceiverType(r.X, sources, results)
+	case *ast.CallExpr:
+		if callee, named := r.Fun.(*ast.Ident); named {
+			return results[callee.Name]
+		}
 	case *ast.Ident:
 		for _, source := range sources[r.Name] {
-			if name := spelledReceiverType(source, nil); name != "" {
+			if name := spelledReceiverType(source, nil, results); name != "" {
 				return name
 			}
 		}
 	}
 	return ""
+}
+
+// resultTypes names the type each top-level function declares as its first result.
+func resultTypes(files []*ast.File) map[string]string {
+	results := map[string]string{}
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Recv == nil && fn.Type.Results != nil && len(fn.Type.Results.List) > 0 {
+				results[fn.Name.Name] = namedTypeOf(fn.Type.Results.List[0].Type)
+			}
+		}
+	}
+	return results
 }
 
 func namedTypeOf(typ ast.Expr) string {
@@ -166,6 +204,29 @@ func namedTypeOf(typ ast.Expr) string {
 		return t.Name
 	}
 	return ""
+}
+
+// creditedSources is localSources without a local set whole more than once. Which
+// value such a local holds when read needs the order of the code, and this does not follow it.
+func creditedSources(node ast.Node) map[string][]ast.Expr {
+	sources, plain := localSources(node), map[string]int{}
+	ast.Inspect(node, func(n ast.Node) bool {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			for _, target := range n.Lhs {
+				if name, whole := target.(*ast.Ident); whole {
+					plain[name.Name]++
+				}
+			}
+		case *ast.ValueSpec:
+			for _, name := range n.Names {
+				plain[name.Name] += min(1, len(n.Values))
+			}
+		}
+		return true
+	})
+	maps.DeleteFunc(sources, func(name string, _ []ast.Expr) bool { return plain[name] > 1 })
+	return sources
 }
 
 func localSources(node ast.Node) map[string][]ast.Expr {
@@ -203,11 +264,18 @@ func localSources(node ast.Node) map[string][]ast.Expr {
 }
 
 // wholeRoots turns roots into the names the census reads whole. A table is read
-// through its members only when each member holding a phrase is selected.
+// through its members, or its string keys, only when each one is selected.
 func wholeRoots(roots []string, scan phraseScan) []string {
 	var whole []string
-	selected := map[string]map[string]bool{}
+	selected, indexed := map[string]map[string]bool{}, map[string]map[string]bool{}
 	for _, root := range roots {
+		if base, key, isIndex := strings.Cut(strings.TrimSuffix(root, "]"), "["); isIndex {
+			if indexed[base] == nil {
+				indexed[base] = map[string]bool{}
+			}
+			indexed[base][key] = true
+			continue
+		}
 		base, member, selects := strings.Cut(root, ".")
 		_, method := scan.tables[root]
 		switch {
@@ -232,5 +300,73 @@ func wholeRoots(roots []string, scan phraseScan) []string {
 			whole = append(whole, base)
 		}
 	}
+	for base, keys := range indexed {
+		if listed, known := scan.keys[base]; known && !slices.ContainsFunc(listed, func(key string) bool { return !keys[key] }) {
+			whole = append(whole, base)
+		}
+	}
 	return whole
+}
+
+// callBuiltPhraseTables maps each package variable set from a call to a function
+// here that returns phrases yet spells none and relays no table. The scan reads no literal
+// there, so such a variable is a table its tests must census. A call passed only tables relays them.
+func callBuiltPhraseTables(pkg *languagePackage, scan phraseScan) map[string]string {
+	held, results, returnsPhrase := phraseTypes(pkg.files), resultTypes(pkg.files), map[string]bool{}
+	for _, file := range pkg.files {
+		qualifier, _ := gatekit.ImportedAs(file, langcopyImport)
+		for _, decl := range file.Decls {
+			if fn, isFunc := decl.(*ast.FuncDecl); isFunc && fn.Type.Results != nil {
+				for name := range phraseParts(fn) {
+					returnsPhrase[name] = holdsPhrase(fn.Type.Results.List[0].Type, qualifier, held)
+				}
+			}
+		}
+	}
+	read := func(name string) bool {
+		_, table := scan.tables[name]
+		_, relay := scan.relays[name]
+		return table || relay
+	}
+	passesTables := func(part ast.Node) bool {
+		call, isCall := part.(*ast.CallExpr)
+		return isCall && len(call.Args) > 0 && !slices.ContainsFunc(call.Args, func(arg ast.Expr) bool {
+			return !read(rootName(arg)) && !read(declaredCallee(arg, results))
+		})
+	}
+	built := map[string]string{}
+	for i, file := range pkg.files {
+		for _, decl := range file.Decls {
+			if fn, isFunc := decl.(*ast.FuncDecl); isFunc && (fn.Recv != nil || fn.Name.Name != "init") {
+				continue
+			}
+			for name, parts := range phraseParts(decl) {
+				for _, part := range parts {
+					callee := declaredCallee(part, results)
+					if returnsPhrase[callee] && !read(callee) && !read(name) && !passesTables(part) {
+						built[name] = pkg.paths[i] + ": " + name + ", set from " + callee + ","
+					}
+				}
+			}
+		}
+	}
+	return built
+}
+
+// declaredCallee names the function or Type.method a call calls, where this package declares it.
+func declaredCallee(node ast.Node, results map[string]string) string {
+	expr, isExpr := node.(ast.Expr)
+	call, isCall := ast.Unparen(expr).(*ast.CallExpr)
+	if !isExpr || !isCall {
+		return ""
+	}
+	switch fun := ast.Unparen(call.Fun).(type) {
+	case *ast.Ident:
+		return fun.Name
+	case *ast.SelectorExpr:
+		if receiver := spelledReceiverType(fun.X, nil, results); receiver != "" {
+			return receiver + "." + fun.Sel.Name
+		}
+	}
+	return ""
 }

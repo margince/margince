@@ -798,8 +798,12 @@ func checkContractActionWords(t testing.TB, catalog any, contract operationWords
 			if !served {
 				t.Errorf(".action_catalog.%s[%v] routes to %s, which no operation of %s serves", router, action["action"], route, copyContract)
 			}
+			summary := map[string]bool{contract.summary(route): true}
 			for _, member := range contractMembers {
-				words := contractActionWords(action[member], member)
+				words, own := contractActionWords(action[member], member), own
+				if member == "does" {
+					own = summary
+				}
 				if member == "does" && len(words) > 0 {
 					described++
 				}
@@ -864,6 +868,23 @@ func borrowDoesLine(catalog, action map[string]any) bool {
 	return false
 }
 
+// doesFromElsewhere gives action, as its does line, a description its operation
+// holds other than its summary.
+func doesFromElsewhere(_, action map[string]any, contract operationWords) bool {
+	route, _ := action["route"].(string)
+	_, operation := contract.operation(route)
+	if operation == nil {
+		return false
+	}
+	for _, said := range walkContractCopy(operation, "", nil) {
+		if said.Field == "description" {
+			action["does"] = strings.Join(strings.Fields(said.Text), " ")
+			return true
+		}
+	}
+	return false
+}
+
 // printListInBody gives the operation of action a Markdown list, and prints it
 // in action's body collapsed onto one line, as the catalog prints a description.
 func printListInBody(contract operationWords, action map[string]any) bool {
@@ -900,6 +921,7 @@ func TestAContractActionsOwnWordsAreRead(t *testing.T) {
 		{"another operation's does line", func(catalog, action map[string]any, _ operationWords) bool {
 			return borrowDoesLine(catalog, action)
 		}, "its operation in api/crm.yaml does not say"},
+		{"a does line its operation says only elsewhere", doesFromElsewhere, "its operation in api/crm.yaml does not say"},
 		{"head before the does line", func(_, action map[string]any, _ operationWords) bool {
 			does, ok := action["does"].(string)
 			action["does"] = "Gone — soon: " + does
