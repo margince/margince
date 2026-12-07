@@ -137,7 +137,8 @@ of a session are personal data of the members, and a workspace can have reasons 
 Decision: credential changes are always recorded and stay outside the admin switch. They are a member's
 password change and reset, a member's own second factor on and off, and an ended session. A wrong current
 password is part of an attempted credential change and is always recorded too. The credential entries are
-kept, and none of them ages out. The switch covers sign-in history, the stored IP address and browser of a
+to be kept with no window; until [#14429](https://github.com/margince/margince/issues/14429) lands, the code still deletes the
+password-reset entries after 400 days. The switch covers sign-in history, the stored IP address and browser of a
 session, and the request line of the access log. Owner: Lars. Date: 7 December 2026,
 in [#14429](https://github.com/margince/margince/issues/14429) and [#13593](https://github.com/margince/margince/issues/13593).
 
