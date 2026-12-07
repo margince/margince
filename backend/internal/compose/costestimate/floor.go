@@ -94,10 +94,10 @@ func workShapeFloor(task ai.Task) ai.Usage {
 	return rule.floor
 }
 
-// unitsFloor is the built-in volume ratio used when a connection has no
-// completed capture_backfill run to measure real yields from: classify fires ≈
-// once per scanned message (captured ≈ scanned at connect), enrich once per
-// expected new correspondent, and embeddings once per captured MESSAGE.
+// unitsFloor is the volume ratio for a connection with no completed backfill
+// run. Classify fires about once per scanned message. Enrich and the sender
+// verdict fire once per expected new correspondent. Embeddings fire once per
+// captured message.
 func unitsFloor(task ai.Task, scanned int64) int64 {
 	switch task {
 	case ai.TaskEnrich, ai.TaskCaptureCounterpartyVerdict:

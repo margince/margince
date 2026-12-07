@@ -454,8 +454,9 @@ a model call.
   - **Expected units** come from what the connection's completed backfill runs found. They cover messages
     to sort, contacts to enrich, senders and threads to rule on, and records to embed. A run measures its
     own yield as it pages.
-  - **Mail already stored is not priced.** A completed run's scanned messages are stored. A re-import or a
-    wider window replays them without AI work, so only the messages beyond that count are priced.
+  - **Mail already stored is not priced.** A completed run stores the messages it captured, and a
+    re-import or a wider window replays them without AI work. So the preview prices only the messages
+    beyond that captured count. Skipped and failed messages stay priced.
   - The counterparty resolver reports whether an `ensure` call *made* a contact or company, or matched rows
     that already existed. Those counts commit in the same statement as `scanned`/`captured`, so a page
     that fails to commit counts nothing.

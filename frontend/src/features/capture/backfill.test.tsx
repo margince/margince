@@ -277,6 +277,18 @@ describe("the connect-time backfill payoff", () => {
     ).toBeTruthy();
   });
 
+  it("never shows a flat zero rate when the cost rounds to under one cent", async () => {
+    stubApi({
+      statuses: [statusNone],
+      preview: { ...previewOf(400), estimated_cost_minor: 0 },
+    });
+    render(<BackfillPanel onClose={noop} provider="gmail" />);
+
+    expect(
+      await screen.findByText(/per 1,000 emails: under US\$0\.01/),
+    ).toBeTruthy();
+  });
+
   it("starts the import only on the explicit consent click", async () => {
     const calls = stubApi({
       statuses: [statusNone],

@@ -139,9 +139,10 @@ func (e *Estimator) EstimateBackfill(ctx context.Context, mailbox capture.Mailbo
 		return BackfillCost{}, err
 	}
 
-	// A completed run's messages are stored already. A re-import or a wider
-	// window replays them with no AI work, so only the rest is priced.
-	scannedMessages = max(scannedMessages-yields.Scanned, 0)
+	// A completed run's captured messages are stored. A re-import or a wider
+	// window replays them with no AI work, so only the rest is priced. Skipped
+	// and failed messages are not stored and stay priced.
+	scannedMessages = max(scannedMessages-yields.Captured, 0)
 
 	quality := QualityObserved
 	hasCost := false

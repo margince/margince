@@ -101,7 +101,7 @@ func estimatorFor(totals *fakeTotals, rates fakeRates, ladder fakeLadder, labels
 // describe: the estimator drops those already-stored messages from the count.
 func mustEstimate(t *testing.T, e *Estimator, fresh int64) BackfillCost {
 	t.Helper()
-	stored := int64(e.yields.(fakeYields).Scanned)
+	stored := e.yields.(fakeYields).Captured
 	got, err := e.EstimateBackfill(context.Background(), capture.ProviderMailbox("gmail"), ids.New[ids.UserKind](), fresh+stored)
 	if err != nil {
 		t.Fatalf("EstimateBackfill: %v", err)

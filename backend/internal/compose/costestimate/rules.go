@@ -100,14 +100,12 @@ var unitRulesByName = map[string]unitRule{
 		floor: ai.Usage{TokensIn: embedItemTokens},
 	},
 	"per_sender": {
-		// The verdict engine rules on each first-time sender a page meets, so
-		// units follow the contacts the run minted. Zero means "ratio unavailable"
-		// for the reason per_contact gives.
+		// The verdict rules on every first-time sender, and most kinds mint no
+		// contact. So units are the larger of the contacts minted and the cold
+		// sender density, which keeps a run of noise senders from reading as none.
 		observedUnits: func(scanned int64, y capture.BackfillYields) (int64, bool) {
-			if y.ContactsCreated == 0 {
-				return 0, false
-			}
-			return scanned * y.ContactsCreated / y.Scanned, true
+			senders := max(y.ContactsCreated, int64(float64(y.Captured)*defaultContactsPerMsg))
+			return scanned * senders / y.Scanned, true
 		},
 		observedDenom: func(slices []ai.ServedTaskTotal, _ int64) int64 { return sumCompletedCalls(slices) },
 		denomIsCalls:  true, // one verdict call per sender
