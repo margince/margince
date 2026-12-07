@@ -31,7 +31,6 @@ func TestADealsEvidenceReadKeepsItsGenericPlan(t *testing.T) {
 	sent := &sentStatements{}
 	config := e.Pool.Config()
 	config.ConnConfig.Tracer = sent
-	config.MaxConns = 1
 	pool, err := testdb.OwnPoolFromConfig(t.Context(), config)
 	if err != nil {
 		t.Fatal(err)
@@ -45,21 +44,27 @@ func TestADealsEvidenceReadKeepsItsGenericPlan(t *testing.T) {
 			t.Fatalf("reading the deal's evidence: %v", err)
 		}
 	}
-	var prepared, generic int64
-	if err := pool.QueryRow(t.Context(), `SELECT count(*), COALESCE(sum(generic_plans), 0) FROM pg_prepared_statements
-		WHERE strpos(statement, 'AS last_customer_progress_at') > 0`).Scan(&prepared, &generic); err != nil {
-		t.Fatalf("reading the kept plans: %v", err)
-	}
-	if prepared == 0 || generic == 0 {
-		t.Fatalf("the evidence statement kept no generic plan: prepared=%d generic executions=%d", prepared, generic)
-	}
 	boundIndexedColumn := boundIndexedColumns(t, e.Pool)
+	generic, read := false, 0
 	for _, sql := range sent.sql {
+		if strings.Contains(sql, "set_config('plan_cache_mode', 'force_generic_plan'") {
+			generic = true
+		}
+		if strings.HasPrefix(sql, "SELECT set_config('plan_cache_mode', $1") {
+			generic = false
+		}
 		if !strings.Contains(sql, "AS last_customer_progress_at") {
 			continue
 		}
-		if found := boundIndexedColumn.FindString(sql); found != "" {
-			t.Errorf("the evidence statement binds %q under a generic plan; spell it as a literal:\n%s", found, sql)
+		read++
+		if !generic {
+			t.Errorf("the evidence statement ran without its generic plan:\n%.200s", sql)
 		}
+		if found := boundIndexedColumn.FindString(sql); found != "" {
+			t.Errorf("the evidence statement binds %q under a generic plan; spell it as a literal:\n%.200s", found, sql)
+		}
+	}
+	if read != 2 {
+		t.Fatalf("the evidence statement was sent %d times, want 2", read)
 	}
 }
