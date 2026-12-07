@@ -106,32 +106,38 @@ function resolveBase(env: NodeJS.ProcessEnv, run: typeof git): Resolved {
   }
 }
 
+export type BaseText =
+  | Readonly<{ kind: "text"; text: string; at: string }>
+  | Readonly<{ kind: "absent"; at: string }>
+  | Readonly<{ kind: "skipped"; notice: string }>
+  | Readonly<{ kind: "unread"; why: string }>;
+
 /**
- * The waiver list at the base a change is judged against: CENSUS_BASE, which
- * CI sets, or else the merge base with origin/main. A list the base lacks is
- * new, so every line passes.
+ * A file, by its path from the repository root, at the base a change is judged
+ * against. That base is CENSUS_BASE, which CI sets, or the merge base with origin/main.
  */
-export function baseList(
-  env: NodeJS.ProcessEnv = process.env,
-  run: typeof git = git,
-): BaseList {
+export function baseText(
+  fromRepo: string,
+  env: NodeJS.ProcessEnv,
+  run: typeof git,
+): BaseText {
   const resolved = resolveBase(env, run);
   if ("unread" in resolved) return { kind: "unread", why: resolved.unread };
-  if ("skip" in resolved) return skipped(resolved.skip);
+  if ("skip" in resolved) return { kind: "skipped", notice: resolved.skip };
+  const at = resolved.base.slice(0, 10);
   try {
     const listed = run([
       "ls-tree",
       "--name-only",
       resolved.base,
       "--",
-      WAIVERS_FROM_REPO,
+      fromRepo,
     ]);
-    if (listed.trim() === "") return { kind: "absent" };
-    const text = run(["show", `${resolved.base}:${WAIVERS_FROM_REPO}`]);
+    if (listed.trim() === "") return { kind: "absent", at };
     return {
-      kind: "list",
-      keys: new Set(readWaivers(text).lines.keys()),
-      at: resolved.base.slice(0, 10),
+      kind: "text",
+      text: run(["show", `${resolved.base}:${fromRepo}`]),
+      at,
     };
   } catch (refused) {
     if (!(refused instanceof Error)) throw refused;
@@ -139,9 +145,25 @@ export function baseList(
     // implicit base that never resolved may skip.
     return {
       kind: "unread",
-      why: `the base ${resolved.base.slice(0, 10)} cannot be read (${gitSaid(refused)})`,
+      why: `the base ${at} cannot be read (${gitSaid(refused)})`,
     };
   }
+}
+
+/** The waiver list at the base. A list the base lacks is new, so every line passes. */
+export function baseList(
+  env: NodeJS.ProcessEnv = process.env,
+  run: typeof git = git,
+): BaseList {
+  const base = baseText(WAIVERS_FROM_REPO, env, run);
+  if (base.kind === "skipped") return skipped(base.notice);
+  if (base.kind === "absent") return { kind: "absent" };
+  if (base.kind === "unread") return base;
+  return {
+    kind: "list",
+    keys: new Set(readWaivers(base.text).lines.keys()),
+    at: base.at,
+  };
 }
 
 function skipped(notice: string): BaseList {

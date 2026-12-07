@@ -1,0 +1,261 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import { describe, expect, it } from "vitest";
+import { parseSource } from "../../scripts/lib/source-tree";
+import {
+  badgeSites,
+  baseFindings,
+  baseLedger,
+  LEDGER_FILE,
+  ledgerFindings,
+  readLedger,
+} from "./badge-jobs.census";
+
+const sitesIn = (text: string) => badgeSites(parseSource("x.tsx", text));
+
+describe("a jobless site", () => {
+  it("counts a self-closing Badge and one with children", () => {
+    expect(
+      sitesIn(
+        'import { Badge } from "./atoms";\nexport const A = () => <Badge tone="info" />;\nexport const B = () => <Badge>7</Badge>;\n',
+      ),
+    ).toEqual({ elements: 2, jobless: [2, 3] });
+  });
+
+  it("counts a multi-line element once, at the line it opens on", () => {
+    expect(
+      sitesIn(
+        'export const A = () => (\n  <Badge\n    tone="info"\n    wrap\n  >\n    7\n  </Badge>\n);\n',
+      ),
+    ).toEqual({ elements: 1, jobless: [2] });
+  });
+
+  it("counts two elements on one line as two", () => {
+    expect(
+      sitesIn(
+        "export const A = () => <><Badge>a</Badge><Badge>b</Badge></>;\n",
+      ),
+    ).toEqual({ elements: 2, jobless: [1, 1] });
+  });
+
+  it("does not count a job, however it is handed", () => {
+    expect(
+      sitesIn(
+        [
+          'export const A = () => <Badge job="count">7</Badge>;',
+          "export const B = (job: Job) => <Badge job={job}>7</Badge>;",
+          'export const C = () => <Badge {...{ job: "status" as const }}>7</Badge>;',
+          "export const D = (job: Job) => <Badge {...({ job } as Props)} />;",
+        ].join("\n"),
+      ),
+    ).toEqual({ elements: 4, jobless: [] });
+  });
+
+  it("counts a spread it cannot read as naming no job", () => {
+    expect(
+      sitesIn("export const A = (props: Props) => <Badge {...props} />;\n"),
+    ).toEqual({ elements: 1, jobless: [1] });
+  });
+
+  it("reads Badge under an alias and through a namespace", () => {
+    expect(
+      sitesIn(
+        'import { Badge as Pill } from "./atoms";\nexport const A = () => <Pill>a</Pill>;\nexport const B = () => <ds.Badge>b</ds.Badge>;\n',
+      ),
+    ).toEqual({ elements: 2, jobless: [2, 3] });
+  });
+});
+
+describe("the ledger", () => {
+  const read = new Set(["src/a.tsx", "src/b.tsx", "src/c.tsx"]);
+  const ledger = readLedger("# head\nsrc/a.tsx 2\nsrc/b.tsx 1\n").counts;
+  const sites = (entries: [string, number[]][]) => new Map(entries);
+
+  it("passes a tree that holds every pin exactly", () => {
+    expect(
+      ledgerFindings(
+        sites([
+          ["src/a.tsx", [3, 9]],
+          ["src/b.tsx", [4]],
+        ]),
+        ledger,
+        read,
+        3,
+      ),
+    ).toEqual([]);
+  });
+
+  it("fails a new site in a pinned module, even when another module lost one", () => {
+    expect(
+      ledgerFindings(sites([["src/a.tsx", [3, 9, 12]]]), ledger, read, 3),
+    ).toEqual([
+      "src/a.tsx:3  <Badge> names no job; the ledger keeps 2 here",
+      "src/a.tsx:9  <Badge> names no job; the ledger keeps 2 here",
+      "src/a.tsx:12  <Badge> names no job; the ledger keeps 2 here",
+      `src/b.tsx: delete its line in ${LEDGER_FILE}, it names every job`,
+    ]);
+  });
+
+  it("fails a module the ledger does not list", () => {
+    expect(
+      ledgerFindings(
+        sites([
+          ["src/a.tsx", [3, 9]],
+          ["src/b.tsx", [4]],
+          ["src/c.tsx", [5]],
+        ]),
+        ledger,
+        read,
+        3,
+      ),
+    ).toEqual(["src/c.tsx:5  <Badge> names no job; the ledger keeps 0 here"]);
+  });
+
+  it("asks a count that fell to be re-pinned, line and total", () => {
+    expect(
+      ledgerFindings(
+        sites([
+          ["src/a.tsx", [3]],
+          ["src/b.tsx", [4]],
+        ]),
+        ledger,
+        read,
+        3,
+      ),
+    ).toEqual([`src/a.tsx: lower its count in ${LEDGER_FILE} to 1`]);
+    const lowered = readLedger("src/a.tsx 1\nsrc/b.tsx 1\n").counts;
+    expect(
+      ledgerFindings(
+        sites([
+          ["src/a.tsx", [3]],
+          ["src/b.tsx", [4]],
+        ]),
+        lowered,
+        read,
+        3,
+      ),
+    ).toEqual([
+      `${LEDGER_FILE} keeps 2 jobless badges; lower JOBLESS_BADGES in badge-jobs.census.ts to 2`,
+    ]);
+  });
+
+  it("refuses a ledger raised past its pin, and a line for a module it does not read", () => {
+    const raised = readLedger("src/a.tsx 3\nsrc/gone.tsx 1\n").counts;
+    expect(
+      ledgerFindings(sites([["src/a.tsx", [1, 2, 3]]]), raised, read, 3),
+    ).toEqual([
+      `src/gone.tsx: delete its line in ${LEDGER_FILE}, no such module is read`,
+      `${LEDGER_FILE} keeps 4 jobless badges and the pin is 3; the ledger only falls, so name the job instead`,
+    ]);
+  });
+});
+
+describe("a ledger line", () => {
+  it.each([
+    ["no count", "src/a.tsx"],
+    ["zero", "src/a.tsx 0"],
+    ["a word for a count", "src/a.tsx two"],
+    ["a token past the count", "src/a.tsx 1 more"],
+  ])("refuses %s", (_, line) => {
+    const read = readLedger(`# head\n${line}\n`);
+    expect(read.counts.size).toBe(0);
+    expect(read.problems).toEqual([
+      `${LEDGER_FILE}:2 is not \`<path> <count above zero>\`: ${line}`,
+    ]);
+  });
+
+  it("refuses a module listed twice", () => {
+    expect(readLedger("src/a.tsx 1\nsrc/a.tsx 2\n").problems).toEqual([
+      `${LEDGER_FILE}:2 lists src/a.tsx a second time`,
+    ]);
+  });
+});
+
+describe("the ledger against its base", () => {
+  const base = {
+    kind: "text",
+    text: "src/a.tsx 2\nsrc/b.tsx 3\n",
+    at: "abc1234567",
+  } as const;
+  const ledger = (text: string) => readLedger(text).counts;
+
+  it("passes lines at or under their base count", () => {
+    expect(baseFindings(ledger("src/a.tsx 2\nsrc/b.tsx 1\n"), base)).toEqual(
+      [],
+    );
+  });
+
+  it("fails a raised line", () => {
+    expect(baseFindings(ledger("src/a.tsx 3\nsrc/b.tsx 3\n"), base)).toEqual([
+      `${LEDGER_FILE}: src/a.tsx keeps 3, above its 2 at abc1234567; the ledger only falls, so name the job instead`,
+    ]);
+  });
+
+  it("fails a new line", () => {
+    expect(
+      baseFindings(ledger("src/a.tsx 2\nsrc/b.tsx 3\nsrc/c.tsx 1\n"), base),
+    ).toEqual([
+      `${LEDGER_FILE}: src/c.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
+    ]);
+  });
+
+  it("fails a count moved between modules at the same total", () => {
+    expect(baseFindings(ledger("src/a.tsx 4\nsrc/b.tsx 1\n"), base)).toEqual([
+      `${LEDGER_FILE}: src/a.tsx keeps 4, above its 2 at abc1234567; the ledger only falls, so name the job instead`,
+    ]);
+  });
+
+  it("skips the comparison when the base has no ledger, and fails an unread base", () => {
+    expect(
+      baseFindings(ledger("src/a.tsx 9\n"), { kind: "absent", at: "abc" }),
+    ).toEqual([]);
+    expect(
+      baseFindings(ledger("src/a.tsx 1\n"), {
+        kind: "unread",
+        why: "the base abc cannot be read (fatal: bad object)",
+      }),
+    ).toEqual([
+      `${LEDGER_FILE}: the base abc cannot be read (fatal: bad object), so the ledger cannot be checked against its base`,
+    ]);
+  });
+
+  // git is the boundary here: each stub plays a clone at one state.
+  it("reads the ledger from the repository root at the merge base", () => {
+    const asked: string[][] = [];
+    const run = (args: readonly string[]) => {
+      asked.push([...args]);
+      if (args[0] === "merge-base") return "abc1234567890\n";
+      if (args[0] === "ls-tree") return `frontend/${LEDGER_FILE}\n`;
+      return "src/a.tsx 2\n";
+    };
+    expect(baseLedger({}, run)).toEqual({
+      kind: "text",
+      text: "src/a.tsx 2\n",
+      at: "abc1234567",
+    });
+    expect(asked.at(-1)).toEqual([
+      "show",
+      `abc1234567890:frontend/${LEDGER_FILE}`,
+    ]);
+    const absent = (args: readonly string[]) =>
+      args[0] === "merge-base" ? "abc1234567890" : "";
+    expect(baseLedger({}, absent)).toEqual({
+      kind: "absent",
+      at: "abc1234567",
+    });
+  });
+
+  it("skips a missing base locally and fails it in CI, as the story-play list does", () => {
+    const noOrigin = () => {
+      throw Object.assign(new Error("git failed"), {
+        stderr: "fatal: Not a valid object name origin/main",
+      });
+    };
+    expect(baseLedger({}, noOrigin).kind).toBe("skipped");
+    expect(baseLedger({ CI: "true" }, noOrigin)).toEqual({
+      kind: "unread",
+      why: "no base to compare with (fatal: Not a valid object name origin/main); set CENSUS_BASE to the commit this change is judged against",
+    });
+  });
+});

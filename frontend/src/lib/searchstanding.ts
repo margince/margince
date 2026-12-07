@@ -8,7 +8,11 @@ import { activityDayNearYear, activitySince } from "../format/activitywhen";
 import { taskDueOnDay } from "../format/calendarday";
 import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
-import { LEAD_STATUS_LABEL } from "../format/leadstatus";
+import {
+  LEAD_STATUS_LABEL,
+  leadStatusKind,
+  leadStatusLabel,
+} from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
 import type { Locale, PluralTranslator, Translator } from "../i18n";
 import type { MessageKey } from "../i18n/en";
@@ -49,12 +53,6 @@ const DEAL_STATE: Readonly<Record<string, [StatusKind, MessageKey]>> = {
 
 function isLeadStatus(value: string): value is Lead["status"] {
   return Object.hasOwn(LEAD_STATUS_LABEL, value);
-}
-
-// A new lead waits on someone; a promoted one is done; the rest are under way.
-function leadStatusKind(status: Lead["status"]): StatusKind {
-  if (status === "new") return "attention";
-  return status === "promoted" ? "done" : "neutral";
 }
 
 /**
@@ -121,7 +119,7 @@ function describeRecord(
           status && isLeadStatus(status)
             ? {
                 kind: leadStatusKind(status),
-                label: t(labelFor(LEAD_STATUS_LABEL, status)),
+                label: t(leadStatusLabel(status)),
               }
             : undefined,
       };

@@ -3,6 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor, within } from "storybook/test";
+import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import { standardViews } from "../../components/recordlist";
 import { en as englishCopy } from "../../i18n/en";
 import { UNNARROWED_LIST_QUERY } from "../../testing/listquery.fixture";
@@ -12,7 +13,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { LeadBoard, StatusBadge } from "./leadpresentation";
+import { LeadBoard } from "./leadpresentation";
 import { LeadScreen } from "./leads";
 import { LeadsScreen } from "./leads.list";
 import { LeadManualSignals } from "./leadsignals";
@@ -516,8 +517,8 @@ export const LeadPresentationComponents: Story = {
       <StoryProviders>
         <div style={{ display: "grid", gap: "var(--space-3)" }}>
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            <StatusBadge status="new" />
-            <StatusBadge status="contacted" />
+            <LeadStatusBadge status="new" />
+            <LeadStatusBadge status="contacted" />
           </div>
           <LeadBoard
             query={UNNARROWED_LIST_QUERY}

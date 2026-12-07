@@ -11,9 +11,9 @@ import {
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import { AppLink } from "../../design-system/applink";
 import {
-  Badge,
   Button,
   EmptyState,
   SegmentedControl,
@@ -26,7 +26,6 @@ import { formatDate } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useHealthScope } from "../../lib/healthscope";
-import { labelFor } from "../../lib/labelfor";
 import { useMemberNames } from "../../lib/membernames";
 import { unwrap } from "../../lib/problem";
 import { routeHash } from "../../lib/router";
@@ -47,9 +46,7 @@ const LEAD_STATUS_LABEL = {
   new: "lead.status.new",
   contacted: "lead.status.contacted",
   engaged: "lead.status.engaged",
-  promoted: "lead.statusPromoted",
-  disqualified: "lead.statusDisqualified",
-} as const satisfies Record<Lead["status"], MessageKey>;
+} as const satisfies Record<OpenLeadStatus, MessageKey>;
 
 type Paged<Row> = Readonly<{
   data: Row[];
@@ -219,9 +216,7 @@ function OpenLeads({
     {
       key: "status",
       header: t("progress.work.status"),
-      render: (lead) => (
-        <Badge>{t(labelFor(LEAD_STATUS_LABEL, lead.status))}</Badge>
-      ),
+      render: (lead) => <LeadStatusBadge status={lead.status} />,
     },
     {
       key: "next",

@@ -4,6 +4,7 @@
 // front of it can no longer push it off the row.
 import type { components } from "../../api/schema";
 import type { CreateFieldOption } from "../../components/create.fields";
+import { LeadStatusBadge } from "../../components/leadstatusbadge";
 import {
   createdColumn,
   lastActivityColumn,
@@ -21,12 +22,7 @@ import { type LeadOrigin, originLabelFor } from "../../lib/leadorigins";
 import { LeadCompanyName } from "./leadcompany";
 import { openTaskCountLabel } from "./leadopentasks";
 import { LeadPartnerName } from "./leadpartner";
-import {
-  SlaBadge,
-  StatusBadge,
-  scoreFactorLabel,
-  scoreTone,
-} from "./leadpresentation";
+import { SlaBadge, scoreFactorLabel, scoreTone } from "./leadpresentation";
 import { terminalBadge } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
@@ -108,7 +104,7 @@ export function leadColumns(
       phone: "end",
       cell: (lead: Lead) => (
         <span className="lead-status-cell">
-          <StatusBadge status={lead.status} />
+          <LeadStatusBadge status={lead.status} />
           <SlaBadge state={lead.sla_state} />
         </span>
       ),
