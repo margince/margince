@@ -107,6 +107,9 @@ func (s *Store) SendMessenger(ctx context.Context, kind string, id ids.UUID, pro
 	if err := s.admitMessengerRecord(ctx, kind, id); err != nil {
 		return MessengerAttempt{}, err
 	}
+	if err := s.refuseArchivedMessengerRecord(ctx, kind, id); err != nil {
+		return MessengerAttempt{}, err
+	}
 	if !validMessengerSend(provider, in) {
 		return MessengerAttempt{}, apperrors.ErrInvalidArgument
 	}
@@ -154,11 +157,26 @@ func (s *Store) SendMessenger(ctx context.Context, kind string, id ids.UUID, pro
 	return s.deliverMessenger(ctx, kind, id, link.ID, grant, client, in, attempt)
 }
 
+// refuseArchivedMessengerRecord refuses a send on an archived record. A send adds
+// to the record, so it asks what a read of the conversation does not.
+func (s *Store) refuseArchivedMessengerRecord(ctx context.Context, kind string, id ids.UUID) error {
+	return s.db.Tx(ctx, func(tx pgx.Tx) error {
+		ctx, err := s.readMemberTx(ctx, tx)
+		if err != nil {
+			return err
+		}
+		return auth.RefuseArchived(ctx, tx, kind, id)
+	})
+}
+
 func (s *Store) prepareAttempt(ctx context.Context, kind string, id ids.UUID, grant MemberGrant, in MessengerSend, hash string) (MessengerAttempt, bool, error) {
 	var attempt MessengerAttempt
 	created := false
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
 		if err := auth.EnsureVisibleExisting(ctx, tx, kind, id); err != nil {
+			return err
+		}
+		if err := auth.RefuseArchived(ctx, tx, kind, id); err != nil {
 			return err
 		}
 		if err := holdMemberConsentTx(ctx, tx, grant); err != nil {

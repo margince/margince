@@ -8,6 +8,8 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+
+	"github.com/margince/margince/backend/internal/platform/database"
 )
 
 // statusClientClosedRequest is the status a request is recorded under when its
@@ -49,9 +51,24 @@ func timedOutFault(r *http.Request, err error, classified bool) (Fault, bool) {
 	}
 	slog.WarnContext(r.Context(), "request ran past its time limit",
 		"method", r.Method, "path", loggedPath(r), "err", err)
+	return requestTimedOut(), true
+}
+
+// readCapacityFault answers a read that waited its whole allowance for a read
+// slot. The server was busy and nothing about the request is wrong.
+func readCapacityFault(err error) (Fault, bool) {
+	if !errors.Is(err, database.ErrReadCapacity) {
+		return Fault{}, false
+	}
+	fault := requestTimedOut()
+	fault.InfraCause = err
+	return fault, true
+}
+
+func requestTimedOut() Fault {
 	return Fault{
 		Status: http.StatusServiceUnavailable, Code: requestTimedOutCode,
 		Detail:            "The request took longer than the server allows and was stopped. Send it again in a moment.",
 		RetryAfterSeconds: requestTimedOutRetryAfter,
-	}, true
+	}
 }

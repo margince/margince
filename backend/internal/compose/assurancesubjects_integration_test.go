@@ -18,6 +18,7 @@ package compose
 import (
 	"context"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 
@@ -27,6 +28,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/assurance"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -284,5 +286,57 @@ func TestAnEmptyOfferTableIsCheckedNotUnavailable(t *testing.T) {
 		return nil
 	}); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// Every deal read asks for the deal's win chance, which reads the deal's
+// evidence in one statement. That statement takes longer to plan than to run
+// for one deal, so it keeps its generic plan from the first read. It binds no
+// column a partial index's predicate compares, since a generic plan cannot.
+func TestADealsEvidenceReadKeepsItsGenericPlan(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	pipeline, open, _ := integration.DealFixture(t, e)
+	deal := integration.SeedIDRow(t, integration.OwnerConn(t), `
+		INSERT INTO deal (id, pipeline_id, stage_id, name, owner_id, status, source, captured_by)
+		VALUES ($1, $2, $3, 'Evidence Deal', $4, 'open', 'manual', 'test')`, pipeline, open, e.Rep1)
+	sent := &sentStatements{}
+	config := e.Pool.Config()
+	config.ConnConfig.Tracer = sent
+	pool, err := testdb.OwnPoolFromConfig(t.Context(), config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer pool.Close()
+	for range 2 {
+		if err := database.WithTx(e.Admin(), pool, func(tx pgx.Tx) error {
+			_, err := assuranceEvidenceSubjects(e.Admin(), tx, clocktest.Now(t), nil, []ids.UUID{deal})
+			return err
+		}); err != nil {
+			t.Fatalf("reading the deal's evidence: %v", err)
+		}
+	}
+	boundIndexedColumn := boundIndexedColumns(t, e.Pool)
+	generic, read := false, 0
+	for _, sql := range sent.sql {
+		if strings.Contains(sql, "set_config('plan_cache_mode', 'force_generic_plan'") {
+			generic = true
+		}
+		if strings.HasPrefix(sql, "SELECT set_config('plan_cache_mode', $1") {
+			generic = false
+		}
+		if !strings.Contains(sql, "AS last_customer_progress_at") {
+			continue
+		}
+		read++
+		if !generic {
+			t.Errorf("the evidence statement ran without its generic plan:\n%.200s", sql)
+		}
+		if found := boundIndexedColumn.FindString(sql); found != "" {
+			t.Errorf("the evidence statement binds %q under a generic plan; spell it as a literal:\n%.200s", found, sql)
+		}
+	}
+	if read != 2 {
+		t.Fatalf("the evidence statement was sent %d times, want 2", read)
 	}
 }

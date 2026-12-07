@@ -157,7 +157,7 @@ func dataTaskCatalog(pool *pgxpool.Pool, now func() time.Time) []datatask.Task {
 		halvedprobabilities.DataTask(halvedProbabilityStore(pool)),
 		falseMeetingCancelsDataTask(now),
 		provensenders.DataTask(),
-		importscopes.DataTask(),
+		importscopes.DataTask(), activities.ChatEntitiesDataTask(),
 		invitationsenders.DataTask(),
 		meetingrosters.GraphGuestsDataTask(IdentityService(pool)), meetingrosters.BirthRostersDataTask(), meetingrosters.SeatSetsDataTask(),
 		credentialrepair.DataTask(capture.NewPendingStore(InstallationDB(pool)).PurgeRawCaptureTx),

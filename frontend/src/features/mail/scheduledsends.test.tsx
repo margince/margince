@@ -39,6 +39,7 @@ type Send = {
   sent_at?: string;
   activity_id?: string;
   recipient_countries?: { address: string; country: string | null }[];
+  channel_provider?: string;
 };
 
 // The reader's own zone, whatever machine this runs on. Every zone assertion
@@ -424,6 +425,27 @@ it("offers no verb on a message that has already gone", async () => {
   expect(await screen.findByText("Sent")).toBeTruthy();
   expect(screen.queryByRole("button", { name: /Reschedule/ })).toBeNull();
   expect(screen.queryByRole("button", { name: /Delete/ })).toBeNull();
+});
+
+// A refused channel reply is held for Send anyway on its review. The mail
+// composer cannot carry it, so it offers neither Edit nor Reschedule.
+it("names a held channel reply and offers only its review and Delete", async () => {
+  const user = userEvent.setup();
+  mount([
+    {
+      ...HELD,
+      held_reason: "send_refused",
+      subject: "",
+      to: [],
+      channel_provider: "telegram",
+    },
+  ]);
+  await openTab(user, /^Needs attention/);
+  expect(await screen.findByText(en["sched.channelReply"])).toBeTruthy();
+  expect(screen.getByText(en["sched.channelReplyTo"])).toBeTruthy();
+  expect(screen.queryByRole("button", { name: /Reschedule/ })).toBeNull();
+  expect(screen.queryByRole("button", { name: /^Edit/ })).toBeNull();
+  expect(screen.getByRole("button", { name: /Delete/ })).toBeTruthy();
 });
 
 it("names the zone a moment was picked in when it is not the reader's", async () => {

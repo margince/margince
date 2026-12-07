@@ -99,6 +99,7 @@ func resolverCases() []chatCase {
 		{"dispact legacy", ProviderDispact, dispactChat(false, oneRoom), roomSlug, "https://chat.example.test/channels/" + roomSlug, roomName},
 		{"dispact native", ProviderDispact, dispactChat(true, oneRoom), dispacttest.ChannelID(roomSlug), "https://chat.example.test/channels/id:" + dispacttest.ChannelID(roomSlug), roomName},
 		{"slack", ProviderSlack, listChat(privateRoom("C0123ABC", roomName)), "C0123ABC", "https://slack.com/app_redirect?team=T1&channel=C0123ABC", roomName},
+		{"slack web client", ProviderSlack, listChat(privateRoom("C0123ABC", roomName)), "C0123ABC", "https://app.slack.com/client/T01ABC/C0123ABC", roomName},
 		{"teams", ProviderTeams, listChat(privateRoom("TEAM/19:abc@thread.tacv2", roomName)), "TEAM/19:abc@thread.tacv2", "https://teams.microsoft.com/l/channel/19:abc@thread.tacv2/Room?groupId=TEAM&tenantId=T", roomName},
 	}
 }
@@ -212,6 +213,11 @@ func TestACraftedChannelLinkIsNotTakenForAChannel(t *testing.T) {
 	}{
 		{ProviderSlack, "https://acme.slack.com/archives/C0123ABC/p1700", "C0123ABC", nil},
 		{ProviderSlack, "https://app.slack.com/archives/C0123ABC", "C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC/C0123ABC", "C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC/C0123ABC/thread/C0123ABC-1700", "C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC/C0123ABC?channel=C9999", "", ErrChannelNotFound},
+		{ProviderSlack, "https://acme.slack.com/client/T01ABC/C0123ABC", "https://acme.slack.com/client/T01ABC/C0123ABC", nil},
+		{ProviderSlack, "https://app.slack.com/client/T01ABC", "https://app.slack.com/client/T01ABC", nil},
 		{ProviderSlack, "https://acme.slack.com/archives/C0123ABC?channel=C9999", "", ErrChannelNotFound},
 		{ProviderSlack, "http://acme.slack.com/archives/C0123ABC", "http://acme.slack.com/archives/C0123ABC", nil},
 		{ProviderSlack, "https://evil.example/archives/C0123ABC", "https://evil.example/archives/C0123ABC", nil},
