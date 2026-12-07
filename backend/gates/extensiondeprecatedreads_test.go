@@ -5,15 +5,12 @@
 
 package gates
 
-// No unit in this tree calls a system read marked Deprecated. Such a read takes
-// no actAs and answers as the system actor, so no grant, row scope or field
-// mask narrows it. The reads stay on the published surface, which only grows
-// (pkg-freeze); this keeps them unused here. The list comes from the
-// Deprecated notes in systemread.go, so a read deprecated later is covered.
+// No unit in this tree calls a Deprecated system read: it answers as the system
+// actor, past every grant and mask. pkg-freeze keeps it published. The list
+// comes from the Deprecated notes in systemread.go.
 //
-// Without type information a call counts when its receiver is the port's
-// accessor (rt.Deals().Get), or a name bound from one or declared as the port
-// type. A port passed through a struct field is the form this cannot see.
+// A call counts on the accessor (rt.Deals().Get) or a name bound to a port.
+// A port passed through a struct field is the form this cannot see.
 
 import (
 	"go/ast"
@@ -149,8 +146,8 @@ func TestNoUnitCallsADeprecatedSystemRead(t *testing.T) {
 	}
 }
 
-// The census sees each form it claims to: an accessor call, a name bound from
-// one, a parameter of the port type, and it leaves a seat-bound read alone.
+// The census sees an accessor call, a name bound from one and a parameter of
+// the port type. It leaves a seat-bound read alone.
 func TestTheDeprecatedReadCensusSeesEachForm(t *testing.T) {
 	t.Parallel()
 	const unit = `package unit

@@ -5,10 +5,8 @@ package extension
 
 // System reads for a job tick or a bus delivery. Every read has a form that
 // takes actAs and runs as the unit's service member, under that seat's own
-// grants, row scope and field masks. The older Deals.Get, Deals.Responsible and
-// Directory.Emails take no actAs and answer as the system actor, so they are
-// deprecated, and a gate refuses a unit in this tree that calls one
-// (backend/gates/extensiondeprecatedreads_test.go). Authority.CanRead and
+// grants, row scope and field masks. Deals.Get, Deals.Responsible and
+// Directory.Emails answer as the system actor and are deprecated. CanRead and
 // CanWrite answer only a signed-in human about themselves.
 
 import (
