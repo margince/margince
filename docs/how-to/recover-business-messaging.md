@@ -4,7 +4,7 @@ Keep the account connected while diagnosing capture. Disconnecting rejects new e
 
 ## Locate the failed boundary
 
-1. Compare **Last event received** with **Last event processed**. These observations do not attest complete history.
+1. Read the account's row. **Last message** says when the newest message arrived. **Last filed** shows only while filing lags, with the row marked **Delayed**. These observations do not attest complete history.
 2. If nothing arrived, check the public URL, provider subscription, account and app IDs, signing secret and delivery log. For Telegram, check the poller and approved business link.
 3. If events arrived but History is missing, check **System health** for failed or queued ingest jobs. Check the worker, database, vault and object storage.
 4. Check customer identity, duplicates and reader-team membership before assuming a message is absent.
@@ -12,7 +12,7 @@ Keep the account connected while diagnosing capture. Disconnecting rejects new e
 
 ## Replace credentials in place
 
-Choose **Replace credentials** in the **…** menu on the WhatsApp or Zalo account's row. On a row that says **Deliveries refused**, it is the row's own button instead. Use it there only if the WhatsApp app secret or the Zalo OA secret key changed at the provider: a count alone does not prove the saved one wrong. Supply fresh credentials for the same account. Margince preserves the account, seat, conversation keys and WhatsApp verification token. Configure a changed signing secret in the provider console too.
+Choose **Replace credentials** in the **…** menu on the WhatsApp or Zalo account's row. On a row that says **Deliveries refused**, or whose access expired ("Access expired. Replace credentials to renew it."), it is the row's own button instead. For **Deliveries refused**, use it only if the WhatsApp app secret or the Zalo OA secret key changed at the provider: a count alone does not prove the saved one wrong. Supply fresh credentials for the same account. Margince preserves the account, seat, conversation keys and WhatsApp verification token. Configure a changed signing secret in the provider console too.
 
 For Zalo, obtain a fresh access and refresh token pair together. Do not spend its single-use refresh token in another tool. If renewal fails after the provider issued a replacement but before it was stored, obtain a fresh grant. Reusing the old pair cannot repair that failure.
 
@@ -20,7 +20,7 @@ For WhatsApp, **Setup guide → Show verification token** retrieves the token ag
 
 ## Retry retained failures
 
-After correcting the cause, choose **Retry failed events** in the **…** menu on the connection's row. A paused account offers no retry until capture resumes. The route is `POST /v1/channel-connections/{id}/retry`. It retries up to 100 discarded ingest jobs whose originals remain retained. Repeat when more remain. Running, completed and already queued jobs stay untouched. Unsent author questions refused before delivery are rearmed too. A question whose delivery outcome is unknown is not repeated.
+After correcting the cause, choose **Retry failed events** in the **…** menu on the connection's row. The menu offers it only while the account has retained failed work. A paused account offers no retry until capture resumes. The route is `POST /v1/channel-connections/{id}/retry`. It retries up to 100 discarded ingest jobs whose originals remain retained. Repeat when more remain. Running, completed and already queued jobs stay untouched. Unsent author questions refused before delivery are rearmed too. A question whose delivery outcome is unknown is not repeated.
 
 Retrying a Telegram Business account selects only its retained failures. Retrying the parent bot skips business links waiting for approval or switched off. Normal admission, erasure, idempotency and reader checks still apply. Missing or erased originals are not recreated.
 

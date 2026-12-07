@@ -98,8 +98,8 @@ What the operator sets up once:
    configuration id.
 3. The callback address listed under the app's redirect URIs in Margince
    (`<api base>/v1/channel-connections/whatsapp/signup/callback`) in **Valid OAuth Redirect URIs**.
-4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**, the row in the
-   **Connect with Meta** group of the **WhatsApp Business** card
+4. In Margince, the app id, app secret and configuration id in **Meta app for WhatsApp**, the row under the
+   numbers of the **WhatsApp Business** card
    (`PUT /v1/installation/oauth-apps/meta` with `client_id`, `client_secret` and `config_id`). The secret is sealed.
 5. A connector state key (`--connector-state-key`) and `--public-base-url`, as every OAuth connect needs.
 
@@ -235,9 +235,9 @@ builds a chat record, writes its activity row or calls a provider's send API.
 
 ## Observe and recover
 
-The API status `connected` means configured and admitted for capture. The screen shows **Awaiting first event**
-until an authenticated event arrives. It shows event arrival and processing separately. Neither proves complete
-coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
+The API status `connected` means configured and admitted for capture. The screen shows **Waiting for first message**
+until an authenticated event arrives, then **Capturing** with **Last message**. It adds **Last filed** only while
+filing lags (**Delayed**). Neither proves complete coverage. Unless a fault of the connection comes first, it shows **Deliveries refused** while `refusedDeliveries` is
 above `0`. A count alone does not prove the secret is wrong: choose **Replace credentials** only if the app secret
 changed at Meta, then send a test message. Follow [qualification](qualify-business-messaging.md) and [recovery](recover-business-messaging.md).
 

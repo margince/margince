@@ -56,13 +56,19 @@ A company contact in Margince does not get a chat account or join a conversation
 <!-- opens: settings/connections -->
 To sign in to your company's messaging service, choose **Settings**, then **Connections**, then **Messenger**. Ask an administrator to complete shared setup when it is missing.
 
-To set up the company's side, choose **Settings**, then **Integrations**, then **Messaging accounts**. **Team messaging service** holds the **Company service** card. With no service chosen, pick Dispact, Slack or Teams in its **Service** row and choose **Use this service**. A dialog asks you to confirm. For Slack, it also asks the Slack app type, which says how the app is shared, before you can confirm.
+To set up the company's side, choose **Settings**, then **Integrations**, then **Messaging accounts**. **Team messaging service** holds the **Company service** card. With no service chosen, its **Service** row says **Not set up**. Choose **Choose service** on that row and pick Dispact, Slack or Teams in the dialog. Its title then names your choice, such as "Use Slack?", and **Use this service** confirms it. For Slack, the dialog also asks the Slack app type, which says how the app is shared, before you can confirm.
 
-The chosen service is then a row marked **In use**. Its **…** menu holds **Change service** and **Disconnect service**. **Change service** opens the same dialog with the service list, and asks the Slack app type again when you pick Slack. When Dispact is the service, the **Dispact bot** row sits in the same card. It offers **Set up** while no bot is connected; after that, its **…** menu holds **Replace token** and **Disconnect**. For Slack or Teams, the app and channel links follow under the card.
+If you are not an administrator, the row says "Only an administrator chooses the service."
+
+The chosen service is then a row marked **In use**. Its **…** menu holds **Change service** and **Disconnect service**. **Change service** opens the same dialog, and asks the Slack app type again when you pick Slack.
+
+When several services are connected, the card warns "Several services are connected". Each row then has a **Keep** button with its name, such as **Keep Slack**, in place of **Change service**. It opens the same dialog. The service you keep stays; the others, their personal accounts and channel links are disconnected, and History stays.
+
+When Dispact is the service, the **Dispact bot** row sits in the same card. It offers **Set up** while no bot is connected; after that, its **…** menu holds **Replace token** and **Disconnect**. For Slack or Teams, the app and channel links follow under the card.
 
 **Customer messaging** has a card for Telegram, one for WhatsApp Business and one for Zalo OA. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md#how-do-i-add-a-customer-channel-step-by-step).
 
-To stop filing new messages and creating reply tasks for one account, choose **Pause capture** in the **…** menu on its row. The row then shows **Capture off** and a **Resume capture** button, and a short message confirms "Capture paused". The account stays connected, and the same team can still read its History. When you resume capture, Margince starts with new messages. Messages sent while capture was off stay in the messaging app.
+To stop filing new messages and creating reply tasks for one account, choose **Pause capture** in the **…** menu on its row. The row then shows **Paused** and a **Resume capture** button, and a short message confirms "Capture paused". The account stays connected, and the same team can still read its History. When you resume capture, Margince starts with new messages. Messages sent while capture was off stay in the messaging app.
 Also called: connect chat, messaging setup.
 
 ## What is different about Dispact?

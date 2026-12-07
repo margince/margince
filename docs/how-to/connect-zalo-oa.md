@@ -155,7 +155,7 @@ and replaces the pair of every connected OA that has under six hours left.
   locked row, so two runs never spend one refresh token.
 - If sealing fails after Zalo issued the new pair, the new pair is lost and the old refresh token no longer works.
   The next run then sees Zalo refuse it, and the connection becomes `reauth_required`.
-- When Zalo refuses the refresh token, the connection becomes `reauth_required`. Use **Replace credentials** with a fresh token pair. A `reauth_required` connection still receives and files messages, because their signature does
+- When Zalo refuses the refresh token, the connection becomes `reauth_required`. The row says "Access expired. Replace credentials to renew it." and offers **Replace credentials** as its own button; use it with a fresh token pair. A `reauth_required` connection still receives and files messages, because their signature does
   not use the access token. Only sending and calls that need the token fail.
 
 ## Disconnect

@@ -48,10 +48,10 @@ You need two things:
 - **The vault key**, `MARGINCE_KEYVAULT_ROOT_KEY` (`base64` of 32 bytes), on **both** the API and the
   worker. The API seals the token on connect, and the worker opens it on every poll.
 
-Without a vault, the **Telegram bot** row says **Not available** and offers no **Set up**, and
-**Add customer channel** is not shown. The API refuses every path that changes data, by name, so it does not store a token that
-nothing could open. And the worker registers **neither** Telegram job. Both `telegram_poll` and
-`telegram_poll_sweep` declare `registration: {when: [ChannelVault], absent: registers_nothing}`.
+Without a vault, the list still answers `200`, so the **Telegram bot** row shows **Set up** and **Add customer
+channel** is offered. The connect then fails with `channel_credentials_not_configured` (503), as does every path that
+changes data, so the API stores no token that nothing could open. And the worker registers **neither**
+Telegram job: `telegram_poll` and `telegram_poll_sweep` declare `registration: {when: [ChannelVault], absent: registers_nothing}`.
 
 ```sh
 export MARGINCE_KEYVAULT_ROOT_KEY="$(openssl rand -base64 32)"  # base64 of exactly 32 bytes
@@ -142,7 +142,7 @@ sealed token nothing could then delete.
 
 ## Check it from end to end
 
-1. **The bot has a binding.** **Settings → Connections** shows the Telegram row as **Capturing**.
+1. **The bot has a binding.** **Settings → Integrations → Messaging accounts** shows the **Telegram bot** row as **Capturing**.
 2. **A customer message turns into an activity.** From a **second** Telegram account, open a private chat
    with the bot and send a message.
 3. **The contact was created.** The Sink sends the sender through the one place that finds copies, in
@@ -202,7 +202,7 @@ a log or an audit row.
 | Telegram could not be reached | `channel_provider_unreachable` (502) | Nothing was changed; try again once the provider is back. |
 | Telegram read the request and refused it | `channel_provider_rejected` (502) | Nothing was changed; check that no one has limited or deleted the bot in BotFather. |
 | No credential store is set up | `channel_credentials_not_configured` (503) | Set `MARGINCE_KEYVAULT_ROOT_KEY`, and restart. |
-| `Messaging channels are not configured on this installation.` | `channel_connections_not_configured` (503) | This server role has no channel store, and says so with a 503 and not a 500. `cmd/api` serves it. |
+| The **Telegram bot** row says **Not available** | `channel_connections_not_configured` (503) | The list itself was refused: this server role has no channel store, and says so with a 503 and not a 500. `cmd/api` always has one (`WithChannelSurface`), so a missing vault never shows this. |
 | You may not change this | `permission_denied` (403) | Every role can read; only admin and ops can bind. |
 | No such connection | `not_found` (404) | This keeps it secret whether the row exists: an archived binding reads the same. Open the page again. |
 | (no warning box) | `conflict` (409) | This binary has no code for that provider, or some unique index other than the rule on live rows refused the write. Margince has code only for `telegram`. This is the last answer, and adds no second rule for bindings. |

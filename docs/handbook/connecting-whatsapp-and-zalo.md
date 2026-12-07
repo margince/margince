@@ -6,14 +6,18 @@ WhatsApp Business and Zalo OA accounts capture customer conversations in **Histo
 
 ### How do I add a customer channel step by step?
 <!-- opens: settings/integrations -->
-To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram account**, **WhatsApp Business** or **Zalo Official Account**. Each choice says who reads the messages and where staff reply. A channel that Margince cannot connect here says so, for example **Zalo is not available on this installation**.
+To add a customer channel step by step, open **Settings → Integrations → Messaging accounts** and choose **Add customer channel** next to **Customer messaging**. Pick how customers reach you: **Telegram bot**, **Telegram Business**, **WhatsApp Business** or **Zalo Official Account**. Each choice says who reads the messages and where staff reply. A channel that Margince cannot connect here says so, for example **Zalo is not available on this installation**. The company has one bot, so once it is set up, **Telegram bot** is off and says "The Telegram bot is already set up."
 
-Under the button, each channel has a card of its own: **Telegram**, **WhatsApp Business** and **Zalo Official Account**. Each account is a row on its card. A channel with nothing connected shows a row marked **Not set up**, and its **Set up** button opens the same steps at that channel. A row marked **Not available** means this installation does not serve messaging channels. Ask whoever runs Margince to turn them on. If you are not an administrator or operations user, each card says "Only an administrator or operations user sees and changes these accounts."
+Under the button, each channel has a card of its own: **Telegram**, **WhatsApp Business** and **Zalo Official Account**. Each account is a row on its card. A channel with nothing connected shows a row marked **Not set up**, and its **Set up** button opens the same steps at that channel.
+
+When **Set up** cannot be used yet, the row says why, such as "Set up the Telegram bot first." A row marked **Not available** says "Not turned on for this installation. Ask your system operator." Ask whoever runs Margince to turn messaging channels on.
+
+If you are not an administrator or operations user, the **Telegram** card still shows the **Telegram bot** row. Only its **Telegram Business accounts** group says "Only an administrator or operations user sees and changes these accounts." The **WhatsApp Business** and **Zalo Official Account** cards show that line in place of their rows.
 
 Each step says what to do and shows what Margince checked. Where a step has a check, **Next** stays off until the check passes, and the text under it says what is missing. The steps that only say what to do in Zalo or Meta, such as the webhook values, have no check.
 
 - **Telegram bot**: paste the BotFather token, then Telegram is asked whether the bot can read messages.
-- **Telegram account**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy** beside the bot name copies the name they enter. You approve the account with the team that reads it. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
+- **Telegram Business**: the company bot must be connected, read messages and allow Business Mode, and a team must exist. Then the owner follows the numbered steps in Telegram, and **Copy** beside the bot name copies the name they enter. You approve the account with the team that reads it. For a first approval, the dialog says before you confirm that the account starts **Held**. An account linked again keeps its earlier team and who reads it.
 - **WhatsApp Business**: enter the details by hand, then paste the webhook values into Meta. **Connect with Meta** needs no webhook values; see below.
 - **Zalo Official Account**: work in the order Zalo sets. Create the app and confirm the domain Margince shows. Then save the webhook URL in Zalo, turn on its events and copy the OA secret key Zalo then shows. Get the tokens in **API Explorer** last, and enter all the values.
 
@@ -32,7 +36,7 @@ Margince keeps the Meta token sealed and tells Meta to send the account's messag
 
 You type no ID, token or PIN, and there is no webhook to paste. If Meta refuses a step, nothing stays connected and the message says what to fix. The pick expires after 10 minutes; start again from **Connect with Meta**.
 
-**Connect with Meta** shows once the **Meta app for WhatsApp** row has its app ID, app secret and configuration ID. That row sits in the **Connect with Meta** group of the **WhatsApp Business** card. Whoever runs Margince sets up that one app; each business keeps its own WhatsApp account.
+**Connect with Meta** shows once the **Meta app for WhatsApp** row has its app ID, app secret and configuration ID. That row sits in the **WhatsApp Business** card, under the numbers. Whoever runs Margince sets up that one app; each business keeps its own WhatsApp account.
 Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 
 ### How do I connect WhatsApp Business by hand?
@@ -70,7 +74,7 @@ Also called: connect Zalo OA, Zalo customer chat.
 ### How do I check that setup worked?
 To check a business account, send a test message from a separate customer phone. For a WhatsApp Coexistence number or a Zalo OA, also reply in the provider's app. Open that customer's **History** and check that each message you sent appears once.
 
-Repeat with a customer already in Margince. **Awaiting first event** means no event has arrived; **Events received** means an event reached Margince, not that every message did. Check with teammates inside and outside the reader team too.
+Repeat with a customer already in Margince. **Waiting for first message** means no message has arrived, and the row says how to send a test message. **Capturing** means a message reached Margince, not that every message did. The row then shows **Last message** with its date. Check with teammates inside and outside the reader team too.
 
 **Deliveries refused** means events naming the account arrive, but Margince cannot check them with its saved secret. If the WhatsApp app secret or the Zalo OA secret key changed at the provider, choose **Replace credentials** on that account's row. Anyone can send such an event, so a count alone does not prove the setup is wrong.
 Also called: test WhatsApp capture, check Zalo setup.
