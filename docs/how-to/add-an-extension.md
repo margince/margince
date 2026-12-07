@@ -1932,6 +1932,17 @@ bytes. Removing the unit from the build deletes its objects at the next boot.
 The limits, the refusals and the audit rows are in
 [extension-capabilities.md](../reference/extension-capabilities.md).
 
+## File documents in a corpus
+
+A unit that reads documents from its provider files them with `rt.Knowledge().UpsertDocument`. The core keeps one
+corpus for such a unit, listed by unit name in `extensionCorpora` (`backend/internal/compose/extknowledge.go`). Any
+other unit gets `extension.ErrNoKnowledge`. `ExternalIDs` and `DeleteDocument` let a sync remove what its source no
+longer offers.
+
+`Meta` is what the source states about a document, shown beside a citation. Its `audience` field narrows an ask only
+when the caller names that audience. It decides no access. Every reader of the corpus can ask with no audience, list
+every document and download it. So do not file a document whose source limits who may read it.
+
 ## Write the unit's own test
 
 Each unit is its own Go module, so the `./...` of the backend never reaches it. It carries its own tests, which

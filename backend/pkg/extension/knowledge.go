@@ -49,6 +49,11 @@ type KnowledgeDocument struct {
 	// Meta is what the source said about the document: at most 16 fields, each
 	// name 32 characters and each value 500. A field the source did not state is
 	// left out, never guessed. It is shown beside a citation.
+	//
+	// "audience" narrows an ask only when the asker names that audience. It
+	// hides the document from no list, download or ask that names none: every
+	// reader of the corpus reaches every document in it. Do not file a document
+	// whose source limits who may read it.
 	Meta map[string]string
 }
 
