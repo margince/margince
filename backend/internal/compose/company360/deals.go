@@ -54,13 +54,13 @@ func dealsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now t
 	// and its place in the band and loses the number — withholding the row
 	// would say the account has no business rather than that the size is not
 	// this reader's to see.
-	amountSQL, err := auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg)
+	amountSQL, currencySQL, err := maskedDealMoney(ctx, tx, arg)
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
 	stageName := labeltranslation.SQL(ctx, "s.name", "s.name_translations", arg)
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT d.id, d.name, d.status, d.stage_id, %[5]s, %[3]s, d.currency,
+		SELECT d.id, d.name, d.status, d.stage_id, %[5]s, %[3]s, %[7]s,
 		       -- Read as text, then parsed below. pgx decodes a bare DATE into
 		       -- its own type and refuses the contract's Date wrapper, so the
 		       -- scan fails at RUNTIME on any deal that names a close date —
@@ -71,7 +71,7 @@ func dealsSection(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, now t
 		LEFT JOIN stage s ON s.id = d.stage_id
 		%[1]s
 		ORDER BY d.created_at DESC, d.id DESC
-		LIMIT %[2]d`, openDealsWhere(companyPos, dealScope), sectionLimit+1, amountSQL, deals.MeetingAheadSQL("d"), stageName, deals.PauseEndsSQL("d")), args...)
+		LIMIT %[2]d`, openDealsWhere(companyPos, dealScope), sectionLimit+1, amountSQL, deals.MeetingAheadSQL("d"), stageName, deals.PauseEndsSQL("d"), currencySQL), args...)
 	if err != nil {
 		return crmcontracts.Company360Deals{}, err
 	}
@@ -167,4 +167,14 @@ func closedTotals(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, asOf 
 		return crmcontracts.Money{}, 0, err
 	}
 	return crmcontracts.Money{AmountMinor: wonMinor, Currency: &baseCurrency}, lost, nil
+}
+
+// maskedDealMoney renders a deal's amount and currency under alias d. Each
+// answers to its own mask, as on the deal read.
+func maskedDealMoney(ctx context.Context, tx pgx.Tx, arg func(any) int) (amount, currency string, err error) {
+	if amount, err = auth.MaskedColumnSQL(ctx, tx, "deal", "amount_minor", "d", "amount_minor", arg); err != nil {
+		return "", "", err
+	}
+	currency, err = auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "d", "currency", arg)
+	return amount, currency, err
 }

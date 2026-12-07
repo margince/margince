@@ -192,6 +192,40 @@ func currencyMaskedRep() principal.Permissions {
 	return grants
 }
 
+// A currency mask withholds another team's currency from the band, and the
+// amount beside it stays readable.
+func TestTheAccountsPipelineBandNullsAMaskedCurrency(t *testing.T) {
+	e := integration.Setup(t)
+	svc := company360Service(e)
+	company, mine, theirs := seedTwoPricedDeals(t, e, "open")
+
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, currencyMaskedRep())
+	view, err := svc.Assemble(rep, ids.From[ids.CompanyKind](company))
+	if err != nil {
+		t.Fatalf("assemble: %v", err)
+	}
+	if view.Deals == nil {
+		t.Fatalf("the deals band was withheld entirely (sections_omitted=%v)", view.SectionsOmitted)
+	}
+	currencies := map[ids.UUID]*string{}
+	for _, d := range view.Deals.Data {
+		if d.Amount == nil || d.Amount.AmountMinor == nil {
+			t.Fatalf("deal %v lost its amount; a currency mask leaves the amount readable", d.DealId)
+		}
+		currencies[ids.UUID(d.DealId)] = d.Amount.Currency
+	}
+	if own := currencies[mine]; own == nil || *own != "EUR" {
+		t.Errorf("the reader's own deal currency is missing or not EUR (present: %v)", own != nil)
+	}
+	other, listed := currencies[theirs]
+	if !listed {
+		t.Fatal("another team's deal vanished from the band")
+	}
+	if other != nil {
+		t.Errorf("another team's deal currency reached the account page as %q", *other)
+	}
+}
+
 // The lifetime total sums base values, and a currency mask withholds those.
 // Beside the visible amount, a base value gives the rate away, and the rate
 // the currency.
