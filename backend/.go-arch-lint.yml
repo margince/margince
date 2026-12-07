@@ -322,7 +322,8 @@ deps:
   # migrations_test), which they need in order to reach platform/testdb — and
   # testdb imports migrations, so the internal test package would be a cycle.
   # compose: an upgrade test runs the worker's data-task engine between two
-  # migrate runs, and the task catalog is assembled in compose. Tests only.
+  # migrate runs, and the task catalog is assembled in compose. Tests only:
+  # backend/gates/arch_test.go fails a non-test file that uses this edge.
   migrations:
     mayDependOn: [platform, migrations, compose]
     canUse: [pgx]
