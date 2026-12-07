@@ -149,7 +149,8 @@ func TestABotRefreshWhoseCommitIsStillPendingKeepsTheCredentialItLands(t *testin
 			}
 			var waiting int
 			err := owner.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity
-				WHERE wait_event_type = 'Lock' AND query LIKE '%FROM channel_connection%FOR SHARE%'`).Scan(&waiting)
+				WHERE datname = current_database() AND wait_event_type = 'Lock'
+				AND query LIKE '%FROM channel_connection%FOR SHARE%'`).Scan(&waiting)
 			return waiting > 0, err
 		})
 	if err := release(); err != nil {
