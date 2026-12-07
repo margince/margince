@@ -11,6 +11,7 @@ import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
 import { ErrorLine } from "../../design-system/errorline";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import { Select } from "../../design-system/select";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
@@ -473,22 +474,37 @@ function AutomationVerbs({
     return null;
   }
   return (
-    <OverflowMenu label={t("table.rowActions", { name: automation.name })}>
-      {canEdit && <Button onClick={onEdit}>{t("trust.edit")}</Button>}
-      {canViewRuns && (
-        <>
-          <Button onClick={() => onOpen("runs")}>{t("auto.runs.open")}</Button>
-          <Button onClick={() => onOpen("preview")}>
-            {t("auto.preview.open")}
+    <OverflowMenu
+      label={t("table.rowActions", { name: automation.name })}
+      glyphs="action"
+    >
+      <MenuGroup>
+        {canEdit && (
+          <Button action="edit" onClick={onEdit}>
+            {t("trust.edit")}
           </Button>
-        </>
-      )}
-      {canDelete && (
-        <DeleteAutomationAction
-          automation={automation}
-          focusAfterDelete={focusAfterDelete}
-        />
-      )}
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        {canViewRuns && (
+          <>
+            <Button action="fullHistory" onClick={() => onOpen("runs")}>
+              {t("auto.runs.open")}
+            </Button>
+            <Button action="preview" onClick={() => onOpen("preview")}>
+              {t("auto.preview.open")}
+            </Button>
+          </>
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        {canDelete && (
+          <DeleteAutomationAction
+            automation={automation}
+            focusAfterDelete={focusAfterDelete}
+          />
+        )}
+      </MenuGroup>
     </OverflowMenu>
   );
 }

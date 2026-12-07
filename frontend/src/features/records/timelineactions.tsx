@@ -22,7 +22,7 @@ import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { ChoiceList } from "../../design-system/choicelist";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { OverflowMenu } from "../../design-system/overflowmenu";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
 import { entityTimelineKeys, taskWriteKeys } from "../../lib/activitykeys";
 import { fileListKeys } from "../../lib/attachmentkeys";
@@ -156,61 +156,67 @@ export function TimelineActions(props: RowVerbProps) {
             ? t("record.moreActionsFor", { subject: activity.subject })
             : t("record.moreActions")
         }
+        glyphs="action"
       >
-        <ActivityFilesAction activity={activity} />
-        <RelinkAction
-          activity={activity}
-          entityType={entityType}
-          entityId={entityId}
-        />
-        {/* A row on a deal's timeline may have been filed there by capture
-            or an import alone, so this is where a reader says it is not. */}
-        {entityType === "deal" && activity.kind !== "task" && (
-          <DealRelevanceAction activity={activity} dealId={entityId} />
-        )}
-        {/* Every row on a project's timeline is filed under that project, so
-            this is the one surface where taking the filing back is always
-            meaningful. */}
-        {entityType === "project" && (
-          <ProjectFilingAction
-            activityId={activity.id}
-            projectId={entityId}
-            subject={activity.subject ?? undefined}
-          />
-        )}
-        {/* An EMAIL's audience is changed from the message, in the drawer,
-            where the server states which write it would accept as
-            `change_mode`; that costs two per-row authorization queries, which
-            a twenty-row page does not ship. Every other kind is offered it
-            here, and AudienceAction withholds it where the audience was
-            derived or an import wrote the row. */}
-        {(activity.kind !== "email" ||
-          activity.can_share_internal === true) && (
-          <AudienceAction
+        <MenuGroup>
+          <RelinkAction
             activity={activity}
             entityType={entityType}
             entityId={entityId}
           />
-        )}
-        {activity.kind !== "email" && (
-          <ThreadAudienceAction
+          {/* A row on a deal's timeline may have been filed there by capture
+              or an import alone, so this is where a reader says it is not. */}
+          {entityType === "deal" && activity.kind !== "task" && (
+            <DealRelevanceAction activity={activity} dealId={entityId} />
+          )}
+          {/* Every row on a project's timeline is filed under that project, so
+              this is the one surface where taking the filing back is always
+              meaningful. */}
+          {entityType === "project" && (
+            <ProjectFilingAction
+              activityId={activity.id}
+              projectId={entityId}
+              subject={activity.subject ?? undefined}
+            />
+          )}
+          {/* An EMAIL's audience is changed from the message, in the drawer,
+              where the server states which write it would accept as
+              `change_mode`; that costs two per-row authorization queries,
+              which a twenty-row page does not ship. Every other kind is
+              offered it here, and AudienceAction withholds it where the
+              audience was derived or an import wrote the row. */}
+          {(activity.kind !== "email" ||
+            activity.can_share_internal === true) && (
+            <AudienceAction
+              activity={activity}
+              entityType={entityType}
+              entityId={entityId}
+            />
+          )}
+          {activity.kind !== "email" && (
+            <ThreadAudienceAction
+              activity={activity}
+              invalidate={entityTimelineKeys(entityType, entityId)}
+            />
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          <ActivityFilesAction activity={activity} />
+        </MenuGroup>
+        <MenuGroup>
+          <ActivityArchiveAction
             activity={activity}
-            invalidate={entityTimelineKeys(entityType, entityId)}
+            entityType={entityType}
+            entityId={entityId}
           />
-        )}
-        {/* Last, farthest from the press that opened the menu. */}
-        <ActivityArchiveAction
-          activity={activity}
-          entityType={entityType}
-          entityId={entityId}
-        />
+        </MenuGroup>
       </OverflowMenu>
     </>
   );
 }
 
-// Relink, because a row on a 360 timeline is already linked to the entity whose
-// timeline renders it. Re-filing it to the right record always means something.
+// File under another record, because a row on a 360 timeline is already linked
+// to the entity whose timeline renders it. Re-filing it always means something.
 function RelinkAction({
   activity,
   entityType,
@@ -226,10 +232,11 @@ function RelinkAction({
   return (
     <>
       <Button
+        action="fileUnder"
         onClick={() => setOpen(true)}
         reason={writable ? undefined : t("activity.notYoursToChange")}
       >
-        {t("compose.relink")}
+        {t("email.fileUnder")}
       </Button>
       <RelinkModal
         activityId={activity.id}
@@ -366,6 +373,7 @@ export function AudienceAction({
   return (
     <>
       <Button
+        action="visibility"
         onClick={() => {
           setChoice(current);
           setOpen(true);

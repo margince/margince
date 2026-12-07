@@ -11,7 +11,6 @@ import { RecordMessenger } from "../../../components/messenger/recordmessenger";
 // about the archive (STATE-4a). A verb this reader may not use is refused by
 // permission, not state, so it is left out.
 
-import { CalendarPlus, FileText, Phone } from "lucide-react";
 import { useCallback, useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
@@ -25,9 +24,11 @@ import { ExtensionEntries } from "../../../components/extensionentries";
 import { LogActivityAction } from "../../../components/logactivity.action";
 import { searchCompanyContacts } from "../../../components/meetingattendees";
 import { MergeAction } from "../../../components/merge";
-import { Button, OverflowMenu } from "../../../design-system/atoms";
+import { ActionGlyph } from "../../../design-system/actionicons";
+import { Button } from "../../../design-system/atoms";
 import { IconAction, VerbWord } from "../../../design-system/iconaction";
 import { ListPopover } from "../../../design-system/listpopover";
+import { MenuGroup, OverflowMenu } from "../../../design-system/overflowmenu";
 import type { RecordPickerCandidate } from "../../../design-system/recordpicker";
 import { useTooltip } from "../../../design-system/tooltip";
 import { useT } from "../../../i18n";
@@ -248,7 +249,7 @@ export function DealActions({
           <IconAction
             label={t("log.kindCall")}
             word={t("record.verb.call")}
-            icon={<Phone aria-hidden="true" />}
+            action="call"
             disabled={logPending}
             reasonId={refusedByArchive}
             onClick={() => setDrawer("call")}
@@ -266,7 +267,7 @@ export function DealActions({
           <IconAction
             label={t("log.title")}
             word={t("record.verb.log")}
-            icon={<FileText aria-hidden="true" />}
+            action="logActivity"
             disabled={logPending}
             reasonId={refusedByArchive}
             keyShortcuts={logKeys}
@@ -297,61 +298,73 @@ export function DealActions({
       <OverflowMenu
         label={t("record.moreActions")}
         word={t("record.verb.more")}
+        glyphs="action"
       >
-        {/* First: the most frequent verb in the menu. */}
-        {logOffered && (
-          <Button
-            disabled={logPending}
-            reasonId={refusedByArchive}
-            onClick={() => setDrawer("task")}
-            aria-keyshortcuts={taskKeys}
-          >
-            {t("log.addTask")}
-          </Button>
-        )}
-        {/* Worded rather than a bare pencil: among named verbs the square
-            would be the one row naming nothing. */}
-        {canWrite && (
-          <Button onClick={onEditDetails}>{t("deal.editDetails")}</Button>
-        )}
-        {canWrite && (
-          <ShareAction
-            recordType="deal"
-            recordId={deal.id}
-            disabledReasonId={refusedReasonId}
-          />
-        )}
-        <CopyRecordLink route={{ screen: "deals", id: deal.id }} />
-        <MovePipelineAction deal={deal} />
-        <AddToShortlistAction entityType="deal" entityId={deal.id} />
-        <RequestLegalReviewAction deal={deal} />
-        {/* Reopen answers a CLOSED deal, so an open one has no reason to be
-            told about it — absent, not refused. An archived closed deal keeps
-            it, refused: the reader came asking whether this can come back. */}
-        {canWrite && (deal.status === "won" || deal.status === "lost") && (
-          <>
-            <CorrectCloseDayAction
-              deal={deal}
+        <MenuGroup>
+          {logOffered && (
+            <Button
+              action="addTask"
+              disabled={logPending}
+              reasonId={refusedByArchive}
+              onClick={() => setDrawer("task")}
+              aria-keyshortcuts={taskKeys}
+            >
+              {t("log.addTask")}
+            </Button>
+          )}
+          {canWrite && (
+            <Button action="edit" onClick={onEditDetails}>
+              {t("deal.editDetails")}
+            </Button>
+          )}
+          <RequestLegalReviewAction deal={deal} />
+        </MenuGroup>
+        <MenuGroup>
+          <MovePipelineAction deal={deal} />
+          {/* Reopen answers a CLOSED deal, so an open one has no reason to be
+              told about it — absent, not refused. An archived closed deal
+              keeps it, refused: the reader came asking whether this can come
+              back. */}
+          {canWrite && (deal.status === "won" || deal.status === "lost") && (
+            <>
+              <CorrectCloseDayAction
+                deal={deal}
+                disabledReasonId={refusedReasonId}
+              />
+              <ReopenAction
+                dealId={deal.id}
+                dealVersion={deal.version}
+                openStages={openStages}
+                pipelineRetired={pipelineRetired}
+                disabledReasonId={refusedReasonId}
+              />
+            </>
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          {canWrite && (
+            <ShareAction
+              recordType="deal"
+              recordId={deal.id}
               disabledReasonId={refusedReasonId}
             />
-            <ReopenAction
-              dealId={deal.id}
-              dealVersion={deal.version}
-              openStages={openStages}
-              pipelineRetired={pipelineRetired}
-              disabledReasonId={refusedReasonId}
-            />
-          </>
-        )}
+          )}
+          <CopyRecordLink route={{ screen: "deals", id: deal.id }} />
+          <AddToShortlistAction entityType="deal" entityId={deal.id} />
+        </MenuGroup>
         {canWrite && !deal.archived_at && (
           <>
-            <DealMergeAction deal={deal} disabledReasonId={refusedReasonId} />
-            {deal.archivable && (
-              <DealArchiveAction
-                deal={deal}
-                refusedReasonId={refusedReasonId}
-              />
-            )}
+            <MenuGroup>
+              <DealMergeAction deal={deal} disabledReasonId={refusedReasonId} />
+            </MenuGroup>
+            <MenuGroup>
+              {deal.archivable && (
+                <DealArchiveAction
+                  deal={deal}
+                  refusedReasonId={refusedReasonId}
+                />
+              )}
+            </MenuGroup>
           </>
         )}
       </OverflowMenu>
@@ -403,7 +416,7 @@ function DealBookMeeting({
       <IconAction
         label={name}
         word={t("record.verb.meet")}
-        icon={<CalendarPlus aria-hidden="true" />}
+        action="bookMeeting"
         disabled={pending || !companyId}
         reasonId={reasonId}
         reason={why}
@@ -417,7 +430,7 @@ function DealBookMeeting({
       <ListPopover
         label={
           <>
-            <CalendarPlus aria-hidden="true" />
+            <ActionGlyph action="bookMeeting" />
             <VerbWord word={t("record.verb.meet")} label={name} />
           </>
         }

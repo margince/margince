@@ -199,8 +199,12 @@ describe("DealPipelineBoard", () => {
       stubGrants({ activity: ["create"], deal: ["read", "update", "delete"] });
     });
 
-    // The panel, once the grants have answered: the task verb waits on them.
-    async function openMenu(name: string) {
+    // The panel, once the row `ready` names has drawn: the moves wait on the
+    // grants, and a seat that may not write the deal sees Copy link alone.
+    async function openMenu(
+      name: string,
+      ready: string = englishCopy["deals.bulkStage"],
+    ) {
       const user = userEvent.setup();
       const trigger = screen.getByRole("button", {
         name: `More actions for ${name}`,
@@ -210,13 +214,13 @@ describe("DealPipelineBoard", () => {
         trigger.getAttribute("aria-controls") ?? "",
       );
       if (!panel) throw new Error(`no menu for ${name}`);
-      await within(panel).findByRole("button", { name: "Add task" });
+      await within(panel).findByRole("button", { name: ready });
       return { user, panel: within(panel) };
     }
     const itemNames = (panel: BoundFunctions<typeof queries>) =>
       panel.getAllByRole("button").map((item) => item.textContent);
 
-    it("offers an open deal its moves, then the card's verbs and the record's", async () => {
+    it("offers an open deal its moves, then the record's verbs, not the card's", async () => {
       renderBoard([openDeal], null, {
         deals: [deal({ archivable: true })],
         stages: pipeline,
@@ -230,8 +234,6 @@ describe("DealPipelineBoard", () => {
         "Mark lost",
         englishCopy["deal.card.changeCloseDate"],
         englishCopy["ownerPick.change"],
-        englishCopy["deal.card.summaryItem"],
-        "Add task",
         "Copy link",
         englishCopy["deal.archive"],
       ]);
@@ -283,7 +285,7 @@ describe("DealPipelineBoard", () => {
       expect(panel.queryByRole("button", { name: "Mark won" })).toBeNull();
     });
 
-    it("offers an archived deal its summary and its link alone", async () => {
+    it("offers an archived deal its link alone", async () => {
       const user = userEvent.setup();
       renderBoard([archivedDeal], null, {
         deals: [deal({ id: "d2", archived_at: "2026-09-01T00:00:00Z" })],
@@ -298,10 +300,7 @@ describe("DealPipelineBoard", () => {
         document.getElementById(trigger.getAttribute("aria-controls") ?? "") ??
           document.body,
       );
-      expect(itemNames(panel)).toEqual([
-        englishCopy["deal.card.summaryItem"],
-        "Copy link",
-      ]);
+      expect(itemNames(panel)).toEqual(["Copy link"]);
     });
 
     // The deal page's rule: a seat that may not change the deal is offered
@@ -312,12 +311,8 @@ describe("DealPipelineBoard", () => {
         stages: pipeline,
         onAdvance,
       });
-      const { panel } = await openMenu("Fleet retrofit");
-      expect(itemNames(panel)).toEqual([
-        englishCopy["deal.card.summaryItem"],
-        "Add task",
-        "Copy link",
-      ]);
+      const { panel } = await openMenu("Fleet retrofit", "Copy link");
+      expect(itemNames(panel)).toEqual(["Copy link"]);
     });
 
     // One item per destination: the close says more than the bare move.

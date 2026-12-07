@@ -10,10 +10,11 @@ import {
 import { useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
 import { useClipboardCopy } from "../../design-system/clipboardcopy";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
+import { IconAction } from "../../design-system/iconaction";
 import { Panel, PanelBody, PanelRow } from "../../design-system/panel";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { formatDayMonth, formatNumber } from "../../format/format";
@@ -289,14 +290,15 @@ function ProposalRow({
           </Button>
           <Button onClick={onResend}>{t("contact.meetings.resend")}</Button>
           {/* Withdrawing is the rare verb, and the one that cannot be undone:
-              folded away from the two a reader reaches for. */}
-          <OverflowMenu
-            label={t("record.moreActionsFor", { subject: proposal.subject })}
-          >
-            <Button variant="ghost" onClick={onWithdraw}>
-              {t("contact.meetings.withdraw")}
-            </Button>
-          </OverflowMenu>
+              a glyph beside the two worded verbs a reader reaches for. */}
+          <IconAction
+            label={t("table.rowVerb", {
+              verb: t("contact.meetings.withdraw"),
+              name: proposal.subject,
+            })}
+            action="withdraw"
+            onClick={onWithdraw}
+          />
         </div>
         {copy.notice && (
           <div className="pe-copy-notice pe-proposal-notice">

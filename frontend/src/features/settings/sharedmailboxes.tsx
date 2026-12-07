@@ -173,12 +173,20 @@ function SharedMailboxRow({
   // that recovers it takes the visible verb.
   const importFirst = connected && unread != null;
   const change = (
-    <Button aria-haspopup="dialog" onClick={() => onOpen("change")}>
+    <Button
+      action="changeSettings"
+      aria-haspopup="dialog"
+      onClick={() => onOpen("change")}
+    >
       {t("sharedMailboxes.change")}
     </Button>
   );
   const importHistory = (
-    <Button aria-haspopup="dialog" onClick={() => onOpen("history")}>
+    <Button
+      action="importActivities"
+      aria-haspopup="dialog"
+      onClick={() => onOpen("history")}
+    >
       {t("sharedMailboxes.importHistory")}
     </Button>
   );
@@ -220,9 +228,11 @@ function SharedMailboxRow({
           connected && (
             <OverflowMenu
               label={t("table.rowActions", { name: mailbox.address })}
+              glyphs="action"
             >
               {importFirst ? change : importHistory}
               <Button
+                action="disconnect"
                 aria-haspopup="dialog"
                 onClick={() => onOpen("disconnect")}
               >

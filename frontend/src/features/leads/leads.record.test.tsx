@@ -292,17 +292,19 @@ describe("LeadScreen — arriving to log a call", () => {
     );
   });
 
-  // Call and Meet record what happened, so each opens the drawer on its kind.
-  it("opens the drawer on a meeting from the header's Meet verb", async () => {
+  // A meeting is booked with a contact, so a lead's Meet says what it takes
+  // instead of opening a booking with nobody to book.
+  it("refuses Meet on a live lead and says it takes a qualified contact", async () => {
     stubFetch(async () => jsonResponse(lead));
     window.location.hash = "#/leads/l-1";
     render(<LeadScreen id="l-1" />);
 
-    const meet = await screen.findByRole("button", { name: "Meet" });
-    await waitFor(() => expect(meet).toBeEnabled());
-    await userEvent.click(meet);
-    await waitFor(() =>
-      expect(screen.getByLabelText("Type").textContent).toContain("Meeting"),
+    const meet = await screen.findByRole("button", {
+      name: `${englishCopy["record.verb.meet"]}, ${englishCopy["scheduling.bookContact"]}`,
+    });
+    expect(meet).toBeDisabled();
+    expect(meet).toHaveAccessibleDescription(
+      englishCopy["lead.meetNeedsContact"],
     );
   });
 

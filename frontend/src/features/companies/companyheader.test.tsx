@@ -628,9 +628,9 @@ describe("setting up a partner program", () => {
 });
 
 describe("the shape of the header's verbs", () => {
-  // Every record type carries one order. Add task comes first, then the shared
-  // verbs, then the account's own, and last the one verb a reader cannot walk
-  // back. Rows that move between record types get read, not aimed at.
+  // Every record type carries one order of groups: Act, Organise, Inspect,
+  // Admin, and last the verbs a reader cannot walk back from the header. Rows
+  // that move between record types get read, not aimed at.
   it("lists the menu's verbs in the order every record carries them", async () => {
     stub([{ id: "u-owner", display_name: "Mira Voss" }]);
     const user = userEvent.setup();
@@ -651,21 +651,19 @@ describe("the shape of the header's verbs", () => {
       [...panel.querySelectorAll("button")].map((row) => row.textContent),
     ).toEqual([
       en["log.addTask"],
-      en["merge.company"],
+      en["company.partnerSetUp"],
       en["record.share"],
       en["share.companyContacts"],
       en["record.copyLink"],
       en["record.fullHistory"],
-      en["company.partnerSetUp"],
+      en["merge.company"],
       en["record.archive"],
     ]);
   });
 
-  // Words, and only words. A row's glyph buys nothing a whole line of text
-  // does not already say, and one glyph among eight rows indents that row's
-  // words past every other row's — which is the ragged column `atoms.css`
-  // reserves an empty icon slot to repair when a caller does it anyway.
-  it("draws no glyph on any row of the menu", async () => {
+  // All or none: every row leads with its verb's glyph, so no row's words sit
+  // past the others'.
+  it("leads every row of the menu with its glyph", async () => {
     stub([{ id: "u-owner", display_name: "Mira Voss" }]);
     const user = userEvent.setup();
     renderInApp(<MenuHost company={COMPANY} />);
@@ -675,7 +673,11 @@ describe("the shape of the header's verbs", () => {
     );
     await screen.findByTestId("archive-record");
     const panel = document.querySelector(".overflow-menu-items");
-    expect(panel?.querySelector("svg")).toBeNull();
+    const rows = [...(panel?.querySelectorAll("button") ?? [])];
+    expect(rows.length).toBeGreaterThan(0);
+    for (const row of rows) {
+      expect(row.querySelector(":scope > .action-glyph")).not.toBeNull();
+    }
   });
 });
 

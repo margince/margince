@@ -7,9 +7,11 @@
 import { Sparkles } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { AppLink } from "../../design-system/applink";
+import { ActionGlyph } from "../../design-system/actionicons";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { faceClass } from "../../design-system/button";
 import { ErrorLine } from "../../design-system/errorline";
+import { MenuGroup } from "../../design-system/overflowmenu";
 import {
   atRegionVolume,
   QuietVerbs,
@@ -151,24 +153,36 @@ export function RowActs({
       {[menu, ways.length > 0, pins, handsOff, putsDown, folds].some(
         Boolean,
       ) && (
-        <OverflowMenu label={t("worklist.rowMenu", { title })}>
-          {menu}
-          {folds && equalVerbs}
-          <PutDownLines write={write} />
-          {ways.map(({ action, destination }) => (
-            <AppLink
-              key={action}
-              className={NAVIGATING_VERB}
-              href={destination}
-            >
-              {VERB_LABEL[action](t)}
-            </AppLink>
-          ))}
-          {pins && <PinLine item={item} />}
-          {handsOff && (
-            <HandOffLine item={item} onHandOff={() => setHandingOff(true)} />
-          )}
-          <HandBackLines write={write} />
+        <OverflowMenu label={t("worklist.rowMenu", { title })} glyphs="action">
+          <MenuGroup>
+            {menu}
+            {folds && equals}
+          </MenuGroup>
+          <MenuGroup>
+            <PutDownLines write={write} />
+          </MenuGroup>
+          <MenuGroup>
+            {ways.map(({ action, destination }) => (
+              <AppLink
+                key={action}
+                className={NAVIGATING_VERB}
+                href={destination}
+              >
+                <ActionGlyph action="open" />
+                {VERB_LABEL[action](t)}
+              </AppLink>
+            ))}
+          </MenuGroup>
+          <MenuGroup>
+            {folds && <TakeVerb item={item} />}
+            {handsOff && (
+              <HandOffLine item={item} onHandOff={() => setHandingOff(true)} />
+            )}
+            {pins && <PinLine item={item} />}
+          </MenuGroup>
+          <MenuGroup>
+            <HandBackLines write={write} />
+          </MenuGroup>
         </OverflowMenu>
       )}
       {/* An open form is the panel in hand, so its confirm keeps the fill. */}
@@ -201,7 +215,7 @@ function HandOffLine({
 }: Readonly<{ item: WorklistItem; onHandOff: () => void }>) {
   const t = useT();
   return (
-    <Button variant="ghost" onClick={onHandOff}>
+    <Button action="changeOwner" variant="ghost" onClick={onHandOff}>
       {t(
         item.kind === "website_inquiry"
           ? "inquiry.assignment.assign"

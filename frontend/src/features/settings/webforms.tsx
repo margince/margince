@@ -98,6 +98,7 @@ function PauseAction({ form }: Readonly<{ form: WebForm }>) {
   return (
     <>
       <Button
+        action={form.state === "active" ? "pause" : "resume"}
         data-testid="toggle-web-form"
         pending={toggle.isPending}
         onClick={() => toggle.mutate(form)}
@@ -129,6 +130,7 @@ function RotateAction({
   return (
     <>
       <Button
+        action="rotateSecret"
         variant="danger"
         data-testid="rotate-web-form-secret"
         onClick={() => setConfirming(true)}
@@ -231,7 +233,7 @@ function FormRow({
               )}
               <HandlingAction form={form} canEdit={canEdit} />
               {(canEdit || canArchive) && (
-                <OverflowMenu label={t("record.moreActions")}>
+                <OverflowMenu label={t("record.moreActions")} glyphs="action">
                   {canEdit && <PauseAction form={form} />}
                   {canEdit && mintsSecret(form.sender) && (
                     <RotateAction form={form} onRotated={onSetup} />

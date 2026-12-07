@@ -2332,7 +2332,7 @@
   "compose.threadShare": "Chia sẻ với công ty",
   "compose.threadMakePrivate": "Chuyển sang riêng tư",
   "compose.threadScope": "Áp dụng cho toàn bộ chuỗi thư.",
-  "compose.threadAudience": "Phạm vi hiển thị",
+  "compose.threadAudience": "Đổi phạm vi hiển thị cuộc trò chuyện",
   "compose.threadAudienceTitle": "Ai được đọc cuộc trò chuyện này?",
   "compose.threadAudienceLegend": "Phạm vi hiển thị cuộc trò chuyện",
   "compose.threadAudienceNote": "Thay đổi này áp dụng cho cả cuộc trò chuyện, không chỉ một tin nhắn.",

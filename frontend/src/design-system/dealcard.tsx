@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { ListPlus, Mail, MailPlus, Send, Sparkles } from "lucide-react";
+import { Mail, MailPlus, Send, Sparkles } from "lucide-react";
 import type { ReactNode, RefObject } from "react";
 import {
   type ActivityMoment,
@@ -285,7 +285,7 @@ function DealCardVerbs({
           inline
           variant="ghost"
           label={t("deal.card.addTask", name)}
-          icon={<ListPlus aria-hidden="true" />}
+          action="addTask"
           onClick={actions.onAddTask}
         />
       )}
@@ -293,6 +293,7 @@ function DealCardVerbs({
         <OverflowMenu
           inline
           label={t("record.moreActionsFor", { subject: dealName })}
+          glyphs="action"
         >
           {actions.menu}
         </OverflowMenu>

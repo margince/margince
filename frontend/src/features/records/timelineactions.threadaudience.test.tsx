@@ -76,7 +76,7 @@ async function openMenu(
 it("narrows a captured chat thread from its row", async () => {
   const posts: unknown[] = [];
   const user = await openMenu(chat, posts);
-  await user.click(await screen.findByRole("button", { name: "Visibility" }));
+  await user.click(await screen.findByRole("button", { name: "Change conversation visibility" }));
   expect(
     screen.getByText(/whole conversation, not one message/i),
   ).toBeInTheDocument();
@@ -91,12 +91,12 @@ it("narrows a captured chat thread from its row", async () => {
 
 it("offers no thread control on a chat row the caller did not import", async () => {
   await openMenu({ ...chat, thread_audience_yours: false });
-  expect(screen.queryByRole("button", { name: "Visibility" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Change conversation visibility" })).toBeNull();
 });
 
 it("offers no thread control on an email", async () => {
   await openMenu({ ...chat, kind: "email" });
-  expect(screen.queryByRole("button", { name: "Visibility" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Change conversation visibility" })).toBeNull();
 });
 
 it("keeps the per-message control on a connector row no import row backs", async () => {
@@ -113,5 +113,5 @@ it("keeps the per-message control on a connector row no import row backs", async
 
 it("offers no thread control to a caller without the update grant, whom the server marks as not holding the write", async () => {
   await openMenu({ ...chat, thread_audience_yours: false }, [], ["read"]);
-  expect(screen.queryByRole("button", { name: "Visibility" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "Change conversation visibility" })).toBeNull();
 });

@@ -2,8 +2,9 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   meRoute,
@@ -63,18 +64,19 @@ type Story = StoryObj<typeof meta>;
 
 export const EveryState: Story = {};
 
-// A contact with two addresses offers each answer per address, plus removing
-// the contact, which decides no sender.
+// A contact with two addresses offers each answer per address, one group per
+// address, then removing the contact, which decides no sender.
 export const AnswersPerAddress: Story = {
   play: async ({ canvasElement }) => {
-    // state: the row menu opens only on a press
-    const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Actions for Jana Keller" }),
+    // browser: css-visibility, each address's answers stand in a group of their own
+    const lines = await openedMenuLines(
+      await within(canvasElement).findByRole("button", {
+        name: "Actions for Jana Keller",
+      }),
     );
-    const page = within(canvasElement.ownerDocument.body);
-    await page.findByRole("button", {
-      name: "Exclude j.keller@private.example",
-    });
+    await expect(lines.filter((line) => line === "|")).toHaveLength(2);
+    await expect(lines.indexOf("|")).toBe(2);
+    await expect(lines.at(-2)).toBe("|");
+    await expect(lines.at(-1)).toBe("Remove from contacts");
   },
 };

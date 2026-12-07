@@ -24,7 +24,8 @@ import {
   useMoveTask,
 } from "../../components/taskduedatepick";
 import { TaskWriteFailure } from "../../components/taskwritefailure";
-import { Badge, Button, OverflowMenu } from "../../design-system/atoms";
+import { Badge, Button } from "../../design-system/atoms";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { QueryGate } from "../../design-system/querystates";
 import { RecordView } from "../../design-system/recordview";
 import { useT } from "../../i18n";
@@ -397,84 +398,103 @@ function ProjectActions({
     mayLog && !activity.pending && !refusedReasonId,
   );
   return (
-    <OverflowMenu label={t("record.moreActions")} word={t("record.verb.more")}>
-      {/* First: the most frequent verb in the menu. */}
-      {mayLog && (
-        <Button
-          disabled={activity.pending}
-          reasonId={refusedReasonId}
-          onClick={onAddTask}
-          aria-keyshortcuts={taskKeys}
-        >
-          {t("log.addTask")}
-        </Button>
-      )}
-      {mayChange && (
-        <>
-          {/* Worded: a bare pencil among sentences names nothing to a reader. */}
+    <OverflowMenu
+      label={t("record.moreActions")}
+      word={t("record.verb.more")}
+      glyphs="action"
+    >
+      <MenuGroup>
+        {mayLog && (
           <Button
+            action="addTask"
+            disabled={activity.pending}
+            reasonId={refusedReasonId}
+            onClick={onAddTask}
+            aria-keyshortcuts={taskKeys}
+          >
+            {t("log.addTask")}
+          </Button>
+        )}
+        {mayChange && (
+          <Button
+            action="edit"
             reasonId={refusedReasonId}
             onClick={onEdit}
             pending={editWaiting}
           >
             {t("project.edit")}
           </Button>
-          <ShareAction
-            recordType="project"
-            recordId={project.id}
-            disabledReasonId={refusedReasonId}
-          />
-          <AssignProjectOwnerAction
-            project={project}
-            disabledReasonId={refusedReasonId}
-          />
-        </>
-      )}
-      <CopyRecordLink route={{ screen: "projects", id: project.id }} />
-      <Button onClick={() => onOpen("contacts")}>
-        {t("project.more.contacts")}
-      </Button>
-      {/* How it stands draws the reading; these are the ways to change it. */}
-      {mayChange && (
-        <Button reasonId={refusedReasonId} onClick={() => onHealth("new")}>
-          {t("projectHealth.record")}
+        )}
+        {mayChange && (
+          <Button
+            action="projectReading"
+            reasonId={refusedReasonId}
+            onClick={() => onHealth("new")}
+          >
+            {t("projectHealth.record")}
+          </Button>
+        )}
+        {mayChange && health && (
+          <Button
+            action="projectReading"
+            reasonId={refusedReasonId}
+            onClick={() => onHealth(health)}
+          >
+            {t("projectHealth.correct")}
+          </Button>
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        {mayChange && (
+          <>
+            <ShareAction
+              recordType="project"
+              recordId={project.id}
+              disabledReasonId={refusedReasonId}
+            />
+            <AssignProjectOwnerAction
+              project={project}
+              disabledReasonId={refusedReasonId}
+            />
+          </>
+        )}
+        <CopyRecordLink route={{ screen: "projects", id: project.id }} />
+      </MenuGroup>
+      <MenuGroup>
+        <Button action="relatedRecords" onClick={() => onOpen("contacts")}>
+          {t("project.more.contacts")}
         </Button>
-      )}
-      {mayChange && health && (
-        <Button reasonId={refusedReasonId} onClick={() => onHealth(health)}>
-          {t("projectHealth.correct")}
+        <Button action="fullHistory" onClick={() => onOpen("history")}>
+          {t("record.fullHistory")}
         </Button>
-      )}
-      <Button onClick={() => onOpen("history")}>
-        {t("record.fullHistory")}
-      </Button>
-      {/* Last, and set apart by the panel's own seam (atoms.css): the one
-          verb a reader cannot walk back does not sit in the routine run. */}
-      {mayChange && !archiveRefused && (
-        <ArchiveAction
-          requires={{ object: "project", action: "delete" }}
-          disabledReasonId={refusedReasonId}
-          label={t("project.archive")}
-          confirmText={t("project.archiveConfirm")}
-          archivedMessage={t("record.archiveDone", { name: project.name })}
-          archive={async () => {
-            // Archive answers 204: the archived record is the one the page
-            // already holds, so its id is what the shared choreography gets.
-            unwrap(
-              await api.DELETE("/projects/{id}", {
-                params: {
-                  path: { id: project.id },
-                  ...ifMatch(requireVersion(project.version)),
-                },
-              }),
-            );
-            return { id: project.id };
-          }}
-          invalidate="projects"
-          recordKey="project"
-          onArchived={(from) => from.closeOnto({ screen: "projects" })}
-        />
-      )}
+      </MenuGroup>
+      <MenuGroup>
+        {mayChange && !archiveRefused && (
+          <ArchiveAction
+            requires={{ object: "project", action: "delete" }}
+            disabledReasonId={refusedReasonId}
+            label={t("project.archive")}
+            confirmText={t("project.archiveConfirm")}
+            archivedMessage={t("record.archiveDone", { name: project.name })}
+            archive={async () => {
+              // Archive answers 204: the archived record is the one the page
+              // already holds, so its id is what the shared choreography gets.
+              unwrap(
+                await api.DELETE("/projects/{id}", {
+                  params: {
+                    path: { id: project.id },
+                    ...ifMatch(requireVersion(project.version)),
+                  },
+                }),
+              );
+              return { id: project.id };
+            }}
+            invalidate="projects"
+            recordKey="project"
+            onArchived={(from) => from.closeOnto({ screen: "projects" })}
+          />
+        )}
+      </MenuGroup>
     </OverflowMenu>
   );
 }

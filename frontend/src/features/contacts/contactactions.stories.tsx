@@ -5,6 +5,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, screen, userEvent, waitFor } from "storybook/test";
 import type { components } from "../../api/schema";
 import { en } from "../../i18n/en";
+import { openedMenuLines } from "../../testing/overflowmenu.play";
 import {
   installFetchStub,
   jsonResponse,
@@ -133,8 +134,8 @@ export const Closed: Story = {
   },
 };
 
-// Every secondary verb, in order, worded and with no glyph among them —
-// Archive last because it is the destructive one.
+// Every secondary verb, in its group, each led by its glyph — Archive last
+// because it is the destructive one.
 export const MenuOpen: Story = {
   render: () => {
     installFetchStub(ROUTES);
@@ -271,6 +272,8 @@ export const Archived: Story = {
   },
 };
 
+// A reader who may only read: Act, Admin and Remove empty out, and only the
+// one separator between Organise and Inspect is left standing.
 export const ReadShare: Story = {
   render: () => {
     installFetchStub(ROUTES);
@@ -284,6 +287,15 @@ export const ReadShare: Story = {
         />
       </StoryProviders>
     );
+  },
+  play: async () => {
+    // browser: css-visibility, an emptied group draws neither itself nor its separator
+    const lines = await openedMenuLines(
+      screen.getByRole("button", { name: en["record.moreActions"] }),
+    );
+    await expect(lines.filter((line) => line === "|")).toHaveLength(1);
+    await expect(lines.at(0)).toBe(en["record.copyLink"]);
+    await expect(lines.at(-1)).toBe(en["contact.action.research"]);
   },
 };
 

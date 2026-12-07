@@ -15,7 +15,7 @@ import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
-import { OverflowMenu } from "../../design-system/overflowmenu";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
@@ -287,25 +287,44 @@ function BusinessAccountRow({
         ) : undefined
       }
       menu={
-        <OverflowMenu label={t("table.rowActions", { name: account.name })}>
-          <Button aria-haspopup="dialog" onClick={onSetup}>
-            {t("connectors.business.setup")}
-          </Button>
-          {onRetry && (
-            <Button pending={retrying} onClick={onRetry}>
-              {t("connectors.business.retryEvents")}
+        <OverflowMenu
+          label={t("table.rowActions", { name: account.name })}
+          glyphs="action"
+        >
+          <MenuGroup>
+            <Button
+              action="setupGuide"
+              aria-haspopup="dialog"
+              onClick={onSetup}
+            >
+              {t("connectors.business.setup")}
             </Button>
-          )}
-          {onCredentials && (
-            <Button aria-haspopup="dialog" onClick={onCredentials}>
-              {t("connectors.business.replaceCredentials")}
-            </Button>
-          )}
-          {onDisconnect && (
-            <Button aria-haspopup="dialog" onClick={onDisconnect}>
-              {t("connectors.disconnect")}
-            </Button>
-          )}
+            {onRetry && (
+              <Button action="retry" pending={retrying} onClick={onRetry}>
+                {t("connectors.business.retryEvents")}
+              </Button>
+            )}
+            {onCredentials && (
+              <Button
+                action="credentials"
+                aria-haspopup="dialog"
+                onClick={onCredentials}
+              >
+                {t("connectors.business.replaceCredentials")}
+              </Button>
+            )}
+          </MenuGroup>
+          <MenuGroup>
+            {onDisconnect && (
+              <Button
+                action="disconnect"
+                aria-haspopup="dialog"
+                onClick={onDisconnect}
+              >
+                {t("connectors.disconnect")}
+              </Button>
+            )}
+          </MenuGroup>
         </OverflowMenu>
       }
     >

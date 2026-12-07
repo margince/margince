@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarPlus, FileText } from "lucide-react";
 import { useCallback, useId, useMemo, useRef } from "react";
 import type { components } from "../../api/schema";
 import type { ActivityGate } from "../../components/activitygate";
@@ -9,6 +8,7 @@ import { ExtensionEntries } from "../../components/extensionentries";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { searchCompanyContacts } from "../../components/meetingattendees";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
+import { ActionGlyph } from "../../design-system/actionicons";
 import { IconAction, VerbWord } from "../../design-system/iconaction";
 import {
   ListPopover,
@@ -132,7 +132,7 @@ export function CompanyHeaderActions({
           <IconAction
             label={t("log.title")}
             word={t("record.verb.log")}
-            icon={<FileText aria-hidden="true" />}
+            action="logActivity"
             disabled={logPending}
             reasonId={archived}
             reasonTip={ownArchived}
@@ -222,7 +222,7 @@ function CompanyBookMeeting({
       <IconAction
         label={name}
         word={t("record.verb.meet")}
-        icon={<CalendarPlus aria-hidden="true" />}
+        action="bookMeeting"
         disabled={pending}
         reasonId={reasonId}
         reasonTip={reasonTip}
@@ -235,7 +235,7 @@ function CompanyBookMeeting({
       <ListPopover
         label={
           <>
-            <CalendarPlus aria-hidden="true" />
+            <ActionGlyph action="bookMeeting" />
             <VerbWord word={t("record.verb.meet")} label={name} />
           </>
         }

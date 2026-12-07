@@ -363,7 +363,7 @@ describe("the deal header's overflow menu", () => {
       en["deal.archive"],
       en["deal.editDetails"],
       en["record.share"],
-      en["deal.correctCloseDay"],
+      en["deal.card.changeCloseDate"],
     ]) {
       expect(screen.queryByRole("button", { name })).toBeNull();
     }

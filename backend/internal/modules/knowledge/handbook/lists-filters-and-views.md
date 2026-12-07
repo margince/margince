@@ -358,7 +358,7 @@ In the library, **Filter no longer works** means a field the filter names has ch
 Also called: broken list, list warning, archived custom field, removed extension.
 
 ### How do I change a Live List's filter?
-To change which records a Margince Live List holds, open the list and press **Edit filter**. Or choose **Edit filter** under **⋯** on its row in the library. Its conditions open with a notice that names the list.
+To change which records a Margince Live List holds, open the list and press **Edit filter**. Or press the pencil button on its row in the library, which is named **Edit filter** with the list's name. Its conditions open with a notice that names the list.
 1. Change, add or delete conditions; the match count updates as you go. **Discard changes** puts the list's filter back.
 2. Press **Save to** and the list's name. The box names any automations that use the list. They act on the new filter from the next check. Press **Save filter**; the list's page opens.
 3. From then on records join and leave by the new filter, and **What changed** records the edit.

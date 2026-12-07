@@ -10,6 +10,7 @@ import {
 } from "../../components/oauth-app-drawer";
 import { Button, OverflowMenu } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
+import { IconAction } from "../../design-system/iconaction";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
@@ -219,17 +220,25 @@ export function OAuthProviderRow({
               }
               menu={
                 origin === "stored" ? (
-                  <OverflowMenu label={t("oauthApp.menu", { app: name })}>
-                    <Button onClick={() => setOpened("redirects")}>
+                  <OverflowMenu
+                    label={t("oauthApp.menu", { app: name })}
+                    glyphs="action"
+                  >
+                    <Button
+                      action="viewDetails"
+                      onClick={() => setOpened("redirects")}
+                    >
                       {t("oauthApp.menu.showRedirects")}
                     </Button>
                     <Button
+                      action="credentials"
                       reasonId={refusedBy}
                       onClick={() => setOpened("setup")}
                     >
                       {t("oauthApp.menu.replace")}
                     </Button>
                     <Button
+                      action="remove"
                       variant="danger"
                       reasonId={refusedBy}
                       onClick={() => setOpened("remove")}
@@ -238,11 +247,16 @@ export function OAuthProviderRow({
                     </Button>
                   </OverflowMenu>
                 ) : lock.disabled ? (
-                  <OverflowMenu label={t("oauthApp.menu", { app: name })}>
-                    <Button onClick={() => setOpened("redirects")}>
-                      {t("oauthApp.menu.showRedirects")}
-                    </Button>
-                  </OverflowMenu>
+                  // One verb: a square of its own, not a menu of one row.
+                  <IconAction
+                    action="viewDetails"
+                    label={t("table.rowVerb", {
+                      verb: t("oauthApp.menu.showRedirects"),
+                      name,
+                    })}
+                    opensDialog
+                    onClick={() => setOpened("redirects")}
+                  />
                 ) : undefined
               }
             />

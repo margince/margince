@@ -20,6 +20,7 @@ import { problemMessageOf } from "../lib/problem";
 import { AppLink } from "./applink";
 import { Button, EmptyState, Field } from "./atoms";
 import { ConfirmModal } from "./confirmmodal";
+import { IconAction } from "./iconaction";
 import { OverflowMenu } from "./overflowmenu";
 import { Panel, PanelBody, PanelGroupHead, PanelRow } from "./panel";
 import { RecordPicker, type RecordPickerCandidate } from "./recordpicker";
@@ -321,10 +322,10 @@ function LinkedRows({
 }
 
 /**
- * The verb that takes one linked record off this one: a "Remove" item in the
- * row's overflow menu, which stays in view. The caller asks before removing.
- * The row's other verbs, as `children`, come before it. A null `name` is a
- * record with no name to read, and the menu takes the generic label.
+ * The verb that takes one linked record off this one. The caller asks before
+ * removing. Alone it is a glyph button; with the row's other verbs, as
+ * `children`, it is the last item of the row's menu. A null `name` is a record
+ * with no name to read, and the control takes the generic label.
  */
 export function RemoveLinkMenu({
   name,
@@ -336,17 +337,31 @@ export function RemoveLinkMenu({
   children?: ReactNode;
 }>) {
   const t = useT();
+  // Named for the record, because every row's control looks the same.
+  if (!children) {
+    return (
+      <IconAction
+        label={
+          name
+            ? t("table.rowVerb", { verb: t("rel.remove"), name })
+            : t("rel.remove")
+        }
+        action="unlink"
+        onClick={onRemove}
+      />
+    );
+  }
   return (
-    // Named for the record, because every row's menu looks the same.
     <OverflowMenu
       label={
         name
           ? t("record.moreActionsFor", { subject: name })
           : t("record.moreActions")
       }
+      glyphs="action"
     >
       {children}
-      <Button variant="danger" onClick={onRemove}>
+      <Button action="unlink" variant="danger" onClick={onRemove}>
         {t("rel.remove")}
       </Button>
     </OverflowMenu>

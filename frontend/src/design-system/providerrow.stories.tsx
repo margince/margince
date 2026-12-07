@@ -35,9 +35,11 @@ const services = (
 );
 
 const menu = (
-  <OverflowMenu label="More actions for this connection">
-    <Button>Change what it reads</Button>
-    <Button variant="danger">Disconnect</Button>
+  <OverflowMenu label="More actions for this connection" glyphs="action">
+    <Button action="changeAreas">Change what it reads</Button>
+    <Button action="disconnect" variant="danger">
+      Disconnect
+    </Button>
   </OverflowMenu>
 );
 

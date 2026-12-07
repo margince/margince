@@ -6,15 +6,17 @@ import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { ArchiveAction } from "../../components/archive";
 import { OwnerPick } from "../../components/ownerpick";
 import { useRailText } from "../../components/railfield";
-import { Button } from "../../design-system/button";
+import { Button, useActionGlyph } from "../../design-system/button";
 import { DateInput, isoOrBlank } from "../../design-system/dateinput";
-import type { DealCardActions } from "../../design-system/dealcard";
 import {
   FieldEditDialog,
   useFieldEditor,
 } from "../../design-system/fieldeditdialog";
 import { ListPopover } from "../../design-system/listpopover";
-import { useCloseOverflowMenu } from "../../design-system/overflowmenu";
+import {
+  MenuGroup,
+  useCloseOverflowMenu,
+} from "../../design-system/overflowmenu";
 import type { useOwnToast } from "../../design-system/toast";
 import { useLocale, useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
@@ -24,60 +26,49 @@ import type { Deal, Stage } from "./deals";
 import { dealCloseDate, dealCloseDateField } from "./deals.fields";
 import { archiveDeal, openDealEdit, saveDealEdit } from "./deals.write";
 
-type CardVerbs = Pick<DealCardActions, "onSummary" | "onEmail" | "onAddTask">;
 type RefusalSlot = ReturnType<typeof useOwnToast>;
 
 // A board card's "…" items: the moves a drag makes, for a reader with no
-// pointer to drag with, then the card's verbs and the record's.
+// pointer to drag with, then the record's own. The card's glyph verbs (summary,
+// email, task) stand beside the trigger, so the menu does not repeat them.
 export function DealCardMenu({
   deal,
   stages,
-  verbs,
   onAdvance,
   copyRefusal,
 }: Readonly<{
   deal: Deal;
   /** The pipeline's stages, in position order. */
   stages: readonly Stage[];
-  verbs: CardVerbs;
   onAdvance: (dealId: string, stageId: string) => void;
   /** The board's one slot for a refused copy, so refusals never stack. */
   copyRefusal: RefusalSlot;
 }>) {
-  const t = useT();
   // An archived deal takes no change, so it keeps only what reads it. A seat
   // that may not change this deal is offered none of its writes, as its page.
   const live = !deal.archived_at;
   const canWrite = useCanWriteRecord("deal", deal);
+  const writes = live && canWrite;
   return (
     <>
-      {live && canWrite && (
-        <>
+      <MenuGroup>
+        {writes && (
           <DealMoves deal={deal} stages={stages} onAdvance={onAdvance} />
-          {/* A closed deal's page shows the day it closed and offers no close date to change. */}
-          {deal.status === "open" && <DealCloseDate deal={deal} />}
-          <DealOwnerPick deal={deal} />
-        </>
-      )}
-      {verbs.onSummary && (
-        <Button onClick={verbs.onSummary}>{t("deal.card.summaryItem")}</Button>
-      )}
-      {verbs.onEmail && (
-        <Button onClick={verbs.onEmail}>{t("compose.writeEmail")}</Button>
-      )}
-      {verbs.onAddTask && (
-        <Button onClick={verbs.onAddTask}>{t("log.addTask")}</Button>
-      )}
-      <CopyRecordLink
-        route={{ screen: "deals", id: deal.id }}
-        refusal={copyRefusal}
-      />
-      {live && (
-        <>
-          <AddToShortlistAction entityType="deal" entityId={deal.id} />
-          {canWrite && <ArchiveDeal deal={deal} />}
-        </>
-      )}
+        )}
+      </MenuGroup>
+      <MenuGroup>
+        {/* A closed deal's page shows the day it closed and offers no close date to change. */}
+        {writes && deal.status === "open" && <DealCloseDate deal={deal} />}
+        {writes && <DealOwnerPick deal={deal} />}
+      </MenuGroup>
+      <MenuGroup>
+        <CopyRecordLink
+          route={{ screen: "deals", id: deal.id }}
+          refusal={copyRefusal}
+        />
+        {live && <AddToShortlistAction entityType="deal" entityId={deal.id} />}
+      </MenuGroup>
+      <MenuGroup>{writes && <ArchiveDeal deal={deal} />}</MenuGroup>
     </>
   );
 }
@@ -95,6 +86,7 @@ function DealMoves({
   const t = useT();
   const reasonId = useId();
   const closeMenu = useCloseOverflowMenu();
+  const stageGlyph = useActionGlyph("moveStage");
   const refused = deal.status === "open" ? undefined : reasonId;
   // A pipeline with two won stages has no one stage "won" means.
   const closers = (["won", "lost"] as const).flatMap((semantic) => {
@@ -116,12 +108,21 @@ function DealMoves({
         </p>
       )}
       {next && (
-        <Button reasonId={refused} onClick={() => move(next.id)}>
+        <Button
+          action="moveNext"
+          reasonId={refused}
+          onClick={() => move(next.id)}
+        >
           {t("deal.card.moveTo", { stage: next.name })}
         </Button>
       )}
       <ListPopover
-        label={t("deals.bulkStage")}
+        label={
+          <>
+            {stageGlyph}
+            {t("deals.bulkStage")}
+          </>
+        }
         title={t("deals.bulkStage")}
         searchLabel={t("deals.bulkStagePick")}
         reasonId={refused}
@@ -138,6 +139,7 @@ function DealMoves({
       {closers.map(({ semantic, stage }) => (
         <Button
           key={semantic}
+          action={semantic === "won" ? "markWon" : "markLost"}
           reasonId={refused}
           onClick={() => move(stage.id)}
         >
@@ -170,7 +172,11 @@ function DealCloseDate({ deal }: Readonly<{ deal: Deal }>) {
   );
   return (
     <>
-      <Button pending={!write.canEdit} onClick={() => editing(true)}>
+      <Button
+        action="changeCloseDate"
+        pending={!write.canEdit}
+        onClick={() => editing(true)}
+      >
         {t("deal.card.changeCloseDate")}
       </Button>
       <FieldEditDialog

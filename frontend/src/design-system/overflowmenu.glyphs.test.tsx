@@ -32,14 +32,17 @@ async function opened(glyphs: MenuGlyphs | undefined, rows: ReactNode) {
 }
 
 describe("a button that names its action", () => {
-  it("leads with the verb's glyph, hidden from a screen reader", () => {
+  it("draws its glyph as a row of a menu of glyphs, and nowhere else", async () => {
     render(<Button action="archive">Archive</Button>);
+    expect(glyphOf("Archive")).toBeNull();
+    cleanup();
+    await opened("action", <Button action="archive">Archive</Button>);
     const glyph = glyphOf("Archive");
     expect(glyph).toHaveAttribute("aria-hidden", "true");
     expect(glyph).toHaveAttribute("data-action", "archive");
   });
 
-  it("gives its lead to the lock when refused outside a menu", () => {
+  it("leads with the lock when refused outside a menu", () => {
     render(
       <Button action="archive" reason="An archived record takes no writes.">
         Archive
@@ -49,8 +52,9 @@ describe("a button that names its action", () => {
     expect(document.querySelector(".btn-lock")).not.toBeNull();
   });
 
-  it("gives its lead to the turning mark while its write is out", () => {
-    render(
+  it("gives its lead to the turning mark while its write is out", async () => {
+    await opened(
+      "action",
       <Button action="archive" pending>
         Archive
       </Button>,

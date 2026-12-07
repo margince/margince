@@ -251,6 +251,7 @@ function NudgeDismiss({
   const { dismiss, restore } = useNudgeDismissal();
   return (
     <Button
+      action={permanent ? "unfollow" : "later"}
       pending={dismiss.isPending}
       onClick={() =>
         dismiss.mutate(
@@ -380,6 +381,7 @@ function TaskComplete({
   const inquiry = item.kind === "website_inquiry";
   return (
     <Button
+      action="done"
       variant={quiet ? "ghost" : "primary"}
       pending={done.pending}
       onClick={item.business_reply ? done.completeWithoutUndo : done.complete}

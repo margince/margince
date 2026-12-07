@@ -1,11 +1,12 @@
-import { CalendarDays, Check, FileText, Phone } from "lucide-react";
+import { Check } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
 import { useActivityGate, writableTarget } from "../../components/activitygate";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { EntityRef } from "../../components/entityref";
 import { LogActivityAction } from "../../components/logactivity.action";
-import { Button, OverflowMenu } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
 import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
@@ -45,7 +46,6 @@ const OPENING_KIND = {
   log: undefined,
   task: "task",
   call: "call",
-  meet: "meeting",
 } as const;
 
 // The lead's identity row and its verbs. It stands apart from LeadScreen to
@@ -104,7 +104,7 @@ export function LeadActions({
   // link is one somebody can paste, and Back returns to the screen it named.
   const [params] = useUrlParams();
   const askedToLogCall = params.get(ACTION_PARAM) === CALL_ACTION;
-  const [drawer, setDrawer] = useState<"log" | "call" | "meet" | "task" | null>(
+  const [drawer, setDrawer] = useState<"log" | "call" | "task" | null>(
     askedToLogCall ? "call" : null,
   );
   // A link pressed on the record the reader is already on changes only the
@@ -165,23 +165,23 @@ export function LeadActions({
             onOpenChange={onEmailOpenChange}
             keyShortcuts={writeKeys}
           />
-          {/* A lead has no phone screen or calendar of its own, so Call and
-              Meet record what happened, the drawer opened on that kind. */}
+          {/* A lead has no phone screen of its own, so Call records what
+              happened, the drawer opened on a call. A meeting is booked with
+              a contact, which a lead becomes when it is qualified. */}
           <IconAction
             label={t("contact.action.call")}
             word={t("record.verb.call")}
-            icon={<Phone aria-hidden="true" />}
+            action="call"
             disabled={logPending}
             reasonId={archived}
             onClick={() => setDrawer("call")}
           />
           <IconAction
-            label={t("record.verb.meet")}
+            label={t("scheduling.bookContact")}
             word={t("record.verb.meet")}
-            icon={<CalendarDays aria-hidden="true" />}
-            disabled={logPending}
+            action="bookMeeting"
             reasonId={archived}
-            onClick={() => setDrawer("meet")}
+            reason={archived ? undefined : t("lead.meetNeedsContact")}
           />
           {/* A CRM a rep cannot write a meeting into is a CRM that only
               reads. This is the standing way in, the same pair
@@ -190,7 +190,7 @@ export function LeadActions({
           <IconAction
             label={t("log.title")}
             word={t("record.verb.log")}
-            icon={<FileText aria-hidden="true" />}
+            action="logActivity"
             disabled={logPending}
             reasonId={archived}
             keyShortcuts={logKeys}
@@ -211,9 +211,7 @@ export function LeadActions({
       {/* Everything else this lead offers, behind one trigger. Qualify and
           Email are what a rep reaches for between calls; the rest are rare
           enough that a reader hunting one of them should not have to read
-          past them to find a common verb. Worded and glyphless in here: a
-          list of named actions with one unnamed square in it makes that
-          square the only row a reader has to hover to identify.
+          past them to find a common verb.
 
           A terminal lead keeps these controls, disabled with the reason:
           hiding the control hides a fact the reader needs. Both closures
@@ -223,53 +221,57 @@ export function LeadActions({
       <OverflowMenu
         label={t("record.moreActions")}
         word={t("record.verb.more")}
+        glyphs="action"
       >
-        {/* First: the most frequent verb in the menu. */}
-        {logOffered && (
-          <Button
-            disabled={logPending}
+        <MenuGroup>
+          {logOffered && (
+            <Button
+              action="addTask"
+              disabled={logPending}
+              reasonId={archived}
+              onClick={() => setDrawer("task")}
+              aria-keyshortcuts={taskKeys}
+            >
+              {t("log.addTask")}
+            </Button>
+          )}
+          {/* The ways back out of a closure, offered by the closure that was
+              taken: a promotion is the demote's to reverse, a disqualification
+              the reopen's. Neither is on a live lead. */}
+          <ReopenAction lead={lead} />
+          {lead.promoted_contact_id && <DemoteAction id={lead.id} />}
+        </MenuGroup>
+        <MenuGroup>
+          {recordOffered && (
+            <ShareAction
+              recordType="lead"
+              recordId={lead.id}
+              disabledReasonId={refusedReasonId}
+            />
+          )}
+          <CopyRecordLink route={{ screen: "leads", id: lead.id }} />
+          {/* The server keeps no list membership for a closed lead. */}
+          <AddToShortlistAction
+            entityType="lead"
+            entityId={lead.id}
             reasonId={archived}
-            onClick={() => setDrawer("task")}
-            aria-keyshortcuts={taskKeys}
-          >
-            {t("log.addTask")}
-          </Button>
-        )}
-        {/* The ways back out of a closure, offered by the closure that was
-            taken: a promotion is the demote's to reverse, a disqualification
-            the reopen's. Neither is on a live lead. */}
-        {lead.promoted_contact_id && <DemoteAction id={lead.id} />}
-        <ReopenAction lead={lead} />
-        {recordOffered && (
-          <ShareAction
-            recordType="lead"
-            recordId={lead.id}
-            disabledReasonId={refusedReasonId}
           />
-        )}
-        <CopyRecordLink route={{ screen: "leads", id: lead.id }} />
-        {/* The server keeps no list membership for a closed lead. */}
-        <AddToShortlistAction
-          entityType="lead"
-          entityId={lead.id}
-          reasonId={archived}
-        />
-        {/* Last: it is the one verb here a reader cannot walk back from
-                the header, so it does not sit where a pointer sliding down
-                the list reaches it on the way to something routine. It asks
-                why, in its own dialog, and stays a secondary verb rather than
-                a red one. Closing a lead is ordinary work, and the panel's
-                seam (atoms.css) belongs to the destructive verbs. A terminal
-                lead keeps the control, disabled with the page's one reason. */}
-        {recordOffered && (
-          <Button
-            data-testid="lead-disqualify"
-            reasonId={refusedReasonId}
-            onClick={onDisqualify}
-          >
-            {t("record.disqualify")}
-          </Button>
-        )}
+        </MenuGroup>
+        <MenuGroup>
+          {/* Last and in ink, not red: closing a lead is ordinary work, and
+              Reopen walks it back. It asks why, in its own dialog. A terminal
+              lead keeps the control, disabled with the page's one reason. */}
+          {recordOffered && (
+            <Button
+              action="disqualify"
+              data-testid="lead-disqualify"
+              reasonId={refusedReasonId}
+              onClick={onDisqualify}
+            >
+              {t("record.disqualify")}
+            </Button>
+          )}
+        </MenuGroup>
       </OverflowMenu>
     </>
   );

@@ -376,8 +376,8 @@ describe("Log activity and Add task, gated on the create grant", () => {
 });
 
 // Outside the menu each verb is its glyph, named by its label; in the menu
-// Add task is worded, like every row there.
-it("draws Log activity as a glyph and words Add task in the menu", async () => {
+// Add task leads with the same table's glyph, like every row there.
+it("draws Log activity as a glyph and leads Add task with its glyph in the menu", async () => {
   stubGrants({ activity: ["create"] });
   const user = userEvent.setup();
   renderActions();
@@ -387,7 +387,9 @@ it("draws Log activity as a glyph and words Add task in the menu", async () => {
   expect(log.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   const task = await findAddTask(user);
   expect(task.textContent).toBe(en["log.addTask"]);
-  expect(task.querySelector("svg")).toBeNull();
+  expect(
+    task.querySelector(":scope > .action-glyph")?.getAttribute("data-action"),
+  ).toBe("addTask");
 });
 
 it("draws the bar's verbs in the design's order", async () => {

@@ -119,6 +119,7 @@ export function CompanyRejectAction({
   return (
     <>
       <Button
+        action="notACompany"
         variant="danger"
         reasonId={disabledReasonId}
         onClick={open}

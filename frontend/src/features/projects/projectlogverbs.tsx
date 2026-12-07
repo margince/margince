@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { FileText } from "lucide-react";
 import type { ActivityGate } from "../../components/activitygate";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { IconAction } from "../../design-system/iconaction";
@@ -42,7 +41,7 @@ export function ProjectLogVerbs({
         <IconAction
           label={t("log.title")}
           word={t("record.verb.log")}
-          icon={<FileText aria-hidden="true" />}
+          action="logActivity"
           disabled={activity.pending}
           reasonId={refusedReasonId}
           keyShortcuts={logKeys}

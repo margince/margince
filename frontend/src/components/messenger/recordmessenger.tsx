@@ -2,7 +2,6 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { MessagesSquare } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
@@ -57,7 +56,7 @@ export function RecordMessenger({
       <IconAction
         label={t("messenger.verb")}
         word={t("messenger.verb")}
-        icon={<MessagesSquare aria-hidden="true" />}
+        action="message"
         disabled={disabled}
         reasonId={reasonId}
         onClick={() => Open(true)}

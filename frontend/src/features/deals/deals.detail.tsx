@@ -401,6 +401,7 @@ export function DealScreen({ id }: Readonly<{ id: string }>) {
                       })
                     }
                     readOnly={readOnly}
+                    readOnlyReason={readOnlyReason}
                     refusedReasonId={refusedReasonId}
                     dealApprovals={dealApprovals}
                     onDecide={(input) => decide.mutate(input)}

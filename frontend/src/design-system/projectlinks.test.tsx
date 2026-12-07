@@ -9,6 +9,7 @@ import {
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../i18n";
+import { Button } from "./atoms";
 import { en as englishCopy } from "../i18n/en";
 import { ProblemError } from "../lib/problem";
 import { steppedClock } from "../testing/steppedclock";
@@ -27,15 +28,12 @@ function confirmAttach() {
   });
 }
 
-// The row's verb: its overflow menu, named for the record, then Remove.
+// The row's one verb: Remove, named for the record.
 async function openRemove(
   user: ReturnType<typeof userEvent.setup>,
   name: string,
 ) {
-  await user.click(
-    screen.getByRole("button", { name: `More actions for ${name}` }),
-  );
-  await user.click(screen.getByRole("button", { name: "Remove" }));
+  await user.click(screen.getByRole("button", { name: `Remove, ${name}` }));
 }
 
 function draw(adapter: Partial<ProjectLinksAdapter> = {}, bare = false) {
@@ -298,7 +296,7 @@ describe("ProjectLinks", () => {
     for (const verb of [
       "New project",
       "Attach project",
-      "More actions for ERP rollout",
+      "Remove, ERP rollout",
     ]) {
       expect(screen.queryByRole("button", { name: verb })).toBeNull();
     }
@@ -457,28 +455,26 @@ describe("ProjectLinks", () => {
     expect(screen.getByTestId("caller-key").textContent).toBe("ERP-1");
   });
 
-  // Each row's menu is reached from the keyboard alone, and Escape puts the
-  // reader back on its trigger without removing anything.
-  it("opens the row's menu from the keyboard and closes it on Escape", async () => {
+  // Each row's Remove is reached from the keyboard alone, and Escape on its
+  // question puts the reader back on it without removing anything.
+  it("asks before removing from the keyboard and backs out on Escape", async () => {
     const user = userEvent.setup();
     const detach = vi.fn(async () => undefined);
     draw({ linked: [{ project_id: "p1", name: "ERP rollout" }], detach });
 
-    const trigger = screen.getByRole("button", {
-      name: "More actions for ERP rollout",
-    });
-    trigger.focus();
+    const remove = screen.getByRole("button", { name: "Remove, ERP rollout" });
+    remove.focus();
     await user.keyboard("{Enter}");
-    expect(screen.getByRole("button", { name: "Remove" })).toBeTruthy();
+    expect(await screen.findByRole("dialog")).toBeTruthy();
     await user.keyboard("{Escape}");
-    expect(screen.queryByRole("button", { name: "Remove" })).toBeNull();
-    expect(document.activeElement).toBe(trigger);
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(remove));
     expect(detach).not.toHaveBeenCalled();
   });
 });
 
 describe("RemoveLinkMenu", () => {
-  it("names its menu for the record, or generically when it has no name", () => {
+  it("names its lone Remove for the record, or generically when it has no name", () => {
     render(
       <LocaleProvider initial="en">
         <RemoveLinkMenu name="Brandt Automotive GmbH" onRemove={() => {}} />
@@ -486,12 +482,25 @@ describe("RemoveLinkMenu", () => {
       </LocaleProvider>,
     );
     expect(
+      screen.getByRole("button", { name: "Remove, Brandt Automotive GmbH" }),
+    ).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: englishCopy["rel.remove"] }),
+    ).toBeTruthy();
+  });
+
+  it("folds Remove into a menu named for the record once the row has other verbs", () => {
+    render(
+      <LocaleProvider initial="en">
+        <RemoveLinkMenu name="Brandt Automotive GmbH" onRemove={() => {}}>
+          <Button action="edit">Edit employment</Button>
+        </RemoveLinkMenu>
+      </LocaleProvider>,
+    );
+    expect(
       screen.getByRole("button", {
         name: "More actions for Brandt Automotive GmbH",
       }),
-    ).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: englishCopy["record.moreActions"] }),
     ).toBeTruthy();
   });
 });

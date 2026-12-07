@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { PenLine } from "lucide-react";
 import { type ReactNode, useEffect, useState } from "react";
+import type { ActionKey } from "../design-system/actionicons";
 import { Button } from "../design-system/atoms";
 import { IconAction } from "../design-system/iconaction";
 import { useToast } from "../design-system/toast";
@@ -300,20 +300,20 @@ export function EditAction<Updated extends { id: string }>({
   resolveExisting,
   disabledReasonId,
   labelled,
+  action = "edit",
   onValuesChange,
   conflict,
 }: Readonly<{
   label: string;
   /**
-   * Draw the verb with its WORDS rather than as a bare pencil.
-   *
-   * The square below is right where the glyph sits among other glyphs and the
-   * header's width is what it costs. It is wrong where the verb sits among
-   * SENTENCES — a list of named actions with one unnamed box in it, and the
-   * box is the only row a reader has to hover to identify. Same `label`, so
-   * the two forms cannot come to say different things about the same verb.
+   * Draw the verb as a row with its words, as a menu row is, rather than as a
+   * bare square: in a list of named actions the square would be the one row a
+   * reader has to hover to identify. Same `label`, so the two forms cannot come
+   * to say different things about the same verb.
    */
   labelled?: boolean;
+  /** The verb's glyph, where this edit is a narrower one than the record's. */
+  action?: ActionKey;
   // Why this action is unavailable, when it is. STATE-4a settles the
   // absent-vs-disabled question by CAUSE: a control blocked by STATE
   // rather than permission — an archived record — stays visible and
@@ -374,17 +374,13 @@ export function EditAction<Updated extends { id: string }>({
   };
   return (
     <>
-      {/* Square in a header. A pencil is the one glyph every reader in this
-          product's market already knows, and "Edit" beside it spends a
-          header's width saying what the glyph said — on four record pages at
-          once, which is why this is the one place it is written. The caller's
-          own wording ("Edit deal", "Edit project") stays as the name, spoken
-          and shown on hover, so the tooltip still says WHAT is being edited.
-
-          Worded in a menu (`labelled`), where the same square would be the one
-          row of the list that names nothing. */}
+      {/* Square in a header: a pencil is the one glyph every reader already
+          knows, and "Edit" beside it would spend a header's width on four
+          record pages. The caller's wording ("Edit deal") stays as the name,
+          spoken and shown on hover. */}
       {labelled ? (
         <Button
+          action={action}
           reasonId={disabledReasonId}
           onClick={open}
           pending={editing && !shown}
@@ -395,7 +391,7 @@ export function EditAction<Updated extends { id: string }>({
       ) : (
         <IconAction
           label={label}
-          icon={<PenLine aria-hidden="true" />}
+          action={action}
           reasonId={disabledReasonId}
           onClick={open}
           pending={editing && !shown}

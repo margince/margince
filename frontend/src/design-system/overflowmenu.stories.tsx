@@ -374,6 +374,27 @@ export const ARoleThatHidesWholeGroups: Story = {
   },
 };
 
+// One key, two faces: a worded verb beside the menu keeps its face, and the
+// same key as a row of the menu leads with its glyph.
+export const AGlyphOnlyInAMenuOfGlyphs: Story = {
+  render: () => (
+    <div style={{ display: "flex", gap: "var(--gapActions)" }}>
+      <Button action="copyLink">Copy this link</Button>
+      <RecordMenu writer />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // state: the items mount on the first press of the trigger, no arg opens it
+    const inline = within(canvasElement).getByRole("button", {
+      name: "Copy this link",
+    });
+    await expect(inline.querySelector(".action-glyph")).toBeNull();
+    await drawnLines(canvasElement);
+    const row = screen.getByRole("button", { name: "Copy link" });
+    await expect(row.querySelector(".action-glyph")).not.toBeNull();
+  },
+};
+
 // The destructive row keeps the danger ink in its glyph and its word; every
 // other row's glyph is quieter than its word.
 export const ADestructiveRow: Story = {

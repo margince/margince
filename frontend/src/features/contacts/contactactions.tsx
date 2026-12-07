@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { CalendarDays, FileText } from "lucide-react";
 import type { ReactNode } from "react";
 import {
   type ActivityGate,
@@ -9,8 +8,9 @@ import {
 } from "../../components/activitygate";
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { ExtensionEntries } from "../../components/extensionentries";
-import { Button, OverflowMenu } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { IconAction } from "../../design-system/iconaction";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import type { Transport, TransportSource } from "../../lib/contacttransports";
@@ -96,7 +96,6 @@ export function ContactActions({
   // reachability the composer resolves.
   const transports = useTransports(view);
   const write = primaryTransportAction(transports, t);
-  const WriteIcon = write.icon;
   const refusal = writeRefusal({ transports }, t);
   const logOpen = logOffered && !logPending && !archived;
   const logKeys = useShortcut("record.logActivity", onLogActivity, logOpen);
@@ -106,52 +105,12 @@ export function ContactActions({
     onWrite,
     logOpen && !refusal,
   );
-  const others = (
-    <>
-      {/* Companies, deals, leads and projects all carry this. A contact
-          did not, so the one record type most likely to be private to
-          one seat was the one with no way to hand it to a colleague. */}
-      {logOffered && (
-        <Button
-          onClick={() =>
-            navigate({ screen: "book", id: `contact-${contactId}` })
-          }
-          disabled={logPending}
-          reasonId={archived}
-        >
-          {t("scheduling.new")}
-        </Button>
-      )}
-      {recordOffered && (
-        <ShareAction
-          recordType="contact"
-          recordId={contactId}
-          disabledReasonId={refusedReasonId}
-        />
-      )}
-      <CopyRecordLink route={{ screen: "contacts", id: contactId }} />
-      <AddToShortlistAction
-        entityType="contact"
-        entityId={contactId}
-        reasonId={archived}
-      />
-      <Button onClick={() => openContactTab(contactId, "timeline")}>
-        {t("record.fullHistory")}
-      </Button>
-      {logOffered && (
-        <ImportActivitiesAction contactId={contactId} reasonId={archived} />
-      )}
-      <Button reasonId={archived} onClick={onResearch}>
-        {t("contact.action.research")}
-      </Button>
-    </>
-  );
   return (
     <>
       {logOffered && (
         <EmailVerb
           label={write.label}
-          icon={<WriteIcon size={15} aria-hidden="true" />}
+          action={write.action}
           disabled={logPending}
           reason={archived || writeRefusalId ? undefined : refusal}
           reasonId={archived ?? (refusal ? writeRefusalId : undefined)}
@@ -161,26 +120,31 @@ export function ContactActions({
           keyShortcuts={writeKeys}
         />
       )}
-      <IconAction
-        label={t("contact.action.meetings")}
-        word={t("record.verb.meet")}
-        icon={<CalendarDays aria-hidden="true" />}
-        reasonId={archived}
-        onClick={() => openContactTab(contactId, "meetings")}
-      />
       {/* A CRM a rep cannot write a meeting into is a CRM that only reads.
-          This is the standing way in; the moment card offers the same form
-          when its rung decides logging is the thing to do next. */}
+          Meet books, as on every record; Log is the standing way to record
+          one that happened. */}
       {logOffered && (
-        <IconAction
-          label={t("log.title")}
-          word={t("record.verb.log")}
-          icon={<FileText aria-hidden="true" />}
-          disabled={logPending}
-          reasonId={archived}
-          keyShortcuts={logKeys}
-          onClick={onLogActivity}
-        />
+        <>
+          <IconAction
+            label={t("scheduling.bookContact")}
+            word={t("record.verb.meet")}
+            action="bookMeeting"
+            disabled={logPending}
+            reasonId={archived}
+            onClick={() =>
+              navigate({ screen: "book", id: `contact-${contactId}` })
+            }
+          />
+          <IconAction
+            label={t("log.title")}
+            word={t("record.verb.log")}
+            action="logActivity"
+            disabled={logPending}
+            reasonId={archived}
+            keyShortcuts={logKeys}
+            onClick={onLogActivity}
+          />
+        </>
       )}
       <ExtensionEntries
         slot="record_header.contact"
@@ -190,9 +154,7 @@ export function ContactActions({
       {/* Every secondary verb, behind one control. A header that put edit,
           merge and archive beside the daily verbs made the destructive one as
           easy to reach as the routine one, and read as a toolbar rather than
-          as a record with something to do. Each row keeps its WORDS and no
-          glyph: a list of named actions with one picture in it is a list with
-          one row a reader has to decode.
+          as a record with something to do.
 
           Research is here because a magnifier reads as "search" and this verb
           is not search, and the timeline gets the honest name the product
@@ -200,27 +162,57 @@ export function ContactActions({
       <OverflowMenu
         label={t("record.moreActions")}
         word={t("record.verb.more")}
+        glyphs="action"
       >
-        {/* First in the menu: the most frequent verb here. Files the task
-            against THIS record, in the same form Log activity opens. */}
-        {logOffered && (
-          <Button
-            disabled={logPending}
+        <MenuGroup>
+          {/* First in the menu: the most frequent verb here. Files the task
+              against THIS record, in the same form Log activity opens. */}
+          {logOffered && (
+            <Button
+              action="addTask"
+              disabled={logPending}
+              reasonId={archived}
+              onClick={onAddTask}
+              aria-keyshortcuts={taskKeys}
+            >
+              {t("log.addTask")}
+            </Button>
+          )}
+          {logOffered && (
+            <ImportActivitiesAction contactId={contactId} reasonId={archived} />
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          {recordOffered && (
+            <ShareAction
+              recordType="contact"
+              recordId={contactId}
+              disabledReasonId={refusedReasonId}
+            />
+          )}
+          <CopyRecordLink route={{ screen: "contacts", id: contactId }} />
+          <AddToShortlistAction
+            entityType="contact"
+            entityId={contactId}
             reasonId={archived}
-            onClick={onAddTask}
-            aria-keyshortcuts={taskKeys}
+          />
+        </MenuGroup>
+        <MenuGroup>
+          <Button
+            action="fullHistory"
+            onClick={() => openContactTab(contactId, "timeline")}
           >
-            {t("contact.action.addTask")}
+            {t("record.fullHistory")}
           </Button>
-        )}
-        {recordOffered ? (
+          <Button action="research" reasonId={archived} onClick={onResearch}>
+            {t("contact.action.research")}
+          </Button>
+        </MenuGroup>
+        {recordOffered && (
           <ContactRecordActions
             contact={view.contact}
             disabledReasonId={refusedReasonId}
-            beforeArchive={others}
           />
-        ) : (
-          others
         )}
       </OverflowMenu>
     </>

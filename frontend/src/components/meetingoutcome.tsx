@@ -211,6 +211,7 @@ export function MeetingOutcome({
       {/* Only "Did not happen" writes from here; the other two open a
           dialog, so they wait on its write without showing it as theirs. */}
       <Button
+        action="meetingHeld"
         disabled={record.isPending}
         aria-label={
           title
@@ -222,6 +223,7 @@ export function MeetingOutcome({
         {t("worklist.verb.meetingHeld")}
       </Button>
       <Button
+        action="logActivity"
         disabled={record.isPending}
         aria-label={
           title
@@ -234,6 +236,7 @@ export function MeetingOutcome({
       </Button>
       {cancellable && !refusedAsManaged && (
         <Button
+          action="meetingCanceled"
           pending={record.isPending || reading}
           aria-label={
             title

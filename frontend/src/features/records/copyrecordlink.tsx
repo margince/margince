@@ -46,6 +46,7 @@ export function CopyRecordLink({
   }, [failed]);
   return (
     <Button
+      action="copyLink"
       onClick={() => {
         slot.withdraw();
         clipboard.copy();

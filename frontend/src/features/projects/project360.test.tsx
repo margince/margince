@@ -277,7 +277,7 @@ describe("ProjectScreen", () => {
     ).toBeTruthy();
   });
 
-  it("offers Relink and Reply on a timeline row", async () => {
+  it("offers File under and Reply on a timeline row", async () => {
     const user = userEvent.setup();
     projectsBackend({
       view: project360({
@@ -321,7 +321,9 @@ describe("ProjectScreen", () => {
         name: "More actions for Kickoff agenda",
       }),
     );
-    await user.click(screen.getByRole("button", { name: "Relink" }));
+    await user.click(
+      screen.getByRole("button", { name: "File under another record…" }),
+    );
     await waitFor(() =>
       expect(screen.getAllByRole("dialog").length).toBeGreaterThan(1),
     );
@@ -426,7 +428,9 @@ describe("ProjectScreen", () => {
     // Logging attaches an activity to the project, and attaching needs the
     // right to change it, so a colleague's project offers no log.
     await waitFor(() =>
-      expect(screen.queryByRole("button", { name: en["log.title"] })).toBeNull(),
+      expect(
+        screen.queryByRole("button", { name: en["log.title"] }),
+      ).toBeNull(),
     );
     await user.click(
       screen.getByRole("button", { name: en["record.moreActions"] }),
@@ -514,11 +518,11 @@ describe("ProjectScreen", () => {
     const more = screen.getByRole("button", { name: en["record.moreActions"] });
     await user.click(more);
     const assign = screen.getByRole("button", {
-      name: en["project.assignOwner"],
+      name: en["ownerPick.change"],
     });
     await user.click(assign);
     const list = await screen.findByRole("dialog", {
-      name: en["project.assignOwner"],
+      name: en["ownerPick.change"],
     });
 
     await user.click(within(list).getByRole("combobox"));
@@ -532,7 +536,7 @@ describe("ProjectScreen", () => {
     expect(document.activeElement).toBe(assign);
     await user.click(assign);
     const reopened = await screen.findByRole("dialog", {
-      name: en["project.assignOwner"],
+      name: en["ownerPick.change"],
     });
 
     await user.click(

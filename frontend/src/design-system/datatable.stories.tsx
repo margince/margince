@@ -756,8 +756,8 @@ function StageLadder() {
             headerHidden: true,
             fold: "end",
             render: (stage) => (
-              <OverflowMenu label={`Actions for ${stage.name}`}>
-                <Button>Edit</Button>
+              <OverflowMenu label={`Actions for ${stage.name}`} glyphs="action">
+                <Button action="edit">Edit</Button>
               </OverflowMenu>
             ),
           },

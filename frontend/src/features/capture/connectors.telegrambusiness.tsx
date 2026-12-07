@@ -139,14 +139,19 @@ function BusinessRow({
           (onDisconnect || onRetry) && (
             <OverflowMenu
               label={t("table.rowActions", { name: connection.ownerLabel })}
+              glyphs="action"
             >
               {onRetry && (
-                <Button onClick={onRetry}>
+                <Button action="retry" onClick={onRetry}>
                   {t("connectors.business.retryEvents")}
                 </Button>
               )}
               {onDisconnect && (
-                <Button aria-haspopup="dialog" onClick={onDisconnect}>
+                <Button
+                  action="disconnect"
+                  aria-haspopup="dialog"
+                  onClick={onDisconnect}
+                >
                   {t("connectors.disconnect")}
                 </Button>
               )}

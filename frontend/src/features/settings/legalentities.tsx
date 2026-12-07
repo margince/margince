@@ -259,21 +259,22 @@ function entityColumns(
         <span className="cell-actions">
           <OverflowMenu
             label={t("table.rowActions", { name: nameOf(entity, t) })}
+            glyphs="action"
           >
             {verbs.archivedView && (
-              <Button onClick={() => verbs.onRestore(entity)}>
+              <Button action="restore" onClick={() => verbs.onRestore(entity)}>
                 {t("legalEntities.restore")}
               </Button>
             )}
             {verbs.canEdit && !verbs.archivedView && (
-              <Button onClick={() => verbs.onEdit(entity)}>
+              <Button action="edit" onClick={() => verbs.onEdit(entity)}>
                 {t("legalEntities.edit")}
               </Button>
             )}
             {/* The default is the entity every unassigned colleague works
                 for, so it is never offered for archiving. */}
             {verbs.canArchive && !entity.is_default && !verbs.archivedView && (
-              <Button onClick={() => verbs.onArchive(entity)}>
+              <Button action="archive" onClick={() => verbs.onArchive(entity)}>
                 {t("legalEntities.archive")}
               </Button>
             )}

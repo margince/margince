@@ -18,11 +18,12 @@ import {
   useRosterPartial,
 } from "../../components/entityref";
 import { MergeAction } from "../../components/merge";
-import { Button, OverflowMenu } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import {
   FieldEditDialog,
   useFieldEditor,
 } from "../../design-system/fieldeditdialog";
+import { MenuGroup, OverflowMenu } from "../../design-system/overflowmenu";
 import { Select } from "../../design-system/select";
 import { useLocale, usePlural, useT } from "../../i18n";
 import { fileListKeys } from "../../lib/attachmentkeys";
@@ -311,108 +312,112 @@ export function CompanyActionBadges({
       <OverflowMenu
         label={t("record.moreActions")}
         word={t("record.verb.more")}
+        glyphs="action"
       >
         {archived && refusedReason && !archivedReasonId && (
           <p id={ownReasonId}>{refusedReason}</p>
         )}
-        {/* First: the most frequent verb in the menu. It files the task
-            against this account, in the same drawer Log opens. */}
-        {taskOffered && (
+        <MenuGroup>
+          {taskOffered && (
+            <Button
+              action="addTask"
+              disabled={!archived && activity.pending}
+              reasonId={archived ? menuReasonId : undefined}
+              onClick={onAddTask}
+              aria-keyshortcuts={taskKeys}
+            >
+              {t("log.addTask")}
+            </Button>
+          )}
+          {/* The Partner tab shows only once there IS a programme, so this is
+              the one way in to the first one. */}
+          {!isPartner && offered && !partnerUnreadable && (
+            <Button
+              action="partnerSetup"
+              reasonId={refusedByState}
+              onClick={onSetUpPartner}
+            >
+              {t("company.partnerSetUp")}
+            </Button>
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          {offered && (
+            <>
+              <ShareAction
+                recordType="company"
+                recordId={company.id}
+                disabledReasonId={refusedByState}
+              />
+              <ShareAction
+                contactsOnly
+                recordType="company"
+                recordId={company.id}
+                disabledReasonId={refusedByState}
+              />
+            </>
+          )}
+          <CopyRecordLink route={{ screen: "companies", id: company.id }} />
+          <AddToShortlistAction entityType="company" entityId={company.id} />
+        </MenuGroup>
+        <MenuGroup>
           <Button
-            disabled={!archived && activity.pending}
-            reasonId={archived ? menuReasonId : undefined}
-            onClick={onAddTask}
-            aria-keyshortcuts={taskKeys}
+            action="fullHistory"
+            data-testid="company-full-history"
+            onClick={onOpenHistory}
           >
-            {t("log.addTask")}
+            {t("record.fullHistory")}
           </Button>
-        )}
-        {offered && (
-          <CompanyMergeAction
-            company={company}
-            disabledReasonId={refusedByState}
-          />
-        )}
-        {offered && (
-          <>
-            <ShareAction
-              recordType="company"
-              recordId={company.id}
+        </MenuGroup>
+        <MenuGroup>
+          {offered && (
+            <CompanyMergeAction
+              company={company}
               disabledReasonId={refusedByState}
             />
-            <ShareAction
-              contactsOnly
-              recordType="company"
-              recordId={company.id}
+          )}
+        </MenuGroup>
+        <MenuGroup>
+          {/* Beside Archive because it IS an archive that also refuses the
+              domain, so mail does not mint the record again next week. */}
+          {offered && (
+            <CompanyRejectAction
+              company={company}
               disabledReasonId={refusedByState}
             />
-          </>
-        )}
-        <CopyRecordLink route={{ screen: "companies", id: company.id }} />
-        {/* The audit spine: who changed this record and when. It reads as an
-            inspection of the record rather than part of its story, so it sits
-            with the other rare verbs instead of beside the account's own
-            timeline. */}
-        <Button data-testid="company-full-history" onClick={onOpenHistory}>
-          {t("record.fullHistory")}
-        </Button>
-        {/* The way in to the partner programme for an account that has none.
-            The tab only shows once there IS one, so without this the first
-            partner row would be unreachable — this is the same form, asked
-            for rather than offered. Below Full history rather than beside
-            Merge: every row above is a verb EVERY record carries, in the order
-            they all carry them, and every row below is this account's own. */}
-        {!isPartner && offered && !partnerUnreadable && (
-          <Button reasonId={refusedByState} onClick={onSetUpPartner}>
-            {t("company.partnerSetUp")}
-          </Button>
-        )}
-        {/* Beside Archive because it IS an archive, and separate from it
-            because archiving alone does not settle the question: this record
-            came from mail, so the same domain mints it again next week. Drawn
-            only where there is a domain to refuse and only for a seat holding
-            both halves — CompanyRejectAction decides both, and returns nothing
-            when either says no. */}
-        {offered && (
-          <CompanyRejectAction
-            company={company}
-            disabledReasonId={refusedByState}
-          />
-        )}
-        <AddToShortlistAction entityType="company" entityId={company.id} />
-        {/* Last, set apart by the panel's seam (atoms.css): the one verb here
-            a reader cannot walk back from the header. */}
-        {offered && company.archivable && (
-          <ArchiveAction
-            requires={{ object: "company", action: "delete" }}
-            archivable={company.archivable}
-            disabledReasonId={refusedByState}
-            label={t("record.archive")}
-            confirmText={companyArchiveConfirm(
-              t,
-              plural,
-              locale,
-              company,
-              view,
-            )}
-            archivedMessage={t("record.archiveDone", {
-              name: company.display_name,
-            })}
-            archive={async () => {
-              return unwrap(
-                await api.DELETE("/companies/{id}", {
-                  params: {
-                    path: { id: company.id },
-                    ...ifMatch(requireVersion(company.version)),
-                  },
-                }),
-              );
-            }}
-            invalidate="companies"
-            recordKey="company"
-            onArchived={(from) => from.closeOnto({ screen: "companies" })}
-          />
-        )}
+          )}
+          {offered && company.archivable && (
+            <ArchiveAction
+              requires={{ object: "company", action: "delete" }}
+              archivable={company.archivable}
+              disabledReasonId={refusedByState}
+              label={t("record.archive")}
+              confirmText={companyArchiveConfirm(
+                t,
+                plural,
+                locale,
+                company,
+                view,
+              )}
+              archivedMessage={t("record.archiveDone", {
+                name: company.display_name,
+              })}
+              archive={async () => {
+                return unwrap(
+                  await api.DELETE("/companies/{id}", {
+                    params: {
+                      path: { id: company.id },
+                      ...ifMatch(requireVersion(company.version)),
+                    },
+                  }),
+                );
+              }}
+              invalidate="companies"
+              recordKey="company"
+              onArchived={(from) => from.closeOnto({ screen: "companies" })}
+            />
+          )}
+        </MenuGroup>
       </OverflowMenu>
     </>
   );
@@ -448,10 +453,7 @@ function CompanyMergeAction({
         await Promise.all(
           [company.id, targetId]
             .flatMap((id) =>
-              fileListKeys(
-                { entityType: "company", entityId: id },
-                "moved",
-              ),
+              fileListKeys({ entityType: "company", entityId: id }, "moved"),
             )
             .map((queryKey) => queryClient.invalidateQueries({ queryKey })),
         );

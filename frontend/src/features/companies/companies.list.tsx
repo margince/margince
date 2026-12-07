@@ -227,7 +227,10 @@ export function CompaniesScreen({
         refusal={refusal}
         action={
           <>
-            <Button onClick={() => navigate({ screen: "partners" })}>
+            <Button
+              action="open"
+              onClick={() => navigate({ screen: "partners" })}
+            >
               {t("nav.partners")}
             </Button>
             <CreateAction

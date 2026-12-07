@@ -254,7 +254,10 @@ export function ProductsAdmin() {
     cell: (p: Product) =>
       p.archived_at ? null : (
         <span className="cell-actions">
-          <OverflowMenu label={t("table.rowActions", { name: p.name })}>
+          <OverflowMenu
+            label={t("table.rowActions", { name: p.name })}
+            glyphs="action"
+          >
             {canUpdate && (
               <EditAction
                 labelled
@@ -271,7 +274,7 @@ export function ProductsAdmin() {
               />
             )}
             {canUpdate && (
-              <Button onClick={() => setTranslating(p)}>
+              <Button action="translations" onClick={() => setTranslating(p)}>
                 {t("product.translations")}
               </Button>
             )}

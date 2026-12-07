@@ -161,11 +161,11 @@ When several deals fit, the AI check reads the email first. A sure pick files it
 
 That is the colleague who sent the email, or the one colleague it was addressed to. Nobody else is asked. If no colleague is named that way, nobody is asked. An email older than the waiting horizon asks nobody, even when it is captured today.
 
-To answer, choose **File it there** on the row of the right deal. **Relink** on any email of that conversation works too. The other emails of the conversation with the same contact go on that deal too, with the promises read from them. An email already on a deal keeps it. The other rows of the question then leave the panel.
+To answer, choose **File it there** on the row of the right deal. **File under another record…** on any email of that conversation works too. The other emails of the conversation with the same contact go on that deal too, with the promises read from them. An email already on a deal keeps it. The other rows of the question then leave the panel.
 
 Choose **Not there** on each deal the conversation is not about. Margince then never files that conversation on those deals. When an extension filed an email on a deal, its row says **Filed here by**, the extension's name and its reason. **Undo** beside it marks the email **Not about this deal**, so the extension cannot file it there again.
 
-To say an email or a meeting is not about a deal, choose **Not about this deal** under **More actions** on its row. It stays on the deal with that mark, and no longer counts as activity on the deal. Margince never files it on that deal again, or moves it to another deal, by itself; **Relink** still files it on any record. A project link that came with that deal comes off too, unless its retention rules keep it. **About this deal** takes the mark back. This holds when an agent marks the deal for you as well.
+To say an email or a meeting is not about a deal, choose **Not about this deal** under **More actions** on its row. It stays on the deal with that mark, and no longer counts as activity on the deal. Margince never files it on that deal again, or moves it to another deal, by itself; **File under another record…** still files it on any record. A project link that came with that deal comes off too, unless its retention rules keep it. **About this deal** takes the mark back. This holds when an agent marks the deal for you as well.
 
 Meetings use the same contact and company rules. They never follow an email thread or ask you to choose a deal. If several deals fit, the meeting stays off them.
 
@@ -174,7 +174,7 @@ Margince checks recent mail and meetings again when a deal opens or changes comp
 An hourly pass picks up work left behind; it uses the same waiting horizon as other automatic work. It also checks, once, the deal links Margince suggested on mail of the last 90 days before the AI check existed. A link the AI says is not about its deal comes off. Once, it also files older mail of a deal's stakeholders, from the last `deals.silent_close_days` days, by the rules above. That includes a deal Margince closed in that time. Mail inside the waiting horizon may ask the question above; older mail asks nobody.
 
 An email only its participants can read still appears on the deal's timeline. It moves the deal's last activity date by its date alone, so the deal does not read as stalled. The deal's last email and stakeholder engagement ignore it, as do contact and company dates.
-To put an email on a deal yourself, [use **Relink**](#how-do-i-move-an-email-to-the-right-contact-or-deal).
+To put an email on a deal yourself, [use **File under another record…**](#how-do-i-move-an-email-to-the-right-contact-or-deal).
 
 ## How a message finds its project
 
@@ -195,7 +195,7 @@ If nothing matches, nothing happens: no link, and no question raised. Margince d
 confirmed by a human.
 
 A message that arrives before its project exists is not filed again later on
-its own. Relink it, or let the next message in the thread carry the filing.
+its own. File it under the project yourself, or let the next message in the thread carry the filing.
 
 ### Filing under a project starts a retention clock
 
@@ -214,9 +214,9 @@ and give a written reason. Undo is refused while something else keeps the
 message. That is a won deal or sent offer, a controller pin, a legal
 hold, an erasure request, or a hold the law requires. An assistant cannot undo a filing.
 
-## Fixing a mistake: Relink
+## Fixing a mistake: File under another record
 
-Any message on any timeline has a **Relink** action. The **Relink this activity**
+Any message on any timeline has **File under another record…** under **More actions**. The **Relink this activity**
 dialog searches contacts, companies, deals, leads and projects, and offers two
 choices:
 
@@ -250,7 +250,7 @@ To read a whole thread in Margince, press an email on the **History** tab. The t
 Also called: open an email, read a conversation, forward an email.
 
 ### How do I move an email to the right contact or deal?
-To move a captured email that was filed on the wrong record, choose **Relink** on it in the timeline. Search for the right contact, company, deal, lead or project.
+To move a captured email that was filed on the wrong record, choose **More actions** → **File under another record…** on it in the timeline. Search for the right contact, company, deal, lead or project.
 Tick **Replace existing link** to replace it instead of adding a second link, and choose **Relink**. Tick **Move rest of thread** to move the whole conversation.
 
 After you put an email on a deal, Margince asks whether to add the email's outside contacts who are not yet stakeholders on the deal. Colleagues are not listed. Untick anyone who is not part of the deal and choose **Add to deal**, or choose **Not now**. As stakeholders, their next new conversation goes on the deal by itself. The question does not show when everyone on the email is already on the deal.

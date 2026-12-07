@@ -112,7 +112,9 @@ export function ReopenAction({ lead }: Readonly<{ lead: Lead }>) {
   }
   return (
     <>
-      <Button onClick={() => setOpen(true)}>{t("lead.reopen")}</Button>
+      <Button action="reopen" onClick={() => setOpen(true)}>
+        {t("lead.reopen")}
+      </Button>
       <ConfirmModal
         open={open}
         onClose={close}

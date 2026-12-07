@@ -5,7 +5,7 @@ import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, OverflowMenu } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useT } from "../../i18n";
@@ -51,18 +51,16 @@ export function MessengerAccountActions({
   state,
   provider,
   showSettings = true,
-  compact = false,
   returnRecord,
 }: Readonly<{
   state: components["schemas"]["MessengerIdentity"]["state"] | undefined;
   provider: MessengerProvider;
   showSettings?: boolean;
-  compact?: boolean;
   returnRecord?: Pick<MessengerScope, "record_type" | "id">;
 }>) {
   if (state === "connected")
-    return <DisconnectMessengerAccount provider={provider} compact={compact} />;
-  if (state === undefined || compact) return null;
+    return <DisconnectMessengerAccount provider={provider} />;
+  if (state === undefined) return null;
   if (provider === "dispact")
     return (
       <div className="messenger-compose">
@@ -82,25 +80,16 @@ export function MessengerAccountActions({
 
 function DisconnectMessengerAccount({
   provider,
-  compact,
-}: Readonly<{ provider: MessengerProvider; compact: boolean }>) {
+}: Readonly<{ provider: MessengerProvider }>) {
   const t = useT();
   const canMutate = useCanMutate();
   const disconnect = useDisconnectMessenger();
   const [confirm, Confirm] = useState(false);
   return (
     <>
-      {compact ? (
-        <OverflowMenu label={t("messenger.accountMenu")}>
-          <Button disabled={!canMutate} onClick={() => Confirm(true)}>
-            {t("messenger.disconnect")}
-          </Button>
-        </OverflowMenu>
-      ) : (
-        <Button disabled={!canMutate} onClick={() => Confirm(true)}>
-          {t("messenger.disconnect")}
-        </Button>
-      )}
+      <Button disabled={!canMutate} onClick={() => Confirm(true)}>
+        {t("messenger.disconnect")}
+      </Button>
       <ConfirmModal
         open={confirm}
         onClose={() => Confirm(false)}

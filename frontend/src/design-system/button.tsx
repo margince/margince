@@ -121,7 +121,10 @@ export function Button({
   // mutation removed the opener of. React 19 passes `ref` as an ordinary prop
   // to a function component, so this costs nothing but the type.
 }: ButtonBase & {
-  /** The verb's key in `ACTION_ICONS`: its glyph leads the label, the same glyph wherever the verb is drawn. */
+  /**
+   * The verb's key in `ACTION_ICONS`. Its glyph leads the label only as a row
+   * of a `glyphs="action"` menu; anywhere else the button keeps its face.
+   */
   action?: ActionKey;
   /**
    * Why this action is unavailable. Passing it disables the button and points
@@ -251,7 +254,7 @@ export function Button({
     children,
     ...attrs
   } = rest;
-  const glyph = useActionMark(action, iconOnly === true, busy, refused);
+  const glyph = useActionMark(action, iconOnly === true, busy);
   const describedBy = describedByFor({
     callerDescribedBy,
     reason,
@@ -326,29 +329,30 @@ export function OutsideMenu({ children }: Readonly<{ children: ReactNode }>) {
 
 /**
  * The glyph a row leads with when it is no `Button action` (a link, a
- * component's own face), by the same rule: inside a menu only where the menu
- * draws glyphs, and always outside one.
+ * component's own face), by the same rule: only inside a menu that draws
+ * glyphs.
  */
 export function useActionGlyph(action: ActionKey): ReactNode {
-  return useContext(MenuRowsGlyphs) === "none" ? null : (
+  return useContext(MenuRowsGlyphs) === "action" ? (
     <ActionGlyph action={action} />
-  );
+  ) : null;
 }
 
 function useActionMark(
   action: ActionKey | undefined,
   iconOnly: boolean,
   busy: boolean,
-  refused: boolean,
 ): ReactNode {
   const glyphs = useContext(MenuRowsGlyphs);
-  if (action === undefined || glyphs === "none") {
+  // A glyph leads only the rows of a menu of glyphs, where every row has one.
+  // Inline, a verb among worded verbs would be the one line with a picture.
+  if (action === undefined || glyphs !== "action") {
     return null;
   }
-  // A glyph button's glyph is its label, so it stays under the lock and the
-  // turning mark. A worded button gives its lead to either; a menu row keeps
-  // its glyph when refused, since the reason line says so.
-  if (!iconOnly && (busy || (refused && glyphs === null))) {
+  // A glyph button's glyph is its label, so it stays under the turning mark.
+  // A worded row gives its lead to the mark; refused, it keeps its glyph,
+  // since the reason line says why.
+  if (!iconOnly && busy) {
     return null;
   }
   return <ActionGlyph action={action} />;

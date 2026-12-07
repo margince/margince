@@ -60,7 +60,10 @@ export function LegalReviewQueueLink() {
     return null;
   }
   return (
-    <Button onClick={() => navigate({ screen: LEGAL_REVIEWS_SCREEN })}>
+    <Button
+      action="open"
+      onClick={() => navigate({ screen: LEGAL_REVIEWS_SCREEN })}
+    >
       {t("legalReview.queueTitle")}
     </Button>
   );

@@ -308,7 +308,7 @@ Also called: hand over a project, change project lead, transfer a project, relea
 ### How do I add or remove a company on a project?
 To add a company to a project in Margince, open the project and choose **More actions** → **Companies and contacts**, then **Attach company** under **Companies**. Search under **Search companies by name** and pick the company. Pick its role under **As** (**Customer**, **Partner** or **Subcontractor**), then choose **Attach company**.
 
-To take one off, open **More actions** → **Companies and contacts** in the same way. On the company's card, choose **More actions** → **Remove**, then **Remove company** in "Remove company from project?". The only company on a project has no **More actions**. A company that still has deals on the project is refused until those deals move to another project or are archived.
+To take one off, open **More actions** → **Companies and contacts** in the same way. On the company's card, choose **Remove**, then **Remove company** in "Remove company from project?". The only company on a project has no **Remove**. A company that still has deals on the project is refused until those deals move to another project or are archived.
 Also called: add a partner to a project, link a client to a project.
 
 ### How do I move a project to another phase or close it?
@@ -382,7 +382,7 @@ To add a contact to a project in Margince, open the project, choose **More actio
 1. Search under **Search contacts by name** and pick the contact.
 2. Pick the **Role**: one of those listed above.
 3. Choose **Add**. A contact already on the project takes the new role instead: one role per contact.
-To take someone off, choose **More actions** → **Remove** on the row, then **Remove** in the **Remove stakeholder?** dialog. Their activity stays where it is.
+To take someone off, choose **Remove** on the row, then **Remove** in the **Remove stakeholder?** dialog. Their activity stays where it is.
 Also called: add a sponsor, add a project lead, add someone to a project team.
 
 ### Who may do what

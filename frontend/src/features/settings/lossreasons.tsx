@@ -3,8 +3,9 @@
 
 import { useId, useState } from "react";
 import { rowsOf } from "../../api/rows";
-import { Button, EmptyState, OverflowMenu } from "../../design-system/atoms";
+import { Button, EmptyState } from "../../design-system/atoms";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
+import { IconAction } from "../../design-system/iconaction";
 import { NameDialog, nameRefusal } from "../../design-system/namedialog";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { PanelNotices } from "../../design-system/panelnotices";
@@ -102,13 +103,17 @@ function reasonColumns({
             fold: "end" as const,
             render: (reason: LossReason) => (
               <span className="cell-actions">
-                <OverflowMenu
-                  label={t("table.rowActions", { name: reason.label })}
-                >
-                  <Button onClick={() => onRename(reason)}>
-                    {t("leadSources.rename")}
-                  </Button>
-                </OverflowMenu>
+                {/* A square, not a worded button: the row's one verb keeps
+                    the 32px column a phone has room for. */}
+                <IconAction
+                  action="rename"
+                  label={t("table.rowVerb", {
+                    verb: t("leadSources.rename"),
+                    name: reason.label,
+                  })}
+                  opensDialog
+                  onClick={() => onRename(reason)}
+                />
               </span>
             ),
           },

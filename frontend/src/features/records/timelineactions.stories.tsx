@@ -158,7 +158,7 @@ export const ChatThreadAudienceOpen: Story = {
       }),
     );
     await userEvent.click(
-      await screen.findByRole("button", { name: "Visibility" }),
+      await screen.findByRole("button", { name: "Change conversation visibility" }),
     );
     const dialog = await screen.findByRole("dialog", {
       name: en["compose.threadAudienceTitle"],

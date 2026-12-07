@@ -302,15 +302,24 @@ function ExclusionRow({
         .join(" · ")}
       control={
         <span className="cell-actions" ref={verbs}>
-          <OverflowMenu label={t("table.rowActions", { name: rule.value })}>
+          <OverflowMenu
+            label={t("table.rowActions", { name: rule.value })}
+            glyphs="action"
+          >
             <Button
+              action="remove"
               disabled={remove.isPending}
               reasonId={refusal}
               onClick={() => remove.mutate(rule)}
             >
               {t("captureExclusions.removeRule")}
             </Button>
-            <Button aria-haspopup="dialog" reasonId={refusal} onClick={onPurge}>
+            <Button
+              action="deleteMail"
+              aria-haspopup="dialog"
+              reasonId={refusal}
+              onClick={onPurge}
+            >
               {t("capturePurge.openShort")}
             </Button>
           </OverflowMenu>

@@ -169,6 +169,12 @@ describe("the Google and Microsoft apps card", () => {
     expect(
       within(microsoft).queryByRole("button", { name: "Remove app" }),
     ).toBeNull();
+    // Its one verb stands as a square of its own, not a menu of one row.
+    expect(
+      within(microsoft).getByRole("button", {
+        name: new RegExp(`^${englishCopy["oauthApp.menu.showRedirects"]}, `),
+      }),
+    ).toBeTruthy();
   });
 
   // Only a stored app can be replaced or removed, so its verbs live in a menu.

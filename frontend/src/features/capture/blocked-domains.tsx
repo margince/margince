@@ -4,12 +4,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useId, useState } from "react";
 import { api } from "../../api/client";
-import {
-  Badge,
-  Button,
-  EmptyState,
-  OverflowMenu,
-} from "../../design-system/atoms";
+import { Badge, Button, EmptyState } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import { CellStack } from "../../design-system/cellstack";
 import { DataTable, type DataTableColumn } from "../../design-system/datatable";
@@ -362,7 +357,7 @@ function decisionColumns({
       headerHidden: true,
       align: "end",
       fold: "end",
-      render: (row) => <DecisionMenu row={row} verbs={verbs} />,
+      render: (row) => <DecisionVerb row={row} verbs={verbs} />,
     },
   ];
 }
@@ -398,7 +393,7 @@ const OPPOSITE: Record<
 
 // An undecided domain offers only Ask again: nobody has grounds to decide it.
 // A decided one offers its opposite, which owes a reason in the dialog.
-function DecisionMenu({
+function DecisionVerb({
   row,
   verbs: { revise, refusal, set, reopen },
 }: Readonly<{ row: BlockedDomain; verbs: RowVerbs }>) {
@@ -406,26 +401,34 @@ function DecisionMenu({
   const opposite = OPPOSITE[row.admission];
   return (
     <span className="cell-actions">
-      <OverflowMenu label={t("table.rowActions", { name: row.domain })}>
-        {opposite ? (
-          <Button
-            aria-haspopup="dialog"
-            disabled={set.isPending}
-            reasonId={refusal}
-            onClick={() => revise(row, opposite.admission)}
-          >
-            {t(opposite.verb)}
-          </Button>
-        ) : (
-          <Button
-            disabled={reopen.isPending}
-            reasonId={refusal}
-            onClick={() => reopen.mutate(row.domain)}
-          >
-            {t("blockedDomains.rowReopen")}
-          </Button>
-        )}
-      </OverflowMenu>
+      {opposite ? (
+        <Button
+          variant="ghost"
+          aria-haspopup="dialog"
+          aria-label={t("table.rowVerb", {
+            verb: t(opposite.verb),
+            name: row.domain,
+          })}
+          disabled={set.isPending}
+          reasonId={refusal}
+          onClick={() => revise(row, opposite.admission)}
+        >
+          {t(opposite.verb)}
+        </Button>
+      ) : (
+        <Button
+          variant="ghost"
+          aria-label={t("table.rowVerb", {
+            verb: t("blockedDomains.rowReopen"),
+            name: row.domain,
+          })}
+          disabled={reopen.isPending}
+          reasonId={refusal}
+          onClick={() => reopen.mutate(row.domain)}
+        >
+          {t("blockedDomains.rowReopen")}
+        </Button>
+      )}
     </span>
   );
 }

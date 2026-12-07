@@ -272,7 +272,7 @@ A connection that has run out or can only read shows **Reconnect**, and keeps th
 **Preview public page** opens the real page.
 
 ### How do I arrange a meeting with a contact?
-Open the **Meetings** tab of the contact and choose **Book a meeting**. Suggest two or three times and check the email before you send it. Or share a personal booking link, or send an invitation for a time you already agreed.
+Press **Meet** in the contact's header, or open its **Meetings** tab and choose **Book a meeting**. Suggest two or three times and check the email before you send it. Or share a personal booking link, or send an invitation for a time you already agreed.
 Personal links run out, and can book one meeting.
 Suggested times and personal links that still wait on a reply are listed on the same tab. **Withdraw** stops a link working before the guest uses it.
 

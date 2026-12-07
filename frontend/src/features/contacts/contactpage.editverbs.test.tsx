@@ -15,7 +15,7 @@ import { steppedClock } from "../../testing/steppedclock";
 import { jsonResponse } from "../../testing/story-utils";
 
 // The verb shows "Meet", so its name starts with the word a speech user says.
-const MEET_NAME = `${en["record.verb.meet"]}, ${en["contact.action.meetings"]}`;
+const MEET_NAME = `${en["record.verb.meet"]}, ${en["scheduling.bookContact"]}`;
 
 // The header's edit/merge/archive verbs, restored to the record page every
 // contact actually opens to — now rows of its overflow menu rather than
@@ -286,28 +286,29 @@ async function menuPanel(): Promise<HTMLElement> {
 }
 
 describe("every secondary verb is a row of the header's one menu", () => {
-  // In the order a reader meets them: Add task, the most frequent, then the
-  // record's own writes, the quieter doors, and the destructive one last.
+  // In the groups a reader meets them: Act, Organise, Inspect, Admin, and the
+  // destructive one last.
   const ROWS = [
-    en["contact.action.addTask"],
-    en["merge.contact"],
-    en["scheduling.new"],
+    en["log.addTask"],
     en["record.share"],
     en["record.copyLink"],
     en["record.fullHistory"],
     en["contact.action.research"],
+    en["merge.contact"],
     en["record.archive"],
   ];
 
-  it("draws them inside the panel, in order, worded and with no glyph", async () => {
+  it("draws them inside the panel, in order, each led by its glyph", async () => {
     mount("overview");
 
     const panel = await menuPanel();
     const rows = await within(panel).findAllByRole("button");
     expect(rows.map((row) => row.textContent)).toEqual(ROWS);
-    // A list of named actions with one picture in it is a list with one row
+    // All or none: a list where one row has no picture is a list with one row
     // the reader has to decode.
-    expect(panel.querySelector("svg")).toBeNull();
+    for (const row of rows) {
+      expect(row.querySelector(":scope > .action-glyph")).not.toBeNull();
+    }
   });
 
   it("leaves none of them in the open, and keeps the daily verbs there", async () => {
