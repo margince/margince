@@ -5,7 +5,7 @@
 import { cleanup, render } from "@testing-library/react";
 import { type RefObject, useEffect } from "react";
 import { afterEach, expect, it } from "vitest";
-import { Panel, usePanelEdge } from "./panel";
+import { Panel, usePanelEdge, usePanelTitle } from "./panel";
 
 afterEach(cleanup);
 
@@ -62,4 +62,48 @@ it("hands a control outside any Panel nothing", () => {
     />,
   );
   expect(seen.edge).toBeNull();
+});
+
+type TitleFound = HTMLElement | null | undefined;
+
+// The finder reads the DOM, so it is asked after commit, as a dialog asks it on close.
+function ReportsTitle({
+  onTitle,
+}: Readonly<{ onTitle: (title: TitleFound) => void }>) {
+  const findTitle = usePanelTitle();
+  useEffect(() => {
+    onTitle(findTitle());
+  });
+  return null;
+}
+
+it("finds the title of the Panel a control is drawn in", () => {
+  const seen: { title: TitleFound } = { title: undefined };
+  render(
+    <Panel title="Brand">
+      <ReportsTitle
+        onTitle={(title) => {
+          seen.title = title;
+        }}
+      />
+    </Panel>,
+  );
+  expect(seen.title?.textContent).toBe("Brand");
+  expect(seen.title?.classList.contains("panel-title")).toBe(true);
+});
+
+it("finds no title for a control in an untitled Panel or outside any Panel", () => {
+  const seen: TitleFound[] = [];
+  const report = (title: TitleFound) => {
+    seen.push(title);
+  };
+  render(
+    <>
+      <Panel>
+        <ReportsTitle onTitle={report} />
+      </Panel>
+      <ReportsTitle onTitle={report} />
+    </>,
+  );
+  expect(seen).toEqual([null, null]);
 });

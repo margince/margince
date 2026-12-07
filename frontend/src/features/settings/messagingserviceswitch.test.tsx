@@ -9,7 +9,8 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
+import { MESSENGER_PROVIDERS } from "../../lib/messagingproviders";
 import { useMe } from "../../lib/session";
 import type { GrantSpec } from "../../testing/mefixture";
 import {
@@ -43,6 +44,10 @@ function show(allow: GrantSpec, routes: RouteMap) {
   );
 }
 
+// The picker's label for Teams, read from the list the picker draws.
+const TEAMS =
+  MESSENGER_PROVIDERS.find((item) => item.value === "teams")?.label ?? "teams";
+
 const actionsFor = (name: string) =>
   en["table.rowActions"].replace("{name}", name);
 
@@ -73,25 +78,23 @@ it("uses the first service only after the dialog confirms it", async () => {
   await user.click(
     screen.getByRole("combobox", { name: en["messenger.serviceLabel"] }),
   );
-  await user.click(
-    await screen.findByRole("option", { name: "Microsoft Teams" }),
-  );
+  await user.click(await screen.findByRole("option", { name: TEAMS }));
   await user.click(use);
   const dialog = await screen.findByRole("dialog", {
     name: en["messenger.useService"],
   });
   expect(choices).toEqual([]);
   expect(
-    within(dialog).getByText(/Use Microsoft Teams for your company/),
+    within(dialog).getByText(
+      en["messenger.switchServiceBody"].replace("{name}", TEAMS),
+    ),
   ).toBeVisible();
   await user.click(
     within(dialog).getByRole("button", { name: en["messenger.useService"] }),
   );
   await waitFor(() => expect(choices).toEqual([{ provider: "teams" }]));
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
-  expect(
-    await screen.findByRole("heading", { name: "Microsoft Teams" }),
-  ).toBeVisible();
+  expect(await screen.findByRole("heading", { name: TEAMS })).toBeVisible();
   expect(screen.getByText(en["messenger.inUse"])).toBeVisible();
 });
 
@@ -167,9 +170,7 @@ it("changes the service from the row's menu through a dialog that picks the prov
       name: en["messenger.serviceLabel"],
     }),
   );
-  await user.click(
-    await screen.findByRole("option", { name: "Microsoft Teams" }),
-  );
+  await user.click(await screen.findByRole("option", { name: TEAMS }));
   expect(confirm).toBeEnabled();
   await user.click(confirm);
   await waitFor(() => expect(choices).toEqual([{ provider: "teams" }]));
@@ -299,9 +300,7 @@ it("keeps the service and shows the refusal in the dialog when the change is ref
       name: en["messenger.serviceLabel"],
     }),
   );
-  await user.click(
-    await screen.findByRole("option", { name: "Microsoft Teams" }),
-  );
+  await user.click(await screen.findByRole("option", { name: TEAMS }));
   await user.click(
     within(dialog).getByRole("button", { name: en["messenger.useService"] }),
   );
@@ -309,4 +308,189 @@ it("keeps the service and shows the refusal in the dialog when the change is ref
   expect(await within(dialog).findByRole("alert")).toBeVisible();
   expect(screen.getByRole("dialog")).toBe(dialog);
   expect(screen.getByRole("heading", { name: "Dispact" })).toBeInTheDocument();
+});
+
+it("keeps the chosen service in the picker when the dialog is cancelled", async () => {
+  const choices: unknown[] = [];
+  show(ADMIN, {
+    "GET /messenger/service": () => jsonResponse({ providers: [] }),
+    "PUT /messenger/service": (body) => {
+      choices.push(body);
+      return jsonResponse({ providers: [] });
+    },
+  });
+  const user = userEvent.setup();
+  const use = await useThisServiceButton();
+  const picker = screen.getByRole("combobox", {
+    name: en["messenger.serviceLabel"],
+  });
+  await user.click(picker);
+  await user.click(await screen.findByRole("option", { name: TEAMS }));
+  await user.click(use);
+  const dialog = await screen.findByRole("dialog", {
+    name: en["messenger.useService"],
+  });
+  await user.click(
+    within(dialog).getByRole("button", { name: en["create.cancel"] }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(choices).toEqual([]);
+  expect(picker).toHaveTextContent(TEAMS);
+});
+
+it("clears the chosen service once the dialog's change is confirmed", async () => {
+  const choices: unknown[] = [];
+  show(ADMIN, {
+    // The server answers the change but still names no service, so the
+    // picker stays on the page to show what it holds afterwards.
+    "GET /messenger/service": () => jsonResponse({ providers: [] }),
+    "PUT /messenger/service": (body) => {
+      choices.push(body);
+      return jsonResponse({ providers: [] });
+    },
+  });
+  const user = userEvent.setup();
+  const use = await useThisServiceButton();
+  await user.click(
+    screen.getByRole("combobox", { name: en["messenger.serviceLabel"] }),
+  );
+  await user.click(await screen.findByRole("option", { name: TEAMS }));
+  await user.click(use);
+  const dialog = await screen.findByRole("dialog", {
+    name: en["messenger.useService"],
+  });
+  await user.click(
+    within(dialog).getByRole("button", { name: en["messenger.useService"] }),
+  );
+  await waitFor(() => expect(choices).toEqual([{ provider: "teams" }]));
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  expect(
+    await screen.findByRole("combobox", { name: en["messenger.serviceLabel"] }),
+  ).toHaveTextContent("Dispact");
+});
+
+it("returns focus to the card's title once a change from a row's menu is confirmed", async () => {
+  show(ADMIN, {
+    "GET /messenger/service": () =>
+      jsonResponse({ providers: ["dispact"], active_provider: "dispact" }),
+    "PUT /messenger/service": () =>
+      jsonResponse({ providers: ["teams"], active_provider: "teams" }),
+  });
+  const user = userEvent.setup();
+  await user.click(
+    await screen.findByRole("button", { name: actionsFor("Dispact") }),
+  );
+  await user.click(
+    screen.getByRole("button", { name: en["messenger.switchService"] }),
+  );
+  const dialog = await screen.findByRole("dialog", {
+    name: en["messenger.switchService"],
+  });
+  await user.click(
+    within(dialog).getByRole("combobox", {
+      name: en["messenger.serviceLabel"],
+    }),
+  );
+  await user.click(await screen.findByRole("option", { name: TEAMS }));
+  await user.click(
+    within(dialog).getByRole("button", { name: en["messenger.useService"] }),
+  );
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+  await waitFor(() =>
+    expect(
+      screen.getByRole("heading", { name: en["messenger.serviceChoice"] }),
+    ).toHaveFocus(),
+  );
+});
+
+describe("with two services in use", () => {
+  const conflict = (writes: unknown[]) => ({
+    "GET /messenger/service": () =>
+      jsonResponse({
+        providers: ["dispact", "slack"],
+        active_provider: "dispact",
+      }),
+    "PUT /messenger/service": (body: unknown) => {
+      writes.push(body);
+      return jsonResponse({ providers: ["slack"], active_provider: "slack" });
+    },
+    "DELETE /messenger/service/dispact": () => {
+      writes.push("delete dispact");
+      return new Response(null, { status: 204 });
+    },
+  });
+
+  it("opens Change service on the row's own service and keeps that one on confirm", async () => {
+    const writes: unknown[] = [];
+    show(ADMIN, conflict(writes));
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: actionsFor("Slack") }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["messenger.switchService"] }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en["messenger.switchService"],
+    });
+    expect(
+      within(dialog).getByRole("combobox", {
+        name: en["messenger.serviceLabel"],
+      }),
+    ).toHaveTextContent("Slack");
+    // Slack asks its app type before the change can be confirmed.
+    await user.click(
+      within(dialog).getByRole("combobox", {
+        name: en["channelProfile.distribution"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("option", {
+        name: en["channelProfile.internal"],
+      }),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: en["messenger.useService"] }),
+    );
+    await waitFor(() =>
+      expect(writes).toEqual([
+        { provider: "slack", slack_distribution: "internal" },
+      ]),
+    );
+  });
+
+  it("disconnects the service of the row whose menu was opened, the one in use included", async () => {
+    const writes: unknown[] = [];
+    show(ADMIN, conflict(writes));
+    const user = userEvent.setup();
+    await user.click(
+      await screen.findByRole("button", { name: actionsFor("Dispact") }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["messenger.disconnectService"] }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: en["messenger.disconnectService"],
+    });
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: en["messenger.disconnectService"],
+      }),
+    );
+    await waitFor(() => expect(writes).toEqual(["delete dispact"]));
+  });
+});
+
+it("keeps the rows a page passes in when the read of the service fails", async () => {
+  show(ADMIN, {
+    "GET /messenger/service": () =>
+      jsonResponse(
+        { status: 503, code: "unavailable", title: "Service unavailable" },
+        503,
+      ),
+  });
+  expect(
+    await screen.findByRole("button", { name: en["common.retry"] }),
+  ).toBeVisible();
+  expect(await screen.findByText("Grants answered")).toBeVisible();
 });

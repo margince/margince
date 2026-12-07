@@ -85,7 +85,7 @@ it("keeps the Dispact bot reachable beside the Slack setup when Slack is selecte
 });
 
 it("puts Add customer channel on the customer group only", async () => {
-  show("dispact", <button type="button">Add customer channel</button>);
+  show("dispact", <button type="button">{en["addChannel.open"]}</button>);
   const customer = await screen.findByRole("region", {
     name: en["messenger.customerGroup"],
   });
@@ -93,9 +93,9 @@ it("puts Add customer channel on the customer group only", async () => {
     name: en["messenger.serviceTitle"],
   });
   expect(
-    within(customer).getByRole("button", { name: "Add customer channel" }),
+    within(customer).getByRole("button", { name: en["addChannel.open"] }),
   ).toBeVisible();
   expect(
-    within(team).queryByRole("button", { name: "Add customer channel" }),
+    within(team).queryByRole("button", { name: en["addChannel.open"] }),
   ).toBeNull();
 });

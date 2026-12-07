@@ -130,31 +130,67 @@ describe("the Telegram channel card", () => {
     expect(screen.queryByText(copy("connectors.tgbiz.title"))).toBeNull();
   });
 
-  // The account lists answer 403 without channel_connection:update, so the
-  // card says who sees them instead of asking for them.
+  // The Business list answers 403 without channel_connection:update, so the
+  // group says who sees it instead of asking for it; the bot list answers to
+  // any reader, and a second bot must stay removable.
   it.each([
     ["delete but not update", ["read", "delete"]],
     ["neither verb", ["read"]],
   ] as const)(
-    "withholds the accounts from a reader who may %s",
+    "shows the bot and withholds the Business group from a reader who may %s",
     async (_, verbs) => {
       mount(
-        fakeServer({
-          bots: [bot],
-          grants: { channel_connection: [...verbs] },
-        }),
+        fakeServer({ bots: [bot], grants: { channel_connection: [...verbs] } }),
       );
+      const row = await screen.findByTestId("telegram-connection");
+      expect(within(row).getByText(`@${bot.channelLabel}`)).toBeVisible();
+      expect(
+        screen.getByRole("heading", {
+          name: copy("connectors.channel.businessGroup"),
+        }),
+      ).toBeVisible();
       expect(
         await screen.findByText(copy("connectors.channel.withheld")),
       ).toBeVisible();
-      expect(
-        screen.getByRole("heading", {
-          name: copy("connectors.channel.telegram"),
-        }),
-      ).toBeVisible();
-      expect(screen.queryByTestId("telegram-connection")).toBeNull();
-      expect(screen.queryByRole("button")).toBeNull();
+      expect(screen.queryByTestId("telegram-business-connection")).toBeNull();
       expect(readPaths()).not.toContain(businessList);
     },
   );
+
+  const botMenu = {
+    name: copy("table.rowActions", { name: `@${bot.channelLabel}` }),
+  };
+
+  it("offers a reader who may delete but not update only Disconnect in the bot's menu", async () => {
+    const { user } = mount(
+      fakeServer({
+        bots: [bot],
+        grants: { channel_connection: ["read", "delete"] },
+      }),
+    );
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(await within(row).findByRole("button", botMenu));
+    expect(
+      screen.getByRole("button", { name: copy("connectors.disconnect") }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", {
+        name: copy("connectors.telegramSetup.check"),
+      }),
+    ).toBeNull();
+    expect(
+      screen.queryByRole("button", {
+        name: copy("connectors.telegramEditToken"),
+      }),
+    ).toBeNull();
+  });
+
+  it("gives the bot no menu for a reader who may neither update nor delete", async () => {
+    mount(
+      fakeServer({ bots: [bot], grants: { channel_connection: ["read"] } }),
+    );
+    const row = await screen.findByTestId("telegram-connection");
+    await screen.findByText(copy("connectors.channel.withheld"));
+    expect(within(row).queryByRole("button", botMenu)).toBeNull();
+  });
 });

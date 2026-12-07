@@ -82,7 +82,8 @@ export const NoCreateGrant: Story = {
   render: cardStory(list([]), { channel_connection: ["read", "update"] }),
 };
 
-// The seeded rep may not see the accounts: the card says who does instead.
+// The seeded rep sees the bot but not the Business accounts: their group says
+// who sees them instead.
 export const Withheld: Story = {
   render: cardStory(
     list([bot]),
