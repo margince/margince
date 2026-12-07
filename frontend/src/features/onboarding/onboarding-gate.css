@@ -126,7 +126,7 @@
     background 0.12s ease,
     filter 0.12s ease;
 }
-.ob-gate-submit:hover:not(:disabled) {
+.ob-gate-submit:hover:not(:disabled, [aria-disabled="true"]) {
   filter: brightness(1.06);
 }
 .ob-gate-submit:disabled {
@@ -168,7 +168,7 @@
   font-family: var(--fontFamilyBody);
   color: var(--accentText);
 }
-.ob-gate-link:hover,
+.ob-gate-link:hover:where(:not(:disabled, [aria-disabled="true"])),
 .ob-gate-link:focus-visible {
   text-decoration: underline;
 }

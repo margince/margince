@@ -389,11 +389,7 @@ func runSeatSetsTask(t *testing.T, e *integration.Env) {
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range 5 {
-		if _, err := engine.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
+	integration.DrainDataTask(ctx, t, engine, &now, nil)
 }
 
 // olderSharedRows leaves the meeting's guest rows as a capture before the seat

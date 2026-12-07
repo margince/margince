@@ -1,5 +1,6 @@
 import type { components } from "../../api/schema";
 import type { ReadingTone } from "../../design-system/readingtone";
+import { calendarDaysUntil } from "../../format/daysuntil";
 import {
   formatDayMonth,
   formatMoneyWhole,
@@ -8,6 +9,8 @@ import {
 import { daysPast } from "../../format/lateness";
 import { type Locale, type Translator, translatePlural } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
+import { labelFor } from "../../lib/labelfor";
+import { dealRoleLabel } from "../../lib/recordlabels";
 import type { AutoKept, LooksKept } from "./claimlookskept";
 import type { TakenOver } from "./claimtakeover";
 import { omitted } from "./contact360";
@@ -91,6 +94,10 @@ function openLoops(view: Contact360): readonly OpenLoop[] {
           claim.kind === loop.kind &&
           claim.status !== "dismissed" &&
           !claim.needs_review &&
+          // The listed task's row carries an open claim, taken over or not.
+          !(
+            claim.status === "open" && listed.has(claim.task_activity_id ?? "")
+          ) &&
           (claimStandsAlone(claim, listed) ||
             claim.taken_at ||
             claim.auto_kept ||
@@ -136,10 +143,14 @@ export function hasOpenCommitments(view: Contact360): boolean {
 export function commitmentRows(
   view: Contact360,
   firstName: string,
-  nowMs: number,
-  t: Translator,
-  locale: Locale,
+  words: Readonly<{
+    nowMs: number;
+    t: Translator;
+    locale: Locale;
+    zone: string;
+  }>,
 ): OverviewRow[] {
+  const { t } = words;
   return openLoops(view).map((loop) => {
     const prefix = loop.theirs
       ? firstName
@@ -152,7 +163,7 @@ export function commitmentRows(
       sub: loop.quote
         ? t("commitment.quote", { quote: loop.quote })
         : undefined,
-      pill: loopPill(loop, nowMs, t, locale),
+      pill: loopPill(loop, words),
       tick: loop.done,
       takeable: loop.takeable,
       takenBy: loop.takenBy,
@@ -163,19 +174,23 @@ export function commitmentRows(
 }
 
 // A kept promise names no deadline, so a ticked row never reads "overdue".
-// The verdict comes from the instant. The count only picks the words: a
-// promise 23 hours past due is late by no whole days and still late.
+// Late comes from the instant: a promise 23 hours past due is late by no whole
+// days and still late. "Due today" is the reader's calendar day, and any later
+// day is named by its date.
 function loopPill(
   loop: OpenLoop,
-  nowMs: number,
-  t: Translator,
-  locale: Locale,
+  {
+    nowMs,
+    t,
+    locale,
+    zone,
+  }: Readonly<{ nowMs: number; t: Translator; locale: Locale; zone: string }>,
 ): OverviewRow["pill"] {
   if (loop.done) {
     return undefined;
   }
   const dueMs = loop.dueAt ? Date.parse(loop.dueAt) : Number.NaN;
-  if (!Number.isNaN(dueMs)) {
+  if (loop.dueAt && !Number.isNaN(dueMs)) {
     const { days, late } = daysPast(dueMs, nowMs);
     if (late) {
       return {
@@ -188,10 +203,18 @@ function loopPill(
             : t("contact.loops.overdueUnderDay"),
       };
     }
-    return {
-      tone: "warning",
-      text: t("contact.loops.due", { when: dueWord(nowMs, dueMs, t, locale) }),
-    };
+    const today = calendarDaysUntil(loop.dueAt, zone, new Date(nowMs)) <= 0;
+    return today
+      ? {
+          tone: "warning",
+          text: t("contact.loops.due", { when: t("contact.loops.dueToday") }),
+        }
+      : {
+          tone: "neutral",
+          text: t("contact.loops.due", {
+            when: formatDayMonth(loop.dueAt, locale, zone),
+          }),
+        };
   }
   return {
     tone: "neutral",
@@ -201,92 +224,103 @@ function loopPill(
   };
 }
 
-// The days still ahead of a due moment are the days `now` is past it with
-// the arguments swapped, so ahead and late are one count.
-function dueWord(
-  nowMs: number,
-  dueMs: number,
-  t: Translator,
-  locale: Locale,
-): string {
-  const { days } = daysPast(nowMs, dueMs);
-  if (days === 0) {
-    return t("contact.loops.dueToday");
-  }
-  if (days === 1) {
-    return t("contact.loops.dueTomorrow");
-  }
-  return t("contact.loops.dueInDays", { count: formatNumber(days, locale) });
-}
+// --- Related deals ----------------------------------------------------------
 
-// --- The deal they decide ---------------------------------------------------
+type RelatedDeal = NonNullable<
+  Contact360["commercial"]
+>["related_deals"][number];
 
-type DealCard =
-  | Readonly<{ state: "withheld" | "none" }>
+const BASIS_WORD: Readonly<Record<RelatedDeal["basis"], MessageKey>> = {
+  stakeholder: "contact.related.stakeholder",
+  meeting: "contact.related.meeting",
+  task: "contact.related.task",
+};
+
+export type RelatedDealRow = OverviewRow & Readonly<{ dealId: string }>;
+
+type RelatedDealsCard =
+  | Readonly<{ state: "withheld" }>
   | Readonly<{
-      state: "deal";
-      dealId: string;
-      row: OverviewRow;
-      foot: Readonly<{ text: string; tone: ReadingTone }>;
+      state: "deals";
+      rows: readonly RelatedDealRow[];
+      // About the committee of the one deal, drawn only where the contact
+      // holds a seat on it.
+      foot?: Readonly<{ text: string; tone: ReadingTone }>;
     }>;
 
 /**
- * The open deal this contact sits on, as one row, with a foot about the
- * buying committee. The wire says who holds which role and nothing about
- * how engaged each seat is, so the foot says only what the roles say.
+ * The open deals tied to this contact, one row each, saying what ties them.
+ * A seat shows its role only where one is recorded. A meeting or task filed
+ * to both shows no role. The wire says who holds which role and nothing about how
+ * engaged each seat is, so the foot says only what the roles say.
  */
-export function dealCard(
+export function relatedDealsCard(
   view: Contact360,
   t: Translator,
   locale: Locale,
   recordZone: string,
-): DealCard {
+): RelatedDealsCard {
   const commercial = view.commercial;
   if (!commercial || omitted(view, "commercial")) {
     return { state: "withheld" };
   }
-  const deal = commercial.deal;
-  if (!deal) {
-    return { state: "none" };
-  }
-  const sub = [
-    deal.stage,
-    // A close date is a date-only value, read in the record's zone so two
-    // colleagues quote the same day.
-    deal.close_date
-      ? t("contact.commercial.closes", {
-          date: formatDayMonth(deal.close_date, locale, recordZone),
-        })
-      : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-  const roles = [
-    ...(commercial.role ? [commercial.role] : []),
-    ...commercial.committee.map((member) => member.role),
-  ];
-  const seated = roles.length;
-  return {
-    state: "deal",
-    dealId: deal.deal_id,
-    row: {
+  const related = commercial.related_deals;
+  const rows = related.map(({ deal, basis, role }): RelatedDealRow => {
+    const roleWord = role ? dealRoleLabel(role, t) : "";
+    // The basis is an open enum: a newer server's basis reads as unknown.
+    const basisWord = t(labelFor(BASIS_WORD, basis));
+    return {
       key: deal.deal_id,
+      dealId: deal.deal_id,
       title: deal.title,
-      sub: sub || undefined,
+      sub: [
+        roleWord ? `${basisWord}: ${roleWord}` : basisWord,
+        deal.stage,
+        // A close date is a date-only value, read in the record's zone so two
+        // colleagues quote the same day.
+        deal.close_date
+          ? t("contact.commercial.closes", {
+              date: formatDayMonth(deal.close_date, locale, recordZone),
+            })
+          : null,
+      ]
+        .filter(Boolean)
+        .join(" · "),
       value:
         deal.amount_minor != null && deal.currency
           ? formatMoneyWhole(deal.amount_minor, deal.currency, locale)
           : undefined,
-    },
-    foot: roles.includes("economic_buyer")
-      ? {
-          tone: "neutral",
-          text: translatePlural(locale, "contact.card.committee", seated, {
-            count: formatNumber(seated, locale),
-          }),
-        }
-      : { tone: "warning", text: t("contact.card.noEconomicBuyer") },
+    };
+  });
+  return {
+    state: "deals",
+    rows,
+    foot:
+      related.length === 1 && related[0]?.basis === "stakeholder"
+        ? committeeFoot(view, t, locale)
+        : undefined,
   };
+}
+
+function committeeFoot(
+  view: Contact360,
+  t: Translator,
+  locale: Locale,
+): Readonly<{ text: string; tone: ReadingTone }> {
+  const commercial = view.commercial;
+  const roles = [
+    ...(commercial?.role ? [commercial.role] : []),
+    ...(commercial?.committee ?? []).map((member) => member.role),
+  ];
+  const seated = roles.length;
+  return roles.includes("economic_buyer")
+    ? {
+        tone: "neutral",
+        text: translatePlural(locale, "contact.card.committee", seated, {
+          count: formatNumber(seated, locale),
+        }),
+      }
+    : { tone: "warning", text: t("contact.card.noEconomicBuyer") };
 }
 
 // --- Understanding them ----------------------------------------------------

@@ -61,6 +61,9 @@ func readUnitManifest(u extensionUnit, vocab map[string]string, verbs []declared
 	if err := rejectLiveInitializers(pkgs, fset); err != nil {
 		return unitManifest{}, fmt.Errorf("extensions/%s: %w", u.Name, err)
 	}
+	if err := rejectOwnModuleImports(pkgs, fset, u.ModulePath); err != nil {
+		return unitManifest{}, fmt.Errorf("extensions/%s: %w", u.Name, err)
+	}
 	r := &unitReader{
 		unit:            u.Name,
 		fset:            fset,

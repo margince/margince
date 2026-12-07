@@ -11,6 +11,7 @@ import (
 	"time"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/platform/corefeatures"
 )
 
@@ -37,7 +38,7 @@ func TestDisabledReportSelectionsHideKeptEditionsUntilReenabled(t *testing.T) {
 	disabled := corefeatures.New([]string{"deals"}).Context(f.human)
 	reportingRequest(disabled, t, handler, http.MethodGet, path, nil, -1, http.StatusNotFound)
 	reportingRequest(disabled, t, handler, http.MethodGet, editionPath, nil, -1, http.StatusNotFound)
-	library, err := f.service.ListReports(disabled, nil, 100, false)
+	library, err := f.service.ListReports(disabled, nil, 100, reporting.ReportFilter{})
 	if err != nil || len(library.Data) != 0 {
 		t.Fatalf("disabled report library: %+v, %v", library, err)
 	}

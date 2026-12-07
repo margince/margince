@@ -760,3 +760,100 @@ func (e *forecastEnv) deactivate(t *testing.T, user ids.UUID) {
 		t.Fatalf("deactivate %s: %v", user, err)
 	}
 }
+
+func TestAReadersOwnSmallGroupIsServedAndAColleaguesIsNot(t *testing.T) {
+	t.Parallel()
+	e := setupForecast(t)
+	amount := int64(100_000)
+	for range 3 {
+		e.seedOpenDeal(t, "Mine", 20, &e.Rep1, &amount)
+		e.seedOpenDeal(t, "Theirs", 20, &e.Rep3, &amount)
+	}
+	ask := analyticsquery.Query{
+		Entity:   "open-deals-per-company",
+		GroupBy:  []string{"owner_id"},
+		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "deals"}},
+	}
+
+	own, err := e.askAnalytics(e.ownLensRepCtx(e.Rep1), t, ask)
+	if err != nil {
+		t.Fatalf("a rep's own grouped question was refused: %v", err)
+	}
+	if !servesOneGroupOfThree(own, "owner_id", e.Rep1) {
+		t.Fatalf("the rep's own group of three was not served alone: %+v", own)
+	}
+
+	team, err := e.askAnalytics(e.reportReaderCtx(), t, ask)
+	if err != nil {
+		t.Fatalf("the workspace question was refused: %v", err)
+	}
+	if !team.Withheld {
+		t.Fatalf("groups of three over colleagues' deals were served whole: %+v", team)
+	}
+}
+
+func seedStageSpread(t *testing.T, e *forecastEnv) {
+	t.Helper()
+	amount := int64(100_000)
+	for range 3 {
+		e.seedOpenDeal(t, "Colleague early", 20, &e.Rep3, &amount)
+	}
+	for range 2 {
+		e.seedOpenDeal(t, "Colleague mid", 55, &e.Rep3, &amount)
+	}
+	for range 3 {
+		e.seedOpenDeal(t, "Mine", 60, &e.Rep1, &amount)
+	}
+}
+
+func TestAnUnscopedReportKeepsTheFloorForAnOwnLensReader(t *testing.T) {
+	t.Parallel()
+	e := setupForecast(t)
+	seedStageSpread(t, e)
+	ask := analyticsquery.Query{
+		Entity:   "deals-by-stage",
+		GroupBy:  []string{"stage_id"},
+		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "deals"}},
+	}
+
+	unscoped, err := e.askAnalytics(e.ownLensRepCtx(e.Rep1), t, ask)
+	if err != nil {
+		t.Fatalf("the unscoped question was refused: %v", err)
+	}
+	if !unscoped.Withheld {
+		t.Fatalf("company-wide stage groups of three, two and three were served to an own-lens reader: %+v", unscoped)
+	}
+
+	ask.ScopeKind, ask.ScopeID = "owner", e.Rep1.String()
+	own, err := e.askAnalytics(e.ownLensRepCtx(e.Rep1), t, ask)
+	if err != nil {
+		t.Fatalf("the reader's own question was refused: %v", err)
+	}
+	if !servesOneGroupOfThree(own, "stage_id", e.stages[60]) {
+		t.Fatalf("the reader's own stage of three deals was not served alone: %+v", own)
+	}
+}
+
+// servesOneGroupOfThree answers whether the answer is the one named group with
+// three deals, so a group served from the wrong scope fails.
+func servesOneGroupOfThree(answer AnalyticsAnswer, key string, group ids.UUID) bool {
+	if answer.Withheld || len(answer.Rows) != 1 {
+		return false
+	}
+	row := answer.Rows[0]
+	return row[key] == group.String() && (row["deals"] == float64(3) || row["deals"] == int64(3))
+}
+
+func TestAFilterOnAColleaguesDealsIsStillRefusedToAnOwnLensReader(t *testing.T) {
+	t.Parallel()
+	e := setupForecast(t)
+	seedStageSpread(t, e)
+	_, err := e.askAnalytics(e.ownLensRepCtx(e.Rep1), t, analyticsquery.Query{
+		Entity:   "deals-by-stage",
+		Filters:  []analyticsquery.Filter{{Field: "owner_id", Op: analyticsquery.OpNe, Value: e.Rep3.String()}},
+		Measures: []analyticsquery.Measure{{Fn: analyticsquery.CountAll, As: "deals"}},
+	})
+	if err == nil {
+		t.Fatal("a filter that separates out a colleague's five deals was answered to an own-lens reader")
+	}
+}

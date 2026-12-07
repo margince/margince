@@ -15,7 +15,7 @@ import (
 )
 
 func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
-	asked, notes := questionCopyByVoice(t)
+	asked, notes := questionCopyByVoice(t, reflect.ValueOf(questionWords))
 	langcopytest.Census(t, asked,
 		langcopytest.OwnVoice("a question is what the rep asks the buyer aloud, so I and our side are the rep's"))
 	langcopytest.Census(t, notes)
@@ -48,11 +48,12 @@ func TestQuestionLanguageKeepsGapsAndEvidence(t *testing.T) {
 }
 
 // A questionWords field in neither list would escape both censuses, so it fails here.
-func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase) {
+func questionCopyByVoice(t *testing.T, table reflect.Value) (asked, notes map[string]langcopy.Phrase) {
 	t.Helper()
-	askedFields := []string{"Intent", "Funding", "Approvers", "Changed"}
+	askedFields := []string{"Intent", "Funding", "Approvers", "Changed", "ChangedNoted"}
 	noteFields := []string{
-		"Answer", "Progress", "Prepare", "Objection", "Evidence", "PromiseOpen", "RaisedOpen", "Named",
+		"Answer", "Progress", "Prepare", "Objection", "ObjectionNoted", "Evidence", "PromiseOpen", "RaisedOpen",
+		"RaisedOpenNoted", "Named", "NamedNoted",
 		"ListenPriority", "WhyIntent", "WhyDecision", "WhyDeal", "ListenProblem", "ListenRoles", "ListenContact",
 	}
 	asked, notes = map[string]langcopy.Phrase{}, map[string]langcopy.Phrase{}
@@ -66,7 +67,6 @@ func questionCopyByVoice(t *testing.T) (asked, notes map[string]langcopy.Phrase)
 		}
 		voiceOf[name] = notes
 	}
-	table := reflect.ValueOf(questionWords)
 	for i := range table.NumField() {
 		name := table.Type().Field(i).Name
 		voice, listed := voiceOf[name]
@@ -101,7 +101,7 @@ func TestClosedClaimsAreNotDescribedAsOutstanding(t *testing.T) {
 				if !strings.Contains(ledger, claim.Body) {
 					t.Fatal("status wording lost source text")
 				}
-				if language == "en" && (strings.Contains(ledger, "We owe") || strings.Contains(ledger, "owes us")) {
+				if language == "en" && (strings.Contains(ledger, "Your team owes") || strings.Contains(ledger, "owes your team")) {
 					t.Fatalf("closed claim described as outstanding: %s", ledger)
 				}
 			}

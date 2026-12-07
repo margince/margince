@@ -19,8 +19,8 @@ both lanes, plus the craftsmanship gate, the license gate and the frontend lane,
 - an error that code drops without a trace;
 - a UI regression.
 
-Six lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget`,
-`repeat-changed-tests` and `story-plays`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
+Five lanes run without blocking: `vuln`, the SonarCloud scan, `live-boot`, `home-budget` and
+`repeat-changed-tests`. `scheduled.yml` checks `vuln` and the scan again daily on `main`. See
 [the workflows beside the merge gate](../reference/ci-workflows.md) for why a gate that does not block needs that
 second check. Why they do not block yet is under [The `ci` aggregate](#the-ci-aggregate-is-the-only-required-build-context).
 
@@ -30,8 +30,8 @@ for one runner, so it is split into shards, each on a runner of its own.
 rendered each story the build registers once and only once. On a branch, `make fe-uat` renders only the
 stories the diff reaches, so a story that fails on `main` stays hidden until some change reaches it.
 
-`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop` that reaches
-the `frontend` scope. It runs the `play` of each story the diff reaches.
+`story-plays` (`make fe-plays`) runs on a ready pull request into a base other than `develop` and on the merge
+queue, when it reaches the `frontend` scope. It runs the `play` of each story the diff reaches.
 
 Once a week `scheduled.yml` also measures the PERF budgets. The use cases a model drives cost tokens, so they
 run only when a maintainer starts `mcp-sweep.yml`. No record goes to `main` from either: each opens a pull
@@ -236,12 +236,12 @@ changes ──┬─> deterministic-gates *
   craft-residue  (every non-draft change, independent)
   secret-scan    (every non-draft change, independent — + the image-pin gate)
   repeat-changed-tests  (every non-draft pull request, independent, advisory)
-  story-plays    (`frontend` scope, non-draft pull request, independent, advisory)
+  story-plays *  (`frontend` scope, non-draft pull request or merge queue, independent)
 
   ci  ── the ONE required context. needs: changes, ci-image, deterministic-gates,
          backend-lint, craftsmanship, craft-residue, secret-scan, integration,
-         frontend, uat, license-gate, images, release-scripts (thirteen; vuln,
-         live-boot, home-budget, repeat-changed-tests, story-plays advisory)
+         frontend, uat, story-plays, license-gate, images, release-scripts (fourteen;
+         vuln, live-boot, home-budget, repeat-changed-tests advisory)
 ```
 
 ### Two lanes are called, not inlined
@@ -333,7 +333,7 @@ The job runs with `if: always()`. An aggregate that is skipped, together with a 
 report a **green** required check.
 
 A lane joins `needs` as its own change, so a red aggregate has one candidate cause. `license-gate`,
-`images`, `uat` and `release-scripts` each joined that way. `ci-image` is there because a failed image
+`images`, `uat`, `story-plays` and `release-scripts` each joined that way. `ci-image` is there because a failed image
 build skips every job that needs it, and a skip passes on a pull request.
 
 These jobs are not in `needs`:
@@ -350,8 +350,8 @@ These jobs are not in `needs`:
     baseline, each as its own change, so a regression has one cause.
 - `repeat-changed-tests`: advisory until a week of runs shows which of its reds are real, so a red
   that is wrong stops no merge. It skips on the merge queue, where `scripts/ci-verdict.sh` fails a skip.
-- `story-plays`: advisory until its time on small and wide diffs is measured. It skips on the
-  merge queue too.
+`story-plays` is in the aggregate. A diff of over 1,200 stories skips its captures with a note, to stay inside
+20 minutes. It runs on the merge queue, where a skip fails, and compares with the default branch there.
 
 `uat` is in the aggregate. It reads no clock. PERF-1 holds a request, and checks that the heading did not
 wait on it; the budget for opening a record belongs to `make bench-mobile`. So a busy runner cannot turn
@@ -424,7 +424,7 @@ and there it pushes out the `main` entries that every PR loads.
 |---|---|---|
 | Gate binaries, `~/go/bin` | [`gate-binaries`](../../.github/actions/gate-binaries/action.yml): the `make -n tools` recipe with its pins filled in, plus `go env GOVERSION` | `cache-warm.yml`, `main-health.yml` and `scheduled.yml`, on a miss on `main` only: the key holds no commit, so a `develop` copy would only take room |
 | golangci analysis, `~/.cache/golangci-lint` | [`golangci-cache-key`](../../.github/actions/golangci-cache-key/action.yml): `go.mod`, `go.sum`, both lint configs, then the commit | `cache-warm.yml` job `plain`, and [`lint-cache.yml`](../../.github/workflows/lint-cache.yml) after each push to `main` or `develop` |
-| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`, in the CI image as its readers; `fe-quality` and `fe-bundle` load it |
+| Type check and compiler lint, under `frontend/node_modules` | [`frontend-cache-key`](../../.github/actions/frontend-cache-key/action.yml): `pnpm-lock.yaml`, `frontend/eslint.config.js`, then the commit | `cache-warm.yml` job `frontend`, on `main` and `develop`, in the CI image; `fe-quality` and `fe-bundle` load it there |
 
 - **The gate binaries key reads the recipe.** An edit elsewhere in `backend/Makefile` keeps the
   key, and a new tool or pin in `make tools` changes it.

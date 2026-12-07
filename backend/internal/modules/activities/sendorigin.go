@@ -205,7 +205,7 @@ func (o SendOrigin) lockAnchorLive(ctx context.Context, tx pgx.Tx) error {
 // asks ProbeLinkWrites, the questions the staged send's link inserts ask, so
 // the preview answers about a link what the send does.
 func (s *Store) probeLinkTargets(ctx context.Context, links []ActivityLinkInput) error {
-	return linkRefusal(true, s.ProbeLinkWrites(ctx, links))
+	return linkRefusal(true, s.ProbeLinkWrites(ctx, string(crmcontracts.ActivityKindEmail), links))
 }
 
 // threading derives the conversation chain this send carries, inside the

@@ -177,23 +177,13 @@ func linkID(raw any) (ids.UUID, bool) { //craft:ignore naked-any reads the contr
 	return owedwork.RecordArgument(raw)
 }
 
-// readableContacts answers which of these contacts the caller may still FILE
-// WORK against right now.
+// contactsStillFileable answers which of these contacts the caller may still
+// FILE WORK against right now. A cached move is a task body one click from
+// sending. A share dropped to read-only since the card was written makes the
+// server refuse it (auth.EnsureAttachTarget). Filing implies reading,
+// so a surviving move names a contact the reader may see.
 //
-// It asks the attach predicate rather than the read one, and the difference is
-// the point. A cached move carrying a contact link is a task body the reader is
-// one click from sending, and a share that has dropped from write to read-only
-// since the card was written leaves that body pointing at a record the server
-// will refuse (auth.EnsureAttachTarget). Judging it by readability alone would
-// serve a button whose only outcome is a permission error, and the reader would
-// read that as the product being broken.
-//
-// The stricter question also answers the weaker one: a reader who may file
-// against a contact may read them. So a move that survives this is one whose
-// name the reader may see and whose link the reader may write.
-//
-// Two halves, like readableActivities: the object grant, then the row
-// predicate. A refused grant answers none rather than failing the page.
+// A refused object grant answers none rather than failing the page.
 func contactsStillFileable(
 	ctx context.Context, tx pgx.Tx, contactIDs []ids.UUID,
 ) (map[ids.UUID]bool, error) {
@@ -207,30 +197,7 @@ func contactsStillFileable(
 		}
 		return nil, err
 	}
-	var args []any
-	arg := func(v any) int { args = append(args, v); return len(args) }
-	idsPos := arg(contactIDs)
-	scope, err := auth.AttachClauseFor(ctx, "contact", "c", arg)
-	if err != nil {
-		return nil, err
-	}
-	where := fmt.Sprintf("c.id = ANY($%d) AND c.archived_at IS NULL", idsPos)
-	if scope != "" {
-		where += " AND " + scope
-	}
-	rows, err := tx.Query(ctx, `SELECT c.id FROM contact c WHERE `+where, args...)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	for rows.Next() {
-		var id ids.UUID
-		if err := rows.Scan(&id); err != nil {
-			return nil, err
-		}
-		fileable[id] = true
-	}
-	return fileable, rows.Err()
+	return auth.AttachableSubset(ctx, tx, "contact", contactIDs)
 }
 
 // contactsAcrossMoves collects every contact named across a page of moves, so

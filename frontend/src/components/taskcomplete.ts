@@ -15,14 +15,10 @@ export function useCompleteTask(
 ) {
   const t = useT();
   const toast = useToast();
-  return (id: string, version: number | undefined, undoable = true) =>
+  return (id: string, version: number | undefined) =>
     update
       .mutateAsync({ id, version, body: { is_done: true } })
       .then((completedAt) => {
-        if (!undoable) {
-          toast.show(t("worklist.verb.completed"));
-          return true;
-        }
         toast.show(t("worklist.verb.completed"), {
           action: {
             kind: "undo",

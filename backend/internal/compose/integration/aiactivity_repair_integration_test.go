@@ -269,10 +269,21 @@ func explain(ctx context.Context, t *testing.T, f *readingFixture, query string)
 		t.Fatalf("acquiring a connection to plan on: %v", err)
 	}
 	defer conn.Release()
-	if _, err := conn.Exec(ctx, `SET enable_seqscan = off`); err != nil {
+	tx, err := conn.Begin(ctx)
+	if err != nil {
+		t.Fatalf("opening the plan transaction: %v", err)
+	}
+	// SET LOCAL ends with the transaction, so the pooled connection goes back
+	// to the next test with sequential scans on.
+	defer func() {
+		if err := tx.Rollback(ctx); err != nil {
+			t.Errorf("rolling back the plan transaction: %v", err)
+		}
+	}()
+	if _, err := tx.Exec(ctx, `SET LOCAL enable_seqscan = off`); err != nil {
 		t.Fatalf("disabling seq scans: %v", err)
 	}
-	rows, err := conn.Query(ctx, "EXPLAIN "+query)
+	rows, err := tx.Query(ctx, "EXPLAIN "+query)
 	if err != nil {
 		t.Fatalf("planning %q: %v", query, err)
 	}

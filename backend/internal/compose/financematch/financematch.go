@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/finance"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 // Matcher answers finance.CompanyMatcher over contacts.DedupeCompany.
@@ -61,10 +62,18 @@ func (Matcher) MatchCompanies(
 	}
 	for _, rival := range match.Ranked {
 		reason := crmcontracts.FinanceCustomerMatchReasonName
-		if rival.MatchedField == matchedOnDomain {
+		// A name that spells a domain finds its holder on the domain axis. Only
+		// a rival found by the customer's own domain carries a domain reason.
+		if rival.MatchedField == matchedOnDomain && rival.CandidateValue != name {
 			reason = crmcontracts.FinanceCustomerMatchReasonDomain
 		}
 		add(finance.CompanyCandidate{CompanyID: rival.CompanyID, Reason: reason})
 	}
 	return out, nil
+}
+
+// MatchKeys is contacts.CompanyMatchKeys. The keys come from the same ladder
+// that MatchCompanies asks.
+func (Matcher) MatchKeys(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID) ([]string, error) {
+	return contacts.CompanyMatchKeys(ctx, tx, companyID)
 }

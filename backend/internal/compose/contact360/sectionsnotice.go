@@ -58,18 +58,28 @@ func confirmedSourceWire(source *consent.ConfirmedNoticeSource) *crmcontracts.Co
 	return out
 }
 
+var noticeDutyWords = struct {
+	Title, Due, DueUpperBound, Blocked, Review langcopy.Phrase
+}{
+	Title:         langcopy.Phrase{En: "Privacy notice owed", De: "Datenschutzhinweis ausstehend", Vi: "Cần gửi thông báo quyền riêng tư"},
+	Due:           langcopy.Phrase{En: "A disclosure duty is due by %s.", De: "Die Informationspflicht ist bis %s zu erfüllen.", Vi: "Nghĩa vụ thông báo đến hạn vào %s."},
+	DueUpperBound: langcopy.Phrase{En: "A notice is owed. The acquisition date is unknown: send by %s at the latest; it may already be due.", De: "Ein Datenschutzhinweis ist ausstehend. Das Erfassungsdatum ist unbekannt: spätestens bis %s senden; er kann bereits fällig sein.", Vi: "Cần gửi thông báo. Chưa rõ ngày nhận thông tin: gửi chậm nhất vào %s; nghĩa vụ có thể đã đến hạn."},
+	Blocked:       langcopy.Phrase{En: "Notice delivery is blocked. ", De: "Der Versand des Datenschutzhinweises ist blockiert. ", Vi: "Việc gửi thông báo đang bị chặn. "},
+	Review:        langcopy.Phrase{En: "Review privacy duty", De: "Informationspflicht prüfen", Vi: "Xem nghĩa vụ thông báo"},
+}
+
 func (said momentCopy) noticeDutyMoment(now time.Time, page *crmcontracts.Contact360) (crmcontracts.ContactMoment, bool) {
 	if page.PrivacyNoticeDuties == nil || len(*page.PrivacyNoticeDuties) == 0 {
 		return crmcontracts.ContactMoment{}, false
 	}
 	duty := (*page.PrivacyNoticeDuties)[0]
-	title := said.Say(langcopy.Phrase{En: "Privacy notice owed", De: "Datenschutzhinweis ausstehend", Vi: "Cần gửi thông báo quyền riêng tư"})
-	reason := fmt.Sprintf(said.Say(langcopy.Phrase{En: "A disclosure duty is due by %s.", De: "Die Informationspflicht ist bis %s zu erfüllen.", Vi: "Nghĩa vụ thông báo đến hạn vào %s."}), duty.DueAt.In(said.zone).Format(time.DateOnly))
+	title := said.Say(noticeDutyWords.Title)
+	reason := fmt.Sprintf(said.Say(noticeDutyWords.Due), duty.DueAt.In(said.zone).Format(time.DateOnly))
 	if duty.DeadlineIsUpperBound != nil && *duty.DeadlineIsUpperBound {
-		reason = fmt.Sprintf(said.Say(langcopy.Phrase{En: "A notice is owed. The acquisition date is unknown: send by %s at the latest; it may already be due.", De: "Ein Datenschutzhinweis ist ausstehend. Das Erfassungsdatum ist unbekannt: spätestens bis %s senden; er kann bereits fällig sein.", Vi: "Cần gửi thông báo. Chưa rõ ngày nhận thông tin: gửi chậm nhất vào %s; nghĩa vụ có thể đã đến hạn."}), duty.DueAt.In(said.zone).Format(time.DateOnly))
+		reason = fmt.Sprintf(said.Say(noticeDutyWords.DueUpperBound), duty.DueAt.In(said.zone).Format(time.DateOnly))
 	}
 	if duty.Blocked {
-		reason = said.Say(langcopy.Phrase{En: "Notice delivery is blocked. ", De: "Der Versand des Datenschutzhinweises ist blockiert. ", Vi: "Việc gửi thông báo đang bị chặn. "}) + reason
+		reason = said.Say(noticeDutyWords.Blocked) + reason
 	}
 
 	return crmcontracts.ContactMoment{
@@ -79,7 +89,7 @@ func (said momentCopy) noticeDutyMoment(now time.Time, page *crmcontracts.Contac
 		Evidence: []crmcontracts.ContactMomentEvidence{{Type: crmcontracts.ContactMomentEvidenceTypeNoticeCase, Id: &duty.Id, Label: title}},
 		RecommendedAction: crmcontracts.ContactMomentAction{
 			Kind:        crmcontracts.ContactMomentActionKindOpenRecord,
-			Label:       said.Say(langcopy.Phrase{En: "Review privacy duty", De: "Informationspflicht prüfen", Vi: "Xem nghĩa vụ thông báo"}),
+			Label:       said.Say(noticeDutyWords.Review),
 			State:       crmcontracts.ContactMomentActionStateAvailable,
 			Destination: &crmcontracts.ContactMomentDestination{Surface: crmcontracts.ContactMomentDestinationSurfacePrivacyNotice, EntityId: &duty.Id},
 		},

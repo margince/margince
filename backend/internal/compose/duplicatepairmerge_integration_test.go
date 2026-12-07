@@ -157,8 +157,8 @@ func TestTheOwnerOfEitherHalfMergesThroughTheQueueAndTheCase(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(listed) != 1 || !listed[0].CanMerge || listed[0].CanDecide || listed[0].KeepID == nil || *listed[0].KeepID != queued[0] {
-		t.Fatalf("the owner of one half lists %+v, want can_merge keeping the colleague's record and no can_decide", listed)
+	if len(listed) != 1 || !listed[0].CanMerge || !listed[0].CanDecide || listed[0].KeepID == nil || *listed[0].KeepID != queued[0] {
+		t.Fatalf("the owner of one half lists %+v, want can_decide and can_merge keeping the colleague's record", listed)
 	}
 	mine := queued[1]
 	if _, err := c.store.DisposeDedupeCandidate(c.rep(c.e.Rep2), c.pairID(t, queued[0], queued[1]), "merge", &mine); !isMergeDirection(err) {

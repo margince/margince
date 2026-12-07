@@ -18,7 +18,7 @@
 # argument for a laxer cap.
 #
 # EXEMPT, and why each is not a loophole:
-#   *.d.ts and src/api/public-events.ts — generated from the contract, the same
+#   *.d.ts, *.gen.ts and src/api/public-events.ts — generated, the same
 #     exemption *_gen.go carries. Splitting them would be splitting the
 #     generator's output.
 #   src/i18n/{en,de,vi}.ts — message catalogs. They are DATA: one entry per key,
@@ -55,6 +55,7 @@ done
 
 find "$ROOT" "$SCRIPTS_ROOT" "$E2E_ROOT" \( -name "*.ts" -o -name "*.tsx" -o -name "*.mjs" \) \
     ! -name "*.d.ts" \
+    ! -name "*.gen.ts" \
     ! -path "$ROOT/api/public-events.ts" \
     ! -path "$ROOT/i18n/en.ts" \
     ! -path "$ROOT/i18n/de.ts" \

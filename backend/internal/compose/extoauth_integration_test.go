@@ -17,6 +17,7 @@ import (
 	"net/http/httptest"
 	"net/url"
 	"slices"
+	"strings"
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -104,11 +105,11 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	if err := json.NewDecoder(rec.Body).Decode(&list); err != nil {
 		t.Fatalf("decoding the list: %v", err)
 	}
-	var providers []string
+	var providers []capture.AppProvider
 	for _, app := range list.Data {
-		providers = append(providers, app.Provider)
+		providers = append(providers, capture.AppProvider(app.Provider))
 	}
-	if want := []string{"google", "microsoft", "slack", "books"}; !slices.Equal(providers, want) {
+	if want := []capture.AppProvider{"google", "meta", "microsoft", "slack", "books"}; !slices.Equal(providers, want) {
 		t.Fatalf("listed providers = %v, want the core vendors then the unit's app %v", providers, want)
 	}
 
@@ -128,6 +129,32 @@ func TestTheAppListNamesAUnitAppWithItsTitleUnitAndCallback(t *testing.T) {
 	}
 	if list.Data[0].Title != nil || list.Data[0].Unit != nil {
 		t.Fatalf("a core vendor carries a unit's title or unit: %+v", list.Data[0])
+	}
+}
+
+// A Meta app stored while a vault was configured cannot be unsealed once the
+// vault is gone. Starting a signup then answers the vault setup step, not a 500.
+func TestASignupWithAStoredMetaAppAndNoVaultAnswersTheVaultSetup(t *testing.T) {
+	t.Parallel()
+	e := setupExtRuntime(t)
+	sealed := capture.NewConnectorAppStore(NewSettingsStore(e.Pool), e.vault, nil)
+	if err := sealed.Store(e.callCtx(e.WS), capture.AppProviderMeta,
+		capture.AppInput{ClientID: "meta-client", ClientSecret: "meta-secret", ConfigID: "signup-config"}); err != nil {
+		t.Fatalf("storing the Meta app: %v", err)
+	}
+	var s Server
+	s.cfg = GraphConfig{StateKey: testStateKey, PublicBaseURL: "https://app.test"}
+	s.connectorAppHandlers.store = capture.NewConnectorAppStore(NewSettingsStore(e.Pool), nil, nil)
+
+	admin := principal.WithActor(t.Context(), principal.Principal{
+		Type: principal.PrincipalHuman, ID: "human:" + e.AdminUser.String(), UserID: e.AdminUser,
+		SeatType:    principal.SeatFull,
+		Permissions: principal.Permissions{Objects: map[string]principal.ObjectGrant{"channel_connection": {Create: true}}},
+	})
+	rec := httptest.NewRecorder()
+	s.StartWhatsAppSignup(rec, httptest.NewRequest(http.MethodPost, "/v1/channel-connections/whatsapp/signup", strings.NewReader(`{}`)).WithContext(admin))
+	if rec.Code != http.StatusServiceUnavailable || !strings.Contains(rec.Body.String(), "key vault") {
+		t.Fatalf("start = %d %s, want 503 naming the vault setup", rec.Code, rec.Body)
 	}
 }
 

@@ -12,6 +12,7 @@ import { WrittenBy } from "../../../components/citations.list";
 import { AiPending } from "../../../design-system/aipending";
 import { AiReveal } from "../../../design-system/aireveal";
 import { Badge } from "../../../design-system/atoms";
+import { ContactLink } from "../../../design-system/contactlink";
 import { Panel, PanelBody } from "../../../design-system/panel";
 import { useT } from "../../../i18n";
 import { unwrap } from "../../../lib/problem";
@@ -22,6 +23,7 @@ import { useRoomDocuments } from "../dealroomdocuments";
 import "./dealroomtab.css";
 
 type DealRoomBrief = components["schemas"]["DealRoomBrief"];
+type Sentence = DealRoomBrief["sentences"][number];
 type Evidence = components["schemas"]["DealRoomBriefEvidence"];
 
 // A model writes the brief on each read, so a window focus does not read it
@@ -50,7 +52,10 @@ export function useRoomBrief(roomId: string) {
  * or when the brief cannot be read. The records it sums up are on the tab
  * beside it either way.
  */
-export function RoomBrief({ roomId }: Readonly<{ roomId: string }>) {
+export function RoomBrief({
+  roomId,
+  dealId,
+}: Readonly<{ roomId: string; dealId: string }>) {
   const t = useT();
   const brief = useRoomBrief(roomId);
   const sentences = brief.data?.sentences ?? [];
@@ -66,7 +71,7 @@ export function RoomBrief({ roomId }: Readonly<{ roomId: string }>) {
     >
       <PanelBody>
         {brief.data ? (
-          <BriefSentences roomId={roomId} brief={brief.data} />
+          <BriefSentences roomId={roomId} dealId={dealId} brief={brief.data} />
         ) : (
           <AiPending label={t("roomtab.brief.pending")} lines={2} />
         )}
@@ -75,12 +80,13 @@ export function RoomBrief({ roomId }: Readonly<{ roomId: string }>) {
   );
 }
 
-function BriefSentences({
+export function BriefSentences({
   roomId,
+  dealId,
   brief,
-}: Readonly<{ roomId: string; brief: DealRoomBrief }>) {
+}: Readonly<{ roomId: string; dealId: string; brief: DealRoomBrief }>) {
   const t = useT();
-  const { settled, nameOf } = useEvidenceNames(roomId);
+  const { settled, nameOf, addressOf } = useEvidenceNames(roomId);
   // A sentence never shows without the line that says where it came from, so
   // the brief waits for the reads that name its sources.
   if (!settled) {
@@ -95,6 +101,9 @@ function BriefSentences({
           const sources = sentence.evidence.map(
             (evidence) => nameOf(evidence) ?? t("roomtab.brief.unknownSource"),
           );
+          const address = offersEmail(sentence)
+            ? addressee(sentence, addressOf)
+            : undefined;
           return (
             <li key={sentence.text}>
               <p>{sentence.text}</p>
@@ -103,12 +112,50 @@ function BriefSentences({
                   sources: [...new Set(sources)].join(", "),
                 })}
               </p>
+              {address !== undefined && (
+                <ContactLink
+                  kind="email"
+                  appearance="button"
+                  label={t("compose.draftEmail")}
+                  record={{ entityType: "deal", entityId: dealId }}
+                  address={address}
+                  draft={{
+                    label: t("compose.draftEmail"),
+                    intent: sentence.text,
+                  }}
+                />
+              )}
             </li>
           );
         })}
       </ul>
     </AiReveal>
   );
+}
+
+// The contract allows the verb on a recommendation only; anything else is
+// read as no verb.
+function offersEmail(sentence: Sentence): boolean {
+  return sentence.nature === "recommendation" && sentence.action === "email";
+}
+
+// The buyer an email recommendation writes to. A sentence that cites more
+// than one buyer names no single recipient, so it offers no draft. A buyer
+// whose access was taken back has no address.
+function addressee(
+  sentence: Sentence,
+  addressOf: (participantId: string) => string | undefined,
+): string | undefined {
+  const [buyer, ...others] = [
+    ...new Set(
+      sentence.evidence
+        .filter((evidence) => evidence.entity_type === "participant")
+        .map((evidence) => evidence.entity_id),
+    ),
+  ];
+  return buyer !== undefined && others.length === 0
+    ? addressOf(buyer)
+    : undefined;
 }
 
 // What a citation names, read from the queries the tab already holds. So the
@@ -122,8 +169,10 @@ function useEvidenceNames(roomId: string) {
   const documents = documentsRead.data?.data ?? [];
   const threads = threadsRead.data?.data ?? [];
   const names = new Map<string, string>();
+  const addresses = new Map<string, string>();
   for (const p of participants) {
     names.set(`participant:${p.id}`, p.full_name);
+    if (!p.revoked_at) addresses.set(p.id, p.email);
   }
   for (const doc of documents) {
     names.set(`document:${doc.id}`, doc.title);
@@ -148,5 +197,6 @@ function useEvidenceNames(roomId: string) {
     ),
     nameOf: (evidence: Evidence) =>
       names.get(`${evidence.entity_type}:${evidence.entity_id}`),
+    addressOf: (participantId: string) => addresses.get(participantId),
   };
 }

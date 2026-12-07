@@ -194,7 +194,7 @@ func readSdrTeamMeetings(ctx context.Context, tx pgx.Tx, requested RequestedScop
 	if err != nil {
 		return crmcontracts.SdrTeamMeetings{}, nil, err
 	}
-	held, _, err := heldMeetingSource(ctx, &b, at, window.from, window.to)
+	held, _, err := heldMeetingSource(ctx, tx, &b, at, window.from, window.to)
 	if err != nil {
 		return crmcontracts.SdrTeamMeetings{}, nil, err
 	}
@@ -407,7 +407,7 @@ func readSdrTeamMembers(ctx context.Context, tx pgx.Tx, requested RequestedScope
 	// no team meeting count.
 	met, meetings, joinMet := "", "NULL::bigint", ""
 	if weekly.MayReadMeetings(ctx) {
-		held, _, err := heldMeetingSource(ctx, &b, at, window.from, window.to)
+		held, _, err := heldMeetingSource(ctx, tx, &b, at, window.from, window.to)
 		if err != nil {
 			return nil, false, err
 		}

@@ -172,7 +172,7 @@ func admitActivityPatch(
 		!in.asksOnlyForTheDoneItHolds(current) {
 		return crmcontracts.Activity{}, held, apperrors.ErrVersionSkew
 	}
-	if err := in.admitBusinessReplyPatch(ctx, current, held); err != nil {
+	if err := in.admitBusinessReplyPatch(ctx, tx, current, held); err != nil {
 		return crmcontracts.Activity{}, false, err
 	}
 	if err := in.admitPickedTimes(string(current.Kind)); err != nil {
@@ -328,6 +328,9 @@ func (s *Store) ArchiveActivityTx(ctx context.Context, tx pgx.Tx, id ids.Activit
 func archiveActivityInTx(
 	ctx context.Context, tx pgx.Tx, id ids.ActivityID, ifVersion *int64, o archiveOptions, asOf time.Time,
 ) (crmcontracts.Activity, error) {
+	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.IncludeArchived); err != nil {
+		return crmcontracts.Activity{}, err
+	}
 	if done, err := activityArchivedAlready(ctx, tx, id.UUID); err != nil || done {
 		if err != nil {
 			return crmcontracts.Activity{}, err

@@ -156,7 +156,7 @@ func (h Handlers) SetChannelVerbosity(w http.ResponseWriter, r *http.Request, ki
 		httperr.Write(w, r, err)
 		return
 	}
-	state, err := h.store.SetSyncOptions(r.Context(), string(kind), ids.UUID(id), SyncOptions{ExpectedLink: (*ids.UUID)(req.ExpectedLinkId), ExpectedVersion: req.ExpectedVersion, Verbosity: (*string)(req.Verbosity), Read: req.SaveChannelUpdates, Post: req.SendCrmUpdates, MessageDetail: (*string)(req.MessageDetail)})
+	state, err := h.store.SetSyncOptions(r.Context(), string(kind), ids.UUID(id), SyncOptions{ExpectedLink: (*ids.UUID)(req.ExpectedLinkId), ExpectedVersion: req.ExpectedVersion, Verbosity: (*string)(req.Verbosity), Read: req.SaveChannelUpdates, Post: req.SendCrmUpdates, MessageDetail: (*string)(req.MessageDetail), Root: req.RootId})
 	if err != nil {
 		writeErr(w, r, err)
 		return
@@ -202,7 +202,8 @@ func wireState(s State) crmcontracts.ChannelLinkState {
 	}
 	if s.Invites != nil {
 		out.Invites = &crmcontracts.ChannelInvites{
-			Invited: s.Invites.Invited, NotInChat: s.Invites.NotInChat, NotAdded: s.Invites.NotAdded, SkippedOverCap: s.Invites.SkippedOverCap,
+			Invited: s.Invites.Invited, NotInChat: s.Invites.NotInChat, NotInAudience: s.Invites.NotInAudience, NotAdded: s.Invites.NotAdded,
+			Owner: crmcontracts.ChannelInvitesOwner(s.Invites.Owner),
 		}
 	}
 	return out
@@ -255,15 +256,21 @@ var refusals = []struct {
 	{ErrChannelNotFound, http.StatusNotFound, "channel_not_found", "Channel not found. Check the link."},
 	{ErrChannelAmbiguous, http.StatusUnprocessableEntity, "channel_ambiguous", "Several channels have this name. Pick one from the list."},
 	{ErrChannelNameRefused, http.StatusUnprocessableEntity, "channel_name_refused", "The chat refused this channel name. Rename the record, or link an existing channel."},
+	{ErrChannelNameTaken, http.StatusConflict, "channel_name_taken", "A channel with this name exists. Ask its owner to add the bot, then link it under Link an existing channel."},
 	{ErrChannelNotPrivate, http.StatusUnprocessableEntity, "channel_not_private", "This channel is public. Pick a private channel."},
 	{ErrBotNotMember, http.StatusUnprocessableEntity, "channel_bot_not_member", "The bot is not in this channel. Add it, then try again."},
 	{ErrChannelAlreadyLinked, http.StatusConflict, "channel_already_linked", "This channel already belongs to another record."},
 	{ErrRecordAlreadyLinked, http.StatusConflict, "record_already_linked", "This record already has a channel. Unlink it first."},
+	{ErrConversationAlreadyChosen, http.StatusConflict, "channel_conversation_already_chosen", "This link already follows one conversation. To follow another, unlink the channel and link it again."},
+	{ErrConversationsUnsupported, http.StatusUnprocessableEntity, "channel_conversations_unsupported", "This chat cannot follow a single conversation, so the link keeps the whole channel."},
 	{ErrLinkNotFound, http.StatusNotFound, "channel_link_not_found", "This record has no channel."},
 	{ErrMessageNotFound, http.StatusNotFound, "channel_message_not_found", "That message is not in this record's channel. Check the link."},
 	{ErrThreadTooLong, http.StatusUnprocessableEntity, "channel_thread_too_long", "This thread is too long to file as one note. File single messages instead."},
 	{ErrNoSummaryModel, http.StatusConflict, httperr.CodeAINotConfigured, "Summarising chat talk needs an AI model. An administrator can bind one under Settings → AI."},
 	{ErrSummaryFailed, http.StatusBadGateway, "channel_summary_failed", "The summary could not be written. Nothing was filed. Try again."},
+	{ErrLinkerNotInChat, http.StatusConflict, "channel_member_not_in_chat", "The chat has no active account under your Margince email, so you could not be added to the channel. Ask a chat admin to add or reactivate your account, then try again."},
+	{ErrLinkerNotInAudience, http.StatusConflict, "channel_member_not_in_app_audience", "The Margince app in your chat cannot add you to channels. Ask a chat admin to add you to the app's audience (Apps, Margince, Audience), then try again."},
+	{ErrLinkerNotAdded, http.StatusConflict, "channel_member_not_added", "The chat would not add you to the channel. Ask a chat admin to check that the Margince app may add channel members, then try again."},
 	{ErrChatUnreachable, http.StatusBadGateway, "channel_provider_unreachable", "The chat could not be reached. Nothing was changed. Try again."},
 	{messaging.ErrUnauthorized, http.StatusConflict, "messenger_consent_required", "Reconnect your messaging account to continue."},
 	{messaging.ErrConsentRequired, http.StatusForbidden, "messenger_app_consent_required", "Ask an administrator to approve the app permissions, then reconnect the account or reinstall the shared app."},

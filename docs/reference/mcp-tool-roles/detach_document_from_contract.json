@@ -1,0 +1,15 @@
+{
+  "tool": "change_activities",
+  "action": "detach_document_from_contract",
+  "verb": "detach_document_from_contract",
+  "allowed_for": [
+    "admin",
+    "management",
+    "manager",
+    "ops",
+    "rep"
+  ],
+  "refused_for": [
+    "read_only"
+  ]
+}

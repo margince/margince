@@ -151,7 +151,7 @@ func entryUnder(ctx context.Context, tx pgx.Tx, idPos int, scope string, args []
 	// may not read what priced this entry is answered not-found by the same
 	// shape that hides another team's row. It binds onto the args slice the
 	// scope above shares, after it.
-	masked, err := maskExcludedClause(ctx, func(v any) int { args = append(args, v); return len(args) })
+	masked, err := maskExcludedClause(ctx, tx, func(v any) int { args = append(args, v); return len(args) })
 	if err != nil {
 		return crmcontracts.CommissionEntry{}, err
 	}

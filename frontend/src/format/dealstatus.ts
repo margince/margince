@@ -1,4 +1,5 @@
 import type { operations } from "../api/schema";
+import type { StatusKind } from "../design-system/statusbadge";
 import type { MessageKey } from "../i18n/en";
 import { labelFor } from "../lib/labelfor";
 
@@ -28,15 +29,8 @@ export function dealStatusLabel(value: string): MessageKey | undefined {
   return status && labelFor(DEAL_STATUS_LABEL, status);
 }
 
-// Won reads success, lost reads danger, an open deal carries no status tone.
-export function dealStatusTone(
-  status: string,
-): "success" | "danger" | undefined {
-  if (status === "won") {
-    return "success";
-  }
-  if (status === "lost") {
-    return "danger";
-  }
-  return undefined;
+// Lost is a result, not a breakage, so only won takes a colour. Every badge
+// and reading that names a deal's outcome reads its kind here.
+export function dealOutcomeKind(status: string): StatusKind {
+  return status === "won" ? "done" : "neutral";
 }

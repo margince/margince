@@ -133,20 +133,24 @@ func (s *Service) readExcerpts(
 			return nil, fmt.Errorf("excerpt id %q: %w", excerpts[i].ActivityID, err)
 		}
 		excerpts[i].Speaker = contactbrief.SpeakerFor(voices[id])
-		if contact, name, ok := authorContact(voices[id]); ok && speaks[contact] {
-			excerpts[i].BuyerAuthor = name
-		}
+		excerpts[i].BuyerAuthor = buyerAuthor(voices[id], speaks)
 	}
 	return excerpts, nil
 }
 
-// readRoomExcerpts reads the excerpts with the buyer's side of this room named.
-func (s *Service) readRoomExcerpts(ctx context.Context, tx pgx.Tx, room meeting, wanted []string) ([]ExcerptIn, error) {
-	speaks, err := s.buyerSide(ctx, tx, room)
+// readBodiesAndCompany is the second evidence pass. It reads the bodies of the
+// threads the arc picked, with the buyer's side named, and what the company's
+// other contacts already received.
+func (s *Service) readBodiesAndCompany(
+	ctx context.Context, tx pgx.Tx, room meeting, scope *ids.ProjectID, zone *time.Location, history []HistoryIn,
+	speaks map[ids.UUID]bool,
+) ([]ExcerptIn, []CompanyTopicIn, int, error) {
+	excerpts, err := s.readExcerpts(ctx, tx, excerptTargets(clusterThreads(threadsOf(history), zone)), speaks)
 	if err != nil {
-		return nil, err
+		return nil, nil, 0, err
 	}
-	return s.readExcerpts(ctx, tx, wanted, speaks)
+	topics, withheld, err := s.companyHistory(ctx, tx, room, scope, s.now().UTC(), history)
+	return excerpts, topics, withheld, err
 }
 
 // excerptTargets picks which activities are worth a body read: the first and

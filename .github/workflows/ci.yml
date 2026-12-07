@@ -525,7 +525,7 @@ jobs:
           fetch-depth: 0
           filter: blob:none
       # In the image Go is already there, so setup-go asks for no version.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
           cache: false
@@ -692,7 +692,7 @@ jobs:
           persist-credentials: false
           fetch-depth: ${{ matrix.fetch-depth }}
           filter: ${{ matrix.filter }}
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: ${{ needs.ci-image.outputs.pinned-image == '' && 'backend/go.mod' || '' }}
           cache: false
@@ -810,7 +810,7 @@ jobs:
       # taught and an allowlist it cannot see owes no planted token. Declared
       # here rather than inherited from the runner's ambient toolchain, which is
       # the same dependency with nothing stating it.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache-dependency-path: tools/gitleakspolicy/go.sum
@@ -914,7 +914,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache: false
@@ -1109,7 +1109,7 @@ jobs:
       # instrumented (`unit_coverage`), so a missing pod set fails the merge. A
       # lane an earlier attempt proved left its pods in that attempt's artifacts,
       # which this run still lists while they last.
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: ${{ env.SONAR_TOKEN != '' && (needs.integration.result == 'success' || needs.changes.outputs.integration_proven == 'true') }}
         with:
           go-version-file: backend/go.mod
@@ -1227,7 +1227,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: backend/go.mod
           cache: false
@@ -1352,7 +1352,7 @@ jobs:
             echo "home-budget-scope: run=true ($EVENT runs the whole check)"
             echo "run=true" >> "$GITHUB_OUTPUT"
           fi
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.scope.outputs.run == 'true'
         with:
           go-version-file: backend/go.mod
@@ -1457,7 +1457,7 @@ jobs:
       - name: Find the changed test files
         id: scope
         run: scripts/repeat-changed-tests.sh scope "$BASE_REF"
-      - uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         if: steps.scope.outputs.run == 'true'
         with:
           go-version-file: backend/go.mod
@@ -1500,22 +1500,21 @@ jobs:
   # fe-uat (make fe-plays). Every reached story renders, so a `// state:` play
   # runs beside a `// browser:` one: Storybook runs a story's play on each
   # render, and its capture shows the state that play drives the story to.
-  # ADVISORY: it is not in the `ci` fan-in, and a red run stops no merge; its
-  # times decide whether it may. Pull requests and dispatches only, like
-  # repeat-changed-tests: the merge queue's entry is a tree this job judged.
+  # Part of the `ci` verdict, so a red run stops the merge. It also runs on the
+  # merge queue, where the verdict refuses a skipped job; there github.base_ref
+  # is empty, so the diff is against the default branch.
   # Runner load: the run's concurrency group cancels a superseded pull request
-  # run, this job with it. 1,053 stories took 11m44s: 609 s of rendering, about
-  # 0.58 s a story, and 95 s of set-up. So twenty minutes renders about 1,900
-  # stories, about 1,800 at the all-in 0.67 s. A wider diff times out, blocking nothing.
+  # run, this job with it. A run takes about 88 s of set-up plus 0.64 s a story,
+  # so 1,200 stories take about 14 minutes, which leaves the rest of the 20 for
+  # a slow runner. A diff reaching more skips its captures, with a note.
   story-plays:
-    name: story-plays (advisory)
+    name: story-plays
     timeout-minutes: 20
     needs: [changes, ci-image]
     if: >-
       needs.changes.outputs.frontend == 'true'
       && needs.changes.outputs.full_lane == 'true'
-      && ((github.event_name == 'pull_request' && github.event.pull_request.draft == false)
-        || github.event_name == 'workflow_dispatch')
+      && (github.event_name != 'pull_request' || github.event.pull_request.draft == false)
     runs-on: ubuntu-latest
     container: ${{ needs.ci-image.outputs.pinned-image }}
     permissions:
@@ -1551,6 +1550,7 @@ jobs:
           FE_UAT_BASE_REF: origin/${{ github.base_ref || github.event.repository.default_branch }}
           # The runner is this job's alone, so every core renders.
           FE_UAT_WORKERS: "4"
+          FE_UAT_MAX_STORIES: "1200"
         run: make fe-plays
       - name: Report what ran and how long it took
         if: always()
@@ -1697,8 +1697,6 @@ jobs:
   #                                for feasibility; it joins as its own change.
   #   repeat-changed-tests       — advisory until its false alarms are known;
   #                                it joins as its own change.
-  #   story-plays                — advisory while its cost on a pull request is
-  #                                measured; it joins as its own change.
   #
   # WHAT THE REPOSITORY ACTUALLY REQUIRES, said once and only here so the file
   # cannot answer it twice with different answers: `ci` — this job — is the ONE
@@ -1821,6 +1819,9 @@ jobs:
       # a skip means out of scope, and on the merge queue every scope is true
       # so it cannot skip.
       - uat
+      # The plays of the stories the diff reaches. Its skip is admissible on a
+      # pull request for the reason `uat`'s is; the merge queue runs it.
+      - story-plays
       - license-gate
       - images
       - release-scripts

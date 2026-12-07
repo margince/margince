@@ -136,7 +136,7 @@
   cursor: pointer;
 }
 
-.token-remove:hover:not(:disabled) {
+.token-remove:hover:not(:disabled, [aria-disabled="true"]) {
   color: var(--textPrimary);
 }
 

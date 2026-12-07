@@ -49,17 +49,12 @@ func TestAPairIsMergeableByTheOwnerOfEitherEnd(t *testing.T) {
 	rep := c.rep(c.e.Rep1)
 
 	half := c.read(rep, t, shared[0]).Edges[0]
-	if half.CanDismiss || !half.CanMerge {
-		t.Errorf("an owner of one end reads can_dismiss %v and can_merge %v, want false and true",
+	if !half.CanDismiss || !half.CanMerge {
+		t.Errorf("an owner of one end reads can_dismiss %v and can_merge %v, want both",
 			half.CanDismiss, half.CanMerge)
 	}
-	if edge := c.read(c.rep(c.e.Rep3), t, shared[0]).Edges[0]; edge.CanMerge {
-		t.Error("a rep who owns neither end may merge the pair")
-	}
-	c.setPolicy(t, true)
-	if edge := c.read(rep, t, shared[0]).Edges[0]; !edge.CanDismiss || !edge.CanMerge {
-		t.Errorf("under the policy an owner of one end reads can_dismiss %v and can_merge %v, want both",
-			edge.CanDismiss, edge.CanMerge)
+	if edge := c.read(c.rep(c.e.Rep3), t, shared[0]).Edges[0]; edge.CanMerge || edge.CanDismiss {
+		t.Error("a rep who owns neither end may decide the pair")
 	}
 	if edge := c.read(c.e.Admin(), t, shared[0]).Edges[0]; !edge.CanMerge {
 		t.Error("an admin may not merge a pair they may write both ends of")

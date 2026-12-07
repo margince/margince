@@ -66,6 +66,9 @@ type connectState struct {
 	// imports it once its grant lands. A calendar leg carries it only when the
 	// mail leg did not start it, so its landing can offer the start.
 	WindowMonths int
+	// Coexistence marks a WhatsApp signup of a number that stays in the
+	// WhatsApp Business app.
+	Coexistence bool
 }
 
 // wireState is the JSON form actually signed — ids.UUID as strings, plus the
@@ -84,6 +87,7 @@ type wireState struct {
 	Then         string `json:"th,omitempty"`
 	Shared       bool   `json:"sh,omitempty"`
 	WindowMonths int    `json:"iw,omitempty"`
+	Coexistence  bool   `json:"cx,omitempty"`
 	Version      int    `json:"v,omitempty"`
 	Exp          int64  `json:"exp"` // unix seconds
 }
@@ -145,6 +149,7 @@ func (s stateSigner) sign(st connectState, exp time.Time) string {
 		Then:         st.Then,
 		Shared:       st.SharedConsent,
 		WindowMonths: st.WindowMonths,
+		Coexistence:  st.Coexistence,
 		Version:      st.Version,
 		Exp:          exp.Unix(),
 	})
@@ -185,7 +190,7 @@ func (s stateSigner) verify(token string, now time.Time) (connectState, error) {
 		SlackHistory: w.SlackHistory, MessagingWorkspace: w.MessagingWorkspace, MessengerRecord: w.MessengerRecord,
 		User: user, Provider: w.Provider,
 		Nonce: w.Nonce, ReturnTo: w.ReturnTo, Version: w.Version,
-		Then: w.Then, SharedConsent: w.Shared, WindowMonths: w.WindowMonths,
+		Then: w.Then, SharedConsent: w.Shared, WindowMonths: w.WindowMonths, Coexistence: w.Coexistence,
 	}, nil
 }
 

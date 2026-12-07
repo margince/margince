@@ -150,7 +150,7 @@
   color: var(--textPrimary);
   cursor: pointer;
 }
-.co-rowlink:hover {
+.co-rowlink:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: underline;
 }
 .co-rowlink:focus-visible {
@@ -270,7 +270,7 @@
   text-decoration: underline dotted var(--aiMed);
   text-underline-offset: 3px;
 }
-.co-brief-cite:hover {
+.co-brief-cite:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration-color: var(--ai);
 }
 .co-brief-cite:focus-visible {
@@ -1181,7 +1181,7 @@
   border-color: transparent;
   background: none;
 }
-.co-move-defer:hover:not(:disabled) {
+.co-move-defer:hover:not(:disabled, [aria-disabled="true"]) {
   background: none;
 }
 /* A finger is not a cursor. `--controlHeight` is the rung a pointer hits, and

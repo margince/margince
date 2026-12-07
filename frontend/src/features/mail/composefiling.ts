@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useRoster } from "../../components/entityref";
@@ -20,8 +20,8 @@ import { useMe } from "../../lib/session";
 import { useCompany360 } from "../companies/company360";
 import { useContact360 } from "../contacts/contact360";
 import { useProjectRecord } from "../projects/projectrecord";
-import { recipientSuggestions } from "./composehead";
 import { deadRecipientsAmong } from "./composereachability";
+import { useRecipientSuggestions } from "./composerecipients";
 import type { RelinkKind } from "./composerelink";
 import { stripSubjectTag, subjectTag, withSubjectTag } from "./subjecttag";
 
@@ -46,10 +46,15 @@ function projectItself(
 
 // The project and company the anchor record names. A deal carries both as
 // columns; a project names itself and a company is its own account.
-function useAnchorProject(
+export function useAnchorProject(
   entityType: RelinkKind,
   entityId: string,
-): { projectId?: string | null; companyId?: string; settled: boolean } {
+): {
+  projectId?: string | null;
+  companyId?: string;
+  dealOpen: boolean;
+  settled: boolean;
+} {
   const query = useQuery({
     // The deal page's own key, so the composer costs no request there and
     // cannot disagree with the page behind it.
@@ -62,7 +67,7 @@ function useAnchorProject(
         }),
       );
     },
-    enabled: entityType === "deal",
+    enabled: entityType === "deal" && entityId !== "",
     staleTime: 60_000,
   });
   return {
@@ -73,6 +78,7 @@ function useAnchorProject(
         : entityType === "company"
           ? entityId
           : undefined,
+    dealOpen: query.data?.status === "open",
     // A failed read says nothing about the deal's project. Unsettled keeps
     // the composer quiet rather than dropping the filing.
     settled: entityType !== "deal" || (!query.isPending && !query.isError),
@@ -403,7 +409,7 @@ export function useComposeRecords({
   answering: string | undefined;
   subject: string;
   setSubject: (next: string) => void;
-  /** Everybody on the message: To, Cc and Bcc. */
+  /** Everybody on the message: To, Cc and Bcc; a new list only when one changes. */
   addressed: readonly string[];
   initialProjectId?: string;
 }>) {
@@ -456,6 +462,18 @@ export function useComposeRecords({
     setSubject,
     open,
   });
+  // Held across renders, so the address fields skip the body's keystrokes.
+  const deadRecipients = useMemo(
+    () => deadRecipientsAmong(contact.data, [...addressed]),
+    [contact.data, addressed],
+  );
+  const recipients = useRecipientSuggestions({
+    contact: contact.data,
+    related: related.data,
+    company: anchorCompany.data,
+    colleagues: colleagues.data,
+    senderAddress,
+  });
   return {
     // Whose conversations the rail lists, where the page's own read says.
     recordName:
@@ -465,14 +483,8 @@ export function useComposeRecords({
     reachableProjects,
     projectFiling,
     // Addresses known not to arrive, warned under the fields.
-    deadRecipients: deadRecipientsAmong(contact.data, [...addressed]),
-    recipients: recipientSuggestions({
-      contact: contact.data,
-      related: related.data,
-      company: anchorCompany.data,
-      colleagues: colleagues.data,
-      senderAddress,
-    }),
+    deadRecipients,
+    recipients,
   };
 }
 

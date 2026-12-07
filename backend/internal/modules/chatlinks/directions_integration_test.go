@@ -96,7 +96,7 @@ func TestMessageDetailAndFrequencyChangeIndependentlyAndPostedItemsKeepTheirForm
 	if err != nil || len(pending.Items) != 1 || pending.Items[0].MessageDetail != MessageDetailFull {
 		t.Fatalf("queued item kept obsolete detail: %+v %v", pending, err)
 	}
-	if err := e.store.MarkPosted(e.system(), state.Link.ID, pending.Items[0].ID, "M1", []ids.UUID{pending.Items[0].ID}, MessageDetailFull); err != nil {
+	if err := e.store.MarkPosted(e.system(), state.Link.ID, pending.Items[0].ID, "M1", []ids.UUID{pending.Items[0].ID}, nil, MessageDetailFull); err != nil {
 		t.Fatal(err)
 	}
 	brief := MessageDetailBrief

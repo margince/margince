@@ -221,6 +221,21 @@ func TestInstallationSetupOverHTTPTracksTheGoogleApp(t *testing.T) {
 	}
 }
 
+// The step asks whether a mailbox can be connected, so an app that connects
+// only a messenger leaves it open.
+func TestInstallationSetupOverHTTPLeavesTheMailStepOpenForAMessengerApp(t *testing.T) {
+	t.Parallel()
+	e := setupConnectorAppHTTP(t)
+	secret, configID := "meta-app-secret", "1234567890"
+	if status := e.Call(t, "PUT", "/v1/installation/oauth-apps/meta",
+		crmcontracts.ConnectorAppInput{ClientId: "987654321", ClientSecret: &secret, ConfigId: &configID}, nil, nil); status != http.StatusNoContent {
+		t.Fatalf("PUT the Meta app → %d, want 204", status)
+	}
+	if step := setupStep(t, e, crmcontracts.InstallationSetupStepStepOauthApp); step.Configured {
+		t.Fatal("the setup report calls the mailbox app step done when only a Meta app is stored")
+	}
+}
+
 // A role that composed no vault has nowhere to seal a secret. That is the
 // operator's to fix, so the surface says 503 — not 501, which would claim this
 // BUILD does not implement the operation and send an integrator looking for a

@@ -7,6 +7,7 @@
     "DELETE /v1/analytics/reports/{id}/draft": "discard_reporting_report_draft",
     "DELETE /v1/assignments/{id}": "archive_record_assignment",
     "DELETE /v1/attachments/{id}": "delete_attachment",
+    "DELETE /v1/attachments/{id}/contract": "detach_document_from_contract",
     "DELETE /v1/automations/{id}": "archive_automation",
     "DELETE /v1/capture/consumer-mail-domains/{id}": "remove_consumer_mail_domain",
     "DELETE /v1/capture/counterparty-holds/{id}": "lift_counterparty_hold",
@@ -564,6 +565,7 @@
     "POST /v1/analytics/reports/{id}/draft/publish": "publish_reporting_report_draft",
     "POST /v1/analytics/reports/{id}/editions": "freeze_reporting_edition",
     "POST /v1/analytics/reports/{id}/questions/{card_id}/explain": "explain_reporting_question_card",
+    "POST /v1/analytics/reports/{id}/restore": "restore_reporting_report",
     "POST /v1/analytics/reports/{id}/revisions/{revision}/restore": "restore_reporting_report_revision",
     "POST /v1/analytics/reports/{id}/schedules": "create_reporting_schedule",
     "POST /v1/analytics/runs/{run_id}/cells/explain": "explain_report_run_cell",
@@ -844,6 +846,7 @@
     "PUT /v1/analytics/framework": "publish_reporting_framework",
     "PUT /v1/analytics/initiatives/{id}/members": "replace_sales_initiative_members",
     "PUT /v1/analytics/reports/{id}/draft": "draft_report",
+    "PUT /v1/attachments/{id}/contract": "file_document_on_contract",
     "PUT /v1/brief/annotations": "annotate_brief",
     "PUT /v1/capture/blocked-domains": "set_blocked_domain",
     "PUT /v1/capture/senders/{address}/decision": "set_capture_sender_decision",
@@ -1638,6 +1641,9 @@
       "router"
     ],
     "describe_views": [],
+    "detach_document_from_contract": [
+      "id"
+    ],
     "discard_domain_question": [
       "domain"
     ],
@@ -1800,6 +1806,10 @@
     "file_channel_message": [
       "id",
       "record_type",
+      "request_body"
+    ],
+    "file_document_on_contract": [
+      "id",
       "request_body"
     ],
     "forecast_input_checks": [],
@@ -2913,6 +2923,7 @@
     "read_record_kinds": [],
     "read_recovery_health": [],
     "read_reporting": [
+      "archived",
       "cursor",
       "evaluated_at",
       "evaluation_key",
@@ -3291,6 +3302,9 @@
       "id"
     ],
     "restore_relationship_nudge": [
+      "id"
+    ],
+    "restore_reporting_report": [
       "id"
     ],
     "restore_reporting_report_revision": [

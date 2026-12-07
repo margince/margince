@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"slices"
 	"strings"
 
 	"github.com/jackc/pgx/v5"
@@ -84,8 +85,8 @@ func (s *ChannelStore) connectChatAccount(ctx context.Context, a chatAccount, lo
 		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
 	}
 	var teamErr *ReaderTeamError
-	var reconnectErr *SharedReconnectError
-	if errors.As(err, &teamErr) || errors.As(err, &reconnectErr) {
+	var readersErr *ChatReadersDifferError
+	if errors.As(err, &teamErr) || errors.As(err, &readersErr) {
 		// The transaction rolled back, so no row names the refs.
 		s.destroyDetached(ctx, ws, a.Provider+"-connect-refused", refs.token, refs.events)
 		return err
@@ -97,12 +98,67 @@ func (a chatAccount) validate() error {
 	if a.ReaderTeam.IsZero() {
 		return &ReaderTeamError{missing: true}
 	}
-	for what, value := range a.Required {
-		if strings.TrimSpace(value) == "" {
+	return requireFilled(a.Required)
+}
+
+// The credentials requireFilled names, as the admin knows them.
+//
+//nolint:gosec // G101: the names of fields in a refusal, not credentials
+const (
+	filledAccessToken  = "the access token"
+	filledRefreshToken = "the refresh token"
+	filledAppSecret    = "the app secret"
+	filledOASecretKey  = "the OA secret key"
+)
+
+// requireFilled refuses the first value left blank, named in the admin's words.
+// The names are taken in sorted order, so two blanks always name the same one.
+func requireFilled(required map[string]string) error {
+	for _, what := range slices.Sorted(maps.Keys(required)) {
+		if value := required[what]; strings.TrimSpace(value) == "" {
 			return fmt.Errorf("enter %s: %w", what, apperrors.ErrInvalidArgument)
 		}
 	}
 	return nil
+}
+
+// refuseLiveAccount refuses an account that already has a live connection,
+// before a provider call that changes something outside Margince.
+func (s *ChannelStore) refuseLiveAccount(ctx context.Context, a chatAccount) error {
+	var live bool
+	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM channel_connection
+			 WHERE archived_at IS NULL AND `+chatAccountRow+` AND account_id = $2)`, a.Provider, a.Account).Scan(&live)
+	})
+	if err != nil {
+		return fmt.Errorf("capture: checking whether a %s account is connected: %w", a.Provider, err)
+	}
+	if live {
+		return fmt.Errorf("this %s is already connected; disconnect it first: %w", a.Noun, apperrors.ErrConflict)
+	}
+	return nil
+}
+
+// errSeatRehearsed rolls back rehearseChatSeat's transaction.
+var errSeatRehearsed = errors.New("capture: the seat rehearsal rolls back")
+
+// rehearseChatSeat runs the seat step of a connect and rolls it back. A reader
+// team the connect would refuse is then refused before a provider call.
+func (s *ChannelStore) rehearseChatSeat(ctx context.Context, a chatAccount) error {
+	by, err := channelActor(ctx)
+	if err != nil {
+		return err
+	}
+	err = s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := EnsureChatSeatTx(ctx, tx, ChatSeat{Provider: a.Provider, Account: a.Account, ReaderTeam: a.ReaderTeam, By: by}); err != nil {
+			return err
+		}
+		return errSeatRehearsed
+	})
+	if errors.Is(err, errSeatRehearsed) {
+		return nil
+	}
+	return err
 }
 
 func insertChatAccount(ctx context.Context, tx pgx.Tx, a chatAccount, refs connectionRefs, connectedBy ids.UUID,
@@ -251,6 +307,10 @@ func (s *ChannelStore) changeChatAccountVisibility(ctx context.Context, provider
 	return nil
 }
 
+// liveChatEndpointRow selects the accounts of network $1 whose webhook still
+// receives; $2 and $3 are the two statuses that receive.
+const liveChatEndpointRow = "archived_at IS NULL AND status IN ($2, $3) AND events_credential_ref IS NOT NULL AND " + chatAccountRow
+
 // liveChatEndpoint is one live account with the secrets its webhook is checked
 // with. S is the network's own sealed value.
 type liveChatEndpoint[S any] struct {
@@ -279,8 +339,7 @@ func liveChatEndpoints[S any](ctx context.Context, db *database.DB, vault func()
 	var rows []row
 	err = db.Tx(ctx, func(tx pgx.Tx) error {
 		res, err := tx.Query(ctx, `SELECT id, account_id, channel_id, events_credential_ref FROM channel_connection
-			 WHERE archived_at IS NULL AND status IN ($2, $3) AND events_credential_ref IS NOT NULL AND `+chatAccountRow+`
-			 ORDER BY created_at, id`, provider, channelStatusConnected, channelStatusReauthRequired)
+			 WHERE `+liveChatEndpointRow+` ORDER BY created_at, id`, provider, channelStatusConnected, channelStatusReauthRequired)
 		if err != nil {
 			return err
 		}

@@ -155,3 +155,106 @@ describe("a name or membership clash", () => {
     }
   });
 });
+
+describe("a refused conversation choice on a team chat link", () => {
+  it.each([
+    [
+      409,
+      "channel_conversation_already_chosen",
+      "channelLink.refused.conversationAlreadyChosen",
+    ],
+    [
+      422,
+      "channel_conversations_unsupported",
+      "channelLink.refused.conversationsUnsupported",
+    ],
+  ] as const)("words a %i %s in each language", (status, code, key) => {
+    for (const catalog of [en, de, vi]) {
+      expect(
+        problemMessage(
+          { status, code, detail: "an English API sentence" },
+          (k: MessageKey) => catalog[k],
+        ),
+      ).toBe(catalog[key]);
+    }
+  });
+});
+
+describe("a refused reporting interval", () => {
+  const refused = (details?: Record<string, unknown>) => ({
+    status: 400,
+    code: "reporting_interval_invalid",
+    detail: "choose an end date after the start date",
+    ...(details ? { details } : {}),
+  });
+  it.each([
+    ["interval_missing", "reporting.interval.missing"],
+    ["end_before_start", "reporting.interval.endBeforeStart"],
+    ["longer_than_a_year", "reporting.interval.tooLong"],
+    ["starts_after_cutoff", "reporting.interval.afterCutoff"],
+  ] as const)("words %s in every catalog", (reason, key) => {
+    for (const catalog of [en, de, vi]) {
+      expect(problemMessage(refused({ reason }), (each) => catalog[each])).toBe(
+        catalog[key],
+      );
+    }
+  });
+
+  it("reads a reason this build does not know, or none, as the general sentence", () => {
+    expect(problemMessage(refused({ reason: "constructor" }), t)).toBe(
+      en["reporting.interval.invalid"],
+    );
+    expect(problemMessage(refused(), t)).toBe(en["reporting.interval.invalid"]);
+  });
+});
+
+it.each([en, de, vi])(
+  "words a target month the published sales goals own",
+  (catalog) => {
+    const problem = {
+      code: "validation_error",
+      details: {
+        errors: [
+          {
+            field: "period_start",
+            code: "plan_owned",
+            message: "an English API sentence",
+          },
+        ],
+      },
+    };
+    expect(problemMessage(problem, (key) => catalog[key])).toBe(
+      catalog["reporting.targetPlanOwned"],
+    );
+  },
+);
+
+it.each([en, de, vi])(
+  "words an archived record's refusal by whether its kind has a restore",
+  (catalog) => {
+    const refusal = (restorable: boolean) =>
+      problemMessage(
+        {
+          status: 409,
+          code: "record_archived",
+          detail: "an English API sentence",
+          details: { restorable },
+        },
+        (key) => catalog[key],
+      );
+    expect(refusal(true)).toBe(catalog["common.recordArchived.restorable"]);
+    expect(refusal(false)).toBe(catalog["common.recordArchived"]);
+  },
+);
+
+it.each([en, de, vi])(
+  "words an attach refusal in the catalog's language",
+  (catalog) => {
+    expect(
+      problemMessage(
+        { code: "attach_authority", detail: "You can see this deal" },
+        (key: MessageKey) => catalog[key],
+      ),
+    ).toBe(catalog["common.attachAuthority"]);
+  },
+);

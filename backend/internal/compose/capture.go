@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/margince/margince/backend/internal/compose/capturedeals"
 	"github.com/margince/margince/backend/internal/compose/capturetimeline"
 	"github.com/margince/margince/backend/internal/compose/chatmembers"
 	"github.com/margince/margince/backend/internal/compose/duequestion"
@@ -345,7 +346,7 @@ func newCaptureSink(pool *pgxpool.Pool, cfg CaptureConfig) *capture.Sink {
 		// The deal rule reads its candidates from the module that owns `deal`,
 		// and asks its one question through the store that owns tasks.
 		WithDealAttribution(capture.DealAttribution{
-			Candidates: deals.NewStore(InstallationDB(pool), DealsInstallation()),
+			Candidates: capturedeals.Candidates{OpenDeals: deals.NewStore(InstallationDB(pool), DealsInstallation())},
 			Ask:        newWhichDealAsker(pool, cfg.clock()).Ask,
 			Filer:      ActivityDealFiler{},
 			Check:      NewDealTopicCheck(pool, cfg.DealTopicBrain),

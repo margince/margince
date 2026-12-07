@@ -10,6 +10,7 @@ import {
   StoryProviders,
 } from "../../../testing/story-utils";
 import { CoverageBand } from "./summary";
+import { CommitteeBoard } from "./summary.board";
 
 // The reading a rep takes before picking anybody: who is the way in, which
 // buying role nobody holds, how much of the account is untouched.
@@ -298,4 +299,46 @@ export const NoDealToReadRolesOnto: Story = {
       committee: { seats: [], gaps: [], unlisted_seats: 0 },
     }),
   ),
+};
+
+/** A second deal was picked and its committee still loads, so the seats are the
+ *  first deal's. The picker is busy; the three verbs wait, focusable and unmarked. */
+export const WhileThePickedDealLoads: Story = {
+  args: { companyId: "o-1", accountName: "Brandt GmbH", onNarrow: () => {} },
+  render: () => {
+    stub(coverage({}));
+    return (
+      <StoryProviders>
+        <CommitteeBoard
+          coverage={coverage({
+            deals: [
+              { deal_id: "d-1", name: "Retrofit 2026" },
+              { deal_id: "d-2", name: "Service contract" },
+            ],
+            selected_deal_id: "d-1",
+            committee: {
+              seats: [
+                {
+                  contact_id: "p-1",
+                  full_name: "Ute Sommer",
+                  role: "economic_buyer",
+                  engagement: "answered",
+                  relationship_id: "r-1",
+                  relationship_version: 1,
+                  ai_suggested: true,
+                },
+              ],
+              gaps: ["champion"],
+              unlisted_seats: 0,
+            },
+          })}
+          accountName="Brandt GmbH"
+          companyId="o-1"
+          pickedDeal="d-2"
+          settling
+          onDeal={() => {}}
+        />
+      </StoryProviders>
+    );
+  },
 };

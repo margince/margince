@@ -1,0 +1,234 @@
+/** @vitest-environment happy-dom */
+import "@testing-library/jest-dom/vitest";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { pickOption } from "../../design-system/select-testing";
+import { LocaleProvider } from "../../i18n";
+import { en } from "../../i18n/en";
+import { meFixture } from "../../testing/mefixture";
+import { BusinessAccountsPanel } from "./connectors.business";
+
+const team = { id: "018f3a1b-0000-7000-8000-0000000000e1", name: "Sales desk" };
+const support = { id: "018f3a1b-0000-7000-8000-0000000000e2", name: "Support" };
+const number = {
+  id: "p1",
+  displayPhoneNumber: "+49 30 1",
+  verifiedName: "Demo GmbH",
+};
+const dialog = "https://meta.example/dialog/oauth?state=signed";
+
+function mount(
+  options: { configId?: string; landing?: string; seatTeam?: string } = {},
+) {
+  globalThis.location.hash = options.landing
+    ? `#/settings/integrations/telegram?whatsapp_signup=${options.landing}`
+    : "#/settings/integrations/telegram";
+  const writes: { path: string; body: unknown }[] = [];
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      const json = (body: unknown, status = 200) =>
+        new Response(JSON.stringify(body), {
+          status,
+          headers: { "Content-Type": "application/json" },
+        });
+      if (path.endsWith("/me"))
+        return json(
+          meFixture({
+            allow: {
+              channel_connection: ["read", "create", "update", "delete"],
+            },
+          }),
+        );
+      if (path.endsWith("/teams"))
+        return json({ data: [team, support], page: {} });
+      if (path.endsWith("/oauth-apps/meta"))
+        return json({
+          provider: "meta",
+          configured: true,
+          client_id: "meta-app",
+          source: "stored",
+          redirect_uris: [],
+          ...(options.configId ? { config_id: options.configId } : {}),
+        });
+      if (path.endsWith("/signup/numbers"))
+        return json({ data: [{ wabaId: "w1", number }] });
+      if (request.method === "GET") return json({ data: [] });
+      const body = (await request.json()) as { readerTeamId?: string };
+      writes.push({ path, body });
+      if (path.endsWith("/signup")) return json({ authorize_url: dialog });
+      if (options.seatTeam && body.readerTeamId !== options.seatTeam)
+        return json(
+          {
+            status: 409,
+            code: "chat_account_readers_differ",
+            title: "Conflict",
+            details: { reader_team_id: options.seatTeam },
+          },
+          409,
+        );
+      return json(
+        {
+          connection: { id: "c1" },
+          verifyToken: "v",
+          setup: { subscribedNow: true, number },
+        },
+        201,
+      );
+    }),
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial="en">
+        <BusinessAccountsPanel provider="whatsapp" />
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  return writes;
+}
+
+afterEach(() => {
+  cleanup();
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+describe("connecting WhatsApp with Meta", () => {
+  it("offers Connect with Meta only once the Meta app names its configuration", async () => {
+    mount();
+    const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.business.connect"],
+      }),
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: en["addChannel.whatsapp.manual"],
+      }),
+    ).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: en["connectors.whatsapp.signup"] }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("sends the admin to Meta's login with the kind of number chosen", async () => {
+    const assign = vi
+      .spyOn(globalThis.location, "assign")
+      .mockImplementation(() => undefined);
+    const writes = mount({ configId: "cfg" });
+    const user = userEvent.setup({ delay: null });
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.business.connect"],
+      }),
+    );
+    await user.click(
+      await screen.findByRole("button", {
+        name: en["connectors.whatsapp.signup"],
+      }),
+    );
+    await user.click(
+      screen.getByRole("radio", {
+        name: new RegExp(en["connectors.whatsapp.signupCoexistence"]),
+      }),
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupContinue"],
+      }),
+    );
+    await waitFor(() => expect(assign).toHaveBeenCalledWith(dialog));
+    expect(writes).toEqual([
+      {
+        path: "/v1/channel-connections/whatsapp/signup",
+        body: { coexistence: true },
+      },
+    ]);
+  });
+
+  it("connects the number picked after Meta's login and shows what Meta confirmed", async () => {
+    const writes = mount({ configId: "cfg", landing: "ready" });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+    await pickOption(
+      user,
+      screen.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
+      "Sales desk",
+    );
+    await user.click(
+      screen.getByRole("button", {
+        name: en["connectors.whatsapp.signupConnect"],
+      }),
+    );
+    expect(
+      await screen.findByText(en["connectors.whatsapp.subscribedNow"]),
+    ).toBeVisible();
+    expect(writes).toEqual([
+      {
+        path: "/v1/channel-connections/whatsapp/signup/connect",
+        body: { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
+      },
+    ]);
+  });
+
+  it("picks the team that already reads the number again and connects with it", async () => {
+    const writes = mount({
+      configId: "cfg",
+      landing: "ready",
+      seatTeam: support.id,
+    });
+    const user = userEvent.setup({ delay: null });
+    await user.click(await screen.findByRole("radio", { name: /\+49 30 1/ }));
+    await pickOption(
+      user,
+      screen.getByRole("combobox", { name: en["sharedMailboxes.readerTeam"] }),
+      "Sales desk",
+    );
+    const connect = screen.getByRole("button", {
+      name: en["connectors.whatsapp.signupConnect"],
+    });
+    await user.click(connect);
+    expect(
+      await screen.findByText(
+        /^Support already reads this account, so the team is set back to it/,
+      ),
+    ).toBeVisible();
+    await user.click(connect);
+    expect(
+      await screen.findByText(en["connectors.whatsapp.subscribedNow"]),
+    ).toBeVisible();
+    expect(writes.map((write) => write.body)).toEqual([
+      { wabaId: "w1", phoneNumberId: "p1", readerTeamId: team.id },
+      { wabaId: "w1", phoneNumberId: "p1", readerTeamId: support.id },
+    ]);
+  });
+
+  it("says a cancelled Meta login connected nothing", async () => {
+    const writes = mount({ configId: "cfg", landing: "denied" });
+    expect(
+      await screen.findByText(en["connectors.whatsapp.signupDenied"]),
+    ).toBeVisible();
+    expect(writes).toHaveLength(0);
+    // Nothing is left to cancel: Close is the one verb besides the corner ×.
+    expect(
+      screen.queryByRole("button", { name: en["create.cancel"] }),
+    ).toBeNull();
+    const [footerClose, ...others] = screen
+      .getAllByRole("button", { name: en["common.close"] })
+      .filter((button) => !button.closest("[data-dialog-close]"));
+    expect(others).toHaveLength(0);
+    await userEvent.setup().click(footerClose);
+    await waitFor(() => {
+      expect(
+        screen.queryByText(en["connectors.whatsapp.signupDenied"]),
+      ).toBeNull();
+    });
+  });
+});

@@ -16,7 +16,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"maps"
-	"math"
 	"regexp"
 	"slices"
 	"strings"
@@ -28,6 +27,8 @@ import (
 
 // catalogCopyParts are the parts of the catalog the walk must each read. Each
 // census counts that part's copy from the JSON, without the walk.
+// The census of each part is every sentence the walk must read there; a walk
+// that reads fewer passed over some.
 var catalogCopyParts = []struct {
 	part   string
 	holds  func(where string) bool
@@ -40,42 +41,57 @@ var catalogCopyParts = []struct {
 	{"action catalog", catalogUnder(".action_catalog."), censusMember("action_catalog")},
 }
 
-// catalogCopyShare is how much of a part's census the walk must read. The
-// walk keeps a line the census counts whole, so it reads a little less.
-const catalogCopyShare = 0.9
-
 func catalogUnder(prefix string) func(string) bool {
 	return func(where string) bool { return strings.HasPrefix(where, prefix) }
 }
 
 func censusMember(member string) func(map[string]any) int {
-	return func(catalog map[string]any) int { return censusCopy(catalog[member], member) }
+	return func(catalog map[string]any) int {
+		return censusCopy(catalog[member], member, contractSummaries(catalog), nil)
+	}
 }
 
-// censusCopy counts the strings under a copy member, leaving out the members a
-// contract action copies from api/crm.yaml.
+// censusCopy counts the strings under a copy member. It leaves out the members a
+// contract action copies from api/crm.yaml. It leaves out a text a tool only
+// repeats from its contract summaries, which contract holds by tool.
 //
 //craft:ignore naked-any the node is any part of the decoded catalog
-func censusCopy(node any, key string) int {
+func censusCopy(node any, key string, contract map[string]map[string]string, summaries map[string]string) int {
 	count := 0
 	switch value := node.(type) {
 	case map[string]any:
 		route, routed := value["route"].(string)
 		for member, child := range value {
 			if !routed || !contractRoute.MatchString(route) || !slices.Contains(contractMembers, member) {
-				count += censusCopy(child, member)
+				count += censusCopy(child, member, contract, summaries)
 			}
 		}
 	case []any:
 		for _, child := range value {
-			count += censusCopy(child, key)
+			count += censusCopy(child, key, contract, toolSummaries(contract, key, child, summaries))
 		}
 	case string:
-		if catalogMembers[key] == catalogProse {
+		if catalogMembers[key] == catalogProse && ownLines(value, summaries) != "" {
 			count = 1
 		}
 	}
 	return count
+}
+
+// toolSummaries are the contract summaries of the tool an element of the tool
+// list is, or of the tool around any other node.
+//
+//craft:ignore naked-any the element is any part of the decoded catalog
+func toolSummaries(contract map[string]map[string]string, key string, element any, around map[string]string) map[string]string {
+	if key != "tools" {
+		return around
+	}
+	if fields, ok := element.(map[string]any); ok {
+		if name, named := fields["name"].(string); named {
+			return contract[name]
+		}
+	}
+	return nil
 }
 
 func censusInputSchemas(catalog map[string]any) int {
@@ -88,9 +104,10 @@ func censusInputSchemas(catalog map[string]any) int {
 	if !ok {
 		return 0
 	}
+	contract := contractSummaries(catalog)
 	for _, tool := range list {
 		if fields, ok := tool.(map[string]any); ok {
-			count += censusCopy(fields["inputSchema"], "inputSchema")
+			count += censusCopy(fields["inputSchema"], "inputSchema", contract, toolSummaries(contract, "tools", tool, nil))
 		}
 	}
 	return count
@@ -241,8 +258,7 @@ func catalogActions(catalog any) map[string][]map[string]any {
 
 // ownLines drops each "action: sentence" line of a router's tool text that is
 // a contract action's lead sentence, keeping every line the agents module wrote.
-func (w *catalogCopyWalk) ownLines(text string) string {
-	summaries := w.contract[w.tool]
+func ownLines(text string, summaries map[string]string) string {
 	var kept []string
 	for line := range strings.SplitSeq(text, "\n") {
 		action, said, _ := strings.Cut(line, ": ")
@@ -287,7 +303,7 @@ func (w *catalogCopyWalk) node(where, key string, node any) {
 	case string:
 		switch catalogMembers[key] {
 		case catalogProse:
-			if own := w.ownLines(value); own != "" {
+			if own := ownLines(value, w.contract[w.tool]); own != "" {
 				w.copies = append(w.copies, catalogCopy{where, own})
 			}
 		case catalogWire:
@@ -415,19 +431,18 @@ func catalogShortParts(catalog map[string]any, walk catalogCopyWalk) []string {
 	var short []string
 	for _, part := range catalogCopyParts {
 		held := part.census(catalog)
-		floor := max(1, int(math.Ceil(catalogCopyShare*float64(held))))
 		if read := len(slices.DeleteFunc(slices.Clone(walk.copies), func(said catalogCopy) bool {
 			return !part.holds(said.where)
-		})); read < floor {
-			short = append(short, fmt.Sprintf("read %d of the %d sentence(s) in the catalog's %s, under the floor of %d; "+
-				"the walk passed over part of it, or the part is gone", read, held, part.part, floor))
+		})); read < max(1, held) {
+			short = append(short, fmt.Sprintf("read %d of the %d sentence(s) in the catalog's %s, which it must read whole; "+
+				"the walk passed over part of it, or the part is gone", read, held, part.part))
 		}
 	}
 	return short
 }
 
-// A walk that passes over a part the catalog still holds is short there, and
-// only there.
+// A walk that passes over a part the catalog still holds, or over one sentence
+// of it, is short there.
 func TestAWalkThatPassesOverAPartIsShortThere(t *testing.T) {
 	t.Parallel()
 	catalog, ok := readPublishedCatalog(t).(map[string]any)
@@ -435,11 +450,23 @@ func TestAWalkThatPassesOverAPartIsShortThere(t *testing.T) {
 		t.Fatalf("%s is not a JSON object", publishedCatalog)
 	}
 	for _, part := range catalogCopyParts {
-		walk := walkCatalogCopy(catalog)
-		walk.copies = slices.DeleteFunc(walk.copies, func(said catalogCopy) bool { return part.holds(said.where) })
-		short := catalogShortParts(catalog, walk)
-		if len(short) == 0 || !strings.Contains(strings.Join(short, "\n"), "in the catalog's "+part.part+",") {
-			t.Errorf("a walk that skipped the %s was not reported short: %v", part.part, short)
+		for _, skip := range []struct {
+			what string
+			n    int
+		}{{"every sentence", -1}, {"one sentence", 1}} {
+			walk := walkCatalogCopy(catalog)
+			left := skip.n
+			walk.copies = slices.DeleteFunc(walk.copies, func(said catalogCopy) bool {
+				if left == 0 || !part.holds(said.where) {
+					return false
+				}
+				left--
+				return true
+			})
+			short := catalogShortParts(catalog, walk)
+			if !strings.Contains(strings.Join(short, "\n"), "in the catalog's "+part.part+",") {
+				t.Errorf("a walk that skipped %s of the %s was not reported short: %v", skip.what, part.part, short)
+			}
 		}
 	}
 }
@@ -479,6 +506,7 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 		{"no documents", dropPart("documents"), "in the catalog's documents,"},
 		{"no action catalog", dropPart("action_catalog"), "in the catalog's action catalog,"},
 		{"contract action", plantContractAction, ""},
+		{"router action list of contract lines only", plantContractLinesOnly, ""},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
@@ -490,7 +518,7 @@ func TestTheCatalogCopyWalkReportsWhatItIsGiven(t *testing.T) {
 			checkCatalogCopy(findings, catalog)
 			got := strings.Join(findings.messages, "\n")
 			if tc.want == "" && got != "" {
-				t.Errorf("a contract action's text was read:\n%s", got)
+				t.Errorf("planting at %s reported findings, want none:\n%s", tc.name, got)
 			}
 			if tc.want != "" && !strings.Contains(got, tc.want) {
 				t.Errorf("planting at %s reported %q, want %q", tc.name, got, tc.want)
@@ -537,8 +565,30 @@ func plantActionList(catalog map[string]any) bool {
 	return ok && appendTo(action, "description", "\nown_line:"+plantedDash)
 }
 
-// plantShortenedLine cuts a repeated contract line short, which leaves it the
-// agents module's own words and no longer the contract's.
+// plantContractLinesOnly leaves a router's action list only the lines it repeats
+// from contract summaries. The walk reads none of it, and no census asks it to.
+func plantContractLinesOnly(catalog map[string]any) bool {
+	action, ok := actionArgument(catalog, "change_activities")
+	if !ok {
+		return false
+	}
+	text, ok := action["description"].(string)
+	if !ok {
+		return false
+	}
+	summaries := contractSummaries(catalog)["change_activities"]
+	var repeated []string
+	for line := range strings.SplitSeq(text, "\n") {
+		if ownLines(line, summaries) == "" {
+			repeated = append(repeated, line)
+		}
+	}
+	action["description"] = strings.Join(repeated, "\n")
+	return len(repeated) > 0
+}
+
+// plantShortenedLine cuts a repeated contract line short at a word and adds the
+// plant. The line is then the agents module's own words, not the contract's.
 func plantShortenedLine(catalog map[string]any) bool {
 	action, ok := actionArgument(catalog, "change_activities")
 	if !ok {
@@ -548,10 +598,14 @@ func plantShortenedLine(catalog map[string]any) bool {
 	if !ok {
 		return false
 	}
+	summaries := contractSummaries(catalog)["change_activities"]
 	lines := strings.Split(text, "\n")
 	for i, line := range lines {
-		if dash := strings.Index(line, " — "); dash > 0 {
-			lines[i] = line[:dash+len(" —")]
+		if ownLines(line, summaries) != "" {
+			continue
+		}
+		if word := strings.LastIndexByte(line, ' '); word > strings.Index(line, ": ")+1 {
+			lines[i] = line[:word] + plantedDash
 			action["description"] = strings.Join(lines, "\n")
 			return true
 		}
@@ -721,4 +775,199 @@ func plantText(subtree any, text, plant string) bool {
 		}
 	}
 	return false
+}
+
+// checkContractActionWords fails a contract action's sentence that its own
+// api/crm.yaml operation does not say, which the walk above leaves unread. A
+// head the catalog puts before a contract sentence is its own copy. A sentence
+// is read again as printed, since a Markdown list collapsed onto one line
+// prints its markers as spaced hyphens.
+//
+//craft:ignore naked-any the catalog is decoded JSON, as readPublishedCatalog answers it
+func checkContractActionWords(t testing.TB, catalog any, contract operationWords) {
+	t.Helper()
+	actions, routed, described := catalogActions(catalog), 0, 0
+	for _, router := range slices.Sorted(maps.Keys(actions)) {
+		for _, action := range actions[router] {
+			route, _ := action["route"].(string)
+			if !contractRoute.MatchString(route) {
+				continue
+			}
+			routed++
+			own, served := contract.of(route)
+			if !served {
+				t.Errorf(".action_catalog.%s[%v] routes to %s, which no operation of %s serves", router, action["action"], route, copyContract)
+			}
+			summary := map[string]bool{contract.summary(route): true}
+			for _, member := range contractMembers {
+				where := fmt.Sprintf(".action_catalog.%s[%v].%s", router, action["action"], member)
+				words, own := contractActionWords(action[member], member), own
+				if member == "does" {
+					words, own = doesLine(t, where, action[member]), summary
+					described += min(1, len(words))
+				}
+				for _, said := range words {
+					head, tail, cut := strings.Cut(said, ": ")
+					switch {
+					case own[said]:
+						langcopytest.EnglishMarkdown(t, where, said)
+					case cut && own[tail]:
+						langcopytest.EnglishText(t, where, head)
+						langcopytest.EnglishMarkdown(t, where, tail)
+					default:
+						t.Errorf("%s says %q, which its operation in %s does not say, so no gate reads it as this action's", where, said, copyContract)
+					}
+				}
+			}
+		}
+	}
+	if routed == 0 || described < routed {
+		t.Errorf("read the does line of %d of the catalog's %d contract actions, and each has one", described, routed)
+	}
+}
+
+// doesLine is a contract action's does line, which the catalog prints as one
+// sentence. Anything but a nonempty string is no does line, whatever it holds.
+//
+//craft:ignore naked-any the node is the decoded member as the catalog holds it
+func doesLine(t testing.TB, where string, node any) []string {
+	t.Helper()
+	does, isString := node.(string)
+	if collapsed := strings.Join(strings.Fields(does), " "); collapsed != "" {
+		return []string{collapsed}
+	}
+	if node != nil || isString {
+		t.Errorf("%s is %v, and a does line is one nonempty sentence", where, node)
+	}
+	return nil
+}
+
+//craft:ignore naked-any the node is any part of the decoded catalog
+func contractActionWords(node any, key string) []string {
+	var words []string
+	switch value := node.(type) {
+	case map[string]any:
+		for _, member := range slices.Sorted(maps.Keys(value)) {
+			words = append(words, contractActionWords(value[member], member)...)
+		}
+	case []any:
+		for _, child := range value {
+			words = append(words, contractActionWords(child, key)...)
+		}
+	case string:
+		if catalogMembers[key] == catalogProse {
+			words = append(words, strings.Join(strings.Fields(value), " "))
+		}
+	}
+	return words
+}
+
+func TestTheCatalogTakesAContractActionsWordsFromTheContract(t *testing.T) {
+	t.Parallel()
+	checkContractActionWords(t, readPublishedCatalog(t), readOperationWords(t))
+}
+
+// borrowDoesLine gives a contract action the does line of another.
+func borrowDoesLine(catalog, action map[string]any) bool {
+	own, _ := action["does"].(string)
+	for _, actions := range catalogActions(catalog) {
+		for _, other := range actions {
+			route, _ := other["route"].(string)
+			if does, said := other["does"].(string); said && contractRoute.MatchString(route) && does != own {
+				action["does"] = does
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// doesFromElsewhere gives action, as its does line, a description its operation
+// holds other than its summary.
+func doesFromElsewhere(_, action map[string]any, contract operationWords) bool {
+	route, _ := action["route"].(string)
+	_, operation := contract.operation(route)
+	if operation == nil {
+		return false
+	}
+	for _, said := range walkContractCopy(operation, "", nil) {
+		if said.Field == "description" {
+			action["does"] = strings.Join(strings.Fields(said.Text), " ")
+			return true
+		}
+	}
+	return false
+}
+
+// printListInBody gives the operation of action a Markdown list, and prints it
+// in action's body collapsed onto one line, as the catalog prints a description.
+func printListInBody(contract operationWords, action map[string]any) bool {
+	route, _ := action["route"].(string)
+	_, operation := contract.operation(route)
+	if operation == nil {
+		return false
+	}
+	for _, said := range walkContractCopy(operation, "", nil) {
+		if said.Field == "description" {
+			said.node.Value += "\n\n- One choice.\n- Another."
+			printed := strings.Join(strings.Fields(said.node.Value), " ")
+			action["body"] = map[string]any{"properties": map[string]any{"note": map[string]any{"description": printed}}}
+			return true
+		}
+	}
+	return false
+}
+
+// A sentence of the catalog's own is read in a contract action's body or before
+// its does line. A contract sentence is read as printed. A contract action with
+// no words is short.
+func TestAContractActionsOwnWordsAreRead(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name  string
+		plant func(catalog, action map[string]any, contract operationWords) bool
+		want  string
+	}{
+		{"body description", func(_, action map[string]any, _ operationWords) bool {
+			action["body"] = map[string]any{"properties": map[string]any{"note": map[string]any{"description": plantedDash}}}
+			return true
+		}, "its operation in api/crm.yaml does not say"},
+		{"another operation's does line", func(catalog, action map[string]any, _ operationWords) bool {
+			return borrowDoesLine(catalog, action)
+		}, "its operation in api/crm.yaml does not say"},
+		{"a does line its operation says only elsewhere", doesFromElsewhere, "its operation in api/crm.yaml does not say"},
+		{"head before the does line", func(_, action map[string]any, _ operationWords) bool {
+			does, ok := action["does"].(string)
+			action["does"] = "Gone — soon: " + does
+			return ok
+		}, "uses a dash"},
+		{"list printed on one line", func(_, action map[string]any, contract operationWords) bool {
+			return printListInBody(contract, action)
+		}, "uses a dash"},
+		{"no does line", func(_, action map[string]any, _ operationWords) bool { delete(action, "does"); return true }, ""},
+		{"a does object holding its summary", func(_, action map[string]any, contract operationWords) bool {
+			route, _ := action["route"].(string)
+			action["does"] = map[string]any{"description": contract.summary(route)}
+			return contract.summary(route) != ""
+		}, "a does line is one nonempty sentence"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			contract := readOperationWords(t)
+			catalog, ok := readPublishedCatalog(t).(map[string]any)
+			if !ok || !plantInContractAction(catalog, func(action map[string]any) bool { return tc.plant(catalog, action, contract) }) {
+				t.Fatalf("the catalog has no contract action to plant %s in", tc.name)
+			}
+			findings := &parityFindings{TB: t}
+			checkContractActionWords(findings, catalog, contract)
+			got := strings.Join(findings.messages, "\n")
+			want := tc.want
+			if want == "" {
+				want = "and each has one"
+			}
+			if !strings.Contains(got, want) {
+				t.Errorf("planting %s reported %q, want %q", tc.name, got, want)
+			}
+		})
+	}
 }

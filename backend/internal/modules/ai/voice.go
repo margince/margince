@@ -408,14 +408,14 @@ func (s *VoiceStore) ArchiveProfile(ctx context.Context, id ids.UUID, ifVersion 
 	}
 	var archived VoiceProfile
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
+		if _, err := storekit.LockRow(ctx, tx, "voice_profile", id, storekit.IncludeArchived); err != nil {
+			return err
+		}
 		if repeat, err := auth.ArchivedAlready(ctx, tx, "voice_profile", id); err != nil || repeat {
 			if err == nil {
 				archived, err = scanVoiceProfile(tx.QueryRow(ctx,
 					storekit.SQLf(`SELECT %s FROM voice_profile WHERE id = $1`, voiceProfileColumns), id))
 			}
-			return err
-		}
-		if _, err := storekit.LockRow(ctx, tx, "voice_profile", id, storekit.LiveOnly); err != nil {
 			return err
 		}
 		before, err := s.visibleProfile(ctx, tx, id)

@@ -219,8 +219,8 @@ func TestQuietReviewSaysWeGotNoReplyWhenWeWroteLast(t *testing.T) {
 	}
 
 	basis := e.appliedCorrection(t, id).Basis
-	if !strings.Contains(basis, "We wrote to Anna Weber") {
-		t.Errorf("basis = %q, want it to say we wrote and got nothing back", basis)
+	if !strings.Contains(basis, "Your team wrote to Anna Weber") {
+		t.Errorf("basis = %q, want it to say the team wrote and got nothing back", basis)
 	}
 }
 

@@ -18,6 +18,7 @@ import (
 	"log/slog"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -89,7 +90,14 @@ func startRunner(t *testing.T, pool *pgxpool.Pool, composed *Extensions) (*jobs.
 // control, for the one assertion that is ABOUT what was logged.
 func startRunnerLogging(t *testing.T, pool *pgxpool.Pool, composed *Extensions, log *slog.Logger) (*jobs.Runner, <-chan *river.Event) {
 	t.Helper()
-	runner, err := NewJobRunner(pool, log, JobRunnerConfig{Extensions: composed})
+	return startRunnerWith(t, pool, log, JobRunnerConfig{Extensions: composed})
+}
+
+// startRunnerWith is startRunner with the whole runner configuration under the
+// test's control.
+func startRunnerWith(t *testing.T, pool *pgxpool.Pool, log *slog.Logger, cfg JobRunnerConfig) (*jobs.Runner, <-chan *river.Event) {
+	t.Helper()
+	runner, err := NewJobRunner(pool, log, cfg)
 	if err != nil {
 		t.Fatalf("NewJobRunner: %v", err)
 	}
@@ -568,4 +576,51 @@ func (b *syncBuffer) String() string {
 	b.mu.Lock()
 	defer b.mu.Unlock()
 	return b.buf.String()
+}
+
+// TestAComposedJobSnoozesWhileTheInstallationIsPausedAndRunsOnceItIsNot boots
+// the real runner with a paused installation. The composed tick must snooze
+// without running the unit's handler. Once the pause lifts and the snoozed row
+// comes due, the tick runs.
+func TestAComposedJobSnoozesWhileTheInstallationIsPausedAndRunsOnceItIsNot(t *testing.T) {
+	t.Parallel()
+	e := integration.Setup(t)
+	integration.ApplyRiverSchema(t)
+	seedWorkspaces(t, e, 0)
+
+	var paused atomic.Bool
+	paused.Store(true)
+	var ticks atomic.Int32
+	decl := testJobDecl()
+	composed := composeJob(t, decl, func(context.Context, extension.Runtime) error {
+		ticks.Add(1)
+		return nil
+	})
+	startRunnerWith(t, e.Pool, slog.New(slog.DiscardHandler), JobRunnerConfig{
+		Extensions: composed,
+		Paused:     func(context.Context) bool { return paused.Load() },
+	})
+
+	var state string
+	waitUntil(t, func() bool {
+		state, _, _, _ = postponedRow(t, e.Pool, decl.DispatcherKind())
+		return state == "scheduled" || state == "completed"
+	}, "the dispatcher's first tick to finish or snooze")
+	if state != "scheduled" {
+		t.Fatalf("the dispatcher row is %q under a paused installation, want scheduled (snoozed)", state)
+	}
+	if n := ticks.Load(); n != 0 {
+		t.Fatalf("the unit's handler ran %d times under a paused installation, want 0", n)
+	}
+	if n := countJobRows(t, e.Pool, decl.ChildKind()); n != 0 {
+		t.Fatalf("the paused dispatcher queued %d children, want 0", n)
+	}
+
+	paused.Store(false)
+	if _, err := e.Pool.Exec(context.Background(),
+		`UPDATE river_job SET scheduled_at = now() WHERE kind = $1 AND state = 'scheduled'`,
+		decl.DispatcherKind()); err != nil {
+		t.Fatalf("bringing the snoozed tick due: %v", err)
+	}
+	waitUntil(t, func() bool { return ticks.Load() > 0 }, "the unit's handler to run once the pause lifts")
 }

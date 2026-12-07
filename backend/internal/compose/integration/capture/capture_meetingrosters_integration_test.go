@@ -24,20 +24,17 @@ import (
 func runMeetingRosterTasks(t *testing.T, e *integration.SearchEnv) {
 	t.Helper()
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
+	now := captureNow
 	engine, err := datatask.New(e.Pool, []datatask.Task{
 		meetingrosters.GraphGuestsDataTask(identity.NewService(e.Pool)), meetingrosters.BirthRostersDataTask(),
-	}, "test", func() time.Time { return captureNow }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
+	}, "test", func() time.Time { return now }, func(context.Context, pgx.Tx, datatask.Progress) error { return nil })
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := engine.Seed(ctx); err != nil {
 		t.Fatal(err)
 	}
-	for range 20 {
-		if _, err := engine.Execute(ctx); err != nil {
-			t.Fatal(err)
-		}
-	}
+	integration.DrainDataTask(ctx, t, engine, &now, nil)
 }
 
 // olderReview captures the "review" event with a colleague and a guest on it.

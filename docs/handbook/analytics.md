@@ -82,11 +82,11 @@ Two sections appear only for some seats. **My outcomes** is for a seat that sees
 
 Analytics opens on **Overview**. The opening view follows your work and the view you last chose. Its views sit beside the page name, with the record scope and **Date range** at the far end. **View**, at the end of the tab row, holds the rest. On Sales review that is the pipeline, the **Expected close window** and **Filters**, each with what it holds now. Under them are **Save view**, **Report templates** and **Export CSV**.
 
-**Sales review** opens with one card of readings: sales won, then the applicable forecast, the modelled range and pipeline due this quarter. Each reading has one short line under it, such as the target or how far the forecast falls short of it. The small **i** beside a reading opens what it rests on. Sales won carries its goal when a matching target or published sales goals are available, with a link to **Progress**. When its basis is recorded, the forecast’s label names it, such as **Manager’s call**, **Won + Likely deals** or **Won + weighted open deals**. A manager call shows its date.
+**Sales review** opens with one card of readings: sales won, then the applicable forecast, the modeled range and pipeline due this quarter. Each reading has one short line under it, such as the target or how far the forecast falls short of it. The small **i** beside a reading opens what it rests on. Sales won carries its goal when a matching target or published sales goals are available, with a link to **Progress**. When its basis is recorded, the forecast’s label names it, such as **Manager’s call**, **Won + Likely deals** or **Won + weighted open deals**. A manager call shows its date.
 
-The modelled range is separate from that forecast. A chart under the readings shows sales won so far. When there is a target, it is a line across, and an even rate to it is a broken line. While the period is still running and the forecast can be shown, the chart carries it on to the period's end as a broken line. With it, the modelled range shows as a band that opens from today to its low and high ends, when both are set. Point at the chart to read a week's total beside that day's even rate.
+The modeled range is separate from that forecast. A chart under the readings shows sales won so far. When there is a target, it is a line across, and an even rate to it is a broken line. While the period is still running and the forecast can be shown, the chart carries it on to the period's end as a broken line. With it, the modeled range shows as a band that opens from today to its low and high ends, when both are set. Point at the chart to read a week's total beside that day's even rate.
 
-On this quarter, the readings work as the chart's tabs. Choose sales won, the forecast or the modelled range to show it on the chart. The foot of the chart then offers **View records** for sales won, or **Open forecast**. Pipeline due this quarter opens its records. Without a chart, each reading opens its records or the **Forecast** section itself.
+On this quarter, the readings work as the chart's tabs. Choose sales won, the forecast or the modeled range to show it on the chart. The foot of the chart then offers **View records** for sales won, or **Open forecast**. Pipeline due this quarter opens its records. Without a chart, each reading opens its records or the **Forecast** section itself.
 
 **Quarter outlook** sits beside the readings, with **Needs your attention** under it. It leads with one sentence on where the quarter stands, followed by the rest of that paragraph; **Read the full outlook** opens the later paragraphs. It uses the figures and evidence for the selected view. **View supporting records** opens its sources. Available actions stay usable while the text loads or cannot be written. Empty summaries and empty decision sections are left out.
 
@@ -148,8 +148,9 @@ Every Analytics report card carries **Explain this number**. It opens **How this
 number is built** and gives you three things:
 
 1. **The definition** of the filter, the grouping and the total, in words.
+   Each field has the name the question builder gives it.
 2. **Source rows**: the records behind the number, limited to what the report
-   covered. Amounts are shown as money. Column names are put into your words where Margince knows them; others keep their original name.
+   covered. Amounts are shown as money. The record ID, the amounts, the stage, the owner and the pipeline have headings of their own. Every other column shows under its name in the question builder. A column with neither is hidden.
 3. **A warning where the figures may be old.** If the link did
    not say when the number was worked out, the figures were worked out again
    right now. The panel says so: "If an exchange rate changed since, they may

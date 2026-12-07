@@ -120,14 +120,14 @@ func (w *Flusher) send(ctx context.Context, session chatlinks.Session, pending c
 			}
 			continue
 		}
-		lines, err := w.lines(ctx, pending.Link, rewrite.Items)
+		lines, unfiled, err := w.lines(ctx, pending.Link, rewrite.Items)
 		if err != nil {
 			return err
 		}
 		if err := session.Chat.Update(ctx, pending.Link.ChannelSlug, rewrite.MessageID, chatPostText(record, lines, w.Origin)); err != nil {
 			return err
 		}
-		if err := w.Store.MarkRewritten(ctx, pending.Link.ID, rewrite.MessageID); err != nil {
+		if err := w.Store.MarkRewritten(ctx, pending.Link.ID, rewrite.MessageID, unfiled); err != nil {
 			return err
 		}
 	}
@@ -141,7 +141,7 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	if _, native := chat.(chatwire.RootReader); native {
 		return w.postNative(ctx, chat, pending, record)
 	}
-	lines, err := w.lines(ctx, pending.Link, pending.Items)
+	lines, unfiled, err := w.lines(ctx, pending.Link, pending.Items)
 	if err != nil || len(pending.Items) == 0 {
 		return err
 	}
@@ -149,41 +149,59 @@ func (w *Flusher) post(ctx context.Context, chat chatlinks.Chat, pending chatlin
 	for _, item := range pending.Items {
 		carried = append(carried, item.ID)
 	}
-	// The first item names the post, so a retry after a lost answer reuses the
-	// same client_msg_id and the chat posts it once.
-	postID := pending.Items[0].ID
+	// The first filed item names the post, so a retry after a lost answer
+	// reuses the same client_msg_id and the chat posts it once. An unfiled item
+	// never names it: once reopened, its own post must not repeat that key.
+	postID := firstFiled(pending.Items, unfiled)
 	if len(lines) == 0 {
-		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, pending.Link.MessageDetail)
+		return w.Store.MarkPosted(ctx, pending.Link.ID, postID, "", carried, unfiled, pending.Link.MessageDetail)
 	}
 	posted, err := chat.Post(ctx, pending.Link.ChannelSlug, chatPostText(record, lines, w.Origin), postID.String(), pending.Link.RootID)
 	if err != nil {
 		return err
 	}
-	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, posted.ID, carried, pending.Link.MessageDetail)
+	return w.Store.MarkPosted(ctx, pending.Link.ID, postID, posted.ID, carried, unfiled, pending.Link.MessageDetail)
 }
 
-// lines renders each item, reading an activity through sharedActivity. An
-// activity the workspace may no longer read is withdrawn instead of shown.
+// firstFiled is the first item that is not unfiled, or the first item when
+// every one is.
+func firstFiled(items, unfiled []chatlinks.Item) ids.UUID {
+	skip := map[ids.UUID]bool{}
+	for _, item := range unfiled {
+		skip[item.ID] = true
+	}
+	for _, item := range items {
+		if !skip[item.ID] {
+			return item.ID
+		}
+	}
+	return items[0].ID
+}
+
+// lines renders each item, reading an activity through linkSource. An
+// activity the workspace may no longer read is withdrawn instead of shown. One
+// no longer filed on the link's record is returned as unfiled.
 // This path cannot read who is in the channel, so it cannot judge an email for
 // Important changes (materialemail.go) and leaves it to CRM History.
-func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, items []chatlinks.Item) ([]string, error) {
+func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, items []chatlinks.Item) ([]string, []chatlinks.Item, error) {
 	out := make([]string, 0, len(items))
+	var unfiled []chatlinks.Item
 	seenLines := map[string]bool{}
 	for _, item := range channelTransitions(items) {
 		var shared sharedText
 		if item.ActivityID != nil {
-			err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
-				var err error
-				shared, err = sharedActivity(ctx, tx, *item.ActivityID)
-				return err
-			})
-			if err != nil {
-				return nil, err
+			var err error
+			if shared, err = w.linkSource(ctx, link, *item.ActivityID); err != nil {
+				return nil, nil, err
 			}
 			if !shared.ok {
 				if err := w.Store.Withdraw(ctx, *item.ActivityID); err != nil {
-					return nil, err
+					return nil, nil, err
 				}
+				continue
+			}
+			if unfiledSource(item, shared) {
+				unfiled = append(unfiled, item)
 				continue
 			}
 		}
@@ -197,7 +215,22 @@ func (w *Flusher) lines(ctx context.Context, link chatlinks.Link, items []chatli
 			}
 		}
 	}
-	return out, nil
+	return out, unfiled, nil
+}
+
+// linkSource reads an activity as sharedActivity does, and whether it is still
+// filed on the link's record.
+func (w *Flusher) linkSource(ctx context.Context, link chatlinks.Link, id ids.UUID) (sharedText, error) {
+	var out sharedText
+	err := database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
+		var err error
+		if out, err = sharedActivity(ctx, tx, id); err != nil || !out.ok {
+			return err
+		}
+		out.filed, err = filedOnLink(ctx, tx, link, id)
+		return err
+	})
+	return out, err
 }
 
 // refreshCard posts the card once and edits it only when a fact it shows

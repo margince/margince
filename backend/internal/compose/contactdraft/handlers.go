@@ -83,5 +83,13 @@ func decodeRequest(w http.ResponseWriter, r *http.Request) (Request, bool) {
 		project := ids.From[ids.ProjectKind](ids.UUID(*body.ProjectId))
 		req.ProjectID = &project
 	}
+	if body.DealId != nil {
+		if err := httperr.RequireBodyID("deal_id", ids.UUID(*body.DealId)); err != nil {
+			httperr.Write(w, r, err)
+			return Request{}, false
+		}
+		deal := ids.From[ids.DealKind](ids.UUID(*body.DealId))
+		req.DealID = &deal
+	}
 	return req, true
 }

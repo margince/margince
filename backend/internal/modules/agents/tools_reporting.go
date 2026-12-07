@@ -19,6 +19,7 @@ import (
 // ReportingRead selects a read operation over the same reporting engine as HTTP.
 type ReportingRead struct {
 	Scheduled         bool                              `json:"scheduled,omitempty"`
+	Archived          bool                              `json:"archived,omitempty"`
 	Mode              string                            `json:"mode" enum:"catalog,evaluate,reports,report,report_evaluation,editions,edition,evidence,compare,commission_summary"`
 	Selection         crmcontracts.ReportingSelection   `json:"selection,omitempty"`
 	ID                ids.UUID                          `json:"id,omitempty"`

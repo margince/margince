@@ -50,28 +50,10 @@
   white-space: nowrap;
 }
 
-/* The BOX a refusal sits in inside the set-password dialog. It sits in a
-   wrapping flex line (`.users-link-row`), so it takes the whole next line
-   rather than being squeezed between the controls it is about — and the line
-   is the box's business, because the notice inside it owns no layout. */
-.users-formerror {
-  flex-basis: 100%;
-}
-
-/* The link and its copy button share a line when the card is wide enough, the
-   link taking the slack; otherwise Copy drops below. The link wraps rather than
-   truncates, because a clipped URL hides what is being copied. */
+/* The dialog's body has no gap of its own, so the link row keeps a margin from
+   the sentence above and the expiry below. */
 .users-link-row {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2);
   margin: var(--space-2) 0;
-}
-
-.users-link-row .code-block {
-  flex: 1 1 20rem;
-  min-width: 0;
 }
 
 .users-retirement-address {

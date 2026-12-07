@@ -15,6 +15,7 @@ this installation goes, so an operator must choose it; it is never inherited.
 | [`anthropic_cloud.yaml`](anthropic_cloud.yaml) | `local_small` and `cheap_cloud` to `claude-haiku-5-5`, `premium` and `frontier` to `claude-sonnet-5-5`, embeddings to `gemini-embedding-001` | `ANTHROPIC_API_KEY` and `GEMINI_API_KEY` |
 | [`openrouter_openai.yaml`](openrouter_openai.yaml) | `local_small` and `cheap_cloud` to `gpt-6-luna`, `premium` and `frontier` to `gpt-5.4-mini` with thinking on, through OpenRouter, embeddings to `text-embedding-3-large` at 1024 | `OPENAI_COMPATIBLE_API_KEY` |
 | [`openrouter_gemma4.yaml`](openrouter_gemma4.yaml) | every tier to a Gemma 4 an operator could self-host, brokered, host left to the broker. First run offers this one for OpenRouter | `OPENAI_COMPATIBLE_API_KEY` |
+| [`openrouter_deepseek.yaml`](openrouter_deepseek.yaml) | every tier to `deepseek-v4.1-flash` with thinking set low, through OpenRouter, on a pinned list of US hosts, embeddings to `bge-m3` at 1024 | `OPENAI_COMPATIBLE_API_KEY` |
 | [`openrouter_mistral_eu.yaml`](openrouter_mistral_eu.yaml) | every lane, embeddings included, to Mistral's EU-region endpoint (`only: [mistral/eu]`) | `OPENAI_COMPATIBLE_API_KEY` |
 | [`gemma4_local_ollama.yaml`](gemma4_local_ollama.yaml) | every tier to `gemma4:12b` on loopback Ollama, embeddings to `bge-m3`; zero egress. Not yet measured | Ollama with both models pulled, nothing else |
 

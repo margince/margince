@@ -8,7 +8,7 @@
 // from a capitalised function call. A component handed as a prop. A namespace
 // import or `export *`. A hook's string from arguments that read no failure. A
 // nested destructure of `error`. A wrapper spreading its props onto Modal. A
-// hand-made role="dialog" drawer. A lazy() load through a helper.
+// hand-made role="dialog" drawer.
 
 import { join, relative, sep } from "node:path";
 import ts from "typescript";
@@ -18,7 +18,6 @@ import {
   declarations,
   defOf,
   descendants,
-  dialogSet,
   elementsIn,
   fnOf,
   handedJsx,
@@ -44,6 +43,7 @@ import { dialogBoxes, type Keys } from "../../scripts/lib/dialogrows";
 import { sourceFileAt } from "../../scripts/lib/source-tree";
 import { bindingOf } from "../../src/testing/classnames";
 import type { CensusFile, CensusRule, CensusTree } from "../tree";
+import { isMarkup, markupDialogs } from "./dialogrows.census";
 
 const DRAWER = "modal-drawer";
 const MODAL = join(srcDir, "design-system", "modal.tsx");
@@ -68,11 +68,6 @@ const THROWN_INTO = new Set(["onError", "catch"]);
 const ERROR_PROP = "hands a request's failure to an ErrorLine";
 const FAILURE_READ = "draws a request's failure in an ErrorLine";
 
-// Stories are in: a reader copies them. Tests are out: their Modals are fixtures.
-const isMarkup = (file: CensusFile) =>
-  (file.area === "src" || file.area === "extensions") &&
-  /\.(tsx|jsx)$/.test(file.path) &&
-  !/\.test\.(tsx|jsx)$/.test(file.path);
 const isStory = (path: string) => /\.stories\.(tsx|jsx)$/.test(path);
 const inDesignSystem = (n: ts.Node) =>
   n.getSourceFile().fileName.startsWith(DESIGN_SYSTEM);
@@ -391,7 +386,9 @@ function drawsDrawer(scan: Scan, n: ts.Node): boolean {
   }
   const drawn = (boxesAt(scan, n) ?? []).map((box) => box.includes(DRAWER));
   const wrapper = inDesignSystem(n) && !isStory(n.getSourceFile().fileName);
-  return wrapper ? drawn.every(Boolean) : drawn.some(Boolean);
+  return (
+    drawn.length > 0 && (wrapper ? drawn.every(Boolean) : drawn.some(Boolean))
+  );
 }
 
 // A local name for JSX, or a lower-case function that builds it, renders
@@ -481,13 +478,13 @@ function drawerOnly(scan: Scan) {
 
 const scans = new WeakMap<CensusTree, Scan>();
 
-function scanned(corpus: readonly CensusFile[], tree: CensusTree): Scan {
+function scanned(tree: CensusTree): Scan {
   const known = scans.get(tree);
   if (known) return known;
-  const sources = corpus.flatMap((file) => file.source ?? []);
+  const { sources, dialogs } = markupDialogs(tree);
   const scan: Scan = {
     shape: {
-      ...dialogSet(sources),
+      ...dialogs,
       counted: countedWrappers(sources),
       maxFields: maxFields(),
     },
@@ -721,6 +718,13 @@ const isFailedStatus = (x: ts.Expression) => {
   return ts.isStringLiteralLike(e) && e.text === FAILED_STATUS;
 };
 
+// "failed": the condition holds only when a request failed. "fine": it fails
+// only when a request failed, so `&&` and `||` swap which side decides.
+const either = (sides: (Polarity | undefined)[], p: Polarity) =>
+  sides.includes(p) ? p : undefined;
+const every = (sides: (Polarity | undefined)[], p: Polarity) =>
+  sides.every((side) => side === p) ? p : undefined;
+
 // Whether a condition holds when a request failed, or when it did not.
 function polarity(scan: Scan, e: ts.Expression): Polarity | undefined {
   const x = unwrapped(e);
@@ -737,8 +741,9 @@ function polarity(scan: Scan, e: ts.Expression): Polarity | undefined {
     if (status && NOT_EQUALS.has(op)) return "fine";
     if (BOTH_SIDES.has(op)) {
       const sides = [polarity(scan, x.left), polarity(scan, x.right)];
-      if (sides.includes("failed")) return "failed";
-      return sides.includes("fine") ? "fine" : undefined;
+      return op === ts.SyntaxKind.AmpersandAmpersandToken
+        ? (either(sides, "failed") ?? every(sides, "fine"))
+        : (every(sides, "failed") ?? either(sides, "fine"));
     }
   }
   return readsFailure(scan, x) ? "failed" : undefined;
@@ -994,7 +999,7 @@ export const rule: CensusRule = {
   name: "drawer-refusal",
   corpus: (tree) => tree.files.filter(isMarkup),
   floors: (corpus, tree) => {
-    const scan = scanned(corpus, tree);
+    const scan = scanned(tree);
     const via = reached(scan);
     const drawers = scan.drawers.size;
     return [
@@ -1019,7 +1024,7 @@ export const rule: CensusRule = {
         : ["no drawer was found through a {children} wrapper"]),
     ];
   },
-  across: (corpus, tree) => findings(scanned(corpus, tree)),
+  across: (_corpus, tree) => findings(scanned(tree)),
   advice:
     "in a drawer, a refused write or read is WriteRefused: a save's last in DrawerBody, a failed read first in place of the content, a row's in its Panel's PanelNotices. ErrorLine stays for a field's fault or a standing state",
 };

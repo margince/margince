@@ -99,7 +99,7 @@ func completeContactName(ctx context.Context, tx pgx.Tx, contactID ids.ContactID
 	// a machine claim on the field human precedence is arbitrated by.
 	var previousFullName string
 	err := tx.QueryRow(ctx,
-		`SELECT full_name FROM contact WHERE id = $1 FOR UPDATE`, contactID).Scan(&previousFullName)
+		`SELECT full_name FROM contact WHERE id = $1 FOR NO KEY UPDATE`, contactID).Scan(&previousFullName)
 	// No row means the contact is gone — erasure deletes it — so there is no
 	// name left to complete.
 	if errors.Is(err, pgx.ErrNoRows) {

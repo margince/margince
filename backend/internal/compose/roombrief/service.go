@@ -92,7 +92,7 @@ func (s *Service) assemble(ctx context.Context, roomID ids.DealRoomID) (Input, e
 
 // wireSentences drops the whole sentence when any citation is not an id,
 // rather than showing a claim on partial evidence.
-func wireSentences(in []Sentence) []crmcontracts.DealRoomBriefSentence {
+func wireSentences(in []Line) []crmcontracts.DealRoomBriefSentence {
 	out := make([]crmcontracts.DealRoomBriefSentence, 0, len(in))
 	for _, sentence := range in {
 		evidence := make([]crmcontracts.DealRoomBriefEvidence, 0, len(sentence.Evidence))
@@ -110,11 +110,16 @@ func wireSentences(in []Sentence) []crmcontracts.DealRoomBriefSentence {
 		if len(evidence) == 0 {
 			continue
 		}
-		out = append(out, crmcontracts.DealRoomBriefSentence{
+		wired := crmcontracts.DealRoomBriefSentence{
 			Text:     sentence.Text,
 			Nature:   crmcontracts.DealRoomBriefSentenceNature(sentence.Nature),
 			Evidence: evidence,
-		})
+		}
+		if sentence.Action != "" {
+			action := crmcontracts.DealRoomBriefSentenceAction(sentence.Action)
+			wired.Action = &action
+		}
+		out = append(out, wired)
 	}
 	return out
 }

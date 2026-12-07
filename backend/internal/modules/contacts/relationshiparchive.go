@@ -29,8 +29,14 @@ func (s *Store) archiveRelationshipTx(ctx context.Context, tx pgx.Tx, id ids.UUI
 	if err := lockContactForEmployment(ctx, tx, id); err != nil {
 		return relationshipRow{}, err
 	}
+	if _, err := storekit.LockRow(ctx, tx, "relationship", id, storekit.IncludeArchived); err != nil {
+		return relationshipRow{}, err
+	}
 	current, err := s.visibleRelationship(ctx, tx, id)
 	if err != nil {
+		return relationshipRow{}, err
+	}
+	if err := requireRelationshipRemovalGrants(ctx, current); err != nil {
 		return relationshipRow{}, err
 	}
 	// Before the anchor's live gate: an edge archived with its contact or
@@ -38,7 +44,7 @@ func (s *Store) archiveRelationshipTx(ctx context.Context, tx pgx.Tx, id ids.UUI
 	if archived, err := auth.ArchivedAlready(ctx, tx, "relationship", id); err != nil || archived {
 		return current, err
 	}
-	if err := requireRelationshipArchive(ctx, tx, current); err != nil {
+	if err := ensureRelationshipAnchorWritable(ctx, tx, current.Kind, current.endpoints()); err != nil {
 		return relationshipRow{}, err
 	}
 	p := storekit.NewPatch()
@@ -71,6 +77,16 @@ func (s *Store) archiveRelationshipTx(ctx context.Context, tx pgx.Tx, id ids.UUI
 // needs the relationship delete grant. dealseat.RemovalGrants names that grant,
 // so a staged archive and an undo ask the same.
 func requireRelationshipArchive(ctx context.Context, tx pgx.Tx, current relationshipRow) error {
+	if err := requireRelationshipRemovalGrants(ctx, current); err != nil {
+		return err
+	}
+	return ensureRelationshipAnchorWritable(ctx, tx, current.Kind, current.endpoints())
+}
+
+// requireRelationshipRemovalGrants is the part of requireRelationshipArchive
+// that reads only the caller's grants. A repeat archive asks it too, so an
+// archived edge refuses the same caller a live one refuses.
+func requireRelationshipRemovalGrants(ctx context.Context, current relationshipRow) error {
 	if err := refuseGenericProjectCompany(current.Kind); err != nil {
 		return err
 	}
@@ -78,10 +94,7 @@ func requireRelationshipArchive(ctx context.Context, tx pgx.Tx, current relation
 		return err
 	}
 	anchorObject, _ := relationshipAnchor(current.Kind)
-	if err := auth.Require(ctx, anchorObject, principal.ActionUpdate); err != nil {
-		return err
-	}
-	return ensureRelationshipAnchorWritable(ctx, tx, current.Kind, current.endpoints())
+	return auth.Require(ctx, anchorObject, principal.ActionUpdate)
 }
 
 // stampArchivable sets each listed edge's answer from requireRelationshipArchive.

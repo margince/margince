@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { skipToken, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { addressKey } from "../../lib/addresskey";
@@ -53,21 +53,27 @@ export function sameCountries(
 /** The countries the sender stated on the message being written. */
 export function useRecipientCountries(seed?: readonly RecipientCountry[]) {
   const [stated, setStated] = useState<readonly RecipientCountry[]>(seed ?? []);
-  const without = (list: readonly RecipientCountry[], address: string) =>
-    list.filter((entry) => entry.address !== addressKey(address));
-  return {
-    stated,
-    /** States a country, or clears it with `null`. */
-    state: (address: string, country: string | null) =>
-      setStated((now) => [
-        ...without(now, address),
-        { address: addressKey(address), country },
-      ]),
-    /** Goes back to the record's country. */
-    forget: (address: string) => setStated((now) => without(now, address)),
-    restore: (list: readonly RecipientCountry[] | undefined) =>
-      setStated(list ?? []),
-  };
+  // The address fields skip a render while this object stays the same.
+  return useMemo(
+    () => ({
+      stated,
+      /** States a country, or clears it with `null`. */
+      state: (address: string, country: string | null) =>
+        setStated((now) => [
+          ...without(now, address),
+          { address: addressKey(address), country },
+        ]),
+      /** Goes back to the record's country. */
+      forget: (address: string) => setStated((now) => without(now, address)),
+      restore: (list: readonly RecipientCountry[] | undefined) =>
+        setStated(list ?? []),
+    }),
+    [stated],
+  );
+}
+
+function without(list: readonly RecipientCountry[], address: string) {
+  return list.filter((entry) => entry.address !== addressKey(address));
 }
 
 export type RecipientCountries = ReturnType<typeof useRecipientCountries>;

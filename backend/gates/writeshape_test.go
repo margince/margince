@@ -30,7 +30,7 @@ import (
 const chatJudgementAuditOnly = "keeps whether a pending chat item reaches its channel. The closed catalog's one chat_link type, chat_link.status_changed, announces a link status, and the judgement changes none. Nothing downstream goes stale, because the flush reads the item again. The audit row records judgement_post and judgement_fingerprint before and after, never the outcome text"
 
 // chatLinksAuditOnly is why every chat-link writer audits without an event.
-const chatLinksAuditOnly = "chat links are audit-only: the closed catalog (events.md \u00a75) has one chat_link type, chat_link.status_changed, and these writes change no link status. The closed-verb law forbids inventing another build-side. Nothing downstream goes stale, because the flush and the panel read chat_link again. The audit row records the channel, the records and the level, never a token or chat text"
+const chatLinksAuditOnly = "chat links are audit-only: the closed catalog (events.md \u00a75) has one chat_link type, chat_link.status_changed, and these writes change no link status. The closed-verb law forbids inventing another build-side. Nothing downstream goes stale, because the flush and the panel read chat_link again. The audit row records the link or conversation state (channel, records and level; or root id, revisions, content digest, activity id and last error), never a token or chat text"
 
 // auditOnlyWrites are the ratified audit-without-event functions, keyed
 // by "package-dir:FuncName". Every entry carries the rationale for the
@@ -64,10 +64,12 @@ var auditOnlyWrites = gatekit.Waive(map[string]string{
 	"internal/modules/chatlinks:applySyncOptionsTx":             chatLinksAuditOnly,
 	"internal/modules/chatlinks:stageRootTx":                    chatLinksAuditOnly,
 	"internal/modules/chatlinks:CompleteRootTx":                 chatLinksAuditOnly,
+	"internal/modules/chatlinks:retireOtherRoots":               chatLinksAuditOnly,
 	"internal/modules/chatlinks:beginBotDelivery":               chatLinksAuditOnly,
 	"internal/modules/chatlinks:finishBotDelivery":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:acknowledgeDeliveryTx":          chatLinksAuditOnly,
 	"internal/modules/chatlinks:withdrawUncertainItems":         chatLinksAuditOnly,
+	"internal/modules/chatlinks:reopenUnfiled":                  chatLinksAuditOnly,
 	"internal/modules/chatlinks:writeReviewedCard":              chatLinksAuditOnly,
 	"internal/modules/chatlinks:ReconfigureChannelWatch":        chatLinksAuditOnly,
 	"internal/modules/chatlinks:recoverRemovedWatch":            chatLinksAuditOnly,
@@ -306,6 +308,7 @@ var auditOnlyWrites = gatekit.Waive(map[string]string{
 	"internal/modules/identity:RevokeRecordGrant":              "the closed catalog (events.md \u00a75) defines no grant.* type; the closed-verb law forbids inventing one build-side",
 	"internal/modules/identity:mintPassport":                   "minting an Agent Seat Passport is ratified audit-only \u2014 the closed catalog (events.md \u00a75.6a) defines passport.revoked and NO issuance counterpart, so the only bus-visible passport fact is its death. That asymmetry is deliberate on the consumer side (a long-lived holder must drop a credential that died; nobody has to react to one being born) and the closed-verb law forbids inventing passport.issued build-side. The mint is attributable via its audit row; the missing type is raised upstream (P3)",
 	"internal/modules/identity:SetPassportAreas":               "choosing where a passport may act is ratified audit-only for the reason mintPassport is: the closed catalog (events.md \u00a75.6a) defines passport.revoked and nothing for a passport that changes, and no consumer holds a passport's areas, since every call reads them again at authentication and at admission. The change is attributable via its audit row, with the areas before and after",
+	"internal/modules/identity:setOwnPassportAreasTx":          "the other live passports of a chat app binding take the area change SetPassportAreas ratified audit-only, for the same reason: no catalog verb exists for a passport that changes, and every call reads the areas again. Each passport written gets its own audit row with the areas before and after",
 	"internal/modules/identity:mintConsentedAuthorizationCode": "the record of WHICH scopes a human ticked and granted to a client is ratified audit-only — the closed catalog (events.md §5) defines no consent fact at all, and the one type that would fit structurally, audit.appended, is declared in the contract as having no emit site and an EMPTY payload, so it could name neither the scopes nor the client. It sits beside issueGrant and mintPassport, the two credential writes this same consent produces when the code is redeemed, and carries the same waiver for the same reason; the addition (an OAuth-consent verb covering the grant, the issuance and the revoke cascade) is raised upstream (P3)",
 	"internal/modules/signals:settleSignalTx":                  "human triage remains audit-only; the ownership-only signal.updated event does not publish private triage decisions",
 	"internal/modules/signals:archiveSignalTx":                 "signal archive is ratified audit-only \u2014 events.md \u00a75.11 defines no signal.archived type and the closed-verb law forbids inventing one build-side",

@@ -55,10 +55,13 @@ type CompanyTopicIn struct {
 }
 
 // readColleagues lists the current contacts at the companies these contacts
-// work at, other than the room. The coworker set is an edge, so it takes the
-// same edge and contact row scope as the network's coworker read.
-func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, of []ids.UUID, room meeting) ([]colleague, error) {
-	if len(of) == 0 {
+// work at, or at the company named. It leaves out the room, and reads at most
+// limit of them when limit is above 0. The coworker set is an edge, so it
+// takes the same edge and contact row scope as the network's coworker read.
+func (s *Service) readColleagues(
+	ctx context.Context, tx pgx.Tx, of []ids.UUID, company *ids.UUID, room meeting, limit int,
+) ([]colleague, error) {
+	if len(of) == 0 && company == nil {
 		return nil, nil
 	}
 	if err := auth.Require(ctx, "contact", principal.ActionRead); err != nil {
@@ -66,7 +69,7 @@ func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, of []ids.UUID, 
 	}
 	var args []any
 	arg := func(v any) int { args = append(args, v); return len(args) }
-	ofPos, roomPos := arg(of), arg(room.Room)
+	ofPos, companyPos, roomPos := arg(of), arg(company), arg(room.Room)
 	contactScope, err := scopeFor(ctx, "contact", "p", arg)
 	if err != nil {
 		return nil, err
@@ -78,22 +81,28 @@ func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, of []ids.UUID, 
 	if edgeScope == "" {
 		edgeScope = scopeAll
 	}
+	bound := ""
+	if limit > 0 {
+		bound = fmt.Sprintf("LIMIT %d", limit)
+	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
 		SELECT id, full_name FROM (
 		  SELECT p.id, p.full_name,
 		         row_number() OVER (PARTITION BY p.id ORDER BY colleague.id) AS edge_rank
-		    FROM relationship theirs
-		    JOIN relationship colleague
-		      ON colleague.company_id = theirs.company_id AND colleague.kind = 'employment'
-		     AND `+employment.IsCurrentSQL("colleague.ended_at")+` AND colleague.archived_at IS NULL
+		    FROM relationship colleague
 		    JOIN contact p ON p.id = colleague.contact_id AND p.archived_at IS NULL
 		     AND `+relationshipmark.NotMarkedSQL("p")+`
-		   WHERE theirs.contact_id = ANY($%d) AND theirs.kind = 'employment'
-		     AND `+employment.IsCurrentSQL("theirs.ended_at")+` AND theirs.archived_at IS NULL
+		   WHERE colleague.kind = 'employment'
+		     AND `+employment.IsCurrentSQL("colleague.ended_at")+` AND colleague.archived_at IS NULL
+		     AND colleague.company_id IN (
+		           SELECT theirs.company_id FROM relationship theirs
+		            WHERE theirs.contact_id = ANY($%d) AND theirs.kind = 'employment'
+		              AND `+employment.IsCurrentSQL("theirs.ended_at")+` AND theirs.archived_at IS NULL
+		           UNION ALL SELECT $%d::uuid)
 		     AND NOT (p.id = ANY($%d)) AND (%s) AND (%s)) coworkers
 		 WHERE edge_rank = 1
 		 ORDER BY full_name, id
-		 LIMIT %d`, ofPos, roomPos, contactScope, edgeScope, companyColleagueCap), args...)
+		 %s`, ofPos, companyPos, roomPos, contactScope, edgeScope, bound), args...)
 	if err != nil {
 		return nil, fmt.Errorf("read the contacts at the company: %w", err)
 	}
@@ -106,7 +115,7 @@ func (s *Service) readColleagues(ctx context.Context, tx pgx.Tx, of []ids.UUID, 
 func (s *Service) readCompanyHistory(
 	ctx context.Context, tx pgx.Tx, room meeting, project *ids.ProjectID, now time.Time, own []HistoryIn,
 ) ([]HistoryIn, []colleague, error) {
-	colleagues, err := s.readColleagues(ctx, tx, room.Room, room)
+	colleagues, err := s.readColleagues(ctx, tx, room.Room, nil, room, companyColleagueCap)
 	if err != nil || len(colleagues) == 0 {
 		return nil, nil, err
 	}

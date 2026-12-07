@@ -4,6 +4,7 @@ import { cleanup, screen } from "@testing-library/react";
 import { afterEach, expect, it } from "vitest";
 import { browserZone } from "../../format/timezone";
 import { en as englishCopy } from "../../i18n/en";
+import { CompanyZoneProvider } from "../../lib/companyzone";
 import { renderWithQueryClient } from "../../testing/queryrender";
 import {
   installFetchStub,
@@ -70,6 +71,33 @@ it("labels archived evidence while keeping its permitted text", async () => {
   );
   expect(await screen.findByText("Archived")).toBeTruthy();
   expect(screen.getByText("The buyer asked for a revised quote.")).toBeTruthy();
+});
+it("names the company's day a task with only a date is due", async () => {
+  installFetchStub({
+    "GET /me": meRoute({ activity: ["read"] }),
+    "GET /activities/source": () =>
+      jsonResponse({
+        id: "source",
+        kind: "task",
+        subject: "Call Anna about pricing",
+        occurred_at: "2026-12-01T09:00:00Z",
+        content_state: "available",
+        due_at: "2026-12-03T22:59:59Z",
+        due_has_time: false,
+        links: [],
+      }),
+  });
+  // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+  renderWithQueryClient(
+    <CompanyZoneProvider zone="Europe/Berlin">
+      <OpenActivityDrawer
+        activityId="source"
+        zone="Asia/Ho_Chi_Minh"
+        onClose={() => {}}
+      />
+    </CompanyZoneProvider>,
+  );
+  expect(await screen.findByText(/Due 03\/12\/2026/)).toBeTruthy();
 });
 it.each([
   [true, 1],

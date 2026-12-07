@@ -173,6 +173,10 @@
   gap: var(--space-2);
   margin: 0;
 }
+/* The text column is a stack, so its gap spaces the chip line. */
+.worklist-row-text > .task-meta {
+  margin-block-start: 0;
+}
 /* A queue row is named as Home's task card is: the card's title type, in ink. */
 .worklist-row:has(.task-meta) .worklist-row-title {
   font: var(--fontHeadingXSmall);
@@ -185,7 +189,9 @@
 }
 .worklist-row:has(.task-meta)
   .worklist-row-title
-  > :is(.entity-link, .btn-valuelabel):hover {
+  > :is(.entity-link, .btn-valuelabel):hover:where(
+    :not(:disabled, [aria-disabled="true"])
+  ) {
   color: var(--accentText);
 }
 /* A flex item's floor is its content's width, which would hold a long

@@ -5,7 +5,11 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { TeamPicker, VisibilityChoice } from "../../components/readerteam";
+import {
+  TeamPicker,
+  VISIBILITY_LABEL,
+  VisibilityChoice,
+} from "../../components/readerteam";
 import { Callout } from "../../design-system/callout";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { useFieldFaults } from "../../design-system/savepage";
@@ -13,6 +17,8 @@ import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import {
   blankRequired,
+  problemCodeOf,
+  problemDetailsOf,
   problemFieldErrorsOf,
   problemMessageOf,
   problemStatus,
@@ -28,15 +34,43 @@ const HINTS: Record<Visibility, MessageKey> = {
   shared: "connectors.tgbiz.visibilitySharedHint",
 };
 
-// A 409 is either the owner switching the link off while the dialog was open
-// or a team other than the seat's. The server gives no code to tell them
-// apart, so one line names both.
+// The team that already reads a chat account whose connect or approval named
+// another team. The account keeps its seat, and the seat keeps its readers.
+export function seatTeamOf(error: unknown): string | null {
+  if (problemCodeOf(error) !== "chat_account_readers_differ") {
+    return null;
+  }
+  const team = problemDetailsOf(error)?.reader_team_id;
+  return typeof team === "string" && team !== "" ? team : null;
+}
+
+export function readersDifferMessage(
+  error: unknown,
+  teams: readonly Team[],
+  t: ReturnType<typeof useT>,
+): string | null {
+  const seated = seatTeamOf(error);
+  if (!seated) {
+    return null;
+  }
+  const team =
+    teams.find((candidate) => candidate.id === seated)?.name ??
+    t("sharedMailboxes.unknownTeam");
+  return t("connectors.business.readersDiffer", { team });
+}
+
+// Any other 409 is the owner switching the link off while the dialog was open.
 function approveError(
   error: unknown,
+  teams: readonly Team[],
   t: ReturnType<typeof useT>,
 ): string | null {
   if (!error) {
     return null;
+  }
+  const readers = readersDifferMessage(error, teams, t);
+  if (readers) {
+    return readers;
   }
   if (
     problemFieldErrorsOf(error).some(
@@ -69,6 +103,8 @@ export function ApproveBusinessDialog({
   const { locale } = useLocale();
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const [team, setTeam] = useState(connection.readerTeamId ?? "");
+  // The server's answer to a refused pick replaces the seat the row knew.
+  const [earlier, setEarlier] = useState(connection.readerTeamId);
   const approve = useMutation({
     mutationFn: async (readerTeamId: string) =>
       unwrap(
@@ -79,7 +115,11 @@ export function ApproveBusinessDialog({
       ),
     onSuccess: onDone,
     onError: (error) => {
-      if (problemStatus(error) === 409) {
+      const seated = seatTeamOf(error);
+      if (seated) {
+        setTeam(seated);
+        setEarlier(seated);
+      } else if (problemStatus(error) === 409) {
         onSwitchedOff();
       }
     },
@@ -95,7 +135,7 @@ export function ApproveBusinessDialog({
       confirmLabel={t("connectors.tgbiz.approve")}
       bodyRef={faultsRoot}
       pending={approve.isPending}
-      error={approveError(approve.error, t)}
+      error={approveError(approve.error, teams, t)}
       onConfirm={() => {
         const blank = blankRequired(locale, {
           readerTeamId: [t("sharedMailboxes.readerTeam"), team],
@@ -118,9 +158,38 @@ export function ApproveBusinessDialog({
             faults.edited("readerTeamId");
           }}
           error={faults.of("readerTeamId")}
+          hint={teamHint(earlier, team, teams, t)}
         />
       </div>
     </ConfirmModal>
+  );
+}
+
+// A first approval makes a seat, which starts held. An account linked again keeps
+// its earlier seat as it was: another team is refused until Change who reads moves it.
+function teamHint(
+  earlier: string | null | undefined,
+  picked: string,
+  teams: readonly Team[],
+  t: ReturnType<typeof useT>,
+): string | undefined {
+  const nameOf = (id: string) =>
+    teams.find((candidate) => candidate.id === id)?.name ??
+    t("sharedMailboxes.unknownTeam");
+  if (!earlier) {
+    return picked
+      ? t("connectors.tgbiz.approveHeld", {
+          held: t(VISIBILITY_LABEL.held),
+          team: nameOf(picked),
+          change: t("connectors.tgbiz.changeReaders"),
+        })
+      : undefined;
+  }
+  return t(
+    picked === earlier
+      ? "connectors.tgbiz.earlierTeam"
+      : "connectors.tgbiz.earlierTeamKept",
+    { team: nameOf(earlier) },
   );
 }
 

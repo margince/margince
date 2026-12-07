@@ -45,9 +45,11 @@ type fakeTelegram struct {
 	// deleteWebhookErr, when non-nil, is what DeleteWebhook answers — the one
 	// provider refusal that can stop a connect after getMe has already succeeded.
 	deleteWebhookErr error
-	// webhookRegistered is what WebhookRegistered answers. False by default,
+	// webhookRegistered is what WebhookInfo answers. False by default,
 	// which is the ordinary case: a bot arrives at connect with no webhook.
 	webhookRegistered bool
+	pendingUpdates    int
+	webhookInfoErr    error
 	// deleteWebhookHook runs once, before the next DeleteWebhook takes the lock, so
 	// a test can drive a second concurrent lifecycle operation while this one is
 	// mid-flight at the provider. It fires outside the mutex because what it drives
@@ -122,13 +124,17 @@ func (f *fakeTelegram) GetUpdates(context.Context, string, int64, int, []string)
 	panic("fakeTelegram: the channel-connect suite must not poll for updates")
 }
 
-// WebhookRegistered: this fixture's bots arrive with no webhook, which is the
+func (f *fakeTelegram) GetBusinessConnection(context.Context, string, string) (telegram.BusinessConnection, error) {
+	panic("fakeTelegram: the channel-connect suite must not read business links")
+}
+
+// WebhookInfo: this fixture's bots arrive with no webhook, which is the
 // ordinary case a connect meets. A test that needs the other answer sets
-// webhookRegistered.
-func (f *fakeTelegram) WebhookRegistered(context.Context, string) (bool, error) {
+// webhookRegistered or pendingUpdates.
+func (f *fakeTelegram) WebhookInfo(context.Context, string) (telegram.WebhookInfo, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	return f.webhookRegistered, nil
+	return telegram.WebhookInfo{Registered: f.webhookRegistered, PendingUpdates: f.pendingUpdates}, f.webhookInfoErr
 }
 
 func (f *fakeTelegram) DeleteWebhook(_ context.Context, token string) error {

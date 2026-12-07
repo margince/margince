@@ -99,6 +99,9 @@ func analyticsQueryToolRunner(db *database.DB) agents.AnalyticsQueryRunner {
 			SchemaVersion:        answer.SchemaVersion,
 			ExcludedByPermission: answer.ExcludedByPermission,
 		}
+		if answer.Floor > 0 {
+			out.Floor = &answer.Floor
+		}
 		if answer.BaseCurrency != "" {
 			out.BaseCurrency = &answer.BaseCurrency
 		}

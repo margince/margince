@@ -20,6 +20,23 @@ To create a Deal Room in Margince, open the deal, choose its **Deal Room** tab a
 A deal holds one room at a time. Without the Create permission on Deal Rooms the button is not shown.
 Also called: buyer portal, data room, customer portal, microsite.
 
+### How do I copy a deal room from another deal?
+To copy a Deal Room in Margince, open the new deal's **Deal Room** tab and click **Open a Deal Room**.
+1. In **Copy from room**, type part of the room's title and pick it. Rooms on this deal are not listed.
+2. Only rooms on deals you can read are listed. Any other room answers that it was not found.
+3. Leave **Room title** empty to take the copied room's title. Where that title names the other deal, the new room names this deal.
+4. Check the **Welcome message**. It is copied as written and may name the other customer.
+5. Click **Open**.
+
+The new room takes the documents the copied room's buyers see, each in its group and order.
+A document marked **Buyers do not see this**, or one no longer in the other deal's Files, is left out.
+Document titles are copied as written, so check that none names the other customer before you invite buyers.
+
+Each document becomes a new file in this deal's Files, so deleting it here leaves the other deal alone.
+Invited buyers and conversations are not copied.
+If one file cannot be copied, no room is opened and no file is added.
+Also called: room template, duplicate a deal room, copy documents to another deal.
+
 ### How do I share a deal room with a buyer?
 To share a Deal Room with a buyer in Margince, open the deal's **Deal Room** tab and click **Invite** in the **Who may enter** panel.
 1. In **Invite to Deal Room**, fill **Name** and **Email** (both required).
@@ -80,7 +97,7 @@ Also called: rename the room, edit the welcome text, change the buyer's contact.
 ### What does the deal room tab show?
 The **Deal Room** tab leads with the room's title, its state, its welcome and who is in it. Under that:
 - **Get the room ready** lists four steps: write a welcome, invite a buyer, add a document and start a thread. Margince ticks each one off from the room itself, and the list goes away once all four are done.
-- **Room brief** says in a few sentences what the buyers did and what is waiting on you. Each sentence names what it was written from. The line under it says **Written by Margince** when the AI wrote it. It says **Compiled from CRM records** when no AI was set up or it did not answer.
+- **Room brief** says in a few sentences what the buyers did and what is waiting on you. Each sentence names what it was written from. The line under it says **Written by Margince** when the AI wrote it. It says **Compiled from CRM records** when no AI was set up or it did not answer. When it suggests writing to a buyer, **Draft email** under that sentence opens a draft to that buyer. A buyer whose access was taken back gets no **Draft email**.
 - **Documents** stand beside the **Conversation**, which holds every thread and names the document each one is about.
 - **Who may enter** lists each buyer as **Invited**, **Signed in**, **Link requested** or **Revoked**, with the actions for their link.
 

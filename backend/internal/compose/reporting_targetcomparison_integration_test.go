@@ -117,11 +117,8 @@ func (q targetQuarter) comparison(t *testing.T, selection crmcontracts.Reporting
 func (q targetQuarter) comparisonFor(reader context.Context, t *testing.T, selection crmcontracts.ReportingSelection) (crmcontracts.ReportingEvaluation, crmcontracts.ReportingTargetComparison) {
 	t.Helper()
 	evaluation, err := q.service.Evaluate(reader, selection)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if len(evaluation.Metrics) != 1 || evaluation.Metrics[0].TargetComparison == nil {
-		t.Fatalf("metrics %+v, want the landing with its target comparison", evaluation.Metrics)
+	if err != nil || len(evaluation.Metrics) != 1 || evaluation.Metrics[0].TargetComparison == nil {
+		t.Fatalf("metrics %+v %v, want the landing with its target comparison", evaluation.Metrics, err)
 	}
 	return evaluation, *evaluation.Metrics[0].TargetComparison
 }
@@ -165,28 +162,31 @@ func TestAComparisonTheQuarterCannotSupportSaysWhyAndOffersOneItCan(t *testing.T
 	}
 	pipeline := q.selection()
 	pipeline.PipelineId = ptrUUID(q.env.pipeline)
+	_, only := q.comparison(t, pipeline)
+	var frozen *int64
+	if err := (&forecastSnapshotSweepWorker{pool: q.env.Pool, now: func() time.Time { return q.at }}).freezeContext(q.writer, crmcontracts.ReportingCaptureContext{Scope: pipeline.Scope, PipelineId: pipeline.PipelineId}); err != nil || q.env.Pool.QueryRow(q.human, "SELECT landing_call_minor FROM forecast_snapshot WHERE pipeline_id=$1", q.env.pipeline).Scan(&frozen) != nil {
+		t.Fatalf("capturing the only live pipeline: %v", err)
+	}
+	q.env.seedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Partners', false, 1)`)
 	_, got = q.comparison(t, pipeline)
-	if got.Status != "incompatible" || *got.Incompatibility != "manager_call_pipeline" || got.SupportedSelection.PipelineId != nil {
-		t.Fatalf("pipeline comparison %+v, want the call refused for one pipeline and every pipeline offered", got)
+	if only.Status != "compared" || *only.Landing != 76_000_000 || *only.Target != 80_000_000 || frozen == nil || *frozen != 76_000_000 || got.Status != "incompatible" || *got.Incompatibility != "manager_call_pipeline" {
+		t.Fatalf("only live pipeline %+v with a frozen call %v, one of two %+v, want the 760k call compared for the first and refused for the second", only, frozen, got)
 	}
 	if err := config.Save(q.human, StoredConfig(q.env.Pool), identity.ForecastForwardMeasure, string(forecasting.MeasureLikely)); err != nil {
 		t.Fatal(err)
 	}
 	_, got = q.comparison(t, pipeline)
-	if got.Status != "incompatible" || *got.Incompatibility != "pipeline" {
-		t.Fatalf("pipeline comparison %+v, want the whole-company target refused for one pipeline", got)
+	if got.Status != "incompatible" || *got.Incompatibility != "pipeline" || got.SupportedSelection.PipelineId != nil {
+		t.Fatalf("one of two pipelines %+v, want the whole-company target refused and every pipeline offered", got)
 	}
 }
 
 func comparisonCSV(t *testing.T, evaluation crmcontracts.ReportingEvaluation) map[string]string {
 	t.Helper()
 	raw, err := reportingCSV(evaluation)
-	if err != nil {
-		t.Fatal(err)
-	}
-	records, err := csv.NewReader(bytes.NewReader(raw)).ReadAll()
-	if err != nil {
-		t.Fatal(err)
+	records, readErr := csv.NewReader(bytes.NewReader(raw)).ReadAll()
+	if err != nil || readErr != nil {
+		t.Fatal(err, readErr)
 	}
 	out := map[string]string{}
 	for _, record := range records {

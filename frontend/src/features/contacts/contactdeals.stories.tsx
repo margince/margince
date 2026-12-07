@@ -47,6 +47,7 @@ const twoSeats: View = {
   commercial: {
     deal: { deal_id: "d-1", title: "Fleet retrofit, 40 vehicles" },
     role: "champion",
+    related_deals: [],
     committee: [
       { contact_id: "c-1", full_name: "Dana Buyer", role: "champion" },
       { contact_id: "c-2", full_name: "Markus Ott", role: "" },

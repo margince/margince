@@ -3,6 +3,8 @@ import { cleanup, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, expect, it, vi } from "vitest";
 import { en as englishCopy } from "../../i18n/en";
+import { CompanyZoneProvider } from "../../lib/companyzone";
+import { ViewerZoneProvider } from "../../lib/viewerzone";
 import { meFixture } from "../../testing/mefixture";
 import { renderWithQueryClient } from "../../testing/queryrender";
 import { installFetchStub, jsonResponse } from "../../testing/story-utils";
@@ -17,6 +19,39 @@ afterEach(() => {
 });
 const me = () =>
   jsonResponse(meFixture({ allow: { activity: ["read", "create"] } }));
+
+it("names the company's day a follow-up with only a date is due", async () => {
+  // The end of 3 Dec in Berlin is already 4 Dec in Ho Chi Minh City.
+  installFetchStub({
+    "GET /me": me,
+    "GET /activities": () =>
+      jsonResponse({
+        data: [
+          {
+            id: "first",
+            kind: "task",
+            subject: "Send quote",
+            is_done: false,
+            due_at: "2026-12-03T22:59:59Z",
+            due_has_time: false,
+          },
+        ],
+        page: { has_more: false, next_cursor: null },
+      }),
+  });
+  renderWithQueryClient(
+    <ViewerZoneProvider zone="Asia/Ho_Chi_Minh">
+      <CompanyZoneProvider zone="Europe/Berlin">
+        <ActivityFollowUps
+          sourceId="meeting-one"
+          archived={false}
+          onOpen={() => {}}
+        />
+      </CompanyZoneProvider>
+    </ViewerZoneProvider>,
+  );
+  expect(await screen.findByText(/Due 03\/12\/2026/)).toBeTruthy();
+});
 
 it("continues the source's task list and opens the chosen task", async () => {
   let page = 0;

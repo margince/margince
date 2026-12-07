@@ -12,6 +12,8 @@ import (
 	"github.com/margince/margince/backend/internal/compose/messengeraccounts"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
+	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
+	"github.com/margince/margince/backend/internal/modules/capture/zalo"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -20,7 +22,8 @@ import (
 func WithChannelSurface() Option {
 	return func(s *Server, pool *pgxpool.Pool) {
 		s.channelHandlers = capture.NewChannelHandlers(
-			capture.NewChannelStore(InstallationDB(pool), nil, telegram.NewAPI(nil, ""), s.log).WithAuthority(messengeraccounts.MemberAuthority(installedRbacObjects()))).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL))
+			capture.NewChannelStore(InstallationDB(pool), nil, telegram.NewAPI(nil, ""), s.log).WithAuthority(messengeraccounts.MemberAuthority(installedRbacObjects())).
+				WithWhatsAppGraph(whatsapp.NewClient(nil, "", "")).WithZaloClient(zalo.NewClient(nil, "", ""))).WithWebhookBaseURL(apiOrigin(s.apiBaseURL, s.send.PublicBaseURL))
 	}
 }
 

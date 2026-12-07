@@ -51,7 +51,7 @@ func PassingSubset(ctx context.Context, tx pgx.Tx, table string, rowIDs []ids.UU
 	terms := append([]string{idTerm}, visible...)
 	// ensureWriteAuthority's own shortcuts, so the arm is added where the
 	// single-row probe would have queried it.
-	if rule != RuleVisibleLive && !Unbounded(p) && shareableTables[table] {
+	if rule != RuleVisibleLive && !writesEveryRow(p, table) && shareableTables[table] {
 		write := writeAuthorityPredicate(p, table, arg)
 		admitted := slices.DeleteFunc(slices.Clone(rowIDs), func(id ids.UUID) bool { return !admittedCaseMember(ctx, table, id) })
 		if len(admitted) > 0 {

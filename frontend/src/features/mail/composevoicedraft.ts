@@ -2,7 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { useLocale, useT } from "../../i18n";
@@ -15,6 +22,7 @@ import {
 } from "../../lib/problem";
 import type { RewriteVerb } from "../../lib/rewrites";
 import type { ComposeThread } from "./composeanchor";
+import type { DealRoute } from "./composedealrecipient";
 import type { DraftAsk, FollowUp } from "./composedraftcall";
 
 import {
@@ -68,17 +76,25 @@ function draftBlocked(
   );
 }
 
-// An account draft is written for one of the account's contacts, so it waits
-// for one in To. An account with none has nobody to write it for.
-function draftNeed(
-  groundable: boolean,
-  recipient: Readonly<{ recipientId: string; noContacts: boolean }>,
-): DraftNeed {
+// An account or deal draft is written for a known contact, so it waits for
+// one in To. A record with none has nobody to write it for.
+function draftNeed(groundable: boolean, recipient: DraftRecipient): DraftNeed {
   if (!groundable || recipient.recipientId) {
     return null;
   }
+  if (recipient.route) {
+    return recipient.noContacts ? "dealContacts" : "dealRecipient";
+  }
   return recipient.noContacts ? "contacts" : "recipient";
 }
+
+/** Whom an account or deal draft is written for: the first known contact in To. */
+type DraftRecipient = Readonly<{
+  recipientId: string;
+  noContacts: boolean;
+  /** Set on a deal composer: the route that reaches the recipient. */
+  route?: DealRoute;
+}>;
 
 // A 404 on a reply is the anchor being gone: the activity read still answers
 // 200 for an archived row. Without an anchor, a 404 means the record is gone.
@@ -133,8 +149,7 @@ export function useVoiceDraft({
   followUp?: FollowUp;
   /** The project the picker holds, which grounds the draft. */
   projectId: string;
-  /** Whom an account draft is written for: the account contact first in To. */
-  recipient: Readonly<{ recipientId: string; noContacts: boolean }>;
+  recipient: DraftRecipient;
   groundable: boolean;
   thread: ComposeThread;
   bodyId: string;
@@ -230,6 +245,7 @@ export function useVoiceDraft({
       ask.entityId === entityId &&
       ask.entityType === entityType &&
       ask.grounding.recipientId === recipientId &&
+      ask.dealRoute?.companyId === recipient.route?.companyId &&
       ask.grounding.dealId === account.dealId &&
       ask.grounding.projectId === projectId,
     t,
@@ -284,6 +300,7 @@ export function useVoiceDraft({
       entityType,
       entityId,
       followUp,
+      dealRoute: recipient.route,
       intent,
       epoch: draftEpoch.current,
       body,
@@ -299,18 +316,31 @@ export function useVoiceDraft({
           servedUntouched({ text: body, html, served: fields.servedBody })),
     };
   };
-  const control: PendingAction = {
-    run: () => draft.mutate(ask()),
-    pending: draft.isPending,
-    disabled: draftBlocked({
-      busy: rejectionInFlight || sendPending || sourceBlocked === true,
-      answering,
-      intent,
-      anchorActivity: thread.anchorActivity,
-      needsRecipient: groundable && !recipientId,
-    }),
-    error: draftErrorOf(draft, thread.anchorRead.failed, answering, t),
-  };
+  // A press reads the words of the last commit, as a fresh closure would. The
+  // verbs keep one identity, so the draft band skips the body's keystrokes.
+  const latestAsk = useRef(ask);
+  useLayoutEffect(() => {
+    latestAsk.current = ask;
+  });
+  const { mutate } = draft;
+  const run = useCallback(() => mutate(latestAsk.current()), [mutate]);
+  const rewrite = useCallback(
+    (verb: RewriteVerb) => mutate(latestAsk.current({ verb })),
+    [mutate],
+  );
+  const pending = draft.isPending;
+  const disabled = draftBlocked({
+    busy: rejectionInFlight || sendPending || sourceBlocked === true,
+    answering,
+    intent,
+    anchorActivity: thread.anchorActivity,
+    needsRecipient: groundable && !recipientId,
+  });
+  const error = draftErrorOf(draft, thread.anchorRead.failed, answering, t);
+  const control = useMemo<PendingAction>(
+    () => ({ run, pending, disabled, error }),
+    [run, pending, disabled, error],
+  );
   const discardControl = rejectable
     ? {
         run: () => discard.mutate(rejectable),
@@ -327,7 +357,7 @@ export function useVoiceDraft({
     drafted,
     need: draftNeed(groundable, recipient),
     // A rewrite replaces the body, so it waits for any draft in flight.
-    rewrite: (verb: RewriteVerb) => draft.mutate(ask({ verb })),
+    rewrite,
     // An edit of the words, back to the ones the rep had: their marks return too.
     undoRewrite:
       rewritten && body === rewritten.after && !draft.isPending

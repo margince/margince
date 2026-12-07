@@ -202,8 +202,8 @@ func TestEveryRouteThatAnswersAPairTellsTheSameAuthority(t *testing.T) {
 		t.Fatal(err)
 	}
 	listed := c.listedFlags(rep, t, "open", halfPair)
-	if flagsOf(got) != listed || listed != (pairFlags{merge: true, keep: half[1].String()}) {
-		t.Errorf("the read answers %+v and the list %+v, want both to offer the merge keeping the colleague's record", flagsOf(got), listed)
+	if flagsOf(got) != listed || listed != (pairFlags{decide: true, merge: true, keep: half[1].String()}) {
+		t.Errorf("the read answers %+v and the list %+v, want both to offer the dismissal and the merge keeping the colleague's record", flagsOf(got), listed)
 	}
 	reported, err := openDuplicatesFor(c.e.Pool)(rep, "contact", half[0], nil)
 	if err != nil || len(reported) != 1 {

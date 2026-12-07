@@ -186,7 +186,10 @@ func (h connectorAppHandlers) SetOauthApp(w http.ResponseWriter, r *http.Request
 		httperr.Write(w, r, err)
 		return
 	}
-	err := h.store.SetWithSigningSecret(r.Context(), p, body.ClientId, sent(body.ClientSecret), sent(body.Tenant), sent(body.SigningSecret))
+	err := h.store.Store(r.Context(), p, capture.AppInput{
+		ClientID: body.ClientId, ClientSecret: sent(body.ClientSecret), Tenant: sent(body.Tenant),
+		SigningSecret: sent(body.SigningSecret), ConfigID: sent(body.ConfigId),
+	})
 	if err != nil {
 		if errors.Is(err, capture.ErrNoVault) {
 			httperr.ServiceUnavailable(w, r, err.Error())
@@ -350,6 +353,7 @@ func connectorAppView(
 		Configured:   stored.Configured,
 		ClientId:     stored.ClientID,
 		Tenant:       optionalString(stored.Tenant),
+		ConfigId:     optionalString(stored.ConfigID),
 		Source:       crmcontracts.ConnectorAppSourceNone,
 		RedirectUris: composed.redirectURIs,
 	}

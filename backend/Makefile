@@ -217,6 +217,9 @@ help: ## List targets with their descriptions (the default goal)
 TEST_LEGS   := test-uncached test-cached test-solo test-extensions
 STATIC_LEGS := lint-base lint-strict lint-untagged lint-modules vet arch-lint
 CHECK_LEGS  := $(TEST_LEGS) $(STATIC_LEGS)
+# How many legs run at once. Each leg already uses every core, so a machine that
+# runs them all, as cache-warm.yml's warm job does, runs fewer at once.
+CHECK_LEG_JOBS ?= 4
 
 check: ## The merge gate: everything a PR must pass
 	@[ -n "$$PHASE_TIMER_OWNED" ] || bash ../scripts/phase-timer.sh reset
@@ -227,9 +230,9 @@ ifneq ($(CHECK_TREE_GATES),off)
 else
 	@echo "backend: build skipped (CHECK_TREE_GATES=off): the leg that runs the tree gates builds ./..."
 endif
-	@bash ../scripts/phase-timer.sh start "backend: $(CHECK_LEGS) (-j4)"
+	@bash ../scripts/phase-timer.sh start "backend: $(CHECK_LEGS) (-j$(CHECK_LEG_JOBS))"
 	# -k: one red leg does not stop the others, so a run names every finding.
-	$(MAKE) -k -j4 $(CHECK_LEGS)
+	$(MAKE) -k -j$(CHECK_LEG_JOBS) $(CHECK_LEGS)
 	@bash ../scripts/phase-timer.sh stop
 ifneq ($(CHECK_TREE_GATES),off)
 ifndef CHECK_WRITERS_RAN
@@ -260,6 +263,8 @@ check-static: composition ## The static half of check (STATIC_LEGS), which CI ru
 composition: ## Materialize build/composition/ from the extensions instance/go.mod requires (every build lane depends on this)
 ifdef CHECK_WRITERS_RAN
 	@echo "composition: written by make check's writers phase, so this lane only reads it"
+else ifdef COMPOSITION_READY
+	@echo "composition: written by the target that started this one, so it only reads it"
 else
 	@$(GOWORK_ROOT) $(GO) run ./tools/gen-composition $(COMPOSITION_FLAGS)
 endif
@@ -356,7 +361,9 @@ test-cached: composition
 	# its tests (generator determinism, scaffold behavior) run here or
 	# nowhere.
 	$(GOWORK_COMPOSED) $(TREE_DIGESTS) $(GO) test $(TEST_EXEC_FLAGS) $(TEST_SHUFFLE_FLAGS) ./tools/...
-	$(if $(CI)$(TEST_EXEC),,$(MAKE) test-input-census-changed)
+	# COMPOSITION_READY: this target composed already, and a second gen-composition
+	# would remove build/composition/ under the legs that read it beside this one.
+	$(if $(CI)$(TEST_EXEC),,$(MAKE) test-input-census-changed COMPOSITION_READY=1)
 
 # test-input-census-changed — the test-input census over every cached package
 # whose test binary is built from a Go file that differs from the branch base,

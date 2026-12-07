@@ -19,18 +19,21 @@ import (
 
 // Viewers is chatlinks.Viewers under the composition's RBAC vocabulary.
 func Viewers(rbac identity.RbacObjects) chatlinks.Viewers {
-	return func(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) ([]chatlinks.Viewer, error) {
-		return linkViewers(ctx, tx, rbac, kind, id)
+	return func(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, only []ids.UUID) ([]chatlinks.Viewer, error) {
+		return linkViewers(ctx, tx, rbac, kind, id, only)
 	}
 }
 
-// linkViewers judges each live human member by the read admission the record's own
-// page passes (auth.AdmitReaders), under that member's live grants. Members are
-// read once and judged a hundred to a statement, so a large team costs a few
-// statements, not one per member.
-func linkViewers(ctx context.Context, tx pgx.Tx, rbac identity.RbacObjects, kind string, id ids.UUID) ([]chatlinks.Viewer, error) {
+// linkViewers judges each live human member, or each member named by only, by
+// the record page's read admission (auth.AdmitReaders) under that member's live
+// grants. Members are read once and judged in batches of a hundred, so a large
+// team costs a few statements, not one per member.
+func linkViewers(
+	ctx context.Context, tx pgx.Tx, rbac identity.RbacObjects, kind string, id ids.UUID, only []ids.UUID,
+) ([]chatlinks.Viewer, error) {
 	rows, err := tx.Query(ctx, `SELECT u.id, u.email FROM app_user u
-		WHERE `+workforce.LiveMemberSQL("u")+` AND NOT u.is_agent ORDER BY u.id`)
+		WHERE `+workforce.LiveMemberSQL("u")+` AND NOT u.is_agent
+		AND (coalesce(cardinality($1::uuid[]), 0) = 0 OR u.id = ANY($1)) ORDER BY u.id`, only)
 	if err != nil {
 		return nil, fmt.Errorf("chat links: reading the members: %w", err)
 	}

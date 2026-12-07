@@ -11,6 +11,7 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/agents"
+	"github.com/margince/margince/backend/internal/modules/reporting"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -60,7 +61,7 @@ func TestReportingRejectsInvalidDefinitionsWithoutSavingPartialReports(t *testin
 			requireRefusedField(t, err, test.field)
 		})
 	}
-	reports, err := f.service.ListReports(f.human, nil, 100, false)
+	reports, err := f.service.ListReports(f.human, nil, 100, reporting.ReportFilter{})
 	if err != nil || len(reports.Data) != 0 {
 		t.Fatalf("invalid reports persisted: %+v %v", reports, err)
 	}

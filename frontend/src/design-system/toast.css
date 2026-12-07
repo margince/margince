@@ -90,7 +90,7 @@
   text-decoration: underline;
   cursor: pointer;
 }
-.toast-action:hover {
+.toast-action:hover:where(:not(:disabled, [aria-disabled="true"])) {
   text-decoration: none;
 }
 .toast-action:focus-visible {
@@ -123,7 +123,7 @@
   cursor: pointer;
   transition: opacity var(--dur-state) var(--ease-out);
 }
-.toast-dismiss:hover {
+.toast-dismiss:hover:where(:not(:disabled, [aria-disabled="true"])) {
   opacity: 1;
 }
 .toast-dismiss:focus-visible {

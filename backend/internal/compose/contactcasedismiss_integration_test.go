@@ -45,33 +45,27 @@ func (c *caseEnv) caseHolds(ctx context.Context, t *testing.T, from, member ids.
 	return slices.Contains(uuidsOf(memberIDs(got)), member)
 }
 
-func TestAnOwnerOfOneEndDismissesAColleaguesPairOnlyUnderThePolicy(t *testing.T) {
+// The case view offers the dismissal on the same rule as the pair route: an
+// owner of either end, with shared merge reviews off.
+func TestAnOwnerOfOneEndDismissesAColleaguesPair(t *testing.T) {
 	t.Parallel()
 	c := setupCases(t)
 	members := c.seedCase(t, c.e.Rep1, c.e.Rep2, c.e.Rep3)
 	rep, stranger := c.rep(c.e.Rep1), c.rep(c.e.Rep3)
-	pair := edgeBetween(t, c.read(rep, t, members[0]), members[0], members[1])
-
-	if pair.CanDismiss {
-		t.Error("with the policy off the pair reads can_dismiss for an owner of one end")
-	}
-	if _, err := c.store.DisposeDedupeCandidate(rep, ids.UUID(pair.PairId), "not_a_duplicate", nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("a dismissal with the policy off = %v, want 403", err)
-	}
-
-	c.setPolicy(t, true)
 	before := c.read(rep, t, members[0])
-	if !edgeBetween(t, before, members[0], members[1]).CanDismiss {
-		t.Error("under the policy the pair does not read can_dismiss for an owner of one end")
+	pair := edgeBetween(t, before, members[0], members[1])
+
+	if !pair.CanDismiss {
+		t.Error("the pair does not read can_dismiss for an owner of one end")
 	}
 	if edgeBetween(t, c.read(stranger, t, members[2]), members[0], members[1]).CanDismiss {
-		t.Error("under the policy the pair reads can_dismiss for a rep who owns neither end")
+		t.Error("the pair reads can_dismiss for a rep who owns neither end")
 	}
 	if _, err := c.store.DisposeDedupeCandidate(stranger, ids.UUID(pair.PairId), "not_a_duplicate", nil); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Fatalf("a dismissal by a rep who owns neither end = %v, want 403", err)
 	}
 	if _, err := c.store.DisposeDedupeCandidate(rep, ids.UUID(pair.PairId), "not_a_duplicate", nil); err != nil {
-		t.Fatalf("an owner of one end dismissing under the policy: %v", err)
+		t.Fatalf("an owner of one end dismissing: %v", err)
 	}
 	if c.caseHolds(rep, t, members[0], members[1]) {
 		after := c.read(rep, t, members[0])
@@ -80,13 +74,11 @@ func TestAnOwnerOfOneEndDismissesAColleaguesPairOnlyUnderThePolicy(t *testing.T)
 		}
 	}
 
-	c.setPolicy(t, false)
-	if _, err := c.store.UndoDedupeDisposition(rep, ids.UUID(pair.PairId)); !errors.Is(err, apperrors.ErrPermissionDenied) {
-		t.Fatalf("an undo with the policy off = %v, want 403", err)
+	if _, err := c.store.UndoDedupeDisposition(stranger, ids.UUID(pair.PairId)); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("an undo by a rep who owns neither end = %v, want 403", err)
 	}
-	c.setPolicy(t, true)
 	if _, err := c.store.UndoDedupeDisposition(rep, ids.UUID(pair.PairId)); err != nil {
-		t.Fatalf("an owner of one end undoing under the policy: %v", err)
+		t.Fatalf("an owner of one end undoing: %v", err)
 	}
 	if !c.caseHolds(rep, t, members[0], members[1]) {
 		t.Error("after the undo the case does not hold both contacts again")
@@ -101,7 +93,6 @@ func TestAReadSeatOwnerMayNotDismissAColleaguesPair(t *testing.T) {
 		`UPDATE app_user SET seat_type = 'read' WHERE id = $1`, c.e.Rep2); err != nil {
 		t.Fatal(err)
 	}
-	c.setPolicy(t, true)
 	ctx := c.rep(c.e.Rep2)
 	p, _ := principal.Actor(ctx)
 	p.SeatType = principal.SeatRead

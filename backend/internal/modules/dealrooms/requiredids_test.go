@@ -88,7 +88,7 @@ func TestEveryRequiredBodyIDIsNamedWhenAbsent(t *testing.T) {
 			if err := json.Unmarshal(raw, &req); err != nil {
 				t.Fatalf("probe body does not decode: %v", err)
 			}
-			_, err = createInput(req)
+			_, err = createInput(req, nil)
 			faulttest.AssertNamesOmittedID(t, err, field)
 		})
 	}

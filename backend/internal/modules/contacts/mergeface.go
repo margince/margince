@@ -118,6 +118,9 @@ func (s *Store) DecidableForMerge(
 	if !isMergeFaceEntity(entityType) {
 		return nil, fmt.Errorf("%q records cannot be merged: %w", entityType, apperrors.ErrNotFound)
 	}
+	if readSeat(ctx) {
+		return map[ids.UUID]bool{}, nil
+	}
 	var decidable map[ids.UUID]bool
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		var err error

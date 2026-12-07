@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -123,7 +124,7 @@ func TestEveryDoorRefusesAFieldThatLeftReportsTheSameWay(t *testing.T) {
 			t.Errorf("the %s door answered %v, want a refusal", door, err)
 			continue
 		}
-		if *refusal != *reference {
+		if !reflect.DeepEqual(*refusal, *reference) {
 			t.Errorf("the %s door refused with %+v, a direct run with %+v", door, *refusal, *reference)
 		}
 	}

@@ -175,9 +175,6 @@ To save a chat from a messaging app in Margince, click **Capture a chat**. It is
 Nothing is saved on the record's history until you click the file button. **Discard** removes the screenshot again.
 Also called: save a WhatsApp chat, log a Telegram message, add a chat screenshot.
 
-### What happens to a screenshot I leave without filing?
-Until you click the file button, Margince keeps the screenshot hidden. It is not on the record's **Documents** list and does not count there, and only you can reach it. If you close the panel, go to another page or load the page again without filing or **Discard**, the screenshot stays hidden. Margince deletes it a day after you dropped it. You cannot get back to it, so capture the chat again if you still want to file it.
-
 The chat is saved as one message on the record, with the screenshot
 attached to it. When the chat's header shows a name or number that is
 not this contact's or lead's, the panel says so. Tick the box to save it here all the same. A deal has many contacts, so a chat on a deal gets no such warning. When AI cannot read the screenshot, or no AI model is set up,
@@ -186,6 +183,9 @@ yourself or save the screenshot alone.
 
 A message whose text you left as AI read it is recorded as written by AI for
 you. A text you typed or changed is recorded as yours.
+
+### What happens to a screenshot I leave without filing?
+Until you click the file button, Margince keeps the screenshot hidden. It is not on the record's **Documents** list and does not count there, and only you can reach it. If you close the panel, go to another page or load the page again without filing or **Discard**, the screenshot stays hidden. Margince deletes it at least a day after you dropped it. You cannot get back to it, so capture the chat again if you still want to file it.
 
 ### Does a filed chat change my open task?
 Yes, when an AI model is set up. After you file a chat, AI reads it against your open tasks on the same record. It changes a task only when the chat clearly settles it:

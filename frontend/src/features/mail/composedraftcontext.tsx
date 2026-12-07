@@ -1,3 +1,4 @@
+import { memo } from "react";
 import type { components } from "../../api/schema";
 import { Button, Field, TextInput } from "../../design-system/atoms";
 import { Disclosure } from "../../design-system/disclosure";
@@ -146,9 +147,21 @@ export type PendingAction = Readonly<{
   error: string | null;
 }>;
 
-// What holds an account draft back that the rep can supply. That is a contact
-// of the account in To, or a contact on the account at all.
-export type DraftNeed = "recipient" | "contacts" | null;
+// What holds an account or deal draft back that the rep can supply. That is a
+// known contact in To, or a contact on the record at all.
+export type DraftNeed =
+  | "recipient"
+  | "contacts"
+  | "dealRecipient"
+  | "dealContacts"
+  | null;
+
+const NEED_COPY = {
+  recipient: "compose.draftNeedsRecipient",
+  contacts: "compose.noGroundableRecipient",
+  dealRecipient: "compose.dealDraftNeedsRecipient",
+  dealContacts: "compose.noDealRecipient",
+} as const;
 
 // The ask for a draft: what the rep wants said, and the one control that asks
 // for it. Once a draft stands, the control is Redraft, offered only after the
@@ -156,7 +169,7 @@ export type DraftNeed = "recipient" | "contacts" | null;
 //
 // Rejecting a draft sits beside the disclosure instead. It is a verdict on the
 // finished words.
-export function DraftOffer({
+export const DraftOffer = memo(function DraftOffer({
   replying = false,
   intent,
   onIntentChange,
@@ -225,16 +238,8 @@ export function DraftOffer({
             : t("compose.draftUnsupportedHere")}
         </p>
       )}
-      {need && (
-        <p className="t-caption">
-          {t(
-            need === "contacts"
-              ? "compose.noGroundableRecipient"
-              : "compose.draftNeedsRecipient",
-          )}
-        </p>
-      )}
+      {need && <p className="t-caption">{t(NEED_COPY[need])}</p>}
       {!unavailable && draft.error && <ErrorLine>{draft.error}</ErrorLine>}
     </div>
   );
-}
+});

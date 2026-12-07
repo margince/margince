@@ -43,7 +43,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
-	record, seen, err := forecastCallRecord(ctx, tx, e.forecast, period, assembly.Scope, frame.PipelineId != nil)
+	record, seen, err := forecastCallRecord(ctx, tx, e.forecast, period, assembly.Scope, reporting.OneOfSeveralPipelines(frame))
 	if err != nil {
 		return nil, crmcontracts.ReportingCoverage{}, err
 	}
@@ -66,7 +66,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 	}
 	// A reader with no capture, such as the weekly digest, compares nothing.
 	if e.compared != nil {
-		operands := forecastOperands(period, readings, landing, frame.PipelineId != nil && measure == forecasting.MeasureManagerCall)
+		operands := forecastOperands(period, readings, landing, reporting.OneOfSeveralPipelines(frame) && measure == forecasting.MeasureManagerCall)
 		if err := guardForecastOperands(ctx, tx, period, scope, frame, readings, operands); err != nil {
 			return nil, crmcontracts.ReportingCoverage{}, err
 		}
@@ -89,7 +89,7 @@ func readReportingForecast(ctx context.Context, tx pgx.Tx, frame crmcontracts.Re
 }
 
 // forecastCallRecord is the call GET /forecast shows this seat, by the same
-// rule. A call covers every pipeline, so a reading of one pipeline has none.
+// rule. A call covers every pipeline, so a reading of one of several has none.
 // The reporting landing and Progress both read the call through it.
 func forecastCallRecord(ctx context.Context, tx pgx.Tx, store *forecasting.Store, period forecasting.Period, scope forecasting.Scope, onePipeline bool) (forecasting.Call, forecasting.SeenCall, error) {
 	if onePipeline {
@@ -220,13 +220,8 @@ func forecastRangeFacts(frame crmcontracts.ReportingContext, out []reporting.Fac
 			return nil, errors.New("forecast exceeds exact reporting range")
 		}
 		value := float64(end.amount)
-		out = append(out, reporting.Fact{
-			Metric: reportingForecastLanding, ContextID: end.context, SourceType: reportingForecastProjection,
-			Money: new(end.amount),
-			Row: crmcontracts.ReportingEvidenceRow{
-				Key: end.context, Label: reporting.ExplanationCopy(frame).Say(reportingForecastLabels[end.context]), Value: &value,
-			},
-		})
+		row := crmcontracts.ReportingEvidenceRow{Key: end.context, Label: reporting.ExplanationCopy(frame).Say(reportingForecastLabels[end.context]), Value: &value}
+		out = append(out, reporting.Fact{Metric: reportingForecastLanding, ContextID: end.context, SourceType: reportingForecastProjection, Money: new(end.amount), Row: row})
 	}
 	return out, nil
 }
@@ -345,11 +340,11 @@ func enrichForecastEvidence(ctx context.Context, tx pgx.Tx, facts []reporting.Fa
 		return nil
 	}
 	var b reportingBindings
-	owner, err := auth.MaskedExpressionSQL(ctx, string(recordTypeDeal), fieldOwnerID, "d", "u.display_name", b.arg)
+	owner, err := auth.MaskedExpressionSQL(ctx, tx, string(recordTypeDeal), fieldOwnerID, "d", "u.display_name", b.arg)
 	if err != nil {
 		return err
 	}
-	stage, err := auth.MaskedExpressionSQL(ctx, string(recordTypeDeal), "stage_id", "d", "s.name", b.arg)
+	stage, err := auth.MaskedExpressionSQL(ctx, tx, string(recordTypeDeal), "stage_id", "d", "s.name", b.arg)
 	if err != nil {
 		return err
 	}

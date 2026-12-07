@@ -302,3 +302,28 @@ func closingStageUUIDs(t *testing.T, owner *pgx.Conn, pipelineID ids.PipelineID)
 	}
 	return out
 }
+
+// A stage archived again after its pipeline was retired answers the no-op,
+// as any second archive does, and not the retired pipeline's 404.
+func TestArchivingAnArchivedStageOfARetiredPipelineIsANoOp(t *testing.T) {
+	t.Parallel()
+	e := setupConfigEnv(t)
+	remover := e.withObjects(map[string]principal.ObjectGrant{
+		"pipeline": {Create: true, Read: true, Update: true, Delete: true},
+	})
+	stageID := openStage(t, e, SemanticOpen)
+	var pipelineID ids.PipelineID
+	if err := e.owner.QueryRow(context.Background(),
+		`SELECT pipeline_id FROM stage WHERE id = $1`, stageID).Scan(&pipelineID); err != nil {
+		t.Fatalf("reading the stage's pipeline: %v", err)
+	}
+	if err := e.store.ArchiveStage(remover, stageID, nil); err != nil {
+		t.Fatalf("archiving the stage: %v", err)
+	}
+	if err := e.store.ArchivePipeline(remover, pipelineID, nil); err != nil {
+		t.Fatalf("retiring the pipeline: %v", err)
+	}
+	if err := e.store.ArchiveStage(remover, stageID, nil); err != nil {
+		t.Fatalf("archiving the archived stage again → %v, want the no-op", err)
+	}
+}

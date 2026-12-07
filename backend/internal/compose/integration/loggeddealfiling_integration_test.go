@@ -247,13 +247,13 @@ func TestLoggedDealFilingThroughTheHTTPFormAndWriteRoutes(t *testing.T) {
 	}
 }
 
-func TestDealFilingHonorsDealReadPermission(t *testing.T) {
+func TestDealFilingOffersOnlyDealsTheCallerMayFileOn(t *testing.T) {
 	t.Parallel()
 	for _, count := range []int{0, 1, 2} {
 		t.Run(fmt.Sprint(count), func(t *testing.T) {
 			w := newLoggedDealWorld(t, count)
-			perms := principal.Permissions{RowScope: principal.RowScopeTeam, RoleKeys: []string{"rep"}, Objects: map[string]principal.ObjectGrant{
-				"activity": {Create: true, Read: true}, "contact": {Read: true}, "company": {Read: true}, "deal": {Read: true}, "relationship": {Read: true},
+			perms := principal.Permissions{RowScope: principal.RowScopeAll, RoleKeys: []string{"rep"}, Objects: map[string]principal.ObjectGrant{
+				"activity": {Create: true, Read: true}, "contact": {Read: true}, "company": {Read: true}, "deal": {Read: true, Update: true}, "relationship": {Read: true},
 			}}
 			ref := crmcontracts.ActivityDealFiling{RecordType: "contact", RecordId: crmcontracts.Id(w.contact.UUID)}
 			ctx := w.As(w.Rep1, []ids.UUID{w.Team1}, perms)
@@ -262,16 +262,23 @@ func TestDealFilingHonorsDealReadPermission(t *testing.T) {
 				t.Fatal(err)
 			}
 			if out.ChoiceRequired != (count > 1) || (out.SuggestedDealId != nil) != (count == 1) {
-				t.Fatalf("a team-scoped rep can read all deals: %+v", out)
+				t.Fatalf("a rep who may change every deal is offered: %+v", out)
 			}
-			delete(perms.Objects, "deal")
-			ctx = w.As(w.Rep1, []ids.UUID{w.Team1}, perms)
-			out, err = w.store.DealFilingOptions(ctx, ref)
-			if err != nil {
-				t.Fatal(err)
-			}
-			if out.ChoiceRequired || out.SuggestedDealId != nil {
-				t.Fatalf("deal details without read permission: %+v", out)
+			// The deals are the admin's, outside the rep's team: a team scope reads
+			// them but may not file on them.
+			perms.RowScope = principal.RowScopeTeam
+			for _, name := range []string{"a team scope", "no deal grant"} {
+				if name == "no deal grant" {
+					delete(perms.Objects, "deal")
+				}
+				ctx = w.As(w.Rep1, []ids.UUID{w.Team1}, perms)
+				out, err = w.store.DealFilingOptions(ctx, ref)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if out.ChoiceRequired || out.SuggestedDealId != nil {
+					t.Fatalf("deals offered with %s, which the save refuses: %+v", name, out)
+				}
 			}
 		})
 	}

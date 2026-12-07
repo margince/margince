@@ -33,7 +33,7 @@ func wonDealValues(ctx context.Context, tx pgx.Tx, frame crmcontracts.ReportingC
 		deals = append(deals, fact.SourceID)
 	}
 	var b reportingBindings
-	value, err := reportingFactValue(ctx, frame, closingMetricQuery(true), &b)
+	value, err := reportingFactValue(ctx, tx, frame, closingMetricQuery(true), &b)
 	if err != nil {
 		return nil, err
 	}

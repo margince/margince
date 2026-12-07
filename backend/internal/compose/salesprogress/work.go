@@ -118,7 +118,7 @@ func dealLineKinds(ctx context.Context, tx pgx.Tx, dealIDs []ids.UUID) (map[ids.
 		args = append(args, value)
 		return len(args)
 	}
-	visible, masked, err := auth.MaskExcludedClause(ctx, "deal", "amount_minor", "d", arg)
+	visible, masked, err := auth.MaskExcludedClause(ctx, tx, "deal", "amount_minor", "d", arg)
 	if err != nil {
 		return nil, err
 	}

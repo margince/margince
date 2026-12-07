@@ -197,6 +197,11 @@ func (c *CanonicalClient) AddMembers(ctx context.Context, channel string, emails
 	return c.Client.AddMembers(ctx, immutableChannelRef(channel), emails)
 }
 
+// AppointOwners names the channel by its immutable id.
+func (c *CanonicalClient) AppointOwners(ctx context.Context, channel string, emails []string) (MemberResult, error) {
+	return c.Client.AppointOwners(ctx, immutableChannelRef(channel), emails)
+}
+
 // History serves the legacy sequence interface where the provider supports it.
 func (c *CanonicalClient) History(ctx context.Context, channel string, after int64, limit int) (HistoryPage, error) {
 	return c.Client.History(ctx, immutableChannelRef(channel), after, limit)

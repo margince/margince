@@ -5,11 +5,10 @@ package chatlinks
 
 import (
 	"errors"
-	"fmt"
 	"testing"
 
+	"github.com/margince/margince/backend/internal/modules/chatlinks/chatwire"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
-	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
 func TestAChannelIsNamedBySlugHashOrLink(t *testing.T) {
@@ -66,24 +65,15 @@ func TestEachLevelAdmitsItsTiers(t *testing.T) {
 	}
 }
 
-func TestANewChannelInvitesTheOwnerAndTheLinkerFirstAndCountsWhoIsOverTheCap(t *testing.T) {
-	owner, linker := ids.NewV7(), ids.NewV7()
-	var viewers []Viewer
-	for i := range inviteCap + 3 {
-		viewers = append(viewers, Viewer{ID: ids.NewV7(), Email: fmt.Sprintf("m%d@chat.test", i)})
-	}
-	viewers = append(viewers, Viewer{ID: linker, Email: "Linker@chat.test"}, Viewer{ID: owner, Email: "owner@chat.test"})
-
-	emails, skipped := invitees(viewers, &owner, linker)
-	if len(emails) != inviteCap || skipped != 5 {
-		t.Fatalf("invited %d and skipped %d, want %d and 5", len(emails), skipped, inviteCap)
-	}
-	if emails[0] != "owner@chat.test" || emails[1] != "linker@chat.test" || emails[2] != "m0@chat.test" {
-		t.Errorf("first invited = %v, want the owner, the linker, then the rest in order", emails[:3])
-	}
-
-	emails, skipped = invitees([]Viewer{{ID: linker, Email: "linker@chat.test"}}, nil, linker)
-	if len(emails) != 1 || skipped != 0 {
-		t.Errorf("a record with no owner invited %v and skipped %d, want the linker alone", emails, skipped)
+func TestTheLinkerLeftOutIsRefusedWithTheChatsReason(t *testing.T) {
+	for refusal, want := range map[chatwire.Refusal]error{
+		chatwire.Admitted:             nil,
+		chatwire.RefusedNotInChat:     ErrLinkerNotInChat,
+		chatwire.RefusedNotInAudience: ErrLinkerNotInAudience,
+		chatwire.RefusedOther:         ErrLinkerNotAdded,
+	} {
+		if got := linkerRefusal(refusal); !errors.Is(got, want) || (want == nil) != (got == nil) {
+			t.Errorf("refusal %d = %v, want %v", refusal, got, want)
+		}
 	}
 }

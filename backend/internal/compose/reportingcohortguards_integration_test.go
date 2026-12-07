@@ -24,13 +24,14 @@ import (
 	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
-// Stages belong to one pipeline, so with none chosen the reading is refused
-// and no member is read.
+// Stages belong to one pipeline, so with several live pipelines and none chosen
+// the reader is asked to choose and no member is read.
 func TestStageCohortWithoutAPipelineIsRefusedBeforeAnyEntryIsRead(t *testing.T) {
 	t.Parallel()
 	f := newStageCohortFixture(t)
 	start := f.at
 	f.deal(t, f.env.Rep1, f.stage(0), f.stage(1))
+	f.env.seedID(t, `INSERT INTO pipeline (id, name, is_default, position) VALUES ($1, 'Partners', false, 1)`)
 	at := f.at.Add(time.Hour)
 	service := newReportingService(f.env.Pool, func() time.Time { return at })
 	selection := f.selection(crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at})
@@ -39,8 +40,30 @@ func TestStageCohortWithoutAPipelineIsRefusedBeforeAnyEntryIsRead(t *testing.T) 
 	result := f.evaluateAs(reportingActor(f.env), t, service, selection)
 
 	metric := result.Metrics[0]
-	if metric.Coverage.Status != crmcontracts.ReportingStatusNotConfigured || metric.Coverage.EligibleCount != nil || len(result.Charts[0].Points) != 0 {
-		t.Fatalf("stage conversion with no pipeline: %+v with %d points, want not configured and nothing read", metric.Coverage, len(result.Charts[0].Points))
+	if metric.Coverage.Status != crmcontracts.ReportingStatusChoosePipeline || metric.Coverage.EligibleCount != nil || len(result.Charts[0].Points) != 0 {
+		t.Fatalf("stage conversion over two live pipelines: %+v with %d points, want choose_pipeline and nothing read", metric.Coverage, len(result.Charts[0].Points))
+	}
+}
+
+// With one live pipeline and none chosen, the cohort reads that pipeline's
+// stages. The reader is not asked to choose the only choice there is.
+func TestStageCohortWithoutAPipelineReadsTheOnlyLivePipeline(t *testing.T) {
+	t.Parallel()
+	f := newStageCohortFixture(t)
+	start := f.at
+	for range 5 {
+		f.deal(t, f.env.Rep1, f.stage(0), f.stage(1))
+	}
+	at := f.at.Add(time.Hour)
+	service := newReportingService(f.env.Pool, func() time.Time { return at })
+	selection := f.selection(crmcontracts.ReportingScope{Kind: "workspace"}, crmcontracts.ReportingWindow{StartAt: start, EndAt: f.at})
+	selection.PipelineId = nil
+
+	result := f.evaluateAs(reportingActor(f.env), t, service, selection)
+
+	first := cohortRows(t, result)[f.stage(0).String()]
+	if status := result.Metrics[0].Coverage.Status; status != crmcontracts.ReportingStatusOk || first.observations != 5 || first.outcomes[cohortAdvanced] != 5 {
+		t.Fatalf("stage conversion over the only live pipeline: status %s, first stage %+v, want ok with all 5 deals read as advanced", status, first)
 	}
 }
 

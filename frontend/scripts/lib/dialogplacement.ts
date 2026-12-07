@@ -146,8 +146,26 @@ export const hostedAt = (v: View, n: ts.Node) => [
     .filter((s) => s.links === v.links)
     .flatMap((s) => s.roots),
 ];
+// Each row asks again for its parent's walk, so a walk is kept per frame. A
+// placement is complete once placementIn returns it, so the answer holds.
+const walks = new WeakMap<
+  Placement,
+  WeakMap<Links, WeakMap<ts.Node, readonly ts.Node[]>>
+>();
+
 // Everything under `root` as rendered, what an expression hosts included.
-export function walk(v: View, root: ts.Node): ts.Node[] {
+export function walk(v: View, root: ts.Node): readonly ts.Node[] {
+  const byLinks = walks.get(v.placement) ?? new WeakMap();
+  walks.set(v.placement, byLinks);
+  const byRoot = byLinks.get(v.links) ?? new WeakMap();
+  byLinks.set(v.links, byRoot);
+  const known = byRoot.get(root);
+  if (known) return known;
+  const out = walkFresh(v, root);
+  byRoot.set(root, out);
+  return out;
+}
+function walkFresh(v: View, root: ts.Node): ts.Node[] {
   const out: ts.Node[] = [];
   const seen = new Set<ts.Node>();
   const visit = (n: ts.Node) => {

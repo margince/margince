@@ -48,6 +48,9 @@ const (
 	// Raised by 1 for the seat-bound deal reads a unit asks as its own user.
 	// Raised by the files develop's import, analytics and release fixes added,
 	// met with main's in the back-sync.
+	// Raised by 1 for the WhatsApp Embedded Signup start and callback, which bind
+	// the unexported state signer and nonce cookie; the held grant lives in
+	// compose/whatsappsignup.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
 	// Raised by 4 when the files that hold each composition's own state met
 	// main's in the merge.
@@ -82,7 +85,8 @@ const (
 	// analytics share cases when t.Parallel took that file over its size.
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
-	composeRootTestFiles = 1_943
+	// Raised by 1 for the deal owner hand-over cases.
+	composeRootTestFiles = 1_944
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -186,12 +190,31 @@ const (
 	// Raised by 9 production lines for the task tail, which pairs each task
 	// with its own row's position after a reply task is dropped.
 	// Raised by 2 production lines for the directed-instruction check on a moved
-	// message.
+	// message. Raised by 51 for the report restore stub, the stage charts'
+	// live-pipeline check and the own-records group floor.
 	// Raised by 8 production lines for the per-kind database connection limit
 	// met with the retention job's two purge functions.
+	// Raised by 6 production lines for the Outlook mail connector builder, which
+	// the history folder case drives with a fake Graph API.
+	// Raised by 151 for the WhatsApp Embedded Signup start and callback, which
+	// bind the unexported state signer, nonce cookie and grantor check.
+	// Raised by 4 for the meeting plan case naming who wrote each claim's source.
+	// Raised by 10 for main's Telegram poll worker, whose batch transaction
+	// records the business links compose/telegramlinks recovers before it opens.
+	// Raised by 30 for develop's contact brief case naming who wrote each claim's
+	// source, through the unexported fixture author.
+	// Raised by 6 for that case carrying the writer's contact id beside the name.
+	// Raised by 17 for the Zalo client the channel surface now wires. The rest is
+	// the Meta and Zalo fakes the channel tests swap in, which need its handlers.
+	// Raised by 3 for the logged activity's deal choice keeping only deals the
+	// caller may file on.
+	// Raised by 4 for the capture deal candidates subpackage: its imports and keyed literals.
+	// Raised by 11 for the deal owner hand-over of a deal's open system tasks and
+	// the nightly check's repair of one it missed.
+	// Raised by 5 for the poll time the Telegram poll worker records.
 	// Raised by 167 production lines when the state each composition owns met
 	// main's in the merge.
-	composeRootProductionLines = 234_050
+	composeRootProductionLines = 234_298
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -228,9 +251,21 @@ const (
 	// path census, which reads the unexported route table.
 	// Raised by 11 test lines for the task tail's position case, which drives
 	// the unexported pairing.
+	// Raised by 152 for the own-records floor, restore grant and archived-pipeline
+	// stage chart case, which drive the unexported analytics run and evaluator.
+	// Raised by 50 for the extension job pause case and the related deals gate
+	// cases, which drive the unexported job worker and the contact handlers.
+	// Raised by 26 for the WhatsApp signup's missing-vault case, which drives the unexported Server fields.
+	// Raised by 55 for develop's contact brief case on a note no contact wrote,
+	// which reuses the unexported relationship fixture.
+	// Raised by 1 test line measured when that case met main in the sync.
+	// Raised by 385 test lines for the deal owner hand-over cases, which drive
+	// the unexported nightly check, the overnight sweep and the decision seam.
+	// Raised by 69 test lines for the poll-time cases, which drive the
+	// unexported Telegram poll worker.
 	// Raised by the per-test state and t.Parallel lines that let every root
 	// compose test run in parallel, met with main's in the merge.
-	composeRootTestLines = 368_634
+	composeRootTestLines = 369_399
 )
 
 // A read under these floors stopped early or read the wrong place, and would
