@@ -73,18 +73,43 @@ export function findingKey(reasonCode: string): MessageKey {
   return FINDING_KEYS[reasonCode] ?? "compose.sendAnyway.finding.other";
 }
 
-/**
- * The finding as a sentence. A channel recipient has no address, so the
- * sentence names "this contact" and starts with a capital where it leads.
- */
+// A channel recipient has no address, so its finding names "this contact".
+// A code with no channel sentence here cannot refuse a channel reply.
+const CHANNEL_SENTENCES: Readonly<Partial<Record<MessageKey, MessageKey>>> = {
+  "compose.sendAnyway.finding.objected":
+    "compose.sendAnyway.channelFinding.objected",
+  "compose.sendAnyway.finding.withdrawn":
+    "compose.sendAnyway.channelFinding.withdrawn",
+  "compose.sendAnyway.finding.askedToStop":
+    "compose.sendAnyway.channelFinding.askedToStop",
+  "compose.sendAnyway.finding.restricted":
+    "compose.sendAnyway.channelFinding.restricted",
+  "compose.sendAnyway.finding.optedOut":
+    "compose.sendAnyway.channelFinding.optedOut",
+  "compose.sendAnyway.finding.noReason":
+    "compose.sendAnyway.channelFinding.noReason",
+  "compose.sendAnyway.finding.noPermission":
+    "compose.sendAnyway.channelFinding.noPermission",
+  "compose.sendAnyway.finding.tooMany":
+    "compose.sendAnyway.channelFinding.tooMany",
+  "compose.sendAnyway.finding.lawfulBasis":
+    "compose.sendAnyway.channelFinding.lawfulBasis",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "compose.sendAnyway.channelFinding.unknownPurpose",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "compose.sendAnyway.channelFinding.transactionUnproven",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "compose.sendAnyway.channelFinding.purposeContradicted",
+};
+
+/** The finding as a sentence, naming the address or, on a channel, the contact. */
 export function findingSentence(
   t: Translator,
   refusal: Readonly<{ reason_code: string; address: string }>,
 ): string {
   const key = findingKey(refusal.reason_code);
   if (refusal.address) return t(key, { address: refusal.address });
-  const sentence = t(key, { address: t("compose.sendAnyway.thisContact") });
-  return sentence.charAt(0).toLocaleUpperCase() + sentence.slice(1);
+  return t(CHANNEL_SENTENCES[key] ?? "compose.sendAnyway.channelFinding.other");
 }
 
 /**

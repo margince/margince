@@ -6,6 +6,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { components } from "../../api/schema";
+import { en } from "../../i18n/en";
 import { render } from "./compose.testkit";
 import type { InlineReview } from "./composeinlinereview";
 import { SendAnywayRows } from "./composesendanyway";
@@ -58,10 +59,12 @@ describe("a refused channel reply", () => {
     expect(
       screen.getByText("Edit the message to send it."),
     ).toBeInTheDocument();
-    expect(screen.queryByText(/remove this recipient/)).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(en["compose.sendAnyway.editOnly"]),
+    ).not.toBeInTheDocument();
   });
 
-  it("starts a sentence that leads with the contact with a capital", () => {
+  it("names the contact for a refusal about the contact", () => {
     render(
       <SendAnywayRows
         isChannelReply
@@ -78,7 +81,7 @@ describe("a refused channel reply", () => {
     );
 
     expect(document.querySelector(".callout-title")).toHaveTextContent(
-      "This contact objected to marketing.",
+      en["compose.sendAnyway.channelFinding.objected"],
     );
   });
 });

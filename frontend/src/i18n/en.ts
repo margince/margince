@@ -9390,8 +9390,33 @@ export const en = {
     "Nothing on record shows this message to {address} is part of a transaction.",
   "compose.sendAnyway.finding.purposeContradicted":
     "The record reads this message to {address} as another kind than the one it names.",
-  "compose.sendAnyway.thisContact": "this contact",
   "compose.sendAnyway.editChannel": "Edit the message to send it.",
+  "compose.sendAnyway.channelFinding.objected":
+    "This contact objected to marketing.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "This contact withdrew consent for this kind of message.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "This contact asked not to be contacted.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Processing of data about this contact is restricted.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "This contact opted out after asking for this quote.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "No reason to write to this contact is on record.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "No marketing permission is on record for this contact.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "This contact reached the marketing message limit.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "No lawful basis is on record for this contact.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "This message names no purpose the check knows for this contact.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Nothing on record shows this message to the contact is part of a transaction.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "The record reads this message to the contact as another kind than the one it names.",
+  "compose.sendAnyway.channelFinding.other":
+    "This message cannot be sent to this contact as it stands.",
   "compose.sendAnyway.finding.other":
     "This message cannot be sent to {address} as it stands.",
   "compose.sendAnyway.finding.none":

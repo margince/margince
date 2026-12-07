@@ -9168,13 +9168,38 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "compose.sendAnyway.finding.labelMissing":
     "Tiêu đề thiếu nhãn quảng cáo mà {address} cần.",
   "compose.sendAnyway.finding.labelsConflict":
-    "{address} cần nhãn quảng cáo khác với những người nhận còn lại.",
+    "{address} cần nhãn quảng cáo khác với các địa chỉ nhận còn lại.",
   "compose.sendAnyway.finding.transactionUnproven":
     "Không có dữ liệu nào cho thấy tin nhắn này tới {address} thuộc một giao dịch.",
   "compose.sendAnyway.finding.purposeContradicted":
     "Theo dữ liệu đã ghi nhận, tin nhắn này tới {address} thuộc loại khác với loại được nêu.",
-  "compose.sendAnyway.thisContact": "liên hệ này",
   "compose.sendAnyway.editChannel": "Sửa tin nhắn để gửi.",
+  "compose.sendAnyway.channelFinding.objected":
+    "Liên hệ này đã phản đối quảng cáo.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "Liên hệ này đã rút lại sự đồng ý cho loại thư này.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "Liên hệ này đã yêu cầu không liên hệ.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Dữ liệu về liên hệ này đang bị hạn chế xử lý.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "Liên hệ này đã hủy nhận quảng cáo sau khi yêu cầu báo giá này.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "Chưa ghi nhận lý do liên hệ với liên hệ này.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "Chưa ghi nhận quyền gửi quảng cáo cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "Liên hệ này đã đạt giới hạn thư quảng cáo.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "Chưa ghi nhận căn cứ pháp lý cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "Tin nhắn này không nêu mục đích nào mà bước kiểm tra biết cho liên hệ này.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Không có dữ liệu nào cho thấy tin nhắn này tới liên hệ này thuộc một giao dịch.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "Theo dữ liệu đã ghi nhận, tin nhắn này tới liên hệ này thuộc loại khác với loại được nêu.",
+  "compose.sendAnyway.channelFinding.other":
+    "Không thể gửi tin nhắn này tới liên hệ này ở dạng hiện tại.",
   "compose.sendAnyway.finding.other":
     "Không thể gửi tin nhắn này tới {address} ở dạng hiện tại.",
   "compose.sendAnyway.finding.none":
