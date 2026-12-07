@@ -245,7 +245,11 @@ describe("SettingsScreen messaging accounts", () => {
         .pathname;
       if (path === "/v1/messenger/service")
         return jsonResponse(
-          { status: 503, code: "service_unavailable", title: "Service unavailable" },
+          {
+            status: 503,
+            code: "service_unavailable",
+            title: "Service unavailable",
+          },
           503,
         );
       if (path === "/v1/channel-connections")

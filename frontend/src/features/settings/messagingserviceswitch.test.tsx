@@ -531,7 +531,11 @@ it("keeps the rows a page passes in when the read of the service fails", async (
   show(ADMIN, {
     "GET /messenger/service": () =>
       jsonResponse(
-        { status: 503, code: "service_unavailable", title: "Service unavailable" },
+        {
+          status: 503,
+          code: "service_unavailable",
+          title: "Service unavailable",
+        },
         503,
       ),
   });
