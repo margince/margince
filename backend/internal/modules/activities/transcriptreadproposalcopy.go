@@ -19,9 +19,8 @@ import (
 // readings after the cursor into transcript_read_proposal. It returns the
 // readings it inspected and how many gained a row. An id keeps its first place
 // and is left out once its approval is gone; a row already there stays, so a
-// replay changes nothing. The page is locked so a finishing reading cannot
-// write its list mid-copy. Once a migration has dropped proposal_ids the page
-// has nothing to copy.
+// replay changes nothing. The page is locked against a finishing reading.
+// Once a migration has dropped proposal_ids the page has nothing to copy.
 func CopyTranscriptReadProposalsTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) ([]ids.UUID, int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, 0, err

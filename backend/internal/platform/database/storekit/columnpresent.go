@@ -10,10 +10,9 @@ import (
 	"github.com/jackc/pgx/v5"
 )
 
-// ColumnPresent reports whether table still has column. It serves a writer
-// whose column a migration drops only after a data task, so the column comes
-// and goes at a time the code cannot know. Ask it after the transaction locks
-// a row of table: the drop then waits for the commit.
+// ColumnPresent reports whether table still has column. A migration that waits
+// for a data task drops such a column at a time the code cannot know. Ask it
+// after the transaction locks a row of table: the drop then waits for the commit.
 func ColumnPresent(ctx context.Context, tx pgx.Tx, table, column string) (bool, error) {
 	var present bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_attribute

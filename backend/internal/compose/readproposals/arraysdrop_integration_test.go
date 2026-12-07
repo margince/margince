@@ -143,9 +143,9 @@ func finishRunning(t *testing.T, e *integration.Env, list []ids.UUID) (site, tra
 }
 
 // An upgraded installation keeps the arrays until the task has finished, and
-// drops them on the next run. The writers keep an array equal to its keyed
-// rows while it exists, the readers read the keyed rows in both schemas, and
-// the copy still runs once the arrays are gone.
+// drops them on the next run. While an array exists the writers keep it equal
+// to its keyed rows. The readers read the keyed rows in both schemas, and the
+// copy still runs once the arrays are gone.
 func TestTheArraysGoOnlyAfterTheTaskAndTheCodeRunsOnBothSchemas(t *testing.T) {
 	e := integration.Setup(t)
 	u := withArrays(t)
