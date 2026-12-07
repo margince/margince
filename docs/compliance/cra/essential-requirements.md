@@ -120,7 +120,7 @@ The switch is [#14429](https://github.com/margince/margince/issues/14429). The p
 
 | Activity | Stored in | Code | Side |
 | --- | --- | --- | --- |
-| Domain changes by a person or agent, with actor and before and after images | `audit_log` | [storekit](../../../backend/internal/platform/database/storekit/storekit.go) | Mandatory audit trail |
+| Domain changes by a member or agent, with actor and before and after images | `audit_log` | [storekit](../../../backend/internal/platform/database/storekit/storekit.go) | Mandatory audit trail |
 | Successful sign-in: password, second factor or SSO | `system_log`, action `login` | [login](../../../backend/internal/modules/identity/login.go), [second factor](../../../backend/internal/modules/identity/mfachallenge.go), [SSO](../../../backend/internal/modules/identity/federatedidentity.go) | Security monitoring, admin switch |
 | Failed sign-in and lockout, with a keyed hash of the address tried (password) or the provider and reason (SSO) | `system_log`, action `login` | [lockout](../../../backend/internal/modules/identity/lockout.go), [SSO](../../../backend/internal/modules/identity/ssologin.go) | Security monitoring, admin switch |
 | Failed second factor and wrong current password | `system_log` | [second factor](../../../backend/internal/modules/identity/mfachallenge.go), [password change](../../../backend/internal/modules/identity/changepassword.go) | Security monitoring, admin switch |
