@@ -173,6 +173,25 @@ export const ReaderPlaceHoldsWhenAStageGrows: Story = {
   },
 };
 
+// Shift+Tabs from the later button back onto the last stage, as a keyboard
+// reader would, and waits for the run to show it.
+async function focusLastStage(canvasElement: HTMLElement) {
+  const { canvas, run, earlier } = await restingRun(canvasElement);
+  canvas
+    .getByRole("button", { name: englishCopy["stageLadder.later"] })
+    .focus();
+  await userEvent.tab({ shift: true });
+  const last = canvas.getByRole("button", { name: "Signature" });
+  await expect(last).toHaveFocus();
+  const inView = () => {
+    const box = last.getBoundingClientRect();
+    const runBox = run.getBoundingClientRect();
+    return box.left >= runBox.left - 1 && box.right <= runBox.right + 1;
+  };
+  await waitFor(() => expect(inView()).toBe(true));
+  return { earlier, inView };
+}
+
 /**
  * A reader who Shift+Tabs back onto the last stage keeps it in view while an
  * earlier stage grows.
@@ -181,22 +200,46 @@ export const FocusedStageStaysInViewWhenAStageGrows: Story = {
   render: () => <NarrowRun focusable />,
   play: async ({ canvasElement }) => {
     // browser: keys, Shift+Tab scrolls the last rung in and a resize keeps it there
-    const { canvas, run, earlier } = await restingRun(canvasElement);
-    canvas
-      .getByRole("button", { name: englishCopy["stageLadder.later"] })
-      .focus();
-    await userEvent.tab({ shift: true });
-    const last = canvas.getByRole("button", { name: "Signature" });
-    await expect(last).toHaveFocus();
-    const inView = () => {
-      const box = last.getBoundingClientRect();
-      const runBox = run.getBoundingClientRect();
-      return box.left >= runBox.left - 1 && box.right <= runBox.right + 1;
-    };
-    await waitFor(() => expect(inView()).toBe(true));
+    const { earlier, inView } = await focusLastStage(canvasElement);
     earlier.style.paddingInlineEnd = "80px";
     await frames();
     await expect(inView()).toBe(true);
+  },
+};
+
+/**
+ * A reader who focused a stage and then scrolled the page past the ladder
+ * stays where they scrolled while a stage grows.
+ */
+export const FocusedStageLeavesThePageWhereItWas: Story = {
+  render: () => (
+    <div style={{ blockSize: "300vh" }}>
+      <NarrowRun focusable />
+    </div>
+  ),
+  play: async ({ canvasElement }) => {
+    // browser: layout, keeping a focused rung in view never scrolls the page
+    const { earlier, inView } = await focusLastStage(canvasElement);
+    globalThis.scrollTo(0, 600);
+    await waitFor(() => expect(globalThis.scrollY).toBe(600));
+    earlier.style.paddingInlineEnd = "80px";
+    await frames();
+    await expect(globalThis.scrollY).toBe(600);
+    await expect(inView()).toBe(true);
+  },
+};
+
+/** A reader who tabs through the run without scrolling it leaves its rest to the run. */
+export const FocusThatMovedNothingHandsTheRestBack: Story = {
+  render: () => <NarrowRun />,
+  play: async ({ canvasElement }) => {
+    // browser: keys, Tab onto the run and off again keeps it settling
+    const { run, earlier, offRest } = await restingRun(canvasElement);
+    run.focus();
+    await userEvent.tab();
+    await expect(run).not.toHaveFocus();
+    earlier.style.paddingInlineEnd = "80px";
+    await waitFor(() => expect(offRest()).toBeLessThanOrEqual(1));
   },
 };
 

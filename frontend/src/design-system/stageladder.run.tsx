@@ -57,11 +57,7 @@ export function isOfferedExit(step: StageStep): boolean {
   return step.terminal === true && (step.current === true || !!step.onPick);
 }
 
-/**
- * Rests the run on rung `settleOn`. It rests again each time the run or its
- * rungs change size, until the reader moves the run or focuses in it. A resize
- * keeps a focused rung in view. Returns the mark for a move no scroll shows yet.
- */
+// Keeps the run at rest on rung `settleOn` until the reader moves it; returns the pager's mark.
 function useRest(
   runRef: RefObject<HTMLDivElement | null>,
   settleOn: number,
@@ -84,16 +80,27 @@ function useRest(
         focused instanceof HTMLElement &&
         scroller.contains(focused)
       ) {
-        focused.scrollIntoView({ block: "nearest", inline: "nearest" });
+        // Not scrollIntoView: it scrolls the page too, back to a ladder the reader left.
+        scroller.scrollLeft += inViewShift(
+          focused.getBoundingClientRect(),
+          scroller,
+        );
       } else if (!readerMoved.current) {
         rested = settle(scroller, settleOn);
       }
     };
-    // Only a scroll off the last rest is the reader's. A wheel or swipe down
-    // the page over the run starts no such scroll.
+    // A clamp as the run shrinks can land before the observer; only a scroll off
+    // the rest is the reader's. A wheel down the page never scrolls the run.
     const scrolled = () => {
-      if (Math.abs(scroller.scrollLeft - rested) > 0.5) {
+      if (atRest(scroller, settleOn)) {
+        rested = scroller.scrollLeft;
+      } else if (Math.abs(scroller.scrollLeft - rested) > 0.5) {
         holdPlace();
+      }
+    };
+    const focusLeft = () => {
+      if (Math.abs(scroller.scrollLeft - rested) <= 0.5) {
+        readerMoved.current = false;
       }
     };
     // Not watchSize: its font listener repeats the resize a late font gives the list.
@@ -108,10 +115,12 @@ function useRest(
     }
     scroller.addEventListener("scroll", scrolled, { passive: true });
     scroller.addEventListener("focusin", holdPlace);
+    scroller.addEventListener("focusout", focusLeft);
     return () => {
       observer?.disconnect();
       scroller.removeEventListener("scroll", scrolled);
       scroller.removeEventListener("focusin", holdPlace);
+      scroller.removeEventListener("focusout", focusLeft);
     };
   }, [runRef, settleOn, holdPlace]);
   return holdPlace;
@@ -119,15 +128,52 @@ function useRest(
 
 // Returns where the run came to rest, as the browser clamped it.
 function settle(scroller: HTMLElement, settleOn: number): number {
-  const rung = scroller.firstElementChild?.children[settleOn];
-  if (!rung) {
-    scroller.scrollLeft = 0;
-    return scroller.scrollLeft;
-  }
-  // Measured against the scroller's own box, so no ancestor needs a position.
   // The browser clamps past either end, so a ladder that fits stays put.
-  scroller.scrollLeft += restingShift(rung.getBoundingClientRect(), scroller);
+  scroller.scrollLeft += restShift(scroller, settleOn);
   return scroller.scrollLeft;
+}
+
+// Measured against the scroller's own box, so no ancestor needs a position.
+function restShift(scroller: HTMLElement, settleOn: number): number {
+  const rung = scroller.firstElementChild?.children[settleOn];
+  return rung
+    ? restingShift(rung.getBoundingClientRect(), scroller)
+    : -scroller.scrollLeft;
+}
+
+// At rest, or as near it as the scroll range allows.
+function atRest(scroller: HTMLElement, settleOn: number): boolean {
+  const range = scroller.scrollWidth - scroller.clientWidth;
+  // A right-to-left run scrolls from 0 at its start into negative values.
+  const [low, high] =
+    getComputedStyle(scroller).direction === "rtl" ? [-range, 0] : [0, range];
+  const from = scroller.scrollLeft;
+  const rest = Math.min(
+    high,
+    Math.max(low, from + restShift(scroller, settleOn)),
+  );
+  return Math.abs(rest - from) <= 0.5;
+}
+
+/**
+ * How far the run scrolls to show a focused rung clear of both fades. One
+ * wider than the room between them rests its start past the start fade.
+ */
+function inViewShift(rungBox: DOMRect, scroller: HTMLElement): number {
+  const runBox = scroller.getBoundingClientRect();
+  const room = fadeRoom(getComputedStyle(scroller));
+  if (rungBox.width > runBox.width - 2 * room) {
+    return restingShift(rungBox, scroller);
+  }
+  if (rungBox.left < runBox.left + room) {
+    return rungBox.left - (runBox.left + room);
+  }
+  return Math.max(0, rungBox.right - (runBox.right - room));
+}
+
+// The room a clipped end's fade and button take, held as the run's scroll padding.
+function fadeRoom(style: CSSStyleDeclaration): number {
+  return Number.parseFloat(style.scrollPaddingInlineStart) || 0;
 }
 
 // The rung the run centres on: where the record stands, or, for a record that
@@ -147,7 +193,7 @@ function restingStage(steps: readonly StageStep[]): number {
 function restingShift(rungBox: DOMRect, scroller: HTMLElement): number {
   const runBox = scroller.getBoundingClientRect();
   const style = getComputedStyle(scroller);
-  const room = Number.parseFloat(style.scrollPaddingInlineStart) || 0;
+  const room = fadeRoom(style);
   if (rungBox.width <= runBox.width - 2 * room) {
     return (rungBox.left + rungBox.right - runBox.left - runBox.right) / 2;
   }
