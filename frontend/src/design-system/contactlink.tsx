@@ -27,9 +27,9 @@ import "./contactlink.css";
 // client and the product never saw the message — the same address, pressed on
 // a header and on a card, then led to two different places. Which record the
 // message is filed under is the caller's to say, because the surface showing
-// the address is the one that knows. The `mailto:` remains for the one case
-// the composer cannot serve: a reader with no connected mailbox to send from,
-// whose own client is then the honest answer rather than a refusal.
+// the address is the one that knows. With no connected mailbox the composer
+// still opens and says so itself. The `mailto:` remains only where nothing
+// hosts a composer, such as a story or a surface mounted on its own.
 //
 // The decision about whether a string may become an action is `contacturi`'s,
 // for the reason `webUrl` owns the same decision for web addresses: a value
@@ -149,7 +149,7 @@ export function ContactLink(props: Contact) {
     return <span className={textClassName}>{body}</span>;
   }
   if (!writeTo) {
-    // Nothing writes from the product here, so the reader's own client does.
+    // Nothing hosts a composer here, so the reader's own client does.
     // The address was admitted above, so this carries nothing but it. No
     // `target="_blank"`, for the reason `CallAction` gives for a `tel:`.
     return (

@@ -294,22 +294,25 @@ describe("a moment action that opens the composer", () => {
     expect(screen.getAllByRole("dialog").length).toBe(1);
   });
 
-  it("hands the address to the reader's own client when they have no mailbox to send from", async () => {
-    // The composer sends from the reader's own connected mailbox. Without one
-    // it could only refuse, so the address is a `mailto:` — the page's own
-    // drawer is not offered for it either.
+  it("opens the drawer from the address even with no mailbox to send from", async () => {
+    // The composer says itself that there is no mailbox and holds Send, so
+    // the words are still written here and not in another mail client.
+    const user = userEvent.setup();
     mount("overview", { ...view, moment: quietMoment }, [mailAllowed], {
       "GET /connectors": () => jsonResponse({ data: [] }),
     });
 
     const details = await recordDetails();
-    const address = await within(details).findByRole("link", {
+    const address = await within(details).findByRole("button", {
       name: "dana@brandt.example",
     });
-    expect(address.getAttribute("href")).toBe("mailto:dana@brandt.example");
+    expect(address.hasAttribute("href")).toBe(false);
+    await user.click(address);
+
+    const dialog = await screen.findByRole("dialog", { name: /New email/ });
     expect(
-      within(details).queryByRole("button", { name: "dana@brandt.example" }),
-    ).toBeNull();
+      await within(dialog).findByText(en["compose.mailboxNotConnected"]),
+    ).toBeTruthy();
   });
 });
 

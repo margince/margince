@@ -23,11 +23,9 @@ import type { RelinkKind } from "./recordtargets";
  * its header verb open the same drawer rather than two.
  * The host is `WriteToHost` in `features/settings/writetohost.tsx`.
  *
- * Only while the reader has a mailbox the product can write from. The composer
- * sends from the reader's own connected mailbox and can only refuse without
- * one, so an address is then handed to the reader's own mail client instead:
- * the message still leaves outside the product, but that is the truth of the
- * situation rather than a drawer that opens onto a refusal.
+ * Also when the reader has no mailbox the product can send from. The composer
+ * then says so, links to Connections and holds Send, so the words are written
+ * and filed here. A `mailto:` only stands in where nothing hosts a composer.
  */
 
 /** The record an address belongs to, which a message to it is filed under. */
@@ -55,11 +53,10 @@ export type WriteTo = (target: WriteToTarget) => void;
 const WriteToContext = createContext<WriteTo | null>(null);
 
 /**
- * The way to write to an address from the product, or null when there is none
- * from here: the reader has no connected mailbox, or nothing hosts a composer
- * (a story or a test that mounted a surface on its own). A surface answers
- * null with the reader's own mail client, never with a press that opens
- * nothing.
+ * The way to write to an address from the product, or null when nothing
+ * hosts a composer (a story or a test that mounted a surface on its own). A
+ * surface answers null with the reader's own mail client, never with a press
+ * that opens nothing.
  */
 export function useWriteTo(): WriteTo | null {
   return useContext(WriteToContext);
@@ -67,9 +64,8 @@ export function useWriteTo(): WriteTo | null {
 
 /**
  * A page's own answer to the call, for one that keeps its own composer — or
- * null, the same "nothing writes from here" the host says. Always a provider
- * and never the bare children: swapping between the two would remount the
- * page under it the moment the mailbox roster answers.
+ * null, "nothing writes from here". Always a provider and never the bare
+ * children, so the page under it never remounts.
  */
 export function WriteToProvider({
   writeTo,

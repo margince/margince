@@ -10,7 +10,6 @@ import {
   useCallStart,
 } from "../../lib/callstart";
 import { intentAbout } from "../../lib/compose.intent";
-import { useMailboxConnected } from "../../lib/connectors";
 import { COMPOSE_PARAM, THREAD_PARAM } from "../../lib/contactpage.address";
 import {
   transportForActivity,
@@ -167,10 +166,6 @@ export function runContactMomentAction(
  * Opening the shell's beside it would bring back the two composers
  * ContactMailDrawer replaced. The drawer leads with mail when the contact has
  * an address. An address of some other record still goes to the shell.
- *
- * Under the shell's own condition: a reader with no connected mailbox gets no
- * answer from this page either. The address hands itself to their own mail
- * client, as it would anywhere else.
  */
 export function ContactWriteTo({
   contactId,
@@ -182,7 +177,6 @@ export function ContactWriteTo({
   children: ReactNode;
 }>) {
   const shell = useWriteTo();
-  const connected = useMailboxConnected();
   const writeTo: WriteTo = (target) => {
     if (target.entityType === "contact" && target.entityId === contactId) {
       onWrite(target.draftIntent);
@@ -190,11 +184,7 @@ export function ContactWriteTo({
     }
     shell?.(target);
   };
-  return (
-    <WriteToProvider writeTo={connected ? writeTo : null}>
-      {children}
-    </WriteToProvider>
-  );
+  return <WriteToProvider writeTo={writeTo}>{children}</WriteToProvider>;
 }
 
 // A call to this contact opens the page's own Log activity drawer, so the page

@@ -76,8 +76,6 @@ describe("WriteToHost", () => {
     );
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    // A button once the roster has answered that there is a mailbox to send
-    // from; until then the address is the reader's own client's.
     await userEvent.click(
       await screen.findByRole("button", { name: "dung.ly@newsky.example" }),
     );
@@ -94,9 +92,9 @@ describe("WriteToHost", () => {
     ).toBeTruthy();
   });
 
-  it("hands the address to the reader's own client when no mailbox is connected", async () => {
-    // A calendar is a connection and not a mailbox: the composer would have
-    // nothing to send from, so the address is a `mailto:` and no drawer opens.
+  it("opens the composer even when no mailbox is connected", async () => {
+    // A calendar is a connection and not a mailbox. The composer still opens,
+    // says there is no mailbox to send from and links to Connections.
     stubRoutes({
       data: [{ id: "c1", provider: "gcal", status: "connected", scopes: [] }],
     });
@@ -108,12 +106,18 @@ describe("WriteToHost", () => {
       />,
     );
 
-    const link = await screen.findByRole("link", {
-      name: "dung.ly@newsky.example",
-    });
-    expect(link.getAttribute("href")).toBe("mailto:dung.ly@newsky.example");
-    expect(screen.queryByRole("button")).toBeNull();
-    expect(screen.queryByRole("dialog")).toBeNull();
+    await userEvent.click(
+      await screen.findByRole("button", { name: "dung.ly@newsky.example" }),
+    );
+    const dialog = await screen.findByRole("dialog", { name: /New email/ });
+    expect(
+      await within(dialog).findByText(
+        englishCopy["compose.mailboxNotConnected"],
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.queryByRole("link", { name: "dung.ly@newsky.example" }),
+    ).toBeNull();
   });
 
   it("closes the composer and leaves the address pressable again", async () => {

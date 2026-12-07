@@ -881,7 +881,7 @@ describe("LeadScreen — the header's Email verb", () => {
       data: [{ id: "g1", provider: "gmail", status: "connected", scopes: [] }],
     });
     render(<LeadScreen id="l-1" />);
-    // The address is a button only once the mailbox roster has answered.
+    // The address is a button whenever the shell hosts a composer.
     const address = await screen.findByRole("button", {
       name: "jonas@nordwind.example",
     });
