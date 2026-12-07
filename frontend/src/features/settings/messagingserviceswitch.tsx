@@ -73,6 +73,25 @@ export function MessagingServiceSwitch({
 
 // Drawn inside the Panel, so a choice that removes the row it was made from
 // can hand focus to the panel's title.
+// The control that opened the service dialog. A refresh while it is open can
+// take that control away. Another admin may remove a row or settle the conflict.
+type DialogOpener = "setUp" | "keep" | "menu";
+
+function openerShown(
+  from: DialogOpener,
+  target: MessengerProvider | null,
+  rows: Readonly<{
+    providers: readonly MessengerProvider[] | undefined;
+    keep: boolean;
+    menu: (provider: MessengerProvider) => boolean;
+  }>,
+) {
+  if (rows.providers === undefined) return false;
+  if (from === "setUp") return rows.providers.length === 0;
+  if (target === null || !rows.providers.includes(target)) return false;
+  return from === "keep" ? rows.keep : rows.menu(target);
+}
+
 function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const t = useT();
   const service = useMessengerService();
@@ -84,6 +103,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const [choice, Choose] = useState<MessengerProvider | null>(null);
   const [plan, Plan] = useState<Distribution | null>(null);
   const [target, Target] = useState<MessengerProvider | null>(null);
+  const [opener, Opener] = useState<DialogOpener>("setUp");
   const active = messengerServiceInUse(service.data);
   const providers = service.data?.providers ?? [];
   const conflict = providers.length > 1;
@@ -95,13 +115,9 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const selected = answered?.active_provider;
   const disconnectable = (provider: MessengerProvider) =>
     !selected || provider === selected;
-  // A refresh while the dialog is open can take away the row that opened it.
-  // A refused read takes every row; another admin's change takes one.
-  const openerShown =
-    answered !== undefined &&
-    (target === null
-      ? rowProviders.length === 0
-      : rowProviders.includes(target));
+  const keepShown = conflict && canSwitch;
+  const menuShown = (provider: MessengerProvider) =>
+    canSwitch && (!conflict || disconnectable(provider));
   const close = () => {
     Intent(null);
     Choose(null);
@@ -144,10 +160,12 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   });
   const open = (
     next: "select" | "disconnect",
+    from: DialogOpener,
     provider?: MessengerProvider,
   ) => {
     change.reset();
     focus.opened();
+    Opener(from);
     Target(provider ?? null);
     Choose(next === "select" ? (provider ?? null) : null);
     Plan(null);
@@ -183,7 +201,10 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
               )}
               action={
                 canSwitch && (
-                  <Button aria-haspopup="dialog" onClick={() => open("select")}>
+                  <Button
+                    aria-haspopup="dialog"
+                    onClick={() => open("select", "setUp")}
+                  >
                     {t("messenger.chooseServiceCta")}
                   </Button>
                 )
@@ -201,11 +222,10 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
               }}
               facts={canSwitch ? undefined : t("messenger.adminChoosesService")}
               action={
-                conflict &&
-                canSwitch && (
+                keepShown && (
                   <Button
                     aria-haspopup="dialog"
-                    onClick={() => open("select", provider)}
+                    onClick={() => open("select", "keep", provider)}
                   >
                     {t("messenger.keepService", {
                       name: providerLabel(provider),
@@ -214,8 +234,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
                 )
               }
               menu={
-                canSwitch &&
-                (!conflict || disconnectable(provider)) && (
+                menuShown(provider) && (
                   <OverflowMenu
                     label={t("table.rowActions", {
                       name: providerLabel(provider),
@@ -224,7 +243,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
                     {!conflict && (
                       <Button
                         aria-haspopup="dialog"
-                        onClick={() => open("select", provider)}
+                        onClick={() => open("select", "menu", provider)}
                       >
                         {t("messenger.switchService")}
                       </Button>
@@ -232,7 +251,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
                     <Button
                       variant="danger"
                       aria-haspopup="dialog"
-                      onClick={() => open("disconnect", provider)}
+                      onClick={() => open("disconnect", "menu", provider)}
                     >
                       {t("messenger.disconnectService")}
                     </Button>
@@ -260,7 +279,14 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
         pending={change.isPending}
         error={change.error}
         returnFocusTo={() =>
-          focus.target() ?? (openerShown ? null : panelTitle())
+          focus.target() ??
+          (openerShown(opener, target, {
+            providers: answered?.providers,
+            keep: keepShown,
+            menu: menuShown,
+          })
+            ? null
+            : panelTitle())
         }
         onChoose={Choose}
         onPlan={Plan}

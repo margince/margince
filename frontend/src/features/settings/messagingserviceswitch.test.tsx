@@ -448,6 +448,40 @@ describe("with two services in use", () => {
     ).toBeNull();
   });
 
+  it("hands focus to the card's title when another admin resolved the conflict a Keep dialog answered", async () => {
+    const client = storyQueryClient();
+    let resolved = false;
+    show(
+      ADMIN,
+      {
+        ...conflict([]),
+        "GET /messenger/service": () =>
+          jsonResponse(
+            resolved
+              ? { providers: ["dispact"], active_provider: "dispact" }
+              : { providers: ["dispact", "slack"] },
+          ),
+      },
+      client,
+    );
+    const user = userEvent.setup();
+    const keep = { name: fill(en["messenger.keepService"], "Dispact") };
+    await user.click(await screen.findByRole("button", keep));
+    const dialog = await screen.findByRole("dialog");
+    resolved = true;
+    await client.invalidateQueries({ queryKey: ["messenger-service"] });
+    // The Dispact row stays, but its Keep button went with the conflict.
+    await waitFor(() => expect(screen.queryByRole("button", keep)).toBeNull());
+    await user.click(
+      within(dialog).getByRole("button", { name: en["create.cancel"] }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: en["messenger.serviceChoice"] }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("keeps the row's own service from its Keep verb", async () => {
     const writes: unknown[] = [];
     show(ADMIN, conflict(writes));
