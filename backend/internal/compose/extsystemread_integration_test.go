@@ -517,7 +517,7 @@ func TestAnAttendedCanReadAnswersTheCallerUnderTheirOwnGrants(t *testing.T) {
 	}
 }
 
-// A deal id no row holds is no deal the seat may open, so the question about
+// A deal id no row holds is no deal the seat may open. So the question about
 // any colleague answers ErrNotFound, for reading and for writing.
 func TestCanReadAnswersNotFoundForADealThatDoesNotExist(t *testing.T) {
 	t.Parallel()
