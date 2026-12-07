@@ -18,9 +18,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// A seat's page reads the seat's own mail by id. When the seat has less young
-// mail than the cap, a walk of the date index never stops early and reads every
-// young mail the team received.
+// A seat's page reads the seat's own mail by id. A seat may have less young
+// mail than the cap. A walk of the date index then never stops early, and it
+// reads every young mail the team received.
 func TestASeatsPageReadsItsOwnMailNotTheTeamsHorizon(t *testing.T) {
 	const pageCap = 3
 	seat := ids.NewV7()
