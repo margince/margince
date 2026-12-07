@@ -1393,22 +1393,23 @@ plan for:
 ### Read deals and colleagues from a handler
 
 Your SQL may touch only your own tables. So a handler reads a core deal, and the colleagues on it, through
-system reads. No user's rights limit what they read. That is why they answer on a job tick or a bus
-delivery, where no user gets the answer.
+system reads. Each takes `actAs`, your unit's service member, and answers what that member's own role shows
+in the app. They answer on a job tick or a bus delivery, where no user gets the answer.
 
-In all other places `Deals().Get`, `Deals().Responsible`,
-`Directory().Emails`, `Activities().Mail` and `SetAside` answer `extension.ErrAttendedRead`. Those places are a tool call, a route, the inbound
+In all other places `Deals().GetAs`, `Deals().ResponsibleAs`,
+`Directory().EmailsAs`, `Activities().Mail` and `SetAside` answer `extension.ErrAttendedRead`. Those places are a tool call, a route, the inbound
 edge, a finance source's read and a transport's send. There the answer, or an error that quotes it, could reach a user whose
 own rights hide it.
 
-`Authority().CanRead` and `CanWrite` also answer on a route, but only about the signed-in user. See
+`Authority().CanRead` and `CanWrite` answer only on a route, and only about the signed-in user. On a job
+tick or a bus delivery they answer `ErrAttendedRead`; ask `CanReadAs` and `CanWriteAs` there. See
 [Ask what a colleague may do](#ask-what-a-colleague-may-do-canread-and-canwrite).
 
 Each system read leaves one row in the system log: your unit, which read, the record and the time. A read whose row
 cannot be written is refused.
 
 The refusal guards the call, not your own tables. If you save what a read returned and show it later, ask
-`CanRead` first.
+`CanReadAs` first, or `CanRead` on the route that shows it.
 
 Declare each group of reads your unit makes:
 
@@ -1492,7 +1493,7 @@ mail, err := rt.Activities().Mail(ctx, member, d.Entity.ID, extension.MailQuery{
   So do a held one, one outside the seat's scope, and one that is not an email. So does one under a
   restriction of processing (Art. 18). A mail whose subject
   or body was taken out answers the content state `withheld` and gives neither. The body stops at
-  `extension.MaxMailBody` characters, and `BodyTruncated` says so. Ask `Authority().CanRead` before you show a
+  `extension.MaxMailBody` characters, and `BodyTruncated` says so. Ask `Authority().CanReadAs` before you show a
   colleague what you kept from it.
 - **`Attachments` and `OpenAttachment` read mail files.** `Activities().Attachments(ctx, actAs, mailID)`
   lists the files sent with one email, oldest first. Each `MailAttachment` holds the id, the mail id, the file
@@ -1522,10 +1523,8 @@ mail, err := rt.Activities().Mail(ctx, member, d.Entity.ID, extension.MailQuery{
   A read is never bound to a colleague, so it does not
   stop when a colleague leaves. Each read writes one `system_log` row that names the unit, the read, the record
   and `actAs`.
-- **The forms without `actAs` are deprecated.** `Deals().Get`, `Deals().Responsible`, `Authority().CanRead`,
-  `CanWrite` and `Directory().Emails` run as the system, so no grant, row scope or field mask limits them. Use
-  the `As` form of each. A deal the service member cannot open answers `ErrNotFound`. A value field its role
-  masks comes back empty.
+- **Every deal, authority and directory read takes `actAs`.** A deal the service member cannot open answers
+  `ErrNotFound`. A value field its role masks comes back empty.
 - **A private reply is not seen.** A reply that sits only in a private mailbox is not in `Mail`. So "no reply
   yet" is a reminder for a colleague to check, not a fact. Never act on it alone, for example by sending a
   message.
@@ -1541,7 +1540,7 @@ shown, err := rt.Authority().CanRead(ctx, user, deal, []string{"name", "amount_m
 writable, err := rt.Authority().CanWrite(ctx, user, deal)
 ```
 
-- **`CanRead(user, record, fields)`**: may `user` open the deal and read every field in `fields`? A field
+- **`CanRead(user, record, fields)`**, on a route about the signed-in user: may `user` open the deal and read every field in `fields`? A field
   mask that hides one of them answers no. A mask counts even when users who may change the deal can see past it.
 - **`CanReadAs(actAs, user, record, fields)` and `CanWriteAs(actAs, user, record)`** ask the same on a job
   tick or a bus delivery, as the service member. The member must open the deal, or the answer is
@@ -1569,14 +1568,14 @@ Both need `extension.SystemReadAuthority` in `SystemReads`, and both answer only
 
 | You want to | Where your code runs | Ask | On no |
 |---|---|---|---|
-| Invite a colleague to, or send them, what you read about a deal | job tick or bus delivery | `CanRead(colleague, deal, the fields you send)` | Leave them out. |
+| Invite a colleague to, or send them, what you read about a deal | job tick or bus delivery | `CanReadAs(member, colleague, deal, the fields you send)` | Leave them out. |
 | Serve the signed-in user something your unit stored about a deal | route | `CanRead(caller, deal, the fields you serve)` | Answer `ErrNotFound`, so no answer says which deals exist. |
 | Let the signed-in user act on a deal (create, link, send) | route | `CanRead` as above, then `CanWrite(caller, deal)` | `CanRead` no: `ErrNotFound`. `CanWrite` no: `ErrForbidden`. |
 | Show or hide an edit control | the route that serves the panel's data | `CanWrite(caller, deal)`, sent as a `writable` field in that answer | The panel draws no control. |
-| Let the signed-in user add a colleague | route | Nothing about the colleague: store the request | Ask `CanRead(colleague, …)` on the next job tick, and leave them out on no. |
+| Let the signed-in user add a colleague | route | Nothing about the colleague: store the request | Ask `CanReadAs(member, colleague, …)` on the next job tick, and leave them out on no. |
 
 **Ask about the whole list, then cut it.** Say your provider takes some number of members at most. Ask
-`CanRead` about each colleague in order, and keep the first ones it lets in. If you cut the list first,
+`CanReadAs` about each colleague in order, and keep the first ones it lets in. If you cut the list first,
 colleagues it refuses can take the place of one it would let in.
 
 **Name every field the user will see.** A route that acts asks
