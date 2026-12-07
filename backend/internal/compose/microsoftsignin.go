@@ -109,7 +109,7 @@ type MicrosoftSignInConfig struct {
 	ClientSecret string
 	// Tenant is the Entra DIRECTORY IDS (GUIDs, comma-separated) this
 	// installation's contacts sign in from. Deliberately not the authority aliases
-	// Microsoft also accepts in this position (`common`, `companies`,
+	// Microsoft also accepts in this position (`common`, `organizations`,
 	// `consumers`) and not a domain name: the value is compared against the
 	// token's `tid` claim, which is always a GUID, so anything else would be a
 	// comparison that can only fail — or, worse, a check somebody later "fixes"
