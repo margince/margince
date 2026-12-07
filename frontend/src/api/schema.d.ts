@@ -58429,10 +58429,10 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "deferred" | "reading" | "ready" | "partial" | "failed" | "confirmed" | "abandoned";
             /**
-             * @description Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+             * @description Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
              * @enum {string|null}
              */
-            status_code: null | "budget_deferred" | "bot_blocked" | "http_server_error" | "timeout" | "http_client_error" | "dns" | "tls" | "robots_disallowed" | "unreadable" | "internal" | "stale_reclaim";
+            status_code: null | "budget_deferred" | "bot_blocked" | "http_server_error" | "timeout" | "http_client_error" | "dns" | "tls" | "robots_disallowed" | "unreadable" | "internal" | "stale_reclaim" | "ai_not_configured";
             /** @description Machine reason for a deferred operation: provider or budget. Absent outside a recognized deferral; preserve status_detail for unknown reasons. */
             deferral_reason?: string;
             /** @description Safe guidance only; never provider payload, prompt, SQL, or stack data. */
@@ -58733,10 +58733,11 @@ export interface components {
              * @description What the last attempt did. `empty` is an authoritative nothing (the source answered
              *     and the company publishes none of what this lane reads), while `failed` is a lookup
              *     that did not complete, which changes nothing on the record. `refused` is the site's
-             *     robots.txt declining the homepage read.
+             *     robots.txt declining the homepage read. `not_configured` is an installation with no
+             *     technical lookup set up, so nothing was asked.
              * @enum {string|null}
              */
-            outcome?: null | "applied" | "empty" | "failed" | "refused";
+            outcome?: null | "applied" | "empty" | "failed" | "refused" | "not_configured";
             /** @description How many times this lane has been tried since it last succeeded. */
             attempts: number;
             /**
@@ -58780,10 +58781,10 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "deferred" | "running" | "done" | "partial" | "failed" | "cancelled";
             /**
-             * @description Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.
+             * @description Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
              * @enum {string|null}
              */
-            status_code: null | "budget_deferred" | "bot_blocked" | "http_server_error" | "timeout" | "http_client_error" | "dns" | "tls" | "robots_disallowed" | "unreadable" | "internal" | "stale_reclaim";
+            status_code: null | "budget_deferred" | "bot_blocked" | "http_server_error" | "timeout" | "http_client_error" | "dns" | "tls" | "robots_disallowed" | "unreadable" | "internal" | "stale_reclaim" | "ai_not_configured";
             /** @description Machine reason for a deferred operation: provider or budget. Absent outside a recognized deferral; preserve status_detail for unknown reasons. */
             deferral_reason?: string;
             /** @description Safe guidance only; never provider payload, prompt, SQL, or stack data. */

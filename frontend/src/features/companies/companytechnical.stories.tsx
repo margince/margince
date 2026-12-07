@@ -218,6 +218,33 @@ export const OneSourceNeverAnswered: Story = {
   },
 };
 
+/** An installation with no technical lookup: nothing was asked, so the card
+ * says so instead of promising an automatic fill. */
+export const NotSetUp: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse({
+          company_id: COMPANY,
+          lanes: ["dns", "certlog", "homepage"].map((lane) => ({
+            lane,
+            outcome: "not_configured",
+            attempts: 1,
+            last_success_at: null,
+            next_attempt_at: "2026-09-03T07:12:00Z",
+          })),
+        }),
+    });
+    return (
+      <StoryProviders locale="de">
+        <TechnicalProfilePanel companyId={COMPANY} />
+      </StoryProviders>
+    );
+  },
+};
+
 /** The site's robots.txt declined the homepage read — an ANSWER, not a
  * failure, so the technologies are genuinely absent rather than stale. */
 export const TheSiteDeclined: Story = {

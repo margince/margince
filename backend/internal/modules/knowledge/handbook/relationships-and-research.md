@@ -314,7 +314,7 @@ An address on another domain is recorded as skipped and never fetched. Margince 
 | **Failed** | With a plain cause, and another try planned where one would help |
 | **Canceled** | Taken back before it ran |
 
-When a read fails, it names the cause in plain words. For example: the site asked Margince not to read the page, or the site's bot block refused it. Or the site's certificate could not be checked, or the domain cannot be found.
+When a read fails, it names the cause in plain words. For example: the site asked Margince not to read the page, or the site's bot block refused it. Or the site's certificate could not be checked, or the domain cannot be found. With no AI model connected, it says so and links to the AI settings.
 
 A read that started on its own has a harder limit than one you ask for: 12 pages, not 60.
 
@@ -397,4 +397,4 @@ Certificate logs list every address on a company's certificates, and some carry 
 - The company has no website on file. The card reads only the website the company record holds.
 - Nobody has read the website yet. Press **Start company research**.
 - The company publishes few signals. A small site on shared hosting is a normal empty result.
-- Your Margince has these public lookups turned off. Ask whoever runs your installation.
+- Your Margince has these public lookups turned off. The card then says they are not set up. Ask whoever runs your installation.

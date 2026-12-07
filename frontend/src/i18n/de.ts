@@ -6227,6 +6227,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.tech.laneRefused": "Die Website hat die Analyse blockiert.",
   "co.tech.laneFailedFirst":
     "{lane} hat nicht geantwortet, daher liegt noch kein Ergebnis vor.",
+  "co.tech.notSetUp":
+    "Technische Abfragen sind in dieser Installation nicht eingerichtet, daher wird hier nichts gelesen.",
+  "co.tech.laneNotSetUp":
+    "{lane} ist in dieser Installation nicht eingerichtet.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Zertifikate",
   "co.tech.lane.homepage": "Startseite",

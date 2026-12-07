@@ -146,6 +146,47 @@ describe("the technical profile card", () => {
     expect(screen.queryByText(/unverändert/)).toBeNull();
   });
 
+  // An installation with no technical lookup never asked, so neither "filled
+  // in automatically" nor "did not answer" is true of it.
+  it("says the lookup is not set up where no source was asked", async () => {
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse({
+          ...laneState("not_configured"),
+          lanes: laneState("not_configured").lanes.map((lane) => ({
+            ...lane,
+            last_success_at: null,
+          })),
+        }),
+    });
+    renderCard();
+    expect(
+      await screen.findByText(/in dieser Installation nicht eingerichtet/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Noch keine technischen Daten/)).toBeNull();
+  });
+
+  it("names a source that is not set up beside what it read before", async () => {
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () =>
+        jsonResponse({
+          data: [fact("mail_provider", "microsoft365", "Microsoft 365")],
+        }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse(laneState("not_configured")),
+    });
+    renderCard();
+    expect(
+      await screen.findByText(
+        /Zertifikate ist in dieser Installation nicht eingerichtet/,
+      ),
+    ).toBeTruthy();
+    expect(screen.queryByText(/hat nicht geantwortet/)).toBeNull();
+  });
+
   // The card is a read. It has no button for anyone, so a reader who may not
   // write the record sees exactly what a rep sees — and the absence of a
   // control is not a permission decision the card has to make.
