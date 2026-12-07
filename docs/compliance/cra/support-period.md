@@ -53,11 +53,20 @@ that ships often:
 
 ## Support period and end date
 
-The support period of a version is five years from the date it is first placed on the market. Five years is
-the floor, so the period stays open to change: a CRM is often in use for longer, and recital 60 asks for a
-longer period when the expected use time is longer.
+Decision: the support period stays at five years. Owner: Lars. Date: 30 November 2026, in
+[#13593](https://github.com/margince/margince/issues/13593).
 
-A release that is not a substantial modification keeps the end date of its version.
+Reason: a CRM is often in use for longer than five years, and point 126 of the guidance makes five years a
+floor. Margince covers that longer use with the latest-release rule above. Fixes ship in the latest release,
+the upgrade is free and adds no cost, so a customer on the latest release is supported for as long as they use
+Margince. Dependencies and the operating environment move with the latest release. An upgrade that needs new
+hardware or a basic change to the environment counts as an added cost, and the *No added cost* row applies.
+The decision rests on this reading of Article 13(8) and 13(10); legal counsel reviews its wording before
+Gradion Pte. Ltd. signs a declaration.
+
+The five years count from a fixed date that the declaration states: the date the version is first placed on
+the market. The declaration also states the end date. A routine release that is not a substantial
+modification keeps that date and that end date, and does not restart the clock (point 15, example 2).
 After a substantial modification, reassess the factors that determined expected use.
 The guidance allows the existing end date where those factors are unchanged; where they change, recalculate the period.
 Record the reasoning and any longer period declared for the assessed version.
@@ -70,9 +79,9 @@ any case (Article 69(3)).
 ## Open
 
 Release evidence and retention are tracked in [#13592](https://github.com/margince/margince/issues/13592).
-Expected-use and update decisions are tracked in [#13593](https://github.com/margince/margince/issues/13593).
+The counsel review of the decision above is tracked in [#13593](https://github.com/margince/margince/issues/13593).
 
-- [ ] The expected use time is written down, and the period is confirmed at five years or set longer.
+- [ ] Legal counsel has reviewed the wording of the support-period decision.
 - [ ] Each release, its images and its server bundles stay downloadable for 10 years.
 - [ ] The page of each release that gets no more fixes, because a newer release replaced it or its end date
   has passed, says so and states the risk of running it (Article 13(11)).
