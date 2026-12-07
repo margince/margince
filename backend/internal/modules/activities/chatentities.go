@@ -40,7 +40,7 @@ func ChatEntitiesDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1796602690_chat_sending_companies", Version: 1,
 		Title:    systemtext.Literal("datatask.title.core.1796602690_chat_sending_companies"),
-		Requires: []string{"core/1796602690"},
+		Requires: []string{"core/1796640500"},
 		Steps: []datatask.Step{{
 			Name: "stamp_chat_entities", Limit: 200, MinLimit: 1,
 			Audit:         datatask.AuditPolicy{Reason: "capture's sink stamps the same entity on a new chat message from its connection, without an audit"},
