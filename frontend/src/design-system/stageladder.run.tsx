@@ -57,7 +57,8 @@ export function isOfferedExit(step: StageStep): boolean {
   return step.terminal === true && (step.current === true || !!step.onPick);
 }
 
-// Keeps the run at rest on rung `settleOn` until the reader moves it; returns the pager's mark.
+// Keeps the run at rest on rung `settleOn` until the reader moves it. The pager
+// marks its press itself: the smooth scroll it starts has not moved the run yet.
 function useRest(
   runRef: RefObject<HTMLDivElement | null>,
   settleOn: number,
@@ -89,12 +90,10 @@ function useRest(
         rested = settle(scroller, settleOn);
       }
     };
-    // A clamp as the run shrinks can land before the observer; only a scroll off
-    // the rest is the reader's. A wheel down the page never scrolls the run.
+    // A shrinking run clamps its scroll before the observer settles it, so that
+    // scroll is the run's own. A wheel down the page never scrolls the run.
     const scrolled = () => {
-      if (atRest(scroller, settleOn)) {
-        rested = scroller.scrollLeft;
-      } else if (Math.abs(scroller.scrollLeft - rested) > 0.5) {
+      if (Math.abs(scroller.scrollLeft - inRange(scroller, rested)) > 0.5) {
         holdPlace();
       }
     };
@@ -141,18 +140,11 @@ function restShift(scroller: HTMLElement, settleOn: number): number {
     : -scroller.scrollLeft;
 }
 
-// At rest, or as near it as the scroll range allows.
-function atRest(scroller: HTMLElement, settleOn: number): boolean {
-  const range = scroller.scrollWidth - scroller.clientWidth;
-  // A right-to-left run scrolls from 0 at its start into negative values.
-  const [low, high] =
-    getComputedStyle(scroller).direction === "rtl" ? [-range, 0] : [0, range];
-  const from = scroller.scrollLeft;
-  const rest = Math.min(
-    high,
-    Math.max(low, from + restShift(scroller, settleOn)),
-  );
-  return Math.abs(rest - from) <= 0.5;
+// Where the browser leaves a scroll at `place` within the run's current range.
+// A right-to-left run scrolls from 0 into negative values, so the sign holds.
+function inRange(scroller: HTMLElement, place: number): number {
+  const range = Math.max(0, scroller.scrollWidth - scroller.clientWidth);
+  return Math.sign(place) * Math.min(Math.abs(place), range);
 }
 
 /**

@@ -173,8 +173,8 @@ export const ReaderPlaceHoldsWhenAStageGrows: Story = {
   },
 };
 
-// Shift+Tabs from the later button back onto the last stage, as a keyboard
-// reader would, and waits for the run to show it.
+// The Tab starts outside the run, on the later button. Only the focus landing
+// on the last stage tells the run a reader came.
 async function focusLastStage(canvasElement: HTMLElement) {
   const { canvas, run, earlier } = await restingRun(canvasElement);
   canvas
@@ -226,6 +226,7 @@ export const FocusedStageLeavesThePageWhereItWas: Story = {
     await frames();
     await expect(globalThis.scrollY).toBe(600);
     await expect(inView()).toBe(true);
+    globalThis.scrollTo(0, 0);
   },
 };
 
@@ -239,6 +240,24 @@ export const FocusThatMovedNothingHandsTheRestBack: Story = {
     await userEvent.tab();
     await expect(run).not.toHaveFocus();
     earlier.style.paddingInlineEnd = "80px";
+    await expect(offRest()).toBeGreaterThan(40);
+    await waitFor(() => expect(offRest()).toBeLessThanOrEqual(1));
+  },
+};
+
+/**
+ * An earlier stage that shrinks while the run rests near its end. The browser
+ * clamps the run first; it then settles again on the current stage.
+ */
+export const SettlesAgainWhenAnEarlierStageShrinks: Story = {
+  render: () => <NarrowRun />,
+  play: async ({ canvasElement }) => {
+    // browser: layout, the run returns to its rest after its scroll range shrinks
+    const { earlier, offRest } = await restingRun(canvasElement);
+    earlier.style.paddingInlineEnd = "400px";
+    await waitFor(() => expect(offRest()).toBeLessThanOrEqual(1));
+    earlier.style.paddingInlineEnd = "";
+    await expect(offRest()).toBeGreaterThan(40);
     await waitFor(() => expect(offRest()).toBeLessThanOrEqual(1));
   },
 };
