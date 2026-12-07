@@ -105,6 +105,8 @@ func TestEnglishMarkdownReadsACodeSpanAsWireText(t *testing.T) {
 		{"```\nx\n``` then\nwe -- cancelled", ""},
 		{"` is a literal marker.\n\nThen we retry `", ruleEnWe},
 		{"Set `--config\n-file` first", ""},
+		{"Set `--config\n\u00a0\n-file` first", ""},
+		{"~~~\nx\n~~~\u00a0\nwe -- cancelled", ""},
 		{"Steps:\n1. Open it.\n2) Save it.", ""},
 		{"1. - One\n   2. - Two\n  - Three", ""},
 		{"1. the site redirects - then stops", ruleEnDash},

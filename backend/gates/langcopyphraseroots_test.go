@@ -18,14 +18,20 @@ import (
 // phraseCensusRoots answers the names a test passes as langcopytest.Census's
 // table, and those a local it passes is assigned from. A test helper that passes
 // a parameter there takes its callers' arguments. Only functions a test runs count.
+// An external test's roots are what it selects through its import of the package.
 func phraseCensusRoots(pkg *languagePackage) []string {
-	tests, results := pkg.tests, resultTypes(append(slices.Clone(pkg.files), pkg.tests...))
-	funcs, qualifiers := map[string]*ast.FuncDecl{}, map[*ast.FuncDecl]string{}
+	declared := append(slices.Clone(pkg.files), pkg.tests...)
+	tests, results, reads := pkg.tests, resultTypes(declared), argumentReads(declared)
+	funcs, qualifiers, subjects := map[string]*ast.FuncDecl{}, map[*ast.FuncDecl]string{}, map[*ast.FuncDecl]string{}
 	for _, file := range tests {
 		qualifier, _ := gatekit.ImportedAs(file, langcopytestImport)
+		subject := ""
+		if len(pkg.paths) > 0 {
+			subject, _ = gatekit.ImportedAs(file, modulePath+"/"+path.Dir(pkg.paths[0]))
+		}
 		for _, decl := range file.Decls {
 			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil && fn.Recv == nil {
-				funcs[fn.Name.Name], qualifiers[fn] = fn, qualifier
+				funcs[fn.Name.Name], qualifiers[fn], subjects[fn] = fn, qualifier, subject
 			}
 		}
 	}
@@ -51,7 +57,7 @@ func phraseCensusRoots(pkg *languagePackage) []string {
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
 			if call, ok := node.(*ast.CallExpr); ok {
 				for _, arg := range censused(fn, call) {
-					for _, name := range flowsFrom(fn, arg, results) {
+					for _, name := range flowsFrom(fn, arg, results, reads) {
 						each(name)
 					}
 				}
@@ -74,46 +80,13 @@ func phraseCensusRoots(pkg *languagePackage) []string {
 	}
 	var roots []string
 	for name := range testFunctionsRun(tests) {
-		local := declaredIn(funcs[name])
+		local, subject := declaredIn(funcs[name]), subjects[funcs[name]]
 		reached(funcs[name], func(source string) {
-			if base := source[:strings.IndexAny(source+".", ".[")]; !local[base] {
-				roots = append(roots, source)
+			table, ours := strings.CutPrefix(source, subject+".")
+			if base := source[:strings.IndexAny(source+".", ".[")]; (subject == "" && !local[base]) || (subject != "" && ours) {
+				roots = append(roots, table)
 			}
 		})
-	}
-	return roots
-}
-
-// externalCensusRoots answers the roots an external test package passes to the
-// census through its import of the package, named as the package names them.
-func externalCensusRoots(pkg *languagePackage) []string {
-	if len(pkg.paths) == 0 {
-		return nil
-	}
-	subjectPath, run, results := modulePath+"/"+path.Dir(pkg.paths[0]), testFunctionsRun(pkg.tests), resultTypes(pkg.tests)
-	var roots []string
-	for _, file := range pkg.tests {
-		subject, _ := gatekit.ImportedAs(file, subjectPath)
-		tester, _ := gatekit.ImportedAs(file, langcopytestImport)
-		if subject == "" || tester == "" {
-			continue
-		}
-		for _, decl := range file.Decls {
-			fn, isFunc := decl.(*ast.FuncDecl)
-			if !isFunc || fn.Body == nil || fn.Recv != nil || !run[fn.Name.Name] {
-				continue
-			}
-			ast.Inspect(fn.Body, func(node ast.Node) bool {
-				if call, isCall := node.(*ast.CallExpr); isCall && selects(uninstantiated(call), tester, "Census") && len(call.Args) > 1 {
-					for _, name := range flowsFrom(fn, call.Args[1], results) {
-						if table, ours := strings.CutPrefix(name, subject+"."); ours {
-							roots = append(roots, table)
-						}
-					}
-				}
-				return true
-			})
-		}
 	}
 	return roots
 }
@@ -144,7 +117,8 @@ func testFunctionsRun(tests []*ast.File) map[string]bool {
 //
 // A selected member is kept as name.Member, a string index as name["key"], and a
 // method as Type.method. A method of an unknown receiver, or another index, names nothing.
-func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, results map[string]string) []string {
+// A call to a function the package declares passes on only the arguments it reads.
+func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, results map[string]string, reads map[string][]bool) []string {
 	sources := creditedSources(fn)
 	var names []string
 	seen := map[string]bool{}
@@ -162,15 +136,23 @@ func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, results map[string]string) []str
 		case *ast.KeyValueExpr:
 			visit(n.Value, "")
 		case *ast.CallExpr:
+			callee := ""
 			if method, ok := uninstantiated(n).(*ast.SelectorExpr); ok {
 				if receiver := spelledReceiverType(method.X, sources, results); receiver != "" {
-					names = append(names, receiver+"."+method.Sel.Name)
+					callee = receiver + "." + method.Sel.Name
+					names = append(names, callee)
 				}
+			} else if function, named := uninstantiated(n).(*ast.Ident); named {
+				callee = function.Name
+				visit(function, "")
 			} else {
 				visit(uninstantiated(n), "")
 			}
-			for _, arg := range n.Args {
-				visit(arg, "")
+			read, declared := reads[callee]
+			for i, arg := range n.Args {
+				if !declared || (len(read) > 0 && read[min(i, len(read)-1)]) {
+					visit(arg, "")
+				}
 			}
 		case *ast.Ident:
 			if key := n.Name + member; !seen[key] {
@@ -214,6 +196,42 @@ func spelledReceiverType(receiver ast.Expr, sources map[string][]ast.Expr, resul
 		}
 	}
 	return ""
+}
+
+// argumentReads answers, for each function or Type.method declared, whether each
+// parameter is named and read in the body. An argument for one that is not reaches no result.
+func argumentReads(files []*ast.File) map[string][]bool {
+	reads := map[string][]bool{}
+	for _, file := range files {
+		for _, decl := range file.Decls {
+			fn, isFunc := decl.(*ast.FuncDecl)
+			if !isFunc || fn.Body == nil {
+				continue
+			}
+			used := map[string]bool{}
+			ast.Inspect(fn.Body, func(node ast.Node) bool {
+				if ident, isIdent := node.(*ast.Ident); isIdent {
+					used[ident.Name] = true
+				}
+				return true
+			})
+			var read []bool
+			for _, param := range fn.Type.Params.List {
+				if len(param.Names) == 0 {
+					read = append(read, false)
+				}
+				for _, name := range param.Names {
+					read = append(read, name.Name != "_" && used[name.Name])
+				}
+			}
+			name := fn.Name.Name
+			if fn.Recv != nil && len(fn.Recv.List) == 1 {
+				name = namedTypeOf(fn.Recv.List[0].Type) + "." + name
+			}
+			reads[name] = read
+		}
+	}
+	return reads
 }
 
 // resultTypes names the type each top-level function declares as its first result.

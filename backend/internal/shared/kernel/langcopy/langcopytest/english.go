@@ -53,7 +53,7 @@ func withoutCode(markdown string) string {
 		case opensFence(line) != "":
 			endParagraph()
 			fence, out = opensFence(line), append(out, codeStandIn)
-		case strings.TrimSpace(line) == "":
+		case blank(line):
 			endParagraph()
 			out = append(out, line)
 		default:
@@ -62,6 +62,12 @@ func withoutCode(markdown string) string {
 	}
 	endParagraph()
 	return strings.Join(out, "\n")
+}
+
+// blank reports text of spaces and tabs only, CommonMark's blank: other Unicode
+// space, such as a no-break space, is text and keeps a paragraph whole.
+func blank(text string) bool {
+	return strings.Trim(text, " \t\r") == ""
 }
 
 // opensFence is the run of three or more backticks or tildes that opens a fenced
@@ -83,7 +89,7 @@ func opensFence(line string) string {
 func closesFence(line, fence string) bool {
 	mark := strings.TrimLeft(line, " ")
 	run := mark[:len(mark)-len(strings.TrimLeft(mark, fence[:1]))]
-	return len(line)-len(mark) <= 3 && len(run) >= len(fence) && strings.TrimSpace(mark[len(run):]) == ""
+	return len(line)-len(mark) <= 3 && len(run) >= len(fence) && blank(mark[len(run):])
 }
 
 // withoutCodeSpans follows CommonMark: a backtick run that never closes is text,

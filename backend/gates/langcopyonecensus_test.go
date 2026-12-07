@@ -255,7 +255,7 @@ func TestEveryPhraseTableIsReadByTheCensus(t *testing.T) {
 // unreadPhraseTables names the tables no test passes to the census. A relay is
 // read once each table it passes on is; a name built from calls is no table.
 func unreadPhraseTables(pkg *languagePackage, scan phraseScan) []string {
-	held := pkg.heldFrom(scan.tables, wholeRoots(append(phraseCensusRoots(pkg), externalCensusRoots(pkg)...), scan))
+	held := pkg.heldFrom(scan.tables, wholeRoots(phraseCensusRoots(pkg), scan))
 	unread := func(root string) bool { _, table := scan.tables[root]; return table && !held[root] }
 	for grew := true; grew; {
 		grew = false
@@ -694,12 +694,12 @@ func TestThePhraseTableArmSeesEveryShapeOfTable(t *testing.T) {
 	pkg := parsedLanguagePackage(t, phraseArmPlant())
 	scan := phraseTables(pkg)
 	want := []string{
-		"Narrow", "Outside", "Shelved", "Unrun", "Wide", "assigned", "box.said", "checked", "constArgs", "constructed",
+		"Carried", "Narrow", "Outside", "Shelved", "Unrun", "Wide", "assigned", "box.said", "checked", "constArgs", "constructed",
 		"covered", "duo.said", "emptied", "empty", "fromConst", "funcLit", "grown", "halves", "helped", "indexKey", "indexed",
 		"keyed", "label", "late", "listed", "localWord", "mentioned", "named", "optioned", "orphan", "others", "paired",
 		"partly", "ranged", "read", "relay", "relayUnread", "shadowed", "shelfCopy.words", "spare", "splitBoth", "sprinted",
-		"ta.said", "tableOf", "tb.said", "tc.said", "td.said", "tg.said", "unchecked", "unread", "viaBuilt", "voiced.words",
-		"wholes",
+		"ta.said", "tableOf", "tb.said", "tc.said", "td.said", "tg.said", "unchecked", "unread", "untranslated", "valid",
+		"viaBuilt", "voiced.words", "wholes",
 	}
 	if got := slices.Sorted(maps.Keys(scan.tables)); !slices.Equal(got, want) {
 		t.Errorf("the arm read the phrase tables %v, want %v", got, want)
@@ -711,7 +711,7 @@ func TestThePhraseTableArmSeesEveryShapeOfTable(t *testing.T) {
 		"Unrun", "Wide", "checked", "constArgs", "constructed", "emptied", "empty", "fromConst", "funcLit", "grown",
 		"halves", "indexKey", "keyed", "label", "listed", "localWord", "mentioned", "optioned", "orphan", "others",
 		"paired", "partly", "ranged", "relayUnread", "shadowed", "spare", "sprinted", "tb.said", "tc.said", "unchecked",
-		"unread", "voiced.words",
+		"unread", "untranslated", "voiced.words",
 	}
 	if got := unreadPhraseTables(pkg, scan); !slices.Equal(got, want) {
 		t.Errorf("the arm reports %v unread, want %v", got, want)
@@ -788,6 +788,9 @@ var grown = map[string]lc.Phrase{"saved": {En: "Saved"}}
 func init() { grown["gone"] = lc.Phrase{En: "Gone"} }
 var Wide = map[string]lc.Phrase{"a": {En: "A"}, "b": {En: "B"}}
 var Narrow = map[string]lc.Phrase{"a": {En: "Narrow"}}
+var Carried = map[string]lc.Phrase{"c": {En: "Carried"}}
+var valid = map[string]lc.Phrase{"v": {En: "Valid"}}
+var untranslated = map[string]lc.Phrase{"u": {En: "Untranslated"}}
 var others = []map[string]lc.Phrase{{"o": {En: "Other"}}}
 var paired = map[string]lc.Phrase{"p": {En: "Paired"}}
 var spare = map[string]lc.Phrase{"s": {En: "Spare"}}
@@ -882,6 +885,12 @@ func TestGeneric(t *testing.T) {
 	langcopytest.Census(t, map[string]lc.Phrase{"g": tg{}.said[int](), "b": newBox[int]().said()})
 	langcopytest.Census(t, map[string]lc.Phrase{"d": newDuo[int, int]().said(), "t": tableOf[int]()})
 }
+func split(a, _ map[string]lc.Phrase) (map[string]lc.Phrase, map[string]lc.Phrase) { return a, a }
+func TestSplitIgnored(t *testing.T) {
+	first, second := split(valid, untranslated)
+	langcopytest.Census(t, first)
+	langcopytest.Census(t, second)
+}
 func TestShadow(t *testing.T) {
 	shadowed := map[string]lc.Phrase{"a": {En: "Local"}}
 	langcopytest.Census(t, map[string]lc.Phrase{"a": shadowed["a"]})
@@ -902,6 +911,8 @@ import (
 func TestShelf(t *testing.T) { langcopytest.Census(t, copy.Shelved) }
 func TestAssignedOutside(t *testing.T) { words := copy.Outside; langcopytest.Census(t, words) }
 func unrunOutside(t *testing.T) { langcopytest.Census(t, copy.Unrun) }
+func checkOutside(t *testing.T, words map[string]lc.Phrase) { langcopytest.Census(t, words) }
+func TestCarriedOutside(t *testing.T) { checkOutside(t, copy.Carried) }
 func TestOutsideIndex(t *testing.T) {
 	langcopytest.Census(t, map[string]lc.Phrase{"a": copy.Wide["a"], "n": copy.Narrow["a"]})
 }
