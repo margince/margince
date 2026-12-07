@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/messaging"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/slack"
 	"github.com/margince/margince/backend/internal/modules/chatlinks/teams"
+	"github.com/margince/margince/backend/internal/platform/teamchat"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
@@ -171,4 +172,25 @@ func ConnectSlack(ctx context.Context, profile *chatwire.HistoryProfile, granted
 		return err
 	}
 	return nil
+}
+
+// SlackProfiles is the chatlinks store's workspace catch-up profile.
+type SlackProfiles interface {
+	MessengerSelection(ctx context.Context) (teamchat.Selection, error)
+	SetWorkspaceHistoryProfile(ctx context.Context, selected teamchat.Selection, distribution string, at time.Time) error
+}
+
+// KeepSlackHistoryProfile records the consented distribution as the
+// workspace's once the bot is installed, and not before: a consent that is
+// cancelled or fails must leave the live catch-up limits as they were. The
+// selection read now fences it, so a service changed since writes nothing.
+func KeepSlackHistoryProfile(ctx context.Context, profiles SlackProfiles, profile *chatwire.HistoryProfile, at time.Time) error {
+	selection, err := profiles.MessengerSelection(ctx)
+	if err != nil {
+		return err
+	}
+	if selection.Version == 0 || selection.Provider != chatlinks.ProviderSlack {
+		return nil
+	}
+	return profiles.SetWorkspaceHistoryProfile(ctx, selection, profile.Distribution, at)
 }

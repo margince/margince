@@ -5,9 +5,12 @@ package compose
 
 import (
 	"context"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/compose/chatsync"
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
@@ -18,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/chatlinks/slack"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/httperr"
+	"github.com/margince/margince/backend/internal/platform/teamchat"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/ports/authz"
@@ -87,6 +91,15 @@ func (s Server) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
 		httperr.Write(w, r, err)
 		return
 	}
+	h := s.messengerOAuthHandlers
+	// Refused before consent with the rule every other writer applies, so a
+	// workspace that selected another service, or none, is told to select Slack.
+	if err := InstallationDB(h.pool).Tx(r.Context(), func(tx pgx.Tx) error {
+		return teamchat.Check(r.Context(), tx, chatlinks.ProviderSlack)
+	}); err != nil {
+		httperr.Write(w, r, err)
+		return
+	}
 	app, _, err := s.slackChannelApp(r.Context())
 	if err != nil {
 		httperr.ServiceUnavailable(w, r, "Set up the Slack app and its signing secret in Messaging providers before installing the workspace bot.")
@@ -96,23 +109,11 @@ func (s Server) ConnectSlackChannels(w http.ResponseWriter, r *http.Request) {
 	if !httperr.Decode(w, r, &in) {
 		return
 	}
-	profile, err := chatwire.SlackHistoryProfile(string(in.Distribution), s.messengerOAuthHandlers.now())
+	profile, err := chatwire.SlackHistoryProfile(string(in.Distribution), h.now())
 	if err != nil {
 		httperr.Write(w, r, apperrors.ErrInvalidArgument)
 		return
 	}
-	selection, err := s.links.MessengerSelection(r.Context())
-	if err != nil {
-		chatlinks.WriteMessengerFailure(w, r, err)
-		return
-	}
-	if selection.Version > 0 {
-		if err := s.links.SetWorkspaceHistoryProfile(r.Context(), selection, string(in.Distribution), s.messengerOAuthHandlers.now()); err != nil {
-			chatlinks.WriteMessengerFailure(w, r, err)
-			return
-		}
-	}
-	h := s.messengerOAuthHandlers
 	state := connectState{User: actor.UserID, Provider: "channel:slack", Version: stateVersionNamespacedCSRF}
 	state.SlackHistory = profile
 	state.Nonce = setCSRFNonce(w, "channel_slack_csrf", "/v1/channel-providers/slack")
@@ -173,6 +174,11 @@ func (s Server) SlackChannelsOAuthCallback(w http.ResponseWriter, r *http.Reques
 	if err := chatsync.ConnectSlack(ctx, state.SlackHistory, granted, signing, s.ConnectBot); err != nil {
 		land("failed")
 		return
+	}
+	// The bot already holds the profile sealed with it, so a failure here is
+	// logged and the install still lands.
+	if err := chatsync.KeepSlackHistoryProfile(ctx, s.links, state.SlackHistory, h.now()); err != nil {
+		slog.Default().WarnContext(ctx, "slack: the bot is installed, but the workspace catch-up profile was not updated", "err", err)
 	}
 	land("connected")
 }
