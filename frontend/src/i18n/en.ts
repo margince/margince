@@ -6569,6 +6569,8 @@ export const en = {
   "lead.promotedOutcomeUnavailable":
     "The qualification result cannot be shown.",
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
+  "lead.terminalMerged": "Merged. This lead is read-only.",
+  "lead.terminalArchived": "Archived. This lead is read-only.",
   "lead.statusNew": "New",
   "lead.statusContacted": "Contacted",
   "lead.statusEngaged": "Engaged",

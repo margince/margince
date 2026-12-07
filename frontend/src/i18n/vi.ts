@@ -6487,6 +6487,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "lead.promotedOutcomeUnavailable":
     "Không thể hiển thị kết quả xác nhận đủ điều kiện.",
   "lead.terminalPromoted": "Đủ điều kiện. Lead này ở chế độ chỉ xem.",
+  "lead.terminalMerged": "Đã gộp. Lead này ở chế độ chỉ xem.",
+  "lead.terminalArchived": "Trong kho lưu trữ. Lead này ở chế độ chỉ xem.",
   "lead.statusNew": "Mới",
   "lead.statusContacted": "Đã liên hệ",
   "lead.statusEngaged": "Đang trao đổi",

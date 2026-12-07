@@ -8,6 +8,7 @@ import {
   badgeSites,
   baseFindings,
   baseLedger,
+  baseWithRenames,
   LEDGER_FILE,
   ledgerFindings,
   readLedger,
@@ -70,30 +71,53 @@ describe("a jobless site", () => {
 });
 
 describe("a Badge handed on as a value", () => {
-  const handedIn = (text: string) => badgeHandedOn(parseSource("x.tsx", text));
+  const handedIn = (text: string, path = "x.tsx") =>
+    badgeHandedOn(parseSource(path, text));
 
-  it("fails an alias, a factory argument and a prop", () => {
-    expect(
-      handedIn(
-        [
-          'import { Badge } from "./atoms";',
-          "const Pill = Badge;",
-          'export const A = () => createElement(Badge, { tone: "info" }, "7");',
-          'export const B = () => React.createElement(Badge as Kind, null, "7");',
-          "export const C = () => <Slot as={Badge} />;",
-        ].join("\n"),
-      ),
-    ).toEqual([2, 3, 4, 5]);
+  it.each([
+    ["an alias", "const Pill = Badge;"],
+    ["an assignment", "let Pill; Pill = Badge;"],
+    ["an object value", "const parts = { pill: Badge };"],
+    ["a shorthand property", "const parts = { Badge };"],
+    ["an array", "const parts = [Badge];"],
+    ["a factory argument", 'createElement(Badge, { tone: "info" }, "7");'],
+    ["a cast factory argument", "React.createElement(Badge as Kind, null);"],
+    ["a wrapper", "const Quiet = memo(Badge);"],
+    ["a styled wrapper", "const Loud = styled(Badge)``;"],
+    ["a forwarded ref", "forwardRef(Badge);"],
+    ["a prop", "const A = () => <Slot as={Badge} />;"],
+    ["a namespaced prop", "const A = () => <Slot as={ds.Badge} />;"],
+    ["a namespaced alias", "const Pill = ds.Badge;"],
+    ["a parameter default", "const A = ({ as: Tag = Badge }) => <Tag />;"],
+    ["a default export", "export default Badge;"],
+    ["a meta component outside a story", "const meta = { component: Badge };"],
+  ])("fails %s", (_, line) => {
+    expect(handedIn(`import { Badge } from "./atoms";\n${line}`)).toEqual([2]);
   });
 
-  it("passes Badge drawn as an element, and another component handed on", () => {
+  it("passes a tag, an import, an export, a type, a declaration and a key", () => {
     expect(
       handedIn(
         [
+          'import { Badge, Badge as Chip } from "./atoms";',
+          'export { Badge } from "./atoms";',
           'export const A = () => <Badge job="count">7</Badge>;',
-          "const Pill = Chip;",
-          "export const B = () => <Slot as={Chip} />;",
+          'export const B = () => <ds.Badge job="count">7</ds.Badge>;',
+          'export const C = () => <Chip job="status" />;',
+          "type Props = ComponentProps<typeof Badge>;",
+          "export function Badge() { return null; }",
+          "const keys = { Badge: 1 };",
+          "const Pill = Chip2; const D = () => <Slot as={Other} />;",
         ].join("\n"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("passes the Storybook meta's component, in a story file only", () => {
+    expect(
+      handedIn(
+        'import { Badge } from "./atoms";\nconst meta = { component: Badge };',
+        "src/x.stories.tsx",
       ),
     ).toEqual([]);
   });
@@ -311,6 +335,24 @@ describe("the ledger against its base", () => {
         "frontend",
         "extensions",
       ],
+    ]);
+  });
+
+  it("reports the base unread when git refuses the rename diff", () => {
+    const refused = () => {
+      throw Object.assign(new Error("git failed"), {
+        stderr: "fatal: bad revision 'abc1234567890'",
+      });
+    };
+    const read = baseWithRenames(base, refused);
+    expect(read.base).toEqual({
+      kind: "unread",
+      why: "the renames since abc1234567 cannot be read (fatal: bad revision 'abc1234567890')",
+    });
+    expect(
+      baseFindings(ledger("src/a.tsx 2\n"), read.base, read.renames),
+    ).toEqual([
+      `${LEDGER_FILE}: the renames since abc1234567 cannot be read (fatal: bad revision 'abc1234567890'), so the ledger cannot be checked against its base`,
     ]);
   });
 

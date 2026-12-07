@@ -44,14 +44,27 @@ export function firstResponseClock(
   return { deadline: lead.sla_deadline_at, state: lead.sla_state };
 }
 
-// A merge or retention archives the lead and leaves `status` where it stood,
-// so only this mark tells such a row from open work. Qualified and disqualified say it themselves.
+export type LeadEnding = "merged" | "archived" | "promoted" | "disqualified";
+
+// A merge or retention archives the lead and leaves `status` where it stood.
+// So an open status on an archived row is no ending of its own.
+export function leadEnding(
+  lead: Pick<Lead, "merged_into_id" | "archived_at" | "status">,
+): LeadEnding | null {
+  if (lead.merged_into_id) return "merged";
+  if (!lead.archived_at) return null;
+  return lead.status === "promoted" || lead.status === "disqualified"
+    ? lead.status
+    : "archived";
+}
+
+/** The mark beside an archived row's name. Qualified and disqualified say it in their status. */
 export function archivedMark(
   lead: Pick<Lead, "merged_into_id" | "archived_at" | "status">,
 ): MessageKey | null {
-  if (lead.merged_into_id) return "lead.merged";
-  const closed = lead.status === "promoted" || lead.status === "disqualified";
-  return lead.archived_at && !closed ? "record.archived" : null;
+  const ending = leadEnding(lead);
+  if (ending === "merged") return "lead.merged";
+  return ending === "archived" ? "record.archived" : null;
 }
 
 /**

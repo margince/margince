@@ -64,7 +64,7 @@ const inCi = (env: NodeJS.ProcessEnv) =>
   !!env.CI && env.CI !== "false" && env.CI !== "0";
 
 /** The first line git wrote, or the error itself when git never ran. */
-function gitSaid(refused: Error): string {
+export function gitSaid(refused: Error): string {
   const stderr: unknown = Reflect.get(refused, "stderr");
   const text =
     typeof stderr === "string" && stderr.trim() !== ""

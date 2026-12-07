@@ -13,7 +13,7 @@ import ts from "typescript";
 import { mayHoldLiteral } from "../../scripts/lib/literal-text";
 import { type CensusFile, type CensusRule, frontendRoot, git } from "../tree";
 import { badgeNames, isBadgeTag, uncast } from "./badge-spelling.census";
-import { type BaseText, baseText } from "./story-play-waivers";
+import { type BaseText, baseText, gitSaid } from "./story-play-waivers";
 
 export const LEDGER_FILE = "census/badge-jobless-waivers.txt";
 
@@ -58,34 +58,65 @@ export function badgeSites(source: ts.SourceFile): BadgeSites {
   return { elements, jobless };
 }
 
-const ELEMENT_FACTORY = /(^|\.)(createElement|jsxs?|jsxDEV)$/;
+// A position that names Badge without handing it on: a declaration's own name,
+// an object key, or a story file's meta `component`. The stories draw that one.
+function namesWithoutHanding(node: ts.Node, inStories: boolean): boolean {
+  const parent = node.parent;
+  if (
+    ts.isImportSpecifier(parent) ||
+    ts.isExportSpecifier(parent) ||
+    ts.isImportClause(parent) ||
+    ts.isJsxAttribute(parent)
+  ) {
+    return true;
+  }
+  if (ts.isBindingElement(parent) && parent.propertyName === node) return true;
+  if (ts.isPropertyAssignment(parent)) {
+    return (
+      parent.name === node ||
+      (inStories &&
+        parent.name.getText() === "component" &&
+        parent.initializer === node)
+    );
+  }
+  if (
+    (ts.isJsxOpeningElement(parent) ||
+      ts.isJsxSelfClosingElement(parent) ||
+      ts.isJsxClosingElement(parent)) &&
+    parent.tagName === node
+  ) {
+    return true;
+  }
+  return (
+    Reflect.get(parent, "name") === node &&
+    !ts.isPropertyAccessExpression(parent) &&
+    !ts.isShorthandPropertyAssignment(parent)
+  );
+}
 
 /**
- * The line of each place a module hands Badge on as a value: an alias
- * (`const Pill = Badge`), an element factory's first argument, or a JSX prop.
+ * The line of each reference to Badge in value position: anywhere but a JSX
+ * tag, an import or export, a declaration's name, or a type.
  */
 export function badgeHandedOn(source: ts.SourceFile): number[] {
   const names = badgeNames(source);
-  const isBadge = (node: ts.Node | undefined) => {
-    const inner = node && ts.isExpression(node) ? uncast(node) : node;
-    return (
-      inner !== undefined && ts.isIdentifier(inner) && names.has(inner.text)
-    );
-  };
+  const inStories = /\.stories\.tsx?$/.test(source.fileName);
   const lines: number[] = [];
   const visit = (node: ts.Node): void => {
-    const handed =
-      (ts.isVariableDeclaration(node) && isBadge(node.initializer)) ||
-      (ts.isCallExpression(node) &&
-        ELEMENT_FACTORY.test(node.expression.getText(source)) &&
-        isBadge(node.arguments[0])) ||
-      (ts.isJsxExpression(node) &&
-        ts.isJsxAttribute(node.parent) &&
-        isBadge(node.expression));
-    if (handed) {
+    if (ts.isTypeNode(node) && !ts.isExpressionWithTypeArguments(node)) return;
+    const reference =
+      (ts.isPropertyAccessExpression(node) && node.name.text === "Badge") ||
+      (ts.isIdentifier(node) &&
+        names.has(node.text) &&
+        !(
+          ts.isPropertyAccessExpression(node.parent) &&
+          node.parent.name === node
+        ));
+    if (reference && !namesWithoutHanding(node, inStories)) {
       lines.push(
         source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
       );
+      return;
     }
     ts.forEachChild(node, visit);
   };
@@ -219,6 +250,21 @@ export function renamesSince(
   return renames;
 }
 
+/** The base and its renames; a diff git refuses leaves the base unread. */
+export function baseWithRenames(
+  base: BaseText,
+  run: typeof git = git,
+): Readonly<{ base: BaseText; renames: ReadonlyMap<string, string> }> {
+  if (base.kind !== "text") return { base, renames: new Map() };
+  try {
+    return { base, renames: renamesSince(base.base, run) };
+  } catch (refused) {
+    if (!(refused instanceof Error)) throw refused;
+    const why = `the renames since ${base.at} cannot be read (${gitSaid(refused)})`;
+    return { base: { kind: "unread", why }, renames: new Map() };
+  }
+}
+
 // A hand edit could raise one module's line and lower another's at the same
 // total. So each line is held against the same ledger at the base.
 export function baseFindings(
@@ -295,7 +341,7 @@ export const rule: CensusRule = {
     const ledger = readLedger(
       readFileSync(join(frontendRoot, LEDGER_FILE), "utf8"),
     );
-    const base = baseLedger();
+    const { base, renames } = baseWithRenames(baseLedger());
     const handedOn = corpus.flatMap((file) =>
       file.source && mayHoldLiteral(file, /Badge/)
         ? badgeHandedOn(file.source).map(
@@ -307,11 +353,7 @@ export const rule: CensusRule = {
     return [
       ...handedOn,
       ...ledger.problems,
-      ...baseFindings(
-        ledger.counts,
-        base,
-        base.kind === "text" ? renamesSince(base.base) : new Map(),
-      ),
+      ...baseFindings(ledger.counts, base, renames),
       ...ledgerFindings(
         jobless,
         ledger.counts,
@@ -324,5 +366,5 @@ export const rule: CensusRule = {
     "A module whose count fell lowers its line in census/badge-jobless-waivers.txt " +
     "and JOBLESS_BADGES by the same number; never add a line or raise a count. " +
     "A module moved with git mv takes its line to the new path. " +
-    "Draw a Badge as <Badge job=…>, never as an alias, a factory argument or a prop.",
+    "Draw a Badge as <Badge job=…>; never hand Badge on as a value (an alias, an argument, a prop, a default).",
 };
