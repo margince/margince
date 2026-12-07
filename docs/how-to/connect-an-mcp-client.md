@@ -79,7 +79,7 @@ missing secret is refused with `401`. A call with the token alone answers `200`,
 A passport made in Settings or by `POST /passports` ends in Settings under **AI assistants**, or by
 `DELETE /passports/{id}` from your signed-in session. That route refuses a passport, so a tool that holds one
 ends it at `/oauth/revoke` instead. The call answers `200`, and the passport stops working at once. The audit log
-records it as your own revocation, as Settings does.
+records that you ended it, as Settings does.
 
 **What a passport can do.** Updates you can undo run at once. A passport carries your seat,
 grants and row scope, so it reaches only what you could reach in the app. A direct instruction to send

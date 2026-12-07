@@ -335,7 +335,7 @@ func (s *Service) revokeLocalPassportTx(ctx context.Context, tx pgx.Tx, token st
 	var passportID ids.PassportID
 	var holder ids.UserID
 	err := tx.QueryRow(ctx, `SELECT id, on_behalf_of FROM passport
-		WHERE token_hash = $1 AND oauth_grant_id IS NULL AND revoked_at IS NULL`, hashToken(token)).
+		WHERE token_hash = $1 AND oauth_grant_id IS NULL`, hashToken(token)).
 		Scan(&passportID, &holder)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
