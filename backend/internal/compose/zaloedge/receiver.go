@@ -46,9 +46,14 @@ type Receiver struct {
 // account's key. An account whose key verifies is trusted for its own OA id and
 // app id only. A body that no key signs is refused, and is decoded only to count
 // the refusal on the account it names. A named account that the delivery's key
-// does not cover counts it too.
+// does not cover counts it too. Zalo's registration sample is the exception: it
+// arrives before the admin has the key, and it is acknowledged and stored nowhere.
 func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (crmcontracts.ZaloWebhookReceipt, error) {
 	var none crmcontracts.ZaloWebhookReceipt
+	skipped := crmcontracts.ZaloWebhookReceipt{Skipped: 1}
+	if ev, err := zalo.Decode(body); err == nil && ev.IsRegistrationTest() {
+		return skipped, nil
+	}
 	endpoints, err := r.Endpoints.LiveEndpoints(ctx)
 	if err != nil {
 		return none, fmt.Errorf("%w: %w", capture.ErrChannelEventsUnavailable, err)
@@ -65,7 +70,6 @@ func (r *Receiver) Receive(ctx context.Context, body []byte, signature string) (
 		}
 		return none, capture.ErrChannelEventRejected
 	}
-	skipped := crmcontracts.ZaloWebhookReceipt{Skipped: 1}
 	ev, err := zalo.Decode(body)
 	if err != nil {
 		// A retry cannot fix a signed body that is no event, so it is skipped and answered 200.

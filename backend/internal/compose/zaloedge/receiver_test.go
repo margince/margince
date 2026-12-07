@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/zaloedge"
@@ -57,6 +58,27 @@ func TestReceiveRefusesAnUnsignedOrMisSignedEventBeforeStoringAnything(t *testin
 		if _, err := unitReceiver().Receive(context.Background(), body, signature); !errors.Is(err, capture.ErrChannelEventRejected) {
 			t.Errorf("%s: got %v, want the rejection", name, err)
 		}
+	}
+}
+
+// Zalo's registration sample: posted when an admin saves the webhook URL, before
+// the admin has the OA secret key that Zalo shows only once the URL is saved.
+const zaloRegistrationSample = `{"app_id":"` + unitApp + `","event_name":"user_send_text","timestamp":"` + unitTime + `","sender":{"id":"5550001"},"recipient":{"id":"` + unitOA + `"},"message":{"msg_id":"This is message id","text":"This is testing message"}}`
+
+func TestReceiveAcknowledgesZalosRegistrationSampleWhateverAccountsAreConnected(t *testing.T) {
+	noAccount := &zaloedge.Receiver{Endpoints: fixedEndpoints{}, Log: slog.Default()}
+	for name, r := range map[string]*zaloedge.Receiver{"no account": noAccount, "an account": unitReceiver()} {
+		receipt, err := r.Receive(context.Background(), []byte(zaloRegistrationSample), "mac=00")
+		if err != nil || receipt.Stored != 0 || receipt.Skipped != 1 {
+			t.Errorf("%s: got %+v, %v, want one skipped event and no error", name, receipt, err)
+		}
+	}
+}
+
+func TestReceiveStillRefusesAMessageThatOnlyLooksLikeTheRegistrationSample(t *testing.T) {
+	body := []byte(strings.Replace(zaloRegistrationSample, "This is testing message", "a customer's words", 1))
+	if _, err := unitReceiver().Receive(context.Background(), body, "mac=00"); !errors.Is(err, capture.ErrChannelEventRejected) {
+		t.Errorf("got %v, want the rejection", err)
 	}
 }
 
