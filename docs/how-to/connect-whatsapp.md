@@ -120,9 +120,9 @@ The flow:
    does not manage and a number not in the account. Meta keeps one `override_callback_uri` per account, so it also
    reads the account's current one from `GET /{waba-id}/subscribed_apps`. When another address is set, for example by
    another installation that shares the Meta app, it refuses with `409` and `code: whatsapp_account_received_elsewhere`
-   before it writes anything. It writes the connection like a hand connect, with the token and
-   the app secret sealed. For a number to register, it also seals a random six-digit registration PIN. Then it
-   subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
+   before it writes anything. It writes the connection like a hand connect, with the token and the app secret sealed.
+   For a number to register, it makes a random six-digit registration PIN, used for the registration call only and
+   kept nowhere. Then it subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
    number's verify token; Meta checks that address before it answers. It confirms the subscription, and registers the
    number with the PIN (`POST /{phone-id}/register`). It registers no number when the signup was for Coexistence, or
    when Meta already lists the number's `platform_type` as `CLOUD_API`. When a step on Meta's side fails, the
@@ -269,7 +269,7 @@ simulated, with the delivery shapes the Graph API documents. They cover these ca
 - a failed subscription and its retry, and a token that expired, lacks a permission or belongs to another business;
 - a check of a number connected by hand, and a failed check that leaves the number receiving;
 - Embedded Signup: the code exchange, a token of another app, and a business that reaches only its own accounts;
-- Embedded Signup: the override address checked with the number's verify token, the sealed PIN, and a Coexistence
+- Embedded Signup: the override address checked with the number's verify token, no PIN kept with the connection, and a Coexistence
   signup that registers nothing;
 - Embedded Signup: a failed subscription, address check or registration that leaves no live number and can be retried;
 - Embedded Signup: an account whose events another installation receives, refused before anything is written;

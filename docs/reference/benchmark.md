@@ -48,7 +48,7 @@ How a case is chosen and added: [design-a-bench-case.md](../how-to/design-a-benc
 
 The first open after a restart is slower, because nothing is warmed up yet:
 
-- The Worklist for a rep, first open after a restart: about 2.6 seconds.
+- The Worklist for a rep, first open after a restart: about 2.7 seconds.
 - Search for a rep, first open after a restart: under a second.
 
 ## How quickly do I find a customer?
@@ -80,9 +80,9 @@ The first open after a restart is slower, because nothing is warmed up yet:
 
 | Moment | Rep | Manager | In plain words |
 |---|---|---|---|
-| A company's whole page | ⚪ About 2.9 seconds | ⚪ About 2.9 seconds | Measured only: no promise covers a history this long yet. |
+| A company's whole page | ⚪ About 2.9 seconds | ⚪ About 3 seconds | Measured only: no promise covers a history this long yet. |
 | A contact's whole story | ⚪ Under a second | ⚪ Under a second | Measured only: no promise covers a history this long yet. |
-| Search, then open the deal | ⚪ About 1.4 seconds | ⚪ About 1.4 seconds | Measured only: no promise covers a history this long yet. |
+| Search, then open the deal | ⚪ About 1.5 seconds | ⚪ About 1.4 seconds | Measured only: no promise covers a history this long yet. |
 | One long mail conversation | ⚪ Under a quarter of a second | ⚪ Under a quarter of a second | Measured only: no promise covers a history this long yet. |
 
 ## How fast is the analytics screen?

@@ -54,14 +54,35 @@ type contextKey struct{}
 
 // Bind scopes original access for both request and background transactions.
 func Bind(ctx context.Context, db *database.DB, blob blobstore.Store) context.Context {
-	s := &Service{db: db, blob: blob, ledger: storedobjects.NewLedger(db)}
-	// Read the id here, before any caller holds a connection, so a later read
-	// inside an open transaction needs no second one. A failure, or an
-	// installation with no company yet, leaves the cache empty and the first use
-	// reads again and reports it.
-	if db != nil {
+	return NewBinder(db, blob).Bind(ctx)
+}
+
+// Binder binds original access for every request of one installation. The
+// stored-key id never changes once set, so a binder reads it once, and the
+// requests after that open no transaction for it.
+type Binder struct {
+	db        *database.DB
+	blob      blobstore.Store
+	storedKey atomic.Pointer[ids.UUID]
+}
+
+// NewBinder is a Binder over one installation's database and object store.
+func NewBinder(db *database.DB, blob blobstore.Store) *Binder {
+	return &Binder{db: db, blob: blob}
+}
+
+// Bind scopes original access on ctx. It reads the id before any caller holds
+// a connection, so a later read inside an open transaction needs no second
+// one. A failure, or an installation with no company yet, leaves the id unread
+// and the first use reads again and reports it.
+func (b *Binder) Bind(ctx context.Context) context.Context {
+	s := &Service{db: b.db, blob: b.blob, ledger: storedobjects.NewLedger(b.db)}
+	if known := b.storedKey.Load(); known != nil {
+		s.storedKey.Store(known)
+	} else if b.db != nil {
 		if id, err := s.readStoredKeyOnHandle(ctx); err == nil {
 			s.storedKey.Store(&id)
+			b.storedKey.Store(&id)
 		}
 	}
 	return context.WithValue(ctx, contextKey{}, s)

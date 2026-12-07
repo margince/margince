@@ -18876,8 +18876,8 @@ paths:
         installation that shares the Meta app, the signup is refused before anything is written
         with `409` and `code: whatsapp_account_received_elsewhere`, because Meta keeps one such
         address per account. A number that is neither a coexistence signup nor already on the Cloud API
-        (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes and seals
-        with the connection. A number whose two-step PIN was set elsewhere answers
+        (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes for that
+        call only and does not keep. A number whose two-step PIN was set elsewhere answers
         `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is
         removed again and the error names the step, so a failed signup never looks like a working
         number; start the signup again. A connected number clears the pending signup. Admin only,
