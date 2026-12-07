@@ -410,7 +410,7 @@ func bindReportTokens(
 		return "", nil, err
 	}
 	if err := bindScope(reportDealMaskToken, func() (string, error) {
-		clause, _, err := auth.MaskExcludedClause(ctx, tx, tableDeal, "amount_minor", "d", arg)
+		clause, _, err := auth.MaskDerivedExcludedClause(ctx, tx, tableDeal, "amount_minor_base", "d", arg)
 		return clause, err
 	}); err != nil {
 		return "", nil, err

@@ -26058,9 +26058,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.appReady": "Mọi người có thể kết nối tài khoản.",
   "messenger.appMissing":
     "Quản trị viên cần hoàn tất thiết lập ứng dụng trước.",
-  "messenger.participantScopes": "Quyền cần thiết của người tham gia",
-  "messenger.teamsTenant":
-    "Gắn ứng dụng Microsoft với ID thư mục của bạn. Quản trị viên thư mục phải cấp các quyền được ủy quyền trong Entra trước khi đồng nghiệp kết nối.",
   "messenger.editDraft": "Sửa bản nháp",
   "messenger.reviewDelivery": "Kiểm tra việc gửi trước khi sửa",
   "messenger.checkedConversation": "Đã kiểm tra cuộc trò chuyện",

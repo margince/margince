@@ -26322,9 +26322,6 @@ export const en = {
   "messenger.appReady": "Ready to connect accounts.",
   "messenger.appMissing":
     "An administrator must finish setting up the app first.",
-  "messenger.participantScopes": "Required participant permissions",
-  "messenger.teamsTenant":
-    "Pin the Microsoft app to your directory ID. A directory administrator must grant the listed delegated permissions in Entra before colleagues can connect.",
   "messenger.editDraft": "Edit draft",
   "messenger.reviewDelivery": "Check delivery before editing",
   "messenger.checkedConversation": "Conversation checked",

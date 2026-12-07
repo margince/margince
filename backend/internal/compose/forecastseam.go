@@ -79,7 +79,7 @@ func forecastDealsForPipeline(ctx context.Context, tx pgx.Tx, period forecasting
 	}
 	// The converted figure is the SAME money under another column: Compute sums
 	// it, so leaving it unmasked would print the withheld amount in every total.
-	baseValue, err = auth.MaskedExpressionSQL(ctx, tx, tableDeal, "amount_minor", "d", baseValue, arg)
+	baseValue, err = auth.MaskedDerivedSQL(ctx, tx, tableDeal, "amount_minor_base", "d", baseValue, arg)
 	if err != nil {
 		return nil, forecasting.Scope{}, false, err
 	}
@@ -141,7 +141,7 @@ func forecastPopulationNarrowed(ctx context.Context, tx pgx.Tx, period forecasti
 	if scopeClause != sqlUnnarrowed {
 		hidden = append(hidden, "NOT COALESCE(("+scopeClause+"), false)")
 	}
-	readable, masked, err := auth.MaskExcludedClause(ctx, tx, tableDeal, "amount_minor", "d", arg)
+	readable, masked, err := auth.MaskDerivedExcludedClause(ctx, tx, tableDeal, "amount_minor_base", "d", arg)
 	if err != nil {
 		return false, err
 	}
