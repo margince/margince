@@ -139,8 +139,8 @@ it_timeout() {
 
 go_lane() {
   local which="$1" plan="$2" logs="$3" failed=0 lane count dir pattern seconds log status timeout
-  # REPEAT_IT_SECONDS of the 60 the CI job may run; the set-up before it and
-  # the summary after it take the rest.
+  # The lane may take REPEAT_IT_SECONDS of the CI job's 60 minutes; the set-up
+  # before it and the summary after it take the rest.
   local deadline=$((SECONDS + ${REPEAT_IT_SECONDS:-2400}))
   while IFS=$'\t' read -r lane count dir pattern seconds; do
     [[ "$lane" == "$which" ]] || continue

@@ -48,9 +48,9 @@ type testLines struct {
 var testFunc = regexp.MustCompile(`^([-+])func (Test\w*)\(`)
 
 // parseDiff reads `git diff -U0` output into the changes of each file the new
-// side still has, keyed by its repository path, and the test functions each
-// directory loses or gains. A removed line counts in the directory of the old
-// path, so a deleted file's tests count too.
+// side still has, keyed by its repository path. It also returns the test
+// functions each directory loses or gains. A removed line counts in the
+// directory of the old path, so a deleted file's tests count too.
 func parseDiff(r io.Reader) (map[string]*fileChange, map[string]*testLines, error) {
 	files := map[string]*fileChange{}
 	tests := map[string]*testLines{}

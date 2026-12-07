@@ -290,10 +290,12 @@ func TestAHunkHeaderWithoutANewSideIsAnError(t *testing.T) {
 // tests, and the diff that adds it.
 func addedIntegrationFile(dir string, tests ...string) (file, body, diff string) {
 	file = dir + "/merged_test.go"
-	body = "//go:build integration\n\npackage thing\n\nimport \"testing\"\n"
+	var source strings.Builder
+	source.WriteString("//go:build integration\n\npackage thing\n\nimport \"testing\"\n")
 	for _, name := range tests {
-		body += "\nfunc " + name + "(t *testing.T) {}\n"
+		fmt.Fprintf(&source, "\nfunc %s(t *testing.T) {}\n", name)
 	}
+	body = source.String()
 	lines := strings.Split(strings.TrimSuffix(body, "\n"), "\n")
 	diff = fmt.Sprintf("diff --git a/%[1]s b/%[1]s\nnew file mode 100644\n--- /dev/null\n+++ b/%[1]s\n@@ -0,0 +1,%[2]d @@\n+%[3]s\n",
 		file, len(lines), strings.Join(lines, "\n+"))
@@ -304,12 +306,13 @@ func addedIntegrationFile(dir string, tests ...string) (file, body, diff string)
 // tests.
 func deletedTestFile(dir string, tests ...string) string {
 	file := dir + "/old_test.go"
-	diff := fmt.Sprintf("diff --git a/%[1]s b/%[1]s\ndeleted file mode 100644\n--- a/%[1]s\n+++ /dev/null\n@@ -1,%[2]d +0,0 @@\n",
+	var diff strings.Builder
+	fmt.Fprintf(&diff, "diff --git a/%[1]s b/%[1]s\ndeleted file mode 100644\n--- a/%[1]s\n+++ /dev/null\n@@ -1,%[2]d +0,0 @@\n",
 		file, 2*len(tests))
 	for _, name := range tests {
-		diff += "-func " + name + "(t *testing.T) {\n--- a SQL comment line, not a file header\n"
+		fmt.Fprintf(&diff, "-func %s(t *testing.T) {\n--- a SQL comment line, not a file header\n", name)
 	}
-	return diff
+	return diff.String()
 }
 
 func TestANewIntegrationTestCostsTheListedTestsItsDiffDeletesInItsPackage(t *testing.T) {
