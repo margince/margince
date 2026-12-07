@@ -19,8 +19,8 @@ type MessengerService = components["schemas"]["MessengerService"];
 const ADMIN: GrantSpec = { channel_connection: ["read", "update", "delete"] };
 const READER: GrantSpec = { channel_connection: ["read", "update"] };
 
-// The page passes the capture feature's Dispact bot rows in, with Set up only
-// while Dispact is selected; this row stands in for them inside settings.
+// The page passes the capture feature's Dispact bot rows in. They offer Set up
+// only while Dispact is selected, and this row stands in for them.
 const dispactBotRow = (
   <ProviderRow
     mark={<ProviderMark providerKey="dispact" />}
