@@ -35,9 +35,10 @@ const (
 // Settle destroys what a rotation left unnamed once its transaction answered
 // txErr, and reports what the row names now.
 //
-// A commit can land and still return an error. So named reads which
-// credential the row names now, and the one it does not name goes. When the
-// read fails nothing goes: an orphaned blob is inert, a destroyed live one is not.
+// A commit can land and still return an error, so named reads which
+// credential the row names, and the other one goes. named locks the row (FOR
+// SHARE) to wait out a commit still landing. When the read fails nothing
+// goes: an orphaned blob is inert, a destroyed live one is not.
 func Settle(
 	ctx context.Context, v Vault, log *slog.Logger, ws ids.UUID, r Rotation, txErr error,
 	named func(context.Context) (Ref, error),

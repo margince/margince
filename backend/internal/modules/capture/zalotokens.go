@@ -116,7 +116,7 @@ func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID) erro
 // longer works either, so the connection needs a new authorization.
 func (r *ZaloRenewer) settle(ctx context.Context, workspace, id ids.UUID, done zaloRenewal, txErr error) error {
 	rotation := keyvault.Rotation{Created: done.newRef, Retired: done.oldRef, Lifecycle: "zalo-token-renewed"}
-	outcome, err := keyvault.Settle(ctx, r.Vault, r.Log, workspace, rotation, txErr, func(ctx context.Context) (keyvault.Ref, error) {
+	outcome, err := keyvault.Settle(ctx, r.Vault, r.Log.With("connection", id.String()), workspace, rotation, txErr, func(ctx context.Context) (keyvault.Ref, error) {
 		return r.credentialRef(ctx, id)
 	})
 	if outcome != keyvault.RotationDropped {
@@ -130,7 +130,7 @@ func (r *ZaloRenewer) settle(ctx context.Context, workspace, id ids.UUID, done z
 func (r *ZaloRenewer) credentialRef(ctx context.Context, id ids.UUID) (keyvault.Ref, error) {
 	var ref string
 	err := database.WithTx(ctx, r.Pool, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT credential_ref FROM channel_connection WHERE id = $1`, id).Scan(&ref)
+		return tx.QueryRow(ctx, `SELECT credential_ref FROM channel_connection WHERE id = $1 FOR SHARE`, id).Scan(&ref)
 	})
 	return keyvault.Ref(ref), err
 }
