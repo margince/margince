@@ -89,7 +89,7 @@ describe("leadStanding", () => {
       [],
     );
     expect(answered.word).toBe("lead.standing.theirMove");
-    expect(answered.tone).toBe("success");
+    expect(answered.tone).toBe("neutral");
 
     const engaged = leadStanding(
       lead({
@@ -108,6 +108,7 @@ describe("leadStanding", () => {
       [],
     );
     expect(engaged.word).toBe("lead.standing.inMotion");
+    expect(engaged.tone).toBe("warning");
     expect(engaged.sentence).toBe(
       'lead.standing.meetingBookedFor:{"name":"Jonas Weber","at":"23 Aug 2026"}',
     );
@@ -150,8 +151,20 @@ describe("leadStanding", () => {
     expect(engaged).toEqual({
       word: "lead.status.engaged",
       sentence: "lead.standing.engagedBecause",
-      tone: "success",
+      tone: "warning",
     });
+  });
+
+  it("draws an engaged lead archived without a merge in no attention tone", () => {
+    const archived = leadStanding(
+      lead({ status: "engaged", archived_at: "2026-08-30T00:00:00Z" }),
+      t,
+      "en",
+      zone,
+      zone,
+      [],
+    );
+    expect(archived.tone).toBe("neutral");
   });
 
   it("reads a closed lead off how it was closed", () => {

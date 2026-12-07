@@ -1,7 +1,9 @@
 import type { components } from "../../api/schema";
 import type { ReadingTone } from "../../design-system/readingtone";
+import { statusTone } from "../../design-system/statusbadge";
 import { activityDay, type OccurredPrecision } from "../../format/activitywhen";
 import { formatDateAbbrev } from "../../format/format";
+import { leadStatusLook } from "../../format/leadstatus";
 import type { Locale, Translator } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
@@ -80,6 +82,14 @@ export function standingReasons(
   return read.isError ? [] : read.data;
 }
 
+// The verdict wears the status pill's look, so one status reads one way on the page.
+function pillTone(lead: Lead): ReadingTone {
+  const tone = statusTone(
+    leadStatusLook(lead.status, Boolean(lead.archived_at)).kind,
+  );
+  return tone === "default" ? "neutral" : tone;
+}
+
 export function leadStanding(
   lead: Lead,
   t: Translator,
@@ -89,13 +99,14 @@ export function leadStanding(
   reasons: readonly LeadDisqualifyReason[] | undefined,
 ): LeadStanding {
   const when = (at: string) => formatDateAbbrev(at, locale, zone);
+  const tone = pillTone(lead);
   // Merged away is read first: the merge archives the loser and leaves
   // `status` where it stood, so every branch below would call it open work.
   if (lead.merged_into_id) {
     return {
       word: t("lead.standing.merged"),
       sentence: t("lead.standing.mergedBecause"),
-      tone: "neutral",
+      tone,
     };
   }
   if (lead.status === "promoted") {
@@ -104,7 +115,7 @@ export function leadStanding(
       sentence: lead.promoted_at
         ? t("lead.standing.qualifiedOn", { at: when(lead.promoted_at) })
         : t("lead.standing.qualifiedUndated"),
-      tone: "success",
+      tone,
     };
   }
   if (lead.status === "disqualified") {
@@ -117,7 +128,7 @@ export function leadStanding(
         ? t("lead.standing.closedFor", { reason })
         : t("lead.standing.closedUnreasoned"),
       note: lead.disqualify_note?.trim() || undefined,
-      tone: "neutral",
+      tone,
     };
   }
   const engaged = lead.status === "engaged";
@@ -129,14 +140,14 @@ export function leadStanding(
       sentence: engagedSentence(lead, t, (at, precision) =>
         activityDay(at, precision, locale, record, formatDateAbbrev),
       ),
-      tone: "success",
+      tone,
     };
   }
   if (!lead.first_response_at) {
     return {
       word: t(`lead.status.${lead.status}`),
       sentence: t("lead.standing.noResponse"),
-      tone: "neutral",
+      tone,
     };
   }
   return {
@@ -144,7 +155,7 @@ export function leadStanding(
     sentence: t("lead.standing.answeredOn", {
       at: when(lead.first_response_at),
     }),
-    tone: "success",
+    tone,
   };
 }
 
