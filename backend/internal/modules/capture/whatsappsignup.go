@@ -95,12 +95,12 @@ func (s *ChannelStore) WhatsAppSignupNumbers(ctx context.Context, app whatsapp.S
 	return out, nil
 }
 
-// ConnectWhatsAppSignup connects a number the grant reaches. It seals the
-// token, the app's secret and, for a number not yet on the Cloud API, a new
-// registration PIN with the connection. Then it subscribes the app with
-// webhookURL as the account's callback address and registers the number with
-// the PIN. A failed step on Meta's side disconnects the number again, so a
-// retry starts from nothing.
+// ConnectWhatsAppSignup connects a number the grant reaches, with the token and
+// the app's secret sealed. Then it subscribes the app with webhookURL as the
+// account's callback address. A number not yet on the Cloud API is registered
+// with a new PIN that is used for that call only and kept nowhere. A failed
+// step on Meta's side disconnects the number again, so a retry starts from
+// nothing.
 func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.SignupApp, grant WhatsAppGrant, req WhatsAppSignupRequest, webhookURL string) (WhatsAppConnection, string, WhatsAppSetup, error) {
 	if err := s.readyToSubscribe(ctx, principal.ActionCreate); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
@@ -134,7 +134,7 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
-	conn, verifyToken, err := s.connectWhatsAppWithPIN(ctx, connect, pin)
+	conn, verifyToken, err := s.ConnectWhatsApp(ctx, connect)
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
@@ -196,7 +196,7 @@ func (s *ChannelStore) finishWhatsAppSignup(ctx context.Context, caller whatsapp
 // registrationPIN makes the PIN a number is registered with, or none when
 // Margince does not register it. A Coexistence number stays in the WhatsApp
 // Business app. A number Meta lists on the Cloud API is registered already,
-// maybe with a PIN that a disconnect destroyed.
+// maybe with a PIN Margince never kept.
 func registrationPIN(grant WhatsAppGrant, number whatsapp.PhoneNumber) (string, error) {
 	if grant.Coexistence || number.PlatformType == cloudAPIPlatform {
 		return "", nil
