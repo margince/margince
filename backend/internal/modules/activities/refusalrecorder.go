@@ -104,20 +104,14 @@ func recordRefusal(ctx context.Context, stager DeliveryStager, err error, intent
 }
 
 // recordChannelRefusal is the same offer to the channel stager, which is a
-// different interface carrying the same optional seam.
-//
-// It never holds an intent. scheduled_send freezes a MAIL message — its payload
-// is addressed, subjected and attached like one, and the fire path rebuilds a
-// mail send from it. A channel reply frozen into that shape would be a message
-// no fire could send, so a refused channel reply keeps the review it always had
-// and gains nothing to resume. Giving channels their own resumable intent is a
-// slice of its own.
-func recordChannelRefusal(ctx context.Context, stager ChannelDeliveryStager, err error) error {
+// different interface carrying the same optional seam. intentID names the held
+// reply the review binds to, zero when nothing was held.
+func recordChannelRefusal(ctx context.Context, stager ChannelDeliveryStager, err error, intentID ids.UUID) error {
 	recorder, ok := stager.(RefusalRecorder)
 	if !ok {
 		return err
 	}
-	return recordRefusalOn(ctx, recorder, err, ids.UUID{})
+	return recordRefusalOn(ctx, recorder, err, intentID)
 }
 
 // recordRefusalOn is the shared body both transports call once they hold a

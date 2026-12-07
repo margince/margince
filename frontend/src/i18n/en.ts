@@ -22494,6 +22494,8 @@ export const en = {
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
   "sched.edit": "Edit",
+  "sched.channelReply": "Channel reply",
+  "sched.channelReplyTo": "To the conversation it answers",
   "sched.editFor": "Edit: {subject}",
   "sched.deleteFor": "Delete: {subject}",
   "sched.editRefused.operatorReason":

@@ -48914,6 +48914,8 @@ export interface components {
             scheduled_at: string;
             /** @description The IANA zone the human picked the moment in, kept so it re-renders as meant. */
             scheduled_tz: string;
+            /** @description Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is cancelled. */
+            channel_provider?: string;
             subject: string;
             to: string[];
             cc?: string[];
@@ -60332,13 +60334,17 @@ export interface components {
             reason_code: string;
             explanation: string;
             warning_version: string;
+            /** @description The held message is a channel reply. It has no subject and no markup, so a correction changes its body only. */
+            channel_reply?: boolean;
         };
         CorrectCommunicationWordingRequest: {
             /** Format: int64 */
             version: number;
             expected_wording: string;
+            /** @description Required for a mail. Empty for a held channel reply (`channel_reply`), which has no subject; a subject there answers `422`. */
             subject: string;
             body: string;
+            /** @description Empty for a held channel reply, which is text only. */
             html_body: string;
             /** @description The original approver attests that only spelling or punctuation changed and meaning is unchanged. */
             meaning_unchanged: boolean;

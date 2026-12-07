@@ -22783,6 +22783,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sched.undo": "Rückgängig",
   "sched.moveFor": "Neu planen: {subject}",
   "sched.edit": "Bearbeiten",
+  "sched.channelReply": "Antwort im Chat",
+  "sched.channelReplyTo": "An das Gespräch, auf das sie antwortet",
   "sched.editFor": "Bearbeiten: {subject}",
   "sched.deleteFor": "Löschen: {subject}",
   "sched.editRefused.operatorReason":
