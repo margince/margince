@@ -111,27 +111,17 @@ func (r *ZaloRenewer) renewOne(ctx context.Context, workspace, id ids.UUID) erro
 	return r.settle(ctx, workspace, id, done, err)
 }
 
-// settle decides what a spent refresh token left behind. The transaction's own
-// answer cannot be trusted, because Postgres may have committed before the
-// connection failed. So the row is read again, and a sealed credential is
-// destroyed only when that read shows the row does not name it. When the read
-// fails nothing is destroyed: an orphaned blob is inert, a destroyed live one is
-// not.
+// settle decides what a spent refresh token left behind (keyvault.Settle).
+// When the row kept the old pair, Zalo's new pair is lost. The old one no
+// longer works either, so the connection needs a new authorization.
 func (r *ZaloRenewer) settle(ctx context.Context, workspace, id ids.UUID, done zaloRenewal, txErr error) error {
-	current, err := r.credentialRef(ctx, id)
-	if err != nil {
-		r.Log.ErrorContext(ctx, "zalo: a renewal's outcome could not be read, so no credential was destroyed; the superseded or unnamed blob needs cleanup",
-			"connection", id.String(), "old_credential_ref", string(done.oldRef), "new_credential_ref", string(done.newRef), "err", err)
-		return errors.Join(txErr, err)
+	rotation := keyvault.Rotation{Created: done.newRef, Retired: done.oldRef, Lifecycle: "zalo-token-renewed"}
+	outcome, err := keyvault.Settle(ctx, r.Vault, r.Log, workspace, rotation, txErr, func(ctx context.Context) (keyvault.Ref, error) {
+		return r.credentialRef(ctx, id)
+	})
+	if outcome != keyvault.RotationDropped {
+		return err
 	}
-	if done.newRef != "" && current == done.newRef {
-		if txErr != nil {
-			r.Log.WarnContext(ctx, "zalo: a renewal's commit reported an error but the connection names the new tokens", "connection", id.String(), "err", txErr)
-		}
-		keyvault.DeleteDetached(ctx, r.Vault, r.Log, workspace, done.oldRef, "zalo-token-renewed")
-		return nil
-	}
-	keyvault.DeleteDetached(ctx, r.Vault, r.Log, workspace, done.newRef, "zalo-renew-unnamed")
 	r.Log.ErrorContext(ctx, "zalo: Zalo issued new tokens that could not be stored, so the connection needs a new authorization", "connection", id.String(), "err", txErr)
 	return errors.Join(txErr, StopPollingChannelConnection(ctx, r.Pool, id, channelStatusReauthRequired, "the renewed tokens could not be stored"))
 }
