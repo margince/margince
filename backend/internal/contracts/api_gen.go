@@ -56708,7 +56708,7 @@ type ImportRun struct {
 	// FileName The uploaded file's name, as the run was created with it. Display only.
 	FileName *string `json:"file_name,omitempty"`
 
-	// FinishedAt When the run reached a final status: complete, undone or canceled. Absent while it can still move.
+	// FinishedAt When the run reached a final status: `complete`, `undone` or `cancelled`. Absent while it can still move.
 	FinishedAt *time.Time `json:"finished_at,omitempty"`
 
 	// HeartbeatAgeSeconds Seconds since the worker last said it is alive. Absent when the run is not being worked.
@@ -58233,7 +58233,7 @@ type JobKindHealth struct {
 	Condition     *JobKindHealthCondition     `json:"condition,omitempty"`
 	ConditionCode *JobKindHealthConditionCode `json:"condition_code,omitempty"`
 
-	// Dead Legacy sum of retained discarded and canceled runs. A discarded job spent every attempt; a canceled job was stopped intentionally. Retention bounds this history. This total alone does not establish a current fault or a need to intervene.
+	// Dead Legacy sum of retained `discarded` and `cancelled` runs. A discarded job spent every attempt; a canceled job was stopped intentionally. Retention bounds this history. This total alone does not establish a current fault or a need to intervene.
 	Dead int `json:"dead"`
 
 	// DeadRecent The same legacy aggregate inside `dead_window_hours`. Use condition and condition_code for the server assessment; a cancellation does not establish a fault.

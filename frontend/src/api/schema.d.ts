@@ -36806,7 +36806,7 @@ export interface components {
             started_at?: string;
             /**
              * Format: date-time
-             * @description When the run reached a final status: complete, undone or canceled. Absent while it can still move.
+             * @description When the run reached a final status: `complete`, `undone` or `cancelled`. Absent while it can still move.
              */
             finished_at?: string;
             /** @description Seconds from `started_at` to now, or to `finished_at` once the run ended. Counted on the database clock. */
@@ -56496,7 +56496,7 @@ export interface components {
             running: number;
             /** @description Failed at least once and backing off toward another attempt. */
             retrying: number;
-            /** @description Legacy sum of retained discarded and canceled runs. A discarded job spent every attempt; a canceled job was stopped intentionally. Retention bounds this history. This total alone does not establish a current fault or a need to intervene. */
+            /** @description Legacy sum of retained `discarded` and `cancelled` runs. A discarded job spent every attempt; a canceled job was stopped intentionally. Retention bounds this history. This total alone does not establish a current fault or a need to intervene. */
             dead: number;
             /** @description The same legacy aggregate inside `dead_window_hours`. Use condition and condition_code for the server assessment; a cancellation does not establish a fault. */
             dead_recent: number;

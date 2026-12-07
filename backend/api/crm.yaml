@@ -52929,7 +52929,7 @@ components:
         phase_object: { type: string, description: 'The object the run is working on in `phase`, when it is working on one.' }
         progress:    { $ref: '#/components/schemas/ImportRunProgress' }
         started_at:  { type: string, format: date-time, description: 'When a worker took up the run''s current job: its test, its commit or its undo. Absent while the job only waits.' }
-        finished_at: { type: string, format: date-time, description: 'When the run reached a final status: complete, undone or canceled. Absent while it can still move.' }
+        finished_at: { type: string, format: date-time, description: 'When the run reached a final status: `complete`, `undone` or `cancelled`. Absent while it can still move.' }
         elapsed_seconds: { type: integer, minimum: 0, description: 'Seconds from `started_at` to now, or to `finished_at` once the run ended. Counted on the database clock.' }
         idle_seconds: { type: integer, minimum: 0, description: 'Seconds since the run last made progress. Absent when the run is not being worked.' }
         heartbeat_age_seconds: { type: integer, minimum: 0, description: 'Seconds since the worker last said it is alive. Absent when the run is not being worked.' }
@@ -78484,8 +78484,8 @@ components:
         dead:
           type: integer
           description: >
-            Legacy sum of retained discarded and canceled runs. A discarded job spent every attempt;
-            a canceled job was stopped intentionally. Retention bounds this history.
+            Legacy sum of retained `discarded` and `cancelled` runs. A discarded job spent every
+            attempt; a canceled job was stopped intentionally. Retention bounds this history.
             This total alone does not establish a current fault or a need to intervene.
         dead_recent:
           type: integer
