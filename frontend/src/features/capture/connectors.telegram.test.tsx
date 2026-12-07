@@ -371,8 +371,8 @@ describe("the workspace bot rows", () => {
     expect(screen.queryByRole("button", { name: /^Set up/ })).toBeNull();
   });
 
-  // The seeded rep reads the bot and may change none of it: the row stays, and
-  // the menu the server would refuse every item of is withheld.
+  // The seeded rep reads the bot and may change none of it. The row stays, and
+  // the menu is withheld because the server would refuse every item.
   it.each([
     [
       "a reader without write grants",

@@ -15,9 +15,8 @@ import {
 import { MessagingAccountGroups } from "./messagingaccountgroups";
 import { UNUSED_INSTALLATION_ROUTES } from "./settingspages.fixtures";
 
-// The page passes in the capture feature's Dispact bot rows, its panels and its
-// Add customer channel press; the stand-ins keep the story inside the settings
-// feature.
+// The page passes in the capture feature's Dispact bot rows, panels and Add
+// customer channel button. The stand-ins keep the story inside settings.
 const meta = {
   title: "Settings/Data/Integrations/Messaging account groups",
   component: MessagingAccountGroups,

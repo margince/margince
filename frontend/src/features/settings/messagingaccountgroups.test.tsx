@@ -28,9 +28,9 @@ function show(provider: "dispact" | "slack", addCustomerChannel?: ReactNode) {
   render(
     <StoryProviders>
       <MessagingAccountGroups
-        dispactBot={(selected) => (
+        dispactBot={(setUpFacts) => (
           <section
-            aria-label={`Dispact bot stand-in, ${selected ? "selected" : "left over"}`}
+            aria-label={`Dispact bot stand-in, ${setUpFacts ? "selected" : "left over"}`}
           />
         )}
         customerPanels={<section aria-label="Customer panels stand-in" />}

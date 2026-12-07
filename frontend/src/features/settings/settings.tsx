@@ -320,13 +320,8 @@ export const SETTINGS_PAGE_VIEWS = {
         webhooks: <WebhooksCard />,
         telegram: (
           <MessagingAccountGroups
-            dispactBot={(selected) => (
-              <WorkspaceBotRows
-                provider="dispact"
-                setUpFacts={
-                  selected ? "connectors.bot.dispactEmptyNote" : undefined
-                }
-              />
+            dispactBot={(setUpFacts) => (
+              <WorkspaceBotRows provider="dispact" setUpFacts={setUpFacts} />
             )}
             addCustomerChannel={<connectors.AddCustomerChannel />}
             customerPanels={

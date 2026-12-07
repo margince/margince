@@ -20,9 +20,8 @@ import { useLocale, usePlural, useT } from "../../i18n";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 
-// The rows a channel card shows before any account of its own: the same
-// ProviderRow a connected account takes, so the row and the account it becomes
-// read as one thing, as the connect tiles under You → Connections do.
+// The rows a channel card shows before it has an account. They are the
+// ProviderRow a connected account takes, so the two read as one thing.
 
 /** A channel this reader can add but nobody has yet. `onSetUp` absent with a
  *  `lockedBy` reason draws the verb locked; absent alone draws none, for a
@@ -90,8 +89,8 @@ export function ChannelUnavailableRow({
  *  who sees them instead. The account lists answer 403 to this reader. */
 export function WithheldAccounts({ label }: Readonly<{ label: string }>) {
   const t = useT();
-  // Every grant reads false while /me is in flight, so this waits for it
-  // rather than tell an administrator, for a moment, that they may not look.
+  // Every grant reads false while /me is in flight. Waiting for it spares an
+  // administrator a moment of being told they may not look.
   const me = useMe();
   const reason = t("connectors.channel.withheld");
   return (

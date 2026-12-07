@@ -171,8 +171,8 @@ describe("the Telegram channel card", () => {
   });
 
   // The Business list answers 403 without channel_connection:update, so the
-  // group says who sees it instead of asking for it; the bot list answers to
-  // any reader, and a second bot must stay removable.
+  // group says who sees it. The bot list answers any reader, so a bot stays
+  // removable.
   it.each([
     ["delete but not update", ["read", "delete"]],
     ["neither verb", ["read"]],
@@ -197,9 +197,7 @@ describe("the Telegram channel card", () => {
     },
   );
 
-  const botMenu = {
-    name: copy("table.rowActions", { name: `@${bot.channelLabel}` }),
-  };
+  const botMenu = copy("table.rowActions", { name: `@${bot.channelLabel}` });
 
   it("offers a reader who may delete but not update only Disconnect in the bot's menu", async () => {
     const { user } = mount(
@@ -209,7 +207,7 @@ describe("the Telegram channel card", () => {
       }),
     );
     const row = await screen.findByTestId("telegram-connection");
-    await user.click(await within(row).findByRole("button", botMenu));
+    await user.click(await within(row).findByRole("button", { name: botMenu }));
     expect(
       screen.getByRole("button", { name: copy("connectors.disconnect") }),
     ).toBeVisible();
@@ -231,6 +229,6 @@ describe("the Telegram channel card", () => {
     );
     const row = await screen.findByTestId("telegram-connection");
     await screen.findByText(copy("connectors.channel.withheld"));
-    expect(within(row).queryByRole("button", botMenu)).toBeNull();
+    expect(within(row).queryByRole("button", { name: botMenu })).toBeNull();
   });
 });

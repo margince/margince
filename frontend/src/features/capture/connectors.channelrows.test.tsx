@@ -87,7 +87,7 @@ function refused() {
   return json(
     {
       status: 502,
-      code: "channel_provider_demo_refusal",
+      code: "channel_provider_rejected",
       title: "Bad Gateway",
       detail: refusal,
     },

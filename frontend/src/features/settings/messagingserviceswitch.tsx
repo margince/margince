@@ -341,8 +341,8 @@ function ServiceConfirmation({
   );
 }
 
-// What the dialog says while a service is being chosen, and why its confirm
-// waits: nothing picked yet, Slack without its app type, or no change at all.
+// What the dialog says while a service is being chosen. Its confirm waits while
+// nothing is picked, Slack lacks its app type, or nothing would change.
 function choiceCopy(
   t: ReturnType<typeof useT>,
   provider: MessengerProvider | null,

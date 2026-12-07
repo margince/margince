@@ -477,6 +477,10 @@ const HUMAN_SENSE_KEYS: Record<string, readonly string[]> = {
     "health.impact.intake",
     "health.impact.recovery",
     "health.impact.automatic",
+    // A channel's reasons send the reader to the system operator.
+    "connectors.channel.unavailableReason",
+    "connectors.telegramNotPolled",
+    "connectors.telegramNeverPolled",
 
     // A duplicate case asks whether two contacts are the same human being; an owner is a human too.
     "contactCase.intro",

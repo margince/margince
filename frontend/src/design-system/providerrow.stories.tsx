@@ -231,8 +231,8 @@ export const InList: Story = {
 };
 
 /**
- * At 390px a row whose only verb is its menu keeps the menu beside the name;
- * a row with a visible verb drops its verbs under the text. `uat-phone` makes
+ * At 390px a row whose only verb is its menu keeps the menu beside the name.
+ * A row with a visible verb drops its verbs under the text. `uat-phone` makes
  * the capture gate shoot it at that width, as `ActionRow`'s phone story does.
  */
 export const AtPhoneWidth: Story = {

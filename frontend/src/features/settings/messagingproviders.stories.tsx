@@ -31,7 +31,8 @@ function stubService(service: MessengerService) {
 
 // The page passes the capture feature's Dispact bot rows in; this row stands in
 // for them so the story stays inside the settings feature.
-function dispactBot(selected: boolean) {
+function dispactBot(setUpFacts?: string) {
+  const selected = setUpFacts !== undefined;
   return (
     <ProviderRow
       mark={<ProviderMark providerKey="dispact" />}

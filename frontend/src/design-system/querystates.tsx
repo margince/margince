@@ -50,9 +50,8 @@ export function QueryStates({
   // What a screen draws when its read finds no record or link (see `isGone`).
   // Without it such a failure keeps Retry, as its 404 may be a scope refusal.
   gone?: ReactNode;
-  // A read that has answered keeps its children through a failed refresh, with
-  // the failure as a line above: children that hold open dialogs a poll must
-  // not close.
+  // A read that has answered keeps its children through a failed refresh. The
+  // failure is a line above them, so a poll never closes a dialog they hold.
   keep?: boolean;
   children: ReactNode;
 }>) {

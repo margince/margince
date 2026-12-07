@@ -283,13 +283,9 @@ function CheckedBotDialog({
 // One provider's workspace bots, as rows for the caller's ProviderList, with
 // the dialogs they open (each portals, so it adds no row to the list).
 //
-// A bot connects for the whole workspace, not per user, and a send needs
-// exactly one: with a second live bot the workspace sends nothing until an
-// admin removes one. These rows are the only place that can, so every
-// connection of the provider gets one, even when the provider is out of use.
-//
-// Replace token opens the connect form keyed to its row, whose PATCH takes the
-// place of a disconnect and reconnect.
+// A send needs one live bot for the workspace; with two, it sends nothing until
+// an admin removes one here. So every connection gets a row, even out of use.
+// Replace token PATCHes the row's bot in place of a disconnect and reconnect.
 export function WorkspaceBotRows({
   provider,
   setUpFacts,

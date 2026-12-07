@@ -126,9 +126,8 @@ export function ProviderRow({
 
 /**
  * Rows of ProviderRow, with the hairline between them owned here, as SettingList
- * does. Each name is an `h3`, the level under a panel's title, unless the list
- * sits deeper and says `h4` or, under a group head, `h5`; a row's own
- * `headingLevel` wins.
+ * does. Each name is an `h3`, the level under a panel's title. A deeper list
+ * says `h4`, or `h5` under a group head; a row's own `headingLevel` wins.
  */
 export function ProviderList({
   headingLevel = "h3",

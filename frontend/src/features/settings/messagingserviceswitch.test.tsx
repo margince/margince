@@ -28,8 +28,8 @@ afterEach(cleanup);
 const ADMIN: GrantSpec = { channel_connection: ["read", "update", "delete"] };
 const READER: GrantSpec = { channel_connection: ["read", "update"] };
 
-// The rows a page passes in, drawn only once /me has answered, so a case about
-// a missing control waits for the grants instead of passing before they load.
+// The rows a page passes in, drawn only once /me has answered. A case about a
+// missing control then waits for the grants rather than passing before them.
 function GrantsAnswered() {
   return useMe().isSuccess ? <p>Grants answered</p> : null;
 }
@@ -531,7 +531,7 @@ it("keeps the rows a page passes in when the read of the service fails", async (
   show(ADMIN, {
     "GET /messenger/service": () =>
       jsonResponse(
-        { status: 503, code: "unavailable", title: "Service unavailable" },
+        { status: 503, code: "service_unavailable", title: "Service unavailable" },
         503,
       ),
   });
