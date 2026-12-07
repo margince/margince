@@ -99,11 +99,10 @@ with no EU main establishment, it then runs through the authorised
 representative, the importer, the distributor, and last the member states where
 users are.
 
-On the first limb ours is Germany. The decisions about this product's security
-are taken where it is built: at NFQ Solutions GmbH, Deliusstr. 7, 24114 Kiel, a
-subsidiary of Gradion Pte. Ltd. That subsidiary is the manufacturer's main
-establishment in the EU, and its member state selects the coordinator. So the
-coordinator is the **BSI**
+On the first limb ours is Germany. The manufacturer's establishment in the EU
+is its subsidiary NFQ Solutions GmbH, Deliusstr. 7, 24114 Kiel. The product is
+not built there alone, but no other Gradion establishment is in the EU, so its
+member state selects the coordinator. So the coordinator is the **BSI**
 (Bundesamt für Sicherheit in der Informationstechnik), Germany's federal office
 for information security. Its CSIRT, CERT-Bund, takes our reports. Its
 published reporting channel is on `bsi.bund.de`. The pre-registration block
@@ -168,8 +167,7 @@ when they change.
       our coordinator, and why. Re-check it whenever an establishment changes,
       or where product-security decisions are taken. Recorded 2026-12-07: the
       first limb, main establishment in the EU, which is NFQ Solutions GmbH in
-      Kiel, Germany, a subsidiary of Gradion Pte. Ltd., where the product's
-      security decisions are taken
+      Kiel, Germany, the subsidiary of Gradion Pte. Ltd. in the EU
       ([Where it goes](#where-it-goes)).
 - [ ] **The operator contact routes are listed**, so "tell every affected
       operator" is a list somebody works through.
