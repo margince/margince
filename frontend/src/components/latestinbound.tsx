@@ -261,6 +261,7 @@ export function useLastExchange(
       </>
     ),
     quote: itemWords(activity).subject,
+    activityId: activity.id,
     onOpen: opener({
       id: activity.id,
       kind: activity.kind,

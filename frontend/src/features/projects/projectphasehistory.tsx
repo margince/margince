@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { History } from "lucide-react";
 import type { components } from "../../api/schema";
 import { EntityRef } from "../../components/entityref";
 import { Badge } from "../../design-system/atoms";
@@ -32,6 +33,7 @@ export function PhaseHistoryCard({
   return (
     <OverviewSection
       title={t("project.history.title")}
+      glyph={History}
       state={state}
       emptyLabel={t("project.history.empty")}
     >

@@ -303,6 +303,7 @@ function valueSignal(
       key: "value",
       label: t("deals.amount"),
       value: t("record.notShown"),
+      absent: true,
       detail: closeLine,
     };
   }
@@ -347,7 +348,12 @@ function meetingSignal(
     .sort((a, b) => Date.parse(a.occurred_at) - Date.parse(b.occurred_at))[0];
   const label = t("deal.focus.meeting");
   if (!next) {
-    return { key: "meeting", label, value: t("deal.focus.noMeeting") };
+    return {
+      key: "meeting",
+      label,
+      value: t("deal.focus.noMeeting"),
+      absent: true,
+    };
   }
   return {
     key: "meeting",
@@ -374,7 +380,7 @@ function peopleSignal(
   const label = t("deal.focus.engaged");
   if (committee.state === "unknown") {
     return withheld
-      ? [{ key: "people", label, value: t("record.notShown") }]
+      ? [{ key: "people", label, value: t("record.notShown"), absent: true }]
       : [];
   }
   if (committee.named === 0) {
@@ -383,6 +389,7 @@ function peopleSignal(
         key: "people",
         label,
         value: t("deal.standing.committee.none"),
+        absent: true,
         tone: committeeTone(committee),
       },
     ];
@@ -444,6 +451,7 @@ export function closedDealSignals(
       key: "project",
       label: t("deal.project"),
       value: project.name ?? t("record.notShown"),
+      absent: !project.name,
     });
   }
   return signals;

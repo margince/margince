@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Globe, Mail, Phone } from "lucide-react";
 import { expect, fn, userEvent, within } from "storybook/test";
 import { Badge } from "./atoms";
 import { RecordDetails } from "./recorddetails";
@@ -12,7 +13,7 @@ const meta: Meta<typeof RecordDetails> = {
   parameters: { layout: "padded" },
   decorators: [
     (Story) => (
-      <div style={{ maxWidth: "18.25rem" }}>
+      <div style={{ maxWidth: "21.25rem" }}>
         <Story />
       </div>
     ),
@@ -22,8 +23,8 @@ export default meta;
 
 type Story = StoryObj<typeof RecordDetails>;
 
-/** A company's details: four group panes, five empty fields folded behind
- *  the link under them, and the footnote pane. */
+/** A company's details as a reader sees them: one panel per section, the
+ *  lists it is on, and More details folded at the foot. */
 export const Company: Story = {
   args: {
     sections: [
@@ -31,53 +32,59 @@ export const Company: Story = {
         key: "about",
         label: "About",
         rows: [
-          { key: "domain", term: "Domain", value: "brandt.example" },
+          { key: "lifecycle", term: "Lifecycle", value: "Customer" },
           { key: "industry", term: "Industry", value: "Automotive" },
           { key: "size", term: "Size", value: "201–500" },
-          { key: "lifecycle", term: "Lifecycle", value: "Customer" },
-          { key: "address", term: "Address", value: "Munich, DE" },
-          { key: "legal", term: "Legal name", value: "Add…", empty: true },
-          { key: "linkedin", term: "LinkedIn", value: "Add…", empty: true },
-          { key: "parent", term: "Parent", value: "Add…", empty: true },
+          { key: "legal", term: "Legal name", value: "", empty: true },
         ],
       },
       {
-        key: "ownership",
-        label: "Ownership",
+        key: "reach",
+        tier: "reach",
+        label: "Reach",
         rows: [
-          { key: "owner", term: "Owner", value: "Lena Fischer" },
-          { key: "visible", term: "Visible to", value: "Everyone" },
+          {
+            key: "phone",
+            term: "Phone",
+            icon: <Phone />,
+            value: "+49 89 1234 5678",
+          },
+          {
+            key: "web",
+            term: "Website",
+            icon: <Globe />,
+            value: "brandt.example",
+          },
         ],
       },
       {
-        key: "registration",
-        label: "Registration",
+        key: "people",
+        tier: "people",
+        label: "People",
+        rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
+      },
+      {
+        key: "more",
+        tier: "more",
+        label: "More details",
         rows: [
-          { key: "vat", term: "VAT ID", value: "Add…", empty: true },
-          { key: "source", term: "Source", value: "Typed by a person" },
+          { key: "source", term: "Added by", value: "You, by import" },
           { key: "created", term: "Created", value: "1 Jun 2026" },
-          { key: "reg", term: "Register", value: "Add…", empty: true },
         ],
-      },
-      {
-        key: "lists",
-        label: "Lists",
-        children: (
-          <span>
-            <Badge>Key accounts</Badge> <Badge>Q3 renewals</Badge>
-          </span>
-        ),
       },
     ],
-    footnote:
-      "View only. Ask Lena Fischer to share it, or an administrator for edit rights.",
+    lists: (
+      <span>
+        <Badge>Key accounts</Badge> <Badge>Q3 renewals</Badge>
+      </span>
+    ),
   },
 };
 
 const editAbout = fn();
 
-/** A reader who may change the record: About and Ownership end their label
- *  line in an Edit link named for the section; Lists has none. */
+/** A reader who may change the record: each panel ends its head in an Edit
+ *  named for the section, and a missing way to reach it is offered. */
 export const Editable: Story = {
   args: {
     sections: [
@@ -87,52 +94,66 @@ export const Editable: Story = {
         help: "What the company is and where it sits.",
         edit: { onEdit: editAbout },
         rows: [
-          { key: "domain", term: "Domain", value: "brandt.example" },
+          { key: "lifecycle", term: "Lifecycle", value: "Customer" },
           { key: "industry", term: "Industry", value: "Automotive" },
         ],
       },
       {
-        key: "ownership",
-        label: "Ownership",
+        key: "reach",
+        tier: "reach",
+        label: "Reach",
         edit: { onEdit: fn() },
-        rows: [{ key: "owner", term: "Owner", value: "Lena Fischer" }],
+        rows: [
+          {
+            key: "email",
+            term: "Email",
+            icon: <Mail />,
+            value: "anna@brandt.example",
+            meta: "Work",
+          },
+        ],
+        quickAdd: [{ key: "phone", label: "Add phone", onAdd: fn() }],
       },
       {
-        key: "lists",
-        label: "Lists",
-        children: <Badge>Key accounts</Badge>,
+        key: "more",
+        tier: "more",
+        label: "More details",
+        edit: { onEdit: fn() },
+        rows: [{ key: "created", term: "Created", value: "1 Jun 2026" }],
       },
     ],
   },
 };
 
-/** On a phone the Edit link still closes its label line, after the "?". */
+/** On a phone the Edit still closes its panel's head line. */
 export const EditablePhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   args: Editable.args,
   play: async ({ canvasElement }) => {
-    // browser: layout, the Edit link ends on the right edge of its line
+    // browser: layout, the Edit ends at the end of its head's content box
     const canvas = within(canvasElement);
     const link = await canvas.findByRole("button", { name: "Edit About" });
-    const line = link.parentElement?.getBoundingClientRect();
+    const head = link.parentElement;
+    if (!head) throw new Error("the Edit has no head line");
+    const inset = Number.parseFloat(getComputedStyle(head).paddingRight);
     await expect(Math.round(link.getBoundingClientRect().right)).toBe(
-      Math.round(line?.right ?? 0),
+      Math.round(head.getBoundingClientRect().right - inset),
     );
   },
 };
 
-/** The Edit link's touch layer stops above the first row, so a thumb on the
- *  row's top edge reaches the row. */
+/** The Edit's touch layer is 44px tall and stops where the panel's rows
+ *  start, so a thumb on a row's top edge reaches the row. */
 export const EditTouchLayerPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   args: Editable.args,
   play: async ({ canvasElement }) => {
-    // browser: resolved-value, the Edit link's ::before touch layer is 44px tall and ends at its row
+    // browser: resolved-value, the Edit's ::before touch layer is 44px tall and ends at its row
     const canvas = within(canvasElement);
     const link = await canvas.findByRole("button", { name: "Edit About" });
-    const row = canvas.getByText("brandt.example").closest(".factlist-row");
+    const row = canvas.getByText("Customer").closest(".factlist-row");
     if (!row) throw new Error("the first row is not a fact list row");
     const layer = getComputedStyle(link, "::before");
     const layerEnd =
@@ -144,76 +165,68 @@ export const EditTouchLayerPhone: Story = {
   },
 };
 
-/** An editable section with every row still empty keeps its pane, so its
- *  Edit link is the way to add the first value; a read-only one folds away. */
-export const EditableEmpty: Story = {
+/** A section with nothing to show keeps its panel when it names an empty
+ *  line: the line, then the verbs that add the first value. */
+export const EmptySections: Story = {
   args: {
     sections: [
       {
-        key: "about",
-        label: "About",
+        key: "reach",
+        tier: "reach",
+        label: "Reach",
         edit: { onEdit: fn() },
-        rows: [{ key: "domain", term: "Domain", value: "brandt.example" }],
-      },
-      {
-        key: "address",
-        label: "Address",
-        edit: { onEdit: fn() },
-        rows: [
-          { key: "street", term: "Street", value: "Add…", empty: true },
-          { key: "city", term: "City", value: "Add…", empty: true },
+        rows: [],
+        empty: "No email or phone yet.",
+        quickAdd: [
+          { key: "email", label: "Add email", onAdd: fn() },
+          { key: "phone", label: "Add phone", onAdd: fn() },
         ],
       },
       {
+        key: "people",
+        tier: "people",
+        label: "People",
+        rows: [{ key: "owner", term: "Owner", value: "", empty: true }],
+        empty: "No owner yet.",
+      },
+      {
         key: "registration",
-        label: "Registration",
-        rows: [{ key: "vat", term: "VAT ID", value: "Add…", empty: true }],
+        tier: "more",
+        label: "More details",
+        rows: [{ key: "vat", term: "VAT ID", value: "", empty: true }],
       },
     ],
   },
+  play: async ({ canvasElement }) => {
+    // state: an empty section with a line keeps its panel; one without draws nothing
+    const canvas = within(canvasElement);
+    await canvas.findByText("No owner yet.");
+    await expect(canvas.queryByText("More details")).toBeNull();
+  },
 };
-export const EditableEmptyPhone: Story = {
-  ...EditableEmpty,
+export const EmptySectionsPhone: Story = {
+  ...EmptySections,
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
 };
 
-/** The fold opened: the empty fields join their groups' panes, and the link
- *  under the panes folds them again. */
-export const EmptyFieldsShown: Story = {
+/** More details opens from its panel's head, and the facts join the panel. */
+export const MoreDetailsOpen: Story = {
   args: Company.args,
   play: async ({ canvasElement }) => {
-    // state: the empty rows open only on the press of their count
+    // state: the press on the head opens the fold
     const canvas = within(canvasElement);
-    await userEvent.click(
-      await canvas.findByRole("button", { name: "Show 5 empty fields" }),
-    );
-    await canvas.findByText("VAT ID");
+    await userEvent.click(await canvas.findByText("More details"));
+    await expect(await canvas.findByText("1 Jun 2026")).toBeVisible();
   },
 };
 
-/** Nothing left blank: no toggle at the foot. */
-export const NothingEmpty: Story = {
-  args: {
-    sections: [
-      {
-        key: "about",
-        label: "About",
-        rows: [
-          { key: "company", term: "Company", value: "Weber Logistik" },
-          { key: "title", term: "Title", value: "Head of Operations" },
-        ],
-      },
-    ],
-  },
-};
-
-/** German terms are longer than the 96px column: they wrap inside it rather
- *  than running into their values. */
+/** German terms are longer than their column: they wrap inside it rather
+ *  than running into the value beside them. */
 export const LongGermanTerms: Story = {
   decorators: [
     (Story) => (
-      <div lang="de" style={{ maxWidth: "18.25rem" }}>
+      <div lang="de" style={{ maxWidth: "21.25rem" }}>
         <Story />
       </div>
     ),
@@ -230,31 +243,31 @@ export const LongGermanTerms: Story = {
             term: "Handelsregisternummer",
             value: "HRB 123456",
           },
-          { key: "legal", term: "Rechtsform", value: "Add…", empty: true },
         ],
       },
       {
-        key: "ownership",
-        label: "Zuständigkeit",
-        rows: [{ key: "owner", term: "Inhaber", value: "Lena Fischer" }],
+        key: "people",
+        tier: "people",
+        label: "Personen",
+        rows: [{ key: "owner", term: "Zuständig", value: "Lena Fischer" }],
       },
     ],
-    footnote:
-      "Du kannst diese Firma nicht ändern. Bitte den Inhaber, sie mit dir zu teilen.",
   },
 };
 
-/** A record with nothing to show: no group draws a label, no fold is offered,
- *  and only the footnote remains. */
-export const OnlyAFootnote: Story = {
+/** A record with nothing to show draws no panel at all. */
+export const NothingToShow: Story = {
   args: {
     sections: [
       {
         key: "about",
         label: "About",
-        rows: [{ key: "size", term: "Size", value: "Add…", empty: true }],
+        rows: [{ key: "size", term: "Size", value: "", empty: true }],
       },
     ],
-    footnote: "Closing a project asks for a reason.",
+  },
+  play: async ({ canvasElement }) => {
+    // state: a section with every row empty and no empty line draws nothing
+    await expect(canvasElement.querySelector(".panel")).toBeNull();
   },
 };

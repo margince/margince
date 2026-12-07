@@ -12,6 +12,7 @@ import { EditableValue } from "./editablevalue";
 import { useFieldEditor } from "./fieldeditdialog";
 import { Heading } from "./heading";
 import { NameDialog } from "./namedialog";
+import { FlatPanelHeads } from "./panel";
 import { RecordStory } from "./recordstory";
 import type { TimelineEntry, TimelineGroup } from "./timelineentry";
 import "./pagepane.css";
@@ -147,7 +148,9 @@ export function RecordView({
           )}
           <div className="record-split-feed arrive-stack">
             {band && <div className="record-band">{band}</div>}
-            {children}
+            {/* Every pane in the feed is a section of one sheet, so each title
+                stands at one size beside its verbs. */}
+            <FlatPanelHeads value>{children}</FlatPanelHeads>
             {timeline && (
               <RecordStory
                 timeline={timeline}

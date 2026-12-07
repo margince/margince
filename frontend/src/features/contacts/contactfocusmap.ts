@@ -99,13 +99,17 @@ function lastFromSignal(view: Contact360, words: StandingWords): FocusSignal {
   const { t, locale, zone } = words;
   const base = { key: "lastFrom", label: t("contact.focus.lastFrom") };
   if (omitted(view, "last_touch")) {
-    return { ...base, value: t("record.notShown") };
+    return { ...base, value: t("record.notShown"), absent: true };
   }
   const inbound = lastInbound(view);
   if (!inbound) {
     // The date counts the messages this reader can open (last_touch_basis),
     // so an absence is about those messages, not proof nobody wrote.
-    return { ...base, value: t("contact.standing.noneAccessible") };
+    return {
+      ...base,
+      value: t("contact.standing.noneAccessible"),
+      absent: true,
+    };
   }
   const row = view.activities?.data.find(
     (candidate) => candidate.occurred_at === inbound.at,
@@ -139,14 +143,14 @@ function oweSignal(
   const base = { key: "owe", label: t("contact.focus.owe") };
   const promises = owedPromises(view, t, words);
   if (omitted(view, "activities") || !promises) {
-    return { ...base, value: t("record.notShown") };
+    return { ...base, value: t("record.notShown"), absent: true };
   }
   const waiting = needsReply(view.activities?.data ?? []);
   // A re-engagement is their reply waiting on ours, on whatever channel.
   const reEngaged = view.moment?.rule === "re_engaged" ? 1 : 0;
   const replies = Math.max(waiting.length, unanswered, reEngaged);
   if (replies === 0 && promises.length === 0) {
-    return { ...base, value: t("contact.focus.oweNone") };
+    return { ...base, value: t("contact.focus.oweNone"), absent: true };
   }
   const asOf = Date.parse(view.as_of);
   const overdue = promises.filter(
@@ -190,6 +194,7 @@ function dealSignal(view: Contact360, words: StandingWords): FocusSignal {
     return {
       ...base,
       value: commercial ? t("contact.standing.none") : t("record.notShown"),
+      absent: true,
     };
   }
   return {
@@ -211,11 +216,11 @@ function meetingSignal(view: Contact360, words: StandingWords): FocusSignal {
   const { t, locale, zone } = words;
   const base = { key: "meeting", label: t("co.strip.nextMeeting") };
   if (omitted(view, "next_meeting")) {
-    return { ...base, value: t("record.notShown") };
+    return { ...base, value: t("record.notShown"), absent: true };
   }
   const meeting = view.next_meeting;
   if (!meeting) {
-    return { ...base, value: t("co.strip.next.none") };
+    return { ...base, value: t("co.strip.next.none"), absent: true };
   }
   return {
     ...base,

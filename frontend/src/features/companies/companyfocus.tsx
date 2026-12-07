@@ -35,7 +35,7 @@ import { companyFocusSignals, companyFocusStatus } from "./companyfocusmap";
 import { CompanyStandingDetails, ratedDimensions } from "./companyhowitstands";
 import { useCompanyNext } from "./companynextbar";
 import { overdueWords } from "./companyoverdue";
-import { companyVerdict } from "./companystanding";
+import { companyDimRows, companyVerdict } from "./companystanding";
 
 type Company360 = components["schemas"]["Company360"];
 
@@ -131,6 +131,7 @@ export function CompanyFocusCard({
       receipts={
         line.citations && <StandingCitations citations={line.citations} />
       }
+      receiptIds={line.citations?.map((citation) => citation.id)}
       steps={[
         ...next.steps,
         inbound,
@@ -169,6 +170,7 @@ export function CompanyFocusCard({
         },
       )}
       driving={focus.driving}
+      glance={companyDimRows(dimensions, withheld)}
       details={
         <CompanyStandingDetails
           view={view}

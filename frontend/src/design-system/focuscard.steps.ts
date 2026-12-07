@@ -1,0 +1,134 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import type { ReactNode } from "react";
+import type { PeekContent } from "./peek";
+import type { ReadingTone } from "./readingtone";
+
+/**
+ * What may take the next-step slot, most pressing first. A move the record's
+ * own rules already weighed as due outranks what just came in; what just came
+ * in outranks a draft waiting for approval, an overdue invoice and an ordinary
+ * task, so the reader never meets "nothing to do" under a mail that asks.
+ */
+export const FOCUS_STEP_KINDS = [
+  "urgent",
+  "inbound",
+  "draft",
+  "invoice",
+  "task",
+] as const;
+
+export type FocusStepKind = (typeof FOCUS_STEP_KINDS)[number];
+
+/** The most signals a card shows: past four, the row stops being read. */
+export const FOCUS_SIGNAL_LIMIT = 4;
+
+/** The status line: a tone dot, one word, and the one fact behind the word. */
+export type FocusStatus = Readonly<{
+  word: string;
+  tone: ReadingTone;
+  driver?: ReactNode;
+  // "Updated 3 days ago", given only when the reading is old enough to doubt.
+  updated?: string;
+}>;
+
+export type FocusSnooze = Readonly<{
+  onSnooze: () => void;
+  pending?: boolean;
+  // Names what the deferral does where it is no snooze to a date.
+  label?: string;
+}>;
+
+/** One candidate for the next-step slot, with the verbs that settle it. */
+export type FocusStep = Readonly<{
+  key: string;
+  kind: FocusStepKind;
+  title: ReactNode;
+  // How late, or what makes it due ("19 days late", "New email").
+  late?: Readonly<{ label: string; tone: ReadingTone }>;
+  // The task's own words, one line cut at the edge.
+  detail?: string;
+  // Why it is next.
+  sub?: ReactNode;
+  // A link to what the step was read from.
+  insight?: ReactNode;
+  // Verbs that write nothing, only open a place; a `statement` keeps them.
+  open?: ReactNode;
+  action?: ReactNode;
+  snooze?: FocusSnooze;
+}>;
+
+/** What the step or the status rests on, in the record's own words. */
+export type FocusEvidence = Readonly<{
+  // What said it, and when ("Email · 16 Nov").
+  head?: ReactNode;
+  // Its words, held to two lines.
+  quote?: string;
+  // Margince wrote it, so the line wears the indigo source badge.
+  byMargince?: boolean;
+  // The row it quotes, so a receipt naming only that row is not said twice.
+  activityId?: string;
+  onOpen?: () => void;
+  openLabel?: string;
+}>;
+
+/** One fact with its age, such as "Next meeting · None booked". */
+export type FocusSignal = Readonly<{
+  key: string;
+  label: string;
+  value: string;
+  detail?: string;
+  // The value says nothing is there ("None booked"), so it is no figure.
+  absent?: boolean;
+  tone?: ReadingTone;
+  // The tab its rows are on, or the one record it names, as the tile's door.
+  onOpen?: () => void;
+  href?: string;
+}>;
+
+/** Gives each signal named in `doors` its way to where its rows are. */
+export const withDoors = (
+  signals: readonly FocusSignal[],
+  doors: Readonly<Record<string, Pick<FocusSignal, "onOpen" | "href">>>,
+): FocusSignal[] => signals.map((each) => ({ ...each, ...doors[each.key] }));
+
+/** One reading behind Details, drawn as a dot on the Details button so the
+ *  closed card still shows how its parts stand. */
+export type FocusGlance = Readonly<{ key: string; tone: ReadingTone }>;
+
+/** The other open tasks behind the step: how many, where the list is, and
+ *  which they are. */
+export type FocusMore = Readonly<{
+  count: number;
+  onOpen: () => void;
+  peek?: PeekContent;
+}>;
+
+/** Ranks the candidates for the next-step slot, keeping a caller's order
+ *  between two of one kind. */
+export function rankFocusSteps(steps: readonly FocusStep[]): FocusStep[] {
+  return steps
+    .map((step, index) => ({ step, index }))
+    .sort(
+      (a, b) =>
+        FOCUS_STEP_KINDS.indexOf(a.step.kind) -
+          FOCUS_STEP_KINDS.indexOf(b.step.kind) || a.index - b.index,
+    )
+    .map(({ step }) => step);
+}
+
+// The evidence line already quotes every row the receipts name, so naming
+// them again on the status line would say one fact twice.
+export function quotedAlready(
+  evidence: FocusEvidence | undefined,
+  receiptIds: readonly string[] | undefined,
+): boolean {
+  const quoted = evidence?.activityId;
+  return (
+    quoted !== undefined &&
+    receiptIds !== undefined &&
+    receiptIds.length > 0 &&
+    receiptIds.every((id) => id === quoted)
+  );
+}

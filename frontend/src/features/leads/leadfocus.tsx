@@ -139,6 +139,7 @@ export function LeadFocusCard({
         }
         signals={leadFocusSignals(lead, factors, ctx)}
         driving={focus.driving}
+        glance={lead.archived_at ? undefined : leadDims(factors, ctx)}
         details={
           <LeadDetailsBody
             lead={lead}

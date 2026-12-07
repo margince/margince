@@ -206,6 +206,7 @@ export function ProjectDetails({ view }: Readonly<{ view: Project360 }>) {
             label: t("record.details.people"),
             edit: edits.people,
             rows: people,
+            empty: t("record.people.empty"),
           },
           {
             key: "more",

@@ -21894,8 +21894,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "deal.room.open": "Mở",
   "deal.room.setUp": "Thiết lập",
   "deal.room.none": "Chưa có Deal Room",
-  "deal.room.noneSub":
-    "Chia sẻ báo giá và tài liệu với khách hàng tại cùng một nơi",
   "deal.room.lastSeen": "xem lần cuối {when}",
   "deal.room.invited": "{invited} đã được mời",
   "deal.room.nobodyInvited": "Chưa mời ai",
@@ -23269,6 +23267,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "contact.moment.doneToast":
     "Đã đánh dấu xong. Mục này sẽ quay lại khi một trong hai bên viết tiếp.",
   "contact.card.understandingTitle": "Tổng quan về {name}",
+  "contact.card.understandingEmpty":
+    "Chưa ghi nhận ưu tiên, băn khoăn hay tiêu chí thành công nào.",
   "contact.card.correct": "Sửa thông tin",
   "contact.card.said": "Những gì đã trao đổi",
   "contact.card.fullHistory": "Toàn bộ lịch sử",
@@ -24377,6 +24377,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "record.details.title": "Thông tin chi tiết",
   "record.details.more": "Thông tin khác",
   "record.details.people": "Người liên quan",
+  "record.people.empty": "Chưa có người phụ trách.",
+  "record.reach.empty": "Chưa có email hay số điện thoại.",
   "record.verb.message": "Nhắn",
   "record.verb.call": "Gọi",
   "record.verb.meet": "Họp",

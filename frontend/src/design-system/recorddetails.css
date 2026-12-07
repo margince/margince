@@ -1,32 +1,46 @@
-/* RecordDetails: the tiers under a record's head, each a run of bare groups
-   parted from the next by a hairline. No group is a pane: the cards inside
-   (a reach card, a contact card) keep their own edge. */
+/* RecordDetails: one panel per section under a record's head, stacked closer
+   than a feed's cards, since a detail is a glance. The column is narrow, so a
+   panel pays the card's inset rather than the pane's. */
 
 .recorddetails {
   display: flex;
   flex-direction: column;
+  gap: var(--space-3);
   min-inline-size: 0;
 }
-.recorddetails > * {
-  padding-block: var(--space-4);
+.recorddetails-panel {
+  min-inline-size: 0;
 }
-.recorddetails > :first-child {
-  padding-block-start: var(--space-1);
+.recorddetails-panel > .panel-head-flat {
+  padding: var(--padCard) var(--padCard) var(--space-3);
 }
-.recorddetails > * + * {
-  border-block-start: 1px solid var(--borderSubtle);
+.recorddetails-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: 0;
+  padding: 0 var(--padCard) var(--padCard);
 }
-.recorddetails-tier,
+/* A fact left alone on its line takes the whole line, so a name never wraps
+   beside an empty cell. */
+.recorddetails .factlist-grid > .factlist-row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.recorddetails-empty {
+  margin: 0;
+  color: var(--textSecondary);
+}
+
+/* A section inside a fold: its label in the group role, its Edit at the end. */
 .recorddetails-group {
   display: flex;
   flex-direction: column;
+  gap: var(--space-2);
   min-inline-size: 0;
 }
-.recorddetails-tier {
-  gap: var(--space-4);
-}
-.recorddetails-group {
-  gap: var(--space-2);
+.recorddetails-group + .recorddetails-group {
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--groundSeam);
 }
 .recorddetails-labelline {
   display: flex;
@@ -36,15 +50,16 @@
 /* Scoped under the line so it outranks the heading's own size rule. */
 .recorddetails-labelline > .recorddetails-label.heading {
   font: var(--fontBodySmall);
-  font-weight: var(--fontWeightBold);
+  font-weight: var(--fontWeightMedium);
+  color: var(--textSecondary);
 }
-:is(.recorddetails-labelline, .disclosure-action) > .btn.recorddetails-edit {
+.recorddetails-labelline > .btn.recorddetails-edit {
   margin-inline-start: auto;
-  padding-block: 0;
-  font: var(--fontBodySmall);
 }
-/* A thumb gets a 44px target from a layer that draws nothing, so the line keeps its height.
-   Below, it stops at the first row (the line's margin and the group's gap); the rest goes above. */
+.btn.recorddetails-edit {
+  padding-block: 0;
+}
+/* A thumb gets a 44px target from a layer that draws nothing, so the line keeps its height. */
 .recorddetails-edit {
   position: relative;
 }
@@ -52,8 +67,7 @@
   content: "";
   position: absolute;
   inset-inline: calc((100% - max(44px, 100%)) / 2);
-  inset-block-end: calc(-2 * var(--space-1));
-  block-size: max(44px, 100%);
+  inset-block: calc((100% - max(44px, 100%)) / 2);
   pointer-events: none;
 }
 @media (pointer: coarse) {
@@ -62,29 +76,46 @@
   }
 }
 
-/* More details, and a phone's Details: a toggle in the label's own type. */
-.recorddetails .disclosure {
+/* More details, and a phone's Details: a panel whose head is the toggle, in a
+   pane title's type, with the chevron and a lone section's Edit at its end. */
+.recorddetails-fold :is(.disclosure, .disclosure-wrap) {
   margin: 0;
   padding: 0;
   border: 0;
 }
-.recorddetails .disclosure-action {
-  padding-block-start: 0;
-}
-.recorddetails .disclosure-summary {
-  font: var(--fontBodySmall);
-  font-weight: var(--fontWeightBold);
+.recorddetails-fold .disclosure-summary {
+  padding: var(--padCard);
+  font: var(--fontHeadingSmall);
   color: var(--textPrimary);
 }
-.recorddetails .disclosure-body {
+.recorddetails-fold .disclosure-summary:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--r-lg);
+}
+.recorddetails-fold .disclosure-summary > .expander-chevron {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+  margin-block: calc((1lh - var(--controlIcon)) / 2);
+  color: var(--textSecondary);
+  transition:
+    transform var(--dur-move) var(--ease-in-out),
+    color var(--dur-state) var(--ease-out);
+}
+.recorddetails-fold .disclosure-summary:hover > .expander-chevron {
+  color: var(--textPrimary);
+}
+.recorddetails-fold .disclosure-wrap .disclosure-summary {
+  padding-inline-end: 0;
+}
+.recorddetails-fold .disclosure-action {
+  padding: var(--padCard) var(--padCard) 0 0;
+}
+.recorddetails-fold .disclosure-body {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  margin-block-start: var(--space-3);
-}
-.recorddetails-phone > .disclosure-body > * + * {
-  padding-block-start: var(--space-4);
-  border-block-start: 1px solid var(--borderSubtle);
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0 var(--padCard) var(--padCard);
 }
 
 /* Reach: a glyph, then the value and its own actions on one line, and under
@@ -95,6 +126,9 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.recorddetails-reachlist {
+  gap: var(--space-2);
 }
 .recorddetails-reachrow {
   display: flex;
@@ -154,6 +188,7 @@
   gap: var(--space-1) var(--space-2);
   margin-block-end: var(--space-1);
 }
+
 .recorddetails-adds {
   display: flex;
   flex-wrap: wrap;
@@ -161,11 +196,10 @@
 }
 .recorddetails-adds > .btn.recorddetails-add {
   padding-inline: 0;
-  font: var(--fontBodySmall);
-  color: var(--textSecondary);
 }
-.recorddetails-adds > .btn.recorddetails-add:hover {
-  color: var(--accentText);
+.recorddetails-adds > .btn.recorddetails-add > svg {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
 }
 
 /* An edit pill keeps the row's own height below its value, so it never reaches
@@ -176,7 +210,7 @@
 /* A pencil's touch layer reaches a step past it; its row keeps that step free. */
 @media (pointer: coarse) {
   .recorddetails .factlist-row:has(.editable-value-edit) {
-    padding-block: var(--space-2);
+    padding-block-end: var(--space-2);
   }
 }
 /* A value's copy glyph (quiet in clipboardcopy.css) shows while the pointer

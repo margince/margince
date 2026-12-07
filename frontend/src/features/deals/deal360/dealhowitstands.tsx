@@ -52,6 +52,8 @@ export type DealStandingHead = Readonly<{
   verdict: StandingVerdict;
   // The records a written verdict's sentence cites, drawn under it.
   receipts?: ReactNode;
+  // The rows those receipts name.
+  receiptIds?: readonly string[];
   // The card's own call, when it made one; the verdict says it in words.
   standing?: string;
   sources: StandingSources;

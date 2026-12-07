@@ -89,6 +89,7 @@ export function useReachSection(
       rows,
       edit: change.edit,
       quickAdd,
+      empty: t("record.reach.empty"),
     },
     element: change.element,
   };

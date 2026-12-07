@@ -70,14 +70,13 @@
   }
 }
 
-/* The head: mark and name, one fact per line, the pills, the verbs, with a
-   rule under it from edge to edge of the column. */
+/* The head: mark and name, one fact per line, the pills, the verbs, on the
+   card's own ground; the detail panels under it bring their own edges. */
 .record-split-head {
   display: flex;
   flex-direction: column;
   gap: var(--space-3);
-  padding: 0 0 var(--padPane);
-  border-block-end: 1px solid var(--borderSubtle);
+  padding: 0 0 var(--space-3);
 }
 .record-split-identity {
   display: flex;
@@ -157,6 +156,13 @@
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-2);
+}
+/* Every pill in the row at the badge's type and 20px box, so a stage chip
+   reads as one more status beside the badges and the visibility mark. */
+.record-split-pills .chip {
+  block-size: 20px;
+  min-block-size: 20px;
+  font: var(--fontBodySmall);
 }
 /* The verbs as one row of icon buttons, each named by its `aria-label` and
    its tooltip. The one filled verb runs the full width above them; a refusal
@@ -314,19 +320,15 @@
     flex-basis: auto;
     max-inline-size: none;
   }
-  /* The details sit in columns when they have the sheet's width, so they do
-     not push the sheet a screen down the page. */
-  .record-split-details .recorddetails {
+  /* The detail panels sit in columns when they have the sheet's width, so they
+     do not push the sheet a screen down the page. */
+  .record-split-details .record-aside {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     align-items: start;
-    column-gap: var(--space-6);
   }
-  /* A rule over a tier would run across one column only, and tiers that
-     share a row start on one line. */
-  .record-split-details .record-aside .recorddetails > * {
-    border-block-start: 0;
-    padding-block-start: var(--space-1);
+  .record-split-details .record-aside .recorddetails {
+    display: contents;
   }
 }
 /* Only on a phone are the two columns cards, so only there does content stand
@@ -402,7 +404,7 @@
   /* The pencil and its gap trail the name; the same room before it centres the name. */
   .record-split-rename .editable-value {
     max-inline-size: 100%;
-    margin-inline-start: 0;
+    margin-inline: 0;
     padding-inline-start: calc(1lh + 3 * var(--space-1));
     text-align: center;
   }

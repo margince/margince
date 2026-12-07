@@ -6751,7 +6751,6 @@ export const en = {
   "deal.room.open": "Open",
   "deal.room.setUp": "Set up",
   "deal.room.none": "No room yet",
-  "deal.room.noneSub": "Share offers and documents with the buyer in one place",
   "deal.room.lastSeen": "last seen {when}",
   "deal.room.invited": "{invited} invited",
   "deal.room.nobodyInvited": "Nobody invited yet",
@@ -23550,6 +23549,8 @@ export const en = {
   "contact.moment.doneToast":
     "Marked done. It comes back when either of you writes again.",
   "contact.card.understandingTitle": "Understanding {name}",
+  "contact.card.understandingEmpty":
+    "No priorities, objections or success criteria captured yet.",
   "contact.card.correct": "Correct something",
   "contact.card.said": "What was said",
   "contact.card.fullHistory": "Full history",
@@ -24659,6 +24660,8 @@ export const en = {
   "record.details.title": "Details",
   "record.details.more": "More details",
   "record.details.people": "People",
+  "record.people.empty": "No owner yet.",
+  "record.reach.empty": "No email or phone yet.",
   "record.verb.message": "Message",
   "record.verb.call": "Call",
   "record.verb.meet": "Meet",

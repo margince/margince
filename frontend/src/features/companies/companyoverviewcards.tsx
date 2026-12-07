@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import { ListTodo, Users } from "lucide-react";
 import type { components } from "../../api/schema";
 import { OpenTaskRow } from "../../components/opentaskrow";
 import type { useTaskUpdate } from "../../components/taskactions";
@@ -100,6 +101,7 @@ function OtherOpenTasks({
           {t("record.allTasks")}
         </Button>
       }
+      glyph={ListTodo}
       empty={restricted && t(restricted)}
     >
       {steps.length > 0 && (
@@ -174,6 +176,7 @@ function ContactsCard({
           {t("co.overview.allContacts")}
         </Button>
       }
+      glyph={Users}
       empty={t(emptyWords(view, ["contacts"]) ?? "co.rail.contacts.empty")}
       foot={
         economicBuyerMissing(view)

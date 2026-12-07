@@ -1,3 +1,4 @@
+import { ScrollText } from "lucide-react";
 import { useState } from "react";
 import type { CreateField } from "../../../components/create";
 import { type RailEdit, useRailText } from "../../../components/railfield";
@@ -56,6 +57,7 @@ export function DealBrief({
           />
         )
       }
+      glyph={ScrollText}
       empty={text ? undefined : t("deal.briefEmpty")}
     >
       {text ? (

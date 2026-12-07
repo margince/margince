@@ -29,7 +29,7 @@ type Company = components["schemas"]["Company"];
 
 type DetailsSection = Readonly<{ section: DetailSection; element: ReactNode }>;
 
-/** Who holds the account. An unowned one shows only to a reader who may claim it. */
+/** Who holds the account; an unowned one says so, with the picker for a reader who may claim it. */
 export function usePeopleSection(
   company: Company,
   edit: RailEdit,
@@ -68,6 +68,7 @@ export function usePeopleSection(
       label,
       rows,
       edit: people.edit,
+      empty: t("record.people.empty"),
     },
     element: (
       <>

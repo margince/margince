@@ -1,3 +1,4 @@
+import { ClipboardCheck, Handshake, Lightbulb } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { DismissClaimButton } from "../../components/claimdismiss";
@@ -22,6 +23,7 @@ import {
   commitmentRows,
   dealCard,
   type OverviewRow as Row,
+  understandingCaptured,
   understandingRows,
 } from "./contactoverview.rows";
 
@@ -51,6 +53,7 @@ export function ContactCommitmentsCard({
       action={<CardLink onPress={onAllTasks}>{t("record.allTasks")}</CardLink>}
       // A card with nothing promised on a record whose mail holds no promise
       // is correct, not a gap.
+      glyph={ClipboardCheck}
       empty={withheld ? t("state.withheld") : t("contact.loops.empty")}
     >
       {(rows.length > 0 || hasReview) && (
@@ -129,6 +132,7 @@ export function ContactDealCard({
             <CardLink onPress={onOpenDeals}>{t("contact.card.deals")}</CardLink>
           )
         }
+        glyph={Handshake}
         empty={
           card.state === "withheld"
             ? t("contact.commercial.withheld")
@@ -174,6 +178,8 @@ export function ContactUnderstandingCard({
 }: Readonly<{ view: Contact360; firstName: string; onCorrect: () => void }>) {
   const t = useT();
   const rows = understandingRows(view, t);
+  // Three "nothing captured yet" rows say one thing, so the card says it once.
+  const captured = understandingCaptured(view);
   return (
     <OverviewCard
       title={t("contact.card.understandingTitle", { name: firstName })}
@@ -182,9 +188,10 @@ export function ContactUnderstandingCard({
           <CardLink onPress={onCorrect}>{t("contact.card.correct")}</CardLink>
         )
       }
-      empty={t("state.withheld")}
+      glyph={Lightbulb}
+      empty={rows ? t("contact.card.understandingEmpty") : t("state.withheld")}
     >
-      {rows && (
+      {rows && captured && (
         <OverviewList>
           {rows.map((row) => (
             <OverviewRow key={row.key} title={row.title} sub={row.sub} />

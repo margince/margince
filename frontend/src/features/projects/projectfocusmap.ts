@@ -174,6 +174,7 @@ function endSignal(view: Project360, ctx: Ctx): FocusSignal | undefined {
       key: "end",
       label,
       value: t("project.standing.notStarted"),
+      absent: true,
       detail: t("project.standing.startsOn", { date: day(used.startsOn) }),
     };
   }
@@ -206,7 +207,7 @@ function tasksSignal(view: Project360, ctx: Ctx): FocusSignal | undefined {
   const label = t("project.focus.tasks");
   const tasks = commitmentsReading(view);
   if (!tasks) {
-    return { key: "tasks", label, value: t("record.notShown") };
+    return { key: "tasks", label, value: t("record.notShown"), absent: true };
   }
   if (tasks.open === 0) {
     return undefined;
@@ -219,6 +220,7 @@ function tasksSignal(view: Project360, ctx: Ctx): FocusSignal | undefined {
       key: "tasks",
       label,
       value: t("project.focus.noneOverdue"),
+      absent: true,
       detail: open,
     };
   }
@@ -260,7 +262,12 @@ function wonSignal(view: Project360, ctx: Ctx): FocusSignal | undefined {
   const label = ctx.t("project.wonDealValue");
   const totals = view.rollups;
   if (!totals) {
-    return { key: "won", label, value: ctx.t("record.notShown") };
+    return {
+      key: "won",
+      label,
+      value: ctx.t("record.notShown"),
+      absent: true,
+    };
   }
   const won = totals.won_deal_value;
   if (!won?.currency || !won.amount_minor) {

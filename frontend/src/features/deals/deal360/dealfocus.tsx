@@ -32,6 +32,7 @@ import {
 import {
   closedVerdict,
   DealDetails,
+  dealDims,
   type DealStandingHead,
 } from "./dealhowitstands";
 import { useStageTimes } from "./dealstagehistory";
@@ -103,6 +104,7 @@ export function DealFocusCard({
           : undefined
       }
       receipts={focus.fromRecords ? undefined : head.receipts}
+      receiptIds={head.receiptIds}
       steps={steps}
       statement={move.statement ?? statement}
       empty={closed ? null : undefined}
@@ -126,6 +128,7 @@ export function DealFocusCard({
             )
       }
       driving={focus.driving}
+      glance={dealDims(inputs, words)}
       details={<DealDetails inputs={inputs} />}
     />
   );

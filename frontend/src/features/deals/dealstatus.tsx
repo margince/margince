@@ -194,6 +194,7 @@ function CallAndMove({
         head.sources.by === "model" ? head.sources.count : undefined
       }
       receipts={head.receipts}
+      receiptIds={head.receiptIds}
       steps={move.step ? [move.step] : []}
       statement={move.statement}
       evidence={move.evidence}
@@ -246,6 +247,7 @@ function cardHead(
         onOpenEmail={onOpenEmail}
       />
     ) : undefined,
+    receiptIds: lead?.evidence.map((cited) => cited.entity_id),
     standing: card.verdict.standing,
     // The indigo pill claims a model wrote the call; the structured fallback
     // wrote this one when it did not.
@@ -453,6 +455,7 @@ function useDealMoveFocus(
           )
         : undefined,
       quote: basis.text,
+      activityId: basis.activity_id ?? undefined,
       onOpen: message && onOpenEmail ? () => onOpenEmail(message) : undefined,
       openLabel: t("deal.standing.next.openMessage"),
     },

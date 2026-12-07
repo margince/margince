@@ -110,6 +110,7 @@ function DealAsideBody({
       label: t("record.details.people"),
       edit: change.people,
       rows: peopleRows(facts),
+      empty: t("record.people.empty"),
     },
     {
       key: "more",

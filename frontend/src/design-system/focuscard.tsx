@@ -5,11 +5,11 @@ import { type CSSProperties, type ReactNode, useId, useState } from "react";
 import { formatNumber } from "../format/format";
 import { useLocale, usePlural, useT } from "../i18n";
 import { Badge, Button } from "./atoms";
-import { Disclosure } from "./disclosure";
+import { ExpanderChevron } from "./disclosure";
 import { Heading } from "./heading";
 import { useLineClamped } from "./lineclamp";
 import { Panel } from "./panel";
-import { type PeekContent, usePeek } from "./peek";
+import { usePeek } from "./peek";
 import {
   badgeTone,
   type ReadingTone,
@@ -18,119 +18,28 @@ import {
 } from "./readingtone";
 import { StatCard } from "./statcard";
 import { StatStrip } from "./statstrip";
+import {
+  FOCUS_SIGNAL_LIMIT,
+  type FocusEvidence,
+  type FocusGlance,
+  type FocusMore,
+  type FocusSignal,
+  type FocusStatus,
+  type FocusStep,
+  quotedAlready,
+  rankFocusSteps,
+} from "./focuscard.steps";
+import { useFoldBody } from "./focuscard.fold";
 import "./focuscard.css";
 
 type ToneVars = CSSProperties & Record<`--${string}`, string>;
 
-/**
- * What may take the next-step slot, most pressing first. A move the record's
- * own rules already weighed as due outranks what just came in; what just came
- * in outranks a draft waiting for approval, an overdue invoice and an ordinary
- * task, so the reader never meets "nothing to do" under a mail that asks.
- */
-export const FOCUS_STEP_KINDS = [
-  "urgent",
-  "inbound",
-  "draft",
-  "invoice",
-  "task",
-] as const;
-
-export type FocusStepKind = (typeof FOCUS_STEP_KINDS)[number];
-
-/** The most signals a card shows: past four, the row stops being read. */
-export const FOCUS_SIGNAL_LIMIT = 4;
-
-/** The status line: a tone dot, one word, and the one fact behind the word. */
-export type FocusStatus = Readonly<{
-  word: string;
-  tone: ReadingTone;
-  driver?: ReactNode;
-  // "Updated 3 days ago", given only when the reading is old enough to doubt.
-  updated?: string;
-}>;
-
-export type FocusSnooze = Readonly<{
-  onSnooze: () => void;
-  pending?: boolean;
-  // Names what the deferral does where it is no snooze to a date.
-  label?: string;
-}>;
-
-/** One candidate for the next-step slot, with the verbs that settle it. */
-export type FocusStep = Readonly<{
-  key: string;
-  kind: FocusStepKind;
-  title: ReactNode;
-  // How late, or what makes it due ("19 days late", "New email").
-  late?: Readonly<{ label: string; tone: ReadingTone }>;
-  // The task's own words, one line cut at the edge.
-  detail?: string;
-  // Why it is next.
-  sub?: ReactNode;
-  // A link to what the step was read from.
-  insight?: ReactNode;
-  // Verbs that write nothing, only open a place; a `statement` keeps them.
-  open?: ReactNode;
-  action?: ReactNode;
-  snooze?: FocusSnooze;
-}>;
-
-/** What the step or the status rests on, in the record's own words. */
-export type FocusEvidence = Readonly<{
-  // What said it, and when ("Email · 16 Nov").
-  head?: ReactNode;
-  // Its words, held to two lines.
-  quote?: string;
-  // Margince wrote it, so the line wears the indigo source badge.
-  byMargince?: boolean;
-  onOpen?: () => void;
-  openLabel?: string;
-}>;
-
-/** One fact with its age, such as "Next meeting · None booked". */
-export type FocusSignal = Readonly<{
-  key: string;
-  label: string;
-  value: string;
-  detail?: string;
-  tone?: ReadingTone;
-  // The tab its rows are on, or the one record it names, as the tile's door.
-  onOpen?: () => void;
-  href?: string;
-}>;
-
-/** Gives each signal named in `doors` its way to where its rows are. */
-export const withDoors = (
-  signals: readonly FocusSignal[],
-  doors: Readonly<Record<string, Pick<FocusSignal, "onOpen" | "href">>>,
-): FocusSignal[] => signals.map((each) => ({ ...each, ...doors[each.key] }));
-
-/** The other open tasks behind the step: how many, where the list is, and
- *  which they are. */
-export type FocusMore = Readonly<{
-  count: number;
-  onOpen: () => void;
-  peek?: PeekContent;
-}>;
-
-/** Ranks the candidates for the next-step slot, keeping a caller's order
- *  between two of one kind. */
-export function rankFocusSteps(steps: readonly FocusStep[]): FocusStep[] {
-  return steps
-    .map((step, index) => ({ step, index }))
-    .sort(
-      (a, b) =>
-        FOCUS_STEP_KINDS.indexOf(a.step.kind) -
-          FOCUS_STEP_KINDS.indexOf(b.step.kind) || a.index - b.index,
-    )
-    .map(({ step }) => step);
-}
+export * from "./focuscard.steps";
 
 /**
- * The top of a record's Overview: the status line as the card's heading, the
- * next step as its largest words with the verbs that settle it, the evidence it
- * rests on, up to four signals and the rest behind Details. The step is the
+ * The top of a record's Overview: the status line as the card's heading with
+ * Details at its end, the next step as its largest words with the verbs that
+ * settle it, the evidence it rests on, and up to four signals. The step is the
  * best ranked of `steps`; the others wait behind "+N more". A `statement`
  * replaces every verb, for a reader who may not take them. With no step the
  * card says so (`empty`) and offers `add`; `empty={null}` draws no step
@@ -140,6 +49,7 @@ export function FocusCard({
   status,
   modelSources,
   receipts,
+  receiptIds,
   steps = [],
   statement,
   empty,
@@ -149,13 +59,16 @@ export function FocusCard({
   signals = [],
   driving,
   details,
+  glance,
 }: Readonly<{
   status: FocusStatus;
   // How many records a model's status rests on. Absent, the rules over the
   // CRM's rows wrote it, which needs no label.
   modelSources?: number;
-  // The receipts of a written driver, under the status line.
+  // The receipts of a written driver, after it on the status line, and the
+  // rows they name.
   receipts?: ReactNode;
+  receiptIds?: readonly string[];
   steps?: readonly FocusStep[];
   statement?: string;
   empty?: string | null;
@@ -166,31 +79,56 @@ export function FocusCard({
   // The key of the signal the status word rests on, drawn in its tone.
   driving?: string;
   details?: ReactNode;
+  // The readings Details holds, previewed as dots while it is shut.
+  glance?: readonly FocusGlance[];
 }>) {
   const t = useT();
   const headId = useId();
+  const detailsFold = useFoldBody();
   const [step, ...rest] = rankFocusSteps(steps);
   const colours = readingColours(status.tone);
+  const neutral = status.tone === "neutral";
   const vars: ToneVars = {
     "--focus-mark": colours.mark,
-    "--focus-ink":
-      status.tone === "neutral" ? "var(--textPrimary)" : colours.ink,
+    "--focus-ink": neutral ? "var(--textPrimary)" : colours.ink,
     "--focus-wash": colours.wash,
   };
   const shown = signals.slice(0, FOCUS_SIGNAL_LIMIT);
   return (
-    <section className="focus-card" style={vars} aria-labelledby={headId}>
+    <section
+      className="focus-card"
+      data-tone={status.tone}
+      style={vars}
+      aria-labelledby={headId}
+    >
       <Panel className="focus-card-pane">
-        <StatusLine status={status} modelSources={modelSources} id={headId} />
-        {receipts}
+        <div className="focus-card-head">
+          <StatusLine
+            status={status}
+            modelSources={modelSources}
+            receipts={quotedAlready(evidence, receiptIds) ? undefined : receipts}
+            id={headId}
+          />
+          {details && (
+            <button
+              type="button"
+              className="link-button focus-card-details-toggle"
+              {...detailsFold.toggle}
+            >
+              {glance && glance.length > 0 && <Glance glance={glance} />}
+              {t("focus.details")}
+              <ExpanderChevron />
+            </button>
+          )}
+        </div>
         {step ? (
           <div className="focus-card-step">
             <StepBody step={step} statement={statement} more={more} lead />
+            <OtherSteps steps={rest} statement={statement} />
           </div>
         ) : (
           <NoStep empty={empty} statement={statement} add={add} more={more} />
         )}
-        <OtherSteps steps={rest} statement={statement} />
         {evidence && <EvidenceLine evidence={evidence} />}
         {shown.length > 0 && (
           <StatStrip density="plate" label={t("focus.signals")}>
@@ -205,12 +143,11 @@ export function FocusCard({
           </StatStrip>
         )}
         {details && (
-          <Disclosure
-            className="focus-card-details"
-            summary={t("focus.details")}
-          >
-            <div className="focus-card-details-body">{details}</div>
-          </Disclosure>
+          <div className="focus-card-details" {...detailsFold.body}>
+            {detailsFold.shown && (
+              <div className="focus-card-details-body">{details}</div>
+            )}
+          </div>
         )}
       </Panel>
     </section>
@@ -221,24 +158,35 @@ export function FocusCard({
 function StatusLine({
   status,
   modelSources,
+  receipts,
   id,
-}: Readonly<{ status: FocusStatus; modelSources?: number; id: string }>) {
+}: Readonly<{
+  status: FocusStatus;
+  modelSources?: number;
+  receipts?: ReactNode;
+  id: string;
+}>) {
   const plural = usePlural();
   const { locale } = useLocale();
   return (
-    <div className="focus-card-head">
-      <Heading size="xsmall" as="h2" id={id} className="focus-card-status">
-        <span className="focus-card-dot" aria-hidden="true" />
-        <span className="focus-card-word">{status.word}</span>
-        {status.driver ? (
-          <>
-            <span className="focus-card-sep" aria-hidden="true">
-              ·
-            </span>
-            <span className="focus-card-driver">{status.driver}</span>
-          </>
+    <>
+      <div className="focus-card-line">
+        <Heading size="xsmall" as="h2" id={id} className="focus-card-status">
+          <span className="focus-card-dot" aria-hidden="true" />
+          <span className="focus-card-word">{status.word}</span>
+          {status.driver ? (
+            <>
+              <span className="focus-card-sep" aria-hidden="true">
+                ·
+              </span>
+              <span className="focus-card-driver">{status.driver}</span>
+            </>
+          ) : null}
+        </Heading>
+        {receipts ? (
+          <span className="focus-card-receipts">{receipts}</span>
         ) : null}
-      </Heading>
+      </div>
       {status.updated ? (
         <span className="focus-card-updated">{status.updated}</span>
       ) : null}
@@ -249,8 +197,28 @@ function StatusLine({
           })}
         </Badge>
       )}
-    </div>
+    </>
   );
+}
+
+// The tone of each reading behind Details, a dot apiece; the readings
+// themselves are the body's, so the dots are only seen.
+function Glance({ glance }: Readonly<{ glance: readonly FocusGlance[] }>) {
+  return (
+    <span className="focus-card-glance" aria-hidden="true">
+      {glance.map((each) => (
+        <span
+          key={each.key}
+          className="focus-card-glance-dot"
+          style={markOf(each.tone)}
+        />
+      ))}
+    </span>
+  );
+}
+
+function markOf(tone: ReadingTone): ToneVars {
+  return { "--glance-mark": readingColours(tone).mark };
 }
 
 function NoStep({
@@ -285,31 +253,42 @@ function NoStep({
   );
 }
 
-// The candidates that lost the slot, one row each with their own verbs.
+// The candidates that lost the slot: one quiet line under the step, which
+// opens them in place as rows, each with its own verbs.
 function OtherSteps({
   steps,
   statement,
 }: Readonly<{ steps: readonly FocusStep[]; statement?: string }>) {
   const plural = usePlural();
   const { locale } = useLocale();
+  const fold = useFoldBody();
   if (steps.length === 0) {
     return null;
   }
   return (
-    <Disclosure
-      className="focus-card-more"
-      summary={plural("focus.more", steps.length, {
-        count: formatNumber(steps.length, locale),
-      })}
-    >
-      <ul className="focus-card-more-list">
-        {steps.map((other) => (
-          <li key={other.key}>
-            <StepBody step={other} statement={statement} />
-          </li>
-        ))}
-      </ul>
-    </Disclosure>
+    <>
+      <button
+        type="button"
+        className="link-button focus-card-more-toggle"
+        {...fold.toggle}
+      >
+        {plural("focus.more", steps.length, {
+          count: formatNumber(steps.length, locale),
+        })}
+        <ExpanderChevron />
+      </button>
+      <div className="focus-card-more" {...fold.body}>
+        {fold.shown && (
+          <ul className="focus-card-more-list">
+            {steps.map((other) => (
+              <li key={other.key}>
+                <StepBody step={other} statement={statement} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </>
   );
 }
 
@@ -321,8 +300,18 @@ function Signal({
 }: Readonly<{ signal: FocusSignal; driving: boolean; tone: ReadingTone }>) {
   const lit = driving && tone !== "neutral";
   const shownTone = lit ? tone : signal.tone;
+  const toned = shownTone && shownTone !== "neutral" ? shownTone : undefined;
+  const mark: ToneVars | undefined = toned
+    ? { "--signal-mark": readingColours(toned).mark }
+    : undefined;
   return (
-    <div className="focus-card-signal" data-driving={lit ? "" : undefined}>
+    <div
+      className="focus-card-signal"
+      data-driving={lit ? "" : undefined}
+      data-toned={toned ? "" : undefined}
+      data-absent={signal.absent ? "" : undefined}
+      style={mark}
+    >
       <StatCard
         label={signal.label}
         value={signal.value}

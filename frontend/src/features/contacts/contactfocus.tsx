@@ -23,7 +23,7 @@ import { withStandingLine } from "../../lib/standingline";
 import { useViewerZone } from "../../lib/viewerzone";
 import { contactFocusSignals, contactFocusStatus } from "./contactfocusmap";
 import { ContactStandingDetails } from "./contacthowitstands";
-import { contactVerdict } from "./contactstanding";
+import { contactDims, contactVerdict } from "./contactstanding";
 import { useContactNext } from "./contacttoday";
 
 type Contact360 = components["schemas"]["Contact360"];
@@ -87,6 +87,7 @@ export function ContactFocusCard({
       receipts={
         line.citations && <StandingCitations citations={line.citations} />
       }
+      receiptIds={line.citations?.map((citation) => citation.id)}
       steps={[...next.steps, inbound, draft].filter(
         (step): step is FocusStep => step !== undefined,
       )}
@@ -102,6 +103,7 @@ export function ContactFocusCard({
         meeting: { onOpen: () => onOpenTab("meetings") },
       })}
       driving={focus.driving}
+      glance={contactDims(view, t, locale, { zone, companyZone })}
       details={
         <ContactStandingDetails
           view={view}

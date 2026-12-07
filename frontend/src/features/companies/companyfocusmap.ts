@@ -97,11 +97,11 @@ export function engagedSignal(
 ): FocusSignal {
   const base = { key: "engaged", label: t("co.focus.engaged") };
   if (omitted(view, "contacts")) {
-    return { ...base, value: t("record.notShown") };
+    return { ...base, value: t("record.notShown"), absent: true };
   }
   const contacts = view.contacts?.data ?? [];
   if (contacts.length === 0) {
-    return { ...base, value: t("co.focus.noContacts") };
+    return { ...base, value: t("co.focus.noContacts"), absent: true };
   }
   const touched = contacts
     .flatMap((contact) =>

@@ -10,7 +10,7 @@ import { Button } from "./atoms";
 import { Disclosure } from "./disclosure";
 import { FactList } from "./factlist";
 import { Heading } from "./heading";
-import { SectionHelp } from "./panel";
+import { Panel, SectionHelp } from "./panel";
 import "./recorddetails.css";
 
 /**
@@ -61,6 +61,9 @@ export type DetailSection = Readonly<{
   children?: ReactNode;
   /** Pass only for a reader who may edit. */
   quickAdd?: readonly DetailQuickAdd[];
+  /** The quiet line a section with nothing to show keeps its panel with. Left
+   *  out, such a section draws nothing. */
+  empty?: string;
 }>;
 
 const KEY_FACTS = 6;
@@ -68,12 +71,12 @@ const KEY_FACTS = 6;
 type Tiers = Readonly<Record<DetailTier, readonly DetailSection[]>>;
 
 /**
- * The details under a record's head, in four tiers that every kind keeps in
- * one order. A row with no value is not drawn, and a section with nothing left
- * to show draws nothing. Past six key facts the rest join More details. On a
- * phone, people, lists and More details sit behind one Details disclosure.
- * `lists` holds the chips of the lists the record is on; pass it only when
- * there is one.
+ * The details under a record's head, one panel per section, in four tiers that
+ * every kind keeps in one order. A row with no value is not drawn, and a
+ * section with nothing left to show draws nothing unless it names its `empty`
+ * line. Past six key facts the rest join More details. On a phone, people,
+ * lists and More details fold into one Details panel. `lists` holds the chips
+ * of the lists the record is on; pass it only when there is one.
  */
 export function RecordDetails({
   sections,
@@ -85,30 +88,34 @@ export function RecordDetails({
   const t = useT();
   const phone = usePhoneViewport();
   const tiers = tiersOf(sections);
-  const hasRest =
-    tiers.people.length > 0 || tiers.more.length > 0 || Boolean(lists);
-  const listsTier = lists && (
-    <TierGroup label={t("lists.record.title")}>{lists}</TierGroup>
-  );
+  const listed: DetailSection[] = lists
+    ? [
+        {
+          key: "lists",
+          tier: "people",
+          label: t("lists.record.title"),
+          children: lists,
+        },
+      ]
+    : [];
+  const people = [...tiers.people, ...listed];
+  const rest = [...people, ...tiers.more];
   return (
     <div className="recorddetails">
-      <TierSections tier="facts" sections={tiers.facts} />
-      <TierSections tier="reach" sections={tiers.reach} />
+      {[...tiers.facts, ...tiers.reach].map((section) => (
+        <DetailPanel key={section.key} section={section} />
+      ))}
       {phone ? (
-        hasRest && (
-          <Disclosure
-            className="recorddetails-phone"
-            summary={t("record.details.title")}
-          >
-            <TierSections tier="people" sections={tiers.people} />
-            {listsTier}
-            <TierSections tier="more" sections={tiers.more} />
-          </Disclosure>
-        )
+        <FoldPanel
+          className="recorddetails-phone"
+          label={t("record.details.title")}
+          sections={rest}
+        />
       ) : (
         <>
-          <TierSections tier="people" sections={tiers.people} />
-          {listsTier}
+          {people.map((section) => (
+            <DetailPanel key={section.key} section={section} />
+          ))}
           <MoreDetails sections={tiers.more} />
         </>
       )}
@@ -120,7 +127,10 @@ function tiersOf(sections: readonly DetailSection[]): Tiers {
   const shown = sections.flatMap((section) => {
     const rows = (section.rows ?? []).filter((row) => !row.empty);
     const kept = { ...section, rows };
-    return rows.length > 0 || section.children || section.quickAdd?.length
+    return rows.length > 0 ||
+      section.children ||
+      section.quickAdd?.length ||
+      section.empty
       ? [kept]
       : [];
   });
@@ -133,7 +143,7 @@ function tiersOf(sections: readonly DetailSection[]): Tiers {
     const rows = section.rows ?? [];
     const fits = rows.slice(0, room);
     room -= fits.length;
-    if (fits.length > 0 || section.children) {
+    if (fits.length > 0 || section.children || section.empty) {
       facts.push({ ...section, rows: fits });
     }
     if (rows.length > fits.length) {
@@ -154,19 +164,21 @@ function tiersOf(sections: readonly DetailSection[]): Tiers {
   };
 }
 
-function TierSections({
-  tier,
-  sections,
-}: Readonly<{ tier: DetailTier; sections: readonly DetailSection[] }>) {
-  if (sections.length === 0) {
-    return null;
-  }
+function DetailPanel({ section }: Readonly<{ section: DetailSection }>) {
   return (
-    <div className={`recorddetails-tier recorddetails-${tier}`}>
-      {sections.map((section) => (
-        <DetailGroup key={section.key} tier={tier} section={section} />
-      ))}
-    </div>
+    <Panel
+      flatHead
+      className={`recorddetails-panel recorddetails-${section.tier ?? "facts"}`}
+      title={section.label}
+      help={section.help}
+      titleAction={
+        section.edit && <EditLink label={section.label} edit={section.edit} />
+      }
+    >
+      <div className="recorddetails-body">
+        <SectionBody section={section} />
+      </div>
+    </Panel>
   );
 }
 
@@ -178,65 +190,63 @@ function MoreDetails({
   const [open, setOpen] = useState(
     () => readStored(STORAGE_KEYS.recordMoreDetailsOpen) === "1",
   );
-  if (sections.length === 0) {
-    return null;
-  }
-  const label = t("record.details.more");
-  const [only] = sections;
-  const lone = sections.length === 1 && only;
   return (
-    <Disclosure
-      className="recorddetails-tier recorddetails-more"
-      summary={label}
+    <FoldPanel
+      className="recorddetails-more"
+      label={t("record.details.more")}
+      sections={sections}
       open={open}
       onToggle={(next) => {
         setOpen(next);
         writeStored(STORAGE_KEYS.recordMoreDetailsOpen, next ? "1" : "0");
       }}
-      action={
-        lone && lone.edit && <EditLink label={label} edit={lone.edit} />
-      }
-    >
-      {lone ? (
-        <SectionBody tier="more" section={lone} />
-      ) : (
-        sections.map((section) => (
-          <DetailGroup key={section.key} tier="more" section={section} />
-        ))
-      )}
-    </Disclosure>
+    />
   );
 }
 
-function TierGroup({
+// A panel whose head is its toggle. A lone section's Edit rides on that head;
+// several sections each keep their own label and Edit inside.
+function FoldPanel({
+  className,
   label,
-  children,
-}: Readonly<{ label: string; children: ReactNode }>) {
-  const labelId = useId();
+  sections,
+  open,
+  onToggle,
+}: Readonly<{
+  className: string;
+  label: string;
+  sections: readonly DetailSection[];
+  open?: boolean;
+  onToggle?: (open: boolean) => void;
+}>) {
+  if (sections.length === 0) {
+    return null;
+  }
+  const [only] = sections;
+  const lone = sections.length === 1 && only;
   return (
-    <section
-      className="recorddetails-tier recorddetails-group"
-      aria-labelledby={labelId}
-    >
-      <div className="recorddetails-labelline">
-        <Heading
-          size="xxsmall"
-          as="h2"
-          id={labelId}
-          className="recorddetails-label"
-        >
-          {label}
-        </Heading>
-      </div>
-      {children}
-    </section>
+    <Panel className={`recorddetails-panel recorddetails-fold ${className}`}>
+      <Disclosure
+        summary={label}
+        open={open}
+        onToggle={onToggle}
+        action={
+          lone && lone.edit && <EditLink label={label} edit={lone.edit} />
+        }
+      >
+        {lone ? (
+          <SectionBody section={lone} />
+        ) : (
+          sections.map((section) => (
+            <DetailGroup key={section.key} section={section} />
+          ))
+        )}
+      </Disclosure>
+    </Panel>
   );
 }
 
-function DetailGroup({
-  tier,
-  section,
-}: Readonly<{ tier: DetailTier; section: DetailSection }>) {
+function DetailGroup({ section }: Readonly<{ section: DetailSection }>) {
   const labelId = useId();
   return (
     <section className="recorddetails-group" aria-labelledby={labelId}>
@@ -250,33 +260,28 @@ function DetailGroup({
           {section.label}
         </Heading>
         {section.help && <SectionHelp help={section.help} />}
-        {section.edit && (
-          <EditLink label={section.label} edit={section.edit} />
-        )}
+        {section.edit && <EditLink label={section.label} edit={section.edit} />}
       </div>
-      <SectionBody tier={tier} section={section} />
+      <SectionBody section={section} />
     </section>
   );
 }
 
-function SectionBody({
-  tier,
-  section,
-}: Readonly<{ tier: DetailTier; section: DetailSection }>) {
+function SectionBody({ section }: Readonly<{ section: DetailSection }>) {
   const rows = section.rows ?? [];
+  const bare = rows.length === 0 && !section.children;
   return (
     <>
       {rows.length > 0 &&
-        (tier === "reach" ? (
+        (section.tier === "reach" ? (
           <ReachRows rows={rows} />
         ) : (
-          <FactList
-            flat={tier !== "facts"}
-            grid={tier === "facts"}
-            facts={rows}
-          />
+          <FactList grid facts={rows} />
         ))}
       {section.children}
+      {bare && section.empty && (
+        <p className="recorddetails-empty">{section.empty}</p>
+      )}
       {section.quickAdd && section.quickAdd.length > 0 && (
         <div className="recorddetails-adds">
           {section.quickAdd.map((add) => (
@@ -327,7 +332,7 @@ function ReachRows({ rows }: Readonly<{ rows: readonly DetailRow[] }>) {
           ))}
         </ul>
       )}
-      {plain.length > 0 && <FactList flat facts={plain} />}
+      {plain.length > 0 && <FactList grid facts={plain} />}
     </>
   );
 }

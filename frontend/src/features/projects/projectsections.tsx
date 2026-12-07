@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
+import {
+  FileSignature,
+  Handshake,
+  ListTodo,
+  type LucideIcon,
+  Users,
+} from "lucide-react";
 import { type ReactNode, useRef } from "react";
 import type { components } from "../../api/schema";
 import {
@@ -80,6 +87,7 @@ export function stateOf(
  */
 export function OverviewSection({
   title,
+  glyph,
   action,
   state,
   emptyLabel,
@@ -87,6 +95,8 @@ export function OverviewSection({
   children,
 }: Readonly<{
   title: string;
+  // The section's subject, drawn beside its empty sentence.
+  glyph: LucideIcon;
   action?: ReactNode;
   state: SectionState;
   emptyLabel: string;
@@ -98,6 +108,7 @@ export function OverviewSection({
       title={title}
       action={action}
       foot={foot}
+      glyph={glyph}
       empty={state === "empty" ? emptyLabel : undefined}
       emptyAction={
         state === "empty" || state === "ready" ? undefined : (
@@ -127,6 +138,7 @@ export function ProjectDealsCard({
   return (
     <OverviewSection
       title={t("project.deals.title")}
+      glyph={Handshake}
       action={state === "ready" || state === "empty" ? actions : undefined}
       state={state}
       emptyLabel={t("project.deals.empty")}
@@ -227,6 +239,7 @@ export function StakeholdersCard({
   return (
     <OverviewSection
       title={t("project.stakeholders.title")}
+      glyph={Users}
       state={state}
       emptyLabel={t("project.stakeholders.empty")}
       action={
@@ -307,6 +320,7 @@ export function ProjectContractsCard({
   return (
     <OverviewSection
       title={t("project.contracts.title")}
+      glyph={FileSignature}
       action={
         onOpenDocuments && (
           <Button variant="link" onClick={onOpenDocuments}>
@@ -402,6 +416,7 @@ export function CommitmentsCard({
   return (
     <OverviewSection
       title={t("project.openTasks")}
+      glyph={ListTodo}
       action={
         onOpenAll && (
           <Button variant="link" onClick={onOpenAll}>

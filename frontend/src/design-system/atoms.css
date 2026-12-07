@@ -269,6 +269,45 @@
 .empty-instructional > .empty-action {
   margin-top: var(--space-1);
 }
+/* The empty zone's line. The chip is the zone's subject at rest, so it takes
+   the meta ink on the chip fill rather than any tone. */
+.empty.empty-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 0;
+  background: none;
+  border: 0;
+}
+.empty-line-glyph {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: var(--space-8);
+  block-size: var(--space-8);
+  border-radius: var(--r-full);
+  background: var(--bgChip);
+  color: var(--textSecondary);
+}
+.empty-line-glyph > svg {
+  inline-size: var(--controlIcon);
+  block-size: var(--controlIcon);
+}
+/* The verb follows the sentence on its line, and drops under it when the
+   pane is too narrow for both. */
+.empty-line-text {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 var(--space-3);
+  min-inline-size: 0;
+  font: var(--fontBody);
+}
+.empty-line-words {
+  color: var(--textSecondary);
+  text-wrap: pretty;
+}
 
 .overlay {
   position: fixed;

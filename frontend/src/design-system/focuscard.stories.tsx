@@ -2,11 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, within } from "storybook/test";
 import { LocaleProvider } from "../i18n";
 import { expectFocusStepHoldsItsText } from "../testing/focusstepchecks";
 import { UNBROKEN_SUBJECT } from "../testing/unbrokentext";
 import { Button } from "./atoms";
 import { FocusCard, type FocusSignal, type FocusStep } from "./focuscard";
+import { StandingCitations } from "./standingcitations";
 
 const meta: Meta<typeof FocusCard> = {
   title: "Components/Layout and structure/Focus card",
@@ -58,7 +60,7 @@ const signals: FocusSignal[] = [
     value: "Negotiation",
     detail: "5 days in this stage",
   },
-  { key: "meeting", label: "Next meeting", value: "None booked" },
+  { key: "meeting", label: "Next meeting", value: "None booked", absent: true },
   {
     key: "people",
     label: "Engaged",
@@ -92,10 +94,27 @@ export const Rich: Story = {
     signals,
     driving: "meeting",
     details,
+    glance: [
+      { key: "momentum", tone: "success" },
+      { key: "risk", tone: "warning" },
+      { key: "coverage", tone: "warning" },
+    ],
   },
 };
 export const RichPhone: Story = { ...Rich, ...PHONE };
 export const RichDark: Story = { ...Rich, globals: { theme: "dark" } };
+
+/** Details opens in place under the signals, from its button at the head. */
+export const DetailsOpen: Story = {
+  args: Rich.args,
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement);
+    const toggle = canvas.getByRole("button", { name: "Details" });
+    await userEvent.click(toggle);
+    await expect(toggle).toHaveAttribute("aria-expanded", "true");
+    await expect(await canvas.findByText(/stage ladder/)).toBeVisible();
+  },
+};
 
 /** A record with little on it: no evidence, no signals with nothing to say,
  *  and the card shrinks to the status and the step. */
@@ -175,6 +194,35 @@ export const NoticesRanked: Story = {
       meetingStep,
     ],
     signals,
+  },
+};
+
+/** The rows a written driver rests on follow it on the status line. */
+export const WithReceipts: Story = {
+  args: {
+    ...Rich.args,
+    modelSources: 1,
+    receipts: (
+      <StandingCitations
+        citations={[{ id: "a-2", label: "Call · 2 Dec", onOpen: noop }]}
+      />
+    ),
+    receiptIds: ["a-2"],
+  },
+};
+export const WithReceiptsPhone: Story = { ...WithReceipts, ...PHONE };
+
+/** The evidence already quotes the one row the driver cites, so the status
+ *  line does not name it again. */
+export const ReceiptQuoted: Story = {
+  args: {
+    ...WithReceipts.args,
+    evidence: { ...Rich.args?.evidence, activityId: "a-2" },
+  },
+  play: async ({ canvasElement }) => {
+    await expect(
+      canvasElement.querySelector(".focus-card-receipts"),
+    ).toBeNull();
   },
 };
 

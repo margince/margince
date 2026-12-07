@@ -199,6 +199,7 @@ function speedSignal(lead: Lead, ctx: ReadingContext): FocusSignal {
     key: "speed",
     label,
     value: t("standing.noneYet"),
+    absent: true,
     detail: wait.words,
     tone: wait.tone === "neutral" ? undefined : wait.tone,
   };

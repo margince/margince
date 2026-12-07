@@ -22495,8 +22495,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "deal.room.open": "Öffnen",
   "deal.room.setUp": "Einrichten",
   "deal.room.none": "Noch kein Raum",
-  "deal.room.noneSub":
-    "Angebote und Unterlagen an einem Ort mit der Käuferseite teilen",
   "deal.room.lastSeen": "zuletzt gesehen am {when}",
   "deal.room.invited": "{invited} eingeladen",
   "deal.room.nobodyInvited": "Noch niemand eingeladen",
@@ -23917,6 +23915,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "contact.moment.doneToast":
     "Als erledigt markiert. Es kommt wieder, sobald eine Seite erneut schreibt.",
   "contact.card.understandingTitle": "{name} verstehen",
+  "contact.card.understandingEmpty":
+    "Noch keine Prioritäten, Einwände oder Erfolgskriterien erfasst.",
   "contact.card.correct": "Etwas korrigieren",
   "contact.card.said": "Was gesagt wurde",
   "contact.card.fullHistory": "Gesamter Verlauf",
@@ -25063,6 +25063,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "record.details.title": "Details",
   "record.details.more": "Weitere Angaben",
   "record.details.people": "Personen",
+  "record.people.empty": "Noch niemand zuständig.",
+  "record.reach.empty": "Noch keine E-Mail-Adresse oder Telefonnummer.",
   "record.verb.message": "Nachricht",
   "record.verb.call": "Anruf",
   "record.verb.meet": "Termin",

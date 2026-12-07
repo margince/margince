@@ -18,6 +18,7 @@ type Activity = components["schemas"]["Activity"];
 
 /** The newest thing said on a record, in the words of the row that said it. */
 export type StandingLatest = Readonly<{
+  id: string;
   // Margince wrote it, so the line wears the indigo source badge.
   byMargince: boolean;
   kind: string;
@@ -71,6 +72,7 @@ export function latestWord(
   const { row, text } = newest;
   const { t, locale, zone } = words;
   return {
+    id: row.id,
     byMargince: row.automatic_kind === "product",
     kind: t(labelFor(ACTIVITY_KIND_LABEL, row.kind)),
     detail: messageDetail(row, t) ?? colleagueName(row),
@@ -98,6 +100,7 @@ export function latestEvidence(
     head: [latest.kind, latest.detail, latest.when].filter(Boolean).join(" · "),
     quote: latest.text,
     byMargince: latest.byMargince,
+    activityId: latest.id,
     onOpen: latest.onOpen,
   };
 }

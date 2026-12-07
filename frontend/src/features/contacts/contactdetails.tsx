@@ -105,6 +105,7 @@ export function useContactAboutSections(
       edit: edits.reach,
       rows: reachRows,
       quickAdd,
+      empty: t("record.reach.empty"),
     },
     {
       key: "people",
@@ -112,6 +113,7 @@ export function useContactAboutSections(
       label: t("record.details.people"),
       edit: edits.people,
       rows: [ownerRow],
+      empty: t("record.people.empty"),
     },
     {
       key: "more",

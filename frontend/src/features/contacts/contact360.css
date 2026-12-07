@@ -383,7 +383,6 @@
 .pe-card-link.btn.btn-link {
   min-block-size: 0;
   padding: 0;
-  font: var(--fontBodySmall);
 }
 .pe-card-open.btn.btn-link {
   min-block-size: 0;

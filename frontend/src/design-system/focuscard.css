@@ -1,23 +1,43 @@
-/* FocusCard: the status line as the heading, the next step as the largest
-   words on the card with one static tint behind it, the evidence, the signals
-   on a plate, and Details. The status tone arrives as --focus-mark,
-   --focus-ink and --focus-wash from readingtone.ts. Nothing here moves, so a
-   reader who asked for less motion has nothing to turn off. */
+/* FocusCard: one pane. The status line heads it with Details at its end, the
+   next step is its largest words, then the evidence, the signals on the card's
+   own ground and, when asked, Details. The status tone arrives as
+   --focus-mark, --focus-ink and --focus-wash (readingtone.ts); the glow is one
+   still wash in the start corner, and only the two folds move. */
 
+/* The wash tokens hold their weight in both themes; an unjudged status lights
+   its corner in the brand's own. */
 .focus-card {
   container-type: inline-size;
+  --focus-glow: var(--focus-wash);
+}
+.focus-card[data-tone="neutral"] {
+  --focus-glow: var(--accentLight);
 }
 .focus-card > .focus-card-pane {
   --focus-inset: var(--space-6);
+  --focus-gap: var(--space-4);
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
-  padding: var(--space-5) var(--focus-inset) var(--space-4);
+  gap: var(--focus-gap);
+  padding: var(--space-5) var(--focus-inset);
+  background-image: radial-gradient(
+    28rem 14rem at 0 0,
+    color-mix(in oklab, var(--focus-glow) 70%, transparent),
+    color-mix(in oklab, var(--focus-glow) 25%, transparent) 45%,
+    transparent
+  );
+  background-repeat: no-repeat;
+}
+/* The signals and Details run to the card's foot, so their hover and hairline
+   meet its edge. */
+.focus-card > .focus-card-pane:has(> .stat-strip-wrap, > .focus-card-details:not([hidden])) {
+  padding-block-end: 0;
 }
 @container (max-width: 520px) {
   .focus-card > .focus-card-pane {
     --focus-inset: var(--padPane);
-    gap: var(--space-3);
+    --focus-gap: var(--space-3);
+    padding-block-start: var(--space-4);
   }
 }
 
@@ -25,24 +45,66 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: var(--space-2) var(--space-3);
+  gap: var(--space-1) var(--space-3);
 }
-/* One line in the body face, larger than a caption and far under the step;
-   scoped under the head so it outranks the heading's own size rule. */
-.focus-card-head > .focus-card-status {
-  flex: 1 1 16rem;
+/* The status, its driver and the rows the driver rests on run as one line of
+   text, so a receipt is a quiet link after the driver and no row of its own. */
+.focus-card-line {
+  flex: 1 1 10rem;
   min-inline-size: 0;
-  margin: 0;
-  font: var(--fontBodyLarge);
-  color: var(--textPrimary);
+  color: var(--textSecondary);
   overflow-wrap: anywhere;
+}
+/* Scoped under the line so it outranks the heading's own size rule. */
+.focus-card-line > .focus-card-status {
+  display: inline;
+  margin: 0;
+  font: var(--fontBody);
+  color: inherit;
+}
+.focus-card-receipts {
+  margin-inline-start: var(--space-2);
+  font: var(--fontBodySmall);
+}
+.focus-card .focus-card-receipts > * {
+  display: inline;
+  margin: 0;
+}
+.focus-card .focus-card-receipts > * > * + * {
+  margin-inline-start: var(--space-1);
+}
+/* On a narrow card the word keeps the first line beside Details, and the
+   driver takes the full width under it from the same edge. */
+@container (max-width: 520px) {
+  .focus-card-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .focus-card-head > * {
+    grid-column: 1 / -1;
+  }
+  .focus-card-head > .focus-card-line {
+    grid-row: 1;
+  }
+  .focus-card-head > .focus-card-details-toggle {
+    grid-column: 2;
+    grid-row: 1;
+    align-self: start;
+  }
+  .focus-card-status > .focus-card-sep {
+    display: none;
+  }
+  .focus-card-status > .focus-card-driver::before {
+    content: "\A";
+    white-space: pre;
+  }
 }
 .focus-card-dot {
   display: inline-block;
-  inline-size: 0.625rem;
-  block-size: 0.625rem;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
   margin-inline-end: var(--space-2);
-  border-radius: 50%;
+  border-radius: var(--r-full);
   background: var(--focus-mark);
   vertical-align: 0.05em;
 }
@@ -52,33 +114,58 @@
 }
 .focus-card-sep {
   margin-inline: var(--space-2);
-  color: var(--textSecondary);
-}
-.focus-card-driver {
-  color: var(--textSecondary);
 }
 .focus-card-updated {
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
 
-/* The one point of light: a still tint from the step's start corner. */
+/* The two quiet toggles: Details at the head's end, "+N more" under the step. */
+.focus-card-details-toggle,
+.focus-card-more-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-block-size: var(--space-6);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+  white-space: nowrap;
+}
+.focus-card-details-toggle {
+  margin-inline-start: auto;
+}
+.focus-card-more-toggle {
+  align-self: flex-start;
+  gap: var(--space-1);
+}
+.focus-card-details-toggle > .expander-chevron,
+.focus-card-more-toggle > .expander-chevron {
+  inline-size: 1rem;
+  block-size: 1rem;
+}
+.focus-card-glance {
+  display: inline-flex;
+  gap: var(--space-1);
+}
+.focus-card-glance-dot {
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  border-radius: var(--r-full);
+  background: var(--glance-mark);
+}
+
+/* The step: its title, then everything about it close under it. */
 .focus-card-step {
-  margin-inline: calc(-1 * var(--space-3));
-  padding: var(--space-3);
-  border-radius: var(--r-md);
-  background-image: radial-gradient(
-    farthest-corner at 0 0,
-    var(--accentLight),
-    transparent 70%
-  );
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
 }
 .focus-card-move-body,
 .focus-card-row {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: var(--space-3) var(--space-4);
+  gap: var(--space-2) var(--space-4);
 }
 .focus-card-move-text {
   display: flex;
@@ -92,22 +179,19 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-2);
+  gap: var(--space-1) var(--space-2);
   margin: 0;
   color: var(--textPrimary);
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 .focus-card-move {
-  font: var(--fontHeadingLarge);
-}
-@container (max-width: 520px) {
-  .focus-card-move {
-    font: var(--fontHeadingMedium);
-  }
+  font: var(--fontHeadingMedium);
+  text-wrap: balance;
 }
 .focus-card-row-title {
-  font: var(--fontHeadingXSmall);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
 }
 /* The task's own words, cut at one line; the title attribute keeps the rest. */
 .focus-card-detail {
@@ -145,13 +229,19 @@
   flex: none;
   max-inline-size: 100%;
 }
+/* The other steps, opened in place: compact rows parted by hairlines. */
 .focus-card-more-list {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
   margin: 0;
-  padding: var(--space-2) 0 0;
+  padding: 0;
   list-style: none;
+}
+.focus-card-more-list > li {
+  padding-block: var(--space-2);
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.focus-card-row .focus-card-detail,
+.focus-card-row .focus-card-sub {
+  font: var(--fontBodySmall);
 }
 
 .focus-card-evidence {
@@ -169,9 +259,15 @@
   font: var(--fontBodySmall);
   color: var(--textSecondary);
 }
+/* A hairline before the words marks them as quoted, not the card's own. */
 .focus-card-quote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 2px solid var(--borderSubtle);
   font: var(--fontBody);
   color: var(--textPrimary);
+}
+.focus-card-quote + .clamped-text-toggle {
+  margin-inline-start: calc(var(--space-3) - 2px);
 }
 
 /* ClampedText: two lines until Show more. */
@@ -194,27 +290,124 @@
   font: var(--fontBodySmall);
 }
 
-/* The signals run to the card's edges; two to a row on a phone. */
+/* The signals stand on the card's own ground under one hairline, parted by
+   hairlines, each a door that runs to the card's edges. */
 .focus-card-pane > .stat-strip-wrap {
   margin-inline: calc(-1 * var(--focus-inset));
 }
+.focus-card .focus-card-pane .stat-strip[data-density="plate"] {
+  background: none;
+  border-block-start: 1px solid var(--borderSubtle);
+}
+.focus-card .stat-strip[data-density="plate"] > .focus-card-signal > .stat-card {
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--focus-inset);
+  border-inline-end-color: var(--borderSubtle);
+}
+.focus-card
+  .stat-strip[data-density="plate"]
+  > .focus-card-signal
+  > .stat-card:has(.stat-card-open):hover {
+  background: var(--bgHover);
+}
+/* Every figure on the card, signal or behind Details, in the one plate face. A
+   word set there breaks only at its spaces; a name with none ends in dots. */
+.focus-card .stat-strip[data-density="plate"] .stat-card .stat-card-value {
+  font: var(--fontPlateFigure);
+  font-variant-numeric: tabular-nums;
+  hyphens: manual;
+}
+/* A value is one line; the tile's title holds what the dots cut. A word that
+   names something is read as a value, in the primary ink. */
+.focus-card .stat-strip[data-density="plate"] .focus-card-signal .stat-card-value {
+  white-space: nowrap;
+}
+.focus-card
+  .focus-card-signal:not([data-absent])
+  .stat-card-value[data-word]:not(
+    .stat-card-success,
+    .stat-card-info,
+    .stat-card-warning,
+    .stat-card-danger
+  ) {
+  color: var(--textPrimary);
+}
+/* A value that says nothing is there is no figure: body size, padded to the
+   figure's line so the lines under it stay level across the row. */
+.focus-card
+  .stat-strip[data-density="plate"]
+  .focus-card-signal[data-absent]
+  .stat-card-value {
+  padding-block: var(--space-1);
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+/* A toned signal says so by its figure's ink and a dot before its name. */
+.focus-card-signal[data-toned] .stat-card-label-text::before {
+  content: "";
+  display: inline-block;
+  inline-size: 0.5rem;
+  block-size: 0.5rem;
+  margin-inline-end: var(--space-2);
+  border-radius: var(--r-full);
+  background: var(--signal-mark);
+  vertical-align: 0.05em;
+}
 @container (max-width: 520px) {
-  .focus-card-pane .stat-strip[data-density="plate"] {
+  .focus-card .focus-card-pane .stat-strip[data-density="plate"] {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-/* The signal the status word rests on carries the status's tone, over the
-   plate's own reset of a cell's ground. */
-.focus-card .focus-card-signal[data-driving] > .stat-card {
-  background-image: linear-gradient(var(--focus-wash), var(--focus-wash));
-  box-shadow: inset 0 2px 0 var(--focus-mark);
+  .focus-card
+    .stat-strip[data-density="plate"]
+    > .focus-card-signal:nth-child(2n)
+    > .stat-card {
+    border-inline-end: 0;
+  }
+  .focus-card
+    .stat-strip[data-density="plate"]
+    > .focus-card-signal:nth-child(n + 3)
+    > .stat-card {
+    border-block-start: 1px solid var(--borderSubtle);
+  }
 }
 
+/* Details opens under the signals, across the card under one hairline. The
+   fold's height moves (atoms.css [data-folding]); its words fade in. */
+.focus-card-details {
+  margin-inline: calc(-1 * var(--focus-inset));
+}
+.stat-strip-wrap + .focus-card-details {
+  margin-block-start: calc(-1 * var(--focus-gap));
+}
+/* A plate behind Details starts its first figure on the card's one edge, and
+   the body's own air parts it from the rows above. */
+.focus-card-details-body .stat-strip-wrap {
+  margin-inline: calc(-1 * var(--padCard));
+}
+.focus-card-details-body .stat-strip[data-density="plate"] {
+  border-block-start: 0;
+}
 .focus-card-details-body {
   display: flex;
   flex-direction: column;
   gap: var(--space-5);
-  padding-block-start: var(--space-3);
+  padding: var(--space-5) var(--focus-inset);
+  border-block-start: 1px solid var(--borderSubtle);
+  transition: opacity var(--dur-move) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+.focus-card-more > .focus-card-more-list {
+  transition: opacity var(--dur-move) var(--ease-out);
+  @starting-style {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .focus-card-details-body,
+  .focus-card-more > .focus-card-more-list {
+    transition: none;
+  }
 }
 /* A ring beside its readings behind Details; the rows go under the ring once
    the card is too narrow for both. */

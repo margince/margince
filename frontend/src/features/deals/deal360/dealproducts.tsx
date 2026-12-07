@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Trash2 } from "lucide-react";
+import { Package, Trash2 } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../../api/client";
 import type { components } from "../../../api/schema";
@@ -112,6 +112,7 @@ export function DealProductsCard({
   // A failed lines read leaves the card as it was before deals had lines.
   const state = lines.data;
   const linesMode = state?.mode === "lines";
+  const empty = !linesMode && query.data.data.length === 0;
   return (
     <>
       <OverviewCard
@@ -119,6 +120,19 @@ export function DealProductsCard({
         action={
           canWrite && (
             <DealProductsActions
+              state={state}
+              startInLine={empty}
+              refusedReasonId={refusedReasonId}
+              onEdit={setEditing}
+            />
+          )
+        }
+        glyph={Package}
+        emptyAction={
+          canWrite &&
+          empty &&
+          state && (
+            <StartLinesButton
               state={state}
               refusedReasonId={refusedReasonId}
               onEdit={setEditing}
@@ -156,23 +170,56 @@ export function DealProductsCard({
   );
 }
 
+// Why the lines take no change, when the page itself takes changes.
+function linesRefusal(
+  state: DealCommercial | undefined,
+  refusedReasonId: string | undefined,
+  t: Translator,
+): string | undefined {
+  return refusedReasonId || state?.writable
+    ? undefined
+    : t("deal.lines.notWritable");
+}
+
+function StartLinesButton({
+  state,
+  refusedReasonId,
+  onEdit,
+}: Readonly<{
+  state: DealCommercial;
+  refusedReasonId?: string;
+  onEdit: (editor: "lines") => void;
+}>) {
+  const t = useT();
+  return (
+    <Button
+      variant="link"
+      reasonId={refusedReasonId}
+      reason={linesRefusal(state, refusedReasonId, t)}
+      onClick={() => onEdit("lines")}
+    >
+      {t("deal.lines.start")}
+    </Button>
+  );
+}
+
 function DealProductsActions({
   state,
+  startInLine,
   refusedReasonId,
   onEdit,
 }: Readonly<{
   // Undefined when the lines could not be read: the card then edits the
   // hand-set split only.
   state: DealCommercial | undefined;
+  // An empty card offers "Price from products" on its empty line, so the
+  // head keeps one verb.
+  startInLine: boolean;
   refusedReasonId?: string;
   onEdit: (editor: "split" | "lines") => void;
 }>) {
   const t = useT();
-  // Why the lines take no change, when the page itself takes changes.
-  const refusedReason =
-    refusedReasonId || state?.writable
-      ? undefined
-      : t("deal.lines.notWritable");
+  const refusedReason = linesRefusal(state, refusedReasonId, t);
   if (state?.mode === "lines") {
     return (
       <Button
@@ -187,15 +234,12 @@ function DealProductsActions({
   }
   return (
     <>
-      {state && (
-        <Button
-          variant="link"
-          reasonId={refusedReasonId}
-          reason={refusedReason}
-          onClick={() => onEdit("lines")}
-        >
-          {t("deal.lines.start")}
-        </Button>
+      {state && !startInLine && (
+        <StartLinesButton
+          state={state}
+          refusedReasonId={refusedReasonId}
+          onEdit={onEdit}
+        />
       )}
       <Button
         variant="link"

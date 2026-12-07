@@ -158,6 +158,9 @@ export function ProjectFocusCard({
           <StandingCitations citations={line.citations} />
         ) : undefined
       }
+      receiptIds={
+        focus.byAI ? undefined : line.citations?.map((citation) => citation.id)
+      }
       steps={steps}
       statement={statement}
       empty={view.project.phase === "closed" ? null : undefined}
@@ -183,6 +186,7 @@ export function ProjectFocusCard({
         won: { onOpen: reveal(PROJECT_DEALS_ANCHOR) },
       })}
       driving={focus.driving}
+      glance={projectDims(view, ctx)}
       details={
         <>
           {focus.byAI && (

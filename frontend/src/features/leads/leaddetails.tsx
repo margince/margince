@@ -303,6 +303,7 @@ function LeadDetailsBody({
       edit: edits.reach,
       rows: reach,
       quickAdd,
+      empty: t("record.reach.empty"),
     },
     {
       key: "people",

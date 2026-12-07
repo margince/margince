@@ -1,3 +1,4 @@
+import { ReceiptText } from "lucide-react";
 import { useContext, useId } from "react";
 import type { components } from "../../api/schema";
 import { ChannelPanel } from "../../components/channelpanel";
@@ -99,6 +100,7 @@ export function OffersPanel({
           </Button>
         )
       }
+      glyph={ReceiptText}
       empty={offers ? t("deal.offersEmpty") : undefined}
       foot={
         onCreate && needsCurrency ? (

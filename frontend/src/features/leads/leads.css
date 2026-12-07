@@ -50,15 +50,27 @@
 }
 
 /* The visibility pill under the name: a badge that opens the share screen. */
+/* The button draws the badge's box, so its caret sits inside the pill as the
+   stage chip's does. */
 .lead-share-pill {
   display: inline-flex;
   align-items: center;
   gap: var(--space-1);
-  padding: 0;
-  border: 0;
-  background: none;
+  box-sizing: border-box;
+  min-block-size: 20px;
+  padding: 0 6px 0 0;
+  border: 1px solid var(--groundEdge);
+  border-radius: var(--r-full);
+  background: var(--bgChip);
   color: var(--textSecondary);
   cursor: pointer;
+  transition: border-color var(--dur-state) var(--ease-out);
+}
+.lead-share-pill > .badge {
+  min-block-size: 0;
+  padding-inline-end: 0;
+  border: 0;
+  background: transparent;
 }
 
 .lead-share-pill > svg {
@@ -67,6 +79,7 @@
 }
 
 .lead-share-pill:hover {
+  border-color: var(--accent);
   color: var(--textPrimary);
 }
 
@@ -75,15 +88,25 @@
 }
 
 .lead-company-offer.btn {
-  padding-inline: 0;
+  padding: 0;
 }
 
-/* The offer to link a matched company is a hint under the name, on a line of
-   its own in the supporting type. */
+/* The offer to link a matched company is a line of its own under the name:
+   the verb in the body's type, the reason it was matched as quiet meta. */
 .lead-company-offer-line {
-  display: block;
-  font: var(--fontBodySmall);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-1);
+  font: var(--fontBody);
   color: var(--textSecondary);
+}
+.lead-company-offer-line > .btn.lead-company-offer {
+  font: var(--fontBody);
+  font-weight: var(--fontWeightMedium);
+}
+.lead-company-offer-line > :not(.btn) {
+  font: var(--fontBodySmall);
 }
 
 @media (max-width: 720px) {
