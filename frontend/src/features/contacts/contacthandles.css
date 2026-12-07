@@ -1,15 +1,5 @@
-/* A handle wraps under itself, so its kind and marks follow it on a narrow
-   column instead of pushing it out. */
-.contacthandle {
-  display: inline-flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: var(--space-2);
-  min-inline-size: 0;
-}
+/* A kind breaks as a whole word; a mark that does not fit beside it goes to
+   the next line. */
 .contacthandle-kind {
   white-space: nowrap;
-}
-.contacthandles-more {
-  margin-inline-start: var(--space-2);
 }

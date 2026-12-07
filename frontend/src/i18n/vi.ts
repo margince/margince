@@ -20615,7 +20615,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không có địa chỉ và không có chuỗi thư nào để trả lời.",
   "contact.action.call": "Gọi",
   "callAction.openChat": "Mở cuộc trò chuyện trong {app}",
-  "callAction.chats": "Mở cuộc trò chuyện",
   "contactLink.copyEmail": "Sao chép địa chỉ email",
   "contactLink.emailCopied": "Đã sao chép địa chỉ email",
   "contactLink.copyEmailRemedy": "Hãy chọn địa chỉ và sao chép bằng bàn phím.",

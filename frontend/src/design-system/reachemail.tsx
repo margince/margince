@@ -2,11 +2,13 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { WriteToRecord } from "../lib/writeto";
-import { ContactLink, CopyEmail, EmailFace } from "./contactlink";
+import { ContactLink, CopyEmail } from "./contactlink";
 
 /**
  * An address on a record's Reach row: it opens the composer filed under
- * `record`, and the glyph beside it copies it. `readOnly` keeps it as text.
+ * `record`, and the glyph beside it copies it. One line, cut with an ellipsis
+ * where the column is narrow; the tip and the copy carry the whole address.
+ * `readOnly` keeps it as text.
  */
 export function ReachEmail({
   address,
@@ -25,7 +27,7 @@ export function ReachEmail({
         record={record}
         readOnly={readOnly}
       >
-        <EmailFace address={address} />
+        <span title={address}>{address}</span>
       </ContactLink>
       <CopyEmail address={address} />
     </span>

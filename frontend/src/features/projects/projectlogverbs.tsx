@@ -4,8 +4,7 @@
 import { FileText } from "lucide-react";
 import type { ActivityGate } from "../../components/activitygate";
 import { LogActivityAction } from "../../components/logactivity.action";
-import { Button } from "../../design-system/atoms";
-import { VerbWord } from "../../design-system/iconaction";
+import { IconAction } from "../../design-system/iconaction";
 import { useT } from "../../i18n";
 import { useShortcut } from "../../lib/shortcuts";
 
@@ -40,16 +39,15 @@ export function ProjectLogVerbs({
   return (
     <>
       {offered && (
-        <Button
+        <IconAction
+          label={t("log.title")}
+          word={t("record.verb.log")}
+          icon={<FileText aria-hidden="true" />}
           disabled={activity.pending}
           reasonId={refusedReasonId}
-          title={t("log.title")}
+          keyShortcuts={logKeys}
           onClick={() => onDrawer("log")}
-          aria-keyshortcuts={logKeys}
-        >
-          <FileText aria-hidden="true" />
-          <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-        </Button>
+        />
       )}
       {drawer && (
         <LogActivityAction

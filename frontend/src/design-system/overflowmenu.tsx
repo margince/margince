@@ -24,6 +24,7 @@ import {
   useDialogLayer,
 } from "./dialogfocus";
 import { verbName } from "./iconaction";
+import { useTooltip } from "./tooltip";
 
 // Whether an item sets something rather than doing something (a toggle, or a
 // control that draws a region open). That is the one shape of item a menu must
@@ -142,7 +143,7 @@ export function OverflowMenu({
   icon?: ReactNode;
   /** A trigger inside a line of text, as `IconAction inline`: the square keeps its target and takes one line box. */
   inline?: boolean;
-  /** The trigger's short word, drawn under the glyph in a record's verb bar. */
+  /** A short word the trigger's name starts with, where `label` does not hold it. */
   word?: string;
   /**
    * Mount the children at once, not on the first open. A list's create reads
@@ -157,6 +158,14 @@ export function OverflowMenu({
   const panel = useRef<HTMLDivElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const panelId = useId();
+  const tooltip = useTooltip<HTMLButtonElement>(label);
+  const holdTrigger = useCallback(
+    (node: HTMLButtonElement | null) => {
+      trigger.current = node;
+      tooltip.ref.current = node;
+    },
+    [tooltip.ref],
+  );
   const at = useAnchoredToTrigger(open, trigger, panel, align, within);
   const { layer, joinLayer, join } = useDialogLayer(wrap, keepMounted);
   const [reasons, setReasons] = useState<readonly string[]>([]);
@@ -292,14 +301,25 @@ export function OverflowMenu({
           {text}
         </ChipTrigger>
       ) : text === undefined ? (
-        <Button iconOnly {...triggerProps}>
-          {icon}
-          {word && (
-            <span className="verb-word" aria-hidden="true">
-              {word}
-            </span>
-          )}
-        </Button>
+        // The glyph is the whole face, so its name shows as IconAction's
+        // does; the tip portals out, so the button stays the wrapper's child.
+        <>
+          <Button
+            iconOnly
+            {...triggerProps}
+            {...tooltip.trigger}
+            ref={holdTrigger}
+            title={undefined}
+          >
+            {icon}
+            {word && (
+              <span className="verb-word" aria-hidden="true">
+                {word}
+              </span>
+            )}
+          </Button>
+          {tooltip.tip}
+        </>
       ) : (
         <Button
           className={face === "pill" ? "overflow-menu-labelled" : undefined}

@@ -3,6 +3,7 @@
 :is(.recorddetails, tr) .copy-action .btn-icon:not(:hover, :focus-visible) {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--textSecondary);
 }
 /* In a table row it shows only while the pointer or focus is on the row. It

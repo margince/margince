@@ -78,6 +78,14 @@
   padding-inline: 0;
 }
 
+/* The offer to link a matched company is a hint under the name, on a line of
+   its own in the supporting type. */
+.lead-company-offer-line {
+  display: block;
+  font: var(--fontBodySmall);
+  color: var(--textSecondary);
+}
+
 @media (max-width: 720px) {
   .lead-surface .fieldgrid {
     grid-template-columns: minmax(6.5rem, 35%) minmax(0, 1fr);

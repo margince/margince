@@ -229,7 +229,7 @@ describe("Log activity and Add task, gated on the create grant", () => {
     );
   });
 
-  it("names each refusal in its verb's tooltip or title, outside its description", async () => {
+  it("names each refusal in its verb's tooltip, outside its description", async () => {
     stubGrants({});
     const user = userEvent.setup();
     armHoverIntent();
@@ -240,27 +240,29 @@ describe("Log activity and Add task, gated on the create grant", () => {
     const email = screen.getByRole("button", {
       name: en["contact.action.email"],
     });
-    await waitFor(() =>
-      expect(log.getAttribute("title")).toBe(`${en["log.title"]}. ${why}`),
-    );
     expect(email.getAttribute("aria-describedby")).toBe(
       log.getAttribute("aria-describedby"),
     );
     const book = screen.getByRole("button", {
       name: BOOK_NAME,
     });
-    expect(book.getAttribute("title")).toBe(
-      `${en["scheduling.bookContact"]}. ${en["record.roleReadsOnly"]}`,
-    );
 
-    const host = email.closest(".icon-action");
-    if (!(host instanceof HTMLElement)) {
-      throw new Error("the Email verb lost its tooltip host");
+    for (const [verb, tip] of [
+      [email, `${en["contact.action.email"]}. ${why}`],
+      [log, `${en["log.title"]}. ${why}`],
+      [book, `${en["scheduling.bookContact"]}. ${why}`],
+    ] as const) {
+      const host = verb.closest(".icon-action");
+      if (!(host instanceof HTMLElement)) {
+        throw new Error("a verb lost its tooltip host");
+      }
+      await user.hover(host);
+      await waitFor(() =>
+        expect(
+          screen.getAllByRole("tooltip").map((shown) => shown.textContent),
+        ).toContain(tip),
+      );
     }
-    await user.hover(host);
-    expect((await screen.findByRole("tooltip")).textContent).toBe(
-      `${en["contact.action.email"]}. ${why}`,
-    );
   });
 
   it("refuses both without the grant, over one shared sentence", async () => {
@@ -373,17 +375,14 @@ describe("Log activity and Add task, gated on the create grant", () => {
   });
 });
 
-// Outside the menu the verbs are few enough to carry a glyph, and a header
-// strip of label-only buttons reads as a list of links. The glyph is an
-// addition, never a replacement: the accessible name is still the verb. In the
-// menu Add task is worded, like every row there.
-it("leads Log activity with a glyph and words Add task in the menu", async () => {
+// Outside the menu each verb is its glyph, named by its label; in the menu
+// Add task is worded, like every row there.
+it("draws Log activity as a glyph and words Add task in the menu", async () => {
   stubGrants({ activity: ["create"] });
   const user = userEvent.setup();
   renderActions();
 
   const log = await screen.findByRole("button", { name: en["log.title"] });
-  expect(log.textContent).toContain(en["log.title"]);
   // aria-hidden, so the glyph adds nothing to the name the row is found by.
   expect(log.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true");
   const task = await findAddTask(user);
@@ -391,16 +390,12 @@ it("leads Log activity with a glyph and words Add task in the menu", async () =>
   expect(task.querySelector("svg")).toBeNull();
 });
 
-// The verb bar draws each verb as a glyph over one short word, the full verb
-// staying its accessible name.
-it("draws the bar's verbs in the design's order with their short words", async () => {
+it("draws the bar's verbs in the design's order", async () => {
   stubGrants({ activity: ["create"] });
   renderActions();
 
-  const email = await screen.findByRole("button", { name: "Email" });
-  expect(email.textContent?.trim()).toBe("Email");
+  await screen.findByRole("button", { name: "Email" });
   const log = await screen.findByRole("button", { name: en["log.title"] });
-  expect(log.querySelector(".verb-word")?.textContent).toBe("Log");
   const book = screen.getByRole("button", {
     name: BOOK_NAME,
   });

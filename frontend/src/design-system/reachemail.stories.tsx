@@ -46,7 +46,10 @@ type Story = StoryObj<typeof ReachEmail>;
 
 const dana = { entityType: "contact", entityId: "p-1" } as const;
 
-function Reach({ address }: Readonly<{ address: string }>) {
+function Reach({
+  address,
+  kind,
+}: Readonly<{ address: string; kind?: string }>) {
   return (
     <RecordDetails
       sections={[
@@ -68,6 +71,7 @@ function Reach({ address }: Readonly<{ address: string }>) {
               term: "Email",
               icon: <Mail />,
               value: <ReachEmail address={address} record={dana} />,
+              meta: kind,
             },
             {
               key: "website",
@@ -91,9 +95,19 @@ export const InReach: Story = {
   render: () => <Reach address="dana@brandt.example" />,
 };
 
-/** An address too long for the column breaks at its @ and stays whole. */
+/**
+ * An address too long for the column keeps one line, cut with an ellipsis;
+ * the tip and the copy glyph carry the whole address.
+ */
 export const LongAddress: Story = {
   render: () => <Reach address="dana.buyer@brandt-automotive-group.example" />,
+};
+
+/** The address's kind on the quiet line under it, so the value keeps its line. */
+export const KindUnderTheValue: Story = {
+  render: () => (
+    <Reach address="dana.buyer@brandt-automotive-group.example" kind="Work" />
+  ),
 };
 
 /** A record that takes no writes keeps the address as text it can copy. */

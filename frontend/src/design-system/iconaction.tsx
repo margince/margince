@@ -5,6 +5,7 @@ import { type MouseEvent, type ReactNode, useId } from "react";
 import { foldForMatch } from "../format/collate";
 import { AppLink } from "./applink";
 import { Button } from "./atoms";
+import { OffsiteLink } from "./offsitelink";
 import { useTooltip } from "./tooltip";
 import "./iconaction.css";
 
@@ -89,6 +90,8 @@ type IconActionPress = {
 type IconActionLink = {
   /** Where the glyph goes (a `tel:`), drawn as a link with the same square. */
   href: string;
+  /** Another site (a messenger's chat), opened in a new tab by `OffsiteLink`. */
+  offsite?: boolean;
   /** Runs beside the navigation, never instead of it. */
   onClick?: (event: MouseEvent<HTMLAnchorElement>) => void;
 } & { [Key in Exclude<keyof IconActionPress, "href" | "onClick">]?: never };
@@ -143,6 +146,17 @@ export function IconAction(
         >
           {face}
         </Button>
+      ) : props.offsite ? (
+        <OffsiteLink
+          className={`btn btn-${props.variant ?? "ghost"} btn-icon`}
+          href={props.href}
+          onClick={props.onClick}
+          label={verbName(word, label)}
+          aria-describedby={describedBy}
+          data-testid={props.testId}
+        >
+          {face}
+        </OffsiteLink>
       ) : (
         <AppLink
           className={`btn btn-${props.variant ?? "ghost"} btn-icon`}

@@ -17,7 +17,8 @@ import "./recorddetails.css";
  * One label/value pair. An `empty` row is not drawn. `block` puts the term
  * over a value that is a card, and `termHidden` keeps the term for a screen
  * reader alone. `icon` leads a Reach row in place of its term, which stays its
- * name and its tip.
+ * name and its tip. `meta` is a Reach row's quiet second line under the value:
+ * its kind ("Work") and its marks.
  */
 export type DetailRow = Readonly<{
   key: string;
@@ -27,6 +28,7 @@ export type DetailRow = Readonly<{
   block?: boolean;
   termHidden?: boolean;
   icon?: ReactNode;
+  meta?: ReactNode;
 }>;
 
 /**
@@ -311,7 +313,14 @@ function ReachRows({ rows }: Readonly<{ rows: readonly DetailRow[] }>) {
                 {row.icon}
               </span>
               <span className="sr-only">{row.term}: </span>
-              <span className="recorddetails-reachvalue">{row.value}</span>
+              <span className="recorddetails-reachvalue">
+                <span className="recorddetails-reachline">{row.value}</span>
+                {row.meta && (
+                  <span className="recorddetails-reachmeta t-caption">
+                    {row.meta}
+                  </span>
+                )}
+              </span>
             </li>
           ))}
         </ul>

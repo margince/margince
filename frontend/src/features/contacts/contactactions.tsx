@@ -10,7 +10,7 @@ import {
 import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { ExtensionEntries } from "../../components/extensionentries";
 import { Button, OverflowMenu } from "../../design-system/atoms";
-import { IconAction, VerbWord } from "../../design-system/iconaction";
+import { IconAction } from "../../design-system/iconaction";
 import { useT } from "../../i18n";
 import { useCanWriteRecord } from "../../lib/capability";
 import type { Transport, TransportSource } from "../../lib/contacttransports";
@@ -170,16 +170,15 @@ export function ContactActions({
           This is the standing way in; the moment card offers the same form
           when its rung decides logging is the thing to do next. */}
       {logOffered && (
-        <Button
+        <IconAction
+          label={t("log.title")}
+          word={t("record.verb.log")}
+          icon={<FileText aria-hidden="true" />}
           disabled={logPending}
           reasonId={archived}
+          keyShortcuts={logKeys}
           onClick={onLogActivity}
-          title={t("log.title")}
-          aria-keyshortcuts={logKeys}
-        >
-          <FileText aria-hidden="true" />
-          <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-        </Button>
+        />
       )}
       <ExtensionEntries
         slot="record_header.contact"

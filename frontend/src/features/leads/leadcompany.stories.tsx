@@ -81,6 +81,18 @@ export const MatchedByName: Story = {
   }),
 };
 
+/** The matched company has the very name typed on the lead, so the offer does not repeat it. */
+export const MatchedTheTypedName: Story = {
+  render: offer({
+    company_name: "7learnings.com",
+    company_match: {
+      id: "c-9",
+      name: "7learnings.com",
+      matched_by: "name",
+    },
+  }),
+};
+
 export const NoRecordYet: Story = {
   render: () => {
     installFetchStub({

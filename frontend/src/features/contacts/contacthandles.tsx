@@ -18,6 +18,7 @@ import {
 import { primaryPhone } from "../../format/contacturi";
 import { formatNumber } from "../../format/format";
 import { useLocale, usePlural, useT } from "../../i18n";
+import { messengerOf } from "../../lib/callmessengers";
 import { useProviderLabel } from "../../lib/channelproviders";
 import { useTransports } from "../../lib/contacttransports";
 import { labelFor } from "../../lib/labelfor";
@@ -59,47 +60,44 @@ export function useContactReachRows(
   const record = { entityType: "contact", entityId: contact.id } as const;
   const lead = primaryPhone(contact.phones);
   const emails = useFolded(
-    liveHandles(contact.emails, (row) => row.email === contact.primary_email).map(
-      (row) => ({
-        key: `email:${row.id}`,
-        term: t("create.email"),
-        icon: <Mail />,
-        value: (
-          <Handle
+    liveHandles(
+      contact.emails,
+      (row) => row.email === contact.primary_email,
+    ).map((row) => ({
+      key: `email:${row.id}`,
+      term: t("create.email"),
+      icon: <Mail />,
+      value: <ReachEmail address={row.email} record={record} />,
+      meta: (
+        <>
+          <HandleKind
             kind={t(labelFor(EMAIL_TYPE_LABEL, row.email_type ?? "work"))}
-            mark={
-              <>
-                <BoughtMark
-                  bought={bought.get(`email:${row.id}`)}
-                  subject={row.email}
-                />
-                {row.email === contact.primary_email && emailMark}
-              </>
-            }
-          >
-            <ReachEmail address={row.email} record={record} />
-          </Handle>
-        ),
-      }),
-    ),
+          />
+          <BoughtMark
+            bought={bought.get(`email:${row.id}`)}
+            subject={row.email}
+          />
+          {row.email === contact.primary_email && emailMark}
+        </>
+      ),
+    })),
   );
   const phones = useFolded(
     liveHandles(contact.phones, (row) => row.id === lead?.id).map((row) => ({
       key: `phone:${row.id}`,
       term: t("create.phone"),
       icon: <Phone />,
-      value: (
-        <Handle
-          kind={t(labelFor(PHONE_TYPE_LABEL, row.phone_type ?? "work"))}
-          mark={
-            <BoughtMark
-              bought={bought.get(`phone:${row.id}`)}
-              subject={row.phone}
-            />
-          }
-        >
-          <ContactLink kind="phone" value={row.phone} record={record} />
-        </Handle>
+      value: <ContactLink kind="phone" value={row.phone} record={record} />,
+      meta: (
+        <>
+          <HandleKind
+            kind={t(labelFor(PHONE_TYPE_LABEL, row.phone_type ?? "work"))}
+          />
+          <BoughtMark
+            bought={bought.get(`phone:${row.id}`)}
+            subject={row.phone}
+          />
+        </>
       ),
     })),
   );
@@ -155,21 +153,18 @@ function useChatRows(
   );
   return chatHandles(view.contact).map((chat) => {
     const label = providerLabel(chat.provider);
-    const anchor = transports.find((each) => each.id === chat.provider)?.anchorId;
+    const anchor = transports.find(
+      (each) => each.id === chat.provider,
+    )?.anchorId;
+    const brand = messengerOf(chat.provider);
+    const shown = chat.handle ?? label;
     return {
       key: `chat:${chat.key}`,
       term: label,
-      icon: <MessageCircle />,
+      icon: brand ? <ProviderMark providerKey={brand} /> : <MessageCircle />,
       value: (
-        <Handle
-          kind={chat.handle && label}
-          mark={
-            blocked.has(chat.provider) && (
-              <Badge tone="warning">{t("contact.reach.notDeliverable")}</Badge>
-            )
-          }
-        >
-          <span>{chat.handle ?? label}</span>
+        <>
+          <span title={shown}>{shown}</span>
           {anchor && onMessage && (
             <span className="callaction-chats">
               <IconAction
@@ -180,25 +175,23 @@ function useChatRows(
               />
             </span>
           )}
-        </Handle>
+        </>
+      ),
+      meta: (chat.handle || blocked.has(chat.provider)) && (
+        <>
+          {chat.handle && <HandleKind kind={label} />}
+          {blocked.has(chat.provider) && (
+            <Badge tone="warning">{t("contact.reach.notDeliverable")}</Badge>
+          )}
+        </>
       ),
     };
   });
 }
 
-// The handle with its own actions, then its kind ("Work") as a quiet word.
-function Handle({
-  kind,
-  mark,
-  children,
-}: Readonly<{ kind?: string; mark?: ReactNode; children: ReactNode }>) {
-  return (
-    <span className="contacthandle">
-      {children}
-      {kind && <span className="contacthandle-kind t-caption">{kind}</span>}
-      {mark}
-    </span>
-  );
+// A handle's kind ("Work") on the quiet line under it, beside its marks.
+function HandleKind({ kind }: Readonly<{ kind: string }>) {
+  return <span className="contacthandle-kind">{kind}</span>;
 }
 
 function useFolded(rows: DetailRow[]): DetailRow[] {
@@ -210,12 +203,7 @@ function useFolded(rows: DetailRow[]): DetailRow[] {
   const shown = open ? rows : rows.slice(0, SHOWN_FOLDED);
   const hidden = rows.length - SHOWN_FOLDED;
   const toggle = (
-    <Button
-      variant="link"
-      className="contacthandles-more"
-      aria-expanded={open}
-      onClick={() => setOpen(!open)}
-    >
+    <Button variant="link" aria-expanded={open} onClick={() => setOpen(!open)}>
       {open
         ? t("contact.handles.fewer")
         : plural("contact.handles.more", hidden, {
@@ -225,6 +213,16 @@ function useFolded(rows: DetailRow[]): DetailRow[] {
   );
   const last = shown.length - 1;
   return shown.map((row, index) =>
-    index === last ? { ...row, value: <>{row.value}{toggle}</> } : row,
+    index === last
+      ? {
+          ...row,
+          meta: (
+            <>
+              {row.meta}
+              {toggle}
+            </>
+          ),
+        }
+      : row,
   );
 }

@@ -21210,7 +21210,6 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Keine Adresse und kein Thread, auf den geantwortet werden kann.",
   "contact.action.call": "Anrufen",
   "callAction.openChat": "Chat in {app} öffnen",
-  "callAction.chats": "Chat öffnen",
   "contactLink.copyEmail": "E-Mail-Adresse kopieren",
   "contactLink.emailCopied": "E-Mail-Adresse kopiert",
   "contactLink.copyEmailRemedy":

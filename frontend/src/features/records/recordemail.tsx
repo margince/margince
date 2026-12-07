@@ -40,7 +40,7 @@ export function EmailVerb({
 }: Readonly<{
   /** The verb, translated — spoken as the name and shown as the tip. */
   label?: string;
-  /** The tile word in the verb bar; "Email" while `label` is the default. */
+  /** A short word the name starts with; "Email" while `label` is the default. */
   word?: string;
   icon?: ReactNode;
   onClick: () => void;

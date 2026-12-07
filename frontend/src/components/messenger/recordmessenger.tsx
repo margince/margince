@@ -9,7 +9,7 @@ import type { components } from "../../api/schema";
 import { AppLink } from "../../design-system/applink";
 import { Button } from "../../design-system/atoms";
 import { DockedWindow, type DockState } from "../../design-system/dockedwindow";
-import { VerbWord } from "../../design-system/iconaction";
+import { IconAction } from "../../design-system/iconaction";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -54,14 +54,14 @@ export function RecordMessenger({
   const [open, Open] = useState(() => params.has("messenger") && !disabled);
   return (
     <>
-      <Button
+      <IconAction
+        label={t("messenger.verb")}
+        word={t("messenger.verb")}
+        icon={<MessagesSquare aria-hidden="true" />}
         disabled={disabled}
         reasonId={reasonId}
         onClick={() => Open(true)}
-      >
-        <MessagesSquare aria-hidden="true" />
-        <VerbWord word={t("messenger.verb")} label={t("messenger.verb")} />
-      </Button>
+      />
       {open && (
         <RecordMessengerWindow
           recordType={recordType}

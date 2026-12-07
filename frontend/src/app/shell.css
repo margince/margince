@@ -167,9 +167,10 @@
   .app:not(.railless) .topbar {
     padding-inline: 0 var(--barInsetEnd);
   }
-  /* An advisory strip is chrome, above the card. */
+  /* An advisory strip is chrome above the card, and exactly as wide. */
   .app:not(.railless) .appbanner {
     padding-bottom: var(--space-2);
+    padding-inline: 0;
   }
 }
 
@@ -1615,20 +1616,11 @@
 }
 
 /* The shell banners' slot: outside the scroller, so a state that blocks work
- * stays in view on a long page, and measured like the scroller beside it. */
+ * stays in view on a long page. Where no card stands under it, it keeps the
+ * page's gutter. */
 .appbanner {
   padding-top: var(--space-3);
-  overflow: hidden;
-  scrollbar-gutter: stable;
-}
-
-/* The page column's inset, as `.wrap` takes it: the gutter, and on a capped
- * page the measure centred in what the scrollbar leaves. */
-.appbanner > * {
-  margin-inline: max(
-    var(--pageGutter),
-    calc((100% - var(--pageMeasure, 100%)) / 2 + var(--pageGutter))
-  );
+  padding-inline: var(--pageGutter);
 }
 
 /* A named container, so a block inside the reading column can measure the WORK

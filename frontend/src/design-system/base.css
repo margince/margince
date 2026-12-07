@@ -338,8 +338,8 @@
   flex: none;
   align-self: center;
 }
-/* A verb's short tile word (`IconAction word`, `VerbWord`): drawn only where
-   a verb bar lays the verbs out as tiles (recordview.css). */
+/* A verb's short word (`IconAction word`, `VerbWord`) only starts the
+   control's name; every verb shows its glyph alone. */
 .verb-word {
   display: none;
 }

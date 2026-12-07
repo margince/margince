@@ -9,12 +9,12 @@ import { ExtensionEntries } from "../../components/extensionentries";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { searchCompanyContacts } from "../../components/meetingattendees";
 import { RecordMessenger } from "../../components/messenger/recordmessenger";
-import { Button } from "../../design-system/atoms";
-import { tipText, VerbWord } from "../../design-system/iconaction";
+import { IconAction, VerbWord } from "../../design-system/iconaction";
 import {
   ListPopover,
   type ListPopoverOption,
 } from "../../design-system/listpopover";
+import { useTooltip } from "../../design-system/tooltip";
 import { useT } from "../../i18n";
 import { navigate } from "../../lib/router";
 import { useShortcut } from "../../lib/shortcuts";
@@ -22,8 +22,8 @@ import { ComposeModal } from "../mail/compose";
 import { EmailVerb } from "../records/recordemail";
 
 // The account header's verbs, in the design's order. First the two that reach
-// the account (write, meet) and a hairline. Then Log and a hairline. Then the
-// overflow menu (CompanyActionBadges), which holds Add task.
+// the account (write, meet), then Log, then the overflow menu
+// (CompanyActionBadges), which holds Add task.
 // No Call verb: the account's own number dials from its details.
 //
 // An archived account's verbs stay, refused, and point at the page's sentence
@@ -129,16 +129,16 @@ export function CompanyHeaderActions({
             reasonId={archived}
             reasonTip={ownArchived}
           />
-          <Button
+          <IconAction
+            label={t("log.title")}
+            word={t("record.verb.log")}
+            icon={<FileText aria-hidden="true" />}
             disabled={logPending}
             reasonId={archived}
-            title={tipText(t("log.title"), ownArchived)}
+            reasonTip={ownArchived}
+            keyShortcuts={logKeys}
             onClick={() => onDrawer("log")}
-            aria-keyshortcuts={logKeys}
-          >
-            <FileText aria-hidden="true" />
-            <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-          </Button>
+          />
         </>
       )}
       <ExtensionEntries
@@ -215,42 +215,41 @@ function CompanyBookMeeting({
         : searchCompanyContacts(companyId, term),
     [companyId, opening],
   );
-  const face = (
-    <>
-      <CalendarPlus aria-hidden="true" />
-      <VerbWord
-        word={t("record.verb.meet")}
-        label={t("scheduling.bookContact")}
-      />
-    </>
-  );
+  const name = t("scheduling.bookContact");
+  const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(name);
   if (!allowed) {
     return (
-      <Button
-        variant="ghost"
+      <IconAction
+        label={name}
+        word={t("record.verb.meet")}
+        icon={<CalendarPlus aria-hidden="true" />}
         disabled={pending}
         reasonId={reasonId}
-        title={tipText(
-          t("scheduling.bookContact"),
-          reasonId ? reasonTip : undefined,
-        )}
-      >
-        {face}
-      </Button>
+        reasonTip={reasonTip}
+      />
     );
   }
+  // The picker's face is a bare glyph, so its anchor shows the verb's name.
   return (
-    <ListPopover
-      label={face}
-      title={t("scheduling.bookContact")}
-      searchLabel={t("scheduling.bookPickContact")}
-      search={search}
-      listOnOpen
-      onPick={(contact, done) => {
-        done();
-        navigate({ screen: "book", id: `contact-${contact.id}` });
-      }}
-    />
+    <span ref={ref} {...trigger}>
+      <ListPopover
+        label={
+          <>
+            <CalendarPlus aria-hidden="true" />
+            <VerbWord word={t("record.verb.meet")} label={name} />
+          </>
+        }
+        title={name}
+        searchLabel={t("scheduling.bookPickContact")}
+        search={search}
+        listOnOpen
+        onPick={(contact, done) => {
+          done();
+          navigate({ screen: "book", id: `contact-${contact.id}` });
+        }}
+      />
+      {tip}
+    </span>
   );
 }
 

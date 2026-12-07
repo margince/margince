@@ -156,6 +156,23 @@ describe("LeadCompany", () => {
     ).toBeTruthy();
   });
 
+  it("names a matched company once when it has the typed name", () => {
+    stubServer();
+    render(
+      <LeadCompany
+        lead={{
+          ...lead,
+          company_match: { ...match, name: "Nordwind Logistik" },
+        }}
+      />,
+    );
+    const offer = screen.getByRole("button", {
+      name: englishCopy["lead.company.linkConfirm"],
+    });
+    expect(offer).toHaveAccessibleDescription("Same company name");
+    expect(screen.getAllByText("Nordwind Logistik")).toHaveLength(1);
+  });
+
   it("offers a company the website domain matched, with no company name typed", () => {
     stubServer();
     render(

@@ -20931,7 +20931,6 @@ export const en = {
   "contact.action.noTransport": "No address and no thread to reply to.",
   "contact.action.call": "Call",
   "callAction.openChat": "Open chat in {app}",
-  "callAction.chats": "Open a chat",
   "contactLink.copyEmail": "Copy email address",
   "contactLink.emailCopied": "Email address copied",
   "contactLink.copyEmailRemedy":

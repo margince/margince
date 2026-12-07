@@ -26,9 +26,10 @@ import { LogActivityAction } from "../../../components/logactivity.action";
 import { searchCompanyContacts } from "../../../components/meetingattendees";
 import { MergeAction } from "../../../components/merge";
 import { Button, OverflowMenu } from "../../../design-system/atoms";
-import { tipText, VerbWord } from "../../../design-system/iconaction";
+import { IconAction, VerbWord } from "../../../design-system/iconaction";
 import { ListPopover } from "../../../design-system/listpopover";
 import type { RecordPickerCandidate } from "../../../design-system/recordpicker";
+import { useTooltip } from "../../../design-system/tooltip";
 import { useT } from "../../../i18n";
 import { useCanWriteRecord } from "../../../lib/capability";
 import { unwrap } from "../../../lib/problem";
@@ -220,10 +221,10 @@ export function DealActions({
   );
   return (
     <>
-      {/* Mail first, then the hairline, then what the reader records about
-          this deal: the same two groups, in the same order, that the contact,
-          company and lead headers draw. A rep moving between records must not
-          have to re-find the verb they just used on the last one. */}
+      {/* Mail first, then what the reader records about this deal: the same
+          two groups, in the same order, that the contact, company and lead
+          headers draw. A rep moving between records must not have to re-find
+          the verb they just used on the last one. */}
       {logOffered && (
         <DealEmailVerb
           deal={deal}
@@ -243,15 +244,14 @@ export function DealActions({
       />
       {logOffered && (
         <>
-          <Button
+          <IconAction
+            label={t("log.kindCall")}
+            word={t("record.verb.call")}
+            icon={<Phone aria-hidden="true" />}
             disabled={logPending}
             reasonId={refusedByArchive}
-            title={t("log.kindCall")}
             onClick={() => setDrawer("call")}
-          >
-            <Phone aria-hidden="true" />
-            <VerbWord word={t("record.verb.call")} label={t("log.kindCall")} />
-          </Button>
+          />
           <DealBookMeeting
             dealId={deal.id}
             companyId={deal.company_id ?? undefined}
@@ -262,16 +262,15 @@ export function DealActions({
             pending={logPending}
             reasonId={refusedByArchive}
           />
-          <Button
+          <IconAction
+            label={t("log.title")}
+            word={t("record.verb.log")}
+            icon={<FileText aria-hidden="true" />}
             disabled={logPending}
             reasonId={refusedByArchive}
-            title={t("log.title")}
+            keyShortcuts={logKeys}
             onClick={() => setDrawer("log")}
-            aria-keyshortcuts={logKeys}
-          >
-            <FileText aria-hidden="true" />
-            <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-          </Button>
+          />
         </>
       )}
       <ExtensionEntries
@@ -385,15 +384,8 @@ function DealBookMeeting({
     (term: string) => searchCompanyContacts(companyId ?? "", term),
     [companyId],
   );
-  const face = (
-    <>
-      <CalendarPlus aria-hidden="true" />
-      <VerbWord
-        word={t("record.verb.meet")}
-        label={t("scheduling.bookContact")}
-      />
-    </>
-  );
+  const name = t("scheduling.bookContact");
+  const { ref, trigger, tip } = useTooltip<HTMLSpanElement>(name);
   if (!allowed || !companyId) {
     // A refusal the page already states wins; otherwise the missing company
     // is the one thing standing between the reader and a booking.
@@ -406,30 +398,40 @@ function DealBookMeeting({
         )
       : undefined;
     return (
-      <Button
+      <IconAction
+        label={name}
+        word={t("record.verb.meet")}
+        icon={<CalendarPlus aria-hidden="true" />}
         disabled={pending || !companyId}
         reasonId={reasonId}
         reason={why}
-        title={tipText(t("scheduling.bookContact"), reasonId ? reasonTip : why)}
-      >
-        {face}
-      </Button>
+        reasonTip={reasonTip}
+      />
     );
   }
+  // The picker's face is a bare glyph, so its anchor shows the verb's name.
   return (
-    <ListPopover
-      label={face}
-      title={t("scheduling.bookContact")}
-      searchLabel={t("scheduling.bookPickContact")}
-      search={search}
-      listOnOpen
-      onPick={(contact, done) => {
-        done();
-        navigate(
-          { screen: "book", id: `contact-${contact.id}` },
-          new Map([["deal", dealId]]),
-        );
-      }}
-    />
+    <span ref={ref} {...trigger}>
+      <ListPopover
+        label={
+          <>
+            <CalendarPlus aria-hidden="true" />
+            <VerbWord word={t("record.verb.meet")} label={name} />
+          </>
+        }
+        title={name}
+        searchLabel={t("scheduling.bookPickContact")}
+        search={search}
+        listOnOpen
+        onPick={(contact, done) => {
+          done();
+          navigate(
+            { screen: "book", id: `contact-${contact.id}` },
+            new Map([["deal", dealId]]),
+          );
+        }}
+      />
+      {tip}
+    </span>
   );
 }

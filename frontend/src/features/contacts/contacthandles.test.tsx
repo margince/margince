@@ -142,7 +142,11 @@ describe("a contact's addresses and numbers in the Reach group", () => {
       .getAllByRole("link", { name: /^\+49/ })
       .map((line) => line.textContent);
     expect(numbers).toEqual(["+491701234567", "+493012345678"]);
-    expect(screen.getByText(en["field.phoneMobile"])).toBeInTheDocument();
+    expect(
+      screen
+        .getByText(en["field.phoneMobile"])
+        .closest(".recorddetails-reachmeta"),
+    ).not.toBeNull();
   });
 
   it("draws each address and number as a row of its own, named for a screen reader", async () => {

@@ -405,13 +405,13 @@ const twoNumbers: components["schemas"]["Contact"] = {
 };
 
 // Each number keeps one line, its kind beside it or (with no room) under it,
-// and its chat glyph after both.
+// and its chat marks after both.
 async function expectNumbersOnOneLine(
   canvasElement: HTMLElement,
   locale: Locale = "en",
 ) {
-  await within(canvasElement).findAllByRole("button", {
-    name: catalogs[locale]["callAction.chats"],
+  await within(canvasElement).findAllByRole("link", {
+    name: catalogs[locale]["callAction.openChat"].replace("{app}", "WhatsApp"),
   });
   const handles = [
     ...canvasElement.querySelectorAll<HTMLElement>(".fieldgrid-handle"),
@@ -422,7 +422,7 @@ async function expectNumbersOnOneLine(
     const kind = handle.querySelector<HTMLElement>(":scope > .t-caption");
     const chats = handle.querySelector<HTMLElement>(".callaction-chats");
     if (!number || !kind || !chats) {
-      throw new Error("a phone handle lost its number, kind or chat glyph");
+      throw new Error("a phone handle lost its number, kind or chat marks");
     }
     const line = document.createRange();
     line.selectNodeContents(number);
@@ -439,7 +439,7 @@ async function expectNumbersOnOneLine(
 export const TwoNumbers: Story = {
   args: { contact: twoNumbers },
   play: ({ canvasElement, parameters }) => {
-    // browser: layout, each number keeps one line with its chat glyph inside the page
+    // browser: layout, each number keeps one line with its chat marks inside the page
     return expectNumbersOnOneLine(canvasElement, storyLocale(parameters));
   },
 };

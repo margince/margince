@@ -17,6 +17,7 @@ import type {
   DetailRow,
   DetailSection,
 } from "../../design-system/recorddetails";
+import { foldForMatch } from "../../format/collate";
 import { industryWords } from "../../format/industry";
 import { jurisdictionName } from "../../format/jurisdiction";
 import { useLocale, useT } from "../../i18n";
@@ -62,21 +63,30 @@ function LinkCompanyOffer({
     setOpen(false);
     link.reset();
   };
+  // The typed name is drawn just above, so a match that IS that name is not
+  // named a second time.
+  const sameName =
+    foldForMatch(match.name) === foldForMatch(lead.company_name?.trim() ?? "");
   return (
     <>
-      <Button
-        variant="link"
-        align="start"
-        className="btn-valuelabel lead-company-offer"
-        aria-describedby={reasonId}
-        onClick={() => setOpen(true)}
-      >
-        {t("lead.company.linkOffer", { name: match.name })}
-      </Button>{" "}
-      <span id={reasonId} className="t-caption">
-        {match.matched_by === "domain"
-          ? t("lead.company.matchedByDomain")
-          : t("lead.company.matchedByName")}
+      <span className="lead-company-offer-line">
+        <Button
+          variant="link"
+          align="start"
+          className="btn-valuelabel lead-company-offer"
+          aria-describedby={reasonId}
+          onClick={() => setOpen(true)}
+        >
+          {sameName
+            ? t("lead.company.linkConfirm")
+            : t("lead.company.linkOffer", { name: match.name })}
+        </Button>
+        <span aria-hidden="true"> · </span>
+        <span id={reasonId}>
+          {match.matched_by === "domain"
+            ? t("lead.company.matchedByDomain")
+            : t("lead.company.matchedByName")}
+        </span>
       </span>
       <ConfirmModal
         open={open}

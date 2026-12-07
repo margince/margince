@@ -158,117 +158,53 @@
   align-items: center;
   gap: var(--space-2);
 }
-/* The verbs as one row of tiles, glyph over word, sharing the width, with no
-   box of their own. A glyph-only verb shows its accessible name as the word, so
-   the tile and the screen reader say one thing. The one filled verb runs full
-   width above the tiles; a refusal sentence the verbs point at drops under. */
+/* The verbs as one row of icon buttons, each named by its `aria-label` and
+   its tooltip. The one filled verb runs the full width above them; a refusal
+   sentence the verbs point at drops under. */
 .record-split-verbs {
   display: flex;
   flex-wrap: wrap;
-  align-items: stretch;
-  gap: 0;
+  align-items: center;
+  gap: var(--space-3) var(--space-2);
 }
-/* A one-pixel basis keeps every tile on one row in equal widths, however
-   narrow the sheet; a wider one wrapped a verb or two onto a ragged second
-   row. Not zero, so the full-width filled verb still breaks a row of its own. */
+/* A verb's wrapper (a tooltip anchor, a menu, a refusal) lays out as its button. */
 .record-split-verbs > * {
-  flex: 1 1 1px;
   display: flex;
-  min-inline-size: 0;
 }
-.record-split-verbs > * > .btn,
-.record-split-verbs > * > .btn-with-reason,
-.record-split-verbs .btn-with-reason > .btn {
-  flex: 1 1 0;
-  display: flex;
-  min-inline-size: 0;
-}
-.record-split-verbs .btn:not(.btn-primary) {
-  flex-direction: column;
+/* A verb drawn as a worded `Button` or a popover face with a glyph takes the
+   icon button's square too; its words stay for a screen reader. One with no
+   glyph keeps its words, so it never shows an empty square. */
+.record-split-verbs .btn:not(.btn-primary):has(svg) {
+  inline-size: var(--controlHeight);
+  min-inline-size: var(--controlHeight);
+  block-size: var(--controlHeight);
+  padding-inline: 0;
   justify-content: center;
-  gap: var(--space-1);
-  inline-size: auto;
-  /* Overrides the 6rem floor every .btn carries, which otherwise held Log and
-     Task wider than their neighbours whenever base.css loaded last. */
-  min-inline-size: 0;
-  min-block-size: var(--space-12);
-  block-size: 100%;
-  padding: var(--space-2) 0;
-  overflow: hidden;
-  border-color: transparent;
-  border-inline-width: 0;
-  box-shadow: none;
-  background: var(--ground);
-  font: var(--fontBodySmall);
-  text-align: center;
-  white-space: nowrap;
-  color: var(--textSecondary);
 }
-/* A hairline between neighbouring tiles carries the grouping, so the tiles
-   themselves stay flat. */
-.record-split-verbs
-  > :not(.btn-primary, .btn-with-reason:has(> .btn-primary), p) {
-  position: relative;
+@media (pointer: coarse) {
+  .record-split-verbs .btn:not(.btn-primary):has(svg) {
+    inline-size: max(var(--controlHeight), 44px);
+    min-inline-size: max(var(--controlHeight), 44px);
+  }
 }
-.record-split-verbs
-  > :not(.btn-primary, .btn-with-reason:has(> .btn-primary), p)
-  ~ :not(.btn-primary, .btn-with-reason:has(> .btn-primary), p)::before {
-  content: "";
+/* An extension's entry shows its own label elsewhere; here its glyph is the face. */
+.record-split-verbs .btn:has(svg) .verb-label {
   position: absolute;
-  inset-inline-start: 0;
-  inset-block: var(--space-3);
   inline-size: 1px;
-  background: var(--borderSubtle);
-}
-.record-split-verbs .btn:not(.btn-primary):hover {
-  background: var(--groundHover);
-  color: var(--textPrimary);
-}
-/* One short word under the glyph, on one line in every language; the full
-   verb is the control's name and its tip. A verb that shows its own label
-   (`.verb-label`, an extension's entry) is cut at its end the same way. */
-.record-split-verbs :is(.verb-word, .verb-label) {
-  display: block;
-  max-inline-size: 100%;
+  block-size: 1px;
   overflow: hidden;
-  text-overflow: ellipsis;
-}
-.record-split-verbs .btn-icon:not(.btn-primary):not(:has(.verb-word))::after {
-  content: attr(aria-label);
-  max-inline-size: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-/* A tile names its verb in words, so a refused one swaps its glyph for the
-   lock, as a labelled button does, instead of a corner lock. */
-.record-split-verbs .btn > .btn-lock {
-  position: static;
-  inline-size: var(--controlIcon);
-  block-size: var(--controlIcon);
-  padding: 0;
-  background: none;
-  color: inherit;
-}
-.record-split-verbs .btn > .btn-lock + svg {
-  display: none;
-}
-/* The filled verb sits inset in the bar, with the same room to the bar's edge
-   as to the tiles under it, so it never presses against the border. */
-.record-split-verbs:has(> .btn-primary, > .btn-with-reason > .btn-primary) {
-  padding-block-start: var(--space-2);
-  padding-inline: var(--space-2);
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 .record-split-verbs > .btn-primary,
 .record-split-verbs > .btn-with-reason:has(> .btn-primary) {
   flex-basis: 100%;
   order: -1;
   justify-content: center;
-  margin-block-end: var(--space-2);
 }
 .record-split-verbs > .btn-with-reason:has(> .btn-primary) {
   flex-direction: column;
   gap: var(--space-1);
-  padding-block-end: var(--space-1);
 }
 .record-split-verbs > .btn-with-reason > .btn-primary {
   flex: none;
@@ -292,7 +228,6 @@
 .record-split-verbs > p {
   flex-basis: 100%;
   order: 1;
-  padding: var(--space-1) var(--space-2);
 }
 
 .record-split-tabs {
@@ -448,6 +383,7 @@
   }
   .record-split-head > .record-split-verbs {
     align-self: stretch;
+    justify-content: center;
   }
   .record-split-identity {
     flex-direction: column;

@@ -153,7 +153,7 @@ export const WithTimeline: Story = {
 };
 
 // A long German name wraps beside the mark for up to three lines and is cut
-// after that. The verbs share the card's width whatever the words.
+// after that. A worded verb with no glyph keeps its words in the row.
 export const LongGermanName: Story = {
   args: {
     ...Default.args,

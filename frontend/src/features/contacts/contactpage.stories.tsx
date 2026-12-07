@@ -833,36 +833,29 @@ const longAddress: View = {
   },
 };
 
-function expectWhole(half: HTMLElement) {
-  return expect(half.scrollWidth).toBeLessThanOrEqual(half.clientWidth);
-}
-
-// The About panel's address on a wide window, its copy glyph shown as on
-// hover. Every letter reads, and the glyph sits on the address's line.
+// The Reach row's address on a wide window: one line, read whole, with its
+// copy glyph at the end of that line in a box it keeps whether shown or not.
 export const PageLongAddress: Story = {
   name: "Page · long address",
   tags: ["uat-wide"],
   render: () => <Page view={longAddress} />,
   play: async () => {
-    // browser: layout, a long address reads whole and its copy glyph sits on the address line
+    // browser: layout, a long address reads whole on one line and its copy glyph ends that line
     const link = await screen.findByRole("link", { name: LONG_ADDRESS });
-    const local = link.querySelector<HTMLElement>(".contactlink-email-local");
-    const domain = link.querySelector<HTMLElement>(".contactlink-email-domain");
     const copy = link.parentElement?.querySelector<HTMLElement>(".copy-action");
-    const column = link.closest(".factlist-value");
-    if (!local || !domain || !copy || !column) {
-      throw new Error("the address lost a half or its copy glyph");
+    const row = link.closest(".recorddetails-reachrow");
+    if (!copy || !row) {
+      throw new Error("the address left its Reach row or lost its copy glyph");
     }
-    copy.style.maxInlineSize = "none";
-    await expectWhole(local);
-    await expectWhole(domain);
+    await expect(link.scrollWidth).toBeLessThanOrEqual(link.clientWidth);
     const address = link.getBoundingClientRect();
     const glyph = copy.getBoundingClientRect();
+    await expect(glyph.width).toBeGreaterThan(0);
     await expect(glyph.left).toBeGreaterThanOrEqual(address.right - 0.5);
     await expect(glyph.top).toBeLessThan(address.bottom);
     await expect(glyph.bottom).toBeGreaterThan(address.top);
     await expect(glyph.right).toBeLessThanOrEqual(
-      column.getBoundingClientRect().right + 0.5,
+      row.getBoundingClientRect().right + 0.5,
     );
   },
 };

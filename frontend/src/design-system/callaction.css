@@ -1,16 +1,24 @@
-/* The chat glyph follows the number on its line; the square overhangs the
+/* The chat marks follow the number on its line; each square overhangs the
    line box, so a row with a number stays as tall as a row without one. */
 .callaction-chats {
   display: inline-flex;
   align-items: center;
+  gap: var(--space-1);
   margin-inline-start: var(--space-1);
   vertical-align: top;
 }
 /* Quiet at rest, so the line reads as the number; the pane comes back under
-   the pointer, on focus and while its menu is open. */
-.callaction-chats
-  .btn-icon:not(:hover, :focus-visible, [aria-expanded="true"]) {
+   the pointer and on focus. */
+.callaction-chats .btn-icon:not(:hover, :focus-visible) {
   border-color: transparent;
   background: transparent;
+  box-shadow: none;
   color: var(--textSecondary);
+}
+/* Under a thumb each mark's 44px layer reaches past its square; the gap keeps
+   one mark's layer off its neighbour's. */
+@media (pointer: coarse) {
+  .callaction-chats {
+    gap: calc(44px - var(--controlHeight));
+  }
 }

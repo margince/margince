@@ -5,7 +5,7 @@ import { AddToShortlistAction } from "../../components/addtoshortlist";
 import { EntityRef } from "../../components/entityref";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { Button, OverflowMenu } from "../../design-system/atoms";
-import { IconAction, VerbWord } from "../../design-system/iconaction";
+import { IconAction } from "../../design-system/iconaction";
 import { useT } from "../../i18n";
 import { leadIdentityName } from "../../lib/leadname";
 import { ACTION_PARAM, CALL_ACTION } from "../../lib/leads.address";
@@ -186,16 +186,15 @@ export function LeadActions({
               reads. This is the standing way in, the same pair
               contactactions.tsx and companyheaderactions.tsx carry: what
               happened, and what happens next. */}
-          <Button
+          <IconAction
+            label={t("log.title")}
+            word={t("record.verb.log")}
+            icon={<FileText aria-hidden="true" />}
             disabled={logPending}
             reasonId={archived}
-            title={t("log.title")}
+            keyShortcuts={logKeys}
             onClick={() => setDrawer("log")}
-            aria-keyshortcuts={logKeys}
-          >
-            <FileText aria-hidden="true" />
-            <VerbWord word={t("record.verb.log")} label={t("log.title")} />
-          </Button>
+          />
         </>
       )}
       {drawer && (

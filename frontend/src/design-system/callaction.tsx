@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { MessageCircle, Phone } from "lucide-react";
+import { Phone } from "lucide-react";
 import type { MouseEvent, ReactNode } from "react";
 import {
   type MessengerUris,
@@ -15,8 +15,7 @@ import { opensElsewhere } from "../lib/linkclick";
 import { AppLink } from "./applink";
 import "./callaction.css";
 import { IconAction } from "./iconaction";
-import { OffsiteLink } from "./offsitelink";
-import { OverflowMenu } from "./overflowmenu";
+import { ProviderMark } from "./provider-mark";
 
 type CallActionProps = { record: CallRecord } & (
   | {
@@ -144,9 +143,9 @@ function withChats(number: string, dial: ReactNode) {
 }
 
 // Its own component so only a number with a country code reads the settings.
-// A fragment, so the number is the first child a host's layout measures. The
-// messengers fold behind one chat glyph: three app names after every number
-// wrapped under it and read as three more values.
+// A fragment, so the number is the first child a host's layout measures. Each
+// messenger is its own mark, so the reader sees where the chat opens before
+// pressing, and the marks take less room than the app names would.
 function WithMessengers({
   dial,
   chats,
@@ -158,24 +157,18 @@ function WithMessengers({
       {dial}
       {messengers.length > 0 && (
         <span className="callaction-chats">
-          <OverflowMenu
-            label={t("callAction.chats")}
-            icon={<MessageCircle aria-hidden="true" />}
-            inline
-          >
-            {messengers.map((messenger) => (
-              <OffsiteLink
-                key={messenger}
-                href={chats[messenger]}
-                className="btn btn-ghost"
-                label={t("callAction.openChat", {
-                  app: MESSENGER_NAME[messenger],
-                })}
-              >
-                {MESSENGER_NAME[messenger]}
-              </OffsiteLink>
-            ))}
-          </OverflowMenu>
+          {messengers.map((messenger) => (
+            <IconAction
+              key={messenger}
+              inline
+              offsite
+              href={chats[messenger]}
+              icon={<ProviderMark providerKey={messenger} />}
+              label={t("callAction.openChat", {
+                app: MESSENGER_NAME[messenger],
+              })}
+            />
+          ))}
         </span>
       )}
     </>

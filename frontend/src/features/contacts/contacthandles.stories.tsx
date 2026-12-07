@@ -50,9 +50,9 @@ function About() {
   );
 }
 
-// An address wider than the column breaks at its @, so each half reads whole
-// and nothing runs past the column.
-export const LongAddressBreaksAtItsAt: Story = {
+// An address wider than the column keeps one line, cut with an ellipsis; its
+// tip holds the whole address, and nothing runs past the column.
+export const LongAddressCutsToOneLine: Story = {
   render: () => {
     installFetchStub({
       "GET /me": meRoute({ contact: ["read"] }, { seat: "full" }),
@@ -66,21 +66,21 @@ export const LongAddressBreaksAtItsAt: Story = {
     );
   },
   play: async ({ canvasElement }) => {
-    // browser: layout, a long address wraps at its @ inside the column
+    // browser: layout, a long address keeps one line and is cut inside the column
     await document.fonts.ready;
     const link = await within(canvasElement).findByRole("link", { name: LONG });
-    const local = link.querySelector<HTMLElement>(".contactlink-email-local");
-    const domain = link.querySelector<HTMLElement>(".contactlink-email-domain");
-    if (!local || !domain)
-      throw new Error("the address is not drawn in two halves");
-    await expect(domain.offsetTop).toBeGreaterThan(local.offsetTop);
+    const line = document.createRange();
+    line.selectNodeContents(link);
+    await expect(line.getClientRects()).toHaveLength(1);
+    await expect(link.scrollWidth).toBeGreaterThan(link.clientWidth);
+    await expect(link.querySelector(`[title="${LONG}"]`)).not.toBeNull();
     await expect(canvasElement.scrollWidth).toBeLessThanOrEqual(
       canvasElement.clientWidth,
     );
   },
 };
 
-export const LongAddressBreaksAtItsAtPhone: Story = {
-  ...LongAddressBreaksAtItsAt,
+export const LongAddressCutsToOneLinePhone: Story = {
+  ...LongAddressCutsToOneLine,
   tags: ["uat-phone"],
 };

@@ -103,8 +103,8 @@ function Header({
   writeRefusalId?: string;
 }>) {
   return (
-    // The head's own bar class, so the verbs share the width as tiles the way
-    // they do on the record page.
+    // The head's own bar class, so the verbs draw as the icon row they are on
+    // the record page.
     <div style={{ maxWidth: "18.75rem" }}>
       <div className="record-split-verbs">
         <ContactActions
