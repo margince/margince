@@ -218,7 +218,9 @@ const (
 	// main's in the merge.
 	// Raised by 16 for the VAT enqueue a store built before WithVatChecking
 	// resolves when a number lands.
-	composeRootProductionLines = 234_355
+	// Raised by 3 production lines measured when main's newest commits met this
+	// tree in the merge.
+	composeRootProductionLines = 234_358
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
