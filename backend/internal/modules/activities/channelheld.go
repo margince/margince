@@ -134,7 +134,11 @@ func (s *Store) holdChannelReplyTx(ctx context.Context, m outboundChannelMessage
 }
 
 // prepareHeldChannel rebuilds the reply a held row froze against the
-// conversation as it stands now, and names the row it releases.
+// conversation as it stands now, and names the row it releases. It answers
+// the channel side of the caller's stager, which every send seam passes as
+// the mail interface.
+//
+//nolint:ireturn // the stager is the ChannelDeliveryStager seam the caller already holds behind DeliveryStager
 func (s *Store) prepareHeldChannel(
 	ctx context.Context, id ids.UUID, held claimedSend, gate ConsentGate, stager DeliveryStager,
 ) (outboundChannelMessage, ChannelDeliveryStager, error) {
