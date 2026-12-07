@@ -108,3 +108,65 @@ func TestABotRefreshThatRollsBackDropsOnlyTheUnnamedCredential(t *testing.T) {
 		t.Error("the credential the row still names was destroyed")
 	}
 }
+
+// A commit can be told it failed while the server is still applying it. The
+// read of what the row names waits for that outcome, so the credential the
+// commit lands is the one kept.
+func TestABotRefreshWhoseCommitIsStillPendingKeepsTheCredentialItLands(t *testing.T) {
+	t.Parallel()
+	f := newChannelFixture(t, nil)
+	f.withPushProvider()
+	connection := f.connectPush(t, pushSecret)
+	prior := f.credentialRefOf(t, connection.ID)
+	pool, fired, release, err := testdb.OwnPoolHoldingCommit(context.Background(), testdb.For(t).AppDSN,
+		"UPDATE channel_connection SET credential_ref")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(pool.Close)
+	t.Cleanup(func() {
+		if err := release(); err != nil && fired.Load() {
+			t.Errorf("sending the held COMMIT on: %v", err)
+		}
+	})
+	vault := &sealingVault{Vault: f.vault}
+	registry := capture.NewRegistry(database.BindTo(pool, f.workspaceKey()), nil, nil, vault)
+	done := make(chan struct{})
+	var refreshErr error
+	go func() {
+		defer close(done)
+		_, refreshErr = registry.LiveBotUsing(botRefreshContext(f.ctx), pushProvider, func(context.Context, []byte) ([]byte, error) {
+			return []byte("gwapp_rotated_pair"), nil
+		})
+	}()
+	owner, _ := setupCaptureDB(t)
+	testdb.WaitForContention(t, done,
+		"the refresh settled while its commit was still pending, without waiting for the row",
+		"the refresh never waited on the row its commit still held",
+		func(ctx context.Context) (bool, error) {
+			if _, err := owner.Exec(ctx, `SELECT pg_stat_clear_snapshot()`); err != nil {
+				return false, err
+			}
+			var waiting int
+			err := owner.QueryRow(ctx, `SELECT count(*) FROM pg_stat_activity
+				WHERE wait_event_type = 'Lock' AND query LIKE '%FROM channel_connection%FOR SHARE%'`).Scan(&waiting)
+			return waiting > 0, err
+		})
+	if err := release(); err != nil {
+		t.Fatalf("sending the held COMMIT on: %v", err)
+	}
+	<-done
+	if refreshErr != nil || len(vault.sealed) != 1 {
+		t.Fatalf("a refresh whose commit landed late answered %v and sealed %d credential(s)", refreshErr, len(vault.sealed))
+	}
+	created := vault.sealed[0]
+	if current := f.credentialRefOf(t, connection.ID); current != created {
+		t.Fatalf("the row names %s, want the rotated credential %s", current, created)
+	}
+	if _, held := f.sealed(t, created); !held {
+		t.Fatal("the credential the row names is gone from the vault")
+	}
+	if _, held := f.sealed(t, prior); held {
+		t.Error("the superseded credential was kept")
+	}
+}

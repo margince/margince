@@ -96,7 +96,7 @@ func (r *Registry) LiveBotUsing(ctx context.Context, provider string, refresh Bo
 func (r *Registry) botCredentialRef(ctx context.Context, id ids.UUID) (keyvault.Ref, error) {
 	var ref string
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, `SELECT credential_ref FROM channel_connection WHERE id=@id`, pgx.StrictNamedArgs{"id": id}).Scan(&ref)
+		return tx.QueryRow(ctx, `SELECT credential_ref FROM channel_connection WHERE id=@id FOR SHARE`, pgx.StrictNamedArgs{"id": id}).Scan(&ref)
 	})
 	return keyvault.Ref(ref), err
 }

@@ -78,7 +78,7 @@ func (s *Store) memberSecret(ctx context.Context, grant MemberGrant, vault keyva
 func (s *Store) memberCredentialRef(ctx context.Context, id ids.UUID) (keyvault.Ref, error) {
 	var ref string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		return tx.QueryRow(ctx, "SELECT credential_ref FROM chat_member_grant WHERE id=@id", pgx.StrictNamedArgs{"id": id}).Scan(&ref)
+		return tx.QueryRow(ctx, "SELECT credential_ref FROM chat_member_grant WHERE id=@id FOR SHARE", pgx.StrictNamedArgs{"id": id}).Scan(&ref)
 	})
 	return keyvault.Ref(ref), err
 }
