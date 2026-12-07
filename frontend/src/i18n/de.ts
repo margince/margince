@@ -14058,9 +14058,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft sie zuerst bei Meta und speichert nichts, was Meta ablehnt. Die Verbindung, das Leserteam und der Webhook-Bestätigungscode bleiben erhalten.",
   "connectors.business.replaceHelpZalo":
     "Gib neue Zugangsdaten für dasselbe Konto ein. Margince prüft die App und das Token-Paar zuerst bei Zalo und speichert nichts, was Zalo ablehnt. Den OA-Geheimschlüssel kann Zalo nicht prüfen. Ist er falsch, bestehen Ereignisse, die Margince erreichen, die Signaturprüfung nicht, und die Zeile kann „Zustellungen abgelehnt“ zeigen. Die Verbindung, das Leserteam und die Webhook-URL bleiben erhalten.",
-  "connectors.business.awaiting": "Wartet auf erstes Ereignis",
-  "connectors.business.receiving": "Ereignisse empfangen",
-  "connectors.business.captureOff": "Erfassung aus",
+  "connectors.business.awaiting": "Wartet auf erste Nachricht",
+  "connectors.business.receiving": "Erfassung läuft",
+  "connectors.business.captureOff": "Pausiert",
   "connectors.business.captureOffReason":
     "Solange die Erfassung aus ist, bleiben neue Nachrichten in der Messaging-App. Der Verlauf bleibt verfügbar.",
   "connectors.business.disconnected": "Getrennt",
@@ -14069,8 +14069,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Der Anbieter hat die Berechtigung zum Senden verweigert. Prüfe die App-Berechtigungen. Erteile für WhatsApp whatsapp_business_messaging, bevor du die Rückfragen erneut versuchst.",
   "connectors.business.processingError":
     "Chat-Nachrichten konnten nicht vollständig verarbeitet werden. Prüfe den Systemzustand, behebe die Ursache und starte gespeicherte Ereignisse erneut. Ersetze widerrufene Zugangsdaten.",
-  "connectors.business.lastReceived": "Letztes Ereignis empfangen: {date}",
-  "connectors.business.lastProcessed": "Letztes Ereignis verarbeitet: {date}",
+  "connectors.business.lastReceived": "Letzte Nachricht: {date}",
+  "connectors.business.lastProcessed": "Zuletzt abgelegt: {date}",
   "connectors.business.refused": "Zustellungen abgelehnt",
   "connectors.business.refusedWhatsApp_one":
     "Seit {date} wurde {count} Zustellung für diese Nummer abgelehnt, weil sich ihre Signatur mit dem gespeicherten App-Geheimnis nicht prüfen ließ. Wenn es sich bei Meta geändert hat, wähle „Zugangsdaten ersetzen“.",
@@ -14163,7 +14163,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Zalo zeigt ihn auf der Webhook-Seite der App, sobald die Webhook-URL gespeichert ist, und signiert damit jedes Ereignis.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
-    "Zugriff erneuern. Wähle Zugangsdaten ersetzen, um den Zugriff ohne Trennen der Verbindung zu erneuern.",
+    "Der Zugriff ist abgelaufen. Ersetze die Zugangsdaten, um ihn zu erneuern.",
   "connectors.business.refused.tokenRejected":
     "Meta hat das Zugriffstoken abgelehnt: Es ist falsch, abgelaufen oder widerrufen. Erstelle ein neues System-User-Token und versuche es dann erneut.",
   "connectors.business.refused.appSecretMismatch":
@@ -14199,7 +14199,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.setUpLabel": "{channel} einrichten",
   "connectors.channel.unavailable": "Nicht verfügbar",
   "connectors.channel.unavailableReason":
-    "Diese Installation ist nicht für Nachrichtenkanäle eingerichtet. Bitte die Systemadministration, sie einzuschalten.",
+    "Für diese Installation nicht eingeschaltet. Wende dich an die Systemadministration.",
   "connectors.channel.withheld":
     "Nur Admins und Operations sehen und ändern diese Konten.",
   "connectors.channel.telegram": "Telegram",
@@ -14208,18 +14208,17 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.channel.businessFact":
     "Die eigenen Telegram-Business-Chats eines Teammitglieds, mit dem Bot verknüpft.",
   "connectors.channel.businessLocked": "Richte zuerst den Telegram-Bot ein.",
-  "connectors.channel.businessGroup": "Business-Konten",
-  "connectors.channel.metaGroup": "Mit Meta verbinden",
+  "connectors.channel.businessGroup": "Telegram-Business-Konten",
   "connectors.channel.whatsappIntro":
     "Nachrichten an eine WhatsApp-Nummer des Unternehmens erscheinen im Verlauf. Antworten bleiben in WhatsApp.",
   "connectors.channel.whatsappNumber": "WhatsApp-Nummer",
   "connectors.channel.whatsappFact":
     "Verbinde die Nummer, an die Kunden schreiben.",
   "connectors.channel.zaloIntro":
-    "Nachrichten an das Official Account des Unternehmens erscheinen im Verlauf. Antworten bleiben in Zalo.",
-  "connectors.channel.zaloName": "Official Account",
+    "Nachrichten an den Zalo OA des Unternehmens erscheinen im Verlauf. Antworten bleiben in Zalo.",
+  "connectors.channel.zaloName": "Zalo OA",
   "connectors.channel.zaloFact":
-    "Verbinde das Official Account, an das Kunden schreiben.",
+    "Verbinde den Zalo OA, an den Kunden schreiben.",
   "connectors.capture.pause": "Erfassung pausieren",
   "connectors.capture.resume": "Erfassung fortsetzen",
   "connectors.capture.paused": "Erfassung pausiert",
@@ -14251,9 +14250,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Telegram hat das Token abgelehnt. Erstelle in BotFather mit /token ein neues und wähle dann „Token ersetzen“.",
   "connectors.telegramNotPolling": "Fragt nicht ab",
   "connectors.telegramNotPolled":
-    "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Prüfe, ob der Worker läuft und Telegram erreichbar ist.",
+    "Margince hat diesen Bot seit {date} nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage wieder läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
   "connectors.telegramNeverPolled":
-    "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Prüfe, ob der Worker läuft und Telegram erreichbar ist.",
+    "Margince hat diesen Bot noch nicht abgefragt. Die Nachrichten bleiben bei Telegram, bis die Abfrage läuft. Wende dich an die Systemadministration, damit sie den Worker prüft.",
   "connectors.telegramLastPolled": "Zuletzt abgefragt {date}",
   "connectors.telegramLastUpdate": "Letzte Nachricht {date}",
   "connectors.telegramSetup.check": "Einrichtung prüfen",
@@ -14302,16 +14301,14 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.emptyNote":
     "Sobald ein Konto in Telegram mit dem Bot verknüpft wird, erscheint es hier. Ein Konto, das vor dem Verbinden des Bots verknüpft wurde, erscheint nach einer späteren Nachricht von diesem Konto. Nachrichten vor der Freigabe werden nicht gespeichert.",
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
-  "connectors.tgbiz.statusPaused": "Pausiert",
+  "connectors.tgbiz.statusPaused": "Bot gestoppt",
   "connectors.tgbiz.botStopped":
     "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben und wähle dort „Token ersetzen“. Danach läuft dieses Konto wieder.",
   "connectors.tgbiz.approveAgain":
     "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
-  "connectors.tgbiz.linked": "Verknüpft am {date}",
-  "connectors.tgbiz.approvedOn": "Freigegeben am {date}",
   "connectors.tgbiz.offReason":
     "Diese Verknüpfung wurde in Telegram ausgeschaltet. Es wird nichts Neues erfasst. Wird der Bot erneut verknüpft, wartet das Konto wieder auf Freigabe.",
-  "connectors.tgbiz.approve": "Als Unternehmenskonto freigeben",
+  "connectors.tgbiz.approve": "Freigeben",
   "connectors.tgbiz.approveTitle": "{owner} als Unternehmenskonto freigeben?",
   "connectors.tgbiz.approveBody":
     "Kundennachrichten und die Antworten aus der Telegram-App erscheinen im Verlauf des Kunden. Bis du die Sichtbarkeit änderst, kann nur das gewählte Team sie lesen. Vor deiner Freigabe wird nichts aus dem Konto erfasst.",
@@ -14350,6 +14347,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.live": "{channel} ist eingerichtet und erfasst neue Nachrichten.",
   "addChannel.telegramOff":
     "Telegram ist auf dieser Installation nicht verfügbar.",
+  "addChannel.botExists": "Der Telegram-Bot ist bereits eingerichtet.",
   "addChannel.whatsappOff":
     "WhatsApp Business ist auf dieser Installation nicht verfügbar.",
   "addChannel.zaloOff": "Zalo ist auf dieser Installation nicht verfügbar.",
@@ -14390,7 +14388,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "addChannel.bot.send": "Sende von deinem Handy /start an @{username}.",
   "addChannel.bot.noActivityAccess":
     "Diese Rolle kann die Capture-Aktivität der Unternehmenskanäle nicht lesen, daher wird die Testnachricht hier nicht bestätigt. Prüfe den Verlauf des Kontakts, der sie gesendet hat.",
-  "addChannel.account.name": "Telegram-Konto",
+  "addChannel.account.name": "Telegram Business",
   "addChannel.account.choice":
     "Kunden schreiben an das Telegram-Konto eines Teammitglieds oder des Unternehmens, das der Bot über Chat-Automatisierung liest. Ein Team deiner Wahl liest die Nachrichten und antwortet in Telegram.",
   "addChannel.account.order":
@@ -16737,7 +16735,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "sharedMailboxes.emptyTitle": "Noch keine gemeinsamen Postfächer",
   "sharedMailboxes.empty":
     "Verbinde eines, damit ein Team seine Mails in Margince liest.",
-  "sharedMailboxes.unknownTeam": "Ein Team, das du nicht siehst",
+  "sharedMailboxes.unknownTeam": "ein Team, das du nicht siehst",
   "sharedMailboxes.readBy": "Gelesen von {team} · {visibility}",
   "sharedMailboxes.provider": "Maildienst",
   "sharedMailboxes.address": "Adresse des Postfachs",
@@ -26607,18 +26605,25 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "messenger.replyCount_one": "Antwort anzeigen ({count}+)",
   "messenger.replyCount_other": "Antworten anzeigen ({count}+)",
   "messenger.serviceTitle": "Messaging-Dienst für das Team",
-  "messenger.oneService":
-    "Verwende für dein Unternehmen einen Dienst: Dispact, Slack oder Teams. Messenger und Kanalverknüpfungen nutzen denselben Dienst.",
   "messenger.chooseService":
     "Eine Administration wählt unten den Dienst aus. Messenger und Kanalverknüpfungen verwenden diese Auswahl.",
   "messenger.serviceConflict":
-    "Es gibt ältere Verbindungen zu mehreren Diensten. Bestätige den gewünschten Dienst. Die anderen Konten und Kanalverknüpfungen werden getrennt.",
+    "Behalte einen. Die anderen, ihre persönlichen Konten und Kanalverknüpfungen werden getrennt. Der Verlauf bleibt erhalten.",
   "messenger.switchService": "Dienst wechseln",
   "messenger.disconnectService": "Dienst trennen",
   "messenger.switchServiceBody":
-    "Verwende {name} für dein Unternehmen. Andere gemeinsame Verbindungen und persönliche Konten werden getrennt und deren Kanalverknüpfungen beendet. Der Verlauf bleibt erhalten. Verknüpfe Kanäle erneut aus ihren Datensätzen und verbinde persönliche Konten mit diesem Dienst.",
+    "Der Wechsel zu {name} trennt den anderen Dienst, seine persönlichen Konten und Kanalverknüpfungen. Der Verlauf bleibt erhalten.",
   "channelInstall.downloadSlack": "Slack-App-Konfiguration herunterladen",
   "messenger.useService": "Diesen Dienst verwenden",
+  "messenger.chooseServiceCta": "Dienst wählen",
+  "messenger.pickService": "Wähle einen Dienst",
+  "messenger.useServiceTitle": "{name} verwenden?",
+  "messenger.firstServiceBody":
+    "Messenger und Kanalverknüpfungen nutzen {name}.",
+  "messenger.alreadyInUse": "{name} wird bereits verwendet.",
+  "messenger.keepService": "{name} behalten",
+  "messenger.adminChoosesService": "Nur ein Admin wählt den Dienst.",
+  "messenger.serviceConflictTitle": "Mehrere Dienste sind verbunden",
   "messenger.reply": "Im Thread antworten",
   "messenger.back": "Zurück zur Unterhaltung",
   "messenger.deleted": "Nachricht gelöscht",
@@ -26719,12 +26724,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Ein Dienst für dein Unternehmen. Messenger und Kanalverknüpfungen verwenden ihn. Die gemeinsame Einrichtung folgt der Auswahl.",
   "messenger.customerGroup": "Kundennachrichten",
   "messenger.customerGroupAnswer":
-    "Die Geschäftskonten, an die Kunden schreiben. Nachrichten kommen als Kundenunterhaltungen an.",
+    "Konten, an die Kunden schreiben. Nachrichten kommen als Kundenunterhaltungen an.",
   "messenger.serviceLabel": "Dienst",
   "messenger.serviceLabelHelp":
     "Bei Slack folgt beim Auswählen noch eine Frage.",
   "messenger.inUse": "In Verwendung",
-  "messenger.inUseFact": "Messenger und Kanalverknüpfungen nutzen ihn.",
   "messenger.serviceChoice": "Dienst des Unternehmens",
   "messenger.signInTitle": "Messenger-Anmeldung",
   "messenger.signInHelp":

@@ -13950,9 +13950,9 @@ export const en = {
     "Enter new credentials for the same account. Margince checks them with Meta first and saves nothing Meta refuses. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
   "connectors.business.replaceHelpZalo":
     "Enter new credentials for the same Official Account. Margince checks the app and the token pair with Zalo first and saves nothing Zalo refuses. Zalo cannot check the Official Account secret key. If it is wrong, events that reach Margince fail their signature check, and the row can show Deliveries refused. Capture stays connected, the readers stay the same, and the webhook URL does not change.",
-  "connectors.business.awaiting": "Awaiting first event",
-  "connectors.business.receiving": "Events received",
-  "connectors.business.captureOff": "Capture off",
+  "connectors.business.awaiting": "Waiting for first message",
+  "connectors.business.receiving": "Capturing",
+  "connectors.business.captureOff": "Paused",
   "connectors.business.captureOffReason":
     "While capture is off, new messages stay in the messaging app. History stays available.",
   "connectors.business.disconnected": "Disconnected",
@@ -13961,8 +13961,8 @@ export const en = {
     "The provider refused messaging permission. Check the app’s granted permissions. For WhatsApp, grant whatsapp_business_messaging before retrying colleague questions.",
   "connectors.business.processingError":
     "Some chat work failed. Check System health, correct the cause and retry retained events. Replace credentials if access was revoked.",
-  "connectors.business.lastReceived": "Last event received {date}",
-  "connectors.business.lastProcessed": "Last event processed {date}",
+  "connectors.business.lastReceived": "Last message {date}",
+  "connectors.business.lastProcessed": "Last filed {date}",
   "connectors.business.refused": "Deliveries refused",
   "connectors.business.refusedWhatsApp_one":
     "Since {date}, {count} delivery naming this number was refused: its signature could not be verified with the saved app secret. If the app secret changed in Meta, choose Replace credentials.",
@@ -14056,7 +14056,7 @@ export const en = {
     "Zalo shows it on the app’s Webhook page once the webhook URL is saved, and signs each event with it.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
-    "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
+    "Access expired. Replace credentials to renew it.",
   "connectors.business.refused.tokenRejected":
     "Meta refused the access token: it is wrong, expired or revoked. Create a new system-user token, then try again.",
   "connectors.business.refused.appSecretMismatch":
@@ -14092,7 +14092,7 @@ export const en = {
   "connectors.channel.setUpLabel": "Set up {channel}",
   "connectors.channel.unavailable": "Not available",
   "connectors.channel.unavailableReason":
-    "This installation is not set up to serve messaging channels. Ask your system operator to turn them on.",
+    "Not turned on for this installation. Ask your system operator.",
   "connectors.channel.withheld":
     "Only an administrator or operations user sees and changes these accounts.",
   "connectors.channel.telegram": "Telegram",
@@ -14101,8 +14101,7 @@ export const en = {
   "connectors.channel.businessFact":
     "A staff member’s own Telegram Business chats, linked to the bot.",
   "connectors.channel.businessLocked": "Set up the Telegram bot first.",
-  "connectors.channel.businessGroup": "Business accounts",
-  "connectors.channel.metaGroup": "Connect with Meta",
+  "connectors.channel.businessGroup": "Telegram Business accounts",
   "connectors.channel.whatsappIntro":
     "Messages to a company WhatsApp number appear in History. Replies stay in WhatsApp.",
   "connectors.channel.whatsappNumber": "WhatsApp number",
@@ -14143,9 +14142,9 @@ export const en = {
     "Telegram refused the token. Create a new one in BotFather with /token, then use Replace token.",
   "connectors.telegramNotPolling": "Not polling",
   "connectors.telegramNotPolled":
-    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Check that the worker runs and that Telegram is reachable.",
+    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Ask your system operator to check the worker.",
   "connectors.telegramNeverPolled":
-    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Check that the worker runs and that Telegram is reachable.",
+    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Ask your system operator to check the worker.",
   "connectors.telegramLastPolled": "Last polled {date}",
   "connectors.telegramLastUpdate": "Last update {date}",
   "connectors.telegramSetup.check": "Check setup",
@@ -14190,16 +14189,14 @@ export const en = {
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
-  "connectors.tgbiz.statusPaused": "Paused",
+  "connectors.tgbiz.statusPaused": "Bot stopped",
   "connectors.tgbiz.botStopped":
     "The Telegram bot is not reading messages, so nothing arrives from this account. Fix the bot above, then choose Replace token on its row. This account then starts again.",
   "connectors.tgbiz.approveAgain":
     "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
-  "connectors.tgbiz.linked": "Linked {date}",
-  "connectors.tgbiz.approvedOn": "Approved {date}",
   "connectors.tgbiz.offReason":
     "The owner switched this link off in Telegram. Nothing new is captured. If they link the bot again, the account waits for approval again.",
-  "connectors.tgbiz.approve": "Approve as company account",
+  "connectors.tgbiz.approve": "Approve",
   "connectors.tgbiz.approveTitle": "Approve {owner} as a company account?",
   "connectors.tgbiz.approveBody":
     "Customer messages and the owner’s replies from the Telegram app appear in the customer’s History. Until you change the visibility, only the team you choose can read them. Nothing from the account is captured before you approve.",
@@ -14237,6 +14234,7 @@ export const en = {
     "Next once Margince confirms this channel can connect",
   "addChannel.live": "{channel} is set up and captures new messages.",
   "addChannel.telegramOff": "Telegram is not available on this installation.",
+  "addChannel.botExists": "The Telegram bot is already set up.",
   "addChannel.whatsappOff":
     "WhatsApp Business is not available on this installation.",
   "addChannel.zaloOff": "Zalo is not available on this installation.",
@@ -14275,7 +14273,7 @@ export const en = {
   "addChannel.bot.send": "From your phone, send /start to @{username}.",
   "addChannel.bot.noActivityAccess":
     "This role cannot read the capture activity of company channels, so the test message is not confirmed here. Check the sender’s History.",
-  "addChannel.account.name": "Telegram account",
+  "addChannel.account.name": "Telegram Business",
   "addChannel.account.choice":
     "Customers write to a staff member’s or the company’s Telegram account, which the bot reads through Chat Automation. A team you choose reads the messages and replies in Telegram.",
   "addChannel.account.order":
@@ -16609,7 +16607,7 @@ export const en = {
     "Ask an admin to connect a shared mailbox or change who reads one.",
   "sharedMailboxes.emptyTitle": "No shared mailboxes yet",
   "sharedMailboxes.empty": "Connect one so a team reads its mail in Margince.",
-  "sharedMailboxes.unknownTeam": "A team you cannot see",
+  "sharedMailboxes.unknownTeam": "a team you cannot see",
   "sharedMailboxes.readBy": "Read by {team} · {visibility}",
   "sharedMailboxes.provider": "Mail service",
   "sharedMailboxes.address": "Mailbox address",
@@ -26150,18 +26148,24 @@ export const en = {
   "messenger.replyCount_one": "View reply ({count}+)",
   "messenger.replyCount_other": "View replies ({count}+)",
   "messenger.serviceTitle": "Team messaging service",
-  "messenger.oneService":
-    "Use one service for your company: Dispact, Slack or Teams. Messenger and channel links use the same service.",
   "messenger.chooseService":
     "An administrator selects the service below. Messenger and channel links then use that choice.",
   "messenger.serviceConflict":
-    "Older connections to several services remain. Confirm the service to keep; the other accounts and channel links will be disconnected.",
+    "Keep one. The others, their personal accounts and channel links are disconnected. History stays.",
   "messenger.switchService": "Change service",
   "messenger.disconnectService": "Disconnect service",
   "messenger.switchServiceBody":
-    "Use {name} for your company. Other shared connections and personal accounts will be disconnected, and their channel links will end. History stays. Link channels again from their records and connect personal accounts to this service.",
+    "Switching to {name} disconnects the other service, its personal accounts and channel links. History stays.",
   "channelInstall.downloadSlack": "Download Slack app setup",
   "messenger.useService": "Use this service",
+  "messenger.chooseServiceCta": "Choose service",
+  "messenger.pickService": "Choose a service",
+  "messenger.useServiceTitle": "Use {name}?",
+  "messenger.firstServiceBody": "Messenger and channel links use {name}.",
+  "messenger.alreadyInUse": "{name} is already in use.",
+  "messenger.keepService": "Keep {name}",
+  "messenger.adminChoosesService": "Only an administrator chooses the service.",
+  "messenger.serviceConflictTitle": "Several services are connected",
   "messenger.reply": "Reply in thread",
   "messenger.back": "Back to conversation",
   "messenger.deleted": "Message deleted",
@@ -26261,12 +26265,11 @@ export const en = {
     "One service for your company. Messenger and channel links use it. Its shared setup follows the choice.",
   "messenger.customerGroup": "Customer messaging",
   "messenger.customerGroupAnswer":
-    "The business accounts customers write to. Messages arrive as customer conversations.",
+    "Accounts customers write to. Messages arrive as customer conversations.",
   "messenger.serviceLabel": "Service",
   "messenger.serviceLabelHelp":
     "Slack asks one more question when you choose it.",
   "messenger.inUse": "In use",
-  "messenger.inUseFact": "Messenger and channel links use it.",
   "messenger.serviceChoice": "Company service",
   "messenger.signInTitle": "Messenger sign-in",
   "messenger.signInHelp":

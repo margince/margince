@@ -291,11 +291,9 @@ export const SETTINGS_SECTIONS = {
       "messenger.setupDetails",
       "channelProfile.distribution",
       "channelInstall.title",
-      "connectors.telegramTitle",
+      "connectors.channel.telegram",
       "connectors.business.whatsapp",
-      "oauthApp.meta.title",
       "connectors.business.zalo",
-      "connectors.bot.dispactTitle",
     ],
     "shared-mailboxes": [
       "settings.part.integrations.sharedMailboxes",

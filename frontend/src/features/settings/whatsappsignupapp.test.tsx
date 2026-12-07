@@ -11,7 +11,7 @@ import {
   meRoute,
   StoryProviders,
 } from "../../testing/story-utils";
-import { WhatsAppSignupAppGroup } from "./whatsappsignupapp";
+import { WhatsAppSignupAppRow } from "./whatsappsignupapp";
 
 afterEach(cleanup);
 
@@ -36,7 +36,7 @@ function show(allow: GrantSpec) {
   });
   render(
     <StoryProviders>
-      <WhatsAppSignupAppGroup />
+      <WhatsAppSignupAppRow />
       <GrantsAnswered />
     </StoryProviders>,
   );

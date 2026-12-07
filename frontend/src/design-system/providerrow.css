@@ -100,4 +100,11 @@
     grid-column: 2 / -1;
     justify-content: flex-start;
   }
+
+  /* A lone menu is one icon wide, so it keeps its place beside the name
+   * instead of taking a line of its own. */
+  .provider-row-actions-menu {
+    grid-column: 3;
+    align-self: start;
+  }
 }

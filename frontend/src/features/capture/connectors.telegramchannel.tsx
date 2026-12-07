@@ -41,8 +41,10 @@ export function TelegramChannelPanel() {
   const bot = listed?.data.find(
     (connection) => connection.provider === "telegram",
   );
+  // The guided steps check the bot and list the other channels, which takes
+  // `update`; a reader who may only create gets the bot's own token form.
   const setUp = (channel: CustomerChannel) =>
-    canCreate ? () => setSettingUp(channel) : undefined;
+    canCreate && canChange ? () => setSettingUp(channel) : undefined;
   return (
     <Panel title={title}>
       <PanelBody>
@@ -60,7 +62,9 @@ export function TelegramChannelPanel() {
                 name={t("connectors.tgbiz.title")}
                 facts={t("connectors.channel.businessFact")}
                 lockedBy={
-                  canCreate ? t("connectors.channel.businessLocked") : undefined
+                  canCreate && canChange
+                    ? t("connectors.channel.businessLocked")
+                    : undefined
                 }
               />
             )}

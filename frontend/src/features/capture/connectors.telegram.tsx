@@ -9,7 +9,7 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
-import { usePanelTitle } from "../../design-system/panel";
+import { usePanelFocusAfterWrite } from "../../design-system/panel";
 import { ProviderRow } from "../../design-system/providerrow";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -305,7 +305,7 @@ export function WorkspaceBotRows({
   const t = useT();
   const qc = useQueryClient();
   const query = useChannelConnections();
-  const panelTitle = usePanelTitle();
+  const focus = usePanelFocusAfterWrite();
   const [connectOpen, setConnectOpen] = useState(false);
   const [editingConnection, setEditingConnection] =
     useState<ChannelConnection | null>(null);
@@ -323,6 +323,7 @@ export function WorkspaceBotRows({
       );
     },
     onSuccess: () => {
+      focus.landed();
       setDisconnecting(null);
       void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
     },
@@ -381,6 +382,7 @@ export function WorkspaceBotRows({
             canDisconnect
               ? () => {
                   disconnect.reset();
+                  focus.opened();
                   setDisconnecting(connection);
                 }
               : undefined
@@ -404,7 +406,7 @@ export function WorkspaceBotRows({
         open={disconnecting !== null}
         onClose={() => setDisconnecting(null)}
         // A removed bot takes its row and menu with it once the list reloads.
-        returnFocusTo={() => (disconnect.isSuccess ? panelTitle() : null)}
+        returnFocusTo={focus.target}
         title={t("connectors.telegramDisconnectTitle")}
         confirmLabel={t("connectors.disconnect")}
         confirmVariant="danger"

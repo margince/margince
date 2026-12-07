@@ -21,7 +21,7 @@ export const PROVIDER_ROW_TONES = [
 
 export type ProviderRowTone = (typeof PROVIDER_ROW_TONES)[number];
 
-type ProviderHeadingLevel = "h3" | "h4";
+type ProviderHeadingLevel = "h3" | "h4" | "h5";
 
 // Unset outside a ProviderList, so a lone row stays out of the outline.
 const ListHeadingLevel = createContext<ProviderHeadingLevel | undefined>(
@@ -75,6 +75,7 @@ export function ProviderRow({
 }>) {
   const listLevel = useContext(ListHeadingLevel);
   const hasActions = action !== undefined || menu !== undefined;
+  const menuOnly = !action && Boolean(menu);
   return (
     <div className="provider-row">
       <span className="provider-row-mark" aria-hidden="true">
@@ -104,7 +105,13 @@ export function ProviderRow({
         )}
       </div>
       {hasActions && (
-        <div className="provider-row-actions">
+        <div
+          className={
+            menuOnly
+              ? "provider-row-actions provider-row-actions-menu"
+              : "provider-row-actions"
+          }
+        >
           {action}
           {menu}
         </div>
@@ -119,7 +126,8 @@ export function ProviderRow({
 /**
  * Rows of ProviderRow, with the hairline between them owned here, as SettingList
  * does. Each name is an `h3`, the level under a panel's title, unless the list
- * sits one level deeper and says `h4`; a row's own `headingLevel` wins.
+ * sits deeper and says `h4` or, under a group head, `h5`; a row's own
+ * `headingLevel` wins.
  */
 export function ProviderList({
   headingLevel = "h3",

@@ -311,7 +311,7 @@ export const SETTINGS_PAGE_VIEWS = {
         { SharedMailboxesCard },
         { ExtensionUnitsCard },
         { ProviderCard },
-        { WhatsAppSignupAppGroup },
+        { WhatsAppSignupAppRow },
       ],
       { tab },
     ) =>
@@ -333,7 +333,7 @@ export const SETTINGS_PAGE_VIEWS = {
               <>
                 <connectors.TelegramChannelPanel />
                 <connectors.BusinessAccountsPanel provider="whatsapp">
-                  <WhatsAppSignupAppGroup />
+                  <WhatsAppSignupAppRow />
                 </connectors.BusinessAccountsPanel>
                 <connectors.BusinessAccountsPanel provider="zalo-oa" />
               </>

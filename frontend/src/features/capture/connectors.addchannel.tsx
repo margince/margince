@@ -258,15 +258,24 @@ function ChannelChoice({
 }>) {
   const t = useT();
   const available = useChannelAvailability();
+  // The company has one bot; a second token would replace it.
+  const bots = useChannelConnections().data;
+  const hasBot =
+    bots?.notConfigured === false &&
+    bots.data.some((bot) => bot.provider === "telegram");
   const choices: Choice<CustomerChannel>[] = CUSTOMER_CHANNELS.map(
     (channel) => {
       const { name, choice, off, mark: Mark } = CHANNEL_COPY[channel];
       const refused = available[channel].available === false;
+      const taken = channel === "bot" && hasBot;
+      let description = t(choice);
+      if (refused) description = t(off);
+      else if (taken) description = t("addChannel.botExists");
       return {
         value: channel,
         label: t(name),
-        description: t(refused ? off : choice),
-        disabled: refused,
+        description,
+        disabled: refused || taken,
         mark: <Mark />,
       };
     },

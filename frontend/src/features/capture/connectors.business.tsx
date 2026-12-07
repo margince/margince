@@ -17,7 +17,7 @@ import {
   Panel,
   PanelBody,
   PanelIntro,
-  usePanelTitle,
+  usePanelFocusAfterWrite,
 } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
@@ -97,7 +97,7 @@ const PROVIDER_CARD: Readonly<
 };
 
 /** One provider's customer channel as a card: its accounts as rows, or the row
- *  that sets the first one up. `children` follows the rows, for the company app
+ *  that sets the first one up. `children` are rows after them, for the company app
  *  a provider signs in with, which the settings feature owns. A reader without
  *  `update` sees the card and why its rows are withheld: the list answers 403. */
 export function BusinessAccountsPanel({
@@ -127,10 +127,12 @@ export function BusinessAccountsPanel({
   const [disconnecting, setDisconnecting] = useState<BusinessAccount | null>(
     null,
   );
+  const focus = usePanelFocusAfterWrite();
   const disconnect = useMutation({
     mutationFn: (account: BusinessAccount) =>
       disconnectBusinessAccount(provider, account.id),
     onSuccess: async () => {
+      focus.landed();
       setDisconnecting(null);
 
       await qc.invalidateQueries({ queryKey });
@@ -154,7 +156,7 @@ export function BusinessAccountsPanel({
             {query.data?.notConfigured && (
               <ChannelUnavailableRow mark={<Mark />} name={t(card.empty)} />
             )}
-            {query.isSuccess &&
+            {query.data &&
               !query.data.notConfigured &&
               query.data.data.length === 0 && (
                 <ChannelSetUpRow
@@ -180,7 +182,9 @@ export function BusinessAccountsPanel({
                   refusalCopy={businessRefusalCopy[provider]}
                   canManage={canManage}
                   onRetry={
-                    canManage && account.captureEnabled !== false
+                    canManage &&
+                    account.captureEnabled !== false &&
+                    account.lastErrorClass
                       ? () => retry.mutate(account.id)
                       : undefined
                   }
@@ -196,6 +200,7 @@ export function BusinessAccountsPanel({
                     canDisconnect && account.status !== "disconnected"
                       ? () => {
                           disconnect.reset();
+                          focus.opened();
                           setDisconnecting(account);
                         }
                       : undefined
@@ -203,11 +208,11 @@ export function BusinessAccountsPanel({
                 />
               );
             })}
+            {children}
           </ProviderList>
         </QueryStates>
         <RosterFailedLine kind="team" roster={roster} />
       </PanelBody>
-      {children}
       {settingUp && (
         <BusinessSetupDialog
           provider={provider}
@@ -255,6 +260,7 @@ export function BusinessAccountsPanel({
       <DisconnectAccountDialog
         account={disconnecting}
         disconnect={disconnect}
+        returnFocusTo={focus.target}
         onClose={() => setDisconnecting(null)}
       />
     </Panel>
@@ -264,19 +270,20 @@ export function BusinessAccountsPanel({
 function DisconnectAccountDialog({
   account,
   disconnect,
+  returnFocusTo,
   onClose,
 }: Readonly<{
   account: BusinessAccount | null;
   disconnect: UseMutationResult<unknown, Error, BusinessAccount>;
+  returnFocusTo: () => HTMLElement | null;
   onClose: () => void;
 }>) {
   const t = useT();
-  const panelTitle = usePanelTitle();
   return (
     <ConfirmModal
       open={account !== null}
       // A removed account takes its row and menu with it once the list reloads.
-      returnFocusTo={() => (disconnect.isSuccess ? panelTitle() : null)}
+      returnFocusTo={returnFocusTo}
       onClose={onClose}
       title={t("connectors.business.disconnectTitle", {
         name: account?.name ?? "",
@@ -343,7 +350,9 @@ function BusinessAccountRow({
   };
   const status = businessAccountState(account, health);
   const writing = useConnectionWriting(account.id);
-  const credentialsFirst = onCredentials && deliveriesRefused(account);
+  const credentialsFirst =
+    onCredentials &&
+    (deliveriesRefused(account) || account.status === "reauth_required");
   const capturing = account.captureEnabled !== false;
   const [checking, setChecking] = useState(false);
   let action: ReactNode;
@@ -374,14 +383,6 @@ function BusinessAccountRow({
           label={t("table.rowActions", { name: account.name })}
           pending={writing}
         >
-          <Button aria-haspopup="dialog" onClick={onSetup}>
-            {t("connectors.business.setup")}
-          </Button>
-          {checkable && canManage && (
-            <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
-              {t("connectors.whatsapp.checkSetup")}
-            </Button>
-          )}
           {onReaders && (
             <Button aria-haspopup="dialog" onClick={onReaders}>
               {t("connectors.tgbiz.changeReaders")}
@@ -392,9 +393,22 @@ function BusinessAccountRow({
               {t("connectors.business.replaceCredentials")}
             </Button>
           )}
-          {capture && capturing && (
-            <CaptureButton toggle={capture} id={account.id} enabled={false} />
+          {/* Resume is the row's action unless credentials hold that place. */}
+          {capture && (capturing || credentialsFirst) && (
+            <CaptureButton
+              toggle={capture}
+              id={account.id}
+              enabled={!capturing}
+            />
           )}
+          {checkable && canManage && (
+            <Button aria-haspopup="dialog" onClick={() => setChecking(true)}>
+              {t("connectors.whatsapp.checkSetup")}
+            </Button>
+          )}
+          <Button aria-haspopup="dialog" onClick={onSetup}>
+            {t("connectors.business.setup")}
+          </Button>
           {onRetry && (
             <Button onClick={onRetry}>
               {t("connectors.business.retryEvents")}

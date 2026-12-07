@@ -230,6 +230,27 @@ export const InList: Story = {
   ),
 };
 
+/**
+ * At 390px a row whose only verb is its menu keeps the menu beside the name;
+ * a row with a visible verb drops its verbs under the text. `uat-phone` makes
+ * the capture gate shoot it at that width, as `ActionRow`'s phone story does.
+ */
+export const AtPhoneWidth: Story = {
+  render: () => (
+    <div style={{ padding: "var(--padCard)" }}>
+      <Card title="Mail and calendar">
+        <ProviderList>
+          {connected}
+          {needsAttention}
+        </ProviderList>
+      </Card>
+    </div>
+  ),
+  parameters: { layout: "fullscreen" },
+  globals: { viewport: { value: "phone" } },
+  tags: ["uat-phone"],
+};
+
 export const AllStates: Story = {
   render: () => (
     <Card title="Mail and calendar">

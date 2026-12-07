@@ -11,10 +11,14 @@ import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
-import { PanelBody, PanelGroupHead } from "../../design-system/panel";
+import {
+  PanelBody,
+  PanelGroupHead,
+  usePanelFocusAfterWrite,
+} from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDate, formatDateTime } from "../../format/format";
+import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
@@ -25,6 +29,7 @@ import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import {
   businessAccountProgress,
   businessAccountState,
+  polledRecently,
 } from "./connectors.businesshealth";
 import {
   CaptureButton,
@@ -139,19 +144,7 @@ function BusinessRow({
         mark={<Briefcase />}
         name={connection.ownerLabel}
         status={{ tone: status.tone, label: t(status.label) }}
-        facts={
-          <>
-            {t("connectors.tgbiz.linked", {
-              date: formatDate(connection.connectedAt, locale, zone),
-            })}
-            {connection.approvedAt
-              ? ` · ${t("connectors.tgbiz.approvedOn", {
-                  date: formatDate(connection.approvedAt, locale, zone),
-                })}`
-              : null}
-            {readBy ? ` · ${readBy}` : null}
-          </>
-        }
+        facts={readBy}
         reason={businessAccountProgress(
           connection,
           t,
@@ -222,6 +215,7 @@ export function TelegramBusinessRows({
     teams.find((team) => team.id === id)?.name ??
     t("sharedMailboxes.unknownTeam");
   const titleId = useId();
+  const focus = usePanelFocusAfterWrite(() => document.getElementById(titleId));
   const [approving, setApproving] = useState<BusinessConnection | null>(null);
   const [changing, setChanging] = useState<BusinessConnection | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
@@ -239,6 +233,7 @@ export function TelegramBusinessRows({
       );
     },
     onSuccess: () => {
+      focus.landed();
       setDisconnecting(null);
       void refresh();
     },
@@ -261,9 +256,9 @@ export function TelegramBusinessRows({
         }
       />
       <PanelBody>
-        <QueryStates query={query} pendingLabel={group}>
-          <ProviderList headingLevel="h4">
-            {query.isSuccess && connections.length === 0 && (
+        <QueryStates query={query} pendingLabel={group} keep>
+          <ProviderList headingLevel="h5">
+            {query.data?.length === 0 && (
               <ChannelSetUpRow
                 mark={<Briefcase />}
                 name={t("connectors.tgbiz.title")}
@@ -276,11 +271,12 @@ export function TelegramBusinessRows({
                 key={connection.id}
                 connection={connection}
                 now={now}
-                stopped={botStopped(bot.status)}
+                stopped={botStopped(bot.status) || !polledRecently(bot)}
                 capture={capture}
                 onRetry={
                   connection.status === "connected" &&
-                  connection.captureEnabled !== false
+                  connection.captureEnabled !== false &&
+                  connection.lastErrorClass
                     ? () => retry.mutate(connection.id)
                     : undefined
                 }
@@ -288,7 +284,13 @@ export function TelegramBusinessRows({
                 onApprove={() => setApproving(connection)}
                 onVisibility={() => setChanging(connection)}
                 onDisconnect={
-                  canDisconnect ? () => setDisconnecting(connection) : undefined
+                  canDisconnect
+                    ? () => {
+                        disconnect.reset();
+                        focus.opened();
+                        setDisconnecting(connection);
+                      }
+                    : undefined
                 }
               />
             ))}
@@ -335,9 +337,7 @@ export function TelegramBusinessRows({
       <ConfirmModal
         open={disconnecting !== null}
         onClose={closeDisconnect}
-        returnFocusTo={() =>
-          disconnect.isSuccess ? document.getElementById(titleId) : null
-        }
+        returnFocusTo={focus.target}
         title={t("connectors.tgbiz.disconnectTitle", { owner })}
         confirmLabel={t("connectors.disconnect")}
         confirmVariant="danger"

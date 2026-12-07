@@ -62,6 +62,8 @@ export function ChannelSetUpRow({
       name={name}
       status={{ tone: "default", label: t("connectors.tile.notSetUp") }}
       facts={facts}
+      // Said on the row too: a touch screen never shows the button's hover.
+      reason={onSetUp ? undefined : lockedBy}
       action={action}
     />
   );
