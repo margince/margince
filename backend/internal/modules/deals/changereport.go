@@ -106,7 +106,7 @@ func (s *Store) PendingChangesOwnedBy(ctx context.Context, since *time.Time) (Ch
 		if scope != "" {
 			where = " AND " + scope
 		}
-		value, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d",
+		value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
 			BaseValueSQL("now()", fmt.Sprintf("$%d", basePos), "d"), arg)
 		if err != nil {
 			return err
@@ -334,7 +334,7 @@ func (s *Store) teamChangeGroups(
 	if err != nil {
 		return nil, err
 	}
-	value, err := auth.MaskedExpressionSQL(ctx, tx, maskObject, "amount_minor", "d",
+	value, err := auth.MaskedDerivedSQL(ctx, tx, maskObject, "amount_minor_base", "d",
 		BaseValueSQL("now()", fmt.Sprintf("$%d", countArg(base)), "d"), countArg)
 	if err != nil {
 		return nil, err

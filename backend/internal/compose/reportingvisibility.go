@@ -183,7 +183,7 @@ func reportingSourceScope(ctx context.Context, tx pgx.Tx, key reportingVisibilit
 		clause += " AND " + scoped
 	}
 	if key.money {
-		mask, masked, err := auth.MaskExcludedClause(ctx, tx, string(recordTypeDeal), "amount_minor", "source", b.arg)
+		mask, masked, err := auth.MaskDerivedExcludedClause(ctx, tx, string(recordTypeDeal), "amount_minor_base", "source", b.arg)
 		if err != nil {
 			return "", err
 		}

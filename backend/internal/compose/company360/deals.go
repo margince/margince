@@ -145,7 +145,7 @@ func closedTotals(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, asOf 
 	// one place a withheld number reappears whole. A masked row contributes
 	// NULL, which SUM skips, and it still counts toward the LOST count beside
 	// it — that one is about the deal's existence rather than its size.
-	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d",
+	amount, err := auth.MaskedDerivedSQL(ctx, tx, "deal", "amount_minor_base", "d",
 		deals.BaseValueSQL(fmt.Sprintf("$%d", arg(asOf)), fmt.Sprintf("$%d", arg(baseCurrency)), "d"), arg)
 	if err != nil {
 		return crmcontracts.Money{}, 0, err

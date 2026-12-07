@@ -362,11 +362,17 @@ func weightedPipelineMinor(ctx context.Context, tx pgx.Tx, included []ids.UUID, 
 	if err != nil {
 		return 0, err
 	}
+	// The conversion reads the currency, so its mask withholds the deal too.
+	// The base value gives the rate away, and a missing rate names it.
+	currency, err := auth.MaskedColumnSQL(ctx, tx, "deal", "currency", "d", "currency", arg)
+	if err != nil {
+		return 0, err
+	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT d.id::text, d.stage_id::text, %s, d.currency, d.win_probability_override, s.win_probability
+		SELECT d.id::text, d.stage_id::text, %s, %s, d.win_probability_override, s.win_probability
 		FROM deal d
 		JOIN stage s ON s.id = d.stage_id
-		WHERE d.company_id = ANY($1) AND d.status = 'open' AND d.archived_at IS NULL`, amount),
+		WHERE d.company_id = ANY($1) AND d.status = 'open' AND d.archived_at IS NULL`, amount, currency),
 		args...)
 	if err != nil {
 		return 0, err
@@ -382,11 +388,12 @@ func weightedPipelineMinor(ctx context.Context, tx pgx.Tx, included []ids.UUID, 
 
 	var total int64
 	for _, d := range openRows {
-		if d.amountMinor == nil {
-			continue // an amountless deal contributes a real 0, never an error
+		// An amountless deal contributes a real 0, never an error. The
+		// deal_amount_currency_pair CHECK pairs a stored amount with its
+		// currency, so a null beside an amount is a mask.
+		if d.amountMinor == nil || d.currency == nil {
+			continue
 		}
-		// The deal_amount_currency_pair CHECK guarantees a non-null
-		// amount carries its currency.
 		baseMinor, err := fx.toBase(ctx, *d.amountMinor, *d.currency)
 		if err != nil {
 			return 0, err
@@ -413,7 +420,7 @@ func closedWonMinorIn(ctx context.Context, tx pgx.Tx, included []ids.UUID, perio
 	// SUM over the MASKED expression rather than a filtered row set: SUM skips
 	// a NULL, so a withheld amount contributes nothing to the period. That is
 	// the answer the row itself gives the caller.
-	amount, err := auth.MaskedExpressionSQL(ctx, tx, "deal", "amount_minor", "d",
+	amount, err := auth.MaskedDerivedSQL(ctx, tx, "deal", "amount_minor_base", "d",
 		wonSalesValueSQL(fmt.Sprintf("$%d", arg(asOf)), fmt.Sprintf("$%d", arg(baseCurrency)), "d"), arg)
 	if err != nil {
 		return nil, none, err

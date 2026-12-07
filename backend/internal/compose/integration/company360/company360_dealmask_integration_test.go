@@ -181,3 +181,38 @@ func TestTheConnectionsCardDoesNotRankByAMaskedAmount(t *testing.T) {
 			"through the layout what the deals band nulls")
 	}
 }
+
+// currencyMaskedRep is maskedRep with the mask on the deal's currency alone,
+// which leaves the amount readable on every row.
+func currencyMaskedRep() principal.Permissions {
+	grants := maskedRep()
+	grants.FieldMasks = []principal.FieldMask{
+		{Object: "deal", Field: "currency", Condition: principal.MaskOutsideWriteAuthority},
+	}
+	return grants
+}
+
+// The lifetime total sums base values, and a currency mask withholds those.
+// Beside the visible amount, a base value gives the rate away, and the rate
+// the currency.
+func TestTheAccountsWonLifetimeExcludesADealWhoseCurrencyIsMasked(t *testing.T) {
+	e := integration.Setup(t)
+	svc := company360Service(e)
+	company, _, _ := seedTwoPricedDeals(t, e, "won")
+
+	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, currencyMaskedRep())
+	view, err := svc.Assemble(rep, ids.From[ids.CompanyKind](company))
+	if err != nil {
+		t.Fatalf("assemble: %v", err)
+	}
+	if view.Deals == nil {
+		t.Fatalf("the deals band was withheld entirely (sections_omitted=%v)", view.SectionsOmitted)
+	}
+	got := view.Deals.WonLifetime.AmountMinor
+	if got == nil {
+		t.Fatal("won_lifetime carried no figure at all; want the reader's own deal counted")
+	}
+	if *got != maskedDealAmount {
+		t.Errorf("won_lifetime = %d, want %d: the reader's own deal alone", *got, maskedDealAmount)
+	}
+}
