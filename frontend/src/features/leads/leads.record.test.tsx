@@ -19,7 +19,7 @@ import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
 import { replaceDial } from "../../lib/urlstate";
 import { meFixture } from "../../testing/mefixture";
-import { LeadScreen, promoteEligible, scoreTone, terminalBadge } from "./leads";
+import { LeadScreen, mergedMark, promoteEligible, scoreTone } from "./leads";
 import {
   editSection,
   jsonResponse,
@@ -841,19 +841,10 @@ describe("LeadScreen — History tab", () => {
   });
 });
 
-describe("terminalBadge (archived/terminal labelling)", () => {
-  it("labels disqualified and promoted distinctly and leaves open leads unbadged", () => {
-    expect(terminalBadge({ status: "disqualified" })).toEqual({
-      label: "lead.disqualified",
-      tone: "warning",
-    });
-    // A promoted lead is archived, and reads "Archived", never "Disqualified".
-    expect(terminalBadge({ status: "promoted" })).toEqual({
-      label: "record.archived",
-      tone: "warning",
-    });
-    expect(terminalBadge({ status: "new" })).toBeNull();
-    expect(terminalBadge({ status: "contacted" })).toBeNull();
+describe("mergedMark", () => {
+  it("leaves a closed lead to its status column", () => {
+    expect(mergedMark({ merged_into_id: null })).toBeNull();
+    expect(mergedMark({})).toBeNull();
   });
 });
 

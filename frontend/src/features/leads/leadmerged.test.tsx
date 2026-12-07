@@ -7,7 +7,7 @@ import {
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { LeadScreen, terminalBadge } from "./leads";
+import { LeadScreen, mergedMark } from "./leads";
 
 // What a merged-away lead's page says it is.
 //
@@ -112,16 +112,10 @@ describe("a merged-away lead's page", () => {
   });
 });
 
-describe("the terminal badge a merged-away lead wears", () => {
-  // The badge is what every lead SURFACE reads — the list row, the readings
-  // card, the header — so the pointer has to decide it there too. Read from
-  // the ladder alone this lead is `contacted` and wears nothing at all.
+describe("the mark a merged-away lead wears", () => {
+  // Read from the ladder alone this lead is `contacted` and wears nothing at all.
   it("says merged, on a lead whose ladder never left the conversation", () => {
-    expect(
-      terminalBadge({ status: "contacted", merged_into_id: "l-2" }),
-    ).toEqual({ label: "lead.merged", tone: "warning" });
-    expect(
-      terminalBadge({ status: "contacted", merged_into_id: null }),
-    ).toBeNull();
+    expect(mergedMark({ merged_into_id: "l-2" })).toBe("lead.merged");
+    expect(mergedMark({ merged_into_id: null })).toBeNull();
   });
 });

@@ -18,8 +18,11 @@ export function leadStatusLabel(status: LeadStatus): MessageKey {
   return labelFor(LEAD_STATUS_LABEL, status);
 }
 
-// An engaged lead has answered, so the move is the rep's.
-export function leadStatusKind(status: LeadStatus): StatusKind {
-  if (status === "engaged") return "attention";
-  return status === "promoted" ? "done" : "neutral";
+export type LeadStatusLook = Readonly<{ kind: StatusKind; dot: boolean }>;
+
+// An engaged lead has answered, so the move is the rep's: attention, with the
+// dot a status that waits on the reader wears.
+export function leadStatusLook(status: LeadStatus): LeadStatusLook {
+  if (status === "engaged") return { kind: "attention", dot: true };
+  return { kind: status === "promoted" ? "done" : "neutral", dot: false };
 }

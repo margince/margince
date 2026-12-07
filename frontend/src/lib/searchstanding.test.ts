@@ -110,12 +110,12 @@ describe("describeHit", () => {
       ),
     ).toEqual({
       subtitle: "Acme Robotics AG",
-      status: { kind: "attention", label: "Engaged" },
+      status: { kind: "attention", label: "Engaged", dot: true },
     });
     expect(
       describeHit(hit("lead", { state: "new" }), "Acme Robotics AG", reading)
         .status,
-    ).toEqual({ kind: "neutral", label: "New" });
+    ).toEqual({ kind: "neutral", label: "New", dot: false });
   });
 
   it("gives a project its phase and appends its due date to the key", () => {

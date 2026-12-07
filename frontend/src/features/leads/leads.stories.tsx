@@ -70,6 +70,46 @@ export const LeadsList: Story = {
   },
 };
 
+export const LeadsListClosed: Story = {
+  render: () => {
+    installFetchStub({
+      "GET /lead-signal-catalog": () => jsonResponse(SIGNAL_CATALOG),
+      "GET /me": meRoute({ lead: ["read", "update"] }),
+      "GET /leads": () =>
+        jsonResponse({
+          data: [
+            {
+              ...lead,
+              status: "disqualified",
+              archived_at: "2026-07-01T00:00:00Z",
+            },
+            {
+              ...lead,
+              id: "l-2",
+              full_name: "Petra Vogel",
+              status: "promoted",
+              archived_at: "2026-07-02T00:00:00Z",
+            },
+            {
+              ...lead,
+              id: "l-3",
+              full_name: "Anna Brandt",
+              merged_into_id: "l-2",
+              archived_at: "2026-07-03T00:00:00Z",
+            },
+          ],
+          page: { next_cursor: null, has_more: false },
+        }),
+    });
+    globalThis.location.hash = "#/leads";
+    return (
+      <StoryProviders>
+        <LeadsScreen />
+      </StoryProviders>
+    );
+  },
+};
+
 export const LeadOverview: Story = {
   render: () => {
     installFetchStub({

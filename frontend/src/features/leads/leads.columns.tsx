@@ -14,6 +14,7 @@ import {
 import { Avatar, Badge } from "../../design-system/atoms";
 import { CellStrip, type ListColumn } from "../../design-system/listtable";
 import { ReadOnlyValue } from "../../design-system/readonlyvalue";
+import { StatusBadge } from "../../design-system/statusbadge";
 import { taskDueOnDay } from "../../format/calendarday";
 import { formatDateAbbrev, formatNumber } from "../../format/format";
 import type { useLocale, useT } from "../../i18n";
@@ -23,7 +24,7 @@ import { LeadCompanyName } from "./leadcompany";
 import { openTaskCountLabel } from "./leadopentasks";
 import { LeadPartnerName } from "./leadpartner";
 import { SlaBadge, scoreFactorLabel, scoreTone } from "./leadpresentation";
-import { terminalBadge } from "./leadstanding";
+import { mergedMark } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
 type Translate = ReturnType<typeof useT>;
@@ -41,16 +42,14 @@ export function leadColumns(
       key: "name",
       header: t("contacts.name"),
       cell: (lead: Lead) => {
-        const terminal = terminalBadge(lead);
+        const merged = mergedMark(lead);
         const shown = leadIdentityName(lead);
         return (
           <span className="avatar-row">
             {/* Not the fallback words: they would draw letters for a lead with no name. */}
             <Avatar identity={lead.id} name={shown} />
             <strong>{shown || t("lead.unnamed")}</strong>
-            {terminal && (
-              <Badge tone={terminal.tone}>{t(terminal.label)}</Badge>
-            )}
+            {merged && <StatusBadge kind="neutral" label={t(merged)} />}
           </span>
         );
       },

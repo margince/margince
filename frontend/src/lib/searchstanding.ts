@@ -10,8 +10,8 @@ import { formatDueCompact, formatMoneyWhole } from "../format/format";
 import { formatDayMonthNearYear } from "../format/format.dates";
 import {
   LEAD_STATUS_LABEL,
-  leadStatusKind,
   leadStatusLabel,
+  leadStatusLook,
 } from "../format/leadstatus";
 import { isProjectPhase, PHASE_LABEL } from "../format/projectphase";
 import type { Locale, PluralTranslator, Translator } from "../i18n";
@@ -27,7 +27,7 @@ type Lead = components["schemas"]["Lead"];
 /** What a palette row shows besides the name: a second line and one status. */
 export type HitDescription = Readonly<{
   subtitle?: string;
-  status?: Readonly<{ kind: StatusKind; label: string }>;
+  status?: Readonly<{ kind: StatusKind; label: string; dot?: boolean }>;
   aside?: string;
 }>;
 
@@ -117,10 +117,7 @@ function describeRecord(
         subtitle: fallback,
         status:
           status && isLeadStatus(status)
-            ? {
-                kind: leadStatusKind(status),
-                label: t(leadStatusLabel(status)),
-              }
+            ? { ...leadStatusLook(status), label: t(leadStatusLabel(status)) }
             : undefined,
       };
     }

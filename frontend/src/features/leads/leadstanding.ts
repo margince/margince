@@ -44,37 +44,12 @@ export function firstResponseClock(
   return { deadline: lead.sla_deadline_at, state: lead.sla_state };
 }
 
-// The terminal badge a lead earns (null = live/open, no badge). Keying the
-// label off the ENDING rather than a bare archived_at is what stops a promoted
-// lead reading "Disqualified".
-//
-// The merge is read first because it is the ending the ladder does not record:
-// it archives the lead, points it at the survivor and leaves `status` exactly
-// where it stood. Read from the status alone, a lead merged away mid
-// conversation wears no badge at all and every surface draws it as open work.
-//
-// Exhaustive over the four statuses below: a new value is a compile error
-// here, not a silently-unlabelled row.
-export function terminalBadge(
-  lead: Pick<Lead, "status" | "merged_into_id">,
-): { label: MessageKey; tone: "warning" } | null {
-  if (lead.merged_into_id) {
-    return { label: "lead.merged", tone: "warning" };
-  }
-  switch (lead.status) {
-    case "disqualified":
-      return { label: "lead.disqualified", tone: "warning" };
-    case "promoted":
-      return { label: "record.archived", tone: "warning" };
-    case "new":
-    case "contacted":
-    case "engaged":
-      return null;
-    default:
-      // A status a newer server added is not one this build knows to be
-      // terminal. The lead keeps no badge rather than an undefined one.
-      return null;
-  }
+// A merge archives the lead and leaves `status` where it stood, so only this
+// mark tells a merged row from open work. The status column names every other ending.
+export function mergedMark(
+  lead: Pick<Lead, "merged_into_id">,
+): MessageKey | null {
+  return lead.merged_into_id ? "lead.merged" : null;
 }
 
 /**

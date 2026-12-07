@@ -179,42 +179,79 @@ describe("the ledger against its base", () => {
     at: "abc1234567",
   } as const;
   const ledger = (text: string) => readLedger(text).counts;
+  const read = new Set(["src/a.tsx", "src/b.tsx", "src/c.tsx"]);
 
   it("passes lines at or under their base count", () => {
-    expect(baseFindings(ledger("src/a.tsx 2\nsrc/b.tsx 1\n"), base)).toEqual(
-      [],
-    );
+    expect(
+      baseFindings(ledger("src/a.tsx 2\nsrc/b.tsx 1\n"), base, read),
+    ).toEqual([]);
   });
 
   it("fails a raised line", () => {
-    expect(baseFindings(ledger("src/a.tsx 3\nsrc/b.tsx 3\n"), base)).toEqual([
+    expect(
+      baseFindings(ledger("src/a.tsx 3\nsrc/b.tsx 3\n"), base, read),
+    ).toEqual([
       `${LEDGER_FILE}: src/a.tsx keeps 3, above its 2 at abc1234567; the ledger only falls, so name the job instead`,
     ]);
   });
 
   it("fails a new line", () => {
     expect(
-      baseFindings(ledger("src/a.tsx 2\nsrc/b.tsx 3\nsrc/c.tsx 1\n"), base),
+      baseFindings(
+        ledger("src/a.tsx 2\nsrc/b.tsx 3\nsrc/c.tsx 1\n"),
+        base,
+        read,
+      ),
     ).toEqual([
       `${LEDGER_FILE}: src/c.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
     ]);
   });
 
   it("fails a count moved between modules at the same total", () => {
-    expect(baseFindings(ledger("src/a.tsx 4\nsrc/b.tsx 1\n"), base)).toEqual([
+    expect(
+      baseFindings(ledger("src/a.tsx 4\nsrc/b.tsx 1\n"), base, read),
+    ).toEqual([
       `${LEDGER_FILE}: src/a.tsx keeps 4, above its 2 at abc1234567; the ledger only falls, so name the job instead`,
+    ]);
+  });
+
+  it("passes a module moved at or under its count, and fails one moved with more", () => {
+    const moved = new Set(["src/a.tsx", "src/moved/b.tsx"]);
+    expect(
+      baseFindings(ledger("src/a.tsx 2\nsrc/moved/b.tsx 3\n"), base, moved),
+    ).toEqual([]);
+    expect(
+      baseFindings(ledger("src/a.tsx 2\nsrc/moved/b.tsx 4\n"), base, moved),
+    ).toEqual([
+      `${LEDGER_FILE}: src/moved/b.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
+    ]);
+  });
+
+  it("does not let a module that named its jobs fund a new one", () => {
+    expect(
+      baseFindings(ledger("src/a.tsx 2\nsrc/c.tsx 1\n"), base, read),
+    ).toEqual([
+      `${LEDGER_FILE}: src/c.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
     ]);
   });
 
   it("skips the comparison when the base has no ledger, and fails an unread base", () => {
     expect(
-      baseFindings(ledger("src/a.tsx 9\n"), { kind: "absent", at: "abc" }),
+      baseFindings(
+        ledger("src/a.tsx 9\n"),
+        { kind: "absent", at: "abc" },
+        read,
+      ),
     ).toEqual([]);
     expect(
-      baseFindings(ledger("src/a.tsx 1\n"), {
-        kind: "unread",
-        why: "the base abc cannot be read (fatal: bad object)",
-      }),
+      baseFindings(
+        ledger("src/a.tsx 1\n"),
+        {
+          kind: "unread",
+          why: "the base abc cannot be read (fatal: bad object)",
+        },
+        read,
+      ),
     ).toEqual([
       `${LEDGER_FILE}: the base abc cannot be read (fatal: bad object), so the ledger cannot be checked against its base`,
     ]);

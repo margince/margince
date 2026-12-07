@@ -181,8 +181,7 @@ const SET_BY_TRIGGER = {
 
 // How the system or a user put the lead on its rung, after the rung's name.
 export function statusSetBy(lead: Lead, t: ReturnType<typeof useT>): string {
-  const key = leadStatusLabel(lead.status);
-  const label = key ? t(key) : lead.status;
+  const label = t(leadStatusLabel(lead.status));
   if (lead.status_set_by === "human") {
     return t("lead.ladder.byHand", { label });
   }

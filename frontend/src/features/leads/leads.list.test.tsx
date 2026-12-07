@@ -622,7 +622,7 @@ describe("LeadsScreen — rich create (P-15)", () => {
 });
 
 describe("LeadsScreen — archived marking (P-3)", () => {
-  it("shows a Disqualified badge on a row with archived_at set", async () => {
+  it("names a disqualified row's ending once, in its status pill and in no amber mark", async () => {
     stubFetch(async () =>
       jsonResponse({
         data: [
@@ -639,12 +639,13 @@ describe("LeadsScreen — archived marking (P-3)", () => {
     await waitFor(() =>
       expect(screen.getByText("Jonas Petersen")).toBeTruthy(),
     );
-    const warned = screen
-      .getAllByText(englishCopy["lead.disqualified"], {
-        selector: ".badge-label",
-      })
-      .filter((label) => label.closest(".badge.badge-warning"));
-    expect(warned).toHaveLength(1);
+    const pills = screen.getAllByText(englishCopy["lead.statusDisqualified"], {
+      selector: ".badge-label",
+    });
+    expect(pills.map((label) => label.closest(".badge")?.className)).toEqual([
+      "badge badge-status",
+    ]);
+    expect(document.querySelector(".badge-warning")).toBeNull();
   });
 });
 

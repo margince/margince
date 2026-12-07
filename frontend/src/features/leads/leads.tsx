@@ -328,4 +328,4 @@ export function LeadScreen({ id }: Readonly<{ id: string }>) {
 
 export { promoteEligible, scoreTone } from "./leadpresentation";
 export { LeadsScreen } from "./leads.list";
-export { terminalBadge } from "./leadstanding";
+export { mergedMark } from "./leadstanding";

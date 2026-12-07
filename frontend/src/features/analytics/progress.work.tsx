@@ -23,8 +23,8 @@ import { Panel, PanelBody } from "../../design-system/panel";
 import { QueryGate } from "../../design-system/querystates";
 import { taskDueOnDay } from "../../format/calendarday";
 import { formatDate } from "../../format/format";
+import { leadStatusLabel } from "../../format/leadstatus";
 import { useLocale, useT } from "../../i18n";
-import type { MessageKey } from "../../i18n/en";
 import { useHealthScope } from "../../lib/healthscope";
 import { useMemberNames } from "../../lib/membernames";
 import { unwrap } from "../../lib/problem";
@@ -42,11 +42,6 @@ const LEAD_STATUSES: readonly OpenLeadStatus[] = [
   "engaged",
 ];
 const PAGE = 25;
-const LEAD_STATUS_LABEL = {
-  new: "lead.status.new",
-  contacted: "lead.status.contacted",
-  engaged: "lead.status.engaged",
-} as const satisfies Record<OpenLeadStatus, MessageKey>;
 
 type Paged<Row> = Readonly<{
   data: Row[];
@@ -261,9 +256,9 @@ function OpenLeads({
         options={LEAD_STATUSES}
         value={status}
         labels={{
-          new: t(LEAD_STATUS_LABEL.new),
-          contacted: t(LEAD_STATUS_LABEL.contacted),
-          engaged: t(LEAD_STATUS_LABEL.engaged),
+          new: t(leadStatusLabel("new")),
+          contacted: t(leadStatusLabel("contacted")),
+          engaged: t(leadStatusLabel("engaged")),
         }}
         counts={counts}
         onChange={setStatus}

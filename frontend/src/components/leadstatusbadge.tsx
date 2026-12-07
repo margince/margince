@@ -3,23 +3,16 @@
 
 import type { components } from "../api/schema";
 import { StatusBadge } from "../design-system/statusbadge";
-import { leadStatusKind, leadStatusLabel } from "../format/leadstatus";
+import { leadStatusLabel, leadStatusLook } from "../format/leadstatus";
 import { useT } from "../i18n";
 
-/**
- * A lead's status as a badge in the reader's words. The dot marks the status
- * that waits on the rep.
- */
+/** A lead's status as a badge in the reader's words. */
 export function LeadStatusBadge({
   status,
 }: Readonly<{ status: components["schemas"]["Lead"]["status"] }>) {
   const t = useT();
-  const kind = leadStatusKind(status);
+  const { kind, dot } = leadStatusLook(status);
   return (
-    <StatusBadge
-      kind={kind}
-      label={t(leadStatusLabel(status))}
-      dot={kind === "attention"}
-    />
+    <StatusBadge kind={kind} label={t(leadStatusLabel(status))} dot={dot} />
   );
 }

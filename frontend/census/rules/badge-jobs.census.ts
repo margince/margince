@@ -3,6 +3,8 @@
 
 // A `<Badge>` that names no `job` draws the plain soft pill. The ledger pins
 // each module's count of them, and a count only falls.
+// Not counted: the views' `badge()` builder (src/mcp-apps/badge.ts), which takes
+// no job, and a Badge reached through `const Pill = Badge`, createElement or `as={Badge}`.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -87,7 +89,7 @@ export function readLedger(text: string): Ledger {
 
 // The sum of the ledger's counts. It may only fall: a module that names its
 // jobs lowers its line and this number in the same change.
-export const JOBLESS_BADGES = 542;
+export const JOBLESS_BADGES = 541;
 
 // More sites than a module's pin fail, even when another module lost one.
 // Fewer ask for the pin to come down, so the slack cannot be spent again.
@@ -151,11 +153,39 @@ export function baseLedger(
   return base;
 }
 
+/**
+ * Each new line's pin, taken from a line whose module is gone, as a move leaves
+ * it. The largest gone line goes to the largest new one, and each funds one.
+ */
+function movedFrom(
+  ledger: ReadonlyMap<string, number>,
+  before: ReadonlyMap<string, number>,
+  read: ReadonlySet<string>,
+): Map<string, number> {
+  const gone = [...before]
+    .filter(([path]) => !ledger.has(path) && !read.has(path))
+    .map(([, count]) => count)
+    .sort((a, b) => b - a);
+  const arrived = [...ledger]
+    .filter(([path]) => !before.has(path))
+    .sort(([, a], [, b]) => b - a);
+  const moves = new Map<string, number>();
+  for (const [path, count] of arrived) {
+    const at = gone.findIndex((carried) => carried >= count);
+    if (at >= 0) {
+      moves.set(path, gone[at] ?? count);
+      gone.splice(at, 1);
+    }
+  }
+  return moves;
+}
+
 // A hand edit could raise one module's line and lower another's at the same
 // total. So each line is held against the same ledger at the base.
 export function baseFindings(
   ledger: ReadonlyMap<string, number>,
   base: BaseText,
+  read: ReadonlySet<string>,
 ): string[] {
   if (base.kind === "unread") {
     return [
@@ -164,8 +194,9 @@ export function baseFindings(
   }
   if (base.kind !== "text") return [];
   const before = readLedger(base.text).counts;
+  const moves = movedFrom(ledger, before, read);
   return [...ledger].flatMap(([path, count]) => {
-    const was = before.get(path);
+    const was = before.get(path) ?? moves.get(path);
     if (was === undefined) {
       return [
         `${LEDGER_FILE}: ${path} is not in the ledger at ${base.at}; the ledger only falls, so name the job instead`,
@@ -179,7 +210,7 @@ export function baseFindings(
   });
 }
 
-/** A shipped module: a test hands Badge a bare label to prove what it draws. */
+/** A module the app or Storybook draws: a test hands Badge a bare label to prove what it draws. */
 const shippedModule = (file: CensusFile) =>
   (file.area === "src" || file.area === "extensions") &&
   file.source !== undefined &&
@@ -221,7 +252,11 @@ export const rule: CensusRule = {
     );
     return [
       ...ledger.problems,
-      ...baseFindings(ledger.counts, baseLedger()),
+      ...baseFindings(
+        ledger.counts,
+        baseLedger(),
+        new Set(corpus.map((file) => file.rel)),
+      ),
       ...ledgerFindings(
         jobless,
         ledger.counts,
@@ -232,5 +267,6 @@ export const rule: CensusRule = {
   advice:
     "A new <Badge> names its job: count, status or category (BADGE_JOBS). " +
     "A module whose count fell lowers its line in census/badge-jobless-waivers.txt " +
-    "and JOBLESS_BADGES by the same number; never add a line or raise a count.",
+    "and JOBLESS_BADGES by the same number; never add a line or raise a count. " +
+    "A moved module takes its line to the new path.",
 };
