@@ -4,10 +4,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, within } from "storybook/test";
 import type { components } from "../../api/schema";
-import {
-  expectNextBarHoldsItsText,
-  FOCUS_STEP,
-} from "../../testing/nextbarchecks";
+import { expectFocusStepHoldsItsText } from "../../testing/focusstepchecks";
 import {
   installFetchStub,
   jsonResponse,
@@ -132,11 +129,7 @@ const unbroken: Story = {
   ),
   play: ({ canvasElement }) => {
     // browser: layout, a subject with no space wraps inside the step and clear of its verbs
-    return expectNextBarHoldsItsText(
-      canvasElement,
-      UNBROKEN_SUBJECT,
-      FOCUS_STEP,
-    );
+    return expectFocusStepHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
   },
 };
 export const UnbrokenSubjectPhone: Story = {

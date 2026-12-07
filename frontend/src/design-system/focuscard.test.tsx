@@ -25,6 +25,7 @@ import {
   type FocusStatus,
   type FocusStep,
   rankFocusSteps,
+  withDoors,
 } from "./focuscard";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -123,6 +124,25 @@ describe("a reader who may not act", () => {
     expect(onSnooze).toHaveBeenCalledOnce();
   });
 
+  it("keeps a verb that only opens a place beside the statement", () => {
+    render(
+      <FocusCard
+        status={status}
+        statement="You can view this account but not change it."
+        steps={[
+          step({
+            key: "Staff the case",
+            kind: "urgent",
+            open: <Button>Open the deal</Button>,
+            action: <Button>Log something</Button>,
+          }),
+        ]}
+      />,
+    );
+    expect(screen.getByRole("button", { name: "Open the deal" })).toBeVisible();
+    expect(screen.queryByRole("button", { name: "Log something" })).toBeNull();
+  });
+
   it("offers no Add with nothing next", () => {
     render(
       <FocusCard
@@ -152,7 +172,7 @@ describe("the status line", () => {
   it("labels the source only when a model wrote it", () => {
     const { rerender } = render(<FocusCard status={status} empty={null} />);
     expect(screen.queryByText(/Margince ·/)).toBeNull();
-    expect(screen.queryByText(en["standing.sources.records"])).toBeNull();
+    expect(document.querySelector(".focus-card-head .badge")).toBeNull();
     rerender(<FocusCard status={status} empty={null} modelSources={3} />);
     expect(screen.getByText("Margince · 3 sources")).toBeInTheDocument();
   });
@@ -192,6 +212,26 @@ describe("the signals", () => {
     expect(
       document.querySelectorAll(".focus-card-signal[data-driving]"),
     ).toHaveLength(0);
+  });
+
+  it("opens where a signal's rows are, as a button or a link", () => {
+    const onOpen = vi.fn();
+    render(
+      <FocusCard
+        status={status}
+        empty={null}
+        signals={withDoors(many.slice(0, 3), {
+          a: { onOpen },
+          b: { href: "#/deals/d-1" },
+        })}
+      />,
+    );
+    fireEvent.click(screen.getByRole("button", { name: en["stat.open"] }));
+    expect(onOpen).toHaveBeenCalledOnce();
+    expect(screen.getByRole("link", { name: en["stat.open"] })).toHaveAttribute(
+      "href",
+      "#/deals/d-1",
+    );
   });
 
   it("draws no strip with no signal", () => {

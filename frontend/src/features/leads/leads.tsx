@@ -269,8 +269,6 @@ function LeadRecord({ lead, id }: Readonly<{ lead: Lead; id: string }>) {
             thread={threadQuery}
             asOf={asOf}
             onOpenEmail={setOpenEmail}
-            onQualify={() => setPressed("qualify")}
-            onEmail={() => setComposing(true)}
             onLogged={refreshAfterTouch}
           />
         </LeadLatestInbound>

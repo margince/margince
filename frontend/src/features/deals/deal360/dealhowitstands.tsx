@@ -3,10 +3,6 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
-import type {
-  StandingSources,
-  StandingVerdict,
-} from "../../../design-system/howitstands";
 import {
   type StandingDim,
   StandingDims,
@@ -30,6 +26,10 @@ import {
 } from "../../../lib/lossreasons.queries";
 import { dealRoleLabel } from "../../../lib/recordlabels";
 import { routeHash } from "../../../lib/router";
+import type {
+  StandingSources,
+  StandingVerdict,
+} from "../../../lib/standingverdict";
 import { useViewerZone } from "../../../lib/viewerzone";
 import { wonReasonParts } from "../dealwinreason";
 import { DealFigures } from "./dealfigures";

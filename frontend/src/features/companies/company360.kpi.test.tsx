@@ -336,7 +336,7 @@ describe("company view — the KPI row never invents a figure", () => {
     // The strip never carries an overdue cell: what is owed past due is the
     // Payment row's reading and the Finance tab's.
     expect(within(strip).queryByText("Overdue")).toBeNull();
-    // A prospect still learns how the relationship stands, in How it stands.
+    // A prospect still learns how the relationship stands, on its Focus card.
     expect(
       screen.getAllByText(englishCopy["co.health.dim.relationship"]).length,
     ).toBeGreaterThan(0);
@@ -888,7 +888,7 @@ describe("the money slot says its reason once and borrows no figure", () => {
     );
 
     expect(within(region).getByText("Open deals")).toBeTruthy();
-    // The relationship reads in How it stands above the figures, whatever the
+    // The relationship reads on the Focus card above the figures, whatever the
     // money cells could or could not read.
     expect(
       screen.getAllByText(englishCopy["co.health.dim.relationship"]).length,

@@ -10,7 +10,7 @@ import { StoryProviders } from "../../testing/story-utils";
 import { ProjectFigures } from "./projectreadings";
 import { deliveringProject360 } from "./projectstanding.fixtures";
 
-// The figures under a project's How it stands. Each cell states one reading
+// The figures behind a project's Focus card. Each cell states one reading
 // from the payload, and an empty or withheld one says so in words.
 
 afterEach(cleanup);

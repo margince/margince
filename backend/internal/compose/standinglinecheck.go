@@ -3,7 +3,7 @@
 
 package compose
 
-// The How it stands check: an activity landing on a contact, company or
+// The status line check: an activity landing on a contact, company or
 // project asks whether that record's status line still holds. The
 // cg:standing-line consumer (standingline.Trigger) queues one check per activity.
 
@@ -42,7 +42,7 @@ func standingLineCheckInsertOpts() *river.InsertOpts {
 	})
 }
 
-// StandingLineLane is the lane the How it stands check reads with. A nil
+// StandingLineLane is the lane the status line check reads with. A nil
 // brain registers nothing, and each page keeps the reading it derives.
 type StandingLineLane struct {
 	StandingLineBrain completer

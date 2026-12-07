@@ -17,7 +17,7 @@ export const NOT_HELD = new Set(["booked", "canceled", "no_show"]);
 
 /**
  * The logged items and messages a record's page already loaded, as the marks
- * the How it stands line draws. They cover mail sent and received, calls,
+ * the record's timeline draws. They cover mail sent and received, calls,
  * meetings held and notes. A task is a promise rather than a thing that happened, so it
  * stays a dot with a label. Only what the rows say is shown. A row whose text
  * is withheld names its kind and nothing else, and a name is shown only

@@ -32,7 +32,7 @@ export type StandingPeek = PeekContent &
   Readonly<{ on?: "value" | "sub" | "both" }>;
 
 /**
- * The three readings beside the hero of How it stands: a dot, the
+ * The three readings behind a Focus card's Details: a dot, the
  * dimension's name, and its value with the line it rests on.
  */
 export function StandingDims({

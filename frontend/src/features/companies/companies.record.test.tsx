@@ -597,7 +597,7 @@ describe("CompanyScreen — History requests", () => {
 // relationship started.
 describe("CompanyScreen — the timeline says where it stops", () => {
   it("says the activity list is cut when the 360 reports more", async () => {
-    // How it stands pages one older row in to fill its quarter; the server
+    // The timeline pages one older row in to fill its quarter; the server
     // still holds more after it.
     const olderPage = {
       data: [

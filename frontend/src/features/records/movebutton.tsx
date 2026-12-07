@@ -97,6 +97,12 @@ export function hasMoveControl(move: PerformableMove): boolean {
   }
 }
 
+/** Whether the move only opens something: it writes nothing, so a reader who
+ *  may change nothing may still take it. */
+export function moveOnlyOpens(move: PerformableMove): boolean {
+  return move.action === "open_task" || move.action === "open_meeting_brief";
+}
+
 export function MoveButton({
   dealId,
   contactId,

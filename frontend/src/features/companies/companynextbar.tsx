@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
-import type { FocusMore, FocusStep } from "../../design-system/focuscard";
 import { taskLine, useTaskHolder } from "../../components/taskassignee";
+import type { FocusMore, FocusStep } from "../../design-system/focuscard";
 import { taskDueOnDay, taskDueZone } from "../../format/calendarday";
 import { formatDueCompact } from "../../format/format.dates";
 import { useLocale, usePlural, useT, type Words } from "../../i18n";
@@ -13,6 +13,7 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { useCompanySetAside } from "./companysetaside";
 import {
   MayBeDoneVerb,
+  type MomentVerbs,
   momentBasis,
   momentDefer,
   momentFallbackVerb,
@@ -149,11 +150,13 @@ export function useCompanyNext({
     const defer = momentDefer(moment, deferOf);
     const step = momentStep(moment, task, parts, {
       sentence: said?.sentence,
-      action: moment.may_be_done ? (
-        <MayBeDoneVerb moment={moment} companyId={view.company.id} />
-      ) : (
-        momentVerb({ moment, onOpenRecord, fallback })
-      ),
+      verbs: moment.may_be_done
+        ? {
+            action: (
+              <MayBeDoneVerb moment={moment} companyId={view.company.id} />
+            ),
+          }
+        : momentVerb({ moment, onOpenRecord, fallback }),
     });
     return {
       steps: [
@@ -189,7 +192,7 @@ export function useCompanyNext({
         late: parts.late,
         detail: taskDetail(task),
         sub: parts.heldBy(due || undefined),
-        action: fallback,
+        ...fallback,
       },
     ],
     about: [],
@@ -210,7 +213,7 @@ function momentStep(
   moment: NonNullable<Company360["moment"]>,
   task: NextStep | undefined,
   { late, heldBy }: StepParts,
-  { sentence, action }: Readonly<{ sentence?: string; action: ReactNode }>,
+  { sentence, verbs }: Readonly<{ sentence?: string; verbs: MomentVerbs }>,
 ): FocusStep {
   return {
     key: `moment-${moment.rule}`,
@@ -221,7 +224,7 @@ function momentStep(
     detail: task && taskDetail(task),
     sub: heldBy(sentence ?? moment.why_now),
     insight: momentBasis(moment),
-    action,
+    ...verbs,
   };
 }
 

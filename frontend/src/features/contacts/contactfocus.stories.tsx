@@ -7,10 +7,7 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import type { FocusStep } from "../../design-system/focuscard";
 import { en } from "../../i18n/en";
-import {
-  FOCUS_STEP,
-  expectNextBarHoldsItsText,
-} from "../../testing/nextbarchecks";
+import { expectFocusStepHoldsItsText } from "../../testing/focusstepchecks";
 import {
   installFetchStub,
   meRoute,
@@ -148,5 +145,5 @@ export const ReEngagedPhone: Story = {
   globals: { viewport: { value: "phone" } },
   tags: ["uat-phone"],
   play: ({ canvasElement }) =>
-    expectNextBarHoldsItsText(canvasElement, "They wrote back", FOCUS_STEP),
+    expectFocusStepHoldsItsText(canvasElement, "They wrote back"),
 };

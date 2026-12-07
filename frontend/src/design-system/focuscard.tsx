@@ -70,6 +70,8 @@ export type FocusStep = Readonly<{
   sub?: ReactNode;
   // A link to what the step was read from.
   insight?: ReactNode;
+  // Verbs that write nothing, only open a place; a `statement` keeps them.
+  open?: ReactNode;
   action?: ReactNode;
   snooze?: FocusSnooze;
 }>;
@@ -93,7 +95,16 @@ export type FocusSignal = Readonly<{
   value: string;
   detail?: string;
   tone?: ReadingTone;
+  // The tab its rows are on, or the one record it names, as the tile's door.
+  onOpen?: () => void;
+  href?: string;
 }>;
+
+/** Gives each signal named in `doors` its way to where its rows are. */
+export const withDoors = (
+  signals: readonly FocusSignal[],
+  doors: Readonly<Record<string, Pick<FocusSignal, "onOpen" | "href">>>,
+): FocusSignal[] => signals.map((each) => ({ ...each, ...doors[each.key] }));
 
 /** The other open tasks behind the step: how many, where the list is, and
  *  which they are. */
@@ -317,6 +328,8 @@ function Signal({
         value={signal.value}
         detail={signal.detail}
         tone={shownTone ? statTone(shownTone) : undefined}
+        onOpen={signal.onOpen}
+        href={signal.href}
       />
     </div>
   );
@@ -366,8 +379,8 @@ function StepBody({
   );
 }
 
-// A reader who may not take the verbs gets the statement in their place; the
-// set-aside stays, since it is the reader's own and takes no write grant.
+// A reader who may not take the verbs gets the statement in their place. The
+// verbs that only open a place and the set-aside stay: neither writes a record.
 function StepVerbs({
   step,
   statement,
@@ -381,14 +394,15 @@ function StepVerbs({
 }>) {
   const t = useT();
   const action = hideVerbs ? undefined : step.action;
-  const { snooze } = step;
+  const { open, snooze } = step;
   const counted = more && more.count > 0 ? more : undefined;
-  if (!action && !snooze && !statement && !counted) {
+  if (!action && !open && !snooze && !statement && !counted) {
     return null;
   }
   return (
     <div className="focus-card-verbs">
       {statement ? <p className="focus-card-statement">{statement}</p> : null}
+      {open}
       {action}
       {snooze && (
         <Button
@@ -429,13 +443,12 @@ function EvidenceLine({ evidence }: Readonly<{ evidence: FocusEvidence }>) {
 /**
  * Text held to two lines until asked. The whole text stays in the page: the
  * clamp only shortens it, and Show more shows only when the clamp hides
- * something. `tail` is a link set on the toggle's line.
+ * something.
  */
 export function ClampedText({
   text,
   className,
-  tail,
-}: Readonly<{ text: string; className: string; tail?: ReactNode }>) {
+}: Readonly<{ text: string; className: string }>) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [setBox, clipped] = useLineClamped(open, text);
@@ -461,14 +474,7 @@ export function ClampedText({
       >
         {text}
       </p>
-      {tail ? (
-        <span className="clamped-text-links">
-          {toggle}
-          {tail}
-        </span>
-      ) : (
-        toggle
-      )}
+      {toggle}
     </>
   );
 }

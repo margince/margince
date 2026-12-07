@@ -83,8 +83,8 @@ What this means for you:
 
 - A reply on a private thread you are part of counts for you. A colleague who cannot open that
   thread does not see the reply, and their dates, card and rows stay as they were.
-- When no message you can open has a reply, the Overview shows **None you can open**. A reply you
-  cannot open may still exist.
+- When no message you can open has a reply, **Last from them** on the Overview shows **None visible
+  to you**. A reply you cannot open may still exist.
 - Relationship strength and the colleague network are shared numbers. They count only messages the
   whole workspace can see, so every colleague reads the same number.
 - In History, a message is shown as theirs or yours by who wrote it. A colleague's mail that reached

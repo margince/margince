@@ -31,8 +31,6 @@ function Card({ record }: Readonly<{ record: Lead }>) {
       writer={writer}
       thread={timeline([])}
       asOf={AS_OF}
-      onQualify={() => undefined}
-      onEmail={() => undefined}
     />
   );
 }
@@ -69,7 +67,7 @@ function focus(
   );
 }
 
-it("heads an untouched lead with its wait and offers the touch with verbs", async () => {
+it("heads an untouched lead with its wait and offers the call that touches it", async () => {
   focus({ ...lead, status: "new" });
   expect(
     await screen.findByRole("heading", { name: /No first touch/ }),
@@ -78,9 +76,18 @@ it("heads an untouched lead with its wait and offers the touch with verbs", asyn
   expect(
     screen.getByRole("button", { name: englishCopy["lead.focus.logCall"] }),
   ).toBeVisible();
+});
+
+// The head beside the card carries Qualify and Email; the card never repeats them.
+it("leaves Qualify and Email to the head", async () => {
+  focus({ ...lead, status: "new" });
+  await screen.findByRole("heading", { name: /No first touch/ });
   expect(
-    screen.getByRole("button", { name: englishCopy["record.verb.email"] }),
-  ).toBeVisible();
+    screen.queryByRole("button", { name: englishCopy["lead.promote"] }),
+  ).toBeNull();
+  expect(
+    screen.queryByRole("button", { name: englishCopy["record.verb.email"] }),
+  ).toBeNull();
 });
 
 it("gives a reader who may not change the lead a statement, not a verb", async () => {

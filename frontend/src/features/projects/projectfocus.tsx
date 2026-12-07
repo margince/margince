@@ -22,34 +22,32 @@ import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
 import {
   FocusCard,
-  type FocusEvidence,
   type FocusSnooze,
   type FocusStep,
+  withDoors,
 } from "../../design-system/focuscard";
-import { StandingCitations } from "../../design-system/howitstands";
 import { ProvenanceTag } from "../../design-system/provenance";
 import { useRecordTimeline } from "../../design-system/recordtimeline";
+import { StandingCitations } from "../../design-system/standingcitations";
 import { StandingDims } from "../../design-system/standingdims";
 import { formatNumber } from "../../format/format";
 import { formatDayMonth } from "../../format/format.dates";
-import {
-  type Locale,
-  type Translator,
-  useLocale,
-  usePlural,
-  useT,
-} from "../../i18n";
+import { useLocale, usePlural, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import { useSourceOpener } from "../../lib/opensource";
 import { reveal } from "../../lib/reveal";
 import { useMe } from "../../lib/session";
-import { latestWord } from "../../lib/standinglatest";
+import { latestEvidence, latestWord } from "../../lib/standinglatest";
 import { withStandingLine } from "../../lib/standingline";
 import { dueOnDay, tasksPeek } from "../../lib/standingpeeks";
 import { useViewerZone } from "../../lib/viewerzone";
 import { projectFocusSignals, projectFocusStatus } from "./projectfocusmap";
 import { useUndoProjectHealth } from "./projecthealth.queries";
-import { PROJECT_COMMITMENTS_ANCHOR, ProjectFigures } from "./projectreadings";
+import {
+  PROJECT_COMMITMENTS_ANCHOR,
+  PROJECT_DEALS_ANCHOR,
+  ProjectFigures,
+} from "./projectreadings";
 import type { Project360 } from "./projectsections";
 import {
   type NextCommitment,
@@ -170,9 +168,20 @@ export function ProjectFocusCard({
           ? { head: t("project.focus.ratingNote"), quote: focus.note }
           : undefined) ??
         exchange ??
-        latestEvidence(history.activities, ctx, view.as_of, onOpenHistory)
+        latestEvidence(
+          latestWord(history.activities, {
+            ...ctx,
+            record: zone,
+            asOf: view.as_of,
+            onOpen: onOpenHistory,
+          }),
+        )
       }
-      signals={projectFocusSignals(view, lastInbound, ctx)}
+      signals={withDoors(projectFocusSignals(view, lastInbound, ctx), {
+        tasks: { onOpen: reveal(PROJECT_COMMITMENTS_ANCHOR) },
+        update: { onOpen: onOpenHistory },
+        won: { onOpen: reveal(PROJECT_DEALS_ANCHOR) },
+      })}
       driving={focus.driving}
       details={
         <>
@@ -376,29 +385,6 @@ function taskSnooze(
       }
     },
     pending: update.isPending,
-  };
-}
-
-function latestEvidence(
-  activities: Parameters<typeof latestWord>[0],
-  ctx: Readonly<{ t: Translator; locale: Locale; zone: string }>,
-  asOf: string,
-  onOpen: () => void,
-): FocusEvidence | undefined {
-  const latest = latestWord(activities, {
-    ...ctx,
-    record: ctx.zone,
-    asOf,
-    onOpen,
-  });
-  if (!latest) {
-    return undefined;
-  }
-  return {
-    head: [latest.kind, latest.detail, latest.when].filter(Boolean).join(" · "),
-    quote: latest.text,
-    byMargince: latest.byMargince,
-    onOpen: latest.onOpen,
   };
 }
 

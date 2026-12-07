@@ -19,7 +19,7 @@ import { useLocale, useT } from "../../../i18n";
 import { useCanWrite } from "../../../lib/capability";
 import { useLossReasons } from "../../../lib/lossreasons.queries";
 import { useViewerId } from "../../../lib/session";
-import { latestWord } from "../../../lib/standinglatest";
+import { latestEvidence, latestWord } from "../../../lib/standinglatest";
 import { useViewerZone } from "../../../lib/viewerzone";
 import type { DealMoveFocus } from "../dealstatus";
 import {
@@ -86,7 +86,14 @@ export function DealFocusCard({
     move.evidence ??
     focus.note ??
     exchange ??
-    latestEvidence(inputs, words, onOpenHistory);
+    latestEvidence(
+      latestWord(inputs.activities, {
+        ...words,
+        record: zone,
+        asOf: inputs.asOf,
+        onOpen: onOpenHistory,
+      }),
+    );
   return (
     <FocusCard
       status={focus.status}
@@ -153,30 +160,6 @@ function closedStatus(
     note: verdict?.note
       ? { head: words.t("deal.focus.closeNote"), quote: verdict.note }
       : undefined,
-  };
-}
-
-function latestEvidence(
-  inputs: DealStandingInputs,
-  { t, locale, zone }: DealFocusWords,
-  onOpenHistory?: () => void,
-): FocusEvidence | undefined {
-  const latest = latestWord(inputs.activities, {
-    t,
-    locale,
-    zone,
-    record: zone,
-    asOf: inputs.asOf,
-    onOpen: onOpenHistory,
-  });
-  if (!latest) {
-    return undefined;
-  }
-  return {
-    head: [latest.kind, latest.detail, latest.when].filter(Boolean).join(" · "),
-    quote: latest.text,
-    byMargince: latest.byMargince,
-    onOpen: latest.onOpen,
   };
 }
 

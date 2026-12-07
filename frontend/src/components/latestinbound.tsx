@@ -8,19 +8,12 @@ import {
   useQueryClient,
 } from "@tanstack/react-query";
 import { FileText, ListChecks, Mail, MessageCircle } from "lucide-react";
-import {
-  type ComponentProps,
-  createContext,
-  type ReactNode,
-  useContext,
-  useState,
-} from "react";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { Button } from "../design-system/atoms";
 import { ErrorLine } from "../design-system/errorline";
 import type { FocusEvidence, FocusStep } from "../design-system/focuscard";
-import { NextBar } from "../design-system/nextbar";
 import { type Translator, useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { taskWriteKeys } from "../lib/activitykeys";
@@ -79,7 +72,7 @@ export function useLatestInboundRead(entityType: EntityKind, entityId: string) {
   return useQuery(latestInboundQuery(entityType, entityId));
 }
 
-/** What a record page hands its Next bar about the item. */
+/** What a record page hands its Focus card about the item. */
 type JustInScopeValue = Readonly<{
   latest: JustIn | undefined;
   entityType: EntityKind;
@@ -96,7 +89,7 @@ type JustInScopeValue = Readonly<{
 
 const JustInContext = createContext<JustInScopeValue | null>(null);
 
-/** Makes the record's item known to the Next bar inside `children`. */
+/** Makes the record's item known to the Focus card inside `children`. */
 export function JustInScope({
   children,
   ...value
@@ -151,90 +144,6 @@ function useOpenItem(scope: JustInScopeValue | null): (() => void) | undefined {
     : undefined;
 }
 
-type NextBarProps = ComponentProps<typeof NextBar>;
-
-/**
- * A record's Next bar that knows what just came in. The item takes the bar
- * when nothing more urgent is next. So the page never says there is nothing to
- * do under a mail that asks for something. Otherwise it is one line above the
- * bar. `urgent` defaults to the bar saying it is late. A bar whose move cites
- * the item (`about`) already says it, so it draws alone. With nothing next,
- * the last exchange is a history line above the bar, unless the page shows
- * that exchange elsewhere on its Overview (`lastExchange={false}`).
- */
-export function RecordNextBar({
-  urgent,
-  about = [],
-  lastExchange = true,
-  ...bar
-}: NextBarProps &
-  Readonly<{
-    urgent?: boolean;
-    about?: readonly (string | null | undefined)[];
-    lastExchange?: boolean;
-  }>) {
-  const t = useT();
-  const scope = useContext(JustInContext);
-  const latest = scope?.latest;
-  const open = useOpenItem(scope);
-  if (!scope) {
-    return <NextBar {...bar} />;
-  }
-  if (!latest || about.includes(latest.activity.id)) {
-    // With nothing next, the last exchange shows as history above the bar.
-    // It is never the bar's own content: a past meeting is not a next step.
-    return bar.title === undefined && lastExchange ? (
-      <>
-        <LastExchangeLine scope={scope} />
-        <NextBar {...bar} />
-      </>
-    ) : (
-      <NextBar {...bar} />
-    );
-  }
-  if (urgent ?? bar.late?.tone === "danger") {
-    return (
-      <>
-        <LatestInboundLine
-          latest={latest}
-          onOpen={open}
-          pressLabel={readLabel(latest.kind, t)}
-        />
-        <NextBar {...bar} />
-      </>
-    );
-  }
-  return (
-    <JustInNextBar scope={scope} latest={latest} open={open} more={bar.more} />
-  );
-}
-
-function JustInNextBar({
-  scope,
-  latest,
-  open,
-  more,
-}: Readonly<{
-  scope: JustInScopeValue;
-  latest: JustIn;
-  open?: () => void;
-  more?: NextBarProps["more"];
-}>) {
-  const t = useT();
-  const step = justInStep(scope, latest, open, t);
-  return (
-    <NextBar
-      title={step.title}
-      late={step.late}
-      detail={step.detail}
-      sub={step.sub}
-      insight={step.insight}
-      action={step.action}
-      more={more}
-    />
-  );
-}
-
 /**
  * The record's unanswered item as a candidate for a Focus card's step slot,
  * unless the step already in hand cites it (`about`). Undefined outside a
@@ -253,7 +162,6 @@ export function useJustInStep(
   return justInStep(scope, latest, open, t);
 }
 
-// One spelling of the item for the Next bar and the Focus card alike.
 function justInStep(
   scope: JustInScopeValue,
   latest: JustIn,
@@ -284,13 +192,11 @@ function justInStep(
       <>
         {scope.actions?.(activity)}
         <TaskFromItem scope={scope} latest={latest} />
-        {notice && (
-          <Button variant="ghost" onClick={notice}>
-            {t("latest.noticed")}
-          </Button>
-        )}
       </>
     ),
+    // Noticed sets the item aside on this browser and writes nothing, so a
+    // reader who may take no verb keeps it.
+    snooze: notice && { onSnooze: notice, label: t("latest.noticed") },
   };
 }
 
@@ -366,33 +272,6 @@ export function useLastExchange(
   };
 }
 
-// The last exchange as one history line above a Next bar with nothing next.
-function LastExchangeLine({ scope }: Readonly<{ scope: JustInScopeValue }>) {
-  const exchange = useLastExchange(
-    scope.entityType,
-    scope.entityId,
-    scope.onOpenEmail,
-  );
-  if (!exchange) {
-    return null;
-  }
-  return (
-    <div className="latest-line latest-history">
-      <span className="latest-line-text">
-        <span className="latest-line-kind">{exchange.head}</span>
-        {exchange.quote && (
-          <span className="latest-line-subject">{exchange.quote}</span>
-        )}
-      </span>
-      {exchange.onOpen && (
-        <Button variant="link" onClick={exchange.onOpen}>
-          {exchange.openLabel}
-        </Button>
-      )}
-    </div>
-  );
-}
-
 /**
  * Makes the item the reader's task. A request is accepted, so completing the
  * task settles it; anything else is a task made from the item. Either way the
@@ -449,8 +328,8 @@ function TaskFromItem({
   );
 }
 
-/** The item as one line: in the record's head on the other tabs, and above a
- *  Next bar with more urgent work. Without `onOpen` it says what came in. */
+/** The item as one line in the record's head on the tabs past the Overview.
+ *  Without `onOpen` it says what came in. */
 export function LatestInboundLine({
   latest,
   onOpen,

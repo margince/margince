@@ -14,7 +14,7 @@ import { commitmentsReading, phaseTimes } from "./projectstanding";
 import { commitmentsPeek, documentsPeek } from "./projectstanding.peeks";
 import { phaseName } from "./projectstanding.words";
 
-// The figures at the foot of How it stands: time in the current phase, the
+// The figures behind the Focus card's Details: time in the current phase, the
 // open commitments and the files on the project. A cell whose source has a
 // card or a drawer on the page opens it.
 

@@ -6,13 +6,18 @@ import {
   useJustInStep,
   useLatestInboundRead,
 } from "../../components/latestinbound";
-import { FocusCard, type FocusStep } from "../../design-system/focuscard";
-import { StandingCitations } from "../../design-system/howitstands";
+import {
+  FocusCard,
+  type FocusStep,
+  withDoors,
+} from "../../design-system/focuscard";
 import { useRecordTimeline } from "../../design-system/recordtimeline";
+import { StandingCitations } from "../../design-system/standingcitations";
 import { useLocale, useT } from "../../i18n";
 import { useCompanyZone } from "../../lib/companyzone";
 import type { ContactTab } from "../../lib/contacttab";
 import { useSourceOpener } from "../../lib/opensource";
+import { routeHash } from "../../lib/router";
 import { saidEvidence } from "../../lib/standinglatest";
 import { withStandingLine } from "../../lib/standingline";
 import { useViewerZone } from "../../lib/viewerzone";
@@ -90,7 +95,12 @@ export function ContactFocusCard({
       add={statement ? undefined : next.add}
       more={next.more}
       evidence={saidEvidence(history.activities, view, words, openHistory)}
-      signals={contactFocusSignals(view, words, unanswered)}
+      signals={withDoors(contactFocusSignals(view, words, unanswered), {
+        lastFrom: { onOpen: openHistory },
+        owe: { onOpen: openHistory },
+        deal: dealDoor(view, onOpenTab),
+        meeting: { onOpen: () => onOpenTab("meetings") },
+      })}
       driving={focus.driving}
       details={
         <ContactStandingDetails
@@ -102,6 +112,15 @@ export function ContactFocusCard({
       }
     />
   );
+}
+
+// The open deal the tile names is one record, so it links to that deal's page;
+// with none named, the tile opens the Deals tab.
+function dealDoor(view: Contact360, onOpenTab: (tab: ContactTab) => void) {
+  const deal = view.commercial?.deal;
+  return deal
+    ? { href: routeHash({ screen: "deals", id: deal.deal_id }) }
+    : { onOpen: () => onOpenTab("deals") };
 }
 
 // The contact's call, as the status line and the ring behind Details read it:

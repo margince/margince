@@ -18,8 +18,6 @@ export function LeadOverviewPane({
   thread,
   asOf,
   onOpenEmail,
-  onQualify,
-  onEmail,
   onLogged,
 }: Readonly<{
   lead: Lead;
@@ -33,9 +31,6 @@ export function LeadOverviewPane({
   // The instant the page read the lead at; every reading here is made at it.
   asOf: string;
   onOpenEmail: (activityId: string) => void;
-  onQualify: () => void;
-  // Opens the header's composer, the one mail the page writes.
-  onEmail?: () => void;
   onLogged?: () => void;
 }>) {
   return (
@@ -45,8 +40,6 @@ export function LeadOverviewPane({
         writer={writer}
         thread={thread}
         asOf={asOf}
-        onQualify={onQualify}
-        onEmail={onEmail}
         onLogged={onLogged}
         onOpenEmail={onOpenEmail}
       />

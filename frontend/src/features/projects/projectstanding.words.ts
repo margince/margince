@@ -1,4 +1,3 @@
-import type { StandingVerdict } from "../../design-system/howitstands";
 import type { StandingDim } from "../../design-system/standingdims";
 import type {
   TimelineEvent,
@@ -10,6 +9,7 @@ import { formatDayMonthNearYear } from "../../format/format.dates";
 import type { Translator, Words } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { labelFor } from "../../lib/labelfor";
+import type { StandingVerdict } from "../../lib/standingverdict";
 import type { ProjectHealthState } from "./projecthealth.queries";
 import { phaseMoverSentence } from "./projectphasemover";
 import { isProjectPhase, PHASE_LABEL } from "./projects.form";

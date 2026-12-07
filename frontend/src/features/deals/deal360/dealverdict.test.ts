@@ -3,9 +3,9 @@
 
 import { describe, expect, it } from "vitest";
 import type { components } from "../../../api/schema";
-import type { StandingVerdict } from "../../../design-system/howitstands";
 import { UTC_ZONE } from "../../../format/timezone";
 import { translate } from "../../../i18n";
+import type { StandingVerdict } from "../../../lib/standingverdict";
 import { deal, stages } from "../deals.testkit";
 import type { DealStandingInputs } from "./dealstanding";
 import { openDealVerdict } from "./dealverdict";

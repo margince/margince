@@ -16,13 +16,13 @@ Archived records keep their separate read-only page.
 
 The newest thing the contact sent in the last 7 days that nobody has answered is "Just in". The server reads it (`GET /activities/latest-inbound`, `backend/internal/modules/activities/latestinbound.go`). Mail and messages come from the `waiting_reply` read. A website form counts until a later sent mail or message, a call or a held meeting answers it. An item a task stands for is left out.
 
-`RecordNextBar` (`frontend/src/components/latestinbound.tsx`) puts the item in the Next bar on every record type. It takes the bar when nothing urgent is next: a late item, a moment or a move the page marks urgent. Otherwise it is one line above the bar. A bar whose move already cites the item draws alone.
+`useJustInStep` (`frontend/src/components/latestinbound.tsx`) hands the item to the Focus card on every record type, as a step of kind `inbound`. The card puts it in the step slot unless a step the page marks urgent (a late task, a moment, a deal's move) outranks it (`rankFocusSteps`); then it waits under "+1 more". A step that already cites the item leaves it out.
 
-With nothing next and no item, `RecordNextBar` draws the record's last exchange (`last_exchange` on the same read) as a history line above the bar. The contact and company pages turn the line off (`lastExchange={false}`): "What was said" and the "Last contact" tile already show that exchange there. Deals, leads and projects keep it. The bar never takes that exchange as its content, because a past meeting is history and not a next step. A `whose_move` of `neither` adds nothing to the line, because a missing reply direction does not show that no work is left.
+On a deal, lead or project, `useLastExchange` gives the record's last exchange (`last_exchange` on the same read) as the card's evidence. The contact and company cards quote the newest thing said instead, and "What was said" and the "Last contact" signal show that exchange there. The exchange is never the step, because a past meeting is history and not a next step. A `whose_move` of `neither` adds nothing to the line, because a missing reply direction does not show that no work is left.
 
-On a contact, the empty bar says "No follow-up task recorded." only after the quiet rung. It needs the contact's tasks read, with none hidden from the reader (`AnswerBar` in `contacttoday.tsx`). A reader who may log activity also gets **Add follow-up**, which opens the task form.
+On a contact, the empty step slot says "No follow-up task recorded." only after the quiet rung. It needs the contact's tasks read, with none hidden from the reader (`answer` in `contacttoday.tsx`). A reader who may log activity also gets **Add follow-up**, which opens the task form.
 
-**Create task** accepts a mail's request when the server says it can (`accepts_request`), so finishing the task settles it. Anything else becomes a task made from the item. "Noticed" hides it in this browser, and no older item takes its place. On the other tabs it is one line under the badges.
+**Create task** accepts a mail's request when the server says it can (`accepts_request`), so finishing the task settles it. Anything else becomes a task made from the item. "Noticed" hides it in this browser, and no older item takes its place. It writes no record, so a reader who may change nothing keeps it and **Read email**. On the other tabs it is one line under the badges.
 
 After it, a moment that needs action, an open task or a promise still owed comes first. Otherwise the relationship brief comes first. When no brief exists, a plain line that states the recorded identity takes its place. Source and the date the record was created show beside the owner in the header. A failed brief has its own retry; a failure does not turn into an empty profile.
 
@@ -54,11 +54,11 @@ On a small screen, `Details & permissions` opens the same sidebar content over t
 
 Focus chooses and orders entries the normal way, with no pin controls and no stored pins that change it. The separate full work queue keeps its pins as they work today. The backend chooses Focus before it applies personal pins to the queue. So old stored pins cannot pull a note that asks for no action into Focus, or change its order.
 
-The Next bar stays about this contact. With no move, no task and nothing just in, it says whose turn it is. It reads that from `last_exchange` in `GET /activities/latest-inbound`, the contact's newest call, meeting or message. `activities.WhoseMove` decides it, the same function the company page's strip uses, so the two cannot disagree. When several rows share the newest stored time, both read the row `activities.LastWord` picks by the answer rule, not the newest id.
+The Focus card stays about this contact. With no move, no task and nothing just in, it says whose turn it is. It reads that from `last_exchange` in `GET /activities/latest-inbound`, the contact's newest call, meeting or message. `activities.WhoseMove` decides it, the same function the company page's strip uses, so the two cannot disagree. When several rows share the newest stored time, both read the row `activities.LastWord` picks by the answer rule, not the newest id.
 
-A move whose action opens the composer drafts the message on the press and carries the AI ✦. `momentDrafts` in `contactpage.drawers.tsx` decides both, so the bar, the **Meetings** tab and the press cannot disagree. Only the bar's first move is filled: indigo when it drafts, green when it only opens a form or a record. Every other move has no fill.
+A move whose action opens the composer drafts the message on the press and carries the AI ✦. `momentDrafts` in `contactpage.drawers.tsx` decides both, so the card, the **Meetings** tab and the press cannot disagree. Only the card's first move is filled: indigo when it drafts, green when it only opens a form or a record. Every other move has no fill.
 
-The Next bar shows open privacy notice work before relationship suggestions. It reads the same
+The Focus card shows open privacy notice work before relationship suggestions. It reads the same
 contact-scoped queue as Home, with the same grants and row scope. **Review privacy duty** opens the
 case itself in Settings → Privacy, so the Worklist page limit does not hide it. Closed cases and
 notices already queued for delivery do not ask for another notice.
@@ -73,7 +73,7 @@ sent the message and it is still the newest one either way with a contact it wen
 `momentsSection` leaves out both cards when the message is hidden, and sets `moment.done` only where a press changes something
 (`backend/internal/compose/contact360/momentowndone.go`).
 
-The **Open tasks** card under the bar lists `next_steps` without what the bar draws. `nextBarChoice` in `contacttoday.tsx` answers both,
+The **Open tasks** card under the Focus card lists `next_steps` without what the card's step draws. `nextBarChoice` in `contacttoday.tsx` answers both,
 so no task shows twice. With nothing left to list, the card is not drawn. A section the reader may not see still draws it, and says so.
 
 The last-touch fields (`last_inbound_at`, `last_outbound_at`, `relationship_direction` and the rest)

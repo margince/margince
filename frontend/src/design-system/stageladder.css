@@ -276,7 +276,7 @@
   row-gap: var(--space-1);
 }
 
-/* THE BARS SHAPE (`variant="bars"`): the ladder inside How it stands. A
+/* THE BARS SHAPE (`variant="bars"`): the ladder in a stage chip's popover. A
    summary line, then one 6px bar per open stage with its name and its time
    under it. The bars share the width while every name fits, and the run
    scrolls under the same fade and buttons once one would be cut. */

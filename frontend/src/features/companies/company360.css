@@ -45,7 +45,7 @@
   }
 }
 
-/* The Overview's cards under How it stands: as many columns of at least
+/* The Overview's cards under the Focus card: as many columns of at least
    300px as the feed holds, so two cards pair on a wide feed and stack on a
    narrow one. */
 .co-overview-grid {

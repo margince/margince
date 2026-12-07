@@ -18,7 +18,11 @@ import { type Translator, useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { hasMoveControl, MoveButton } from "../records/movebutton";
+import {
+  hasMoveControl,
+  MoveButton,
+  moveOnlyOpens,
+} from "../records/movebutton";
 import {
   Citations,
   openCitation,
@@ -431,9 +435,7 @@ function useDealMoveFocus(
       kind: "urgent",
       title: words.title,
       sub: words.why,
-      action: move.blocked_reason
-        ? undefined
-        : dealMoveVerb(dealId, card, move),
+      ...(move.blocked_reason ? {} : dealMoveVerbs(dealId, card, move)),
       snooze: snooze
         ? { onSnooze: snooze.onDefer, pending: snooze.pending }
         : undefined,
@@ -458,25 +460,30 @@ function useDealMoveFocus(
   };
 }
 
-/** The verb the deal's step draws, or none when the move has no control. */
-function dealMoveVerb(
+/** The verb the deal's step draws, none when the move has no control. One
+ *  that only opens something is kept for a reader who may change nothing. */
+function dealMoveVerbs(
   dealId: string,
   card: DealStatusCard,
   move: NonNullable<DealStatusCard["next"]>,
-): ReactNode | undefined {
+): Pick<FocusStep, "open" | "action"> {
   const reminder = reminderToComplete(card, move);
   if (reminder) {
-    return (
-      <ReminderDone
-        dealId={dealId}
-        reminder={reminder}
-        fallback={<MoveButton dealId={dealId} move={move} />}
-      />
-    );
+    return {
+      action: (
+        <ReminderDone
+          dealId={dealId}
+          reminder={reminder}
+          fallback={<MoveButton dealId={dealId} move={move} />}
+        />
+      ),
+    };
   }
-  return hasMoveControl(move) ? (
-    <MoveButton dealId={dealId} move={move} />
-  ) : undefined;
+  if (!hasMoveControl(move)) {
+    return {};
+  }
+  const verb = <MoveButton dealId={dealId} move={move} />;
+  return moveOnlyOpens(move) ? { open: verb } : { action: verb };
 }
 
 // The deal card's "Not now": set aside for this reader until the card names a

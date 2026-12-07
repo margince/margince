@@ -15,8 +15,8 @@ with the company, until someone rates it. It counts calendar days since the comp
 - **Active**: under 30 days.
 - **Cooling**: from day 30.
 - **Dormant**: from day 60.
-- **Stale**: from day 90, and also a company with no activity recorded at all that was added 30 or
-  more days ago.
+- **Inactive**: from day 90, and also a company with no activity recorded at all that was added 30
+  or more days ago.
 
 The line under the word gives the number of days, the date of the last activity and the three days
 of the rule.
@@ -34,7 +34,7 @@ Also called: cold accounts, gone quiet, account health, last contact.
 
 ### When does a company page suggest getting back in touch?
 
-When a company is on **Dormant** or **Stale**, its page suggests **Get back in touch with** the company. **Add
+When a company is on **Dormant** or **Inactive**, its page suggests **Get back in touch with** the company. **Add
 next step** adds that task for the company's owner.
 
 - A company with no owner gets no suggestion. Margince does not hand the task to anyone else.

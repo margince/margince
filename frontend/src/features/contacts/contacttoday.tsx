@@ -22,6 +22,7 @@ import { useSourceOpener } from "../../lib/opensource";
 import { tasksPeek } from "../../lib/standingpeeks";
 import { displayedSubject } from "../../lib/systemdisplay";
 import { taskDetail } from "../../lib/taskdetail";
+import { momentVerbWrites } from "../../lib/writeverbs";
 import { MoveButton } from "../records/movebutton";
 import { basisAddsARecord } from "../records/record360";
 import {
@@ -218,7 +219,7 @@ function momentStep(
     insight: basisAddsARecord(moment) ? (
       <MomentSource moment={moment} view={view} onOpenEmail={onOpenEmail} />
     ) : undefined,
-    action: momentVerbs(moment, view, onAction, notNow.failure),
+    ...momentVerbs(moment, view, onAction, notNow.failure),
     // The may-be-done verbs carry their own "Not yet", which is this same
     // dismissal, so a snooze beside them would offer one act twice.
     snooze:
@@ -234,36 +235,47 @@ function momentStep(
   };
 }
 
+// The verbs split as the Focus card takes them: one that writes nothing (a
+// call, an open) stays for a reader who may change nothing.
 function momentVerbs(
   moment: ContactMoment,
   view: Contact360,
   onAction: (action: ContactMomentAction) => void,
   failure: ReturnType<typeof useMomentSetAside>["failure"],
-): ReactNode {
+): Pick<FocusStep, "open" | "action"> {
   // A card asking whether the promise is done leads with Done, and carries the
   // call as a second action.
   if (moment.may_be_done) {
     const calls = moment.secondary_actions?.filter(
       (action) => action.kind === "call",
     );
-    return (
-      <>
+    return {
+      open: calls?.map((action) => (
+        <ActionVerb
+          key={action.kind}
+          action={action}
+          contact={view.contact}
+          onAction={onAction}
+        />
+      )),
+      action: (
         <MayBeDoneVerbs
           moment={moment}
           question={moment.may_be_done}
           view={view}
         />
-        {calls?.map((action) => (
-          <ActionVerb
-            key={action.kind}
-            action={action}
-            contact={view.contact}
-            onAction={onAction}
-          />
-        ))}
-      </>
-    );
+      ),
+    };
   }
+  const lead = (
+    <ActionVerb
+      action={moment.recommended_action}
+      contact={view.contact}
+      primary
+      onAction={onAction}
+    />
+  );
+  const leadWrites = momentVerbWrites(moment.recommended_action.kind);
   // Writing stays one press away when the server leads with the call.
   const writing =
     moment.recommended_action.kind === "call"
@@ -271,28 +283,26 @@ function momentVerbs(
           (action) => action.kind === "draft_reply",
         )
       : undefined;
-  return (
-    <>
-      <ActionVerb
-        action={moment.recommended_action}
-        contact={view.contact}
-        primary
-        onAction={onAction}
-      />
-      {writing?.map((action) => (
-        <ActionVerb
-          key={action.kind}
-          action={action}
-          contact={view.contact}
-          onAction={onAction}
-        />
-      ))}
-      {moment.done && (
-        <MomentDoneVerb done={moment.done} contactId={view.contact.id} />
-      )}
-      {failure && <ErrorLine error={failure} inline />}
-    </>
-  );
+  return {
+    open: leadWrites ? undefined : lead,
+    action: (
+      <>
+        {leadWrites && lead}
+        {writing?.map((action) => (
+          <ActionVerb
+            key={action.kind}
+            action={action}
+            contact={view.contact}
+            onAction={onAction}
+          />
+        ))}
+        {moment.done && (
+          <MomentDoneVerb done={moment.done} contactId={view.contact.id} />
+        )}
+        {failure && <ErrorLine error={failure} inline />}
+      </>
+    ),
+  };
 }
 
 // The first record the move rests on that its headline does not name, as a
@@ -352,7 +362,8 @@ function taskStep(task: Activity, view: Contact360, words: Words): FocusStep {
     late: late ? { label: late.badge, tone: "danger" } : undefined,
     detail: taskDetail(task),
     sub: <TaskTerms task={task} />,
-    action: (
+    // A call and opening the task write nothing, so every reader keeps them.
+    open: (
       <>
         <TaskCallAction task={task} pageContact={view.contact} />
         <MoveButton
@@ -391,6 +402,14 @@ function answer(
     return { steps: [], about: [], empty: t("record.notShown") };
   }
   if (moment.rule === "thin_relationship") {
+    const verb = (
+      <ActionVerb
+        action={moment.recommended_action}
+        contact={view.contact}
+        onAction={onAction}
+      />
+    );
+    const writes = momentVerbWrites(moment.recommended_action.kind);
     return {
       steps: [
         {
@@ -398,13 +417,8 @@ function answer(
           kind: "task",
           title: moment.headline,
           sub: t("contact.overview.coverage"),
-          action: (
-            <ActionVerb
-              action={moment.recommended_action}
-              contact={view.contact}
-              onAction={onAction}
-            />
-          ),
+          open: writes ? undefined : verb,
+          action: writes ? verb : undefined,
         },
       ],
       about: [],

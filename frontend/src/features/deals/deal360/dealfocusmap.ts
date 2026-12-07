@@ -12,7 +12,6 @@ import type {
   FocusSignal,
   FocusStatus,
 } from "../../../design-system/focuscard";
-import type { StandingVerdict } from "../../../design-system/howitstands";
 import { activityDay, activityIsAhead } from "../../../format/activitywhen";
 import {
   calendarDaysBetween,
@@ -28,6 +27,7 @@ import {
   translatePlural,
 } from "../../../i18n";
 import type { MessageKey } from "../../../i18n/en";
+import type { StandingVerdict } from "../../../lib/standingverdict";
 import { probabilityWords } from "../dealprobability";
 import { committeeContacts } from "./dealcommittee";
 import { closeWords } from "./dealheaderfacts";

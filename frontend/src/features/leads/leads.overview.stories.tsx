@@ -15,7 +15,7 @@ import { LeadOverviewPane } from "./leads.overview";
 import { useLeadPatch } from "./leads.patch";
 
 // The lead's Overview: the Focus card on top, then the score, what we know,
-// the enquiry and the qualify preview. No Next bar and no standing sheet.
+// the enquiry and the qualify preview.
 
 const meta: Meta = {
   title: "Records/Leads/Overview",
@@ -63,8 +63,6 @@ function Pane() {
       thread={thread}
       asOf="2026-06-06T15:00:00Z"
       onOpenEmail={() => undefined}
-      onQualify={() => undefined}
-      onEmail={() => undefined}
     />
   );
 }

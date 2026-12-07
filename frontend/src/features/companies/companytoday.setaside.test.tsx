@@ -14,7 +14,7 @@ import { installFetchStub, jsonResponse } from "../../testing/story-utils";
 import { useCompany360 } from "./company360";
 import { CompanyFocusCard } from "./companyfocus";
 
-// The account's moment can be snoozed from the Next bar, by the same
+// The account's moment can be snoozed from its Focus card, by the same
 // fingerprint store as the advice rows. The Undo brings it back.
 
 afterEach(() => {

@@ -3,10 +3,7 @@
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { LocaleProvider } from "../i18n";
-import {
-  expectNextBarHoldsItsText,
-  FOCUS_STEP,
-} from "../testing/nextbarchecks";
+import { expectFocusStepHoldsItsText } from "../testing/focusstepchecks";
 import { UNBROKEN_SUBJECT } from "../testing/unbrokentext";
 import { Button } from "./atoms";
 import { FocusCard, type FocusSignal, type FocusStep } from "./focuscard";
@@ -128,11 +125,7 @@ export const NoNextStep: Story = {
   },
   play: async ({ canvasElement }) => {
     // browser: layout, the empty step keeps its sentence clear of its verb
-    await expectNextBarHoldsItsText(
-      canvasElement,
-      "No next step set",
-      FOCUS_STEP,
-    );
+    await expectFocusStepHoldsItsText(canvasElement, "No next step set");
   },
 };
 
@@ -204,10 +197,6 @@ export const UnbrokenSubjectPhone: Story = {
   },
   play: async ({ canvasElement }) => {
     // browser: layout, an unbroken word wraps inside the step
-    await expectNextBarHoldsItsText(
-      canvasElement,
-      UNBROKEN_SUBJECT,
-      FOCUS_STEP,
-    );
+    await expectFocusStepHoldsItsText(canvasElement, UNBROKEN_SUBJECT);
   },
 };

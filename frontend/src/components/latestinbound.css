@@ -1,6 +1,6 @@
 /* "Just in": the newest unanswered thing they sent. On a record's Overview it
-   takes the Next bar, or is one line above a bar with something more urgent;
-   the same line sits in the record's head on the other tabs. */
+   is a step on the Focus card; the line sits in the record's head on the
+   other tabs. */
 
 .latest-when {
   font: var(--fontBodySmall);
@@ -65,16 +65,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-/* The last exchange above a Next bar with nothing next. It is history, not
-   something new, so it reads in the quiet surface and not the accent. */
-.latest-history {
-  align-items: center;
-  justify-content: space-between;
-  border-color: var(--borderSubtle);
-  background: var(--ground);
-}
-.latest-history .latest-line-kind {
-  color: var(--textSecondary);
 }

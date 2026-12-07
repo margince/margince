@@ -74,8 +74,6 @@ function Card({ record }: Readonly<{ record: Lead }>) {
       writer={writer}
       thread={thread([])}
       asOf={AS_OF}
-      onQualify={() => undefined}
-      onEmail={() => undefined}
     />
   );
 }

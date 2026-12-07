@@ -347,7 +347,7 @@
   color: var(--textSecondary);
 }
 
-/* The Overview's cards under How it stands: two columns while each keeps
+/* The Overview's cards under the Focus card: two columns while each keeps
    300px, one below that. */
 .pe-overview-grid {
   display: grid;

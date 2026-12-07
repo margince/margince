@@ -15,7 +15,7 @@ import { en } from "../../i18n/en";
 import { installFetchStub, meRoute } from "../../testing/story-utils";
 import { CompanyFocusCard } from "./companyfocus";
 
-// The Next bar's own promise: whenever it names something the reader owes, it
+// The Focus card's own promise: whenever it names something the reader owes, it
 // also offers the verb that answers it. That holds even where the moment's own
 // recommended action names no destination for `onOpenRecord` to open.
 // Both tests below fire on that shape. One is a moment the server sent with
@@ -95,7 +95,7 @@ function leadingCard(headline: string) {
   return within(card);
 }
 
-describe("the Next bar's own fallback verb", () => {
+describe("the Focus card's own fallback verb", () => {
   it("opens the named task when one is already on the account's list", () => {
     const opened = vi.fn();
     show(
@@ -171,7 +171,7 @@ describe("the Next bar's own fallback verb", () => {
   });
 });
 
-describe("the Next bar's verbs for a seat that may not write activities", () => {
+describe("the Focus card's verbs for a seat that may not write activities", () => {
   it("draws neither the reply nor Log, and keeps the moment's words", async () => {
     installFetchStub({ "GET /me": meRoute({ activity: ["read"] }) });
     show(
@@ -223,7 +223,7 @@ describe("the Next bar's verbs for a seat that may not write activities", () => 
   });
 });
 
-describe("the Next bar's task words", () => {
+describe("the Focus card's task words", () => {
   it("shows the account task's own words as one line under its subject", () => {
     show({
       ...BASE,

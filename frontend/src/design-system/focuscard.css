@@ -193,15 +193,6 @@
   margin-inline-start: -4px;
   font: var(--fontBodySmall);
 }
-/* Two links on one line: Show more beside the caller's own. */
-.clamped-text-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-4);
-}
-.clamped-text-links > .clamped-text-toggle {
-  margin-inline-start: 0;
-}
 
 /* The signals run to the card's edges; two to a row on a phone. */
 .focus-card-pane > .stat-strip-wrap {

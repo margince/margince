@@ -21,8 +21,8 @@ import {
 import { useContact360 } from "./contact360";
 import { ContactOpenTasks } from "./contactopentasks";
 
-// The Open tasks card under the contact's Next bar lists every open task the
-// bar does not already draw. A tick shows only where the reader may complete it.
+// The Open tasks card under the contact's Focus card lists every open task the
+// card does not already draw. A tick shows only where the reader may complete it.
 
 afterEach(() => {
   cleanup();
@@ -149,7 +149,7 @@ it("lists every open task, soonest first, while the bar shows a move", async () 
   ]);
 });
 
-it("leaves out the task the Next bar already shows", async () => {
+it("leaves out the task the Focus card already shows", async () => {
   mount(() => view(TASKS));
 
   await screen.findByText("Book the site visit");
@@ -203,7 +203,7 @@ it("draws no card when no task is open", async () => {
   expect(screen.queryByText(en["contact.card.openTasks"])).toBeNull();
 });
 
-it("draws no card when the Next bar holds the only open task", async () => {
+it("draws no card when the Focus card holds the only open task", async () => {
   mount(() => view(TASKS.slice(0, 1)));
 
   await screen.findByText("Dana Buyer");

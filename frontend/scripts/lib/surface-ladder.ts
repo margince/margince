@@ -76,7 +76,6 @@ export const UNDERLAY_HOSTS = [
   ".report-chart-bullet-fill",
   ".report-chart-column-fill",
   ".report-chart-range-band",
-  ".standing-sheet > .standing-sheet-pane",
   ".voiceprint-bars span",
   ".waterfall-anchor .waterfall-fill",
   ".waterfall-down .waterfall-fill",

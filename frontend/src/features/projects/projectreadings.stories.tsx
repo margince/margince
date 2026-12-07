@@ -7,7 +7,7 @@ import { StoryProviders } from "../../testing/story-utils";
 import { ProjectFigures } from "./projectreadings";
 import { deliveringProject360 } from "./projectstanding.fixtures";
 
-// The figures at the foot of a project's How it stands: phase time, open
+// The figures behind a project's Focus card Details: phase time, open
 // commitments and the files. Each empty or withheld cell says so in words,
 // never a bare zero.
 

@@ -279,7 +279,7 @@ describe("LeadScreen — archived/terminal is read-only (P-3)", () => {
     const foot = await screen.findByText(
       "46 in total · activity points halve every 14 days",
     );
-    // Scoped to the score card: the readings in How it stands name the same
+    // Scoped to the score card: the readings behind the Focus card name the same
     // factors as what Fit and Engagement rest on.
     const card = foot.closest("section");
     if (!(card instanceof HTMLElement)) {

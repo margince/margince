@@ -289,7 +289,6 @@ describe("Deal360 leads with the call", () => {
     serve({ standing: "live", writer: "deterministic" });
     renderCard();
     await screen.findByText("On track");
-    expect(screen.queryByText(en["standing.sources.records"])).toBeNull();
     expect(screen.queryByText(/Margince ·/)).toBeNull();
   });
 

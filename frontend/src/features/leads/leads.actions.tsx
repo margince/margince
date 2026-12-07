@@ -22,7 +22,7 @@ import { DisqualifyDialog } from "./leads.disqualify";
 import { DemoteAction } from "./leads.promotion";
 import { QualifyDialog } from "./leads.qualify";
 
-// A closed lead says so in the verdict of How it stands. This is the sentence
+// A closed lead says so in the status of its Focus card. This is the sentence
 // its refused controls point at, kept for assistive technology rather than
 // drawn a second time.
 function ClosedReason({

@@ -227,7 +227,7 @@
   transition-duration: var(--dur-tap);
 }
 
-/* THE PLATE: the figures at the foot of a card (How it stands). One ground
+/* THE PLATE: the signals on a Focus card. One ground
    edge to edge, cells divided by hairlines instead of air, and as many cells
    per row as fit at 140px. */
 .stat-strip[data-density="plate"] {

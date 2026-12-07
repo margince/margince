@@ -11,11 +11,14 @@ import { CheckSquare, FileText, Send } from "lucide-react";
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
 import { useActivityGate } from "../../components/activitygate";
+import { useEntityName } from "../../components/entityref.queries";
 import { useClaimSettle } from "../../components/taskactions";
 import { Button } from "../../design-system/atoms";
 import { ErrorLine } from "../../design-system/errorline";
+import type { FocusStep } from "../../design-system/focuscard";
 import { stable } from "../../format/collate";
 import { useT } from "../../i18n";
+import type { EntityKind } from "../../lib/entity";
 import { type MomentVerbKind, momentVerbWrites } from "../../lib/writeverbs";
 import {
   basisAddsARecord,
@@ -83,6 +86,10 @@ function MomentVerb({
   );
 }
 
+/** The step's verbs, split as the Focus card takes them: `open` only goes
+ *  somewhere, so a reader who may change nothing keeps it. */
+export type MomentVerbs = Pick<FocusStep, "open" | "action">;
+
 // The leading card's verb: the moment's own wherever the server named a
 // surface for it to open, and the account's own fallback where it did not. A
 // page that invented a destination would offer a press that lands nowhere,
@@ -95,8 +102,8 @@ export function momentVerb({
 }: Readonly<{
   moment: NonNullable<Company360["moment"]>;
   onOpenRecord?: (entityType: string, entityId: string) => void;
-  fallback: ReactNode;
-}>): ReactNode {
+  fallback: MomentVerbs;
+}>): MomentVerbs {
   const { destination, label, state } = moment.recommended_action;
   if (
     state !== "available" ||
@@ -108,16 +115,44 @@ export function momentVerb({
   ) {
     return fallback;
   }
-  const { entity_type: type, entity_id: id } = destination;
-  // The accent, not indigo: the moment is picked from a fixed rule ladder and
-  // never written by a model. Indigo would claim that an agent wrote it.
+  const type = destination.entity_type;
+  const id = destination.entity_id;
+  return {
+    open: (
+      <OpenRecordVerb
+        type={type}
+        id={id}
+        label={label}
+        onOpen={() => onOpenRecord(type, id)}
+      />
+    ),
+  };
+}
+
+// A record this reader cannot read would open on a refusal, so its verb is
+// not offered. The accent, not indigo: a fixed rule ladder picked the moment.
+function OpenRecordVerb({
+  type,
+  id,
+  label,
+  onOpen,
+}: Readonly<{
+  type: EntityKind;
+  id: string;
+  label: string;
+  onOpen: () => void;
+}>) {
+  const { absent } = useEntityName(type, id);
+  if (absent) {
+    return null;
+  }
   return (
     <MomentVerb
       primary
       labelIsData
       kind="open_record"
       label={label}
-      onAct={() => onOpenRecord(type, id)}
+      onAct={onOpen}
     />
   );
 }
@@ -131,8 +166,8 @@ export function momentVerb({
 // a control the page already owns — a task modal, the composer, the log
 // drawer — so the fallback never offers a press that lands nowhere.
 //
-// Returns a fragment of `.today-verb` items rather than a column of its own:
-// `FoundMove` owns the one `.today-actions` column its row draws.
+// Returns `.today-verb` items rather than a column of their own: the Focus
+// card owns the one verb column its step draws.
 export function momentFallbackVerb({
   view,
   t,
@@ -145,7 +180,7 @@ export function momentFallbackVerb({
   onOpenTask?: (activityId: string) => void;
   onDraftTo?: (contactId: string) => void;
   onLogActivity?: () => void;
-}>): ReactNode {
+}>): MomentVerbs {
   const secondary = onLogActivity ? (
     <MomentVerb
       kind="log_activity"
@@ -159,22 +194,24 @@ export function momentFallbackVerb({
   // inferred from the engagement state.
   const task = view.next_steps?.data[0];
   if (task) {
-    return onOpenTask ? (
-      <>
-        <MomentVerb
-          primary
-          kind="open_record"
-          label={t("today.moment.act.openTask")}
-          icon={<CheckSquare size={15} aria-hidden="true" />}
-          onAct={() => onOpenTask(task.activity_id)}
-        />
-        {secondary}
-      </>
-    ) : undefined;
+    return onOpenTask
+      ? {
+          open: (
+            <MomentVerb
+              primary
+              kind="open_record"
+              label={t("today.moment.act.openTask")}
+              icon={<CheckSquare size={15} aria-hidden="true" />}
+              onAct={() => onOpenTask(task.activity_id)}
+            />
+          ),
+          action: secondary,
+        }
+      : {};
   }
   const recipient = [...(view.contacts?.data ?? [])].sort(byStrengthThenId)[0];
   if (!recipient || !onDraftTo) {
-    return undefined;
+    return {};
   }
   const state = view.state_strip?.engagement?.state;
   const draftTo = () => onDraftTo(recipient.contact_id);
@@ -187,28 +224,20 @@ export function momentFallbackVerb({
       onAct={draftTo}
     />
   );
+  let label = t("today.moment.act.writeToThem");
   if (state === "waiting_on_us") {
-    return (
+    label = t("today.draft.act");
+  } else if (state === "waiting_on_them") {
+    label = t("today.moment.act.followUp");
+  }
+  return {
+    action: (
       <>
-        {sendVerb(t("today.draft.act"))}
+        {sendVerb(label)}
         {secondary}
       </>
-    );
-  }
-  if (state === "waiting_on_them") {
-    return (
-      <>
-        {sendVerb(t("today.moment.act.followUp"))}
-        {secondary}
-      </>
-    );
-  }
-  return (
-    <>
-      {sendVerb(t("today.moment.act.writeToThem"))}
-      {secondary}
-    </>
-  );
+    ),
+  };
 }
 
 // What the moment rests on, drawn only where that is a record its own

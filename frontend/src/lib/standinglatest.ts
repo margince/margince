@@ -4,7 +4,6 @@
 import type { components } from "../api/schema";
 import { writtenAsMarkdown } from "../design-system/activitytimeline";
 import type { FocusEvidence } from "../design-system/focuscard";
-import type { StandingLatest } from "../design-system/howitstands";
 import { markdownLines } from "../design-system/markdown-text";
 import { ACTIVITY_KIND_LABEL } from "../design-system/timelineentry";
 import { isTranscriptActivity } from "../design-system/transcriptread";
@@ -16,6 +15,19 @@ import { messageDetail, NOT_HELD } from "./standingmarks";
 import { displayedBody, displayedSubject } from "./systemdisplay";
 
 type Activity = components["schemas"]["Activity"];
+
+/** The newest thing said on a record, in the words of the row that said it. */
+export type StandingLatest = Readonly<{
+  // Margince wrote it, so the line wears the indigo source badge.
+  byMargince: boolean;
+  kind: string;
+  // Who it was from or to, when the row names them.
+  detail?: string;
+  when: string;
+  text: string;
+  // Opens the record's History, where the whole row is.
+  onOpen?: () => void;
+}>;
 
 // Mail a machine sent on its own says nothing about where the record stands.
 // Margince's own notes do: they carry the reason for a change it made.

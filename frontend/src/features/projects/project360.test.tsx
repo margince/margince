@@ -717,7 +717,7 @@ describe("a commitment's task detail", () => {
     showCommitments([]);
     render(<ProjectScreen id={project().id} />);
 
-    // The subject opens the task from the next bar and from its card row.
+    // The subject opens the task from the Focus card and from its card row.
     await userEvent.click(
       lastOf(
         await screen.findAllByRole("button", { name: commitment.subject }),
@@ -741,14 +741,14 @@ describe("a commitment's task detail", () => {
     showCommitments(["update"]);
     render(<ProjectScreen id={project().id} />);
 
-    // The subject opens the task from the next bar and from its card row.
+    // The subject opens the task from the Focus card and from its card row.
     await userEvent.click(
       lastOf(
         await screen.findAllByRole("button", { name: commitment.subject }),
       ),
     );
 
-    // The next bar carries its own Done; the one this opens is in the dialog.
+    // The Focus card carries its own Done; the one this opens is in the dialog.
     expect(
       within(await screen.findByRole("dialog")).getByRole("button", {
         name: en["tasks.complete"],
@@ -812,7 +812,7 @@ describe("a commitment's tick", () => {
   });
 });
 
-describe("the Next bar's task write", () => {
+describe("the Focus card's task write", () => {
   it("says a task changed elsewhere when Snooze is refused as stale", async () => {
     const row = {
       activity_id: "a-next",

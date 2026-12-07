@@ -6,7 +6,7 @@ import { Panel } from "./panel";
 import "./overviewcard.css";
 
 /**
- * One card under a record's How it stands: a title with one link at its
+ * One card under a record's Focus card: a title with one link at its
  * end, then rows parted by hairlines. No band under the title, no count and
  * no chevron; the link names the tab that holds the whole list. It is a
  * `Panel` with a flat head. `empty` stands in for the rows when there are

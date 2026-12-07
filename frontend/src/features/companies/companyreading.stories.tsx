@@ -45,7 +45,7 @@ const written = {
 };
 
 // A customer a month into a renewal: Relationship rated, a promise overdue, a
-// walkthrough booked and a close dated. Every part of How it stands draws.
+// walkthrough booked and a close dated. Every part of the Focus card draws.
 const standing: components["schemas"]["Company360"] = {
   ...company360,
   as_of: "2026-08-13T09:00:00Z",

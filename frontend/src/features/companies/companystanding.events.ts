@@ -54,7 +54,7 @@ const KIND_WORD: Record<Activity["kind"], MessageKey> = {
 const DID_NOT_HAPPEN = new Set(["canceled", "no_show"]);
 
 /**
- * The account's time for How it stands: what happened, the last contact,
+ * The account's time on a dated line: what happened, the last contact,
  * what is owed or booked ahead, and the expected close. Read from the 360
  * alone, dated by `as_of`, never by the clock.
  */

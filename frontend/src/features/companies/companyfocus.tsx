@@ -14,14 +14,18 @@ import {
 import { useJustInStep } from "../../components/latestinbound";
 import { LogActivityAction } from "../../components/logactivity.action";
 import { Button, EmptyState, Skeleton } from "../../design-system/atoms";
-import { FocusCard, type FocusStep } from "../../design-system/focuscard";
-import { StandingCitations } from "../../design-system/howitstands";
+import {
+  FocusCard,
+  type FocusStep,
+  withDoors,
+} from "../../design-system/focuscard";
 import { Panel, PanelBody } from "../../design-system/panel";
 import { useRecordTimeline } from "../../design-system/recordtimeline";
+import { StandingCitations } from "../../design-system/standingcitations";
 import { omitted } from "../../design-system/surfacestate";
 import { useLocale, usePlural, useT } from "../../i18n";
-import type { CompanyTab } from "../../lib/companytab";
 import { useCanWrite } from "../../lib/capability";
+import type { CompanyTab } from "../../lib/companytab";
 import { useSourceOpener } from "../../lib/opensource";
 import { saidEvidence } from "../../lib/standinglatest";
 import { withStandingLine } from "../../lib/standingline";
@@ -151,10 +155,18 @@ export function CompanyFocusCard({
         { t, locale, zone },
         () => onOpenTab("timeline"),
       )}
-      signals={companyFocusSignals(
-        view,
-        { read: finance, overdue },
-        { t, locale, zone },
+      signals={withDoors(
+        companyFocusSignals(
+          view,
+          { read: finance, overdue },
+          { t, locale, zone },
+        ),
+        {
+          pipeline: { onOpen: () => onOpenTab("deals") },
+          lastContact: { onOpen: () => onOpenTab("timeline") },
+          revenue: { onOpen: () => onOpenTab("finance") },
+          engaged: { onOpen: () => onOpenTab("contacts") },
+        },
       )}
       driving={focus.driving}
       details={
@@ -224,7 +236,7 @@ function invoiceStep(
     kind: "invoice",
     title: invoice.title,
     sub: invoice.lines.join(" ") || undefined,
-    action: (
+    open: (
       <Button variant="ghost" onClick={invoice.onOpen}>
         {t("co.focus.openFinance")}
       </Button>
