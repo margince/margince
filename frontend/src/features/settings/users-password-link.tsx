@@ -3,7 +3,7 @@ import { api } from "../../api/client";
 import { Button, Modal } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import {
-  CopyableText,
+  CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
 import { Heading } from "../../design-system/heading";
@@ -183,16 +183,12 @@ function CopyableLink({ url }: Readonly<{ url: string }>) {
   });
   return (
     <div className="users-link-row">
-      <CopyableText
+      <CopyableRow
         text={url}
         label={t("users.link.urlLabel")}
+        copy={copy}
         testId="password-link-url"
       />
-      <Button onClick={copy.copy}>{copy.label}</Button>
-      {/* The BOX takes the whole line; a notice owns no layout of its own. */}
-      {copy.notice !== null && (
-        <div className="users-formerror">{copy.notice}</div>
-      )}
     </div>
   );
 }

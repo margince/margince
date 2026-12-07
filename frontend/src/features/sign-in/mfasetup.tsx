@@ -10,7 +10,7 @@ import { useArrivalFocus } from "../../design-system/arrivalfocus";
 import { Button, Field, Modal, TextInput } from "../../design-system/atoms";
 import { Callout } from "../../design-system/callout";
 import {
-  CopyableText,
+  CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
 import { Heading } from "../../design-system/heading";
@@ -121,13 +121,13 @@ function CopyRow({
 }>) {
   const copy = useClipboardCopy(text, labels);
   return (
-    <>
-      <div className="mfa-copy-row">
-        <CopyableText ref={ref} text={text} label={label} testId={testId} />
-        <Button onClick={copy.copy}>{copy.label}</Button>
-      </div>
-      {copy.notice}
-    </>
+    <CopyableRow
+      ref={ref}
+      text={text}
+      label={label}
+      copy={copy}
+      testId={testId}
+    />
   );
 }
 
