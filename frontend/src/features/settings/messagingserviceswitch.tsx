@@ -82,12 +82,13 @@ function openerShown(
   target: MessengerProvider | null,
   rows: Readonly<{
     providers: readonly MessengerProvider[] | undefined;
+    setUp: boolean;
     keep: boolean;
     menu: (provider: MessengerProvider) => boolean;
   }>,
 ) {
   if (rows.providers === undefined) return false;
-  if (from === "setUp") return rows.providers.length === 0;
+  if (from === "setUp") return rows.setUp && rows.providers.length === 0;
   if (target === null || !rows.providers.includes(target)) return false;
   return from === "keep" ? rows.keep : rows.menu(target);
 }
@@ -282,6 +283,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
           focus.target() ??
           (openerShown(opener, target, {
             providers: answered?.providers,
+            setUp: canSwitch,
             keep: keepShown,
             menu: menuShown,
           })

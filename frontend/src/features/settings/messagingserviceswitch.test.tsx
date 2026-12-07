@@ -84,6 +84,39 @@ const confirmOf = (dialog: HTMLElement) =>
   within(dialog).getByRole("button", { name: en["messenger.useService"] });
 
 describe("with no service chosen", () => {
+  it("hands focus to the card's title when a grant refresh took the Choose service button", async () => {
+    const client = storyQueryClient();
+    let revoked = false;
+    show(
+      ADMIN,
+      {
+        "GET /messenger/service": () => jsonResponse({ providers: [] }),
+        "GET /me": () => meRoute(revoked ? READER : ADMIN, { seat: "full" })(),
+      },
+      client,
+    );
+    const user = userEvent.setup();
+    const dialog = await openChooser(user);
+    revoked = true;
+    await client.invalidateQueries({ queryKey: ["me"] });
+    const choose = { name: en["messenger.chooseServiceCta"], hidden: true };
+    await waitFor(() =>
+      expect(
+        screen
+          .queryAllByRole("button", choose)
+          .filter((b) => !dialog.contains(b)),
+      ).toHaveLength(0),
+    );
+    await user.click(
+      within(dialog).getByRole("button", { name: en["create.cancel"] }),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", { name: en["messenger.serviceChoice"] }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("shows a Not set up row whose Choose service is the only way to pick", async () => {
     show(ADMIN, {
       "GET /messenger/service": () => jsonResponse({ providers: [] }),
@@ -471,7 +504,11 @@ describe("with two services in use", () => {
     resolved = true;
     await client.invalidateQueries({ queryKey: ["messenger-service"] });
     // The Dispact row stays, but its Keep button went with the conflict.
-    await waitFor(() => expect(screen.queryByRole("button", keep)).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.queryByRole("button", { ...keep, hidden: true }),
+      ).toBeNull(),
+    );
     await user.click(
       within(dialog).getByRole("button", { name: en["create.cancel"] }),
     );
