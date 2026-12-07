@@ -15,6 +15,7 @@ import (
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
+	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -62,7 +63,7 @@ func (s *Store) SettleBusinessChat(ctx context.Context, link, message ids.UUID) 
 			return err
 		}
 		// A mixed identifier event can join thread keys already seen alone.
-		if err := storekit.WaitThreadKeysTx(ctx, tx, []string{"business-reply:" + link.String()}); err != nil {
+		if err := storekit.WaitThreadKeysTx(ctx, tx, []string{businessReplyLockKey(link)}); err != nil {
 			return err
 		}
 		if err := readBusinessCustomerAliases(ctx, tx, &msg); err != nil {
@@ -222,4 +223,56 @@ func moveBusinessChatEvidence(ctx context.Context, tx pgx.Tx, task businessChatT
 	return storekit.EmitEvent(ctx, tx, audit, task.id, crmcontracts.PublicEventActivityUpdated{
 		ChangedFields: crmcontracts.PublicEventActivityChangedFields{SourceActivityId: new(openapi_types.UUID(message))},
 	})
+}
+
+// lockReplyConversation takes the account lock SettleBusinessChat takes, before
+// a reopen locks its task. Reopens and new reply tasks of one account then run
+// one at a time, so refuseReopenBesideOpenReply sees every open task.
+func (in UpdateActivityInput) lockReplyConversation(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
+	if !in.onlyReopensTask() {
+		return nil
+	}
+	var link *ids.UUID
+	err := tx.QueryRow(ctx, `SELECT business_chat_link_id FROM activity
+		WHERE id = @reply_task AND archived_at IS NULL AND source_system = '`+provenance.BusinessReplyTaskSource+`'`,
+		pgx.StrictNamedArgs{replyTaskArg: id.UUID}).Scan(&link)
+	if errors.Is(err, pgx.ErrNoRows) || err == nil && link == nil {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return storekit.WaitThreadKeysTx(ctx, tx, []string{businessReplyLockKey(*link)})
+}
+
+func businessReplyLockKey(link ids.UUID) string { return "business-reply:" + link.String() }
+
+// refuseReopenBesideOpenReply keeps one open reply task per conversation: a
+// completed task reopens only while no other task of its conversation is open.
+func refuseReopenBesideOpenReply(ctx context.Context, tx pgx.Tx, task ids.UUID) error {
+	var msg businessChatMessage
+	err := tx.QueryRow(ctx, `SELECT task.business_chat_link_id, source.business_chat_customer_keys
+		FROM activity task JOIN activity source ON source.id = task.source_activity_id
+		WHERE task.id = @reply_task AND task.archived_at IS NULL AND task.business_chat_link_id IS NOT NULL
+		  AND source.business_chat_customer_keys IS NOT NULL AND source.archived_at IS NULL`,
+		pgx.StrictNamedArgs{replyTaskArg: task}).Scan(&msg.link, &msg.keys)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return apperrors.ErrNotFound
+	}
+	if err != nil {
+		return err
+	}
+	if err := readBusinessCustomerAliases(ctx, tx, &msg); err != nil {
+		return err
+	}
+	open, err := loadBusinessChatTasks(ctx, tx, msg, false)
+	if err != nil {
+		return err
+	}
+	for _, other := range open {
+		if other.id != task {
+			return errReplyTaskConversationOpen
+		}
+	}
+	return nil
 }
