@@ -33,9 +33,9 @@ type upgrade struct {
 	core  dbmigrate.Namespace
 }
 
-// withArrays puts the database where an upgraded installation stands until its
-// task finishes: both arrays are there and the migration dropping them is
-// pending, in the test's own database.
+// withArrays puts the test's database where an upgraded installation stands
+// until its task finishes. Both arrays are there, and the migration dropping
+// them is pending.
 func withArrays(t *testing.T) upgrade {
 	t.Helper()
 	core, err := migrations.Core()
