@@ -18872,7 +18872,10 @@ paths:
         Then it writes the connection, with the token and the Meta app's secret sealed. It
         subscribes the Meta app to the account with this installation's webhook address as the
         account's `override_callback_uri`, which Meta checks against the connection's verify
-        token. A number that is neither a coexistence signup nor already on the Cloud API
+        token. When another address already receives the account's events, for example another
+        installation that shares the Meta app, the signup is refused before anything is written
+        with `409` and `code: whatsapp_account_received_elsewhere`, because Meta keeps one such
+        address per account. A number that is neither a coexistence signup nor already on the Cloud API
         (`platformType: CLOUD_API`) is registered with a six-digit PIN the server makes and seals
         with the connection. A number whose two-step PIN was set elsewhere answers
         `code: whatsapp_two_step_pin_set`. When a step on Meta's side fails, the connection is

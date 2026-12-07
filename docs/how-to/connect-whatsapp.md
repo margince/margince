@@ -115,7 +115,10 @@ The flow:
    the company and is read by no one else. Nothing is written to the database.
 3. `GET /v1/channel-connections/whatsapp/signup/numbers` lists the numbers of those accounts.
 4. `POST /v1/channel-connections/whatsapp/signup/connect` connects the picked number. It refuses an account the token
-   does not manage and a number not in the account. It writes the connection like a hand connect, with the token and
+   does not manage and a number not in the account. Meta keeps one `override_callback_uri` per account, so it also
+   reads the account's current one from `GET /{waba-id}/subscribed_apps`. When another address is set, for example by
+   another installation that shares the Meta app, it refuses with `409` and `code: whatsapp_account_received_elsewhere`
+   before it writes anything. It writes the connection like a hand connect, with the token and
    the app secret sealed. For a number to register, it also seals a random six-digit registration PIN. Then it
    subscribes the app with `override_callback_uri` set to `<api_base_url>/v1/channel-events/whatsapp` and the
    number's verify token; Meta checks that address before it answers. It confirms the subscription, and registers the
@@ -266,6 +269,7 @@ simulated, with the delivery shapes the Graph API documents. They cover these ca
 - Embedded Signup: the override address checked with the number's verify token, the sealed PIN, and a Coexistence
   signup that registers nothing;
 - Embedded Signup: a failed subscription, address check or registration that leaves no live number and can be retried;
+- Embedded Signup: an account whose events another installation receives, refused before anything is written;
 - two businesses whose numbers share one app secret, each item filing only under its own number and account;
 - the verify challenge, a bad signature, a secret that covers only its own numbers, and an unknown number;
 - one thread on one contact for a customer message and an echo, in either order;

@@ -187,6 +187,36 @@ func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
 	}
 }
 
+// Two installations share one Meta app and one account. Meta keeps one
+// override per account, so the second installation's signup is refused and
+// the first keeps the account's events.
+func TestASignupForAnAccountAnotherInstallationReceivesIsRefused(t *testing.T) {
+	t.Parallel()
+	e := setup(t)
+	graph := withSignup(t, e)
+	first := whatsapp.Webhook{CallbackURL: "https://other.example/v1/channel-events/whatsapp", VerifyToken: "other-token"}
+	graph.Subscribed["w1"] = []string{signupApp.ID}
+	graph.Overrides["w1"] = first
+	grant := e.signupGrant(t, "code-a")
+	picked := capture.WhatsAppSignupRequest{WABAID: "w1", PhoneNumberID: "p1", ReaderTeam: e.team}
+
+	_, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook)
+	if got := setupCode(err); got != capture.SetupAccountReceivedElsewhere {
+		t.Fatalf("the second installation's signup got %v (code %q), want %q", err, got, capture.SetupAccountReceivedElsewhere)
+	}
+	if graph.Overrides["w1"] != first || graph.SubscribeCalls["w1"] != 0 {
+		t.Errorf("w1 sends its events to %+v after %d subscribe calls, want the first installation's address untouched", graph.Overrides["w1"], graph.SubscribeCalls["w1"])
+	}
+	if _, registered := graph.Registration("p1"); registered || e.whatsappRows(t) != 0 {
+		t.Errorf("a refused signup registered the number (%v) or wrote %d connections", registered, e.whatsappRows(t))
+	}
+
+	graph.Overrides["w1"] = whatsapp.Webhook{CallbackURL: signupWebhook, VerifyToken: "earlier-number"}
+	if _, _, _, err := e.store.ConnectWhatsAppSignup(e.admin, signupApp, grant, picked, signupWebhook); err != nil {
+		t.Errorf("a signup for an account this installation already receives got %v, want it connected", err)
+	}
+}
+
 func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T) {
 	t.Parallel()
 	e := setup(t)

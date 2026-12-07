@@ -127,6 +127,9 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 	if err := s.refuseBeforeMeta(ctx, connect); err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
+	if err := s.refuseAccountReceivedElsewhere(ctx, caller, app.ID, req.WABAID, webhookURL); err != nil {
+		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
+	}
 	pin, err := registrationPIN(grant, numbers[at])
 	if err != nil {
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
@@ -140,6 +143,21 @@ func (s *ChannelStore) ConnectWhatsAppSignup(ctx context.Context, app whatsapp.S
 		return WhatsAppConnection{}, "", WhatsAppSetup{}, err
 	}
 	return conn, verifyToken, WhatsAppSetup{Number: numbers[at], SubscribedNow: true}, nil
+}
+
+// refuseAccountReceivedElsewhere refuses a signup for an account whose events
+// another address already receives. Meta keeps one override per account, so
+// a second installation's signup would take every number of the account from
+// the first.
+func (s *ChannelStore) refuseAccountReceivedElsewhere(ctx context.Context, caller whatsapp.Caller, appID, wabaID, webhookURL string) error {
+	current, err := s.whatsappGraph.AccountCallback(ctx, caller, wabaID, appID)
+	if err != nil {
+		return setupFailure(err)
+	}
+	if current != "" && current != webhookURL {
+		return &WhatsAppSetupError{Code: SetupAccountReceivedElsewhere}
+	}
+	return nil
 }
 
 // undoWhatsAppSignup disconnects a number whose signup failed after it was

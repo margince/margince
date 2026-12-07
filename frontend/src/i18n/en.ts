@@ -14119,6 +14119,8 @@ export const en = {
     "This access token cannot read that WhatsApp Business Account. Check the account ID, and that the token belongs to the business that owns the account.",
   "connectors.business.refused.numberNotInAccount":
     "That phone number is not in this WhatsApp Business Account. Find the numbers again and pick one from the list.",
+  "connectors.business.refused.accountReceivedElsewhere":
+    "Another installation receives this WhatsApp Business Account’s events, and only one can. Connect the number there, or pick a number of another account.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta accepted the subscription but does not list it yet. Try again in a minute.",
   "connectors.business.refused.metaUnreachable":
