@@ -129,6 +129,16 @@ func TestOlderBotMessagesGetTheBotsLegalEntity(t *testing.T) {
 		t.Fatalf("making the message look filed before the stamp: %v", err)
 	}
 
+	c.stampChatEntities(t)
+	if n := c.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND legal_entity_id::text = $2`, filed, c.defaultLegalEntity(t)); n != 1 {
+		t.Fatal("the data task did not give the older bot message the bot's legal entity")
+	}
+}
+
+// stampChatEntities runs the data task that gives older chat messages their
+// connection's legal entity, until it has no work left.
+func (c *telegramEnv) stampChatEntities(t *testing.T) {
+	t.Helper()
 	now := clocktest.Now(t)
 	ctx := principal.SystemActing(c.adminCtx(t), "system:chat-entity-test")
 	engine, err := datatask.New(c.Pool, []datatask.Task{activities.ChatEntitiesDataTask()}, "test",
@@ -140,7 +150,40 @@ func TestOlderBotMessagesGetTheBotsLegalEntity(t *testing.T) {
 		t.Fatal(err)
 	}
 	integration.DrainDataTask(ctx, t, engine, &now, nil)
-	if n := c.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND legal_entity_id::text = $2`, filed, c.defaultLegalEntity(t)); n != 1 {
-		t.Fatal("the data task did not give the older bot message the bot's legal entity")
+}
+
+// A message under a retention hold refuses every write. The task leaves it
+// as it is and still stamps the messages beside it.
+func TestARestrictedBotMessageDoesNotStopTheLegalEntityStamp(t *testing.T) {
+	c := setupTelegramConnected(t)
+	c.addLegalEntity(t)
+	held := telegramUpdate{updateID: 7811, messageID: 81, senderID: 770811, username: "hal", firstName: "Hal", text: "keep this"}
+	open := telegramUpdate{updateID: 7812, messageID: 82, senderID: 770812, username: "ona", firstName: "Ona", text: "hello"}
+	c.ingestOne(t, held, compose.JobRunnerConfig{})
+	c.ingestOne(t, open, compose.JobRunnerConfig{})
+	heldID, _ := c.capturedMessage(t, held)
+	openID, _ := c.capturedMessage(t, open)
+	if err := apptest.InWorkspace(c.AppEnv, t, func(tx pgx.Tx) error {
+		ctx := context.Background()
+		if _, err := tx.Exec(ctx, `UPDATE activity SET legal_entity_id = NULL WHERE id = ANY($1)`, []string{heldID, openID}); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `INSERT INTO activity_retention_evidence (activity_id, basis, qualified_at, decided_by_name, reason)
+			VALUES ($1, 'controller_pin', now(), 'Datenschutz', 'litigation hold')`, heldID); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE activity SET restricted_at = now(), archived_at = coalesce(archived_at, now()), restricted_reason = 'litigation hold',
+			restricted_until = now() + interval '1 year', retention_class = 'commercial_correspondence', retention_class_at = now() WHERE id = $1`, heldID)
+		return err
+	}); err != nil {
+		t.Fatalf("seeding a held message filed before the stamp: %v", err)
+	}
+
+	c.stampChatEntities(t)
+	if n := c.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND legal_entity_id::text = $2`, openID, c.defaultLegalEntity(t)); n != 1 {
+		t.Error("the message beside the held one did not get the bot's legal entity")
+	}
+	if n := c.count(t, `SELECT count(*) FROM activity WHERE id = $1 AND legal_entity_id IS NULL`, heldID); n != 1 {
+		t.Error("the held message was changed")
 	}
 }

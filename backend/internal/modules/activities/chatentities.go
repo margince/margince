@@ -28,8 +28,9 @@ var filedChatEntitySQL = `coalesce(
 	  ORDER BY bot.archived_at IS NULL DESC, bot.created_at DESC LIMIT 1))`
 
 // unstampedChatsSQL selects messages a chat connection filed before capture
-// stamped its legal entity on them.
-var unstampedChatsSQL = `FROM activity a WHERE a.legal_entity_id IS NULL AND a.kind = '` + KindMessage + `'
+// stamped its legal entity on them. A row under a retention hold refuses
+// every write, so it is left as it is.
+var unstampedChatsSQL = `FROM activity a WHERE a.legal_entity_id IS NULL AND a.restricted_at IS NULL AND a.kind = '` + KindMessage + `'
 	AND a.source_system = a.channel_provider AND ` + filedChatEntitySQL + ` IS NOT NULL`
 
 // ChatEntitiesDataTask stamps older chat messages with the legal entity of
