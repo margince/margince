@@ -211,6 +211,21 @@ services:
       - synchronous_commit=off
       - -c
       - full_page_writes=off
+      # A statement past 10 s logs its plan, and a statement the timeout
+      # cancels logs its bound parameters, so a slow test shows why
+      # (scripts/print-slow-statements.sh). The data is in RAM and gone on a
+      # restart, so these are set here and not by ALTER SYSTEM. The longer
+      # query text keeps the lock and slow-statement reports from cutting it.
+      - -c
+      - shared_preload_libraries=auto_explain
+      - -c
+      - auto_explain.log_min_duration=10s
+      - -c
+      - auto_explain.log_nested_statements=on
+      - -c
+      - log_parameter_max_length_on_error=-1
+      - -c
+      - track_activity_query_size=32768
     environment:
       POSTGRES_USER: margince_owner
       POSTGRES_PASSWORD: dev
