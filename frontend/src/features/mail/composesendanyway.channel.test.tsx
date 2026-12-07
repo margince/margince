@@ -54,10 +54,10 @@ describe("a refused channel reply", () => {
     );
 
     expect(document.querySelector(".callout-title")).toHaveTextContent(
-      "This message names no purpose the check knows for this contact.",
+      en["compose.sendAnyway.channelFinding.unknownPurpose"],
     );
     expect(
-      screen.getByText("Edit the message to send it."),
+      screen.getByText(en["compose.sendAnyway.editChannel"]),
     ).toBeInTheDocument();
     expect(
       screen.queryByText(en["compose.sendAnyway.editOnly"]),

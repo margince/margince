@@ -21,6 +21,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/modules/activities"
 	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -73,15 +74,16 @@ func TestACustomerWhoWroteToTheBotIsAnsweredWhenTheInstallHasTwoLegalEntities(t 
 		t.Fatalf("a reply to a customer who wrote to the bot → %d, want 202", status)
 	}
 
-	var moved struct {
-		LegalEntityID string `json:"legalEntityId"`
+	var moved crmcontracts.ChannelConnection
+	status := c.Call(t, http.MethodPut, "/v1/channel-connections/"+c.conn.ID.String()+"/legal-entity",
+		integration.AnyMap{"legalEntityId": second}, nil, &moved)
+	if status != http.StatusOK || moved.LegalEntityId == nil || moved.LegalEntityId.String() != second {
+		t.Fatalf("moving the bot to the second entity → %d with %v, want 200 naming it", status, moved.LegalEntityId)
 	}
-	if status := c.Call(t, http.MethodPut, "/v1/channel-connections/"+c.conn.ID.String()+"/legal-entity",
-		integration.AnyMap{"legalEntityId": second}, nil, &moved); status != http.StatusOK || moved.LegalEntityID != second {
-		t.Fatalf("moving the bot to the second entity → %d with %q, want 200 naming it", status, moved.LegalEntityID)
+	again := telegramUpdate{
+		updateID: 7702, messageID: 62, senderID: 770701, username: "mara", firstName: "Mara", text: "Any news?",
+		sentAt: time.Unix(1785000600, 0),
 	}
-	again := telegramUpdate{updateID: 7702, messageID: 62, senderID: 770701, username: "mara", firstName: "Mara", text: "Any news?",
-		sentAt: time.Unix(1785000600, 0)}
 	c.arrive(t, sub, again)
 	awaitJobKind(t, sub, compose.TelegramIngestArgs{}.Kind())
 	next, _ := c.capturedMessage(t, again)
