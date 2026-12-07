@@ -288,11 +288,13 @@ const clientRevokeReason = "revoked via RFC 7009 /oauth/revoke"
 // takes the grant → refresh → passport order and no read here can invert it
 // by locking a passport or refresh row first.
 //
-// An unresolved token — unknown, from another workspace, or naming no grant
-// at all (a locally minted passport answers to no connection) — commits
-// nothing and reports success exactly like a genuine revocation: RFC 7009
-// forbids this endpoint from ever becoming an oracle for whether a token
-// string is real.
+// A passport minted in Settings or by POST /v1/passports names no grant. It
+// is revoked by itself, as its human's own act, as the Settings screen does.
+// Its holder can already test it on /mcp, so this adds no oracle.
+//
+// An unresolved token — unknown or from another workspace — commits nothing
+// and reports success exactly like a genuine revocation: RFC 7009 forbids
+// this endpoint from ever becoming an oracle for whether a token string is real.
 func (s *Service) revokeToken(ctx context.Context, in revokeTokenInput) error {
 	return s.db.Tx(ctx, func(tx pgx.Tx) error {
 		grantID, err := resolveGrantID(ctx, tx, in)
@@ -300,7 +302,7 @@ func (s *Service) revokeToken(ctx context.Context, in revokeTokenInput) error {
 			return err
 		}
 		if grantID == ids.Nil {
-			return nil
+			return s.revokeLocalPassportTx(ctx, tx, in.Token)
 		}
 		var (
 			userID       ids.UserID
@@ -325,6 +327,26 @@ func (s *Service) revokeToken(ctx context.Context, in revokeTokenInput) error {
 		// a refresh rotation has none (lockedGrant.identity()).
 		return revokeGrantTx(actorCtx(ctx, Identity{UserID: userID}), tx, grantID, clientRevokeReason)
 	})
+}
+
+// revokeLocalPassportTx revokes the presented passport when it answers to no
+// grant, through the one passport revocation: its audit row and its
+// passport.revoked event, attributed to the passport's human. Any other token
+// commits nothing.
+func (s *Service) revokeLocalPassportTx(ctx context.Context, tx pgx.Tx, token string) error {
+	var passportID ids.PassportID
+	var holder ids.UserID
+	err := tx.QueryRow(ctx, `SELECT id, on_behalf_of FROM passport
+		WHERE token_hash = $1 AND oauth_grant_id IS NULL AND revoked_at IS NULL`, hashToken(token)).
+		Scan(&passportID, &holder)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	owner := Identity{UserID: holder}
+	return s.revokePassportTx(actorCtx(ctx, owner), tx, owner, passportID)
 }
 
 // resolveGrantID names which grant a presented token belongs to, checking
