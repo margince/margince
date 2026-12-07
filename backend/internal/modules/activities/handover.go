@@ -41,7 +41,7 @@ func (s *Store) HandOverOpenTasksTx(ctx context.Context, tx pgx.Tx, from, to ids
 	if err != nil {
 		return 0, err
 	}
-	moved, _, err := s.handOverTasks(ctx, tx, candidates, to)
+	moved, _, err := s.handOverTasks(ctx, tx, candidates, from, to)
 	return moved, err
 }
 
@@ -76,7 +76,7 @@ func (s *Store) HandOverRecordTasksTx(ctx context.Context, tx pgx.Tx, record Rec
 			out.Kept++
 		}
 	}
-	moved, refused, err := s.handOverTasks(ctx, tx, moving, to)
+	moved, refused, err := s.handOverTasks(ctx, tx, moving, from, to)
 	out.Moved, out.Kept = moved, out.Kept+refused
 	return out, err
 }
@@ -143,11 +143,19 @@ func recordTasksTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder, re
 // write refuses stays where it is and is counted as kept. So does a business
 // reply task whose receiver does not read its account. The team can take it
 // once its holder stops reading the account (admitTake).
-func (s *Store) handOverTasks(ctx context.Context, tx pgx.Tx, candidates []ids.UUID, to ids.UserID) (moved, kept int, err error) {
+func (s *Store) handOverTasks(ctx context.Context, tx pgx.Tx, candidates []ids.UUID, from, to ids.UserID) (moved, kept int, err error) {
 	at := s.now()
 	for _, id := range candidates {
+		held, err := stillHeldBy(ctx, tx, id, from)
+		if err != nil {
+			return 0, 0, err
+		}
+		if !held {
+			kept++
+			continue
+		}
 		in := UpdateActivityInput{AssigneeID: &to, recordedAt: &at, recordZone: s.recordZone, onAssigneeChanged: s.passTaskWork, handsOverWork: true}
-		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), in)
+		_, err = updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), in)
 		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
 			errors.Is(err, errReplyTaskReceiverNotReader) {
 			kept++
@@ -159,6 +167,22 @@ func (s *Store) handOverTasks(ctx context.Context, tx pgx.Tx, candidates []ids.U
 		moved++
 	}
 	return moved, kept, nil
+}
+
+// stillHeldBy locks the task and reports whether from still holds it open. The
+// candidates were read without a lock, so a task passed on or finished since
+// stays where that write put it.
+func stillHeldBy(ctx context.Context, tx pgx.Tx, id ids.UUID, from ids.UserID) (bool, error) {
+	err := tx.QueryRow(ctx, `SELECT 1 FROM activity
+		 WHERE id = @task AND assignee_id = @task_holder AND NOT is_done AND archived_at IS NULL FOR UPDATE`,
+		pgx.StrictNamedArgs{"task": id, "task_holder": from}).Scan(new(int))
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	if err != nil {
+		return false, fmt.Errorf("activities: locking a task to hand over: %w", err)
+	}
+	return true, nil
 }
 
 // nilIfDenied reads a missing grant as nothing to hand over, and passes any
