@@ -35,7 +35,9 @@ only once the webhook URL is saved. So the webhook comes before the connect:
 3. Copy the OA secret key that the page now shows.
 
 `GET /v1/channel-connections/zalo-oa` returns this URL as `webhookUrl` before any OA is connected. Until the connect,
-no key verifies an event, so each one answers `403` and nothing of it is stored. An empty body or `{}` answers `200`.
+there is no key to verify an event by. Zalo's registration test answers `200` and nothing of it is stored. It is the
+`user_send_text` event with the message id "This is message id" and the text "This is testing message". An empty body
+or `{}` answers `200` too. Every other event that no key signs answers `403`.
 
 ## Get the tokens
 
@@ -98,9 +100,10 @@ Zalo expects a `200` within two seconds and retries a failed delivery after 30 s
 ## What the webhook does with an event
 
 - An unsigned POST with an empty body or an empty JSON object returns `200` without recording an event.
-  Whether Zalo sends this shape when the webhook URL is saved is unconfirmed. The route checks readiness, the
-  rate limit and the body size first.
-
+  The route checks readiness, the rate limit and the body size first.
+- Zalo's registration sample returns `200` without recording an event, signed or not. It is the `user_send_text`
+  event with the message id "This is message id" and the text "This is testing message", which Zalo posts when the
+  webhook URL is saved. It arrives before the admin has the OA secret key.
 - It checks `X-ZEvent-Signature` against the OA secret key of every connected OA before it trusts anything but the
   `app_id` and `timestamp` the signature covers. An event that no key signs answers `403` and stores nothing of
   itself. It is decoded only to find the live account whose OA id and app id it names. That account counts one
@@ -190,8 +193,8 @@ simulated, with the event shapes its documents give. They cover these cases:
 
 These need a live OA and a Zalo app before you trust them:
 
-- The request Zalo sends when saving the webhook URL.
-
+- The registration sample for the other events that Zalo's webhook page can test. Only the `user_send_text`
+  sample is known.
 - The real event shapes, and the exact `timestamp` that the signature covers.
 - That Zalo user ids are scoped to one OA, as the keys here assume.
 - What Zalo sends for an OA Admin reply typed in the Zalo app, compared with one sent through the API.

@@ -14,6 +14,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/zaloedge"
@@ -55,6 +56,32 @@ func TestReceiveRefusesAnUnsignedOrMisSignedEventBeforeStoringAnything(t *testin
 		"unsigned": "", "wrong key": unitSign("other", body), "tampered": unitSign(unitKey, unitMessage("other text")),
 	} {
 		if _, err := unitReceiver().Receive(context.Background(), body, signature); !errors.Is(err, capture.ErrChannelEventRejected) {
+			t.Errorf("%s: got %v, want the rejection", name, err)
+		}
+	}
+}
+
+// Zalo posts its registration sample when an admin saves the webhook URL. Zalo
+// shows the OA secret key only after that, so the sample cannot be signed by it.
+const zaloRegistrationSample = `{"app_id":"` + unitApp + `","event_name":"user_send_text","timestamp":"` + unitTime + `","sender":{"id":"5550001"},"recipient":{"id":"` + unitOA + `"},"message":{"msg_id":"This is message id","text":"This is testing message"}}`
+
+func TestReceiveAcknowledgesZalosRegistrationSampleWhateverAccountsAreConnected(t *testing.T) {
+	noAccount := &zaloedge.Receiver{Endpoints: fixedEndpoints{}, Log: slog.Default()}
+	for name, r := range map[string]*zaloedge.Receiver{"no account": noAccount, "an account": unitReceiver()} {
+		receipt, err := r.Receive(context.Background(), []byte(zaloRegistrationSample), "mac=00")
+		if err != nil || receipt.Stored != 0 || receipt.Skipped != 1 {
+			t.Errorf("%s: got %+v, %v, want one skipped event and no error", name, receipt, err)
+		}
+	}
+}
+
+func TestReceiveStillRefusesAMessageThatOnlyLooksLikeTheRegistrationSample(t *testing.T) {
+	for name, body := range map[string]string{
+		"other words":      strings.Replace(zaloRegistrationSample, "This is testing message", "a customer's words", 1),
+		"other message id": strings.Replace(zaloRegistrationSample, "This is message id", "m-1", 1),
+		"other event":      strings.Replace(zaloRegistrationSample, "user_send_text", "oa_send_text", 1),
+	} {
+		if _, err := unitReceiver().Receive(context.Background(), []byte(body), "mac=00"); !errors.Is(err, capture.ErrChannelEventRejected) {
 			t.Errorf("%s: got %v, want the rejection", name, err)
 		}
 	}
