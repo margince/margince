@@ -58,9 +58,9 @@ func ContractVisibleClause(ctx context.Context, alias string, arg func(any) int)
  )`, alias, matches, dealScope, companyScope), nil
 }
 
-// ContractAnchorTx shares the visible anchor between delivery and filing.
-// Historical events include archived contracts; new filing does not.
-func ContractAnchorTx(ctx context.Context, tx pgx.Tx, id ids.UUID, includeArchived bool) (string, ids.UUID, error) {
+// ContractAnchorTx shares the visible anchor between delivery and filing. An
+// archived contract is visible, so a filing on it can answer that it is archived.
+func ContractAnchorTx(ctx context.Context, tx pgx.Tx, id ids.UUID) (string, ids.UUID, error) {
 	if err := Require(ctx, "contract", principal.ActionRead); err != nil {
 		return "", ids.Nil, err
 	}
@@ -73,13 +73,9 @@ func ContractAnchorTx(ctx context.Context, tx pgx.Tx, id ids.UUID, includeArchiv
 	var anchor string
 	var anchorID ids.UUID
 	kindSQL, idSQL := ContractAnchorSQL("c", "d")
-	live := ""
-	if !includeArchived {
-		live = " AND c.archived_at IS NULL"
-	}
 	query := fmt.Sprintf(`SELECT %s, %s
   FROM contract c LEFT JOIN deal d ON d.id = c.deal_id
-  WHERE c.id = $%d%s AND %s`, kindSQL, idSQL, arg(id), live, clause)
+  WHERE c.id = $%d AND %s`, kindSQL, idSQL, arg(id), clause)
 	err = tx.QueryRow(ctx, query, args...).Scan(&anchor, &anchorID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return "", ids.Nil, apperrors.ErrNotFound

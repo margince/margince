@@ -21,6 +21,7 @@ import (
 
 const (
 	fieldContractID  = "contract_id"
+	contractTable    = "contract"
 	categoryContract = "contract"
 	categoryOther    = "other"
 )
@@ -50,17 +51,13 @@ func categoryOnContract(current string, contractID *ids.UUID) string {
 // another contract is refused, not moved. One write then never strips a
 // contract the caller did not name. The document must be in the Documents list
 // of the contract's company (documentMembership); another company's file is
-// not found.
+// not found. An archived document or contract answers Archived.
 func (s *Store) SetAttachmentContract(
 	ctx context.Context, id ids.UUID, contractID *ids.UUID,
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, err := resolveAttachmentParent(ctx, tx, id, principal.ActionUpdate)
-		if err != nil {
-			return err
-		}
-		lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly)
+		entityType, lock, err := lockChangeableAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -127,16 +124,20 @@ func authorizeContractFiling(
 
 // ensureContractWritable asks what the contracts module asks of a write to an
 // agreement. First the object grant, then sight of it (not found when hidden).
-// Last, write authority on its deal or company (denied when visible only).
+// Then write authority on its deal or company (denied when visible only). Last,
+// an archived agreement answers Archived, for a filing and a detach alike.
 func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID) error {
 	if err := auth.Require(ctx, "contract", principal.ActionUpdate); err != nil {
 		return err
 	}
-	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, contractID, false)
+	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, contractID)
 	if err != nil {
 		return err
 	}
-	return auth.EnsureWritable(ctx, tx, anchor, anchorID)
+	if err := auth.EnsureWritable(ctx, tx, anchor, anchorID); err != nil {
+		return err
+	}
+	return auth.RefuseArchived(ctx, tx, contractTable, contractID)
 }
 
 // ensureInContractCompany answers not-found unless the caller sees the company

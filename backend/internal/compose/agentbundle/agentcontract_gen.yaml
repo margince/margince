@@ -25255,7 +25255,9 @@ paths:
         Multipart upload. The bytes are written to object storage; the row records the
         metadata + object key. `captured_by` is server-stamped from the authenticated
         principal, never the request. The parent entity must be visible to the caller
-        (a hidden or cross-tenant entity answers 404, never leaks existence).
+        (a hidden or cross-tenant entity answers 404, never leaks existence). An archived
+        parent other than an activity, or an archived agreement named in `contract_id`, answers
+        409 `record_archived`.
         The file must be an accepted kind (PDF, Office, OpenDocument, RTF, text, CSV,
         Markdown, HTML, PNG, JPEG, GIF, WebP, HEIC, HEIF, TIFF, zip, .eml or .msg); any other type
         answers 422 `unsupported_file_type`. So does a file whose content does not match its
@@ -25310,6 +25312,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /attachments/links:
     post:
@@ -25342,6 +25345,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /contacts/{id}/network:
     get:
@@ -26416,6 +26420,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
     delete:
       tags: [Attachments]
@@ -26425,7 +26430,8 @@ paths:
       description: |-
         Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
         a deal that won on this paper loses that evidence on its next win check.
-        A document on no contract changes nothing.
+        A document on no contract changes nothing. An archived document or contract the caller
+        can see answers 409 `record_archived`.
 
         Needs the passport permission Change records.
 
@@ -26439,6 +26445,7 @@ paths:
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
         '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
         '422': {$ref: '#/components/responses/ValidationError'}
   /attachments/{id}:
     parameters:

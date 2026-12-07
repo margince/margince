@@ -295,13 +295,16 @@ type DocumentMetadata struct {
 // Authority inherits from the parent, like every other attachment operation: the
 // caller must hold Update on the parent's object type and be able to see the
 // parent row. A file whose parent is out of scope answers not-found rather than
-// denied, because learning that a document exists is the disclosure.
+// denied, because learning that a document exists is the disclosure. An
+// archived document the caller may change answers Archived.
 func (s *Store) UpdateAttachmentMetadata(
 	ctx context.Context, id ids.UUID, in DocumentMetadata,
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, err := resolveAttachmentParent(ctx, tx, id, principal.ActionUpdate)
+		// attachment has no version column and so no If-Match; this lock
+		// serializes the write.
+		entityType, lock, err := lockChangeableAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -329,16 +332,6 @@ func (s *Store) UpdateAttachmentMetadata(
 		if p.Empty() {
 			out = before
 			return nil
-		}
-		// No version guard: attachment carries no version column, so there is
-		// nothing to compare a precondition against (the wire operation does not
-		// advertise If-Match for the same reason). The row lock is what
-		// serializes the write, and it is taken by name — a nil version here
-		// would read as a precondition this caller could have supplied, when the
-		// table has none to supply.
-		lock, err := storekit.LockRow(ctx, tx, "attachment", id, storekit.LiveOnly)
-		if err != nil {
-			return err
 		}
 		if err := p.ApplyLocked(ctx, tx, lock); err != nil {
 			return err

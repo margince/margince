@@ -26216,7 +26216,9 @@ export interface paths {
          * @description Multipart upload. The bytes are written to object storage; the row records the
          *     metadata + object key. `captured_by` is server-stamped from the authenticated
          *     principal, never the request. The parent entity must be visible to the caller
-         *     (a hidden or cross-tenant entity answers 404, never leaks existence).
+         *     (a hidden or cross-tenant entity answers 404, never leaks existence). An archived
+         *     parent other than an activity, or an archived agreement named in `contract_id`, answers
+         *     409 `record_archived`.
          *     The file must be an accepted kind (PDF, Office, OpenDocument, RTF, text, CSV,
          *     Markdown, HTML, PNG, JPEG, GIF, WebP, HEIC, HEIF, TIFF, zip, .eml or .msg); any other type
          *     answers 422 `unsupported_file_type`. So does a file whose content does not match its
@@ -26250,7 +26252,8 @@ export interface paths {
          *     fetch the address here; `title` is what the caller read or typed.
          *
          *     The parent rules are the upload's: Update on the parent's type, and a parent the caller can
-         *     see (a hidden or cross-tenant one answers 404). `category` is what the document is; the two
+         *     see (a hidden or cross-tenant one answers 404). An archived parent other than an activity,
+         *     or an archived agreement named in `contract_id`, answers 409 `record_archived`. `category` is what the document is; the two
          *     provenance values and `link`, which marks a link a mail carried, are refused (422
          *     `category_not_assertable`). The same address listed live on the same record answers 422
          *     `link_already_listed`.
@@ -27606,7 +27609,8 @@ export interface paths {
          *     so there is no value a client could have last seen and nothing a precondition could
          *     compare against. Advertising `If-Match` here would name a guarantee this record
          *     cannot give. Concurrent edits to a document's meaning are last-write-wins, and each
-         *     one is recorded in the audit trail.
+         *     one is recorded in the audit trail. An archived document the caller can see answers
+         *     409 `record_archived`.
          */
         patch: operations["updateAttachmentMetadata"];
         trace?: never;
@@ -27638,6 +27642,7 @@ export interface paths {
          *     Filing a document on the contract it already holds changes nothing. A document filed on
          *     another contract answers 422 `document_on_another_contract`; detach it there first.
          *     The caller needs update on the contract the document goes to, and on the one it leaves.
+         *     An archived document or contract the caller can see answers 409 `record_archived`.
          */
         put: operations["fileAttachmentOnContract"];
         post?: never;
@@ -27645,7 +27650,8 @@ export interface paths {
          * Take a document off its contract.
          * @description Clears `contract_id`; the caller needs update on that contract. The document stays on the company and keeps its category, so
          *     a deal that won on this paper loses that evidence on its next win check.
-         *     A document on no contract changes nothing.
+         *     A document on no contract changes nothing. An archived document or contract the caller
+         *     can see answers 409 `record_archived`.
          */
         delete: operations["detachAttachmentFromContract"];
         options?: never;
@@ -110725,6 +110731,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -110754,6 +110761,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -112475,6 +112483,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
@@ -112502,6 +112511,7 @@ export interface operations {
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
             404: components["responses"]["NotFound"];
+            409: components["responses"]["Conflict"];
             422: components["responses"]["ValidationError"];
         };
     };
