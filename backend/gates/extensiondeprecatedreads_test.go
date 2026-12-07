@@ -3,6 +3,8 @@
 
 //gate:kind census H2
 
+//go:build !integration
+
 package gates
 
 // No unit in this tree calls a Deprecated system read: it answers as the system

@@ -50,8 +50,8 @@ type systemReadEnv struct {
 	// composed is the test's own composition: the dealmirror unit, bound to the
 	// test's database.
 	composed *Extensions
-	// readerSeat is reader's service member, empty until first asked for.
-	readerSeat extension.UserID
+	// asker is the unit's service member that CanReadAs and CanWriteAs ask as.
+	asker extension.UserID
 }
 
 func setupSystemRead(t *testing.T) *systemReadEnv {
@@ -97,18 +97,17 @@ func setupSystemRead(t *testing.T) *systemReadEnv {
 	return s
 }
 
-// declare makes the dealmirror unit declare reads, in a composition bound to
-// the test's database.
-// reader is the unit's service member, created once. It holds every deal read
-// and the administrators' roster read, so a seat-bound read sees every deal.
+// reader is the unit's service member, made on first use. Its grants open
+// every deal, so a question about a colleague turns on the colleague alone.
 func (s *systemReadEnv) reader(t *testing.T) extension.UserID {
-	t.Helper()
-	if s.readerSeat == "" {
-		s.readerSeat = extension.UserID(s.serviceSeat(t, seatAdminDealGrants).String())
+	if s.asker == "" {
+		s.asker = extension.UserID(s.serviceSeat(t, seatAdminDealGrants).String())
 	}
-	return s.readerSeat
+	return s.asker
 }
 
+// declare makes the dealmirror unit declare reads, in a composition bound to
+// the test's database.
 func (s *systemReadEnv) declare(reads ...extension.SystemRead) {
 	s.composed = composeReader(reads...)
 	s.composed.BindRuntime(s.Pool, nil)
@@ -200,7 +199,7 @@ func (s *systemReadEnv) responsible(t *testing.T) []extension.Responsible {
 	var got []extension.Responsible
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
 		var err error
-		got, err = rt.Deals().ResponsibleAs(ctx, s.reader(t), s.deal.String())
+		got, err = rt.Deals().Responsible(ctx, s.deal.String()) //nolint:staticcheck // this suite holds the deprecated system-actor form
 		return err
 	})
 	return got
@@ -224,7 +223,7 @@ func TestADeliveryReadsTheDealItHeardAbout(t *testing.T) {
 	var got extension.DealSummary
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
 		var err error
-		got, err = rt.Deals().GetAs(ctx, s.reader(t), s.deal.String())
+		got, err = rt.Deals().Get(ctx, s.deal.String()) //nolint:staticcheck // this suite holds the deprecated system-actor form
 		return err
 	})
 	if got.ID != s.deal.String() || got.Name != "Fleet renewal" || got.StageName != "Qualified" || got.Status != "open" {
@@ -246,7 +245,7 @@ func TestADeliveryReadsTheDealItHeardAbout(t *testing.T) {
 	}
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
 		var err error
-		got, err = rt.Deals().GetAs(ctx, s.reader(t), s.deal.String())
+		got, err = rt.Deals().Get(ctx, s.deal.String()) //nolint:staticcheck // this suite holds the deprecated system-actor form
 		return err
 	})
 	if !got.Archived {
@@ -262,7 +261,7 @@ func TestAZeroDecimalAmountIsShownWithoutDecimals(t *testing.T) {
 	for currency, want := range map[string]string{"JPY": "1,200,000 JPY", "VND": "1,200,000 VND"} {
 		s.WsExec(t, `UPDATE deal SET currency = $2 WHERE id = $1`, s.deal, currency)
 		s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-			got, err := rt.Deals().GetAs(ctx, s.reader(t), s.deal.String())
+			got, err := rt.Deals().Get(ctx, s.deal.String()) //nolint:staticcheck // this suite holds the deprecated system-actor form
 			if err == nil && got.AmountDisplay != want {
 				t.Errorf("%s: shown as %q, want %q", currency, got.AmountDisplay, want)
 			}
@@ -271,7 +270,7 @@ func TestAZeroDecimalAmountIsShownWithoutDecimals(t *testing.T) {
 	}
 	s.WsExec(t, `UPDATE deal SET amount_minor = NULL, currency = NULL WHERE id = $1`, s.deal)
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-		got, err := rt.Deals().GetAs(ctx, s.reader(t), s.deal.String())
+		got, err := rt.Deals().Get(ctx, s.deal.String()) //nolint:staticcheck // this suite holds the deprecated system-actor form
 		if err == nil && got.AmountDisplay != "" {
 			t.Errorf("a deal with no amount is shown as %q", got.AmountDisplay)
 		}
@@ -286,17 +285,17 @@ func TestADealThatIsGoneReadsAsNotFound(t *testing.T) {
 	s.WsExec(t, `DELETE FROM deal WHERE id = $1`, erased)
 	for name, id := range map[string]string{"never existed": ids.NewV7().String(), "erased": erased.String()} {
 		s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-			if _, err := rt.Deals().GetAs(ctx, s.reader(t), id); !errors.Is(err, extension.ErrNotFound) {
+			if _, err := rt.Deals().Get(ctx, id); !errors.Is(err, extension.ErrNotFound) { //nolint:staticcheck // this suite holds the deprecated system-actor form
 				t.Errorf("%s: Get err = %v, want ErrNotFound", name, err)
 			}
-			if _, err := rt.Deals().ResponsibleAs(ctx, s.reader(t), id); !errors.Is(err, extension.ErrNotFound) {
+			if _, err := rt.Deals().Responsible(ctx, id); !errors.Is(err, extension.ErrNotFound) { //nolint:staticcheck // this suite holds the deprecated system-actor form
 				t.Errorf("%s: Responsible err = %v, want ErrNotFound", name, err)
 			}
 			return nil
 		})
 	}
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-		if _, err := rt.Deals().GetAs(ctx, s.reader(t), "not-a-deal"); !errors.Is(err, extension.ErrInvalid) {
+		if _, err := rt.Deals().Get(ctx, "not-a-deal"); !errors.Is(err, extension.ErrInvalid) { //nolint:staticcheck // this suite holds the deprecated system-actor form
 			t.Errorf("a malformed id: err = %v, want ErrInvalid", err)
 		}
 		return nil
@@ -425,7 +424,7 @@ func TestColleaguesTheProbeRefusesDoNotCrowdOutOneItAdmits(t *testing.T) {
 
 	var invited []extension.UserID
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-		responsible, err := rt.Deals().ResponsibleAs(ctx, s.reader(t), s.deal.String())
+		responsible, err := rt.Deals().Responsible(ctx, s.deal.String()) //nolint:staticcheck // this suite holds the deprecated system-actor form
 		if err != nil {
 			return err
 		}
@@ -457,7 +456,7 @@ func TestEmailsAnswerActiveHumanMembersOnly(t *testing.T) {
 	var got map[extension.UserID]string
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
 		var err error
-		got, err = rt.Directory().EmailsAs(ctx, s.reader(t),
+		got, err = rt.Directory().Emails(ctx, //nolint:staticcheck // this suite holds the deprecated system-actor form
 			[]extension.UserID{asUser(s.Rep1), asUser(s.Rep2), asUser(agent), asUser(ids.NewV7())})
 		return err
 	})
@@ -470,7 +469,7 @@ func TestEmailsAnswerActiveHumanMembersOnly(t *testing.T) {
 		tooMany[i] = asUser(ids.NewV7())
 	}
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-		if _, err := rt.Directory().EmailsAs(ctx, s.reader(t), tooMany); !errors.Is(err, extension.ErrInvalid) {
+		if _, err := rt.Directory().Emails(ctx, tooMany); !errors.Is(err, extension.ErrInvalid) { //nolint:staticcheck // this suite holds the deprecated system-actor form
 			t.Errorf("%d users: err = %v, want ErrInvalid", len(tooMany), err)
 		}
 		return nil
@@ -487,10 +486,10 @@ func TestASystemReadIsRefusedOnACallThatHasACaller(t *testing.T) {
 	ctx := context.Background()
 	deal := extension.EntityRef{Type: "deal", ID: s.deal.String()}
 	refusals := map[string]error{}
-	_, refusals["Deals().Get"] = rt.Deals().GetAs(ctx, s.reader(t), s.deal.String())
-	_, refusals["Deals().Responsible"] = rt.Deals().ResponsibleAs(ctx, s.reader(t), s.deal.String())
+	_, refusals["Deals().Get"] = rt.Deals().Get(ctx, s.deal.String())                 //nolint:staticcheck // this suite holds the deprecated system-actor form
+	_, refusals["Deals().Responsible"] = rt.Deals().Responsible(ctx, s.deal.String()) //nolint:staticcheck // this suite holds the deprecated system-actor form
 	_, refusals["Authority().CanRead"] = rt.Authority().CanRead(ctx, asUser(s.Rep1), deal, []string{"name"})
-	_, refusals["Directory().Emails"] = rt.Directory().EmailsAs(ctx, s.reader(t), []extension.UserID{asUser(s.Rep1)})
+	_, refusals["Directory().Emails"] = rt.Directory().Emails(ctx, []extension.UserID{asUser(s.Rep1)}) //nolint:staticcheck // this suite holds the deprecated system-actor form
 	for read, err := range refusals {
 		if !errors.Is(err, extension.ErrAttendedRead) {
 			t.Errorf("%s on an attended call: err = %v, want ErrAttendedRead", read, err)
@@ -517,18 +516,17 @@ func TestAnAttendedCanReadAnswersTheCallerUnderTheirOwnGrants(t *testing.T) {
 	}
 }
 
-// A deal id no row holds is no deal the seat may open. So the question about
-// any colleague answers ErrNotFound, for reading and for writing.
+// A deal id no row holds is no deal the seat may open, so a question about any
+// colleague answers ErrNotFound, for reading and for writing.
 func TestCanReadAnswersNotFoundForADealThatDoesNotExist(t *testing.T) {
 	t.Parallel()
 	s := setupSystemRead(t)
 	missing := extension.EntityRef{Type: "deal", ID: ids.NewV7().String()}
 	s.onDelivery(t, func(ctx context.Context, rt extension.Runtime) error {
-		if _, err := rt.Authority().CanReadAs(ctx, s.reader(t), asUser(s.Rep1), missing, []string{"name"}); !errors.Is(err, extension.ErrNotFound) {
-			t.Errorf("CanReadAs about a deal no row holds: err = %v, want ErrNotFound", err)
-		}
-		if _, err := rt.Authority().CanWriteAs(ctx, s.reader(t), asUser(s.Rep1), missing); !errors.Is(err, extension.ErrNotFound) {
-			t.Errorf("CanWriteAs about a deal no row holds: err = %v, want ErrNotFound", err)
+		_, readErr := rt.Authority().CanReadAs(ctx, s.reader(t), asUser(s.Rep1), missing, []string{"name"})
+		_, writeErr := rt.Authority().CanWriteAs(ctx, s.reader(t), asUser(s.Rep1), missing)
+		if !errors.Is(readErr, extension.ErrNotFound) || !errors.Is(writeErr, extension.ErrNotFound) {
+			t.Errorf("a deal no row holds: CanReadAs = %v, CanWriteAs = %v, want ErrNotFound", readErr, writeErr)
 		}
 		return nil
 	})
