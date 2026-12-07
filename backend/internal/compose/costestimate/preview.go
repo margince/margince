@@ -13,7 +13,7 @@ func (c BackfillCost) ApplyTo(preview *crmcontracts.BackfillPreview) {
 	quality := crmcontracts.BackfillPreviewEstimateQuality(c.Quality)
 	preview.EstimateQuality = &quality
 	// Nothing priced leaves the cost absent: a silent 0 is the worst number a
-	// consent surface can show. A genuine local $0 prices with HasCost set.
+	// consent surface can show. A local $0 prices with HasCost set.
 	if c.HasCost {
 		costMinor := int(c.CostMinor)
 		preview.EstimatedCostMinor = &costMinor
