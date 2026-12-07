@@ -152,9 +152,8 @@ func resolveArchivableAttachmentParent(ctx context.Context, tx pgx.Tx, id ids.UU
 }
 
 // lockChangeableAttachment admits a change to a filed document and locks it.
-// The parent gates run on an archived file too, so a caller who may change it
-// learns it is archived (Archived) and one who may not is refused as for a live
-// file. A held chat screenshot is no record's file yet and stays not found.
+// The parent gates also run on an archived file. Only a caller who may change
+// it learns that it is archived. A held chat screenshot stays not found.
 func lockChangeableAttachment(ctx context.Context, tx pgx.Tx, id ids.UUID) (string, storekit.RowLock, error) {
 	entityType, err := resolveParentWhere(ctx, tx, principal.ActionUpdate,
 		`NOT `+storekit.HeldAttachmentSQL("attachment"), pgx.NamedArgs{"id": id})
@@ -480,13 +479,11 @@ func nullIfEmpty(s string) *string {
 // asks the same question by joining through it.
 //
 // Nil is the ordinary case: most client paper is about no particular agreement.
-// An archived agreement takes no new paper; it answers Archived to a caller who
-// passed the gates above.
 func ensureContractFileable(ctx context.Context, tx pgx.Tx, contractID *ids.UUID) error {
 	if contractID == nil {
 		return nil
 	}
-	if err := auth.Require(ctx, "contract", principal.ActionRead); err != nil {
+	if err := auth.Require(ctx, contractTable, principal.ActionRead); err != nil {
 		return err
 	}
 	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, *contractID)
@@ -496,5 +493,6 @@ func ensureContractFileable(ctx context.Context, tx pgx.Tx, contractID *ids.UUID
 	if err := auth.EnsureAttachTarget(ctx, tx, anchor, anchorID); err != nil {
 		return err
 	}
+	// An archived agreement takes no new paper.
 	return auth.RefuseArchived(ctx, tx, contractTable, *contractID)
 }

@@ -295,15 +295,14 @@ type DocumentMetadata struct {
 // Authority inherits from the parent, like every other attachment operation: the
 // caller must hold Update on the parent's object type and be able to see the
 // parent row. A file whose parent is out of scope answers not-found rather than
-// denied, because learning that a document exists is the disclosure. An
-// archived document the caller may change answers Archived.
+// denied, because learning that a document exists is the disclosure.
 func (s *Store) UpdateAttachmentMetadata(
 	ctx context.Context, id ids.UUID, in DocumentMetadata,
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		// attachment has no version column and so no If-Match; this lock
-		// serializes the write.
+		// Locked even for a no-op patch, so an archived document answers Archived
+		// whatever the patch. attachment has no version column; the lock serializes.
 		entityType, lock, err := lockChangeableAttachment(ctx, tx, id)
 		if err != nil {
 			return err

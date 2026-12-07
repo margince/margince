@@ -61,7 +61,7 @@ func (p paperOnTheWire) archive(t *testing.T, path string) {
 	}
 }
 
-func (p paperOnTheWire) answer(t *testing.T, method, path string, body any) (int, string) {
+func (p paperOnTheWire) answer(t *testing.T, method, path string, body AnyMap) (int, string) {
 	t.Helper()
 	var problem struct {
 		Code string `json:"code"`

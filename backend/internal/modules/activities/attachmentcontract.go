@@ -51,7 +51,7 @@ func categoryOnContract(current string, contractID *ids.UUID) string {
 // another contract is refused, not moved. One write then never strips a
 // contract the caller did not name. The document must be in the Documents list
 // of the contract's company (documentMembership); another company's file is
-// not found. An archived document or contract answers Archived.
+// not found.
 func (s *Store) SetAttachmentContract(
 	ctx context.Context, id ids.UUID, contractID *ids.UUID,
 ) (crmcontracts.Attachment, error) {
@@ -127,7 +127,7 @@ func authorizeContractFiling(
 // Then write authority on its deal or company (denied when visible only). Last,
 // an archived agreement answers Archived, for a filing and a detach alike.
 func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID) error {
-	if err := auth.Require(ctx, "contract", principal.ActionUpdate); err != nil {
+	if err := auth.Require(ctx, contractTable, principal.ActionUpdate); err != nil {
 		return err
 	}
 	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, contractID)
