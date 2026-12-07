@@ -22,7 +22,11 @@ import (
 type sharedMailboxWithArchive struct {
 	mu      sync.Mutex
 	fetched []string
+	counted map[string]string // folder -> ConsistencyLevel sent with its $count
 }
+
+// folderCounts gives each folder its own count so a total proves each was read.
+var folderCounts = map[string]int{"sentitems": 3, "inbox": 5, "archive": 7}
 
 func (m *sharedMailboxWithArchive) serve(t *testing.T) *httptest.Server {
 	t.Helper()
@@ -48,7 +52,14 @@ func (m *sharedMailboxWithArchive) serve(t *testing.T) *httptest.Server {
 				t.Errorf("writing the message: %v", err)
 			}
 		case r.URL.Query().Get("$count") == "true":
-			writeJSON(w, map[string]any{"@odata.count": 5, "value": []any{}})
+			folder := strings.Split(strings.TrimPrefix(path, root), "/")[1]
+			m.mu.Lock()
+			if m.counted == nil {
+				m.counted = map[string]string{}
+			}
+			m.counted[folder] = r.Header.Get("ConsistencyLevel")
+			m.mu.Unlock()
+			writeJSON(w, map[string]any{"@odata.count": folderCounts[folder], "value": []any{}})
 		case strings.Contains(path, "/mailFolders/"):
 			writeJSON(w, map[string]any{"id": "f-" + path[strings.LastIndex(path, "/")+1:]})
 		default:
@@ -79,7 +90,8 @@ func openSharedWithArchive(t *testing.T, srv *httptest.Server) (*Connector, conn
 }
 
 func TestASharedMailboxEstimateCountsItsOwnInboxSentAndArchive(t *testing.T) {
-	srv := (&sharedMailboxWithArchive{}).serve(t)
+	mailbox := &sharedMailboxWithArchive{}
+	srv := mailbox.serve(t)
 	opened, state := openSharedWithArchive(t, srv)
 
 	got, err := opened.EstimateBackfill(context.Background(), state, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
@@ -87,7 +99,15 @@ func TestASharedMailboxEstimateCountsItsOwnInboxSentAndArchive(t *testing.T) {
 		t.Fatalf("EstimateBackfill: %v", err)
 	}
 	if got.Messages != 15 {
-		t.Errorf("counted %d messages, want 15: five in each of Sent Items, Inbox and Archive", got.Messages)
+		t.Errorf("counted %d messages, want 15: 3 Sent Items, 5 Inbox and 7 Archive", got.Messages)
+	}
+	if len(mailbox.counted) != len(folderCounts) {
+		t.Errorf("counted folders %v, want each of %v", mailbox.counted, folderCounts)
+	}
+	for folder, level := range mailbox.counted {
+		if level != "eventual" {
+			t.Errorf("%s: $count sent ConsistencyLevel %q, want eventual", folder, level)
+		}
 	}
 }
 
