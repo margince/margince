@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { AddedBy } from "../../components/addedby";
 import {
   customFieldHref,
   dealNarrowing,
@@ -14,8 +15,6 @@ import { useTagsFlow, useTagsRow } from "../../components/tagsflow";
 import { AppLink } from "../../design-system/applink";
 import { OffsiteLink } from "../../design-system/offsitelink";
 import { ProbabilityRing } from "../../design-system/probabilityring";
-import { provenanceLabel } from "../../design-system/provenance";
-import { provenanceOf, withCreator } from "../../design-system/provenanceof";
 import { FieldGuard } from "../../design-system/rbac";
 import {
   type DetailRow,
@@ -96,10 +95,7 @@ function DealAsideBody({
   const tagRows = useTagsRow("deal", deal);
   const change = useSectionEdits(deal, edit, locale, tagRows.length > 0);
   const customRows = useCustomFieldRows(deal, locale);
-  const reads = {
-    viewerId,
-    sources: useAcquisitionSources().data ?? [],
-  };
+  const reads = { sources: useAcquisitionSources().data ?? [] };
   const sections: DetailSection[] = [
     {
       key: "facts",
@@ -367,32 +363,12 @@ function peopleRows({ deal, t, row }: Facts): DetailRow[] {
 
 function moreRows(
   facts: Facts,
-  reads: Readonly<{
-    viewerId: string | undefined;
-    sources: readonly { key: string; label: string }[];
-  }>,
+  reads: Readonly<{ sources: readonly { key: string; label: string }[] }>,
 ): DetailRow[] {
   const { deal, locale, row } = facts;
   const source = deal.acquisition_source;
   return [
-    row(
-      "source",
-      "deal.recordedBy",
-      provenanceLabel(
-        withCreator(
-          provenanceOf(
-            deal.captured_by,
-            reads.viewerId,
-            deal.author,
-            deal.source,
-            deal.imported_from,
-          ),
-          deal.created_by,
-        ),
-        facts.t,
-        undefined,
-      ),
-    ),
+    row("source", "trust.addedBy", <AddedBy record={deal} />),
     row("created", "list.created", day(deal.created_at, facts)),
     row(
       "acquisition",

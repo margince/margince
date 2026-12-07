@@ -1,5 +1,5 @@
 <!-- prose:plain -->
-<!-- describes: frontend/src/components/logactivity.polish.tsx backend/internal/compose/rewrite frontend/src/design-system/provenance.tsx frontend/src/design-system/readerrendering.tsx backend/internal/compose/readerrendering frontend/src/app/ai-activity.ts frontend/src/app/agentrail.tsx frontend/src/features/voice-knowledge/documentextraction.tsx backend/internal/modules/aiactivity backend/internal/modules/ai backend/internal/platform/providerhealthstore backend/internal/compose/projecthealthscan.go frontend/src/design-system/transcriptread.tsx backend/internal/compose/transcriptsummary -->
+<!-- describes: frontend/src/components/logactivity.polish.tsx backend/internal/compose/rewrite frontend/src/design-system/provenance.tsx frontend/src/components/addedby.tsx frontend/src/lib/addedby.ts frontend/src/design-system/readerrendering.tsx backend/internal/compose/readerrendering frontend/src/app/ai-activity.ts frontend/src/app/agentrail.tsx frontend/src/features/voice-knowledge/documentextraction.tsx backend/internal/modules/aiactivity backend/internal/modules/ai backend/internal/platform/providerhealthstore backend/internal/compose/projecthealthscan.go frontend/src/design-system/transcriptread.tsx backend/internal/compose/transcriptsummary -->
 # What the AI does, and what it does not
 
 What the AI makes for you, and how to read it. The rules that limit it (the
@@ -152,14 +152,13 @@ over it.
 
 ## Who did what: the trust marks
 
-Where Margince can say who put a value there, it does. On a contact or a company, the **Entered by** row shows who or what entered the record. The trust marks are:
+Where Margince can say who put a value there, it does. On a contact, company, lead, deal or project, the **Added by** row says who or what added the record, and how: "You, typed in", "{colleague}, by import", "Web form" or "Capture from Gmail". When there is more to say, such as the import it came from, choose the value to read it. On other values, the trust marks are:
 
 - "Typed by a person", "Typed by you", "Typed by a buyer", or the colleague's
   name
 - "Automated by {agent}", or "Automated by an agent" when the passport has no
   name to show
-- "Made by {agent} for {colleague}" on a contact, company, deal or activity an
-  agent made. It names the tool, such as Claude, and the colleague the agent
+- "Made by {agent} for {colleague}" on an activity an agent made. It names the tool, such as Claude, and the colleague the agent
   worked for. It reads "Made by an agent for {colleague}" when the tool is not
   recorded. Without the colleague it reads "Automated by {agent}" or "Automated by an agent".
 - "System task: {job}", naming the job in words such as "Mail participant
@@ -171,8 +170,8 @@ Where Margince can say who put a value there, it does. On a contact or a company
   installation's own address, such as a privacy notice. It reads plain "Sent by Margince" when no
   member is named, and "From {address}" follows when Margince has that address.
 - "Via {connector}": it came from a connected mailbox, named as you know it, such as "Via Gmail"
-- "Imported from {upload}": a CSV import created the company, contact or lead,
-  and {upload} is the name you set for the upload. An upload named after a
+- "Imported from {upload}": a CSV import created it, and {upload} is the name
+  you set for the upload. An upload named after a
   system you use reads as that system, such as "Imported from HubSpot". It reads
   plain "Imported" when the upload has no name.
 - On a field change an agent made, the name of your own agent passport. A

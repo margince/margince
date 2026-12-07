@@ -136,11 +136,7 @@ export function provenanceLabel(
 ): ReactNode {
   switch (provenance.kind) {
     case "agent": {
-      const agent =
-        provenance.agent ??
-        (provenance.job &&
-          (jobLabel("agentJob", provenance.job, t) ??
-            extensionJobLabel(provenance.job)));
+      const agent = agentName(provenance, t);
       const name = provenance.forName;
       if (name) {
         return agent
@@ -164,6 +160,21 @@ export function provenanceLabel(
     case "human":
       return humanLabel(provenance, t, renderUser);
   }
+}
+
+/**
+ * The agent's own name: the tool the wire named, else its job in the
+ * catalogue's words. Undefined when the wire named neither.
+ */
+export function agentName(
+  provenance: Extract<Provenance, { kind: "agent" }>,
+  t: Translator,
+): string | undefined {
+  if (provenance.agent) return provenance.agent;
+  if (!provenance.job) return undefined;
+  return (
+    jobLabel("agentJob", provenance.job, t) ?? extensionJobLabel(provenance.job)
+  );
 }
 
 function systemLabel(

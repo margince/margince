@@ -122,7 +122,7 @@ To call a contact, click its number in **Details** or in the header's **Phone** 
 
 A seat that may not log activity, or an archived contact, only dials; a contact with no number has nothing to dial. A call logged this way is not linked to the task and does not complete it. A promise on the **Overview** from a logged call leads with **Call them** when the contact has a number, beside **Write to them**.
 
-To write to a contact, press **Email** in its header; a contact reached only on chat shows **Message on** there. Only a number that starts with + gets a chat button, in the header **Phone** field and in **Details**, for **WhatsApp**, **Telegram** and **Zalo**. Each sends the number to the app's website and opens a chat, where you start the call; it does not open **Log activity**. Telegram finds the contact only if the contact allows it.
+To write to a contact, press **Email** in its header; a contact reached only on chat shows **Message on** there. Only a number that starts with + shows chat buttons, in the header **Phone** field and in **Details**: one for each of **WhatsApp**, **Telegram** and **Zalo**, with that app's logo. Each sends the number to the app's website and opens a chat, where you start the call; it does not open **Log activity**. Telegram finds the contact only if the contact allows it.
 
 An administrator can turn each link off in [Settings](settings.md).
 Also called: phone a contact, click to call, dial, call result, not reached.

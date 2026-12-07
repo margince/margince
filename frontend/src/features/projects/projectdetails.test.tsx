@@ -120,7 +120,7 @@ describe("the details tiers", () => {
   it("keeps who entered the project and when under More details", () => {
     details({});
     expect(screen.getByText(en["record.details.more"])).toBeTruthy();
-    expect(screen.getByText(en["trust.enteredBy"])).toBeTruthy();
+    expect(screen.getByText(en["trust.addedBy"])).toBeTruthy();
     expect(screen.getByText(en["list.created"])).toBeTruthy();
   });
 });

@@ -5,6 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
+import { AddedBy } from "../../components/addedby";
 import { CompanyPeekLink } from "../../components/companypeek";
 import {
   useCustomFieldDisplay,
@@ -15,8 +16,6 @@ import { OwnerName } from "../../components/entityref";
 import { useSectionEdit } from "../../components/sectionedit";
 import { Badge } from "../../design-system/atoms";
 import { useLineClamped } from "../../design-system/lineclamp";
-import { provenanceLabel } from "../../design-system/provenance";
-import { provenanceOf } from "../../design-system/provenanceof";
 import {
   type DetailRow,
   RecordDetails,
@@ -30,9 +29,7 @@ import {
 } from "../../format/format.dates";
 import { relativeTimeFormat } from "../../format/formatters";
 import { type Locale, useLocale, useT } from "../../i18n";
-import { useMemberName } from "../../lib/membernames";
 import { unwrap } from "../../lib/problem";
-import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useProjectEdit } from "./projectedit";
 import type { Project } from "./projects.form";
@@ -318,8 +315,8 @@ function useMoreRows(project: Project): DetailRow[] {
   return [
     {
       key: "entered_by",
-      term: t("trust.enteredBy"),
-      value: <ProjectSource project={project} />,
+      term: t("trust.addedBy"),
+      value: <AddedBy record={project} />,
     },
     {
       key: "created",
@@ -336,19 +333,4 @@ function useMoreRows(project: Project): DetailRow[] {
       };
     }),
   ];
-}
-
-function ProjectSource({ project }: Readonly<{ project: Project }>) {
-  const t = useT();
-  const viewerId = useViewerId();
-  const provenance = provenanceOf(
-    project.captured_by,
-    viewerId,
-    project.author,
-    project.source,
-  );
-  const authorName = useMemberName(
-    provenance.kind === "human" ? provenance.userId : undefined,
-  );
-  return provenanceLabel(provenance, t, () => authorName.data ?? undefined);
 }

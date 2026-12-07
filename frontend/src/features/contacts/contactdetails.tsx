@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { AddedBy } from "../../components/addedby";
 import { AddressCountryMismatchBadge } from "../../components/addresscountrymismatch";
 import { OwnerName, rosterOwnerName } from "../../components/entityref";
 import { leadHeldNoticeFor } from "../../components/leadheldnotice";
@@ -35,13 +36,15 @@ import { useViewerZone } from "../../lib/viewerzone";
 import { BoughtMark, boughtFields } from "./boughtmarks";
 import { BoughtAttributes } from "./contactboughtattributes";
 import { useContactEdit } from "./contactedit";
-import { ContactSource } from "./contactfacts";
 import { useContactReachRows } from "./contacthandles";
 import { useEmployerChange } from "./employerchange";
 import { type ProfileField, proposedEmployer } from "./employerproposal";
 import { ProposedEmployerRow } from "./employerproposalrow";
 
 type Contact = components["schemas"]["Contact"];
+
+/** The More details row that says who added the contact. */
+export const ENTERED_BY = "entered_by";
 type Contact360 = components["schemas"]["Contact360"];
 type Employment = components["schemas"]["Contact360Employment"];
 
@@ -172,9 +175,9 @@ function useMoreRows(contact: Contact): DetailRow[] {
       value: formatDateAbbrev(contact.created_at, locale, zone),
     },
     {
-      key: "entered_by",
-      term: t("trust.enteredBy"),
-      value: <ContactSource contact={contact} />,
+      key: ENTERED_BY,
+      term: t("trust.addedBy"),
+      value: <AddedBy record={contact} />,
     },
   ];
 }
@@ -362,8 +365,8 @@ export function ContactDetails({
           <FieldRow label={t("list.created")}>
             {formatDateAbbrev(contact.created_at, locale, zone)}
           </FieldRow>
-          <FieldRow label={t("trust.enteredBy")} align="middle">
-            <ContactSource contact={contact} />
+          <FieldRow label={t("trust.addedBy")}>
+            <AddedBy record={contact} />
           </FieldRow>
         </>
       }

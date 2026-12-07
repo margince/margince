@@ -43,19 +43,18 @@ function show(source: string, contact: Contact = archivedContact) {
 }
 
 describe("a contact an import wrote", () => {
-  it("an imported contact is labelled imported, not typed by a person", () => {
+  it("an imported contact is labelled imported, not typed in", () => {
     show("mirror:csv:pipedrive-export:contact:p-9");
 
-    expect(
-      screen.getByText("Imported from pipedrive-export"),
-    ).toBeInTheDocument();
-    expect(screen.queryByText(/Typed by/)).toBeNull();
+    expect(screen.getByText("A colleague, by import")).toBeInTheDocument();
+    expect(screen.queryByText(/typed in|mirror:/)).toBeNull();
   });
 
   it("a typed contact still reads as typed", () => {
     show("manual");
 
-    expect(screen.queryByText(/Imported/)).toBeNull();
+    expect(screen.getByText("A colleague, typed in")).toBeInTheDocument();
+    expect(screen.queryByText(/import/)).toBeNull();
   });
 });
 
@@ -76,9 +75,7 @@ describe("a contact an agent created", () => {
       },
     });
 
-    expect(
-      screen.getByText("Made by Claude for Anna Weber"),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Claude, for Anna Weber")).toBeInTheDocument();
   });
 });
 

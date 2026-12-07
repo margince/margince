@@ -3,14 +3,12 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../api/schema";
+import { AddedBy } from "../../components/addedby";
 import { AddressCountryMismatchBadge } from "../../components/addresscountrymismatch";
 import { OwnerName } from "../../components/entityref";
 import type { RailEdit } from "../../components/railfield";
 import { useSectionEdit } from "../../components/sectionedit";
 import { useTagsFlow, useTagsRow } from "../../components/tagsflow";
-import { Popover } from "../../design-system/popover";
-import { provenanceLabel } from "../../design-system/provenance";
-import { provenanceOf, withCreator } from "../../design-system/provenanceof";
 import type {
   DetailRow,
   DetailSection,
@@ -21,7 +19,6 @@ import { displayNames } from "../../format/formatters";
 import { type Locale, useLocale, useT } from "../../i18n";
 import { ADDRESS_KEYS } from "../../lib/addresscolumns";
 import { useMemberName } from "../../lib/membernames";
-import { useViewerId } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useCompanyOwnerFlow } from "./companyheader";
 import type { Edit } from "./companyrail";
@@ -119,8 +116,8 @@ export function useMoreSection(
   const rows: DetailRow[] = [
     {
       key: "source",
-      term: t("trust.enteredBy"),
-      value: <CompanySource company={company} />,
+      term: t("trust.addedBy"),
+      value: <AddedBy record={company} />,
     },
     {
       key: "created",
@@ -194,36 +191,5 @@ function countryName(country: string, locale: Locale): string {
   return (
     displayNames(locale, { type: "region" }).of(country.toUpperCase()) ??
     country
-  );
-}
-
-// The kind of source as plain words, the way the design reads the row; which
-// one, behind it.
-function CompanySource({ company }: Readonly<{ company: Company }>) {
-  const t = useT();
-  const viewerId = useViewerId();
-  const provenance = withCreator(
-    provenanceOf(
-      company.captured_by,
-      viewerId,
-      company.author,
-      company.source,
-      company.imported_from,
-    ),
-    company.created_by,
-  );
-  const authorName = useMemberName(
-    provenance.kind === "human" ? provenance.userId : undefined,
-  );
-  return (
-    <Popover
-      label={provenanceLabel(provenance, t, () => authorName.data ?? undefined)}
-    >
-      <p className="t-body">{company.source || t("trust.sourceUnknown")}</p>
-      {/* The connector or writer behind the channel. An import is named by the tag. */}
-      {company.source_system && company.imported_from == null ? (
-        <p className="t-body">{company.source_system}</p>
-      ) : null}
-    </Popover>
   );
 }

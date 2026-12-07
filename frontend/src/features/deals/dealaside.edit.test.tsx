@@ -454,11 +454,11 @@ it("drops the note once the deal is saved with a new owner", async () => {
 });
 
 it.each([
-  ["en", "Registration", "Recorded by", "Source"],
-  ["de", "Registrierung", "Erfasst von", "Quelle"],
+  ["en", "Registration", "Added by", "Source"],
+  ["de", "Registrierung", "Hinzugefügt von", "Quelle"],
 ] as const)(
-  "names who recorded the deal under Registration in %s, with no Source row",
-  async (locale, group, recordedBy, source) => {
+  "names who added the deal under Registration in %s, with no Source row",
+  async (locale, group, addedBy, source) => {
     mount(["read"], deal, locale);
 
     const registration = within(
@@ -467,7 +467,7 @@ it.each([
     const terms = registration
       .getAllByRole("term")
       .map((term) => term.textContent);
-    expect(terms).toContain(recordedBy);
+    expect(terms).toContain(addedBy);
     expect(terms).not.toContain(source);
   },
 );

@@ -18,7 +18,8 @@ import "./recorddetails.css";
  * over a value that is a card, and `termHidden` keeps the term for a screen
  * reader alone. `icon` leads a Reach row in place of its term, which stays its
  * name and its tip. `meta` is a Reach row's quiet second line under the value:
- * its kind ("Work") and its marks.
+ * its kind ("Work") and its marks. `note` is the same quiet line on any other
+ * row, for what qualifies its value.
  */
 export type DetailRow = Readonly<{
   key: string;
@@ -29,6 +30,7 @@ export type DetailRow = Readonly<{
   termHidden?: boolean;
   icon?: ReactNode;
   meta?: ReactNode;
+  note?: ReactNode;
 }>;
 
 /**

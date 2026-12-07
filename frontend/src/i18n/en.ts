@@ -2483,7 +2483,24 @@ export const en = {
   "trust.dismiss": "Dismiss",
   "trust.save": "Save",
   "trust.typedByYou": "Typed by you",
-  "trust.enteredBy": "Entered by",
+  "trust.addedBy": "Added by",
+  "trust.addedByYouTyped": "You, typed in",
+  "trust.addedByNameTyped": "{name}, typed in",
+  "trust.addedByColleagueTyped": "A colleague, typed in",
+  "trust.addedByYouImported": "You, by import",
+  "trust.addedByNameImported": "{name}, by import",
+  "trust.addedByColleagueImported": "A colleague, by import",
+  "trust.addedByAuthorIn": "{name}, in {via}",
+  "trust.addedByImportRunByYou": "You imported it here",
+  "trust.addedByImportRunBy": "{name} imported it here",
+  "trust.addedByFromImport": "From the import “{name}”",
+  "trust.addedByCapture": "Conversation capture",
+  "trust.addedByCaptureFrom": "Capture from {connector}",
+  "trust.addedByIntegration": "{system} integration",
+  "trust.addedByAgent": "An AI agent",
+  "trust.addedByAgentFor": "{agent}, for {name}",
+  "trust.addedByBuyer": "A buyer",
+  "trust.addedByUnknown": "Not recorded",
   "trust.typedByHuman": "Typed by a person",
   "trust.typedByBuyer": "Typed by a buyer",
   "trust.typedByPrefix": "Typed by",
@@ -6709,7 +6726,6 @@ export const en = {
   "deal.partnerCompany": "Referring partner",
   "deal.partnerNoneYet":
     "No partners yet. Set one up from a company’s More actions.",
-  "deal.recordedBy": "Recorded by",
   // A reference the reader may not read, on a surface with no room for the
   // mask glyph: a Kanban card's company line, and the one entry a withheld
   // picker offers. Both have to say WHICH thing is withheld, because a card

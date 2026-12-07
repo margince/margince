@@ -44,34 +44,42 @@ function serve(contact: Contact360) {
   );
 }
 
-const sourceSection = () =>
-  screen.queryByRole("region", { name: en["history.field.source"] });
+// The Added by row's value cell, where the source review sits as its note.
+async function addedByValue(): Promise<HTMLElement> {
+  const term = await screen.findByText(en["trust.addedBy"]);
+  const value = term.nextElementSibling;
+  if (!(value instanceof HTMLElement)) {
+    throw new Error("the Added by row has no value");
+  }
+  return value;
+}
 
-describe("the Source section", () => {
-  it("stays after the review closes and states the confirmed source", async () => {
+describe("the contact's source under Added by", () => {
+  it("states the confirmed source as the Added by row's note", async () => {
     serve({
       ...view,
       privacy_source_reviews: [],
       privacy_confirmed_source: CONFIRMED,
     });
 
-    const section = within(
-      await screen.findByRole("region", { name: en["history.field.source"] }),
-    );
-    expect(section.getByText("Met face to face on 15/11/2026")).toBeTruthy();
+    const value = within(await addedByValue());
+    expect(value.getByText("Met face to face on 15/11/2026")).toBeTruthy();
     expect(
-      section.getByText("Confirmed by Demo Admin on 16/11/2026"),
+      value.getByText("Confirmed by Demo Admin on 16/11/2026"),
     ).toBeTruthy();
   });
 
-  it("is left out while no source was confirmed and none waits for review", async () => {
+  it("says nothing while no source was confirmed and none waits for review", async () => {
     serve({
       ...view,
       privacy_source_reviews: [],
       privacy_confirmed_source: undefined,
     });
 
-    await screen.findByRole("region", { name: en["record.reach.label"] });
-    expect(sourceSection()).toBeNull();
+    const value = await addedByValue();
+    expect(value.querySelector(".factlist-note")).toBeNull();
+    expect(
+      screen.queryByText(en["notice.source.needsConfirmation"]),
+    ).toBeNull();
   });
 });

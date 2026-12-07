@@ -9,6 +9,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
 import { LocaleProvider } from "../../i18n";
@@ -21,11 +22,9 @@ import {
 } from "../../testing/story-utils";
 import { CompanyRail } from "./companyrail";
 
-// The Entered by row under More details says who wrote the record, in the kind of
-// words the design uses. The roster walk is bounded and leaves out archived
-// members. A name that cannot be resolved falls back to "Typed by a user",
-// because "Typed by 3f2b8c…" is the same non-answer with a reader-hostile
-// spelling.
+// The Added by row under More details says who put the record here, and how.
+// A name the roster cannot resolve reads "A colleague", because a uuid is the
+// same non-answer with a reader-hostile spelling.
 
 type Company = components["schemas"]["Company"];
 
@@ -88,10 +87,10 @@ function renderRail(company: Company): QueryClient {
   return client;
 }
 
-// The Entered by row's value, read the way a reader does: the whole text of
+// The Added by row's value, read the way a reader does: the whole text of
 // the row's value cell.
 function sourceText(): string {
-  const term = screen.getByText("Entered by");
+  const term = screen.getByText(en["trust.addedBy"]);
   return (
     term.nextElementSibling?.textContent?.replace(/\s+/g, " ").trim() ?? ""
   );
@@ -105,15 +104,17 @@ describe("who wrote this record", () => {
     ]);
     renderRail(COMPANY);
 
-    await waitFor(() => expect(sourceText()).toBe("Typed by Sofia Meier"));
-    expect(screen.queryByText(en["trust.typedByHuman"])).toBeNull();
+    await waitFor(() => expect(sourceText()).toBe("Sofia Meier, typed in"));
+    expect(screen.queryByText(en["trust.addedByColleagueTyped"])).toBeNull();
   });
 
   it("names the hand that typed it, not a uuid, when the roster cannot resolve them", async () => {
     stub([{ id: "u-owner", display_name: "Mira Voss" }]);
     renderRail(COMPANY);
 
-    await waitFor(() => expect(sourceText()).toBe(en["trust.typedByHuman"]));
+    await waitFor(() =>
+      expect(sourceText()).toBe(en["trust.addedByColleagueTyped"]),
+    );
     expect(document.body.textContent).not.toContain("u-author");
   });
 });
@@ -130,13 +131,13 @@ describe("a record imported from somewhere else", () => {
     });
 
     await waitFor(() =>
-      expect(sourceText()).toBe("Logged in HubSpot by Mutaz Suleiman"),
+      expect(sourceText()).toBe("Mutaz Suleiman, in HubSpot"),
     );
     expect(document.body.textContent).not.toContain("Sofia Meier");
     expect(screen.queryByText(/Typed by/)).toBeNull();
   });
 
-  it("labels a file import as imported, not typed by the reader", async () => {
+  it("labels a file import as the reader's import, with the upload behind it", async () => {
     stub([{ id: "u-reader", display_name: "The Reader" }]);
     renderRail({
       ...COMPANY,
@@ -144,10 +145,14 @@ describe("a record imported from somewhere else", () => {
       source: "mirror:csv:pipedrive-export:company:co-12",
     });
 
-    await waitFor(() =>
-      expect(sourceText()).toBe("Imported from pipedrive-export"),
-    );
-    expect(screen.queryByText(/Typed by/)).toBeNull();
+    await waitFor(() => expect(sourceText()).toBe("You, by import"));
+    await userEvent
+      .setup()
+      .click(screen.getByRole("button", { name: "You, by import" }));
+    expect(
+      await screen.findByText("From the import “pipedrive-export”"),
+    ).toBeTruthy();
+    expect(screen.queryByText(/typed in|mirror:/)).toBeNull();
   });
 });
 
@@ -169,16 +174,14 @@ describe("a record an agent created", () => {
       },
     });
 
-    await waitFor(() =>
-      expect(sourceText()).toBe("Made by Claude for Anna Weber"),
-    );
+    await waitFor(() => expect(sourceText()).toBe("Claude, for Anna Weber"));
   });
 
   it("says only that an agent made it when the create row is not known", async () => {
     stub([]);
     renderRail({ ...COMPANY, captured_by: AGENT });
 
-    await waitFor(() => expect(sourceText()).toBe(en["trust.agentUnnamed"]));
+    await waitFor(() => expect(sourceText()).toBe(en["trust.addedByAgent"]));
   });
 });
 

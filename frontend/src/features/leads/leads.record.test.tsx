@@ -111,10 +111,8 @@ describe("LeadScreen — edit with If-Match (P-1)", () => {
     const origin = await screen.findByText("Origin");
     expect(origin.closest("div")).toHaveTextContent("Referral");
     expect(screen.getByText("Berlin summit")).toBeTruthy();
-    const added = screen.getByText(englishCopy["history.field.source"]);
-    expect(added.closest("div")).toHaveTextContent(
-      "Imported from pipedrive-export",
-    );
+    const added = screen.getByText(englishCopy["trust.addedBy"]);
+    expect(added.closest("div")).toHaveTextContent(/, by import/);
     expect(screen.queryByText(/mirror:csv/)).toBeNull();
   });
 

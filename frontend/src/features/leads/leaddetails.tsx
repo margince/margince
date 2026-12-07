@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { ReactNode } from "react";
+import { AddedBy } from "../../components/addedby";
 import { ConversationSuggestionsCard } from "../../components/conversationsuggestions";
 import { EntityRef, OwnerName } from "../../components/entityref";
 import { useEntityName } from "../../components/entityref.queries";
@@ -25,11 +26,7 @@ import { industryWords } from "../../format/industry";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { salutationLabel } from "../../lib/contactsalutation";
-import {
-  addedViaFor,
-  originLabelFor,
-  useLeadOrigins,
-} from "../../lib/leadorigins";
+import { originLabelFor, useLeadOrigins } from "../../lib/leadorigins";
 import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
 import { useViewerZone } from "../../lib/viewerzone";
 import { useLeadCompanyFactsSection } from "./leadcompany";
@@ -95,8 +92,14 @@ function useKeyFactRows(lead: Lead): DetailRow[] {
     },
     {
       key: "source",
-      term: t("history.field.source"),
-      value: `${addedViaFor(lead, t)} · ${received}`,
+      term: t("trust.addedBy"),
+      value: (
+        <>
+          <AddedBy record={lead} />
+          {"\u00a0·\u00a0"}
+          {received}
+        </>
+      ),
     },
     {
       key: "product_id",

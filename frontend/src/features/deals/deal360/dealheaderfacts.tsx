@@ -6,12 +6,10 @@
 
 import type { ReactNode } from "react";
 import type { components } from "../../../api/schema";
+import { AddedBy } from "../../../components/addedby";
 import { CompanyPeekLink } from "../../../components/companypeek";
 import { FieldRow } from "../../../design-system/fieldgrid";
-import { Popover } from "../../../design-system/popover";
-import { provenanceOf, withCreator } from "../../../design-system/provenanceof";
 import { FieldGuard } from "../../../design-system/rbac";
-import { ProvenanceTag } from "../../../design-system/trust";
 import { calendarDaysUntil } from "../../../format/daysuntil";
 import {
   formatDateAbbrev,
@@ -26,12 +24,10 @@ import {
   useT,
 } from "../../../i18n";
 import { closeDayOf } from "../../../lib/closeday";
-import { writtenByLabel } from "../../../lib/leadorigins";
 import {
   lostReasonWords,
   useLossReasons,
 } from "../../../lib/lossreasons.queries";
-import { useViewerId } from "../../../lib/session";
 import { useInstallationSettings } from "../../../lib/uploadlimit";
 import { useViewerZone } from "../../../lib/viewerzone";
 import {
@@ -127,7 +123,6 @@ export function DealRecordRows({
 }>): ReactNode {
   const t = useT();
   const zone = useViewerZone();
-  const viewerId = useViewerId();
   // The installation's own reporting currency: an unnamed base is not a euro
   // base.
   const baseCurrency = useInstallationSettings().data?.base_currency ?? null;
@@ -150,29 +145,8 @@ export function DealRecordRows({
           </FieldRow>
         )}
       <ClosingRow deal={deal} />
-      <FieldRow label={t("deal.recordedBy")}>
-        <Popover
-          label={
-            <ProvenanceTag
-              provenance={withCreator(
-                provenanceOf(
-                  deal.captured_by,
-                  viewerId,
-                  deal.author,
-                  deal.source,
-                  deal.imported_from,
-                ),
-                deal.created_by,
-              )}
-            />
-          }
-        >
-          <p className="t-body">
-            {deal.source
-              ? writtenByLabel(deal.source, t)
-              : t("trust.sourceUnknown")}
-          </p>
-        </Popover>
+      <FieldRow label={t("trust.addedBy")}>
+        <AddedBy record={deal} />
       </FieldRow>
       {deal.created_at && (
         <FieldRow label={t("list.created")}>

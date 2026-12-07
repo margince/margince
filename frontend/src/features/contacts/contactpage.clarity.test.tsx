@@ -63,10 +63,9 @@ describe("a contact with little context", () => {
     expect(screen.queryByRole("heading", { name: "Consent" })).toBeNull();
   });
 
-  it("names who wrote the record on the Research tab's details", async () => {
-    const user = userEvent.setup();
+  it("names who added the record on the Research tab's details, in words", async () => {
     mount("research", sparse);
-    const label = await screen.findByText("Entered by", {
+    const label = await screen.findByText(en["trust.addedBy"], {
       selector: ".fieldgrid-label",
     });
     expect(
@@ -74,10 +73,10 @@ describe("a contact with little context", () => {
     ).toBeNull();
     const sourceFact = label.nextElementSibling;
     if (!(sourceFact instanceof HTMLElement)) {
-      throw new Error("the Entered by fact is not on the page");
+      throw new Error("the Added by fact is not on the page");
     }
-    await user.click(within(sourceFact).getByRole("button"));
-    expect(screen.getByText("manual")).toBeTruthy();
+    expect(sourceFact.textContent).toMatch(/, typed in$/);
+    expect(screen.queryByText("manual")).toBeNull();
   });
 
   it("keeps a failed permission read distinct from successful emptiness, and retries", async () => {

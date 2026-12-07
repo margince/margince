@@ -16,7 +16,7 @@ import { useListsAvailable, useRecordLists } from "../../lib/lists.queries";
 import { navigate } from "../../lib/router";
 import { useWriteRefusal } from "./contactactions";
 import { type ConsentRead, ConsentMark } from "./contactconsentpanel";
-import { useContactAboutSections } from "./contactdetails";
+import { ENTERED_BY, useContactAboutSections } from "./contactdetails";
 import { ContactSourceReview } from "./contactsourcereview";
 
 export type Contact360 = components["schemas"]["Contact360"];
@@ -92,13 +92,19 @@ export function ContactRail({
   const listsOn = useListsAvailable();
   const reviews = view.privacy_source_reviews ?? [];
   const confirmedSource = view.privacy_confirmed_source;
-  // Whether the source is settled is reference data, so it closes More details.
+  // Whether the source is settled qualifies who added the contact, so it is
+  // that row's note.
   const sourceReview = (reviews.length > 0 || confirmedSource) && (
     <ContactSourceReview reviews={reviews} confirmed={confirmedSource} />
   );
   const sections = about.sections.map((section) =>
     section.key === "more" && sourceReview
-      ? { ...section, children: sourceReview }
+      ? {
+          ...section,
+          rows: section.rows?.map((row) =>
+            row.key === ENTERED_BY ? { ...row, note: sourceReview } : row,
+          ),
+        }
       : section,
   );
   // The lists read answers 404 while lists are switched off, so it is asked

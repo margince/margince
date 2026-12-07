@@ -835,9 +835,7 @@ describe("the consent panel names the purpose behind each answer", () => {
 //
 // An import runs as one administrator, so `captured_by` names that seat on
 // every row it wrote. That is true and useless as a statement about
-// authorship. The author field knows, so the details prefer it. The timeline
-// on this page already reads "Logged in HubSpot by …" while the details said
-// "Typed by you", and the two disagreed side by side.
+// authorship. The author field knows, so the details prefer it.
 describe("a contact imported from somewhere else", () => {
   it("names who wrote it there, not the seat that ran the import", async () => {
     mount("research", {
@@ -849,9 +847,7 @@ describe("a contact imported from somewhere else", () => {
       },
     });
 
-    expect(
-      await screen.findByText("Logged in HubSpot by Mutaz Suleiman"),
-    ).toBeTruthy();
-    expect(screen.queryByText(en["trust.typedByYou"])).toBeNull();
+    expect(await screen.findByText("Mutaz Suleiman, in HubSpot")).toBeTruthy();
+    expect(screen.queryByText(en["trust.addedByYouImported"])).toBeNull();
   });
 });

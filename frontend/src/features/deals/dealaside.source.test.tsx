@@ -49,7 +49,7 @@ function mount(current: Deal) {
   );
 }
 
-describe("the left column's Recorded by row on a deal an agent created", () => {
+describe("the left column's Added by row on a deal an agent created", () => {
   it("names the colleague the agent worked for and the tool", async () => {
     mount({
       ...deal,
@@ -61,15 +61,13 @@ describe("the left column's Recorded by row on a deal an agent created", () => {
       },
     });
 
-    expect(
-      await screen.findByText("Made by Claude for Anna Weber"),
-    ).toBeTruthy();
+    expect(await screen.findByText("Claude, for Anna Weber")).toBeTruthy();
   });
 
   it("says only that an agent made it when the create row is not known", async () => {
     mount(deal);
 
-    expect(await screen.findByText(en["trust.agentUnnamed"])).toBeTruthy();
+    expect(await screen.findByText(en["trust.addedByAgent"])).toBeTruthy();
   });
 });
 
