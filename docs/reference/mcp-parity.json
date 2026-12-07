@@ -18751,6 +18751,18 @@
       "web_app": "direct"
     },
     {
+      "method": "POST",
+      "path": "/shared-mailboxes/{id}/history-import/preview",
+      "operation_id": "previewSharedMailboxHistoryImport",
+      "tags": [
+        "Connectors"
+      ],
+      "group": "capture",
+      "area": "connectors",
+      "state": "security",
+      "web_app": "direct"
+    },
+    {
       "method": "GET",
       "path": "/signals",
       "operation_id": "listSignals",
