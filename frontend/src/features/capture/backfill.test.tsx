@@ -272,7 +272,9 @@ describe("the connect-time backfill payoff", () => {
     });
     render(<BackfillPanel onClose={noop} provider="gmail" />);
 
-    expect(await screen.findByText(/per 1,000 emails: about US\$6\.25/)).toBeTruthy();
+    expect(
+      await screen.findByText(/per 1,000 emails: about US\$6\.25/),
+    ).toBeTruthy();
   });
 
   it("starts the import only on the explicit consent click", async () => {
