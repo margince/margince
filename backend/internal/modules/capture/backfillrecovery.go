@@ -75,7 +75,8 @@ func cancelLiveRecoveryTx(ctx context.Context, tx pgx.Tx, connID ids.UUID) error
 // waits for the owner's own import rather than a new attempt on every sync. A
 // period that has grown since is a new one. No run starts while another is live.
 // floor is the installation's import cap, or nil for none: a recovery reaches no
-// further back than an import the owner could start.
+// further back than an import the owner could start. The cap moves with the
+// clock, not with the period, so a capped span is the same period while its end holds.
 func queueGapRecoveryTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, floor *time.Time) error {
 	if err := lockConnectionTx(ctx, tx, connID); err != nil {
 		return err
@@ -96,7 +97,8 @@ func queueGapRecoveryTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, floor *
 		                    WHERE b.connection_id = c.id AND b.status IN ('queued', 'running'))
 		   AND NOT EXISTS (SELECT 1 FROM capture_backfill b
 		                    WHERE b.connection_id = c.id AND `+backfillMatchesAccount+`
-		                      AND b.recovers_from <= span.start AND b.recovers_to >= c.unread_to)
+		                      AND b.recovers_to >= c.unread_to
+		                      AND (b.recovers_from <= span.start OR span.start > c.unread_from))
 		RETURNING id, recovers_from, recovers_to`, connID, createdAt, floor).Scan(&run, &from, &to)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
@@ -135,4 +137,18 @@ func readerFor(c connector.Connector, until *time.Time) (backfillReader, bool) {
 	return func(ctx context.Context, auth connector.Auth, after time.Time, token string, sink connector.Sink) (connector.BackfillPageResult, error) {
 		return gap.BackfillGapPage(ctx, auth, after, *until, token, sink)
 	}, true
+}
+
+// lockBackfillConnectionTx locks the connection a run reads, as lockConnectionTx does.
+func lockBackfillConnectionTx(ctx context.Context, tx pgx.Tx, backfillID ids.UUID) error {
+	var locked int
+	err := tx.QueryRow(ctx, `SELECT 1 FROM capture_connection
+		 WHERE id = (SELECT connection_id FROM capture_backfill WHERE id = $1) FOR UPDATE`, backfillID).Scan(&locked)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("capture: locking the connection a history import reads: %w", err)
+	}
+	return nil
 }

@@ -12346,7 +12346,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unreadPeriodFolded":
     "E-Mails von {from} bis {to} wurden nicht gelesen. Starte den Import mit einem Zeitraum, der bis {from} zurückreicht.",
   "captureHealth.unreadPeriodRecovering":
-    "E-Mails von {from} bis {to} wurden verpasst und werden jetzt gelesen.",
+    "E-Mails von {from} bis {to} wurden möglicherweise verpasst und werden jetzt gelesen.",
   "captureHealth.col.owner": "Postfach",
   "captureHealth.col.contacts": "Wartende Kontakte",
   "captureHealth.col.threads": "Wartende Threads",

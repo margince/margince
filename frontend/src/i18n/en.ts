@@ -12276,7 +12276,7 @@ export const en = {
   "captureHealth.unreadPeriodFolded":
     "Mail from {from} to {to} was never read. Start an import with a window that reaches back to {from}.",
   "captureHealth.unreadPeriodRecovering":
-    "Mail from {from} to {to} was missed and is being read now.",
+    "Mail from {from} to {to} may have been missed and is being read now.",
   "captureHealth.col.owner": "Mailbox owner",
   "captureHealth.col.contacts": "Contacts waiting",
   "captureHealth.col.threads": "Threads waiting",

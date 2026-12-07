@@ -279,14 +279,17 @@ unread span (`unread_from`, `unread_to`). The owner's connection row serves it a
 `unread_period`, beside `last_success_at` and the import's `done`, so neither reads as a complete
 mailbox. Connecting the same account again keeps the cursor and replays nothing.
 
-The sync that records the span also queues a recovery: a history import over the span alone
-(`queueGapRecoveryTx`). It waits while another import is queued or running, and a later sync asks again. It has no window (`window_months` is null). It reads from `recovers_from`
+After the sync that records the span commits, it queues a recovery: a history import over the span
+alone (`queueGapRecoveryTx`). It queues none while another import is queued or running. The span then
+stays marked without a recovery, and a later sync asks again.
+
+A recovery has no window (`window_months` is null). It reads from `recovers_from`
 to `recovers_to` through the connector's `GapBackfiller`, so it reads neither the mail after the
 gap nor any before it. The owner's status, widest window and the failed run a new start picks up leave
 it out (`chosenWindowRun`). The connection row reports it as `unread_period.recovering`.
 
 A span gets one recovery. When that one stops or fails a message, the span waits for the owner's
-own import, whose window reaches back over it. An import the owner starts stops a live recovery.
+own import, whose window reaches back over it. A span that grows at its end is a new span. An import the owner starts stops a live recovery.
 A recovery reaches no further back than the installation's import cap, and the older part stays
 unread. Gmail and Graph both implement `GapBackfiller`.
 

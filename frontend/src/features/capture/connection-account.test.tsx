@@ -363,7 +363,7 @@ describe("the past email service", () => {
       englishCopy["connectors.svc.recovering"],
     );
     expect(within(service).getByTestId("past-email-unread")).toHaveTextContent(
-      "Mail from 01/06/2026, 11:00 to 14/06/2026, 11:06 was missed and is being read now.",
+      "Mail from 01/06/2026, 11:00 to 14/06/2026, 11:06 may have been missed and is being read now.",
     );
   });
 

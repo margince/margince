@@ -254,13 +254,24 @@ function mailboxColumns(
       header: t("captureHealth.col.unread"),
       // Dates and not a duration. The owner's next move is to ask the backfill
       // for this period, and a span of days is not something to type into it.
-      render: (box) =>
-        box.unread_period
-          ? t("captureHealth.unreadPeriod", {
-              from: formatDateTime(box.unread_period.from, locale, zone),
-              to: formatDateTime(box.unread_period.to, locale, zone),
-            })
-          : "",
+      render: (box) => {
+        const period = box.unread_period;
+        if (!period) return "";
+        const dates = t("captureHealth.unreadPeriod", {
+          from: formatDateTime(period.from, locale, zone),
+          to: formatDateTime(period.to, locale, zone),
+        });
+        return period.recovering ? (
+          <>
+            {dates}{" "}
+            <Badge job="status" tone="info" live>
+              {t("connectors.svc.recovering")}
+            </Badge>
+          </>
+        ) : (
+          dates
+        );
+      },
       folded: (box) =>
         box.unread_period
           ? t(unreadPeriodKey(box.unread_period), {

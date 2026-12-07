@@ -38,7 +38,8 @@ const backfillMatchesAccount = `(c.account_bound_at IS NULL OR b.created_at >= c
 // is none and the caller starts a new run.
 //
 // The caller holds the connection lock and has already refused a narrowing
-// start, so no other run is live and windowMonths is at least the widest run's.
+// start, so windowMonths is at least the widest run's. A run a sync revived can
+// still be live, and the live index then refuses this one as ErrBackfillRunning.
 // Only the newest run is considered: a later run that finished or was stopped
 // is the newer statement about this mailbox.
 //

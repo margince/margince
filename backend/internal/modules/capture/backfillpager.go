@@ -342,6 +342,13 @@ func (r *Registry) commitBackfillPage(ctx context.Context, backfillID ids.UUID, 
 		} else {
 			cur = []byte(fmt.Sprintf(`{"page_token":%q}`, res.NextToken))
 		}
+		// The settle below writes the connection. An owner's start locks it before
+		// stopping a recovery, so the last page takes the same order.
+		if finishing {
+			if err := lockBackfillConnectionTx(ctx, tx, backfillID); err != nil {
+				return err
+			}
+		}
 		// A committed page clears the transient ladder, which is what makes the
 		// cap measure CONSECUTIVE failure: an import that limps through a flaky
 		// morning must not be ended by faults it already recovered from.

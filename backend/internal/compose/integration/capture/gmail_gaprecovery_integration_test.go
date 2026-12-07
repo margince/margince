@@ -244,3 +244,29 @@ func TestARecoveryReachesNoFurtherBackThanTheImportCap(t *testing.T) {
 		t.Errorf("%d recoveries after a sync, want the one: the part past the cap is not queued again", got)
 	}
 }
+
+// A three-month cap reaches back to 3 March on 31 May and to 1 March a day
+// later. The cap moved and the period did not, so a recovery the owner's import
+// stopped is not asked for again.
+func TestAStoppedRecoveryIsNotQueuedAgainWhenTheCapMovesBack(t *testing.T) {
+	connected := time.Date(2025, 6, 1, 9, 0, 0, 0, time.UTC)
+	r := newRecoveryEnv(t, connected)
+	r.registry.WithMaxBackfillMonths(3)
+	r.sync(t)
+
+	resumed := time.Date(2026, 5, 31, 9, 0, 0, 0, time.UTC)
+	r.mailbox.deliver(newsletters(resumed.AddDate(0, 0, -1), 55)...)
+	*r.now = resumed
+	r.sync(t)
+	if got := len(r.recoveries(t)); got != 1 {
+		t.Fatalf("%d recoveries after the gap, want one", got)
+	}
+	r.recoverWindow(t)
+
+	*r.now = time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
+	r.sync(t)
+	runs := r.recoveries(t)
+	if len(runs) != 1 || runs[0].status != "cancelled" {
+		t.Errorf("the recoveries are %+v, want only the one the owner's import stopped", runs)
+	}
+}

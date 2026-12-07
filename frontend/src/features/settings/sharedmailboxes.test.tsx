@@ -100,6 +100,7 @@ function draw() {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.useRealTimers();
 });
 
 describe("the Shared mailboxes card", () => {
@@ -200,6 +201,38 @@ describe("the Shared mailboxes card", () => {
       await screen.findByRole("button", {
         name: en["sharedMailboxes.importHistory"],
       }),
+    ).toBeTruthy();
+  });
+
+  it("reads the list again until the recovery ends", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    let recovering = true;
+    backend(() =>
+      json({
+        items: [
+          {
+            ...SALES,
+            unread_period: {
+              from: "2026-03-01T09:00:00Z",
+              to: "2026-03-04T09:00:00Z",
+              recovering,
+            },
+          },
+        ],
+      }),
+    );
+    draw();
+    const importHistory = en["sharedMailboxes.importHistory"];
+
+    const row = await screen.findByTestId("shared-mailbox");
+    expect(
+      within(row).queryByRole("button", { name: importHistory }),
+    ).toBeNull();
+    recovering = false;
+    await vi.advanceTimersByTimeAsync(10_000);
+    const reread = await screen.findByTestId("shared-mailbox");
+    expect(
+      await within(reread).findByRole("button", { name: importHistory }),
     ).toBeTruthy();
   });
 

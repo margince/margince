@@ -52,10 +52,14 @@ function useSharedMailboxes() {
       }
       return { allowed: true, items: data.items };
     },
-    // The server narrows earlier mail one batch every ten seconds.
+    // The server narrows earlier mail one batch every ten seconds, and a
+    // recovery ends on no event this card hears.
     refetchInterval: (query) => {
       const answer = query.state.data;
-      return answer?.allowed && answer.items.some((m) => m.history_narrowing)
+      return answer?.allowed &&
+        answer.items.some(
+          (m) => m.history_narrowing || m.unread_period?.recovering,
+        )
         ? 10_000
         : false;
     },

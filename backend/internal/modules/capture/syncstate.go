@@ -393,16 +393,17 @@ func parkForbiddenTx(ctx context.Context, tx pgx.Tx, connectionID ids.UUID) (tim
 
 // The cursor and successful health verdict commit under the same snapshot fence.
 // recoverGap, when the connector can read a closed span, queues the recovery of
-// an unread period in the same transaction, after the success it follows.
+// an unread period in a transaction of its own. A failure there leaves the pull
+// recorded and the period marked, so the next sync asks again.
 func (r *Registry) commitSyncCursor(
 	ctx context.Context, snapshot syncSnapshot, next connector.Cursor, receivedAt *time.Time,
 	recoverGap func(pgx.Tx, ids.UUID) error,
 ) (superseded bool, err error) {
+	var unread bool
 	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
 		args := snapshot.args()
 		cur := cursorJSON(next)
 		args["next"] = cur
-		var unread bool
 		err := tx.QueryRow(ctx, `UPDATE capture_connection SET sync_cursor=@next, sync_revision=sync_revision+1
 			WHERE `+syncSnapshotMatch+` RETURNING unread_from IS NOT NULL`, args).Scan(&unread)
 		if errors.Is(err, pgx.ErrNoRows) {
@@ -420,13 +421,10 @@ func (r *Registry) commitSyncCursor(
 				return err
 			}
 		}
-		if err := r.recordSyncSuccessTx(ctx, tx, snapshot.id, receivedAt); err != nil {
-			return err
-		}
-		if !unread || recoverGap == nil {
-			return nil
-		}
-		return recoverGap(tx, snapshot.id)
+		return r.recordSyncSuccessTx(ctx, tx, snapshot.id, receivedAt)
 	})
-	return superseded, err
+	if err != nil || superseded || !unread || recoverGap == nil {
+		return superseded, err
+	}
+	return false, r.db.Tx(ctx, func(tx pgx.Tx) error { return recoverGap(tx, snapshot.id) })
 }

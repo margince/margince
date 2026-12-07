@@ -191,7 +191,10 @@ func newRecoveryEnv(t *testing.T, connected time.Time) recoveryEnv {
 	clock := func() time.Time { return now }
 	registry := compose.NewCaptureRegistry(e.Pool, newTestKeyvault(t, e), compose.CaptureConfig{Now: clock}).SetClock(clock)
 	oauth := gmail.NewOAuth(gmail.OAuthConfig{ClientID: "cid", ClientSecret: "sec", TokenURL: stub.URL + "/token"})
-	mail := gmail.New(oauth, gmail.NewAPI(stub.Client(), stub.URL))
+	// Each case spends more than a minute of Google's per-mailbox quota on the
+	// stub, so the real allowance would pace every run in real time.
+	const stubQuota = 1_000_000
+	mail := gmail.New(oauth, gmail.NewAPIWithQuota(stub.Client(), stub.URL, stubQuota, stubQuota))
 	registry.Register(mail)
 	authReq, err := gmail.AuthRequestFrom("the-code", "https://app.test/v1/connectors/gmail/callback")
 	if err != nil {

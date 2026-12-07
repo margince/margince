@@ -11996,7 +11996,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureHealth.unreadPeriodFolded":
     "Thư từ {from} đến {to} chưa được đọc. Hãy bắt đầu nhập với khoảng thời gian lấy lại được tới {from}.",
   "captureHealth.unreadPeriodRecovering":
-    "Thư từ {from} đến {to} đã bị bỏ sót và đang được đọc.",
+    "Thư từ {from} đến {to} có thể đã bị bỏ sót và đang được đọc.",
   "captureHealth.col.owner": "Chủ hộp thư",
   "captureHealth.col.contacts": "Liên hệ đang chờ",
   "captureHealth.col.threads": "Chuỗi thư đang chờ",

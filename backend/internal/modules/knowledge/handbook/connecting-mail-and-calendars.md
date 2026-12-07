@@ -162,8 +162,8 @@ Under the account, each part (**New mail**, **Past email**, **Calendar**,
 You also see its last good sync. A failed check does not move that time.
 
 **Past email** says **Recovering mail** while Margince reads mail a sync missed. It says **Mail missing**
-when that did not bring the mail back, even after a good sync or a finished import. The row names the
-dates: "Some mail from {from} to {to} may be missing."
+when that did not bring the mail back, even after a good sync or a finished import. If you never imported past email, it says **Not imported** instead.
+Either way the row names the dates: "Some mail from {from} to {to} may be missing."
 
 ### Does a record show all my mail?
 
@@ -173,8 +173,8 @@ A connection problem shows on **Settings → Connections**.
 A task you kept stays even when some mail is missing.
 
 ### How do I bring back mail Margince missed?
-A Gmail or Outlook sync that misses mail reads only the missed dates again by itself, once no other import is running. Your own import window stays as you chose it.
-If **Mail missing** stays after that, reconnecting the same account does not bring back mail. Import it again instead.
+A Gmail or Outlook sync that misses mail reads only the missed dates again by itself, once no other import is running. Your own import window stays as you chose it. It reads no further back than the oldest import window your workspace offers. Mail older than that stays missing, and an import cannot reach it either.
+If the dates stay after that, under **Mail missing** or **Not imported**, reconnecting the same account does not bring back mail. Import it again instead.
 1. Open **Settings → Connections** and choose **Import older email** in the account's menu.
 2. Choose **Start a new import** and pick a window that reaches back to the first missing date.
 3. Press **Start import**.
