@@ -38,8 +38,8 @@ import "./connectors.css";
 // and the workspace bot beside it on Integrations.
 export { AddCustomerChannel } from "./connectors.addchannel";
 export { BusinessAccountsPanel } from "./connectors.business";
-export { WorkspaceBotPanel } from "./connectors.telegram";
-export { TelegramBusinessPanel } from "./connectors.telegrambusiness";
+export { WorkspaceBotRows } from "./connectors.telegram";
+export { TelegramChannelPanel } from "./connectors.telegramchannel";
 
 // The connected-inboxes surface (RC-8), the Settings cards the onboarding copy
 // promises ("disconnect in one click", "manage in Settings"). It lists the live

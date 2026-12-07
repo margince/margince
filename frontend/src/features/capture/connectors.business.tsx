@@ -1,20 +1,13 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import {
-  type QueryKey,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import { MessageCircle } from "lucide-react";
-import { useState } from "react";
-import { api } from "../../api/client";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
+import { type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
-import { Button, EmptyState } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { ErrorLine } from "../../design-system/errorline";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
@@ -22,9 +15,10 @@ import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, usePlural, useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { problemMessageOf } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { AddChannelDialog } from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
@@ -35,9 +29,8 @@ import {
   businessRefusalCopy,
   businessTitles,
   disconnectBusinessAccount,
-  listBusinessAccounts,
+  useBusinessAccounts,
 } from "./connectors.businessapi";
-import { BusinessCaptureSwitch } from "./connectors.businesscapture";
 import {
   BusinessCredentialsDialog,
   BusinessReadersDialog,
@@ -49,21 +42,59 @@ import {
   refusalReason,
 } from "./connectors.businesshealth";
 import { BusinessSetupDialog } from "./connectors.businesssetup";
+import {
+  CaptureButton,
+  type CaptureToggle,
+  ChannelSetUpRow,
+  ChannelUnavailableRow,
+  ChannelWithheldPanel,
+  useCaptureToggle,
+  useEventRetry,
+} from "./connectors.channelrows";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
 
-// The panel's Connect opens the same guided steps as Add customer channel,
-// so a provider's setup has one order and one set of instructions.
+// The card's Set up opens the same guided steps as Add customer channel, so a
+// provider's setup has one order and one set of instructions.
 const PROVIDER_CHANNEL: Readonly<Record<BusinessProvider, CustomerChannel>> = {
   whatsapp: "whatsapp",
   "zalo-oa": "zalo",
 };
+
+const PROVIDER_CARD: Readonly<
+  Record<
+    BusinessProvider,
+    Readonly<{
+      mark: LucideIcon;
+      intro: MessageKey;
+      empty: MessageKey;
+      emptyFact: MessageKey;
+    }>
+  >
+> = {
+  whatsapp: {
+    mark: MessageCircle,
+    intro: "connectors.channel.whatsappIntro",
+    empty: "connectors.channel.whatsappNumber",
+    emptyFact: "connectors.channel.whatsappFact",
+  },
+  "zalo-oa": {
+    mark: MessagesSquare,
+    intro: "connectors.channel.zaloIntro",
+    empty: "connectors.channel.zaloName",
+    emptyFact: "connectors.channel.zaloFact",
+  },
+};
+
+/** One provider's customer channel as a card: its accounts as rows, or the row
+ *  that sets the first one up. `children` follows the rows, for the company app
+ *  a provider signs in with, which the settings feature owns. A reader without
+ *  `update` sees the card and why its rows are withheld: the list answers 403. */
 export function BusinessAccountsPanel({
   provider,
-}: Readonly<{ provider: BusinessProvider }>) {
+  children,
+}: Readonly<{ provider: BusinessProvider; children?: ReactNode }>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const qc = useQueryClient();
   const canConnect = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
@@ -71,26 +102,15 @@ export function BusinessAccountsPanel({
   const allowed = canChange;
   const now = useNow(60_000);
   const queryKey = businessAccountsKey(provider);
-  const query = useQuery({
-    queryKey,
+  const query = useBusinessAccounts(provider, {
     enabled: allowed,
     refetchInterval: 15000,
-    queryFn: () => listBusinessAccounts(provider),
   });
   const roster = useRoster("team", allowed);
   const teams = (roster.data ?? []).filter(isTeam);
   const [connecting, setConnecting] = useState(false);
-  const retry = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(
-        await api.POST("/channel-connections/{id}/retry", {
-          params: { path: { id } },
-        }),
-      ),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey });
-    },
-  });
+  const capture = useCaptureToggle(queryKey);
+  const retry = useEventRetry(queryKey);
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
   const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
   const [changing, setChanging] = useState<BusinessAccount | null>(null);
@@ -110,35 +130,30 @@ export function BusinessAccountsPanel({
   const refresh = () => {
     void qc.invalidateQueries({ queryKey });
   };
-  if (!allowed) return null;
+  const card = PROVIDER_CARD[provider];
+  const Mark = card.mark;
+  const title = t(businessTitles[provider]);
+  if (!allowed)
+    return <ChannelWithheldPanel title={title} intro={t(card.intro)} />;
   return (
-    <Panel
-      title={t(businessTitles[provider])}
-      actions={
-        canConnect && query.isSuccess && !query.data.notConfigured ? (
-          <Button aria-haspopup="dialog" onClick={() => setConnecting(true)}>
-            {t("connectors.business.connect")}
-          </Button>
-        ) : undefined
-      }
-    >
+    <Panel title={title}>
       <PanelBody>
-        <PanelIntro>{t("connectors.business.intro")}</PanelIntro>
-        <QueryStates query={query} pendingLabel={t(businessTitles[provider])}>
-          {query.data?.notConfigured && (
-            <EmptyState
-              plate
-              title={t("connectors.telegramNotConfiguredTitle")}
-            >
-              {t("connectors.telegramNotConfigured")}
-            </EmptyState>
-          )}
-          {query.isSuccess &&
-            !query.data.notConfigured &&
-            query.data.data.length === 0 && (
-              <EmptyState>{t("connectors.business.empty")}</EmptyState>
+        <PanelIntro>{t(card.intro)}</PanelIntro>
+        <QueryStates query={query} pendingLabel={title}>
+          <ProviderList headingLevel="h4">
+            {query.data?.notConfigured && (
+              <ChannelUnavailableRow mark={<Mark />} name={t(card.empty)} />
             )}
-          <ProviderList>
+            {query.isSuccess &&
+              !query.data.notConfigured &&
+              query.data.data.length === 0 && (
+                <ChannelSetUpRow
+                  mark={<Mark />}
+                  name={t(card.empty)}
+                  facts={t(card.emptyFact)}
+                  onSetUp={canConnect ? () => setConnecting(true) : undefined}
+                />
+              )}
             {(query.data?.data ?? []).map((account) => {
               const canManage =
                 canChange &&
@@ -147,8 +162,9 @@ export function BusinessAccountsPanel({
                 <BusinessAccountRow
                   key={account.id}
                   account={account}
+                  mark={<Mark />}
                   now={now}
-                  captureQuery={canManage ? queryKey : undefined}
+                  capture={canManage ? capture : undefined}
                   onSetup={() => setSettingUp(account)}
                   checkable={checkable}
                   refusalCopy={businessRefusalCopy[provider]}
@@ -182,18 +198,7 @@ export function BusinessAccountsPanel({
         </QueryStates>
         <RosterFailedLine kind="team" roster={roster} />
       </PanelBody>
-      {retry.isError && (
-        <PanelBody>
-          <ErrorLine error={retry.error} />
-        </PanelBody>
-      )}
-      {retry.data && (
-        <PanelBody>
-          {plural("connectors.business.retryResult", retry.data.retried, {
-            count: formatNumber(retry.data.retried, locale),
-          })}
-        </PanelBody>
-      )}
+      {children}
       {settingUp && (
         <BusinessSetupDialog
           provider={provider}
@@ -262,8 +267,9 @@ export function BusinessAccountsPanel({
 
 function BusinessAccountRow({
   account,
+  mark,
   now,
-  captureQuery,
+  capture,
   teamName,
   onReaders,
   onDisconnect,
@@ -276,9 +282,11 @@ function BusinessAccountRow({
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
+  mark: ReactNode;
   /** The panel's clock, so one timer serves every row. */
   now: number;
-  captureQuery?: QueryKey;
+  /** Present when this reader may pause and resume the account's capture. */
+  capture?: CaptureToggle;
   teamName: string;
   onReaders?: () => void;
   onDisconnect?: () => void;
@@ -308,10 +316,21 @@ function BusinessAccountRow({
   };
   const status = businessAccountState(account, health);
   const credentialsFirst = onCredentials && deliveriesRefused(account);
+  const capturing = account.captureEnabled !== false;
   const [checking, setChecking] = useState(false);
+  let action: ReactNode;
+  if (credentialsFirst) {
+    action = (
+      <Button aria-haspopup="dialog" onClick={onCredentials}>
+        {t("connectors.business.replaceCredentials")}
+      </Button>
+    );
+  } else if (capture && !capturing) {
+    action = <CaptureButton toggle={capture} id={account.id} enabled />;
+  }
   return (
     <ProviderRow
-      mark={<MessageCircle />}
+      mark={mark}
       name={account.name}
       status={{ tone: status.tone, label: t(status.label) }}
       facts={t("sharedMailboxes.readBy", {
@@ -321,17 +340,7 @@ function BusinessAccountRow({
         ),
       })}
       reason={businessAccountProgress(account, t, date, health)}
-      action={
-        credentialsFirst ? (
-          <Button aria-haspopup="dialog" onClick={onCredentials}>
-            {t("connectors.business.replaceCredentials")}
-          </Button>
-        ) : onReaders ? (
-          <Button aria-haspopup="dialog" onClick={onReaders}>
-            {t("connectors.tgbiz.changeReaders")}
-          </Button>
-        ) : undefined
-      }
+      action={action}
       menu={
         <OverflowMenu label={t("table.rowActions", { name: account.name })}>
           <Button aria-haspopup="dialog" onClick={onSetup}>
@@ -342,12 +351,7 @@ function BusinessAccountRow({
               {t("connectors.whatsapp.checkSetup")}
             </Button>
           )}
-          {onRetry && (
-            <Button pending={retrying} onClick={onRetry}>
-              {t("connectors.business.retryEvents")}
-            </Button>
-          )}
-          {credentialsFirst && onReaders && (
+          {onReaders && (
             <Button aria-haspopup="dialog" onClick={onReaders}>
               {t("connectors.tgbiz.changeReaders")}
             </Button>
@@ -357,8 +361,20 @@ function BusinessAccountRow({
               {t("connectors.business.replaceCredentials")}
             </Button>
           )}
+          {capture && capturing && (
+            <CaptureButton toggle={capture} id={account.id} enabled={false} />
+          )}
+          {onRetry && (
+            <Button pending={retrying} onClick={onRetry}>
+              {t("connectors.business.retryEvents")}
+            </Button>
+          )}
           {onDisconnect && (
-            <Button aria-haspopup="dialog" onClick={onDisconnect}>
+            <Button
+              variant="danger"
+              aria-haspopup="dialog"
+              onClick={onDisconnect}
+            >
               {t("connectors.disconnect")}
             </Button>
           )}
@@ -369,13 +385,6 @@ function BusinessAccountRow({
         <WhatsAppCheckDialog
           account={account}
           onClose={() => setChecking(false)}
-        />
-      )}
-      {captureQuery && (
-        <BusinessCaptureSwitch
-          id={account.id}
-          enabled={account.captureEnabled !== false}
-          queryKey={captureQuery}
         />
       )}
     </ProviderRow>

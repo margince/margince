@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
 import {
   Briefcase,
   type LucideIcon,
@@ -30,10 +29,7 @@ import {
 } from "./connectors.addchannel.model";
 import type { StepNav } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
-import {
-  businessAccountsKey,
-  listBusinessAccounts,
-} from "./connectors.businessapi";
+import { useBusinessAccounts } from "./connectors.businessapi";
 import { useChannelConnections } from "./connectors.telegram";
 
 // Each card says where customers write, who reads it and where staff reply,
@@ -95,10 +91,26 @@ export function AddCustomerChannel() {
   const canCreate = useCanWrite("channel_connection", "create");
   const canCheck = useCanWrite("channel_connection", "update");
   const [open, setOpen] = useState(false);
-  if (!canCreate || !canCheck) return null;
+  const bots = useChannelConnections();
+  const whatsapp = useBusinessAccounts("whatsapp", { enabled: canCheck });
+  const zalo = useBusinessAccounts("zalo-oa", { enabled: canCheck });
+  if (!canCreate || !canCheck || bots.data?.notConfigured) return null;
+  // The page's one filled button while no customer channel exists yet; once
+  // one does, the cards' own rows carry the next step.
+  const first =
+    bots.isSuccess &&
+    whatsapp.isSuccess &&
+    zalo.isSuccess &&
+    !bots.data.data.some((bot) => bot.provider === "telegram") &&
+    whatsapp.data.data.length === 0 &&
+    zalo.data.data.length === 0;
   return (
     <>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        variant={first ? "primary" : undefined}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         <Plus aria-hidden /> {t("addChannel.open")}
       </Button>
       {open && <AddChannelDialog onClose={() => setOpen(false)} />}
@@ -223,14 +235,8 @@ function availability(
 
 function useChannelAvailability(): Record<CustomerChannel, Availability> {
   const chat = availability(useChannelConnections());
-  const whatsapp = useQuery({
-    queryKey: businessAccountsKey("whatsapp"),
-    queryFn: () => listBusinessAccounts("whatsapp"),
-  });
-  const zalo = useQuery({
-    queryKey: businessAccountsKey("zalo-oa"),
-    queryFn: () => listBusinessAccounts("zalo-oa"),
-  });
+  const whatsapp = useBusinessAccounts("whatsapp");
+  const zalo = useBusinessAccounts("zalo-oa");
   return {
     bot: chat,
     account: chat,

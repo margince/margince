@@ -13892,7 +13892,6 @@ export const en = {
   // token submitted through the same inline-form shape the IMAP connector
   // uses. Unlike the mail providers, the connection stays editable in
   // place: replacing the token goes through PATCH, never a disconnect.
-  "connectors.provTelegram": "Telegram",
   "connectors.business.retryEvents": "Retry failed events",
   "connectors.business.retryResult_one":
     "Queued {count} retained event for another attempt. This does not recover events the provider never delivered.",
@@ -13953,8 +13952,7 @@ export const en = {
     "Enter new credentials for the same Official Account. Margince checks the app and the token pair with Zalo first and saves nothing Zalo refuses. Zalo cannot check the Official Account secret key. If it is wrong, events that reach Margince fail their signature check, and the row can show Deliveries refused. Capture stays connected, the readers stay the same, and the webhook URL does not change.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
-  "connectors.business.capture": "Capture messages",
-  "connectors.business.captureOff": "Off",
+  "connectors.business.captureOff": "Capture off",
   "connectors.business.captureOffReason":
     "While capture is off, new messages stay in the messaging app. History stays available.",
   "connectors.business.disconnected": "Disconnected",
@@ -14023,10 +14021,6 @@ export const en = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Zalo Official Account",
   "connectors.business.connect": "Connect account",
-  "connectors.business.intro":
-    "Customer messages appear in History. Replies stay in the provider’s app.",
-  "connectors.business.empty":
-    "No account connected. Connect an account to receive customer messages.",
   "connectors.business.connectHelp":
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
@@ -14094,19 +14088,38 @@ export const en = {
   "connectors.business.disconnectTitle": "Disconnect {name}?",
   "connectors.business.disconnectHelp":
     "Disconnecting stops new messages and removes the saved credentials. Existing History stays. A new connection starts Held.",
+  "connectors.channel.setUp": "Set up",
+  "connectors.channel.setUpLabel": "Set up {channel}",
+  "connectors.channel.unavailable": "Not available",
+  "connectors.channel.unavailableReason":
+    "This installation is not set up to serve messaging channels. Ask your system operator to turn them on.",
+  "connectors.channel.withheld":
+    "Only an administrator or operations user sees and changes these accounts.",
+  "connectors.channel.telegram": "Telegram",
+  "connectors.channel.botFact":
+    "Customers message the bot. Replies go out from it.",
+  "connectors.channel.businessFact":
+    "A staff member’s own Telegram Business chats, linked to the bot.",
+  "connectors.channel.businessLocked": "Set up the Telegram bot first.",
+  "connectors.channel.businessGroup": "Business accounts",
+  "connectors.channel.metaGroup": "Connect with Meta",
+  "connectors.channel.whatsappIntro":
+    "Messages to a company WhatsApp number appear in History. Replies stay in WhatsApp.",
+  "connectors.channel.whatsappNumber": "WhatsApp number",
+  "connectors.channel.whatsappFact": "Connect the number customers write to.",
+  "connectors.channel.zaloIntro":
+    "Messages to the company’s Official Account appear in History. Replies stay in Zalo.",
+  "connectors.channel.zaloName": "Official Account",
+  "connectors.channel.zaloFact":
+    "Connect the Official Account customers write to.",
+  "connectors.capture.pause": "Pause capture",
+  "connectors.capture.resume": "Resume capture",
+  "connectors.capture.paused": "Capture paused",
+  "connectors.capture.resumed": "Capture resumed",
   "connectors.telegramTitle": "Telegram bot",
   "connectors.telegramSub":
     "One bot receives and sends messages for the whole company.",
-  "connectors.telegramNotConfigured":
-    "Messaging channels are not configured on this installation.",
-  "connectors.telegramConnectCta": "Connect Telegram bot",
 
-  "connectors.telegramEmptyTitle": "No bot connected",
-  "connectors.telegramEmptyNote":
-    "A connected bot captures and sends Telegram messages for the whole company.",
-  "connectors.telegramNotConfiguredTitle": "Not available on this installation",
-  "connectors.telegramReadOnly":
-    "Only an administrator or operations user can connect or change the bot.",
   "connectors.telegramEditToken": "Replace token",
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":
@@ -14166,8 +14179,6 @@ export const en = {
   "connectors.tgbiz.approveBeforeTest":
     "Approve this account before testing capture. Messages received before approval are discarded.",
   "connectors.tgbiz.title": "Telegram Business",
-  "connectors.tgbiz.intro":
-    "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
   "connectors.tgbiz.stepsTitle": "The account owner does this in Telegram:",
   "connectors.tgbiz.ownerOpen": "Open Chat Automation",
   "connectors.tgbiz.ownerOpenHelp":
@@ -14176,11 +14187,6 @@ export const en = {
   "connectors.tgbiz.ownerChoose": "Choose the chats",
   "connectors.tgbiz.ownerChooseHelp":
     "The bot sees only the chats chosen here. Telegram then sends the link to Margince.",
-  "connectors.tgbiz.businessModeFirst":
-    "Turn on Business Mode for the bot first. In BotFather: your bot, Bot Settings, Business Mode.",
-  "connectors.tgbiz.afterLink":
-    "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
-  "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
     "When an owner links the bot in Telegram, the account appears here. An account linked before the bot was connected appears after a later message from it arrives. Messages before approval are not kept.",
   "connectors.tgbiz.statusPending": "Waiting for approval",
@@ -14367,11 +14373,7 @@ export const en = {
 
   // The Dispact bot: the self-hosted team chat a deal or project links a
   // private channel in. Words it shares with the Telegram bot stay on those keys.
-  "connectors.bot.provDispact": "Dispact",
   "connectors.bot.dispactTitle": "Dispact bot",
-  "connectors.bot.dispactSub":
-    "One bot posts deal and project news into private channels of your team chat and reads what the team says there.",
-  "connectors.bot.dispactConnectCta": "Connect Dispact bot",
   "connectors.bot.dispactEmptyNote":
     "A connected bot lets each deal and project link to a private channel in your team chat.",
   "connectors.bot.dispactDisconnectBody":
@@ -26260,6 +26262,11 @@ export const en = {
   "messenger.customerGroup": "Customer messaging",
   "messenger.customerGroupAnswer":
     "The business accounts customers write to. Messages arrive as customer conversations.",
+  "messenger.serviceLabel": "Service",
+  "messenger.serviceLabelHelp":
+    "Slack asks one more question when you choose it.",
+  "messenger.inUse": "In use",
+  "messenger.inUseFact": "Messenger and channel links use it.",
   "messenger.serviceChoice": "Company service",
   "messenger.signInTitle": "Messenger sign-in",
   "messenger.signInHelp":

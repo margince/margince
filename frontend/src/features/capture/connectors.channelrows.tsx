@@ -1,0 +1,189 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+import {
+  type QueryKey,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type { ReactNode } from "react";
+import { api } from "../../api/client";
+import { Button } from "../../design-system/atoms";
+import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import { ProviderRow } from "../../design-system/providerrow";
+import { QueryStates } from "../../design-system/querystates";
+import { SurfaceState } from "../../design-system/surfacestate";
+import { useToast } from "../../design-system/toast";
+import { formatNumber } from "../../format/format";
+import { useLocale, usePlural, useT } from "../../i18n";
+import { problemMessageOf, unwrap } from "../../lib/problem";
+import { useMe } from "../../lib/session";
+
+// The rows a channel card shows before any account of its own: the same
+// ProviderRow a connected account takes, so the row and the account it becomes
+// read as one thing, as the connect tiles under You → Connections do.
+
+/** A channel this reader can add but nobody has yet. `onSetUp` absent with a
+ *  `lockedBy` reason draws the verb locked; absent alone draws none, for a
+ *  reader who may look but not add. */
+export function ChannelSetUpRow({
+  mark,
+  name,
+  facts,
+  onSetUp,
+  lockedBy,
+}: Readonly<{
+  mark: ReactNode;
+  name: string;
+  facts: string;
+  onSetUp?: () => void;
+  lockedBy?: string;
+}>) {
+  const t = useT();
+  const label = t("connectors.channel.setUpLabel", { channel: name });
+  let action: ReactNode;
+  if (onSetUp) {
+    action = (
+      <Button aria-haspopup="dialog" aria-label={label} onClick={onSetUp}>
+        {t("connectors.channel.setUp")}
+      </Button>
+    );
+  } else if (lockedBy) {
+    action = (
+      <Button aria-label={label} reason={lockedBy}>
+        {t("connectors.channel.setUp")}
+      </Button>
+    );
+  }
+  return (
+    <ProviderRow
+      mark={mark}
+      name={name}
+      status={{ tone: "default", label: t("connectors.tile.notSetUp") }}
+      facts={facts}
+      action={action}
+    />
+  );
+}
+
+/** A channel the installation does not serve: the row keeps its place, says
+ *  why and who turns it on, and offers no verb. */
+export function ChannelUnavailableRow({
+  mark,
+  name,
+}: Readonly<{ mark: ReactNode; name: string }>) {
+  const t = useT();
+  return (
+    <ProviderRow
+      mark={mark}
+      name={name}
+      status={{ tone: "default", label: t("connectors.channel.unavailable") }}
+      reason={t("connectors.channel.unavailableReason")}
+    />
+  );
+}
+
+/** A channel card for a reader who may not see its accounts: what the channel
+ *  is, and who sees it instead. The account lists answer 403 to this reader. */
+export function ChannelWithheldPanel({
+  title,
+  intro,
+}: Readonly<{ title: string; intro: string }>) {
+  const t = useT();
+  // Every grant reads false while /me is in flight, so the card waits for it
+  // rather than tell an administrator, for a moment, that they may not look.
+  const me = useMe();
+  return (
+    <Panel title={title}>
+      <PanelBody>
+        <PanelIntro>{intro}</PanelIntro>
+        <QueryStates query={me} pendingLabel={title}>
+          <SurfaceState
+            labelLevel="h4"
+            state="withheld"
+            emptyLabel=""
+            loadingLabel=""
+            detail={{ withheldReason: t("connectors.channel.withheld") }}
+          >
+            {null}
+          </SurfaceState>
+        </QueryStates>
+      </PanelBody>
+    </Panel>
+  );
+}
+
+/** Pause or resume capture on one account. The write lands on press, so its
+ *  outcome is a toast: the row holds no line of its own under the list. */
+export function useCaptureToggle(queryKey: QueryKey) {
+  const t = useT();
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) =>
+      unwrap(
+        await api.PATCH("/channel-connections/{id}/capture", {
+          params: { path: { id } },
+          body: { enabled },
+        }),
+      ),
+    onSuccess: async (_, { enabled }) => {
+      await qc.invalidateQueries({ queryKey });
+      toast.show(
+        t(enabled ? "connectors.capture.resumed" : "connectors.capture.paused"),
+      );
+    },
+    onError: (error) => {
+      toast.show(problemMessageOf(error, t), { tone: "danger" });
+    },
+  });
+}
+
+export type CaptureToggle = ReturnType<typeof useCaptureToggle>;
+
+/** The verb that turns one account's capture to `enabled`: Resume as a row's
+ *  action, Pause in its menu. */
+export function CaptureButton({
+  toggle,
+  id,
+  enabled,
+}: Readonly<{ toggle: CaptureToggle; id: string; enabled: boolean }>) {
+  const t = useT();
+  return (
+    <Button
+      pending={toggle.isPending && toggle.variables?.id === id}
+      onClick={() => toggle.mutate({ id, enabled })}
+    >
+      {t(enabled ? "connectors.capture.resume" : "connectors.capture.pause")}
+    </Button>
+  );
+}
+
+/** Send one connection's failed events again, for a bot and for an account
+ *  alike: the endpoint is the same, and so is how many went. */
+export function useEventRetry(queryKey: QueryKey) {
+  const t = useT();
+  const plural = usePlural();
+  const { locale } = useLocale();
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: async (id: string) =>
+      unwrap(
+        await api.POST("/channel-connections/{id}/retry", {
+          params: { path: { id } },
+        }),
+      ),
+    onSuccess: async ({ retried }) => {
+      await qc.invalidateQueries({ queryKey });
+      toast.show(
+        plural("connectors.business.retryResult", retried, {
+          count: formatNumber(retried, locale),
+        }),
+      );
+    },
+    onError: (error) => {
+      toast.show(problemMessageOf(error, t), { tone: "danger" });
+    },
+  });
+}

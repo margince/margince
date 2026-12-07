@@ -2,15 +2,14 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { type LucideIcon, MessagesSquare, RefreshCw, Send } from "lucide-react";
+import { type LucideIcon, MessagesSquare, Send } from "lucide-react";
 import { useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
-import { Button, EmptyState } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
-import { ProviderList, ProviderRow } from "../../design-system/providerrow";
-import { QueryStates } from "../../design-system/querystates";
+import { OverflowMenu } from "../../design-system/overflowmenu";
+import { ProviderRow } from "../../design-system/providerrow";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -22,12 +21,15 @@ import {
   throwProblem,
   unwrap,
 } from "../../lib/problem";
-import { useMe } from "../../lib/session";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
 import { channelConnectionsNotConfigured } from "./channelconfiguration";
 import { pollStopped } from "./connectors.businesshealth";
-import { BotRetryOutcome, useBotRetry } from "./connectors.telegramretry";
+import {
+  ChannelSetUpRow,
+  ChannelUnavailableRow,
+  useEventRetry,
+} from "./connectors.channelrows";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
@@ -157,9 +159,9 @@ function botRowHealth(
   return { silent, reason, facts: facts || undefined };
 }
 
-// One live bot as a row. Which bot it is sits on the left and whether it is live
-// on the right. Then come whichever of the two verbs that change it this reader
-// holds.
+// One live bot as a row: which bot on the left, whether it is live on the
+// right, and its verbs in the menu. Replace token leads only when Telegram has
+// refused the token, because that is the one fix the row asks for.
 function BotConnectionRow({
   provider,
   connection,
@@ -189,14 +191,21 @@ function BotConnectionRow({
   );
   const tone = silent ? "warning" : statusTone(connection.status);
   const Mark = BOT_MARK[provider];
+  const account = `@${connection.channelLabel}`;
+  const tokenFirst = onEdit && connection.status === "reauth_required";
+  const replaceToken = onEdit && (
+    <Button aria-haspopup="dialog" onClick={onEdit}>
+      {t("connectors.telegramEditToken")}
+    </Button>
+  );
   return (
     // The wrapper names the row for its tests; the hairline between rows is
     // the list's, drawn between any two children.
     <div data-testid={`${provider}-connection`}>
       <ProviderRow
         mark={<Mark />}
-        name={t(BOT_COPY[provider].name)}
-        account={`@${connection.channelLabel}`}
+        name={t(BOT_COPY[provider].title)}
+        account={account}
         facts={facts}
         reason={reason}
         status={{
@@ -205,35 +214,32 @@ function BotConnectionRow({
             ? t("connectors.telegramNotPolling")
             : t(statusLabel(connection.status)),
         }}
-        action={
-          onEdit || onCheck || onRetry || onDisconnect ? (
-            <>
-              {onRetry && (
-                <Button pending={retrying} onClick={onRetry}>
-                  {t("connectors.business.retryEvents")}
-                </Button>
-              )}
+        action={tokenFirst ? replaceToken : undefined}
+        menu={
+          (onEdit || onCheck || onRetry || onDisconnect) && (
+            <OverflowMenu label={t("table.rowActions", { name: account })}>
               {onCheck && (
                 <Button aria-haspopup="dialog" onClick={onCheck}>
                   {t("connectors.telegramSetup.check")}
                 </Button>
               )}
-              {onEdit && (
-                <Button aria-haspopup="dialog" onClick={onEdit}>
-                  <RefreshCw aria-hidden /> {t("connectors.telegramEditToken")}
+              {!tokenFirst && replaceToken}
+              {onRetry && (
+                <Button pending={retrying} onClick={onRetry}>
+                  {t("connectors.business.retryEvents")}
                 </Button>
               )}
               {onDisconnect && (
                 <Button
-                  variant="ghost"
+                  variant="danger"
                   aria-haspopup="dialog"
                   onClick={onDisconnect}
                 >
                   {t("connectors.disconnect")}
                 </Button>
               )}
-            </>
-          ) : undefined
+            </OverflowMenu>
+          )
         }
       />
     </div>
@@ -266,33 +272,29 @@ function CheckedBotDialog({
   );
 }
 
-// One provider's workspace bot, as its own panel.
+// One provider's workspace bots, as rows for the caller's ProviderList, with
+// the dialogs they open (each portals, so it adds no row to the list).
 //
-// A bot connects for the WHOLE workspace rather than per-user (Task 17,
-// design §9.1/§9.2), and a send needs exactly one of them: with a second
-// live bot the workspace can send nothing at all until an admin removes it.
-// This panel is the only surface that can, so it must show every connection
-// the list returns — a bot it hides is a bot nobody can disconnect. Every one
-// of them is a row of its own for exactly that reason.
+// A bot connects for the whole workspace, not per user, and a send needs
+// exactly one: with a second live bot the workspace sends nothing until an
+// admin removes one. These rows are the only place that can, so every
+// connection of the provider gets one, even when the provider is out of use.
 //
-// Each provider's panel shows only its own connections, so between them every
-// connection the list returns has a row.
-//
-// Editing goes through the same BotConnectForm modal, whose PATCH takes
-// the place of a disconnect-reconnect cycle (§9.2). The panel mounts one
-// form instance, keyed to whichever row opened it.
-export function WorkspaceBotPanel({
+// Replace token opens the connect form keyed to its row, whose PATCH takes the
+// place of a disconnect and reconnect.
+export function WorkspaceBotRows({
   provider,
-  onlyWhenConnected = false,
+  setUpFacts,
+  onSetUp,
 }: Readonly<{
   provider: BotProvider;
-  /** Draws nothing until a bot of this provider exists, so a panel that is
-   *  otherwise out of place still lets an admin inspect and remove one. */
-  onlyWhenConnected?: boolean;
+  /** What the provider's bot would do. Present, the provider shows a Set up
+   *  row while it has no bot; absent, it shows only the bots it has. */
+  setUpFacts?: MessageKey;
+  /** Opens a guided setup in place of the bare token form. */
+  onSetUp?: () => void;
 }>) {
   const t = useT();
-  const copy = BOT_COPY[provider];
-  const Mark = BOT_MARK[provider];
   const qc = useQueryClient();
   const query = useChannelConnections();
   const [connectOpen, setConnectOpen] = useState(false);
@@ -302,7 +304,7 @@ export function WorkspaceBotPanel({
     null,
   );
   const [checkingId, setCheckingId] = useState<string | null>(null);
-  const retry = useBotRetry();
+  const retry = useEventRetry(["channel-connections"]);
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
       unwrap(
@@ -316,110 +318,61 @@ export function WorkspaceBotPanel({
       void qc.invalidateQueries({ queryKey: ["channel-connections"] });
     },
   });
-
   // Three grants, three verbs: the seeded matrix moves them together for
   // admin and ops, but an operator may narrow one alone.
   const canCreate = useCanWrite("channel_connection", "create");
   const canEdit = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
-  // The probe, not just its answer: every grant reads false while /me is in
-  // flight, and the read-only line must not flash at an admin on each load.
-  const me = useMe();
   const live = query.isSuccess && !query.data.notConfigured;
   const connections = live
     ? query.data.data.filter((connection) => connection.provider === provider)
     : [];
   const checking = checkedConnection(query.data, checkingId);
-  // A deployment with no messaging channels withholds the verbs from every
-  // seat, so the not-configured notice is the reason and this line stays quiet.
-  const readOnly =
-    me.isSuccess && live && !canCreate && !canEdit && !canDisconnect;
   const closeForms = () => {
     setConnectOpen(false);
     setEditingConnection(null);
   };
-  if (onlyWhenConnected && connections.length === 0) return null;
+  const Mark = BOT_MARK[provider];
+  const name = t(BOT_COPY[provider].title);
   return (
-    <Panel
-      title={t(copy.title)}
-      // The connect verb in the header, the shape every connections card takes;
-      // as a zero-state row it named the card's own subject twice.
-      titleAction={
-        canCreate &&
-        live &&
-        connections.length === 0 && (
-          <Button
-            data-testid={`${provider}-connect`}
-            onClick={() => setConnectOpen(true)}
-          >
-            <Mark aria-hidden /> {t(copy.connectCta)}
-          </Button>
-        )
-      }
-    >
-      <PanelBody>
-        {/* In the BODY, not `Panel`'s `sub`. A description in the header band
-            raises that band's own height, so this card's title sat lower than
-            every sibling's on the tab and the whole page lost its beat over one
-            sentence. Read here it is also the first thing under the title
-            rather than a second line competing with it. */}
-        <PanelIntro>{t(copy.sub)}</PanelIntro>
-        {readOnly && (
-          <PanelIntro>{t("connectors.telegramReadOnly")}</PanelIntro>
-        )}
-        <QueryStates query={query} pendingLabel={t(copy.title)}>
-          {query.data?.notConfigured && (
-            <EmptyState
-              plate
-              title={t("connectors.telegramNotConfiguredTitle")}
-            >
-              {t("connectors.telegramNotConfigured")}
-            </EmptyState>
-          )}
-          {/* The connect verb is in the header, so the plate only says what a
-              bot here would do. */}
-          {live && connections.length === 0 && (
-            <EmptyState plate title={t("connectors.telegramEmptyTitle")}>
-              {t(copy.emptyNote)}
-            </EmptyState>
-          )}
-          {connections.length > 0 && (
-            <ProviderList>
-              {connections.map((connection) => (
-                <BotConnectionRow
-                  key={connection.id}
-                  provider={provider}
-                  connection={connection}
-                  retrying={
-                    retry.isPending && retry.variables === connection.id
-                  }
-                  onRetry={
-                    canEdit &&
-                    provider === "telegram" &&
-                    botRetryable(connection.status)
-                      ? () => retry.mutate(connection.id)
-                      : undefined
-                  }
-                  onEdit={
-                    canEdit ? () => setEditingConnection(connection) : undefined
-                  }
-                  onCheck={
-                    canEdit && provider === "telegram"
-                      ? () => setCheckingId(connection.id)
-                      : undefined
-                  }
-                  onDisconnect={
-                    canDisconnect
-                      ? () => setDisconnecting(connection)
-                      : undefined
-                  }
-                />
-              ))}
-            </ProviderList>
-          )}
-        </QueryStates>
-      </PanelBody>
-      <BotRetryOutcome retry={retry} />
+    <>
+      {setUpFacts && query.data?.notConfigured && (
+        <ChannelUnavailableRow mark={<Mark />} name={name} />
+      )}
+      {setUpFacts && live && connections.length === 0 && (
+        <ChannelSetUpRow
+          mark={<Mark />}
+          name={name}
+          facts={t(setUpFacts)}
+          onSetUp={
+            canCreate ? (onSetUp ?? (() => setConnectOpen(true))) : undefined
+          }
+        />
+      )}
+      {connections.map((connection) => (
+        <BotConnectionRow
+          key={connection.id}
+          provider={provider}
+          connection={connection}
+          retrying={retry.isPending && retry.variables === connection.id}
+          onRetry={
+            canEdit &&
+            provider === "telegram" &&
+            botRetryable(connection.status)
+              ? () => retry.mutate(connection.id)
+              : undefined
+          }
+          onEdit={canEdit ? () => setEditingConnection(connection) : undefined}
+          onCheck={
+            canEdit && provider === "telegram"
+              ? () => setCheckingId(connection.id)
+              : undefined
+          }
+          onDisconnect={
+            canDisconnect ? () => setDisconnecting(connection) : undefined
+          }
+        />
+      ))}
       <BotConnectForm
         provider={provider}
         // Keyed to the row that opened it, so the form never carries one
@@ -451,7 +404,7 @@ export function WorkspaceBotPanel({
       >
         <DisconnectBody provider={provider} />
       </ConfirmModal>
-    </Panel>
+    </>
   );
 }
 

@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import {
@@ -16,11 +16,15 @@ import {
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
-import { Panel, PanelBody } from "../../design-system/panel";
+import { OverflowMenu } from "../../design-system/overflowmenu";
+import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
+import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
+import { SettingList, SettingRow } from "../../design-system/settingrow";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 
@@ -32,7 +36,29 @@ type Selection = Readonly<{
   disconnect: boolean;
 }>;
 
-export function MessagingServiceSwitch() {
+const PROVIDER_OPTIONS = MESSENGER_PROVIDERS.map((item) => ({
+  ...item,
+  adornment: <ProviderMark providerKey={item.value} />,
+}));
+
+function providerLabel(provider: MessengerProvider): string {
+  return (
+    MESSENGER_PROVIDERS.find((item) => item.value === provider)?.label ??
+    provider
+  );
+}
+
+function providerOf(value: string): MessengerProvider | undefined {
+  return MESSENGER_PROVIDERS.find((item) => item.value === value)?.value;
+}
+
+/** The company's team messaging service. With none chosen, a row picks one;
+ *  once chosen, it is a row of its own whose menu changes or disconnects it.
+ *  `children` are rows for the same list: the Dispact bot, which the capture
+ *  feature owns. */
+export function MessagingServiceSwitch({
+  children,
+}: Readonly<{ children?: ReactNode }>) {
   const t = useT();
   const service = useMessengerService();
   const canSwitch = useCanWrite("channel_connection", "delete");
@@ -40,6 +66,7 @@ export function MessagingServiceSwitch() {
   const [intent, Intent] = useState<"select" | "disconnect" | null>(null);
   const [choice, Choose] = useState<MessengerProvider | null>(null);
   const [plan, Plan] = useState<Distribution | null>(null);
+  const [target, Target] = useState<MessengerProvider | null>(null);
   const active = messengerServiceInUse(service.data);
   const selected = choice ?? active ?? "dispact";
   const distribution = plan ?? service.data?.history_profile?.distribution;
@@ -74,122 +101,178 @@ export function MessagingServiceSwitch() {
       await client.invalidateQueries();
     },
   });
+  const providers = service.data?.providers ?? [];
   const unchanged =
     active === selected &&
-    service.data?.providers?.length === 1 &&
+    providers.length === 1 &&
     (selected !== "slack" ||
       distribution === service.data?.history_profile?.distribution);
+  const open = (
+    next: "select" | "disconnect",
+    provider?: MessengerProvider,
+  ) => {
+    change.reset();
+    Target(provider ?? null);
+    Intent(next);
+  };
+  const close = () => {
+    Intent(null);
+    Choose(null);
+    Plan(null);
+  };
   return (
     <Panel title={t("messenger.serviceChoice")}>
       <PanelBody>
-        <p>{t("messenger.oneService")}</p>
-        <QueryStates query={service} pendingLabel={t("messenger.loading")}>
-          {!active && <p>{t("messenger.chooseService")}</p>}
-          {(service.data?.providers?.length ?? 0) > 1 && (
+        <PanelIntro>{t("messenger.oneService")}</PanelIntro>
+        <QueryStates
+          query={service}
+          pendingLabel={t("messenger.serviceChoice")}
+        >
+          {providers.length > 1 && (
             <ErrorLine standing>{t("messenger.serviceConflict")}</ErrorLine>
           )}
-          {service.data?.providers?.map((provider) => (
-            <div key={provider}>
-              <ProviderMark providerKey={provider} />{" "}
-              {
-                MESSENGER_PROVIDERS.find((item) => item.value === provider)
-                  ?.label
-              }
-            </div>
-          ))}
+          {!active && (
+            <SettingList>
+              <SettingRow
+                label={t("messenger.serviceLabel")}
+                description={t(
+                  canSwitch
+                    ? "messenger.serviceLabelHelp"
+                    : "messenger.chooseService",
+                )}
+                control={(props) => (
+                  <div className="card-actions">
+                    <Select
+                      {...props}
+                      value={selected}
+                      options={PROVIDER_OPTIONS}
+                      disabled={!canSwitch}
+                      onChange={(value) => Choose(providerOf(value) ?? null)}
+                    />
+                    <Button
+                      aria-haspopup="dialog"
+                      reason={
+                        canSwitch
+                          ? undefined
+                          : t("channelInstall.adminRequired")
+                      }
+                      disabled={!service.isSuccess}
+                      onClick={() => open("select")}
+                    >
+                      {t("messenger.useService")}
+                    </Button>
+                  </div>
+                )}
+              />
+            </SettingList>
+          )}
+          <ProviderList headingLevel="h4">
+            {providers.map((provider) => (
+              <ProviderRow
+                key={provider}
+                mark={<ProviderMark providerKey={provider} />}
+                name={providerLabel(provider)}
+                status={{ tone: "success", label: t("messenger.inUse") }}
+                facts={t("messenger.inUseFact")}
+                menu={
+                  canSwitch && (
+                    <OverflowMenu
+                      label={t("table.rowActions", {
+                        name: providerLabel(provider),
+                      })}
+                    >
+                      <Button
+                        aria-haspopup="dialog"
+                        onClick={() => open("select")}
+                      >
+                        {t("messenger.switchService")}
+                      </Button>
+                      <Button
+                        variant="danger"
+                        aria-haspopup="dialog"
+                        onClick={() => open("disconnect", provider)}
+                      >
+                        {t("messenger.disconnectService")}
+                      </Button>
+                    </OverflowMenu>
+                  )
+                }
+              />
+            ))}
+            {children}
+          </ProviderList>
         </QueryStates>
-        <Select
-          aria-label={t("messenger.serviceTitle")}
-          value={selected}
-          options={MESSENGER_PROVIDERS.map((item) => ({
-            ...item,
-            adornment: <ProviderMark providerKey={item.value} />,
-          }))}
-          disabled={!canSwitch}
-          onChange={(value) => {
-            const provider = MESSENGER_PROVIDERS.find(
-              (item) => item.value === value,
-            );
-            if (provider) Choose(provider.value);
-          }}
-        />
-        {selected === "slack" && (
-          <SlackDistributionChoice
-            value={distribution}
-            enabled={canSwitch}
-            onChange={Plan}
-          />
-        )}
-        <ServiceChoiceAction
-          canSwitch={canSwitch}
-          ready={service.isSuccess}
-          unchanged={unchanged}
-          needsPlan={selected === "slack" && !distribution}
-          hasService={Boolean(active)}
-          onClick={() => Intent("select")}
-        />
-        {active && (
-          <Button
-            disabled={!canSwitch || change.isPending}
-            onClick={() => Intent("disconnect")}
-          >
-            {t("messenger.disconnectService")}
-          </Button>
-        )}
-        <ServiceConfirmation
-          intent={intent}
-          provider={selected}
-          active={active}
-          distribution={distribution}
-          pending={change.isPending}
-          error={change.error}
-          onClose={() => Intent(null)}
-          onConfirm={change.mutate}
-        />
       </PanelBody>
+      <ServiceConfirmation
+        intent={intent}
+        provider={selected}
+        active={active}
+        target={target ?? active}
+        distribution={distribution}
+        unchanged={unchanged}
+        pending={change.isPending}
+        error={change.error}
+        onChoose={Choose}
+        onPlan={Plan}
+        onClose={close}
+        onConfirm={change.mutate}
+      />
     </Panel>
   );
 }
 
+// One dialog for the three ways the service changes. Choosing a first service
+// or another one asks Slack's app type here, next to the confirmation it
+// belongs to; a change also carries the provider picker the row has no room for.
 function ServiceConfirmation({
   intent,
   provider,
   active,
+  target,
   distribution,
+  unchanged,
   pending,
   error,
+  onChoose,
+  onPlan,
   onClose,
   onConfirm,
 }: Readonly<{
   intent: "select" | "disconnect" | null;
   provider: MessengerProvider;
   active?: MessengerProvider;
+  /** The service a disconnect removes: the row's own, of several in conflict. */
+  target?: MessengerProvider;
   distribution?: Distribution;
+  unchanged: boolean;
   pending: boolean;
   error: Error | null;
+  onChoose: (provider: MessengerProvider) => void;
+  onPlan: (plan: Distribution) => void;
   onClose: () => void;
   onConfirm: (selection: Selection) => void;
 }>) {
   const t = useT();
+  const disconnecting = intent === "disconnect";
+  const needsPlan = !disconnecting && provider === "slack" && !distribution;
+  let title: MessageKey = "messenger.useService";
+  if (disconnecting) title = "messenger.disconnectService";
+  else if (active) title = "messenger.switchService";
   return (
     <ConfirmModal
       open={intent !== null}
       onClose={onClose}
-      title={t(
-        intent === "disconnect"
-          ? "messenger.disconnectService"
-          : "messenger.switchService",
-      )}
+      title={t(title)}
       confirmLabel={t(
-        intent === "disconnect"
-          ? "messenger.disconnectService"
-          : "messenger.useService",
+        disconnecting ? "messenger.disconnectService" : "messenger.useService",
       )}
+      confirmVariant={disconnecting ? "danger" : undefined}
+      confirmDisabled={!disconnecting && (unchanged || needsPlan)}
       pending={pending}
       error={error ? problemMessageOf(error, t) : null}
       onConfirm={() => {
-        if (intent === "disconnect" && active)
-          onConfirm({ provider: active, disconnect: true });
+        if (disconnecting && target)
+          onConfirm({ provider: target, disconnect: true });
         else
           onConfirm({
             provider,
@@ -198,14 +281,28 @@ function ServiceConfirmation({
           });
       }}
     >
+      {active && !disconnecting && (
+        <Select
+          aria-label={t("messenger.serviceLabel")}
+          value={provider}
+          options={PROVIDER_OPTIONS}
+          onChange={(value) => {
+            const next = providerOf(value);
+            if (next) onChoose(next);
+          }}
+        />
+      )}
+      {!disconnecting && provider === "slack" && (
+        <SlackDistributionChoice
+          value={distribution}
+          enabled
+          onChange={onPlan}
+        />
+      )}
       <p>
-        {intent === "disconnect"
+        {disconnecting
           ? t("messenger.disconnectServiceBody")
-          : t("messenger.switchServiceBody", {
-              name:
-                MESSENGER_PROVIDERS.find((item) => item.value === provider)
-                  ?.label ?? provider,
-            })}
+          : t("messenger.switchServiceBody", { name: providerLabel(provider) })}
       </p>
     </ConfirmModal>
   );
@@ -254,38 +351,5 @@ function SlackDistributionChoice({
         }}
       />
     </>
-  );
-}
-
-function ServiceChoiceAction({
-  canSwitch,
-  ready,
-  unchanged,
-  needsPlan,
-  hasService,
-  onClick,
-}: Readonly<{
-  canSwitch: boolean;
-  ready: boolean;
-  unchanged: boolean;
-  needsPlan: boolean;
-  hasService: boolean;
-  onClick: () => void;
-}>) {
-  const t = useT();
-  return (
-    <Button
-      reason={
-        !canSwitch
-          ? t("channelInstall.adminRequired")
-          : needsPlan
-            ? t("messenger.chooseSlackPlan")
-            : undefined
-      }
-      disabled={!canSwitch || !ready || unchanged || needsPlan}
-      onClick={onClick}
-    >
-      {t(hasService ? "messenger.switchService" : "messenger.useService")}
-    </Button>
   );
 }

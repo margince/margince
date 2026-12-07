@@ -13616,7 +13616,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   // token submitted through the same inline-form shape the IMAP connector
   // uses. Unlike the mail providers, the connection stays editable in
   // place: replacing the token goes through PATCH, never a disconnect.
-  "connectors.provTelegram": "Telegram",
   "connectors.business.retryEvents": "Thử lại sự kiện lỗi",
   "connectors.business.retryResult_one":
     "Đã xếp hàng {count} sự kiện còn lưu để thử lại. Không thể khôi phục sự kiện nhà cung cấp chưa gửi đến.",
@@ -13677,8 +13676,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhập thông tin xác thực mới cho cùng Official Account. Margince kiểm tra ứng dụng và cặp token với Zalo trước và không lưu gì Zalo từ chối. Zalo không thể kiểm tra khóa bí mật Official Account. Nếu khóa sai, sự kiện đến Margince sẽ không qua bước kiểm tra chữ ký, và dòng tài khoản có thể hiện “Sự kiện bị từ chối”. Kết nối, nhóm đọc và URL webhook được giữ nguyên.",
   "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
   "connectors.business.receiving": "Đã nhận sự kiện",
-  "connectors.business.capture": "Ghi nhận tin nhắn",
-  "connectors.business.captureOff": "Tắt",
+  "connectors.business.captureOff": "Đã tắt ghi nhận",
   "connectors.business.captureOffReason":
     "Khi tắt ghi nhận, tin nhắn mới chỉ nằm trong ứng dụng nhắn tin. Lịch sử vẫn khả dụng.",
   "connectors.business.disconnected": "Đã ngắt kết nối",
@@ -13747,10 +13745,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.whatsapp": "WhatsApp Business",
   "connectors.business.zalo": "Tài khoản Zalo Official Account",
   "connectors.business.connect": "Kết nối tài khoản",
-  "connectors.business.intro":
-    "Tin nhắn khách hàng xuất hiện trong Lịch sử. Trả lời trong ứng dụng của nhà cung cấp.",
-  "connectors.business.empty":
-    "Chưa kết nối tài khoản. Kết nối tài khoản để nhận tin nhắn khách hàng.",
   "connectors.business.connectHelp":
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
@@ -13818,19 +13812,37 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.disconnectTitle": "Ngắt kết nối {name}?",
   "connectors.business.disconnectHelp":
     "Ngắt kết nối sẽ ngừng nhận tin nhắn mới và xóa thông tin truy cập đã lưu. Lịch sử hiện có vẫn được giữ. Kết nối mới bắt đầu ở chế độ Giữ riêng.",
+  "connectors.channel.setUp": "Thiết lập",
+  "connectors.channel.setUpLabel": "Thiết lập {channel}",
+  "connectors.channel.unavailable": "Không khả dụng",
+  "connectors.channel.unavailableReason":
+    "Bản cài đặt này chưa được thiết lập để phục vụ kênh nhắn tin. Hãy nhờ người vận hành hệ thống bật các kênh này.",
+  "connectors.channel.withheld":
+    "Chỉ quản trị viên hoặc thành viên Vận hành mới xem và đổi được các tài khoản này.",
+  "connectors.channel.telegram": "Telegram",
+  "connectors.channel.botFact":
+    "Khách hàng nhắn cho bot. Trả lời được gửi từ bot.",
+  "connectors.channel.businessFact":
+    "Các cuộc trò chuyện Telegram Business của một nhân viên, liên kết với bot.",
+  "connectors.channel.businessLocked": "Hãy thiết lập bot Telegram trước.",
+  "connectors.channel.businessGroup": "Tài khoản doanh nghiệp",
+  "connectors.channel.metaGroup": "Kết nối với Meta",
+  "connectors.channel.whatsappIntro":
+    "Tin nhắn gửi đến số WhatsApp của công ty xuất hiện trong Lịch sử. Trả lời vẫn ở trong WhatsApp.",
+  "connectors.channel.whatsappNumber": "Số WhatsApp",
+  "connectors.channel.whatsappFact": "Kết nối số mà khách hàng nhắn đến.",
+  "connectors.channel.zaloIntro":
+    "Tin nhắn gửi đến Official Account của công ty xuất hiện trong Lịch sử. Trả lời vẫn ở trong Zalo.",
+  "connectors.channel.zaloName": "Official Account",
+  "connectors.channel.zaloFact":
+    "Kết nối Official Account mà khách hàng nhắn đến.",
+  "connectors.capture.pause": "Tạm dừng ghi nhận",
+  "connectors.capture.resume": "Tiếp tục ghi nhận",
+  "connectors.capture.paused": "Đã tạm dừng ghi nhận",
+  "connectors.capture.resumed": "Đã tiếp tục ghi nhận",
   "connectors.telegramTitle": "Bot Telegram",
   "connectors.telegramSub": "Một bot nhận và gửi tin nhắn cho cả công ty.",
-  "connectors.telegramNotConfigured":
-    "Bản cài đặt này chưa cấu hình kênh nhắn tin.",
-  "connectors.telegramConnectCta": "Kết nối bot Telegram",
 
-  "connectors.telegramEmptyTitle": "Chưa kết nối bot nào",
-  "connectors.telegramEmptyNote":
-    "Bot đã kết nối sẽ ghi nhận và gửi tin nhắn Telegram cho toàn công ty.",
-  "connectors.telegramNotConfiguredTitle":
-    "Không khả dụng trên bản cài đặt này",
-  "connectors.telegramReadOnly":
-    "Chỉ quản trị viên hoặc thành viên Vận hành mới có thể kết nối hoặc đổi bot.",
   "connectors.telegramEditToken": "Thay token",
   "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":
@@ -13893,8 +13905,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.approveBeforeTest":
     "Duyệt tài khoản này trước khi thử thu thập. Tin nhắn nhận trước khi duyệt bị loại bỏ.",
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",
-  "connectors.tgbiz.intro":
-    "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram. Tệp đính kèm chỉ hiển thị dưới dạng ký hiệu; tệp không được tải xuống.",
   "connectors.tgbiz.stepsTitle":
     "Chủ tài khoản làm các bước sau trong Telegram:",
   "connectors.tgbiz.ownerOpen": "Mở Chat Automation",
@@ -13904,11 +13914,6 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.ownerChoose": "Chọn cuộc trò chuyện",
   "connectors.tgbiz.ownerChooseHelp":
     "Bot chỉ xem được các cuộc trò chuyện đã chọn ở đây. Sau đó Telegram gửi liên kết đến Margince.",
-  "connectors.tgbiz.businessModeFirst":
-    "Trước tiên, hãy bật Business Mode cho bot. Trong BotFather: bot của bạn, Bot Settings, Business Mode.",
-  "connectors.tgbiz.afterLink":
-    "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
-  "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
   "connectors.tgbiz.emptyNote":
     "Khi chủ tài khoản liên kết bot trong Telegram, tài khoản sẽ xuất hiện ở đây. Tài khoản đã liên kết trước khi kết nối bot sẽ xuất hiện sau khi tài khoản đó gửi thêm tin nhắn. Tin nhắn trước khi được duyệt không được lưu.",
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
@@ -14092,11 +14097,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.zalo.connectFirst": "Nhập giá trị trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
 
-  "connectors.bot.provDispact": "Dispact",
   "connectors.bot.dispactTitle": "Bot Dispact",
-  "connectors.bot.dispactSub":
-    "Một bot đăng tin về deal và dự án vào các kênh riêng tư trong chat nhóm, và đọc những gì nhóm trao đổi ở đó.",
-  "connectors.bot.dispactConnectCta": "Kết nối bot Dispact",
   "connectors.bot.dispactEmptyNote":
     "Khi đã kết nối bot, mỗi deal và dự án có thể liên kết với một kênh riêng tư trong chat nhóm.",
   "connectors.bot.dispactDisconnectBody":
@@ -25996,6 +25997,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "messenger.customerGroup": "Nhắn tin với khách hàng",
   "messenger.customerGroupAnswer":
     "Các tài khoản doanh nghiệp mà khách nhắn đến. Tin nhắn xuất hiện như cuộc trò chuyện với khách.",
+  "messenger.serviceLabel": "Dịch vụ",
+  "messenger.serviceLabelHelp":
+    "Khi chọn Slack, bạn sẽ trả lời thêm một câu hỏi.",
+  "messenger.inUse": "Đang dùng",
+  "messenger.inUseFact": "Messenger và liên kết kênh dùng dịch vụ này.",
   "messenger.serviceChoice": "Dịch vụ của công ty",
   "messenger.signInTitle": "Đăng nhập Messenger",
   "messenger.signInHelp":
