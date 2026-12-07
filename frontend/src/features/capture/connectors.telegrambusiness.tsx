@@ -3,21 +3,20 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button, EmptyState } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { ErrorLine } from "../../design-system/errorline";
 import { OverflowMenu } from "../../design-system/overflowmenu";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDate, formatDateTime, formatNumber } from "../../format/format";
+import { formatDate, formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
@@ -28,6 +27,7 @@ import {
   businessAccountState,
 } from "./connectors.businesshealth";
 import { TelegramOwnerSteps } from "./connectors.businesssetup";
+import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { botStopped, useChannelConnections } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
@@ -91,6 +91,7 @@ function BusinessRow({
   onVisibility,
   onDisconnect,
   onRetry,
+  retryOutcome,
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
@@ -102,6 +103,7 @@ function BusinessRow({
   onVisibility?: () => void;
   onDisconnect?: () => void;
   onRetry?: () => void;
+  retryOutcome: ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -176,6 +178,7 @@ function BusinessRow({
             queryKey={LIST_KEY}
           />
         )}
+        {retryOutcome}
       </ProviderRow>
     </div>
   );
@@ -185,8 +188,6 @@ function BusinessRow({
 // holds update: the list answers 403 to anyone without it, delete or not.
 export function TelegramBusinessPanel() {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const qc = useQueryClient();
   const canApprove = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
@@ -210,16 +211,8 @@ export function TelegramBusinessPanel() {
   );
 
   const refresh = () => qc.invalidateQueries({ queryKey: LIST_KEY });
-  const retry = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(
-        await api.POST("/channel-connections/{id}/retry", {
-          params: { path: { id } },
-        }),
-      ),
-    onSuccess: () => {
-      void refresh();
-    },
+  const retry = useRetryEvents(() => {
+    void refresh();
   });
   const disconnect = useMutation({
     mutationFn: async (connection: BusinessConnection) => {
@@ -277,6 +270,9 @@ export function TelegramBusinessPanel() {
                       : undefined
                   }
                   teamName={teamName(connection.readerTeamId)}
+                  retryOutcome={
+                    <RetryEventsOutcome retry={retry} account={connection.id} />
+                  }
                   onApprove={
                     canApprove ? () => setApproving(connection) : undefined
                   }
@@ -293,14 +289,6 @@ export function TelegramBusinessPanel() {
             </ProviderList>
           )}
         </QueryStates>
-        {retry.isError && <ErrorLine error={retry.error} />}
-        {retry.data && (
-          <p>
-            {plural("connectors.business.retryResult", retry.data.retried, {
-              count: formatNumber(retry.data.retried, locale),
-            })}
-          </p>
-        )}
         <RosterFailedLine kind="team" roster={roster} />
       </PanelBody>
       {/* The accounts come first; how an owner links one follows in a body of its own. */}

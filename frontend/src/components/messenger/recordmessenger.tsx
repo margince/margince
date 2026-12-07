@@ -223,9 +223,12 @@ function MessengerUnavailable({
     return (
       <>
         <p>{t(reason)}</p>
-        {canConfirm && channelNeedsConfirmation(linked) && (
-          <ConfirmChannelAction record={record} channel={linked} />
-        )}
+        {channelNeedsConfirmation(linked) &&
+          (canConfirm ? (
+            <ConfirmChannelAction record={record} channel={linked} />
+          ) : (
+            <p>{t("channelLink.confirmNeedsEditor")}</p>
+          ))}
       </>
     );
   }
