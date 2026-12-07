@@ -49107,12 +49107,16 @@ type CoreFeature string
 type CorrectCommunicationWordingRequest struct {
 	Body            string `json:"body"`
 	ExpectedWording string `json:"expected_wording"`
-	HtmlBody        string `json:"html_body"`
+
+	// HtmlBody Empty for a held channel reply, which is text only.
+	HtmlBody string `json:"html_body"`
 
 	// MeaningUnchanged The original approver attests that only spelling or punctuation changed and meaning is unchanged.
-	MeaningUnchanged bool   `json:"meaning_unchanged"`
-	Subject          string `json:"subject"`
-	Version          int64  `json:"version" minimum:"1"`
+	MeaningUnchanged bool `json:"meaning_unchanged"`
+
+	// Subject Required for a mail. Empty for a held channel reply (`channel_reply`), which has no subject; a subject there answers `422`.
+	Subject string `json:"subject"`
+	Version int64  `json:"version" minimum:"1"`
 }
 
 // CorrectDealCloseDayRequest defines model for CorrectDealCloseDayRequest.
@@ -69690,6 +69694,9 @@ type ScheduledSend struct {
 	Body *string                `json:"body,omitempty"`
 	Cc   *[]openapi_types.Email `json:"cc,omitempty"`
 
+	// ChannelProvider Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is cancelled.
+	ChannelProvider *string `json:"channel_provider,omitempty"`
+
 	// CommunicationContext What the sender claimed the message is, frozen with it. Absent when nothing was
 	// claimed, which is the ordinary case for a reply — the engine derives it from the
 	// anchor.
@@ -77470,7 +77477,10 @@ type WhatsAppWebhookReceipt struct {
 // WordingCorrectionContext The current approved wording, visible only to its original human approver while the
 // decision is unspent. The original reason remains on the instruction.
 type WordingCorrectionContext struct {
-	Body           string             `json:"body"`
+	Body string `json:"body"`
+
+	// ChannelReply The held message is a channel reply. It has no subject and no markup, so a correction changes its body only.
+	ChannelReply   *bool              `json:"channel_reply,omitempty"`
 	Explanation    string             `json:"explanation"`
 	HtmlBody       string             `json:"html_body"`
 	InstructionId  openapi_types.UUID `json:"instruction_id"`
