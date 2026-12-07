@@ -66,6 +66,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/margince/margince/backend/internal/platform/datatask"
+	"github.com/margince/margince/backend/internal/platform/dbmigrate"
 	"github.com/margince/margince/backend/internal/shared/gatekit"
 )
 
@@ -384,6 +385,7 @@ func danglingCitationsIn(rel, body string, known map[string]map[string]bool) []c
 		body = withoutDataTaskIdentity(body)
 	}
 	lines := strings.Split(body, "\n")
+	maskAfterDataTaskMarkers(lines)
 	var found []citationRef
 	seen := map[string]bool{}
 
@@ -737,6 +739,17 @@ func withoutDataTaskIdentity(body string) string {
 	return string(masked)
 }
 
+// maskAfterDataTaskMarkers blanks the task a migration's marker line names:
+// a data task ID, which is not a migration version.
+func maskAfterDataTaskMarkers(lines []string) {
+	for i, line := range lines {
+		fields := strings.Fields(line)
+		if len(fields) > 2 && fields[0]+" "+fields[1] == dbmigrate.AfterDataTaskMarker {
+			lines[i] = dbmigrate.AfterDataTaskMarker
+		}
+	}
+}
+
 func isDataTaskLiteral(expr ast.Expr, alias, name string) bool {
 	if direct, ok := expr.(*ast.Ident); ok {
 		return alias == "." && direct.Name == name
@@ -774,5 +787,24 @@ func TestTaskIdentityDoesNotHideMigrationRequirements(t *testing.T) {
 				t.Fatalf("citations=%v want %v", got, tc.want)
 			}
 		})
+	}
+}
+
+// A gated migration's marker names a data task, so only that line is masked.
+// The same ID on any other line is still a citation.
+func TestTheAfterDataTaskMarkerIsNotACitation(t *testing.T) {
+	t.Parallel()
+	// The loader splits the marker on any white space, so tabs mark it too.
+	for _, marker := range []string{
+		dbmigrate.AfterDataTaskMarker + " core/1792592656_restore",
+		"--\tpgmigrate:after-data-task\tcore/1792592656_restore",
+	} {
+		var got []string
+		for _, citation := range danglingCitationsIn("probe.up.sql", marker+"\n-- see core/1792592656_restore\n", nil) {
+			got = append(got, citation.version)
+		}
+		if strings.Join(got, ",") != "1792592656" {
+			t.Errorf("%q: citations=%v want only the prose line's 1792592656", marker, got)
+		}
 	}
 }

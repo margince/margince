@@ -294,6 +294,41 @@ describe("a moment action that opens the composer", () => {
     expect(screen.getAllByRole("dialog").length).toBe(1);
   });
 
+  it("writes to the address that was pressed, not the primary", async () => {
+    const user = userEvent.setup();
+    const emails = view.contact.emails ?? [];
+    const second = {
+      ...emails[0],
+      id: "pe-2",
+      email: "d.brandt@nordwand.example",
+      is_primary: false,
+      position: 1,
+    };
+    const twoAddresses = {
+      ...view,
+      moment: quietMoment,
+      contact: { ...view.contact, emails: [...emails, second] },
+    };
+    mount("overview", twoAddresses, [mailAllowed]);
+
+    const details = await recordDetails();
+    await user.click(
+      await within(details).findByRole("button", {
+        name: "d.brandt@nordwand.example",
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: /New email/ });
+    await within(dialog).findByRole("button", {
+      name: "Remove d.brandt@nordwand.example",
+    });
+    expect(
+      within(dialog).queryByRole("button", {
+        name: "Remove dana@brandt.example",
+      }),
+    ).toBeNull();
+  });
+
   it("opens the drawer from the address even with no mailbox to send from", async () => {
     // The composer says itself that there is no mailbox and holds Send, so
     // the words are still written here and not in another mail client.

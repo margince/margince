@@ -119,9 +119,9 @@ func TestALookupWithNoEnricherConfiguredRecordsWhatItCouldNotRead(t *testing.T) 
 		t.Fatalf("recorded %d lanes, want one per lane the engine answers for (%v)", len(lanes), enricherLanes)
 	}
 	for _, lane := range lanes {
-		if lane.Outcome != contacts.TechnicalOutcomeFailed {
-			t.Errorf("lane %s recorded %q, want %q — a deployment that read nothing must not claim an answer",
-				lane.Lane, lane.Outcome, contacts.TechnicalOutcomeFailed)
+		if lane.Outcome != contacts.TechnicalOutcomeNotConfigured {
+			t.Errorf("lane %s recorded %q, want %q: a deployment that asked nothing must neither claim an answer nor blame the source",
+				lane.Lane, lane.Outcome, contacts.TechnicalOutcomeNotConfigured)
 		}
 		if lane.NextAttemptAt == nil {
 			t.Errorf("lane %s earned no backoff, so every site read would ask this question again", lane.Lane)

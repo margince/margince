@@ -257,7 +257,9 @@ const (
 	// the unexported nightly check, the overnight sweep and the decision seam.
 	// Raised by 69 test lines for the poll-time cases, which drive the
 	// unexported Telegram poll worker.
-	composeRootTestLines = 365_160
+	// Raised by 7 test lines for the site-read case with no AI model, which
+	// drives the unexported crawl diagnosis.
+	composeRootTestLines = 365_167
 )
 
 // A read under these floors stopped early or read the wrong place, and would

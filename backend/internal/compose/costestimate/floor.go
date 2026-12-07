@@ -50,6 +50,12 @@ const (
 	enrichSystemTokens  = 120 // signatureEnrichSystem prompt (~480 chars) in tokens
 	enrichFieldsTokens  = 40  // the extracted field bundle out
 
+	// The verdict passes read a short excerpt and answer one closed-vocabulary
+	// kind: a sender's address and snippets, or a thread's subject and snippets.
+	senderVerdictInTokens = 300
+	threadVerdictInTokens = 400
+	verdictOutTokens      = 12
+
 	// The per-entity embeddings shape: input-only (no output, no cache). Unlike
 	// classify — which truncates each body to classifyBodyLimit (1500 chars)
 	// BEFORE prompting — the embed lane embeds the entity's FULL text (for an
@@ -88,13 +94,13 @@ func workShapeFloor(task ai.Task) ai.Usage {
 	return rule.floor
 }
 
-// unitsFloor is the built-in volume ratio used when a connection has no
-// completed capture_backfill run to measure real yields from: classify fires ≈
-// once per scanned message (captured ≈ scanned at connect), enrich once per
-// expected new correspondent, and embeddings once per captured MESSAGE.
+// unitsFloor is the volume ratio for a connection with no completed backfill
+// run. Classify fires about once per scanned message. Enrich and the sender
+// verdict fire once per expected new correspondent. Embeddings fire once per
+// captured message.
 func unitsFloor(task ai.Task, scanned int64) int64 {
 	switch task {
-	case ai.TaskEnrich:
+	case ai.TaskEnrich, ai.TaskCaptureCounterpartyVerdict:
 		return int64(float64(scanned) * defaultContactsPerMsg)
 	default:
 		// classify AND embeddings: captured ≈ scanned at first connect. The

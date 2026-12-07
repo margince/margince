@@ -138,9 +138,10 @@ export function ContactPageV2({
     intent: string,
     drafts = false,
     activityId?: string,
+    address?: string,
   ) => {
     if (drawer !== "composer") {
-      setComposerAsk({ intent, drafts, activityId });
+      setComposerAsk({ intent, drafts, activityId, address });
     }
     setDrawer("composer");
   };
@@ -233,8 +234,13 @@ export function ContactPageV2({
           address with this page's own composer. */}
       <ContactWriteTo
         contactId={id}
-        onWrite={(draftIntent) =>
-          openComposer(draftIntent ?? "", draftIntent !== undefined)
+        onWrite={({ draftIntent, address }) =>
+          openComposer(
+            draftIntent ?? "",
+            draftIntent !== undefined,
+            undefined,
+            address,
+          )
         }
       >
         <ContactCallStart
@@ -346,7 +352,9 @@ export function ContactPageV2({
             <ContactMailDrawer
               contactId={id}
               view={view.data}
-              recordAddress={contact.primary_email ?? undefined}
+              recordAddress={
+                composer.address ?? contact.primary_email ?? undefined
+              }
               open={composer.open}
               intent={composer.intent}
               threadId={composer.threadId}

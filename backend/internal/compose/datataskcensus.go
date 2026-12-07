@@ -3,14 +3,13 @@
 
 package compose
 
-import "time"
+import (
+	"time"
 
-// DataTaskIDs lets the upgrade gate inspect the catalog the worker actually uses.
-func DataTaskIDs() []string {
-	tasks := dataTaskCatalog(nil, time.Now)
-	out := make([]string, 0, len(tasks))
-	for _, task := range tasks {
-		out = append(out, task.ID)
-	}
-	return out
-}
+	"github.com/margince/margince/backend/internal/platform/datatask"
+)
+
+// DataTasks is the catalog the worker runs, for the upgrade gates and the
+// migrator to read. It is built with no pool, so a step whose writer holds one
+// cannot run from it.
+func DataTasks() []datatask.Task { return dataTaskCatalog(nil, time.Now) }

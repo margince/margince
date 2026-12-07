@@ -19,7 +19,12 @@ import { NOTICE_CASE_PARAM } from "../../lib/privacycaselink";
 import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useUrlParams } from "../../lib/urlstate";
-import { useWriteTo, type WriteTo, WriteToProvider } from "../../lib/writeto";
+import {
+  useWriteTo,
+  type WriteTo,
+  WriteToProvider,
+  type WriteToTarget,
+} from "../../lib/writeto";
 import { ComposeModal } from "../mail/compose";
 import { navigateKeepingReturn } from "../worklist/worklist.return";
 import type { Contact360, ContactMomentAction } from "./contactpage";
@@ -173,13 +178,15 @@ export function ContactWriteTo({
   children,
 }: Readonly<{
   contactId: string;
-  onWrite: (draftIntent: string | undefined) => void;
+  // The pressed address rides along: a contact with two addresses is written
+  // to at the one the reader chose, not always at the primary.
+  onWrite: (target: WriteToTarget) => void;
   children: ReactNode;
 }>) {
   const shell = useWriteTo();
   const writeTo: WriteTo = (target) => {
     if (target.entityType === "contact" && target.entityId === contactId) {
-      onWrite(target.draftIntent);
+      onWrite(target);
       return;
     }
     shell?.(target);
@@ -239,6 +246,8 @@ export type PressedComposer = Readonly<{
   intent: string;
   drafts: boolean;
   activityId?: string;
+  // The address a press named. Absent, the composer writes to the primary one.
+  address?: string;
 }>;
 
 /**
@@ -266,6 +275,7 @@ export function useComposer(
   intent: string;
   threadId: string | undefined;
   draftOnOpen: boolean;
+  address: string | undefined;
   close: () => void;
 }> {
   const [params, setParams] = useUrlParams();
@@ -297,6 +307,7 @@ export function useComposer(
     // that composer drafts on arrival, as a pressed AI verb's does. A press of
     // Write here starts empty.
     draftOnOpen: key !== undefined || pressed.drafts,
+    address: key === undefined ? pressed.address : undefined,
     close,
   };
 }
