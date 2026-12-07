@@ -21,6 +21,7 @@ import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import {
   businessAccountProgress,
   businessAccountState,
@@ -30,6 +31,7 @@ import {
   type CaptureToggle,
   ChannelSetUpRow,
   useCaptureToggle,
+  useConnectionWriting,
   useEventRetry,
 } from "./connectors.channelrows";
 import { botStopped } from "./connectors.telegram";
@@ -46,12 +48,10 @@ import "./connectors.css";
 type BusinessConnection = components["schemas"]["TelegramBusinessConnection"];
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 
-const LIST_KEY = ["telegram-business-connections"] as const;
-
 /** The linked accounts, read again on `interval` while a link may arrive. */
 export function useBusinessConnections(enabled: boolean, interval = 15000) {
   return useQuery({
-    queryKey: LIST_KEY,
+    queryKey: BUSINESS_LINKS_KEY,
     enabled,
     refetchInterval: interval,
     queryFn: async (): Promise<BusinessConnection[]> => {
@@ -92,7 +92,6 @@ function BusinessRow({
   teamName,
   stopped,
   capture,
-  retrying,
   onApprove,
   onVisibility,
   onDisconnect,
@@ -106,7 +105,6 @@ function BusinessRow({
   stopped: boolean;
   /** Present when this reader may pause and resume the account's capture. */
   capture?: CaptureToggle;
-  retrying: boolean;
   onApprove?: () => void;
   onVisibility?: () => void;
   onDisconnect?: () => void;
@@ -117,6 +115,7 @@ function BusinessRow({
   const zone = useViewerZone();
   const health = { now, botStopped: stopped };
   const status = businessAccountState(connection, health);
+  const writing = useConnectionWriting(connection.id);
   const connected = connection.status === "connected";
   const approve = connection.status === "pending_approval" && onApprove;
   const readBy = readers(connection, teamName, t);
@@ -164,6 +163,7 @@ function BusinessRow({
           (changeReaders || pause || onRetry || onDisconnect) && (
             <OverflowMenu
               label={t("table.rowActions", { name: connection.ownerLabel })}
+              pending={writing}
             >
               {changeReaders && (
                 <Button aria-haspopup="dialog" onClick={onVisibility}>
@@ -178,7 +178,7 @@ function BusinessRow({
                 />
               )}
               {onRetry && (
-                <Button pending={retrying} onClick={onRetry}>
+                <Button onClick={onRetry}>
                   {t("connectors.business.retryEvents")}
                 </Button>
               )}
@@ -227,9 +227,9 @@ export function TelegramBusinessRows({
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
     null,
   );
-  const refresh = () => qc.invalidateQueries({ queryKey: LIST_KEY });
-  const retry = useEventRetry(LIST_KEY);
-  const capture = useCaptureToggle(LIST_KEY);
+  const refresh = () => qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
+  const retry = useEventRetry(BUSINESS_LINKS_KEY);
+  const capture = useCaptureToggle(BUSINESS_LINKS_KEY);
   const disconnect = useMutation({
     mutationFn: async (connection: BusinessConnection) => {
       unwrap(
@@ -278,7 +278,6 @@ export function TelegramBusinessRows({
                 now={now}
                 stopped={botStopped(bot.status)}
                 capture={capture}
-                retrying={retry.isPending && retry.variables === connection.id}
                 onRetry={
                   connection.status === "connected" &&
                   connection.captureEnabled !== false
@@ -336,7 +335,9 @@ export function TelegramBusinessRows({
       <ConfirmModal
         open={disconnecting !== null}
         onClose={closeDisconnect}
-        returnFocusTo={() => document.getElementById(titleId)}
+        returnFocusTo={() =>
+          disconnect.isSuccess ? document.getElementById(titleId) : null
+        }
         title={t("connectors.tgbiz.disconnectTitle", { owner })}
         confirmLabel={t("connectors.disconnect")}
         confirmVariant="danger"

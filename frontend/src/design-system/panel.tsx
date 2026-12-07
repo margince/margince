@@ -57,6 +57,16 @@ export function usePanelEdge(): RefObject<HTMLElement | null> | null {
   return useContext(PanelEdge);
 }
 
+/** The title of the `Panel` a dialog is drawn in, for its `returnFocusTo` when
+ *  the dialog's own write removes the row that opened it. */
+export function usePanelTitle(): () => HTMLElement | null {
+  const edge = useContext(PanelEdge);
+  return () => {
+    const id = edge?.current?.getAttribute("aria-labelledby");
+    return id ? document.getElementById(id) : null;
+  };
+}
+
 // Panels set on one shared ground open with flat heads, as sections of a sheet
 // rather than cards. An agent's panel keeps its band: the band says who wrote it.
 const FlatHeads = createContext(false);

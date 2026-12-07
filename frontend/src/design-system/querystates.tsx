@@ -4,6 +4,7 @@ import type { MessageKey } from "../i18n/en";
 import { type FieldLabels, isGone, problemMessageOf } from "../lib/problem";
 import { Button, EmptyState, PendingBody } from "./atoms";
 import { Callout } from "./callout";
+import { ErrorLine } from "./errorline";
 import "./querystates.css";
 
 // The minimal read surface QueryGate/QueryStates need. A real react-query
@@ -29,12 +30,14 @@ export function QueryStates({
   pendingLabel,
   pendingLines,
   gone,
+  keep = false,
   children,
 }: Readonly<{
   query: Readonly<{
     isPending: boolean;
     isError: boolean;
     error: unknown;
+    data?: unknown;
     refetch: () => unknown;
   }>;
   // What this particular read is fetching, and how much room it will need.
@@ -47,6 +50,10 @@ export function QueryStates({
   // What a screen draws when its read finds no record or link (see `isGone`).
   // Without it such a failure keeps Retry, as its 404 may be a scope refusal.
   gone?: ReactNode;
+  // A read that has answered keeps its children through a failed refresh, with
+  // the failure as a line above: children that hold open dialogs a poll must
+  // not close.
+  keep?: boolean;
   children: ReactNode;
 }>) {
   const t = useT();
@@ -61,7 +68,8 @@ export function QueryStates({
   if (query.isError && gone && isGone(query.error)) {
     return <>{gone}</>;
   }
-  if (query.isError) {
+  const kept = query.isError && keep && query.data !== undefined;
+  if (query.isError && !kept) {
     return (
       <EmptyState>
         {/* role="alert" (the assertive live region), because this subtree
@@ -81,7 +89,14 @@ export function QueryStates({
       </EmptyState>
     );
   }
-  return <>{children}</>;
+  // One shape with or without the line, so a failed refresh keeps the
+  // children's state instead of mounting them again one slot down.
+  return (
+    <>
+      {kept && <ErrorLine error={query.error} />}
+      {children}
+    </>
+  );
 }
 
 /**

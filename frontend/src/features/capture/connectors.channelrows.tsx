@@ -4,6 +4,7 @@
 import {
   type QueryKey,
   useMutation,
+  useMutationState,
   useQueryClient,
 } from "@tanstack/react-query";
 import type { ReactNode } from "react";
@@ -83,34 +84,66 @@ export function ChannelUnavailableRow({
   );
 }
 
-/** A channel card for a reader who may not see its accounts: what the channel
- *  is, and who sees it instead. The account lists answer 403 to this reader. */
+/** Where a reader without `channel_connection:update` would see accounts:
+ *  who sees them instead. The account lists answer 403 to this reader. */
+export function WithheldAccounts({ label }: Readonly<{ label: string }>) {
+  const t = useT();
+  // Every grant reads false while /me is in flight, so this waits for it
+  // rather than tell an administrator, for a moment, that they may not look.
+  const me = useMe();
+  const reason = t("connectors.channel.withheld");
+  return (
+    <QueryStates query={me} pendingLabel={label}>
+      <SurfaceState
+        labelLevel="h4"
+        state="withheld"
+        emptyLabel={reason}
+        loadingLabel={label}
+        detail={{ withheldReason: reason }}
+      >
+        {null}
+      </SurfaceState>
+    </QueryStates>
+  );
+}
+
+/** A channel card whose accounts this reader may not see. */
 export function ChannelWithheldPanel({
   title,
   intro,
 }: Readonly<{ title: string; intro: string }>) {
-  const t = useT();
-  // Every grant reads false while /me is in flight, so the card waits for it
-  // rather than tell an administrator, for a moment, that they may not look.
-  const me = useMe();
   return (
     <Panel title={title}>
       <PanelBody>
         <PanelIntro>{intro}</PanelIntro>
-        <QueryStates query={me} pendingLabel={title}>
-          <SurfaceState
-            labelLevel="h4"
-            state="withheld"
-            emptyLabel=""
-            loadingLabel=""
-            detail={{ withheldReason: t("connectors.channel.withheld") }}
-          >
-            {null}
-          </SurfaceState>
-        </QueryStates>
+        <WithheldAccounts label={title} />
       </PanelBody>
     </Panel>
   );
+}
+
+// Every card's capture and retry writes share one key, so a row can tell that
+// its own write is out while another row's is too.
+const WRITE_KEY = ["channel-connection-write"] as const;
+
+function writtenId(variables: unknown): string | undefined {
+  if (typeof variables === "string") return variables;
+  if (
+    typeof variables === "object" &&
+    variables !== null &&
+    "id" in variables &&
+    typeof variables.id === "string"
+  )
+    return variables.id;
+  return undefined;
+}
+
+/** Whether a capture or retry write on this connection is out now. */
+export function useConnectionWriting(id: string): boolean {
+  return useMutationState({
+    filters: { mutationKey: WRITE_KEY, status: "pending" },
+    select: (mutation) => writtenId(mutation.state.variables),
+  }).includes(id);
 }
 
 /** Pause or resume capture on one account. The write lands on press, so its
@@ -120,6 +153,7 @@ export function useCaptureToggle(queryKey: QueryKey) {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
+    mutationKey: [...WRITE_KEY, "capture"],
     mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) =>
       unwrap(
         await api.PATCH("/channel-connections/{id}/capture", {
@@ -151,7 +185,7 @@ export function CaptureButton({
   const t = useT();
   return (
     <Button
-      pending={toggle.isPending && toggle.variables?.id === id}
+      pending={useConnectionWriting(id)}
       onClick={() => toggle.mutate({ id, enabled })}
     >
       {t(enabled ? "connectors.capture.resume" : "connectors.capture.pause")}
@@ -168,6 +202,7 @@ export function useEventRetry(queryKey: QueryKey) {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
+    mutationKey: [...WRITE_KEY, "retry"],
     mutationFn: async (id: string) =>
       unwrap(
         await api.POST("/channel-connections/{id}/retry", {

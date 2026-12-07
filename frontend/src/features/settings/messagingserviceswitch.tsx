@@ -17,7 +17,12 @@ import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { ErrorLine } from "../../design-system/errorline";
 import { OverflowMenu } from "../../design-system/overflowmenu";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import {
+  Panel,
+  PanelBody,
+  PanelIntro,
+  usePanelTitle,
+} from "../../design-system/panel";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
@@ -86,7 +91,11 @@ export function MessagingServiceSwitch({
               },
             }),
           ),
-    onSuccess: () => Intent(null),
+    onSuccess: () => {
+      Intent(null);
+      Choose(null);
+      Plan(null);
+    },
     onSettled: async () => {
       await client.cancelQueries({
         predicate: (query) =>
@@ -113,12 +122,13 @@ export function MessagingServiceSwitch({
   ) => {
     change.reset();
     Target(provider ?? null);
+    // From a row's menu the dialog starts on that row's service: the one to
+    // keep, when several remain and none is chosen.
+    if (provider && next === "select") {
+      Choose(provider);
+      Plan(null);
+    }
     Intent(next);
-  };
-  const close = () => {
-    Intent(null);
-    Choose(null);
-    Plan(null);
   };
   return (
     <Panel title={t("messenger.serviceChoice")}>
@@ -127,6 +137,7 @@ export function MessagingServiceSwitch({
         <QueryStates
           query={service}
           pendingLabel={t("messenger.serviceChoice")}
+          keep
         >
           {providers.length > 1 && (
             <ErrorLine standing>{t("messenger.serviceConflict")}</ErrorLine>
@@ -156,7 +167,6 @@ export function MessagingServiceSwitch({
                           ? undefined
                           : t("channelInstall.adminRequired")
                       }
-                      disabled={!service.isSuccess}
                       onClick={() => open("select")}
                     >
                       {t("messenger.useService")}
@@ -166,47 +176,49 @@ export function MessagingServiceSwitch({
               />
             </SettingList>
           )}
-          <ProviderList headingLevel="h4">
-            {providers.map((provider) => (
-              <ProviderRow
-                key={provider}
-                mark={<ProviderMark providerKey={provider} />}
-                name={providerLabel(provider)}
-                status={{ tone: "success", label: t("messenger.inUse") }}
-                facts={t("messenger.inUseFact")}
-                menu={
-                  canSwitch && (
-                    <OverflowMenu
-                      label={t("table.rowActions", {
-                        name: providerLabel(provider),
-                      })}
-                    >
-                      <Button
-                        aria-haspopup="dialog"
-                        onClick={() => open("select")}
-                      >
-                        {t("messenger.switchService")}
-                      </Button>
-                      <Button
-                        variant="danger"
-                        aria-haspopup="dialog"
-                        onClick={() => open("disconnect", provider)}
-                      >
-                        {t("messenger.disconnectService")}
-                      </Button>
-                    </OverflowMenu>
-                  )
-                }
-              />
-            ))}
-            {children}
-          </ProviderList>
         </QueryStates>
+        {/* Outside the read of the service: the Dispact bot rows hold their own
+            dialogs, and a bot must stay removable whatever that read says. */}
+        <ProviderList headingLevel="h4">
+          {providers.map((provider) => (
+            <ProviderRow
+              key={provider}
+              mark={<ProviderMark providerKey={provider} />}
+              name={providerLabel(provider)}
+              status={{ tone: "success", label: t("messenger.inUse") }}
+              facts={t("messenger.inUseFact")}
+              menu={
+                canSwitch && (
+                  <OverflowMenu
+                    label={t("table.rowActions", {
+                      name: providerLabel(provider),
+                    })}
+                  >
+                    <Button
+                      aria-haspopup="dialog"
+                      onClick={() => open("select", provider)}
+                    >
+                      {t("messenger.switchService")}
+                    </Button>
+                    <Button
+                      variant="danger"
+                      aria-haspopup="dialog"
+                      onClick={() => open("disconnect", provider)}
+                    >
+                      {t("messenger.disconnectService")}
+                    </Button>
+                  </OverflowMenu>
+                )
+              }
+            />
+          ))}
+          {children}
+        </ProviderList>
       </PanelBody>
       <ServiceConfirmation
         intent={intent}
         provider={selected}
-        active={active}
+        changing={providers.length > 0}
         target={target ?? active}
         distribution={distribution}
         unchanged={unchanged}
@@ -214,7 +226,7 @@ export function MessagingServiceSwitch({
         error={change.error}
         onChoose={Choose}
         onPlan={Plan}
-        onClose={close}
+        onClose={() => Intent(null)}
         onConfirm={change.mutate}
       />
     </Panel>
@@ -227,7 +239,7 @@ export function MessagingServiceSwitch({
 function ServiceConfirmation({
   intent,
   provider,
-  active,
+  changing,
   target,
   distribution,
   unchanged,
@@ -240,7 +252,8 @@ function ServiceConfirmation({
 }: Readonly<{
   intent: "select" | "disconnect" | null;
   provider: MessengerProvider;
-  active?: MessengerProvider;
+  /** A service is already in place, so the dialog picks among them. */
+  changing: boolean;
   /** The service a disconnect removes: the row's own, of several in conflict. */
   target?: MessengerProvider;
   distribution?: Distribution;
@@ -253,15 +266,18 @@ function ServiceConfirmation({
   onConfirm: (selection: Selection) => void;
 }>) {
   const t = useT();
+  const panelTitle = usePanelTitle();
   const disconnecting = intent === "disconnect";
   const needsPlan = !disconnecting && provider === "slack" && !distribution;
   let title: MessageKey = "messenger.useService";
   if (disconnecting) title = "messenger.disconnectService";
-  else if (active) title = "messenger.switchService";
+  else if (changing) title = "messenger.switchService";
   return (
     <ConfirmModal
       open={intent !== null}
       onClose={onClose}
+      // A confirmed change reloads every service row, the opener's too.
+      returnFocusTo={panelTitle}
       title={t(title)}
       confirmLabel={t(
         disconnecting ? "messenger.disconnectService" : "messenger.useService",
@@ -271,17 +287,18 @@ function ServiceConfirmation({
       pending={pending}
       error={error ? problemMessageOf(error, t) : null}
       onConfirm={() => {
-        if (disconnecting && target)
-          onConfirm({ provider: target, disconnect: true });
-        else
-          onConfirm({
-            provider,
-            distribution: provider === "slack" ? distribution : undefined,
-            disconnect: false,
-          });
+        if (disconnecting) {
+          if (target) onConfirm({ provider: target, disconnect: true });
+          return;
+        }
+        onConfirm({
+          provider,
+          distribution: provider === "slack" ? distribution : undefined,
+          disconnect: false,
+        });
       }}
     >
-      {active && !disconnecting && (
+      {changing && !disconnecting && (
         <Select
           aria-label={t("messenger.serviceLabel")}
           value={provider}

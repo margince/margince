@@ -15,6 +15,7 @@ import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
 import { useLocale, useT } from "../../i18n";
 import { useViewerZone } from "../../lib/viewerzone";
+import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import { AccountReadiness } from "./connectors.addchannel.before";
 import { accountArrival, linkChoices } from "./connectors.addchannel.model";
 import {
@@ -179,8 +180,7 @@ function ApproveLink({
   const t = useT();
   const qc = useQueryClient();
   const [approving, setApproving] = useState(false);
-  const refresh = () =>
-    qc.invalidateQueries({ queryKey: ["telegram-business-connections"] });
+  const refresh = () => qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
   const approved = link?.status === "connected";
   const team = teams.find((candidate) => candidate.id === link?.readerTeamId);
   return (

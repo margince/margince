@@ -20,6 +20,7 @@ import { statusLabel, statusTone } from "../../lib/connector-status";
 import { blankRequired, problemMessageOf, unwrap } from "../../lib/problem";
 import "../../design-system/querystates.css";
 import { BOT_COPY, type BotProvider } from "./botcopy";
+import { CHANNEL_CONNECTIONS_KEY } from "./channelconfiguration";
 
 // The Telegram connector: one bot connects for the WHOLE workspace, not
 // per-user — there is no OAuth handshake, so first-connect is the same "paste a
@@ -112,7 +113,7 @@ export function BotConnectForm({
       // Never claim a connection the server did not confirm: the list is
       // the proof, so invalidate it and let the panel's own re-read of
       // GET /channel-connections drive whatever it shows next.
-      queryClient.invalidateQueries({ queryKey: ["channel-connections"] });
+      queryClient.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
       // A new token answers the setup check differently, so its cached
       // answer for this bot no longer holds.
       if (connection) {

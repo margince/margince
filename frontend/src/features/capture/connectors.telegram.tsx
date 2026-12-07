@@ -9,6 +9,7 @@ import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
+import { usePanelTitle } from "../../design-system/panel";
 import { ProviderRow } from "../../design-system/providerrow";
 import { formatDateTime } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
@@ -23,11 +24,15 @@ import {
 } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
 import { BOT_COPY, type BotProvider } from "./botcopy";
-import { channelConnectionsNotConfigured } from "./channelconfiguration";
+import {
+  CHANNEL_CONNECTIONS_KEY,
+  channelConnectionsNotConfigured,
+} from "./channelconfiguration";
 import { pollStopped } from "./connectors.businesshealth";
 import {
   ChannelSetUpRow,
   ChannelUnavailableRow,
+  useConnectionWriting,
   useEventRetry,
 } from "./connectors.channelrows";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
@@ -108,7 +113,7 @@ function checkedConnection(
 
 export function useChannelConnections() {
   return useQuery({
-    queryKey: ["channel-connections"],
+    queryKey: CHANNEL_CONNECTIONS_KEY,
     // A worker can stop a bot at any time; its accounts show Paused only once
     // this list sees the new status. An install without messaging stays so.
     refetchInterval: (query) =>
@@ -165,7 +170,6 @@ function botRowHealth(
 function BotConnectionRow({
   provider,
   connection,
-  retrying,
   onEdit,
   onCheck,
   onRetry,
@@ -173,7 +177,6 @@ function BotConnectionRow({
 }: Readonly<{
   provider: BotProvider;
   connection: ChannelConnection;
-  retrying?: boolean;
   onEdit?: () => void;
   onCheck?: () => void;
   onRetry?: () => void;
@@ -193,6 +196,8 @@ function BotConnectionRow({
   const Mark = BOT_MARK[provider];
   const account = `@${connection.channelLabel}`;
   const tokenFirst = onEdit && connection.status === "reauth_required";
+  const writing = useConnectionWriting(connection.id);
+  const menued = onCheck || (onEdit && !tokenFirst) || onRetry || onDisconnect;
   const replaceToken = onEdit && (
     <Button aria-haspopup="dialog" onClick={onEdit}>
       {t("connectors.telegramEditToken")}
@@ -216,8 +221,11 @@ function BotConnectionRow({
         }}
         action={tokenFirst ? replaceToken : undefined}
         menu={
-          (onEdit || onCheck || onRetry || onDisconnect) && (
-            <OverflowMenu label={t("table.rowActions", { name: account })}>
+          menued && (
+            <OverflowMenu
+              label={t("table.rowActions", { name: account })}
+              pending={writing}
+            >
               {onCheck && (
                 <Button aria-haspopup="dialog" onClick={onCheck}>
                   {t("connectors.telegramSetup.check")}
@@ -225,7 +233,7 @@ function BotConnectionRow({
               )}
               {!tokenFirst && replaceToken}
               {onRetry && (
-                <Button pending={retrying} onClick={onRetry}>
+                <Button onClick={onRetry}>
                   {t("connectors.business.retryEvents")}
                 </Button>
               )}
@@ -297,6 +305,7 @@ export function WorkspaceBotRows({
   const t = useT();
   const qc = useQueryClient();
   const query = useChannelConnections();
+  const panelTitle = usePanelTitle();
   const [connectOpen, setConnectOpen] = useState(false);
   const [editingConnection, setEditingConnection] =
     useState<ChannelConnection | null>(null);
@@ -304,7 +313,7 @@ export function WorkspaceBotRows({
     null,
   );
   const [checkingId, setCheckingId] = useState<string | null>(null);
-  const retry = useEventRetry(["channel-connections"]);
+  const retry = useEventRetry(CHANNEL_CONNECTIONS_KEY);
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
       unwrap(
@@ -315,7 +324,7 @@ export function WorkspaceBotRows({
     },
     onSuccess: () => {
       setDisconnecting(null);
-      void qc.invalidateQueries({ queryKey: ["channel-connections"] });
+      void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
     },
   });
   // Three grants, three verbs: the seeded matrix moves them together for
@@ -355,7 +364,6 @@ export function WorkspaceBotRows({
           key={connection.id}
           provider={provider}
           connection={connection}
-          retrying={retry.isPending && retry.variables === connection.id}
           onRetry={
             canEdit &&
             provider === "telegram" &&
@@ -370,7 +378,12 @@ export function WorkspaceBotRows({
               : undefined
           }
           onDisconnect={
-            canDisconnect ? () => setDisconnecting(connection) : undefined
+            canDisconnect
+              ? () => {
+                  disconnect.reset();
+                  setDisconnecting(connection);
+                }
+              : undefined
           }
         />
       ))}
@@ -390,6 +403,8 @@ export function WorkspaceBotRows({
       <ConfirmModal
         open={disconnecting !== null}
         onClose={() => setDisconnecting(null)}
+        // A removed bot takes its row and menu with it once the list reloads.
+        returnFocusTo={() => (disconnect.isSuccess ? panelTitle() : null)}
         title={t("connectors.telegramDisconnectTitle")}
         confirmLabel={t("connectors.disconnect")}
         confirmVariant="danger"

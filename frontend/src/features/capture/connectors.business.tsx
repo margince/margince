@@ -1,7 +1,11 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import {
+  type UseMutationResult,
+  useMutation,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { type LucideIcon, MessageCircle, MessagesSquare } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
@@ -9,7 +13,12 @@ import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
 import { OverflowMenu } from "../../design-system/overflowmenu";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import {
+  Panel,
+  PanelBody,
+  PanelIntro,
+  usePanelTitle,
+} from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime, formatNumber } from "../../format/format";
@@ -49,6 +58,7 @@ import {
   ChannelUnavailableRow,
   ChannelWithheldPanel,
   useCaptureToggle,
+  useConnectionWriting,
   useEventRetry,
 } from "./connectors.channelrows";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
@@ -139,7 +149,7 @@ export function BusinessAccountsPanel({
     <Panel title={title}>
       <PanelBody>
         <PanelIntro>{t(card.intro)}</PanelIntro>
-        <QueryStates query={query} pendingLabel={title}>
+        <QueryStates query={query} pendingLabel={title} keep>
           <ProviderList headingLevel="h4">
             {query.data?.notConfigured && (
               <ChannelUnavailableRow mark={<Mark />} name={t(card.empty)} />
@@ -174,7 +184,6 @@ export function BusinessAccountsPanel({
                       ? () => retry.mutate(account.id)
                       : undefined
                   }
-                  retrying={retry.isPending && retry.variables === account.id}
                   onCredentials={
                     canManage ? () => setReplacing(account) : undefined
                   }
@@ -243,25 +252,45 @@ export function BusinessAccountsPanel({
           }}
         />
       )}
-      <ConfirmModal
-        open={disconnecting !== null}
+      <DisconnectAccountDialog
+        account={disconnecting}
+        disconnect={disconnect}
         onClose={() => setDisconnecting(null)}
-        title={t("connectors.business.disconnectTitle", {
-          name: disconnecting?.name ?? "",
-        })}
-        confirmLabel={t("connectors.disconnect")}
-        confirmVariant="danger"
-        pending={disconnect.isPending}
-        error={
-          disconnect.isError ? problemMessageOf(disconnect.error, t) : null
-        }
-        onConfirm={() => {
-          if (disconnecting) disconnect.mutate(disconnecting);
-        }}
-      >
-        <p>{t("connectors.business.disconnectHelp")}</p>
-      </ConfirmModal>
+      />
     </Panel>
+  );
+}
+
+function DisconnectAccountDialog({
+  account,
+  disconnect,
+  onClose,
+}: Readonly<{
+  account: BusinessAccount | null;
+  disconnect: UseMutationResult<unknown, Error, BusinessAccount>;
+  onClose: () => void;
+}>) {
+  const t = useT();
+  const panelTitle = usePanelTitle();
+  return (
+    <ConfirmModal
+      open={account !== null}
+      // A removed account takes its row and menu with it once the list reloads.
+      returnFocusTo={() => (disconnect.isSuccess ? panelTitle() : null)}
+      onClose={onClose}
+      title={t("connectors.business.disconnectTitle", {
+        name: account?.name ?? "",
+      })}
+      confirmLabel={t("connectors.disconnect")}
+      confirmVariant="danger"
+      pending={disconnect.isPending}
+      error={disconnect.isError ? problemMessageOf(disconnect.error, t) : null}
+      onConfirm={() => {
+        if (account) disconnect.mutate(account);
+      }}
+    >
+      <p>{t("connectors.business.disconnectHelp")}</p>
+    </ConfirmModal>
   );
 }
 
@@ -278,7 +307,6 @@ function BusinessAccountRow({
   refusalCopy,
   canManage,
   onRetry,
-  retrying,
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
@@ -296,7 +324,6 @@ function BusinessAccountRow({
   refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
   canManage: boolean;
   onRetry?: () => void;
-  retrying: boolean;
   onCredentials?: () => void;
 }>) {
   const t = useT();
@@ -315,6 +342,7 @@ function BusinessAccountRow({
     ),
   };
   const status = businessAccountState(account, health);
+  const writing = useConnectionWriting(account.id);
   const credentialsFirst = onCredentials && deliveriesRefused(account);
   const capturing = account.captureEnabled !== false;
   const [checking, setChecking] = useState(false);
@@ -342,7 +370,10 @@ function BusinessAccountRow({
       reason={businessAccountProgress(account, t, date, health)}
       action={action}
       menu={
-        <OverflowMenu label={t("table.rowActions", { name: account.name })}>
+        <OverflowMenu
+          label={t("table.rowActions", { name: account.name })}
+          pending={writing}
+        >
           <Button aria-haspopup="dialog" onClick={onSetup}>
             {t("connectors.business.setup")}
           </Button>
@@ -365,7 +396,7 @@ function BusinessAccountRow({
             <CaptureButton toggle={capture} id={account.id} enabled={false} />
           )}
           {onRetry && (
-            <Button pending={retrying} onClick={onRetry}>
+            <Button onClick={onRetry}>
               {t("connectors.business.retryEvents")}
             </Button>
           )}

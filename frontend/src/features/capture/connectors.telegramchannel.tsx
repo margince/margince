@@ -4,24 +4,31 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Briefcase } from "lucide-react";
 import { useState } from "react";
-import { ErrorLine } from "../../design-system/errorline";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import {
+  Panel,
+  PanelBody,
+  PanelGroupHead,
+  PanelIntro,
+} from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
+import {
+  BUSINESS_LINKS_KEY,
+  CHANNEL_CONNECTIONS_KEY,
+} from "./channelconfiguration";
 import { AddChannelDialog } from "./connectors.addchannel";
 import type { CustomerChannel } from "./connectors.addchannel.model";
-import {
-  ChannelSetUpRow,
-  ChannelWithheldPanel,
-} from "./connectors.channelrows";
+import { ChannelSetUpRow, WithheldAccounts } from "./connectors.channelrows";
 import { useChannelConnections, WorkspaceBotRows } from "./connectors.telegram";
 import { TelegramBusinessRows } from "./connectors.telegrambusiness";
 
 /** Telegram as one card: the company bot, then the Business accounts linked to
  *  it. Both Set up rows open the guided steps of Add customer channel, so a
- *  channel has one order and one set of instructions. */
+ *  channel has one order and one set of instructions. Any reader of the list
+ *  sees the bot, so one who may delete can remove a second; the Business list
+ *  answers only to `update`. */
 export function TelegramChannelPanel() {
   const t = useT();
   const qc = useQueryClient();
@@ -30,10 +37,7 @@ export function TelegramChannelPanel() {
   const query = useChannelConnections();
   const [settingUp, setSettingUp] = useState<CustomerChannel | null>(null);
   const title = t("connectors.channel.telegram");
-  const intro = t("connectors.telegramSub");
-  if (!canChange) return <ChannelWithheldPanel title={title} intro={intro} />;
   const listed = query.data?.notConfigured ? undefined : query.data;
-  const live = listed !== undefined;
   const bot = listed?.data.find(
     (connection) => connection.provider === "telegram",
   );
@@ -42,51 +46,54 @@ export function TelegramChannelPanel() {
   return (
     <Panel title={title}>
       <PanelBody>
-        <PanelIntro>{intro}</PanelIntro>
-        {/* Once read, the rows stay through a failed refresh: they hold the
-            bot's dialogs, and a poll that fails must not close an open one. */}
-        {query.data ? (
-          <>
-            {query.isError && <ErrorLine error={query.error} />}
-            <ProviderList headingLevel="h4">
-              <WorkspaceBotRows
-                provider="telegram"
-                setUpFacts="connectors.channel.botFact"
-                onSetUp={setUp("bot")}
+        <PanelIntro>{t("connectors.telegramSub")}</PanelIntro>
+        <QueryStates query={query} pendingLabel={title} keep>
+          <ProviderList headingLevel="h4">
+            <WorkspaceBotRows
+              provider="telegram"
+              setUpFacts="connectors.channel.botFact"
+              onSetUp={setUp("bot")}
+            />
+            {listed && !bot && (
+              <ChannelSetUpRow
+                mark={<Briefcase />}
+                name={t("connectors.tgbiz.title")}
+                facts={t("connectors.channel.businessFact")}
+                lockedBy={
+                  canCreate ? t("connectors.channel.businessLocked") : undefined
+                }
               />
-              {live && !bot && (
-                <ChannelSetUpRow
-                  mark={<Briefcase />}
-                  name={t("connectors.tgbiz.title")}
-                  facts={t("connectors.channel.businessFact")}
-                  lockedBy={
-                    canCreate
-                      ? t("connectors.channel.businessLocked")
-                      : undefined
-                  }
-                />
-              )}
-            </ProviderList>
-          </>
-        ) : (
-          <QueryStates query={query} pendingLabel={title}>
-            {null}
-          </QueryStates>
-        )}
+            )}
+          </ProviderList>
+        </QueryStates>
       </PanelBody>
-      {bot && <TelegramBusinessRows bot={bot} onSetUp={setUp("account")} />}
+      {bot && canChange && (
+        <TelegramBusinessRows bot={bot} onSetUp={setUp("account")} />
+      )}
+      {bot && !canChange && <WithheldBusinessGroup />}
       {settingUp && (
         <AddChannelDialog
           startWith={settingUp}
           onClose={() => {
             setSettingUp(null);
-            void qc.invalidateQueries({ queryKey: ["channel-connections"] });
-            void qc.invalidateQueries({
-              queryKey: ["telegram-business-connections"],
-            });
+            void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
+            void qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
           }}
         />
       )}
     </Panel>
+  );
+}
+
+function WithheldBusinessGroup() {
+  const t = useT();
+  const group = t("connectors.channel.businessGroup");
+  return (
+    <>
+      <PanelGroupHead level="h4" title={group} />
+      <PanelBody>
+        <WithheldAccounts label={group} />
+      </PanelBody>
+    </>
   );
 }
