@@ -292,6 +292,16 @@ function CheckedBotDialog({
   );
 }
 
+// A bot row offers its edits and Disconnect; a Set up row offers Set up. A
+// row with none of them needs the line that says why.
+function offersNoVerb(
+  botShown: boolean,
+  setUpShown: boolean,
+  can: Readonly<{ create: boolean; edit: boolean; disconnect: boolean }>,
+) {
+  return botShown ? !can.edit && !can.disconnect : setUpShown && !can.create;
+}
+
 // One provider's workspace bots, as rows for the caller's ProviderList, with
 // the dialogs they open (each portals, so it adds no row to the list).
 //
@@ -348,14 +358,15 @@ export function WorkspaceBotRows({
     (connection) => connection.provider === provider,
   );
   // Every grant reads false until /me answers with its grants, so the line
-  // waits for them, and for a row it can explain.
+  // waits for them.
   const readOnly =
     me.data?.authorization !== undefined &&
     live &&
-    (connections.length > 0 || setUpFacts !== undefined) &&
-    !canCreate &&
-    !canEdit &&
-    !canDisconnect;
+    offersNoVerb(connections.length > 0, setUpFacts !== undefined, {
+      create: canCreate,
+      edit: canEdit,
+      disconnect: canDisconnect,
+    });
   const checking = checkedConnection(query.data, checkingId);
   const closeForms = () => {
     setConnectOpen(false);

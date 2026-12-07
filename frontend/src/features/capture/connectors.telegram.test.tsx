@@ -483,6 +483,26 @@ describe("the workspace bot rows", () => {
     ).toBeNull();
   });
 
+  it("says why a Set up row offers nothing to a reader who may not create a bot", async () => {
+    stubApi({
+      channels: [],
+      me: meFixture({
+        allow: { channel_connection: ["read", "update", "delete"] },
+      }),
+    });
+    render(
+      <>
+        <TelegramChannelPanel />
+        <Settled />
+      </>,
+    );
+    await screen.findByText("settled");
+    expect(screen.queryByRole("button", { name: /^Set up/ })).toBeNull();
+    expect(
+      await screen.findByText(englishCopy["connectors.telegramReadOnly"]),
+    ).toBeVisible();
+  });
+
   // No channels on this deployment withholds the verbs from an admin too: the
   // row says the installation is the reason, not the reader's grants.
   it("marks the bot not available on an installation without channels", async () => {
