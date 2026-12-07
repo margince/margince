@@ -2,7 +2,7 @@
 
 Dispact is a team chat that each company hosts itself. Once its bot is connected, a deal or a project
 can be linked to one private channel there. The handbook page [chat-channels.md](../handbook/chat-channels.md)
-covers what a member does on the screen. This page is for the operator: what the installation needs,
+covers what a member does on the screen. This page is for whoever runs the installation: what it needs,
 what each step does on the server, and what each failure means. The REST surface is in the contract
 (`backend/api/crm.yaml`, `/channel-connections*` and `/channel-links/*`).
 
@@ -18,8 +18,10 @@ what each step does on the server, and what each failure means. The REST surface
 
 ## Connect the bot
 
-An admin opens **Settings → Integrations** and connects the Dispact bot with the web address and the
-token. The server then does three things in order:
+Once Dispact is the service in use, an admin connects the bot on the screen, as
+[Messaging apps](../handbook/messaging-apps.md#how-do-i-open-messaging-settings) shows. The form asks for the web
+address and the token, and the screen sends `POST /v1/channel-connections` on the admin's behalf. The server then
+does three things in order:
 
 1. It calls `GET /api/bot/me` on the address with the token. A refused token answers `400`
    `channel_token_rejected`, and an address that does not answer gives `502` `channel_provider_unreachable`.
@@ -95,8 +97,9 @@ worker reads that bot's channels at once.
 1. Install the app from the manifest as above. Its `events` block names the URL and the notice types:
    `message.created`, `thread.replied`, `message.updated` and `channel.archived`.
 2. Dispact shows the app's events secret once, at install. It starts with `whsec_`.
-3. An admin pastes it into **Events secret** when connecting the bot, or with **Replace token** on a
-   bot already connected. The secret is sealed in the credential store beside the token, and the bot's
+3. An admin pastes it into **Events secret** when connecting the bot or replacing its token
+   (`PATCH /v1/channel-connections/{id}`). **Replace token** is in the **…** menu of the **Dispact bot** row.
+   When the bot needs a new token (`reauth_required`), it is the row's own button instead. The secret is sealed in the credential store beside the token, and the bot's
    row shows only `eventsSecretSet: true`. A replacement with the field left empty keeps the saved
    secret. Disconnecting the bot destroys both. Setting or replacing the secret is in the audit log of
    the connection.

@@ -3,32 +3,47 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Briefcase } from "lucide-react";
-import { useId, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { isTeam, VISIBILITY_LABEL } from "../../components/readerteam";
 import { RosterFailedLine, useRoster } from "../../components/roster";
-import { Button, EmptyState } from "../../design-system/atoms";
+import { Button } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
-import { ErrorLine } from "../../design-system/errorline";
 import { OverflowMenu } from "../../design-system/overflowmenu";
-import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
+import {
+  PanelBody,
+  PanelGroupHead,
+  usePanelFocusAfterWrite,
+} from "../../design-system/panel";
 import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
-import { formatDate, formatDateTime, formatNumber } from "../../format/format";
+import { formatDateTime } from "../../format/format";
 import { useNow } from "../../format/now";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useLocale, useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
 import { labelFor } from "../../lib/labelfor";
 import { problemMessageOf, throwProblem, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
-import { BusinessCaptureSwitch } from "./connectors.businesscapture";
+import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import {
   businessAccountProgress,
   businessAccountState,
+  pollStopped,
 } from "./connectors.businesshealth";
-import { TelegramOwnerSteps } from "./connectors.businesssetup";
-import { botStopped, useChannelConnections } from "./connectors.telegram";
+import {
+  CaptureButton,
+  type CaptureToggle,
+  ChannelSetUpRow,
+  dropCachedConnection,
+  readerFields,
+  updateCachedConnection,
+  useCaptureFocus,
+  useCaptureToggle,
+  useConnectionWriting,
+} from "./connectors.channelrows";
+import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
+import { botStopped } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
   BusinessVisibilityDialog,
@@ -37,17 +52,15 @@ import "./connectors.css";
 
 // The Telegram Business accounts whose owners linked the workspace's bot inside
 // Telegram. A link waits here until an admin approves it as a company account;
-// nothing from it is stored before that. It sits under the bot panel because a
-// link can only exist while that bot is connected.
+// nothing from it is stored before that.
 
 type BusinessConnection = components["schemas"]["TelegramBusinessConnection"];
-
-const LIST_KEY = ["telegram-business-connections"] as const;
+type ChannelConnection = components["schemas"]["ChannelConnection"];
 
 /** The linked accounts, read again on `interval` while a link may arrive. */
 export function useBusinessConnections(enabled: boolean, interval = 15000) {
   return useQuery({
-    queryKey: LIST_KEY,
+    queryKey: BUSINESS_LINKS_KEY,
     enabled,
     refetchInterval: interval,
     queryFn: async (): Promise<BusinessConnection[]> => {
@@ -82,15 +95,24 @@ export function readers(
   });
 }
 
+// An approval's answer is a snapshot that may predate a pause another admin
+// made since, so the cache takes only the fields approving sets.
+function approvalFields(approved: BusinessConnection) {
+  const { status, approvedAt, seatId, readerTeamId, mailVisibility } = approved;
+  return { status, approvedAt, seatId, readerTeamId, mailVisibility };
+}
+
 function BusinessRow({
   connection,
   now,
   teamName,
   stopped,
+  capture,
   onApprove,
   onVisibility,
   onDisconnect,
   onRetry,
+  retryOutcome,
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
@@ -98,70 +120,90 @@ function BusinessRow({
   now: number;
   /** The bot that carries this account is not polling. */
   stopped: boolean;
+  /** Present when this reader may pause and resume the account's capture. */
+  capture?: CaptureToggle;
   onApprove?: () => void;
   onVisibility?: () => void;
   onDisconnect?: () => void;
   onRetry?: () => void;
+  retryOutcome: ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const zone = useViewerZone();
   const health = { now, botStopped: stopped };
   const status = businessAccountState(connection, health);
+  const writing = useConnectionWriting(connection.id);
+  const connected = connection.status === "connected";
   const approve = connection.status === "pending_approval" && onApprove;
   const readBy = readers(connection, teamName, t);
-  const changeReaders =
-    connection.status === "connected" &&
-    connection.readerTeamId &&
-    onVisibility;
+  const changeReaders = connected && connection.readerTeamId && onVisibility;
+  const toggle = connected ? capture : undefined;
+  const capturing = connection.captureEnabled !== false;
+  const menuLabel = t("table.rowActions", { name: connection.ownerLabel });
+  const { row: captureRow, focus: captureFocus } = useCaptureFocus(
+    capturing,
+    menuLabel,
+  );
+  let action: ReactNode;
+  if (approve) {
+    action = (
+      <Button aria-haspopup="dialog" onClick={onApprove}>
+        {t("connectors.tgbiz.approve")}
+      </Button>
+    );
+  } else if (toggle && !capturing) {
+    action = (
+      <CaptureButton
+        toggle={toggle}
+        id={connection.id}
+        enabled
+        focus={captureFocus}
+      />
+    );
+  }
+  const pause = toggle && capturing;
   return (
-    <div data-testid="telegram-business-connection">
+    <div data-testid="telegram-business-connection" ref={captureRow}>
       <ProviderRow
         mark={<Briefcase />}
         name={connection.ownerLabel}
         status={{ tone: status.tone, label: t(status.label) }}
-        facts={
-          <>
-            {t("connectors.tgbiz.linked", {
-              date: formatDate(connection.connectedAt, locale, zone),
-            })}
-            {connection.approvedAt
-              ? ` · ${t("connectors.tgbiz.approvedOn", {
-                  date: formatDate(connection.approvedAt, locale, zone),
-                })}`
-              : null}
-            {readBy ? ` · ${readBy}` : null}
-          </>
-        }
+        facts={readBy}
         reason={businessAccountProgress(
           connection,
           t,
           (instant) => formatDateTime(instant, locale, zone),
           health,
         )}
-        action={
-          approve ? (
-            <Button aria-haspopup="dialog" onClick={onApprove}>
-              {t("connectors.tgbiz.approve")}
-            </Button>
-          ) : changeReaders ? (
-            <Button aria-haspopup="dialog" onClick={onVisibility}>
-              {t("connectors.tgbiz.changeReaders")}
-            </Button>
-          ) : undefined
-        }
+        action={action}
         menu={
-          (onDisconnect || onRetry) && (
-            <OverflowMenu
-              label={t("table.rowActions", { name: connection.ownerLabel })}
-            >
+          (changeReaders || pause || onRetry || onDisconnect) && (
+            <OverflowMenu label={menuLabel} pending={writing}>
+              {changeReaders && (
+                <Button aria-haspopup="dialog" onClick={onVisibility}>
+                  {t("connectors.tgbiz.changeReaders")}
+                </Button>
+              )}
+              {pause && (
+                <CaptureButton
+                  toggle={toggle}
+                  id={connection.id}
+                  enabled={false}
+                  focus={captureFocus}
+                />
+              )}
               {onRetry && (
                 <Button onClick={onRetry}>
                   {t("connectors.business.retryEvents")}
                 </Button>
               )}
               {onDisconnect && (
-                <Button aria-haspopup="dialog" onClick={onDisconnect}>
+                <Button
+                  variant="danger"
+                  aria-haspopup="dialog"
+                  onClick={onDisconnect}
+                >
                   {t("connectors.disconnect")}
                 </Button>
               )}
@@ -169,58 +211,44 @@ function BusinessRow({
           )
         }
       >
-        {connection.status === "connected" && (
-          <BusinessCaptureSwitch
-            id={connection.id}
-            enabled={connection.captureEnabled !== false}
-            queryKey={LIST_KEY}
-          />
-        )}
+        {retryOutcome}
       </ProviderRow>
     </div>
   );
 }
 
-// The panel withdraws itself unless a Telegram bot is connected and the reader
-// holds update: the list answers 403 to anyone without it, delete or not.
-export function TelegramBusinessPanel() {
+/** The Telegram Business accounts linked to the company bot, as a group of the
+ *  Telegram card. The caller draws it only for a reader who holds update and
+ *  while the bot exists: the list answers 403 to anyone else, and a link can
+ *  only exist while its bot does. */
+export function TelegramBusinessRows({
+  bot,
+  onSetUp,
+}: Readonly<{
+  bot: ChannelConnection;
+  /** Opens the guided setup that shows an owner how to link an account. */
+  onSetUp?: () => void;
+}>) {
   const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
   const qc = useQueryClient();
-  const canApprove = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
   const now = useNow(60_000);
-  const bots = useChannelConnections();
-  const bot = bots.data?.data.find(
-    (connection) => connection.provider === "telegram",
-  );
-  const allowed = canApprove;
-  const query = useBusinessConnections(Boolean(bot) && allowed);
-  const roster = useRoster("team", Boolean(bot) && allowed);
+  const query = useBusinessConnections(true);
+  const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
   const teamName = (id: string | null | undefined) =>
     teams.find((team) => team.id === id)?.name ??
     t("sharedMailboxes.unknownTeam");
   const titleId = useId();
+  const focus = usePanelFocusAfterWrite(() => document.getElementById(titleId));
   const [approving, setApproving] = useState<BusinessConnection | null>(null);
   const [changing, setChanging] = useState<BusinessConnection | null>(null);
   const [disconnecting, setDisconnecting] = useState<BusinessConnection | null>(
     null,
   );
-
-  const refresh = () => qc.invalidateQueries({ queryKey: LIST_KEY });
-  const retry = useMutation({
-    mutationFn: async (id: string) =>
-      unwrap(
-        await api.POST("/channel-connections/{id}/retry", {
-          params: { path: { id } },
-        }),
-      ),
-    onSuccess: () => {
-      void refresh();
-    },
-  });
+  const refresh = () => qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
+  const retry = useRetryEvents(BUSINESS_LINKS_KEY);
+  const capture = useCaptureToggle(BUSINESS_LINKS_KEY);
   const disconnect = useMutation({
     mutationFn: async (connection: BusinessConnection) => {
       unwrap(
@@ -229,96 +257,105 @@ export function TelegramBusinessPanel() {
         }),
       );
     },
-    onSuccess: () => {
+    onSuccess: async (_, connection) => {
+      focus.landed();
       setDisconnecting(null);
-      void refresh();
+      await dropCachedConnection(qc, BUSINESS_LINKS_KEY, connection.id);
     },
   });
-
-  if (!bot || !allowed) {
-    return null;
-  }
   const connections = query.data ?? [];
   const closeDisconnect = () => {
     setDisconnecting(null);
     disconnect.reset();
   };
   const owner = disconnecting?.ownerLabel ?? "";
+  const group = t("connectors.channel.businessGroup");
   return (
-    <Panel
-      title={
-        <span id={titleId} tabIndex={-1}>
-          {t("connectors.tgbiz.title")}
-        </span>
-      }
-    >
-      <PanelBody className="form-stack">
-        <PanelIntro>{t("connectors.tgbiz.intro")}</PanelIntro>
-        <QueryStates query={query} pendingLabel={t("connectors.tgbiz.title")}>
-          {query.isSuccess && connections.length === 0 && (
-            <EmptyState plate title={t("connectors.tgbiz.emptyTitle")}>
-              {t("connectors.tgbiz.emptyNote")}
-            </EmptyState>
-          )}
-          {connections.length > 0 && (
-            <ProviderList>
-              {connections.map((connection) => (
-                <BusinessRow
-                  key={connection.id}
-                  connection={connection}
-                  now={now}
-                  stopped={botStopped(bot.status)}
-                  onRetry={
-                    canApprove &&
-                    connection.status === "connected" &&
-                    connection.captureEnabled !== false &&
-                    !retry.isPending
-                      ? () => retry.mutate(connection.id)
-                      : undefined
-                  }
-                  teamName={teamName(connection.readerTeamId)}
-                  onApprove={
-                    canApprove ? () => setApproving(connection) : undefined
-                  }
-                  onVisibility={
-                    canApprove ? () => setChanging(connection) : undefined
-                  }
-                  onDisconnect={
-                    canDisconnect
-                      ? () => setDisconnecting(connection)
-                      : undefined
-                  }
-                />
-              ))}
-            </ProviderList>
-          )}
+    <>
+      <PanelGroupHead
+        level="h4"
+        title={
+          <span id={titleId} tabIndex={-1}>
+            {group}
+          </span>
+        }
+      />
+      <PanelBody>
+        <QueryStates query={query} pendingLabel={group} keep>
+          <ProviderList headingLevel="h5">
+            {query.data?.length === 0 && (
+              <ChannelSetUpRow
+                mark={<Briefcase />}
+                name={t("connectors.tgbiz.title")}
+                facts={t("connectors.channel.businessFact")}
+                onSetUp={onSetUp}
+              />
+            )}
+            {connections.map((connection) => (
+              <BusinessRow
+                key={connection.id}
+                connection={connection}
+                now={now}
+                stopped={botStopped(bot.status) || pollStopped(bot)}
+                capture={capture}
+                // No field says whether work is retained; the row reports
+                // what was queued.
+                onRetry={
+                  connection.status === "connected" &&
+                  connection.captureEnabled !== false
+                    ? () => retry.mutate(connection.id)
+                    : undefined
+                }
+                teamName={teamName(connection.readerTeamId)}
+                retryOutcome={
+                  <RetryEventsOutcome retry={retry} account={connection.id} />
+                }
+                onApprove={() => {
+                  focus.opened();
+                  setApproving(connection);
+                }}
+                onVisibility={() => setChanging(connection)}
+                onDisconnect={
+                  canDisconnect
+                    ? () => {
+                        disconnect.reset();
+                        focus.opened();
+                        setDisconnecting(connection);
+                      }
+                    : undefined
+                }
+              />
+            ))}
+          </ProviderList>
         </QueryStates>
-        {retry.isError && <ErrorLine error={retry.error} />}
-        {retry.data && (
-          <p>
-            {plural("connectors.business.retryResult", retry.data.retried, {
-              count: formatNumber(retry.data.retried, locale),
-            })}
-          </p>
-        )}
         <RosterFailedLine kind="team" roster={roster} />
-      </PanelBody>
-      {/* The accounts come first; how an owner links one follows in a body of its own. */}
-      <PanelBody className="form-stack">
-        <p className="t-caption">{t("connectors.tgbiz.businessModeFirst")}</p>
-        <TelegramOwnerSteps username={bot.channelLabel} />
-        <p className="t-caption">{t("connectors.tgbiz.afterLink")}</p>
       </PanelBody>
       {approving && (
         <ApproveBusinessDialog
           connection={approving}
           teams={teams}
           onClose={() => setApproving(null)}
-          onDone={() => {
+          returnFocusTo={focus.target}
+          onDone={(approved) => {
+            // An approved row has no Approve button left to take focus back.
+            focus.landed();
             setApproving(null);
+            void updateCachedConnection(
+              qc,
+              BUSINESS_LINKS_KEY,
+              approved.id,
+              approvalFields(approved),
+            );
+          }}
+          onSwitchedOff={() => {
+            // The server said the owner switched the link off, so its row
+            // loses Approve even when the refresh fails.
+            focus.landed();
+            void updateCachedConnection(qc, BUSINESS_LINKS_KEY, approving.id, {
+              status: "disconnected",
+            });
             void refresh();
           }}
-          onSwitchedOff={() => void refresh()}
         />
       )}
       {changing && (
@@ -327,8 +364,8 @@ export function TelegramBusinessPanel() {
           readerTeamId={changing.readerTeamId}
           owner={changing.ownerLabel}
           mailVisibility={changing.mailVisibility}
-          patch={async (mail_visibility, readerTeamId) =>
-            unwrap(
+          patch={async (mail_visibility, readerTeamId) => {
+            const changed = unwrap(
               await api.PATCH(
                 "/channel-connections/telegram-business/{id}/visibility",
                 {
@@ -336,19 +373,22 @@ export function TelegramBusinessPanel() {
                   body: { mail_visibility, confirm: true, readerTeamId },
                 },
               ),
-            )
-          }
-          onClose={() => setChanging(null)}
-          onDone={() => {
-            setChanging(null);
-            void refresh();
+            );
+            void updateCachedConnection(
+              qc,
+              BUSINESS_LINKS_KEY,
+              changed.id,
+              readerFields(changed, readerTeamId),
+            );
           }}
+          onClose={() => setChanging(null)}
+          onDone={() => setChanging(null)}
         />
       )}
       <ConfirmModal
         open={disconnecting !== null}
         onClose={closeDisconnect}
-        returnFocusTo={() => document.getElementById(titleId)}
+        returnFocusTo={focus.target}
         title={t("connectors.tgbiz.disconnectTitle", { owner })}
         confirmLabel={t("connectors.disconnect")}
         confirmVariant="danger"
@@ -364,6 +404,6 @@ export function TelegramBusinessPanel() {
       >
         <p>{t("connectors.tgbiz.disconnectBody")}</p>
       </ConfirmModal>
-    </Panel>
+    </>
   );
 }

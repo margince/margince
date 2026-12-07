@@ -60,6 +60,7 @@ describe("connecting a Telegram bot", () => {
     expect(await screen.findByText(botConnected)).toBeVisible();
     expect(server.writes).toEqual(["POST /channel-connections"]);
     expect(nextButton()).toBeEnabled();
+    expect(await findButton("connectors.telegramEditToken")).toHaveFocus();
   });
 
   it("goes on once Telegram says the bot can poll", async () => {

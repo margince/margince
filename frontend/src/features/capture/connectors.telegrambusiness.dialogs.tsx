@@ -55,7 +55,7 @@ export function readersDifferMessage(
   }
   const team =
     teams.find((candidate) => candidate.id === seated)?.name ??
-    t("sharedMailboxes.unknownTeam");
+    t("connectors.tgbiz.unknownTeam");
   return t("connectors.business.readersDiffer", { team });
 }
 
@@ -92,12 +92,14 @@ export function ApproveBusinessDialog({
   onClose,
   onDone,
   onSwitchedOff,
+  returnFocusTo,
 }: Readonly<{
   connection: BusinessConnection;
   teams: readonly Team[];
   onClose: () => void;
-  onDone: () => void;
+  onDone: (approved: BusinessConnection) => void;
   onSwitchedOff: () => void;
+  returnFocusTo?: () => HTMLElement | null;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -134,6 +136,7 @@ export function ApproveBusinessDialog({
       })}
       confirmLabel={t("connectors.tgbiz.approve")}
       bodyRef={faultsRoot}
+      returnFocusTo={returnFocusTo}
       pending={approve.isPending}
       error={approveError(approve.error, teams, t)}
       onConfirm={() => {
@@ -175,7 +178,7 @@ function teamHint(
 ): string | undefined {
   const nameOf = (id: string) =>
     teams.find((candidate) => candidate.id === id)?.name ??
-    t("sharedMailboxes.unknownTeam");
+    t("connectors.tgbiz.unknownTeam");
   if (!earlier) {
     return picked
       ? t("connectors.tgbiz.approveHeld", {

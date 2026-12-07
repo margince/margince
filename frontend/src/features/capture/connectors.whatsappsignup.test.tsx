@@ -18,6 +18,10 @@ const number = {
   verifiedName: "Demo GmbH",
 };
 const dialog = "https://meta.example/dialog/oauth?state=signed";
+const setUpNumber = en["connectors.channel.setUpLabel"].replace(
+  "{channel}",
+  en["connectors.channel.whatsappNumber"],
+);
 
 function mount(
   options: { configId?: string; landing?: string; seatTeam?: string } = {},
@@ -103,11 +107,7 @@ describe("connecting WhatsApp with Meta", () => {
   it("offers Connect with Meta only once the Meta app names its configuration", async () => {
     mount();
     const user = userEvent.setup({ delay: null });
-    await user.click(
-      await screen.findByRole("button", {
-        name: en["connectors.business.connect"],
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: setUpNumber }));
     expect(
       await screen.findByRole("button", {
         name: en["addChannel.whatsapp.manual"],
@@ -124,11 +124,7 @@ describe("connecting WhatsApp with Meta", () => {
       .mockImplementation(() => undefined);
     const writes = mount({ configId: "cfg" });
     const user = userEvent.setup({ delay: null });
-    await user.click(
-      await screen.findByRole("button", {
-        name: en["connectors.business.connect"],
-      }),
-    );
+    await user.click(await screen.findByRole("button", { name: setUpNumber }));
     await user.click(
       await screen.findByRole("button", {
         name: en["connectors.whatsapp.signup"],
