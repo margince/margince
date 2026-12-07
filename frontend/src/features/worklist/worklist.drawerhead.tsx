@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-// The Worklist's head inside Home's drawer: the three views as tabs, whose
-// work behind one button at the tab row's end, and the kind of work as one menu
+// The Worklist's head inside Home's drawer. The three views are tabs, and whose
+// work sits behind one button at the tab row's end. The kind of work is one menu
 // over the list. The page keeps its own head (worklist.header.tsx).
 
 import { ChevronDown } from "lucide-react";

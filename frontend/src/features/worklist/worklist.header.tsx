@@ -333,7 +333,7 @@ function CutCaptions({
           </button>
         </p>
       )}
-      {/* What the page is NOT showing. Drawn only when there is a difference
+      {/* What the page is not showing. Drawn only when there is a difference
             to report: on a day the queue carries whole, "12 of 12" is noise. */}
       {completeness !== null && (
         <p className="worklist-completeness">{completeness}</p>
