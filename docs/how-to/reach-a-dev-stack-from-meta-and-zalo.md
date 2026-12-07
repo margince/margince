@@ -14,11 +14,20 @@ path answers `404`. Use it even when you need no verifier file.
 
 ## Start the proxy
 
-Pick the ports. `<api port>` is the API port that `make dev` prints for this worktree. The first worktree uses
-`18080`, and a linked worktree uses its own. `<proxy port>` is any free port.
+Set the values the commands below read. The API port is the one that `make dev` prints for this worktree: the
+first worktree uses `18080`, and a linked worktree uses its own. The proxy port is any free port. The verifier
+folder starts empty.
 
-Save this as a script file outside the checkout, with a name ending in `.mjs`. It serves the files in a folder and
-forwards the webhook routes to the API:
+```sh
+export API_PORT=18080
+export PROXY_PORT=18081
+export VERIFIER_DIR="$HOME/zalo-verifier"
+export PROXY_SCRIPT="$HOME/zalo-proxy.mjs"
+mkdir -p "$VERIFIER_DIR"
+```
+
+Save this as the file that `PROXY_SCRIPT` names, outside the checkout and with a name ending in `.mjs`. It serves
+the files in the verifier folder and forwards the webhook routes to the API:
 
 ```js
 import http from "node:http";
@@ -48,7 +57,7 @@ http.createServer((req, res) => {
 }).listen(listen, "127.0.0.1");
 ```
 
-Make an empty folder for verifier files and run the script with the folder, the proxy port and the API port:
+Run it in its own terminal, because it stays in the foreground:
 
 ```sh
 node "$PROXY_SCRIPT" "$VERIFIER_DIR" "$PROXY_PORT" "$API_PORT"
@@ -56,7 +65,8 @@ node "$PROXY_SCRIPT" "$VERIFIER_DIR" "$PROXY_PORT" "$API_PORT"
 
 ## Open the tunnel to the proxy
 
-Install `cloudflared` and point a tunnel at the proxy port, never at the API port:
+Install `cloudflared`. In a second terminal, with the same variables set, point a tunnel at the proxy port, never at
+the API port. It also stays in the foreground:
 
 ```sh
 cloudflared tunnel --url "http://localhost:$PROXY_PORT"
