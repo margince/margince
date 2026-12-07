@@ -13906,7 +13906,7 @@ export const en = {
   "connectors.business.metaDashboard": "Open Meta App Dashboard",
   "connectors.business.metaWebhookGuide": "Meta’s webhook guide",
   "connectors.business.metaNavigate":
-    "Select the app for this WhatsApp number. Open WhatsApp, then Configuration, then Webhook. In the use-case layout, open Connect on WhatsApp, then Configuration.",
+    "Select the app for this WhatsApp number. Open Use cases, Customize, then Step 2. Production setup, and find Configure Webhooks. In the older layout, open WhatsApp, then Configuration, then Webhook. While the app is unpublished, Meta sends it only test webhooks from its dashboard. Publish the app to receive customers’ messages.",
   "connectors.business.metaPaste": "Paste these two values into Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Copy callback URL",
@@ -14025,7 +14025,7 @@ export const en = {
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
   "connectors.business.wabaIdHint":
-    "On the app’s WhatsApp API Setup page. Not the App ID.",
+    "Messaging account ID on Step 1. Try it out, or API Setup in the older layout. Not the App ID.",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
   "connectors.business.oaIdHint":
@@ -14045,7 +14045,7 @@ export const en = {
   "connectors.business.metaAppSecretHint":
     "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "A system user token that does not expire. The token on API Setup expires within a day.",
+    "A system user token that does not expire. The one on Step 1. Try it out (or API Setup) expires within a day.",
   "connectors.business.metaTokenGuide": "Meta’s guide to access tokens",
   "connectors.business.enterWhatsApp": "Enter WhatsApp details",
   "connectors.business.enterZalo": "Enter Zalo values",
@@ -14323,7 +14323,7 @@ export const en = {
   "addChannel.whatsapp.getStartedGuide": "Meta’s get-started guide",
   "addChannel.whatsapp.wabaStep": "Copy WhatsApp Business Account ID",
   "addChannel.whatsapp.wabaStepHelp":
-    "In the app, open WhatsApp, then API Setup. In the use-case layout, open Use cases, Customize, then API Setup. It is not the App ID.",
+    "In the app, open Use cases, Customize, then Step 1. Try it out, and copy Messaging account ID. It is not the Phone Number ID or the App ID. In the older layout, open WhatsApp, then API Setup.",
   "addChannel.whatsapp.tokenStep": "Generate token that never expires",
   "addChannel.whatsapp.tokenStepHelp":
     "In Business settings, open System users and add an admin. Assign it the app, then choose Generate token: expiry Never, with whatsapp_business_management and whatsapp_business_messaging. Meta shows the token once.",
