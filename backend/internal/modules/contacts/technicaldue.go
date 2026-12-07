@@ -195,13 +195,17 @@ const (
 	// answer rather than a failure — asking again next week is polite, asking
 	// again tomorrow is not.
 	TechnicalOutcomeRefused = "refused"
+	// TechnicalOutcomeNotConfigured is a lane this installation has no
+	// enricher for. Nothing was asked, so it is neither an answer nor a failure.
+	TechnicalOutcomeNotConfigured = "not_configured"
 )
 
 // technicalBackoff is how long before this lane is asked again.
 func technicalBackoff(outcome string) time.Duration {
-	if outcome == TechnicalOutcomeFailed {
+	if outcome == TechnicalOutcomeFailed || outcome == TechnicalOutcomeNotConfigured {
 		// Short, because a failure is usually the far end having a bad hour
-		// rather than a settled state — crt.sh in particular.
+		// rather than a settled state, crt.sh in particular. An enricher
+		// configured later is likewise asked within hours, not a week.
 		return 6 * time.Hour
 	}
 	return TechnicalRefreshAfter

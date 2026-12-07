@@ -20,6 +20,7 @@ import (
 	"testing"
 
 	"github.com/margince/margince/backend/internal/modules/contacts"
+	"github.com/margince/margince/backend/internal/platform/httperr"
 	"github.com/margince/margince/backend/internal/platform/webread"
 )
 
@@ -77,6 +78,11 @@ func TestDiagnoseCrawlFailureNamesTheCauseAndItsRetryPolicy(t *testing.T) {
 			wantCode: "timeout", wantRetry: true,
 		},
 		{
+			name:     "no connected AI model is named and waits for an admin",
+			cause:    fmt.Errorf("site deep read: profile lane: %w", httperr.ErrNotConfigured),
+			wantCode: "ai_not_configured", wantRetry: false,
+		},
+		{
 			// An unrecognized error is OUR machinery failing, not evidence about
 			// the site. Filing it as unreadable would blame the company's
 			// website for our bug and settle the domain permanently.
@@ -121,6 +127,7 @@ func TestEveryDiagnosedCodeIsInTheStoreVocabulary(t *testing.T) {
 		fmt.Errorf("%w", context.DeadlineExceeded),
 		&net.DNSError{Err: "no such host"},
 		x509.UnknownAuthorityError{},
+		fmt.Errorf("%w", httperr.ErrNotConfigured),
 	}
 	for _, cause := range causes {
 		code, _ := diagnoseCrawlFailure(cause)
