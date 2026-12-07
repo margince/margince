@@ -107,10 +107,12 @@ func (r TranscriptRead) Live() bool {
 	return r.Status == TranscriptReadQueued || r.Status == TranscriptReadRunning
 }
 
-// transcriptReadColumns reads proposal_ids, complete for every reading, until
-// core/1795796173_read_proposals_keyed fills transcript_read_proposal.
+// transcriptReadColumns is the column list scanTranscriptRead pairs with. A
+// statement using it names transcript_read without an alias, which the
+// proposal list's subquery reads.
 const transcriptReadColumns = `id, activity_id, status, status_detail, line_count,
-	proposal_ids, outcome, requested_by, started_at, finished_at, created_at, attempt, attempt_at`
+	ARRAY(SELECT p.approval_id FROM transcript_read_proposal p
+	 WHERE p.transcript_read_id = transcript_read.id ORDER BY p.position), outcome, requested_by, started_at, finished_at, created_at, attempt, attempt_at`
 
 func scanTranscriptRead(r pgx.Row) (TranscriptRead, error) {
 	var read TranscriptRead

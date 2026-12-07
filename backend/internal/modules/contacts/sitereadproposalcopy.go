@@ -19,6 +19,8 @@ import (
 // many gained a row. An id keeps its first place and is left out once its
 // approval is gone; a row already there stays, so a replay changes nothing.
 // The page is locked so storeSiteReadProposals cannot replace a list mid-copy.
+// The array is read through to_jsonb, so once a migration drops it the copy
+// finds nothing and still runs.
 func CopySiteReadProposalsTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) ([]ids.UUID, int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, 0, err
@@ -27,13 +29,13 @@ func CopySiteReadProposalsTx(ctx context.Context, tx pgx.Tx, after ids.UUID, lim
 	var changed int
 	if err := tx.QueryRow(ctx, `
 		WITH page AS (
-			SELECT id, proposal_ids FROM site_read WHERE id > $1 ORDER BY id LIMIT $2 FOR NO KEY UPDATE
+			SELECT id, to_jsonb(site_read) -> 'proposal_ids' AS listed FROM site_read WHERE id > $1 ORDER BY id LIMIT $2 FOR NO KEY UPDATE
 		), copied AS (
 			INSERT INTO site_read_proposal (site_read_id, approval_id, position)
-			SELECT page.id, staged.approval_id, min(staged.n)
-			  FROM page CROSS JOIN LATERAL unnest(page.proposal_ids) WITH ORDINALITY AS staged(approval_id, n)
-			 WHERE EXISTS (SELECT 1 FROM approval a WHERE a.id = staged.approval_id)
-			 GROUP BY page.id, staged.approval_id
+			SELECT page.id, staged.approval_id::uuid, min(staged.n)
+			  FROM page CROSS JOIN LATERAL jsonb_array_elements_text(page.listed) WITH ORDINALITY AS staged(approval_id, n)
+			 WHERE EXISTS (SELECT 1 FROM approval a WHERE a.id = staged.approval_id::uuid)
+			 GROUP BY page.id, staged.approval_id::uuid
 			ON CONFLICT DO NOTHING
 			RETURNING site_read_id
 		)

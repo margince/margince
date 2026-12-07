@@ -41,7 +41,8 @@ func approval(t *testing.T, e *integration.Env) ids.UUID {
 }
 
 // olderSiteRead plants a finished site read whose list sits only in
-// proposal_ids, as every read finished before the keyed table existed.
+// proposal_ids, as every read finished before the keyed table existed. The
+// test must have called withArrays.
 func olderSiteRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
@@ -80,6 +81,7 @@ func keyed(t *testing.T, e *integration.Env, table string, read ids.UUID) []ids.
 // already keyed stays as it was, and a second pass changes nothing.
 func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
 	e := integration.Setup(t)
+	withArrays(t)
 	first, second, third := approval(t, e), approval(t, e), approval(t, e)
 	gone := ids.NewV7()
 	repeated := olderSiteRead(t, e, first, gone, second, first)
@@ -130,6 +132,7 @@ func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
 // including the reads that hold no list.
 func TestBatchesOfTwoReachEveryRead(t *testing.T) {
 	e := integration.Setup(t)
+	withArrays(t)
 	staged := approval(t, e)
 	var reads []ids.UUID
 	for i := range 5 {
@@ -158,6 +161,7 @@ func TestBatchesOfTwoReachEveryRead(t *testing.T) {
 // no key is refused.
 func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
 	e := integration.Setup(t)
+	withArrays(t)
 	read := olderTranscriptRead(t, e, approval(t, e))
 	ctx := systemCtx(e)
 	task := DataTask()
@@ -210,6 +214,7 @@ func TestACopyRefusesAHumanAndAnEstimateRefusesAStranger(t *testing.T) {
 // an empty page that would finish the step.
 func TestACancelledCopyOrCountIsAnError(t *testing.T) {
 	e := integration.Setup(t)
+	withArrays(t)
 	olderSiteRead(t, e, approval(t, e))
 	cancelled, cancel := context.WithCancel(systemCtx(e))
 	cancel()
@@ -233,6 +238,7 @@ func TestACancelledCopyOrCountIsAnError(t *testing.T) {
 // read stays running, with neither its list nor a keyed row written.
 func TestAFinishNamingAMissingApprovalIsRefused(t *testing.T) {
 	e := integration.Setup(t)
+	withArrays(t)
 	ctx := e.As(e.Rep1, nil, integration.AdminPerms)
 	missing := []ids.UUID{ids.NewV7()}
 
