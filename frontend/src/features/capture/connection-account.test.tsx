@@ -226,9 +226,9 @@ describe("the past email service", () => {
     renderAccount([{ ...gmail, backfill: { state: "none" } }]);
     const service = await screen.findByTestId("connector-gmail-past-email");
 
-    expect(
-      within(service).getByText(englishCopy["connectors.svc.notImported"]),
-    ).toBeInTheDocument();
+    expect(within(service).getByRole("status")).toHaveTextContent(
+      englishCopy["connectors.svc.notImported"],
+    );
     expect(requestsTo(calls, "/backfill/preview", "POST")).toHaveLength(0);
   });
 
@@ -382,9 +382,9 @@ describe("the past email service", () => {
     ]);
     const service = await screen.findByTestId("connector-gmail-past-email");
 
-    expect(
-      within(service).getByText(englishCopy["connectors.svc.notImported"]),
-    ).toBeInTheDocument();
+    expect(within(service).getByRole("status")).toHaveTextContent(
+      englishCopy["connectors.svc.notImported"],
+    );
     expect(
       within(service).getByTestId("past-email-unread"),
     ).toBeInTheDocument();

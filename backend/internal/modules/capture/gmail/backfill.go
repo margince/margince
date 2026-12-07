@@ -37,12 +37,11 @@ var (
 	_ connector.GapBackfiller = (*Connector)(nil)
 )
 
-// afterQuery renders Gmail's after: operator. Gmail treats the date in the
-// mailbox's own timezone and the operator is inclusive-day; the window
-// boundary is a product parameter measured in months, so day-grain slack is
-// noise.
+// afterQuery renders Gmail's after: operator in epoch seconds. A date would be
+// read in the mailbox's timezone. A window that starts later than its
+// after_date leaves out mail the settle counts as read.
 func afterQuery(after time.Time) string {
-	return "after:" + after.Format("2006/01/02")
+	return fmt.Sprintf("after:%d", after.Unix())
 }
 
 // gapQuery bounds a listing to a span in whole seconds, widened outward so the

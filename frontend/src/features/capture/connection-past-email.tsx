@@ -114,15 +114,23 @@ export function usePastEmail({
     };
   }
   if (!run || run.state === "none") {
+    const status = mail.unread_period?.recovering
+      ? recoveringStatus(t)
+      : pastStatus("neutral", t("connectors.svc.notImported"));
     return {
       name,
-      status: mail.unread_period?.recovering
-        ? recoveringStatus(t)
-        : pastStatus("neutral", t("connectors.svc.notImported")),
+      status,
       action: (
         <Button onClick={onImport}>{t("connectors.svc.importPast")}</Button>
       ),
-      body: unread,
+      body: (
+        <>
+          <span role="status" className="sr-only">
+            {status.label}
+          </span>
+          {unread}
+        </>
+      ),
     };
   }
   const status = startedStatus(run, mail.unread_period, t);

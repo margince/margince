@@ -81,6 +81,7 @@ func (r recoveryEnv) page(t *testing.T, run ids.UUID) {
 // follow-up and settles Home's reminder. It reads nothing outside the gap, and
 // the owner's own import still reads as the three months they chose.
 func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
+	t.Parallel()
 	connected := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
 	r := newRecoveryEnv(t, connected)
 	r.sync(t)
@@ -203,6 +204,7 @@ func TestASyncThatLostItsCursorRecoversTheMailItLeftOut(t *testing.T) {
 // to it like the owner's own import. The part of the gap older than the cap
 // stays unread, and a later sync does not queue it again.
 func TestARecoveryReachesNoFurtherBackThanTheImportCap(t *testing.T) {
+	t.Parallel()
 	connected := time.Date(2025, 6, 1, 9, 0, 0, 0, time.UTC)
 	r := newRecoveryEnv(t, connected)
 	r.registry.WithMaxBackfillMonths(3)
@@ -249,6 +251,7 @@ func TestARecoveryReachesNoFurtherBackThanTheImportCap(t *testing.T) {
 // later. The cap moved and the period did not, so a recovery the owner's import
 // stopped is not asked for again.
 func TestAStoppedRecoveryIsNotQueuedAgainWhenTheCapMovesBack(t *testing.T) {
+	t.Parallel()
 	connected := time.Date(2025, 6, 1, 9, 0, 0, 0, time.UTC)
 	r := newRecoveryEnv(t, connected)
 	r.registry.WithMaxBackfillMonths(3)

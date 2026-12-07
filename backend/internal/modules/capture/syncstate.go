@@ -397,7 +397,7 @@ func parkForbiddenTx(ctx context.Context, tx pgx.Tx, connectionID ids.UUID) (tim
 // recorded and the period marked, so the next sync asks again.
 func (r *Registry) commitSyncCursor(
 	ctx context.Context, snapshot syncSnapshot, next connector.Cursor, receivedAt *time.Time,
-	recoverGap func(pgx.Tx, ids.UUID) error,
+	recoverGap func(pgx.Tx, ids.UUID, int) error,
 ) (superseded bool, err error) {
 	var unread bool
 	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
@@ -426,5 +426,5 @@ func (r *Registry) commitSyncCursor(
 	if err != nil || superseded || !unread || recoverGap == nil {
 		return superseded, err
 	}
-	return false, r.db.Tx(ctx, func(tx pgx.Tx) error { return recoverGap(tx, snapshot.id) })
+	return false, r.db.Tx(ctx, func(tx pgx.Tx) error { return recoverGap(tx, snapshot.id, snapshot.generation) })
 }

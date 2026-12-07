@@ -27,8 +27,10 @@ import (
 // the run `b` and its connection `c`: it ended on an error, it still holds the
 // page it stopped at, and it read the account the connection holds now. A page
 // token belongs to one mailbox, so a run from before the connection was bound
-// to another account has nothing to continue.
+// to another account has nothing to continue. Nor does a run older than the
+// end of the unread period: it settles the period only up to its own start.
 const resumableRunPredicate = `b.status = 'error' AND b.cursor IS NOT NULL
+	AND (c.unread_to IS NULL OR c.unread_to <= b.created_at)
 	AND ` + backfillMatchesAccount
 
 const backfillMatchesAccount = `(c.account_bound_at IS NULL OR b.created_at >= c.account_bound_at)`

@@ -42,18 +42,25 @@ func RecoveringSQL(conn string) string {
 		` AND b.recovers_to >= ` + conn + `.unread_to)`
 }
 
-// gapRecoveryStep answers the step a sync's commit takes to queue a recovery,
-// or nil when the connector cannot read a closed span. ctx is the sync's run
-// context, whose acting principal the recovery's audit row names.
-func (r *Registry) gapRecoveryStep(ctx context.Context, c connector.Connector) func(pgx.Tx, ids.UUID) error {
+// gapRecoveryStep answers the step a sync's commit takes to queue a recovery.
+// It is nil when the connector cannot read a closed span or the installation
+// offers no import window. ctx is the sync's run context, whose acting
+// principal the recovery's audit row names.
+//
+// A recovery reaches back as far as the widest window offered, so it reads
+// nothing an import the owner could start would not.
+func (r *Registry) gapRecoveryStep(ctx context.Context, c connector.Connector) func(pgx.Tx, ids.UUID, int) error {
 	if _, ok := c.(connector.GapBackfiller); !ok {
 		return nil
 	}
-	var floor *time.Time
-	if months := r.capOrUnbounded(); months > 0 {
-		floor = new(r.now().AddDate(0, -months, 0))
+	offered := r.OfferedBackfillWindows()
+	if len(offered) == 0 {
+		return nil
 	}
-	return func(tx pgx.Tx, connID ids.UUID) error { return queueGapRecoveryTx(ctx, tx, connID, floor) }
+	floor := r.now().AddDate(0, -offered[len(offered)-1], 0)
+	return func(tx pgx.Tx, connID ids.UUID, generation int) error {
+		return queueGapRecoveryTx(ctx, tx, connID, generation, floor)
+	}
 }
 
 // cancelLiveRecoveryTx stops a recovery so the owner's own import can start.
@@ -71,13 +78,15 @@ func cancelLiveRecoveryTx(ctx context.Context, tx pgx.Tx, connID ids.UUID) error
 
 // queueGapRecoveryTx queues a recovery over the connection's unread period.
 //
-// One recovery per period. When a recovery ends without covering it, the period
-// waits for the owner's own import rather than a new attempt on every sync. A
-// period that has grown since is a new one. No run starts while another is live.
-// floor is the installation's import cap, or nil for none: a recovery reaches no
-// further back than an import the owner could start. The cap moves with the
-// clock, not with the period, so a capped span is the same period while its end holds.
-func queueGapRecoveryTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, floor *time.Time) error {
+// One recovery per period: when one ends without covering it, the period waits
+// for the owner's own import. A period that has grown since is a new one. No
+// run starts while another is live.
+//
+// floor is where the widest offered import window starts. It moves with the
+// clock, not the period, so a capped span stays the same period while its end
+// holds. generation is the one the sync read under; after a disconnect or
+// reconnect there is nothing left to read with.
+func queueGapRecoveryTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, generation int, floor time.Time) error {
 	if err := lockConnectionTx(ctx, tx, connID); err != nil {
 		return err
 	}
@@ -92,14 +101,15 @@ func queueGapRecoveryTx(ctx context.Context, tx pgx.Tx, connID ids.UUID, floor *
 		INSERT INTO capture_backfill (connection_id, after_date, recovers_from, recovers_to, status, created_at)
 		SELECT c.id, (span.start AT TIME ZONE 'UTC')::date, span.start, c.unread_to, 'queued', $2
 		  FROM capture_connection c, LATERAL (SELECT GREATEST(c.unread_from, $3::timestamptz) AS start) span
-		 WHERE c.id = $1 AND c.unread_from IS NOT NULL AND span.start < c.unread_to
+		 WHERE c.id = $1 AND c.generation = $4 AND c.status = 'connected'
+		   AND c.unread_from IS NOT NULL AND span.start < c.unread_to
 		   AND NOT EXISTS (SELECT 1 FROM capture_backfill b
 		                    WHERE b.connection_id = c.id AND b.status IN ('queued', 'running'))
 		   AND NOT EXISTS (SELECT 1 FROM capture_backfill b
 		                    WHERE b.connection_id = c.id AND `+backfillMatchesAccount+`
 		                      AND b.recovers_to >= c.unread_to
 		                      AND (b.recovers_from <= span.start OR span.start > c.unread_from))
-		RETURNING id, recovers_from, recovers_to`, connID, createdAt, floor).Scan(&run, &from, &to)
+		RETURNING id, recovers_from, recovers_to`, connID, createdAt, floor, generation).Scan(&run, &from, &to)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil
 	}

@@ -194,6 +194,7 @@ func newGraphRecoveryEnv(t *testing.T, connected time.Time) (recoveryEnv, *liste
 // The recovery files the follow-up sent in the span and settles the reminder.
 // It reads neither the mail before the span nor the week the sync read.
 func TestAnOutlookSyncRecoversTheSpanItLeftUnread(t *testing.T) {
+	t.Parallel()
 	connected := time.Date(2026, 6, 1, 9, 0, 0, 0, time.UTC)
 	r, mailbox := newGraphRecoveryEnv(t, connected)
 	mailbox.down.Store(true)
@@ -202,10 +203,10 @@ func TestAnOutlookSyncRecoversTheSpanItLeftUnread(t *testing.T) {
 	}
 
 	const buyer = "buyer@acme.example"
-	contact, meeting := r.customerMet(t, buyer, connected.AddDate(0, 0, 9))
+	contact, meeting := r.customerMet(t, buyer, connected.AddDate(0, 0, 90))
 	followUp := gmailNote{
 		id: "follow-up", from: "Rep <" + recoveryOwner + ">", to: "Buyer <" + buyer + ">",
-		subject: "Good to meet you", at: connected.AddDate(0, 0, 10), sent: true,
+		subject: "Good to meet you", at: connected.AddDate(0, 0, 91), sent: true,
 	}
 	beforeTheSpan := gmailNote{
 		id: "before-the-span", from: "Rep <" + recoveryOwner + ">", to: "Buyer <" + buyer + ">",
@@ -228,6 +229,9 @@ func TestAnOutlookSyncRecoversTheSpanItLeftUnread(t *testing.T) {
 	queued := r.recoveries(t)
 	if len(queued) != 1 || !queued[0].from.Equal(spanStart) || !queued[0].to.Equal(spanEnd) {
 		t.Fatalf("the recoveries are %+v, want one over the unread span %s..%s", queued, spanStart, spanEnd)
+	}
+	if !r.owesFollowUp(t, meeting, resumed) {
+		t.Fatal("before the recovery, Home did not ask for the follow-up the mailbox has not shown it")
 	}
 	before := r.captureState(t)
 

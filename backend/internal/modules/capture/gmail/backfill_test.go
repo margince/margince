@@ -73,10 +73,11 @@ func (s failingSink) Upsert(context.Context, connector.NormalizedRecord) (dataso
 	return datasource.EntityRef{}, s.err
 }
 
-func TestAfterQueryRendersGmailDateOperator(t *testing.T) {
-	after := time.Date(2026, time.January, 5, 23, 30, 0, 0, time.UTC)
-	if got := afterQuery(after); got != "after:2026/01/05" {
-		t.Fatalf("afterQuery = %q, want after:2026/01/05", got)
+// A window starts at its instant, not at midnight in the mailbox's timezone.
+func TestAfterQueryRendersAnInstant(t *testing.T) {
+	after := time.Date(2026, time.January, 5, 0, 0, 0, 0, time.UTC)
+	if got := afterQuery(after); got != "after:1767571200" {
+		t.Fatalf("afterQuery = %q, want after:1767571200", got)
 	}
 }
 
