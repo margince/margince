@@ -2024,6 +2024,44 @@ span.error-line {
 .overflow-menu-items .t-caption {
   padding-inline: 9px;
 }
+/* A menu's groups (`MenuGroup`). A row hides itself by grant, so a group is
+   judged by the rows left in it: one with none draws nothing, and a separator
+   shows only below a group that holds a row. None can lead, trail or double. */
+.overflow-menu-group {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+.overflow-menu-group:not(:has(.btn, a[href])) {
+  display: none;
+}
+/* Wall to wall, as the account menu's separators are: the panel's inset is for
+   the rows' rounded corners, and a line inside it floats. */
+.overflow-menu-sep {
+  display: none;
+  flex: none;
+  height: 1px;
+  border: 0;
+  margin: var(--space-1) calc(-1 * var(--controlGap));
+  background: var(--borderSubtle);
+}
+.overflow-menu-group:has(.btn, a[href])
+  ~ .overflow-menu-group
+  > .overflow-menu-sep {
+  display: block;
+}
+/* A row's glyph is quieter than its words; a destructive row's keeps the
+   danger ink, glyph and word alike. */
+.overflow-menu-items .btn > .action-glyph,
+.overflow-menu-items a[href] > .action-glyph {
+  /* On the first line of a label that wraps, where the reader starts. */
+  align-self: flex-start;
+  margin-block-start: calc((1lh - var(--controlIcon)) / 2);
+  color: var(--textSecondary);
+}
+.overflow-menu-items .btn-danger > .action-glyph {
+  color: inherit;
+}
 /* One left x for every label while an item is in flight: a pending Button
    leads with its busy mark, so the other rows reserve that column, empty. */
 .overflow-menu-items:has(.btn > svg) .btn:not(:has(> svg))::before {

@@ -13,6 +13,7 @@ import { MESSENGER_NAME, useCallMessengers } from "../lib/callmessengers";
 import { type CallRecord, useCallStart } from "../lib/callstart";
 import { opensElsewhere } from "../lib/linkclick";
 import { AppLink } from "./applink";
+import { useActionGlyph } from "./button";
 import "./callaction.css";
 import { IconAction } from "./iconaction";
 import { ProviderMark } from "./provider-mark";
@@ -32,7 +33,7 @@ type CallActionProps = { record: CallRecord } & (
       label: string;
       /** The card's one filled verb, where calling is the work. */
       filled?: boolean;
-      /** A line in a menu: the word alone, since a menu line draws no glyph. */
+      /** A line in a menu: its glyph follows the menu's `glyphs`. */
       bare?: boolean;
     }
   | {
@@ -52,6 +53,7 @@ type CallActionProps = { record: CallRecord } & (
  *  `value` adds a chat link per messenger the installation turns on. */
 export function CallAction(props: Readonly<CallActionProps>) {
   const start = useCallStart();
+  const rowGlyph = useActionGlyph("call");
   // Never `preventDefault`: the operating system still places the call. Safari
   // leaves a pressed link unfocused, and the log form hands focus back to it.
   const onClick = start
@@ -82,7 +84,14 @@ export function CallAction(props: Readonly<CallActionProps>) {
   }
   if (props.appearance === "button") {
     return (
-      href && callVerb(href, props.label, props.filled, onClick, props.bare)
+      href &&
+      callVerb(
+        href,
+        props.label,
+        props.filled,
+        onClick,
+        props.bare ? rowGlyph : <Phone aria-hidden="true" />,
+      )
     );
   }
   const icon = <Phone aria-hidden="true" />;
@@ -113,10 +122,9 @@ function callVerb(
   label: string,
   filled: boolean | undefined,
   onClick: ((event: MouseEvent<HTMLAnchorElement>) => void) | undefined,
-  bare: boolean | undefined,
+  glyph: ReactNode,
 ) {
   const look = filled ? "btn btn-primary" : undefined;
-  const glyph = bare ? null : <Phone aria-hidden="true" />;
   return linkVerb(href, glyph, label, onClick, look);
 }
 

@@ -8,7 +8,7 @@ import { useT } from "../i18n";
 import type { CallRecord } from "../lib/callstart";
 import { useWriteTo, type WriteToRecord } from "../lib/writeto";
 import { AppLink } from "./applink";
-import { Button } from "./button";
+import { Button, useActionGlyph } from "./button";
 import { CallAction, linkVerb } from "./callaction";
 import { CopyAction } from "./clipboardcopy";
 import "./contactlink.css";
@@ -80,7 +80,7 @@ type ContactVerb = {
   // Without a composer the reader's own client gets the plain `label`, since
   // nothing would draft there.
   draft?: Readonly<{ label: string; intent: string }>;
-  // A line in a menu: the word alone, as `CallAction`'s `bare`.
+  // A line in a menu: its glyph follows the menu's `glyphs`, as `CallAction`'s `bare`.
   bare?: boolean;
 };
 
@@ -89,11 +89,12 @@ type Contact = Readonly<ContactValue | ContactVerb>;
 /** The labelled Email verb: the composer where one is hosted, else `mailto:`. */
 function EmailButton(props: ContactVerb) {
   const writeTo = useWriteTo();
+  const rowGlyph = useActionGlyph("writeEmail");
   const address = mailbox(props.address ?? "");
   if (!address || props.readOnly) {
     return null;
   }
-  const glyph = props.bare ? null : <Mail aria-hidden="true" />;
+  const glyph = props.bare ? rowGlyph : <Mail aria-hidden="true" />;
   if (!writeTo) {
     return linkVerb(`mailto:${address}`, glyph, props.label);
   }

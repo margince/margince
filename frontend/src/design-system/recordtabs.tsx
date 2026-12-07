@@ -236,6 +236,7 @@ export function RecordTabs<Option extends string>({
                 text={t("record.tabs.more")}
                 icon={<ChevronDown aria-hidden="true" />}
                 align="start"
+                glyphs="none"
               >
                 {folded.map((option) => (
                   <Button key={option} onClick={() => choose(option)}>
