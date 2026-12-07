@@ -19,21 +19,15 @@ import (
 // table, and those a local it passes is assigned from. A test helper that passes
 // a parameter there takes its callers' arguments. Only functions a test runs count.
 // An external test's roots are what it selects through its import of the package.
+// A function is keyed name@package, since an external test package may reuse a name.
 func phraseCensusRoots(pkg *languagePackage) []string {
-	declared := append(slices.Clone(pkg.files), pkg.tests...)
-	tests, results, reads := pkg.tests, resultTypes(declared), argumentReads(declared)
-	funcs, qualifiers, subjects := map[string]*ast.FuncDecl{}, map[*ast.FuncDecl]string{}, map[*ast.FuncDecl]string{}
-	for _, file := range tests {
-		qualifier, _ := gatekit.ImportedAs(file, langcopytestImport)
-		subject := ""
-		if len(pkg.paths) > 0 {
-			subject, _ = gatekit.ImportedAs(file, modulePath+"/"+path.Dir(pkg.paths[0]))
-		}
-		for _, decl := range file.Decls {
-			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil && fn.Recv == nil {
-				funcs[fn.Name.Name], qualifiers[fn], subjects[fn] = fn, qualifier, subject
-			}
-		}
+	funcs, qualifiers, subjects, packages := testFuncs(pkg)
+	declared, results, reads := map[string][]*ast.File{}, map[string]map[string]string{}, map[string]map[string][]bool{}
+	for _, file := range append(slices.Clone(pkg.files), pkg.tests...) {
+		declared[file.Name.Name] = append(declared[file.Name.Name], file)
+	}
+	for name, files := range declared {
+		results[name], reads[name] = resultTypes(files), argumentReads(files)
 	}
 	passes := map[string]map[int]bool{}
 	censused := func(fn *ast.FuncDecl, call *ast.CallExpr) []ast.Expr {
@@ -46,7 +40,7 @@ func phraseCensusRoots(pkg *languagePackage) []string {
 		var args []ast.Expr
 		if callee, ok := uninstantiated(call).(*ast.Ident); ok {
 			for i, arg := range call.Args {
-				if passes[callee.Name][i] {
+				if passes[callee.Name+"@"+packages[fn]][i] {
 					args = append(args, arg)
 				}
 			}
@@ -54,10 +48,11 @@ func phraseCensusRoots(pkg *languagePackage) []string {
 		return args
 	}
 	reached := func(fn *ast.FuncDecl, each func(string)) {
+		scope := censusScope{results[packages[fn]], reads[packages[fn]], func(call *ast.CallExpr) []ast.Expr { return censused(fn, call) }}
 		ast.Inspect(fn.Body, func(node ast.Node) bool {
 			if call, ok := node.(*ast.CallExpr); ok {
 				for _, arg := range censused(fn, call) {
-					for _, name := range flowsFrom(fn, arg, results, reads) {
+					for _, name := range flowsFrom(fn, arg, scope) {
 						each(name)
 					}
 				}
@@ -67,21 +62,21 @@ func phraseCensusRoots(pkg *languagePackage) []string {
 	}
 	for grew := true; grew; {
 		grew = false
-		for name, fn := range funcs {
+		for key, fn := range funcs {
 			reached(fn, func(source string) {
-				if i, isParam := parameterIndex(fn, ast.NewIdent(source)); isParam && !passes[name][i] {
-					if passes[name] == nil {
-						passes[name] = map[int]bool{}
+				if i, isParam := parameterIndex(fn, ast.NewIdent(source)); isParam && !passes[key][i] {
+					if passes[key] == nil {
+						passes[key] = map[int]bool{}
 					}
-					passes[name][i], grew = true, true
+					passes[key][i], grew = true, true
 				}
 			})
 		}
 	}
 	var roots []string
-	for name := range testFunctionsRun(tests) {
-		local, subject := declaredIn(funcs[name]), subjects[funcs[name]]
-		reached(funcs[name], func(source string) {
+	for key := range testFunctionsRun(pkg.tests) {
+		local, subject := declaredIn(funcs[key]), subjects[funcs[key]]
+		reached(funcs[key], func(source string) {
 			table, ours := strings.CutPrefix(source, subject+".")
 			if base := source[:strings.IndexAny(source+".", ".[")]; (subject == "" && !local[base]) || (subject != "" && ours) {
 				roots = append(roots, table)
@@ -91,7 +86,36 @@ func phraseCensusRoots(pkg *languagePackage) []string {
 	return roots
 }
 
-// testFunctionsRun answers each test function a Test runs, directly or through another.
+// testFuncs answers a package's test functions by name@package, with the name
+// each one's file gives langcopytest and the package under test, and its package.
+func testFuncs(pkg *languagePackage) (funcs map[string]*ast.FuncDecl, qualifiers, subjects, packages map[*ast.FuncDecl]string) {
+	funcs, qualifiers, subjects, packages = map[string]*ast.FuncDecl{}, map[*ast.FuncDecl]string{}, map[*ast.FuncDecl]string{}, map[*ast.FuncDecl]string{}
+	for _, file := range pkg.tests {
+		qualifier, _ := gatekit.ImportedAs(file, langcopytestImport)
+		subject := ""
+		if len(pkg.paths) > 0 {
+			subject, _ = gatekit.ImportedAs(file, modulePath+"/"+path.Dir(pkg.paths[0]))
+		}
+		for _, decl := range file.Decls {
+			if fn, ok := decl.(*ast.FuncDecl); ok && fn.Body != nil && fn.Recv == nil {
+				funcs[fn.Name.Name+"@"+file.Name.Name] = fn
+				qualifiers[fn], subjects[fn], packages[fn] = qualifier, subject, file.Name.Name
+			}
+		}
+	}
+	return funcs, qualifiers, subjects, packages
+}
+
+// censusScope is what flowsFrom reads of fn's package: each function's result type
+// and parameter reads, and the arguments of a call that reach a census.
+type censusScope struct {
+	results  map[string]string
+	reads    map[string][]bool
+	censused func(*ast.CallExpr) []ast.Expr
+}
+
+// testFunctionsRun answers each test function a Test runs, directly or through
+// another of its package, keyed name@package.
 func testFunctionsRun(tests []*ast.File) map[string]bool {
 	spelled := map[string][]string{}
 	for _, file := range tests {
@@ -100,10 +124,10 @@ func testFunctionsRun(tests []*ast.File) map[string]bool {
 			if !ok || fn.Body == nil || fn.Recv != nil {
 				continue
 			}
-			local := declaredIn(fn)
+			local, key := declaredIn(fn), fn.Name.Name+"@"+file.Name.Name
 			ast.Inspect(fn.Body, func(node ast.Node) bool {
 				if ident, isIdent := node.(*ast.Ident); isIdent && !local[ident.Name] {
-					spelled[fn.Name.Name] = append(spelled[fn.Name.Name], ident.Name)
+					spelled[key] = append(spelled[key], ident.Name+"@"+file.Name.Name)
 				}
 				return true
 			})
@@ -118,8 +142,8 @@ func testFunctionsRun(tests []*ast.File) map[string]bool {
 // A selected member is kept as name.Member, a string index as name["key"], and a
 // method as Type.method. A method of an unknown receiver, or another index, names nothing.
 // A call to a function the package declares passes on only the arguments it reads.
-func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, results map[string]string, reads map[string][]bool) []string {
-	sources := creditedSources(fn)
+func flowsFrom(fn *ast.FuncDecl, expr ast.Expr, scope censusScope) []string {
+	sources, results, reads := creditedSources(fn, scope.censused), scope.results, scope.reads
 	var names []string
 	seen := map[string]bool{}
 	var visit func(node ast.Expr, member string)
@@ -209,21 +233,26 @@ func argumentReads(files []*ast.File) map[string][]bool {
 			if !isFunc || fn.Body == nil {
 				continue
 			}
-			used := map[*ast.Object]bool{}
+			var params []*ast.Ident
+			for _, param := range fn.Type.Params.List {
+				names := param.Names
+				if len(names) == 0 {
+					names = []*ast.Ident{nil}
+				}
+				params = append(params, names...)
+			}
+			used := map[*ast.Ident]bool{}
 			ast.Inspect(fn.Body, func(node ast.Node) bool {
 				if ident, isIdent := node.(*ast.Ident); isIdent && ident.Obj != nil {
-					used[ident.Obj] = true
+					for _, param := range params {
+						used[param] = used[param] || (param != nil && param.Obj == ident.Obj)
+					}
 				}
 				return true
 			})
-			var read []bool
-			for _, param := range fn.Type.Params.List {
-				if len(param.Names) == 0 {
-					read = append(read, false)
-				}
-				for _, name := range param.Names {
-					read = append(read, name.Name != "_" && name.Obj != nil && used[name.Obj])
-				}
+			read := make([]bool, len(params))
+			for i, param := range params {
+				read[i] = param != nil && param.Name != "_" && used[param]
 			}
 			name := fn.Name.Name
 			if fn.Recv != nil && len(fn.Recv.List) == 1 {
@@ -264,7 +293,7 @@ func namedTypeOf(typ ast.Expr) string {
 
 // creditedSources is localSources without a local set whole more than once. Which
 // value such a local holds when read needs the order of the code, and this does not follow it.
-func creditedSources(node ast.Node) map[string][]ast.Expr {
+func creditedSources(node ast.Node, censused func(*ast.CallExpr) []ast.Expr) map[string][]ast.Expr {
 	sources, plain := localSources(node), map[string]int{}
 	ast.Inspect(node, func(n ast.Node) bool {
 		switch n := n.(type) {
@@ -288,18 +317,19 @@ func creditedSources(node ast.Node) map[string][]ast.Expr {
 		return true
 	})
 	maps.DeleteFunc(sources, func(name string, _ []ast.Expr) bool { return plain[name] > 1 })
-	withholdSplitResults(node, sources)
+	withholdSplitResults(node, sources, censused)
 	return sources
 }
 
 // withholdSplitResults drops a call that sets many targets from their sources,
-// unless node passes each target to a census itself. Which result is which needs the callee.
-func withholdSplitResults(node ast.Node, sources map[string][]ast.Expr) {
+// unless node passes each target to a census itself, directly or through a helper.
+// Which result is which needs the callee.
+func withholdSplitResults(node ast.Node, sources map[string][]ast.Expr, reachesCensus func(*ast.CallExpr) []ast.Expr) {
 	censused := map[string]bool{}
 	ast.Inspect(node, func(n ast.Node) bool {
-		if call, isCall := n.(*ast.CallExpr); isCall && len(call.Args) > 1 {
-			if census, selects := uninstantiated(call).(*ast.SelectorExpr); selects && census.Sel.Name == "Census" {
-				if table, named := ast.Unparen(call.Args[1]).(*ast.Ident); named {
+		if call, isCall := n.(*ast.CallExpr); isCall {
+			for _, arg := range reachesCensus(call) {
+				if table, named := ast.Unparen(arg).(*ast.Ident); named {
 					censused[table.Name] = true
 				}
 			}

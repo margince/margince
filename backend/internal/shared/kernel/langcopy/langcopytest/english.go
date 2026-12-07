@@ -44,7 +44,7 @@ func withoutCode(markdown string) string {
 		}
 	}
 	fence := ""
-	for _, line := range strings.Split(markdown, "\n") {
+	for line := range strings.SplitSeq(markdown, "\n") {
 		switch {
 		case fence != "":
 			if closesFence(line, fence) {
