@@ -261,7 +261,9 @@ const (
 	// unexported Telegram poll worker.
 	// Raised by 101 test lines for the decided-plan page cost and the win-chance
 	// generic-plan cases. They drive the unexported sight check and evidence read.
-	composeRootTestLines = 365_261
+	// Raised by 7 test lines for the site-read case with no AI model, which
+	// drives the unexported crawl diagnosis.
+	composeRootTestLines = 365_268
 )
 
 // A read under these floors stopped early or read the wrong place, and would

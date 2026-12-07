@@ -81154,7 +81154,7 @@ components:
         company_id: { type: [string, 'null'], format: uuid }
         root_url: { type: string, format: uri }
         status: { type: string, enum: [queued, deferred, reading, ready, partial, failed, confirmed, abandoned], x-extensible-enum: true }
-        status_code: { type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim], x-extensible-enum: true, description: 'Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.' }
+        status_code: { type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim, ai_not_configured], x-extensible-enum: true, description: 'Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.' }
         deferral_reason: { type: string, description: 'Machine reason for a deferred operation: provider or budget. Absent outside a recognized deferral; preserve status_detail for unknown reasons.' }
         status_detail: { type: [string, 'null'], description: 'Safe guidance only; never provider payload, prompt, SQL, or stack data.' }
         next_attempt_at: { type: [string, 'null'], format: date-time }
@@ -81562,15 +81562,16 @@ components:
           x-enum-varnames: [TechnicalEnrichLaneDNS, TechnicalEnrichLaneCertLog, TechnicalEnrichLaneHomepage]
         outcome:
           type: [string, 'null']
-          enum: [null, applied, empty, failed, refused]
+          enum: [null, applied, empty, failed, refused, not_configured]
           x-extensible-enum: true
           description: |
             What the last attempt did. `empty` is an authoritative nothing (the source answered
             and the company publishes none of what this lane reads), while `failed` is a lookup
             that did not complete, which changes nothing on the record. `refused` is the site's
-            robots.txt declining the homepage read.
-          x-enum-varnames: [TechnicalEnrichLaneOutcomeApplied, TechnicalEnrichLaneOutcomeEmpty, TechnicalEnrichLaneOutcomeFailed, TechnicalEnrichLaneOutcomeRefused]
-        attempts: { type: integer, description: 'How many times this lane has been tried since it last succeeded.' }
+            robots.txt declining the homepage read. `not_configured` is an installation with no
+            technical lookup set up, so nothing was asked.
+          x-enum-varnames: [TechnicalEnrichLaneOutcomeApplied, TechnicalEnrichLaneOutcomeEmpty, TechnicalEnrichLaneOutcomeFailed, TechnicalEnrichLaneOutcomeRefused, TechnicalEnrichLaneOutcomeNotConfigured]
+        attempts: { type: integer, description: 'How many times this lane has been tried since it last succeeded. A pass that found it not set up counts too.' }
         last_success_at:
           type: [string, 'null']
           format: date-time
@@ -81613,7 +81614,7 @@ components:
         company_id: { type: string, format: uuid }
         seed_url: { type: string, format: uri }
         status: { type: string, enum: [queued, deferred, running, done, partial, failed, cancelled], x-extensible-enum: true }
-        status_code: { type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim], x-extensible-enum: true, description: 'Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with.' }
+        status_code: { type: [string, 'null'], enum: [null, budget_deferred, bot_blocked, http_server_error, timeout, http_client_error, dns, tls, robots_disallowed, unreadable, internal, stale_reclaim, ai_not_configured], x-extensible-enum: true, description: 'Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.' }
         deferral_reason: { type: string, description: 'Machine reason for a deferred operation: provider or budget. Absent outside a recognized deferral; preserve status_detail for unknown reasons.' }
         status_detail: { type: [string, 'null'], description: 'Safe guidance only; never provider payload, prompt, SQL, or stack data.' }
         next_attempt_at: { type: [string, 'null'], format: date-time }

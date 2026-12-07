@@ -168,3 +168,15 @@ export const FailedWillRetry: Story = {
     next_attempt_at: "2026-07-18T08:00:00Z",
   }),
 };
+
+/** No AI model to read with: the reader is sent to where one is connected. */
+export const FailedNoModel: Story = {
+  render: reporting({
+    status: "failed",
+    phase: null,
+    status_code: "ai_not_configured",
+    status_detail:
+      "No AI model is connected, so the pages were not read. Connect one under Settings, AI.",
+    pages: [],
+  }),
+};
