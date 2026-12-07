@@ -189,6 +189,7 @@ func (f *meetingAnswerFixture) repTask(t *testing.T) ids.UUID {
 }
 
 func TestACalendarCaptureOfAMeetingWithTheContactClosesTheTaskWithAReceiptAndAUserReopenStaysFinal(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	meeting := f.hosted("evt-answers-task", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseNeedsAction))
 	id := meeting.CaptureThrough(t, f.e, f.sink)
@@ -207,6 +208,7 @@ func TestACalendarCaptureOfAMeetingWithTheContactClosesTheTaskWithAReceiptAndAUs
 }
 
 func TestAMeetingMadeInMarginceClosesTheTask(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	at := clocktest.Now(t).Add(72 * time.Hour)
 	if _, _, err := f.e.Activities.LogActivity(f.e.Admin(), activities.LogActivityInput{
@@ -220,6 +222,7 @@ func TestAMeetingMadeInMarginceClosesTheTask(t *testing.T) {
 }
 
 func TestAContactWhoDeclinedThenAcceptsClosesTheTaskThroughTheRosterChange(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	at := clocktest.Now(t).Add(72 * time.Hour)
 	f.hosted("evt-answer", at, f.lena(connector.ResponseDeclined)).CaptureThrough(t, f.e, f.sink)
@@ -234,6 +237,7 @@ func TestAContactWhoDeclinedThenAcceptsClosesTheTaskThroughTheRosterChange(t *te
 }
 
 func TestAMoveIntoAndOutOfTheWindowClosesAndReopensTheTask(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	f.hosted("evt-move", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
 	f.deliver(t)
@@ -247,6 +251,7 @@ func TestAMoveIntoAndOutOfTheWindowClosesAndReopensTheTask(t *testing.T) {
 }
 
 func TestACalledOffMeetingReopensTheTaskAndRestoringItClosesTheTaskAgain(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	id := f.hosted("evt-restore", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
 	f.deliver(t)
@@ -260,6 +265,7 @@ func TestACalledOffMeetingReopensTheTaskAndRestoringItClosesTheTaskAgain(t *test
 }
 
 func TestTheOrganizerHoldsAMeetingAndAGuestsOwnImportClosesNobodyElsesTask(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	repTask := f.repTask(t)
 	f.meeting("evt-organizer", clocktest.Now(t).Add(72*time.Hour), f.e.Rep1,
@@ -272,6 +278,7 @@ func TestTheOrganizerHoldsAMeetingAndAGuestsOwnImportClosesNobodyElsesTask(t *te
 }
 
 func TestAnOrganizerLearnedAfterTheFirstImportDecidesWhoseTaskCloses(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	repTask := f.repTask(t)
 	at := clocktest.Now(t).Add(72 * time.Hour)
@@ -290,6 +297,7 @@ func TestAnOrganizerLearnedAfterTheFirstImportDecidesWhoseTaskCloses(t *testing.
 }
 
 func TestAMeetingBookedBeforeTheTaskWasMadeClosesItWhenItStartsAfterIt(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixtureWithoutTask(t)
 	id := f.hosted("evt-before-task", clocktest.Now(t).Add(96*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
 	f.deliver(t)
@@ -303,6 +311,7 @@ func TestAMeetingBookedBeforeTheTaskWasMadeClosesItWhenItStartsAfterIt(t *testin
 }
 
 func TestOnlyAMeetingWithTheTasksContactHostedByItsAssigneeAfterItAnswersIt(t *testing.T) {
+	t.Parallel()
 	for name, build := range map[string]func(f *meetingAnswerFixture, t *testing.T) CalendarMeeting{
 		"a meeting with another contact": func(f *meetingAnswerFixture, t *testing.T) CalendarMeeting {
 			other := otherContact(t, f.e, "Olga Other", "other@kunde.example")
@@ -332,6 +341,7 @@ func TestOnlyAMeetingWithTheTasksContactHostedByItsAssigneeAfterItAnswersIt(t *t
 }
 
 func TestADeliveryOfTheSameEventsAgainChangesNothing(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	f.hosted("evt-twice", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
 	f.deliver(t)
@@ -345,6 +355,7 @@ func TestADeliveryOfTheSameEventsAgainChangesNothing(t *testing.T) {
 }
 
 func TestAnotherStandingMeetingKeepsTheTaskDoneWhenTheFirstIsCalledOff(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	first := f.hosted("evt-first", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
 	f.deliver(t)
@@ -360,6 +371,7 @@ func TestAnotherStandingMeetingKeepsTheTaskDoneWhenTheFirstIsCalledOff(t *testin
 }
 
 func TestAReplyOfOursKeepsTheTaskDoneWhenTheMeetingThatClosedItIsCalledOff(t *testing.T) {
+	t.Parallel()
 	f := newMeetingAnswerFixture(t)
 	id := f.hosted("evt-and-reply", clocktest.Now(t).Add(72*time.Hour), f.lena(connector.ResponseAccepted)).CaptureThrough(t, f.e, f.sink)
 	f.deliver(t)
@@ -372,6 +384,7 @@ func TestAReplyOfOursKeepsTheTaskDoneWhenTheMeetingThatClosedItIsCalledOff(t *te
 }
 
 func TestALeadTaskStaysOpenWhenTheLeadDeclinedTheMeeting(t *testing.T) {
+	t.Parallel()
 	for response, wantDone := range map[string]bool{connector.ResponseDeclined: false, connector.ResponseAccepted: true} {
 		t.Run(response, func(t *testing.T) {
 			f := newMeetingAnswerFixtureWithoutTask(t)

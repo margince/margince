@@ -15,6 +15,7 @@ import (
 )
 
 func TestErasureScrubsLegacyHiddenAddressesAndTheirExceptionExplanations(t *testing.T) {
+	t.Parallel()
 	e := setupSARIdentifiers(t)
 	address := ident(e.contact, liveEmail)
 	actor, ok := principal.Actor(e.ctx)

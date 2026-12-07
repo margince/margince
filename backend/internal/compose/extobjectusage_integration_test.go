@@ -27,6 +27,7 @@ func objectsInDatabase(e *integration.Env, unit string) extcapability.Objects {
 }
 
 func TestEachObjectCallIsCountedAndAudited(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	objects := objectsInDatabase(e, "summaries")
@@ -53,6 +54,7 @@ func TestEachObjectCallIsCountedAndAudited(t *testing.T) {
 }
 
 func TestAUnitAtItsCountCapMayReplaceButNotAdd(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	objects := objectsInDatabase(e, "summaries")

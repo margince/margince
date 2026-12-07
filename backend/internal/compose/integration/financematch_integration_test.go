@@ -111,6 +111,7 @@ func liveLinks(t *testing.T, e *Env) int {
 }
 
 func TestACustomerIsSuggestedOntoTheCompanyHoldingItsDomainOrItsName(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixture(t)
 
 	got := f.suggestions(f.admin, t)
@@ -142,6 +143,7 @@ func TestACustomerIsSuggestedOntoTheCompanyHoldingItsDomainOrItsName(t *testing.
 // A page that ends on the directory's last entry is the last page. A page
 // with an entry after it offers the next one.
 func TestASuggestionPageEndingTheDirectoryHasNoMore(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixture(t)
 
 	pageOf := func(limit int) crmcontracts.PageInfo {
@@ -175,6 +177,7 @@ func (spelledDomainBooksSource) Customers(context.Context) ([]finance.SourceCust
 // whether or not it has a domain of its own. A domain reason would show the
 // wrong domain.
 func TestACustomerWhoseNameSpellsADomainMatchesByItsName(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixtureOf(t, spelledDomainBooksSource{})
 
 	got := f.suggestions(f.admin, t)
@@ -186,6 +189,7 @@ func TestACustomerWhoseNameSpellsADomainMatchesByItsName(t *testing.T) {
 }
 
 func TestConfirmingSuggestionsLinksEveryCustomerWithAnAuditRowOrNone(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixture(t)
 	audits := func() int {
 		return f.e.WsCount(t, `SELECT count(*) FROM audit_log WHERE entity_type = 'finance_customer_link' AND action = 'create'`)
@@ -219,6 +223,7 @@ func TestConfirmingSuggestionsLinksEveryCustomerWithAnAuditRowOrNone(t *testing.
 }
 
 func TestOnlyAnAdministratorWhoMayWriteTheCompanyMatchesIt(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixture(t)
 	f.e.WsExec(t, `UPDATE company SET owner_id = $1 WHERE id = $2`, f.e.Rep1, f.northwind)
 
@@ -262,6 +267,7 @@ func TestOnlyAnAdministratorWhoMayWriteTheCompanyMatchesIt(t *testing.T) {
 }
 
 func TestAWorkspaceWithNoSourceSuggestsNothing(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	e.SeedCompany(t, "Fabrikam", nil)
 	store := finance.NewStore(compose.InstallationDB(e.Pool), compose.FinanceRates()).
@@ -281,6 +287,7 @@ func TestAWorkspaceWithNoSourceSuggestsNothing(t *testing.T) {
 // A suggestion read before another administrator linked the customer elsewhere
 // is refused whole. The other link stays where it was put.
 func TestAStaleConfirmationNeverMovesACustomerLinkedMeanwhile(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixture(t)
 	if _, err := f.store.LinkCustomer(f.admin, "DOM-1", f.fabrikam); err != nil {
 		t.Fatal(err)
@@ -308,6 +315,7 @@ func TestAStaleConfirmationNeverMovesACustomerLinkedMeanwhile(t *testing.T) {
 // Two companies of one name: the customer is offered on the tab of the company
 // the settings page suggests, and on no other.
 func TestOnlyTheSelectedCompanysTabOffersTheCustomer(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixture(t)
 	twin := companyIDOf(f.e.SeedCompany(t, "Fabrikam", nil))
 	chosen := ids.UUID(f.suggestions(f.admin, t)["NAME-2"].Company.Id)

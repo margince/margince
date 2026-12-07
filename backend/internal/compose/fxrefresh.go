@@ -316,7 +316,7 @@ func (w *fxRefreshWorker) Work(ctx context.Context, job *river.Job[FxRateRefresh
 }
 
 func newFxRefreshWorker(pool *pgxpool.Pool, brain completer, url string, bootstrapCurrencies []string, log *slog.Logger) *fxRefreshWorker {
-	return &fxRefreshWorker{users: identity.NewService(pool), refresh: fxRefresh{
+	return &fxRefreshWorker{users: IdentityService(pool), refresh: fxRefresh{
 		store:               deals.NewStore(InstallationDB(pool), DealsInstallation()),
 		svc:                 NewApprovalsService(InstallationDB(pool)),
 		fetcher:             webread.New(),

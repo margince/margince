@@ -20,6 +20,7 @@ func purposeConfigurer(e *channelConsentEnv) context.Context {
 }
 
 func TestAnUnusedPurposeCanChangeWithItsAuditAndEvent(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	ctx := purposeConfigurer(e)
 	created, err := e.store.CreatePurpose(ctx, "spring_news", "Spring News", false, "")
@@ -59,6 +60,7 @@ func TestAnUnusedPurposeCanChangeWithItsAuditAndEvent(t *testing.T) {
 }
 
 func TestARenameCannotBeMistakenForAnotherListedPurpose(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	ctx := purposeConfigurer(e)
 	if _, err := e.store.CreatePurpose(ctx, "partner_news", "Partner news", false, ""); err != nil {
@@ -81,6 +83,7 @@ func TestARenameCannotBeMistakenForAnotherListedPurpose(t *testing.T) {
 }
 
 func TestConsentAndWordingReferencesPreventPurposeChanges(t *testing.T) {
+	t.Parallel()
 	for _, reference := range []string{"grant", "lead state", "text id", "text key", "decision", "scheduled legacy", "scheduled marketing", "scheduled spaced", "automation action", "automation params", "staged draft"} {
 		t.Run(reference, func(t *testing.T) {
 			e := setupChannelConsent(t)
@@ -141,6 +144,7 @@ func TestConsentAndWordingReferencesPreventPurposeChanges(t *testing.T) {
 }
 
 func TestEveryPurposeForeignKeyRequiresALivePurpose(t *testing.T) {
+	t.Parallel()
 	e := setupChannelConsent(t)
 	var missing int
 	if err := e.owner.QueryRow(e.ctx, `SELECT count(*) FROM pg_constraint fk WHERE fk.contype='f' AND fk.confrelid='public.consent_purpose'::regclass AND NOT EXISTS (SELECT 1 FROM pg_trigger tr WHERE tr.tgrelid=fk.conrelid AND tr.tgname='live_consent_purpose_reference')`).Scan(&missing); err != nil {

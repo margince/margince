@@ -32,6 +32,7 @@ func (e *env) credentialRefs(t *testing.T, id ids.UUID) string {
 }
 
 func TestRefusedWhatsAppCredentialsLeaveTheNumberOnItsOwn(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, secret string
 		token        whatsapptest.Token
@@ -61,6 +62,7 @@ func TestRefusedWhatsAppCredentialsLeaveTheNumberOnItsOwn(t *testing.T) {
 }
 
 func TestCheckedWhatsAppCredentialsReplaceTheNumbersAndKeepItsVerifyToken(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
 	live := e.connectUnder(t, "p1", "old-secret", "w1")

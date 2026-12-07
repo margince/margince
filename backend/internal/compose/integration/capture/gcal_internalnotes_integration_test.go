@@ -11,6 +11,7 @@ import (
 )
 
 func TestCalendarSyncKeepsInternalNotesOnTheWorkedMeeting(t *testing.T) {
+	t.Parallel()
 	p := newPairEnv(t)
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)
 	_, guest := p.loseRace(t, start)
@@ -26,6 +27,7 @@ func TestCalendarSyncKeepsInternalNotesOnTheWorkedMeeting(t *testing.T) {
 }
 
 func TestCalendarFoldingKeepsNotesWithoutRelyingOnAHumanAuditActor(t *testing.T) {
+	t.Parallel()
 	p := newPairEnv(t)
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)
 	_, guest := p.loseRace(t, start)
@@ -37,6 +39,7 @@ func TestCalendarFoldingKeepsNotesWithoutRelyingOnAHumanAuditActor(t *testing.T)
 }
 
 func TestCalendarSyncKeepsAnOutcomeRecordedByAnAgent(t *testing.T) {
+	t.Parallel()
 	p := newPairEnv(t)
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)
 	_, guest := p.loseRace(t, start)

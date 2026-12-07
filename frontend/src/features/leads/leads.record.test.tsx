@@ -875,13 +875,11 @@ describe("LeadScreen — the header's Email verb", () => {
   it("opens the composer on the lead from its address in About, already addressed", async () => {
     // The address is a button into the product's composer, not a link for
     // the reader's mail client. A message sent through `mailto:` is never
-    // filed on the lead. The composer is offered because the reader has a
-    // mailbox to send from.
+    // filed on the lead. The shell hosts the composer here.
     stubFetchWithMe(async () => jsonResponse(lead), "u-9", {
       data: [{ id: "g1", provider: "gmail", status: "connected", scopes: [] }],
     });
     render(<LeadScreen id="l-1" />);
-    // The address is a button only once the mailbox roster has answered.
     const address = await screen.findByRole("button", {
       name: "jonas@nordwind.example",
     });

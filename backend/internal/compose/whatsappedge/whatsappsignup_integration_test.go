@@ -80,6 +80,7 @@ func (e *env) sealedPIN(t *testing.T, id ids.UUID) string {
 }
 
 func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 
@@ -113,6 +114,7 @@ func TestEmbeddedSignupConnectsSubscribesToThisInstallationAndRegisters(t *testi
 }
 
 func TestASignupReachesOnlyTheAccountsItsBusinessGranted(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	graph.Numbers["w2"] = []whatsapp.PhoneNumber{{ID: "q1", DisplayPhoneNumber: "+84 1"}}
@@ -140,6 +142,7 @@ func TestASignupReachesOnlyTheAccountsItsBusinessGranted(t *testing.T) {
 }
 
 func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name string
 		fail func(*whatsapptest.Graph)
@@ -185,6 +188,7 @@ func TestAFailedSignupStepLeavesNoLiveNumberAndTheRetryConnects(t *testing.T) {
 }
 
 func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	grant := e.signupGrant(t, "code-a")
@@ -208,6 +212,7 @@ func TestANumberDisconnectedAfterSignupConnectsAgainWithoutANewPIN(t *testing.T)
 }
 
 func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	grant, err := e.store.ExchangeWhatsAppSignup(e.admin, signupApp, "code-a", "https://crm.example/callback", true)
@@ -227,6 +232,7 @@ func TestACoexistenceSignupNeverRegistersTheNumber(t *testing.T) {
 }
 
 func TestARepCannotRunASignup(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withSignup(t, e)
 	if _, err := e.store.ExchangeWhatsAppSignup(e.rep, signupApp, "code-a", "https://crm.example/callback", false); !errors.Is(err, apperrors.ErrPermissionDenied) {
@@ -249,6 +255,7 @@ func TestARepCannotRunASignup(t *testing.T) {
 // code is not spent and Meta is never asked to subscribe; listing numbers stores
 // nothing and still answers.
 func TestASignupWithoutACredentialStoreSpendsNoCodeAndSubscribesNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
 	graph := withSignup(t, e)

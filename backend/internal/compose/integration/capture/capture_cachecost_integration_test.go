@@ -8,7 +8,6 @@ package capture
 import (
 	"context"
 	"fmt"
-	"os"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose"
@@ -22,6 +21,7 @@ import (
 )
 
 func TestWorkerCacheReportsHistoryPreparationCost(t *testing.T) {
+	t.Parallel()
 	costs := make(map[int]database.StatementCost)
 	// The worker's default capacity and the full cache, the pair checked below.
 	// To see what a lower capacity costs before you set it, add it here.
@@ -29,7 +29,7 @@ func TestWorkerCacheReportsHistoryPreparationCost(t *testing.T) {
 		t.Run(fmt.Sprintf("cache-%d", capacity), func(t *testing.T) {
 			e := integration.SetupSearch(t)
 			seedCaptureRole(t, e)
-			cfg, err := database.WorkerPoolConfig(os.Getenv("MARGINCE_TEST_APP_DSN"), compose.WorkerQueueConcurrency(), 8, capacity)
+			cfg, err := database.WorkerPoolConfig(testdb.For(t).AppDSN, compose.WorkerQueueConcurrency(), 8, capacity)
 			if err != nil {
 				t.Fatal(err)
 			}

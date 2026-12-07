@@ -61,6 +61,7 @@ func (f suggestionFixture) statusOf(t *testing.T, deal ids.UUID) string {
 // A unit's suggestion and Margince's question about the same message and deal
 // are two rows, whichever came first.
 func TestAUnitSuggestionAndACoreQuestionKeepTheirOwnRows(t *testing.T) {
+	t.Parallel()
 	for name, unitFirst := range map[string]bool{"the unit first": true, "the question first": false} {
 		t.Run(name, func(t *testing.T) {
 			f := newSuggestionFixture(t)
@@ -83,6 +84,7 @@ func TestAUnitSuggestionAndACoreQuestionKeepTheirOwnRows(t *testing.T) {
 // A deal that closed after Margince asked about it is gone from the question:
 // the queue leaves it out and accepting it files nothing.
 func TestADealClosedSinceTheQuestionIsGone(t *testing.T) {
+	t.Parallel()
 	f := newSuggestionFixture(t)
 	f.askAbout(t, f.message, f.deal)
 	queue, err := f.queue()
@@ -105,6 +107,7 @@ func TestADealClosedSinceTheQuestionIsGone(t *testing.T) {
 // An automatic filing of the mail on a deal answers the question as a
 // colleague's filing does: that deal's row is accepted, the rest rejected.
 func TestAnAutomaticFilingSettlesTheQuestion(t *testing.T) {
+	t.Parallel()
 	f := newSuggestionFixture(t)
 	other := f.seedDeal(t, "Pilot", "open")
 	f.askAbout(t, f.message, f.deal, other)
@@ -127,6 +130,7 @@ func TestAnAutomaticFilingSettlesTheQuestion(t *testing.T) {
 
 // Accepting the deal the mail already carries answers the question too.
 func TestAcceptingTheDealTheMailIsOnSettlesTheRest(t *testing.T) {
+	t.Parallel()
 	f := newSuggestionFixture(t)
 	other := f.seedDeal(t, "Pilot", "open")
 	f.askAbout(t, f.message, f.deal, other)
@@ -155,6 +159,7 @@ func TestAcceptingTheDealTheMailIsOnSettlesTheRest(t *testing.T) {
 
 // Two mails of one conversation asked about at once ask the colleague once.
 func TestTwoAsksInOneConversationAtOnceAskOnce(t *testing.T) {
+	t.Parallel()
 	f := newSuggestionFixture(t)
 	second := f.e.seedWait(t, "Re: Which project is this?", "contact_id", f.author)
 	f.e.exec(t, `UPDATE activity SET thread_key = 'one-conversation' WHERE id = ANY($1)`, []ids.UUID{f.message, second})
@@ -219,6 +224,7 @@ func (f suggestionFixture) waitForAnAdvisoryLockWaiter(t *testing.T, secondRetur
 // currency. The mask binds a reader with a bounded row scope, as on every
 // deal read.
 func TestTheQueueShowsADealsValueOnlyWhenTheReaderMaySeeIt(t *testing.T) {
+	t.Parallel()
 	f := newSuggestionFixture(t)
 	f.e.exec(t, `UPDATE deal SET amount_minor = 4200000, currency = 'EUR' WHERE id = $1`, f.deal)
 	f.askAbout(t, f.message, f.deal)

@@ -49,11 +49,11 @@ type crmEnv struct {
 func setupCRMIngress(t *testing.T) *crmEnv {
 	t.Helper()
 	e := setupExtRuntime(t)
-	composeCapturingUnit(t, ingressUnit, nil, extension.IngressSource{
+	e.compose(composeCapturingUnit(ingressUnit, nil, extension.IngressSource{
 		System: crmSystem,
 		Lands:  []extension.RecordKind{extension.KindActivity, extension.KindCompany, extension.KindDeal, extension.KindSignal},
-	})
-	bindCaptureForTest(t, e)
+	}))
+	e.composed.BindCapture(e.Pool, CaptureConfig{})
 	grantPolicy(t, e.Rep1, "crm-probe", crmPolicy)
 	depositCredential(t, e, e.Rep1)
 	pipeline, open, won := integration.DealFixture(t, e.Env)
@@ -110,10 +110,11 @@ func (e *crmEnv) companyColumns(t *testing.T, id string) (industry, description,
 }
 
 func TestAnUndeclaredKindIsRefusedAtTheCall(t *testing.T) {
+	t.Parallel()
 	e := setupIngress(t)
-	composeCapturingUnit(t, ingressUnit, nil, extension.IngressSource{
+	e.compose(composeCapturingUnit(ingressUnit, nil, extension.IngressSource{
 		System: crmSystem, Lands: []extension.RecordKind{extension.KindActivity},
-	})
+	}))
 	_, err := e.ingestingRuntime().Ingest(context.Background(), extension.UserID(e.member.String()),
 		companyRecord("a-1", extension.CompanyFields{DisplayName: "Acme"}))
 	if !errors.Is(err, extension.ErrIngressNotDeclared) {
@@ -125,6 +126,7 @@ func TestAnUndeclaredKindIsRefusedAtTheCall(t *testing.T) {
 }
 
 func TestACompanyIsCreatedThenFilledByItsOutsideIdAndKeepsWhatAUserTyped(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	first := e.mustIngest(t, companyRecord("acct-1", extension.CompanyFields{DisplayName: "Acme"}))
 	if first.Ref.Type != "company" {
@@ -157,6 +159,7 @@ func TestACompanyIsCreatedThenFilledByItsOutsideIdAndKeepsWhatAUserTyped(t *test
 }
 
 func TestAHandMadeCompanyIsAdoptedByDomainAndKeepsWhatAUserTyped(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	made, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
 		DisplayName: "Hand made", Industry: new("manufacturing"),
@@ -181,6 +184,7 @@ func TestAHandMadeCompanyIsAdoptedByDomainAndKeepsWhatAUserTyped(t *testing.T) {
 }
 
 func TestAClashWithARecordTheMemberCannotSeeIsTheFixedConflict(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	held, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
 		DisplayName: "Private", SourceSystem: new(crmSource), SourceID: new("acct-7"),
@@ -206,6 +210,7 @@ func TestAClashWithARecordTheMemberCannotSeeIsTheFixedConflict(t *testing.T) {
 }
 
 func TestAClashWithAVisibleRecordUpdatesIt(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	held, err := e.Contacts.CreateCompany(e.Admin(), contacts.CreateCompanyInput{
 		DisplayName: "Visible", SourceSystem: new(crmSource), SourceID: new("acct-8"),
@@ -220,6 +225,7 @@ func TestAClashWithAVisibleRecordUpdatesIt(t *testing.T) {
 }
 
 func TestADealIsCreatedAndMovedThroughWonAndLostByItsOutsideId(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	made := e.mustIngest(t, e.dealRecord("opp-1", nil))
 	if made.Ref.Type != "deal" {
@@ -251,6 +257,7 @@ func TestADealIsCreatedAndMovedThroughWonAndLostByItsOutsideId(t *testing.T) {
 }
 
 func TestEveryCreateAdoptAndMoveIsCheckedAgainstTheMembersRights(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	dealed := func(member ids.UUID, role, policy string) {
 		grantPolicy(t, member, role, policy)
@@ -287,6 +294,7 @@ func TestEveryCreateAdoptAndMoveIsCheckedAgainstTheMembersRights(t *testing.T) {
 }
 
 func TestAnActivityIsRelinkedOntoACompanyByItsKey(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	activity := aProviderRecord("msg-1", "outside@example.test")
 	activity.System = crmSystem
@@ -303,6 +311,7 @@ func TestAnActivityIsRelinkedOntoACompanyByItsKey(t *testing.T) {
 }
 
 func TestReplayedAndRacingRecordsLeaveOneRowAndOneAuditEntryPerChange(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	rec := companyRecord("acct-race", extension.CompanyFields{DisplayName: "Acme", Industry: "software"})
 
@@ -335,6 +344,7 @@ func TestReplayedAndRacingRecordsLeaveOneRowAndOneAuditEntryPerChange(t *testing
 // A win a unit reports is a stage move like any other. The deal's audit trail
 // must name it, so the deal shows who moved it to won.
 func TestAStageMoveALandedRecordMakesIsInTheDealsAuditTrail(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	made := e.mustIngest(t, e.dealRecord("opp-audit", nil))
 	e.mustIngest(t, e.dealRecord("opp-audit", func(d *extension.DealFields) { d.StageID = e.won.String() }))
@@ -350,6 +360,7 @@ func TestAStageMoveALandedRecordMakesIsInTheDealsAuditTrail(t *testing.T) {
 // says synced and names no import run. A user's later move on the same deal is
 // recorded as made here.
 func TestAStageMoveALandedRecordMakesIsSynced(t *testing.T) {
+	t.Parallel()
 	e := setupCRMIngress(t)
 	made := e.mustIngest(t, e.dealRecord("opp-synced", nil))
 	e.mustIngest(t, e.dealRecord("opp-synced", func(d *extension.DealFields) { d.StageID = e.lost.String(); d.LostReason = "price" }))
@@ -375,6 +386,7 @@ func TestAStageMoveALandedRecordMakesIsSynced(t *testing.T) {
 }
 
 func TestACRMImportWaitsForAWithdrawalInFlightAndIsThenRefused(t *testing.T) {
+	t.Parallel()
 	for _, kind := range []string{"company", "deal"} {
 		for _, warm := range []bool{false, true} {
 			name := kind + "/cold"

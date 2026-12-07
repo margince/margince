@@ -68,6 +68,7 @@ func ratesAt(t *testing.T, e *integration.Env, currency string, rate float64) in
 }
 
 func TestARedrivenEffectActsForTheApproverNotForWhoeverRedrivesIt(t *testing.T) {
+	t.Parallel()
 	e, svc, id := approvedRateWhoseEffectFailed(t)
 	colleague := e.As(e.Rep2, []ids.UUID{e.Team1}, integration.AdminPerms)
 
@@ -85,6 +86,7 @@ func TestARedrivenEffectActsForTheApproverNotForWhoeverRedrivesIt(t *testing.T) 
 }
 
 func TestARedrivenEffectIsRefusedOnceTheApproverWasDemoted(t *testing.T) {
+	t.Parallel()
 	e, svc, id := approvedRateWhoseEffectFailed(t)
 	e.WsExec(t, `DELETE FROM role_assignment WHERE user_id = $1`, e.Rep1)
 

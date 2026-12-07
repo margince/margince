@@ -60,6 +60,7 @@ func (e *linkEnv) assertChatWriteReadsBack(t *testing.T, table string, id ids.UU
 }
 
 func TestSharedServicePreventsPersonalConsentForAnotherProvider(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	providerAccounts(e)
 	_, err := e.store.ConnectMember(e.seat(e.rep), MemberGrant{Provider: "slack", Workspace: "WORKSPACE", Member: "REP"}, []byte("fixture-token"))
@@ -73,6 +74,7 @@ func TestSharedServicePreventsPersonalConsentForAnotherProvider(t *testing.T) {
 }
 
 func TestConcurrentPersonalConnectionsSelectOnlyOneWorkspaceService(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	e.exec(t, `DELETE FROM channel_connection`)
 	providerAccounts(e)
@@ -108,6 +110,7 @@ func TestConcurrentPersonalConnectionsSelectOnlyOneWorkspaceService(t *testing.T
 }
 
 func TestServiceDisconnectRequiresAdministrationAndRevokesEveryPersonalGrant(t *testing.T) {
+	t.Parallel()
 	e := setupSlackMemberLinks(t)
 	providerAccounts(e)
 	for _, user := range []struct {
@@ -150,6 +153,7 @@ func TestServiceDisconnectRequiresAdministrationAndRevokesEveryPersonalGrant(t *
 }
 
 func TestAdministrativeSelectionPersistsBeforeConsentAndRejectsOldCallbacks(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	e.exec(t, `DELETE FROM channel_connection`)
 	providerAccounts(e)
@@ -200,6 +204,7 @@ func TestAdministrativeSelectionPersistsBeforeConsentAndRejectsOldCallbacks(t *t
 }
 
 func TestSelectionVersionPreventsStaleCleanupAfterSwitchingBack(t *testing.T) {
+	t.Parallel()
 	e := setupSlackMemberLinks(t)
 	providerAccounts(e)
 	ctx := e.seat(e.rep)
@@ -240,6 +245,7 @@ func TestSelectionVersionPreventsStaleCleanupAfterSwitchingBack(t *testing.T) {
 }
 
 func TestPersonalSlackProfileDoesNotRequireSharedInstallation(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	e.exec(t, `DELETE FROM channel_connection`)
 	admin := e.seatWith(e.rep, principal.RowScopeAll, map[string]principal.ObjectGrant{"channel_connection": {Read: true, Delete: true}})
@@ -257,6 +263,7 @@ func TestPersonalSlackProfileDoesNotRequireSharedInstallation(t *testing.T) {
 }
 
 func TestServiceSwitchEndsLinksAndRetainsThemForRetryUntilCleanupCompletes(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	no := false
 	linked, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeExisting, Channel: "team-acme", SummarizeHistory: &no})

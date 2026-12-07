@@ -18,6 +18,7 @@ import (
 // The report withholds the sum and names it, and answers the minimum and the
 // count beside it. A JSON reader would otherwise parse the sum as another number.
 func TestAReportTotalPastTheExactRangeIsWithheldAndTheRowStillAnswers(t *testing.T) {
+	t.Parallel()
 	d := newTwoDoors(t, "exact-range", "read")
 	stages := apptest.DiscoverSeededPipeline(t, d.e)
 	half := int64(values.MaxExactInteger/2 + 1)

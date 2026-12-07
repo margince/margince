@@ -21,6 +21,7 @@ import (
 )
 
 func TestReviewedUnknownSendsStayUnconfirmedAndRequireAnExplicitNewCard(t *testing.T) {
+	t.Parallel()
 	e := setupFlush(t)
 	e.store.WithMemberAuthority(func(ctx context.Context, _ pgx.Tx) (context.Context, error) { return ctx, nil })
 	human := e.member()

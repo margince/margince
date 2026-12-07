@@ -45,7 +45,7 @@ func (w *Flusher) outboundAudience(ctx context.Context, chat chatlinks.Chat, lin
 	}
 	out := outboundAudience{key: key, conversation: audience, bot: bot.ID}
 	err = database.WithTx(ctx, w.Pool, func(tx pgx.Tx) error {
-		readers, err := outboundReaders(ctx, tx, link, audience, bot.ID)
+		readers, err := outboundReaders(ctx, tx, w.Rbac, link, audience, bot.ID)
 		out.readers = readers
 		return err
 	})
@@ -106,9 +106,9 @@ func filedOnLink(ctx context.Context, tx pgx.Tx, link chatlinks.Link, activity i
 	return filed, err
 }
 
-func outboundReaders(ctx context.Context, tx pgx.Tx, link chatlinks.Link, audience messaging.Conversation, botID string) ([]principal.Principal, error) {
+func outboundReaders(ctx context.Context, tx pgx.Tx, rbac identity.RbacObjects, link chatlinks.Link, audience messaging.Conversation, botID string) ([]principal.Principal, error) {
 	ref := linkRecord(link)
-	viewers, err := Viewers(ctx, tx, ref.Type, ref.ID, nil)
+	viewers, err := Viewers(rbac)(ctx, tx, ref.Type, ref.ID, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func outboundReaders(ctx context.Context, tx pgx.Tx, link chatlinks.Link, audien
 	if len(members) == 0 {
 		return nil, chatlinks.ErrAudienceNeedsReview
 	}
-	principals, err := identity.MemberPrincipalsTx(ctx, tx, members)
+	principals, err := identity.MemberPrincipalsTx(ctx, tx, rbac, members)
 	if err != nil {
 		return nil, err
 	}

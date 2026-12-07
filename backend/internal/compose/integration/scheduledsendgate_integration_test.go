@@ -80,6 +80,7 @@ func (p *preflightEnv) footprint(t *testing.T) (reviews, audits int) {
 // Mutation: remove the preflightSchedule call from scheduleSend and the 409
 // becomes a 201.
 func TestSchedulingTurnsAwayAMessageTheEngineAlreadyRefuses(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.withdrawConsent(t)
@@ -123,6 +124,7 @@ func TestSchedulingTurnsAwayAMessageTheEngineAlreadyRefuses(t *testing.T) {
 // original in the transaction that accepts it, so the original's timer finds a
 // cancelled row.
 func TestAScheduledReplacementCancelsItsOriginalInOneTransaction(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -155,6 +157,7 @@ func TestAScheduledReplacementCancelsItsOriginalInOneTransaction(t *testing.T) {
 
 // Send now on an edited copy sends it once and cancels the original with it.
 func TestSendingAnEditedCopyNowCancelsTheOriginal(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -178,6 +181,7 @@ func TestSendingAnEditedCopyNowCancelsTheOriginal(t *testing.T) {
 // The original came due while the sender edited: it already went out, so the
 // edited copy is not accepted and nothing is sent twice.
 func TestAReplacementOfAMessageThatAlreadyWentOutIsRefused(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -207,6 +211,7 @@ func TestAReplacementOfAMessageThatAlreadyWentOutIsRefused(t *testing.T) {
 // A replacement the engine refuses commits nothing, so the original is still
 // waiting and the sender loses neither copy.
 func TestARefusedReplacementLeavesTheOriginalWaiting(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -234,6 +239,7 @@ func TestARefusedReplacementLeavesTheOriginalWaiting(t *testing.T) {
 // and a later exception or reschedule released it beside the original. Whatever
 // the sender does next, at most one of the two ever goes out.
 func TestARefusedReplacementCanNeverBeReleasedBesideItsOriginal(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -271,6 +277,7 @@ func TestARefusedReplacementCanNeverBeReleasedBesideItsOriginal(t *testing.T) {
 // A reschedule asks the engine as a new schedule does. A refused one keeps the
 // row and its moment, and the same move passes once the refusal is gone.
 func TestRescheduleAsksTheSendCheckLikeAScheduleDoes(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))
@@ -314,6 +321,7 @@ func TestRescheduleAsksTheSendCheckLikeAScheduleDoes(t *testing.T) {
 // The fire's authority decides at scheduling. A passport that is no longer live
 // cannot send, and the schedule it asks for is turned away rather than held later.
 func TestAnAgentScheduleIsJudgedAsItsFireWillBe(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -351,6 +359,7 @@ func TestAnAgentScheduleIsJudgedAsItsFireWillBe(t *testing.T) {
 // A switched-off record kind takes no new filing on an immediate send either,
 // and a send naming nothing of the kind is unchanged.
 func TestASendNamingASwitchedOffRecordKindIsRefused(t *testing.T) {
+	t.Parallel()
 	var disabled []string
 	p := setupPreflightAt(t, func(string) []compose.Option {
 		return []compose.Option{preflightGmailApp(), compose.WithDisabledCoreFeatures(disabled)}
@@ -376,6 +385,7 @@ func TestASendNamingASwitchedOffRecordKindIsRefused(t *testing.T) {
 
 // Another sender's message is not found, never cancelled.
 func TestAReplacementCannotCancelAnotherSendersMessage(t *testing.T) {
+	t.Parallel()
 	p := setupPreflight(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	p.stakeADeal(t)
@@ -392,6 +402,7 @@ func TestAReplacementCannotCancelAnotherSendersMessage(t *testing.T) {
 // The agent tool that moves a scheduled message runs the HTTP PATCH route.
 // A move the engine refuses is refused there too, and the row stays.
 func TestTheRescheduleToolAsksTheSendCheckLikeThePatchDoes(t *testing.T) {
+	t.Parallel()
 	p := setupPreflightServingMCP(t)
 	p.connect(t, apptest.GmailReadonlyScope, apptest.GmailSendScope)
 	id := p.scheduleFor(t, clocktest.Now(t).Add(2*time.Hour))

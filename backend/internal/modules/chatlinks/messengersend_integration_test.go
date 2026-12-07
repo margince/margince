@@ -89,6 +89,7 @@ func setupUnlinkedMessenger(t *testing.T, client *receiptClient) (*linkEnv, Mess
 }
 
 func TestMessengerSendHasOneReceiptAndRejectsChangedReplay(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{}
 	e, in := setupMessengerSend(t, client)
 	ctx := e.seat(e.rep)
@@ -113,6 +114,7 @@ func TestMessengerSendHasOneReceiptAndRejectsChangedReplay(t *testing.T) {
 }
 
 func TestUnknownMessengerDeliveryIsNeverResentByReplay(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{sendErr: messaging.ErrDeliveryUnknown}
 	e, in := setupMessengerSend(t, client)
 	for range 2 {
@@ -127,6 +129,7 @@ func TestUnknownMessengerDeliveryIsNeverResentByReplay(t *testing.T) {
 }
 
 func TestUnknownDeliveryRequiresReviewAfterReconnectAndAcrossRequests(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{sendErr: messaging.ErrDeliveryUnknown}
 	e, in := setupMessengerSend(t, client)
 	ctx := e.seat(e.rep)
@@ -165,6 +168,7 @@ func TestUnknownDeliveryRequiresReviewAfterReconnectAndAcrossRequests(t *testing
 }
 
 func TestConcurrentMessengerReplayReturnsPendingWithoutAnotherSend(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{started: make(chan struct{}), release: make(chan struct{})}
 	e, in := setupMessengerSend(t, client)
 	done := make(chan error, 1)
@@ -183,6 +187,7 @@ func TestConcurrentMessengerReplayReturnsPendingWithoutAnotherSend(t *testing.T)
 }
 
 func TestProviderRateHoldSurvivesReceiptReplayAndBlocksAnotherSend(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{sendErr: &connector.RateLimitedError{RetryAfter: time.Hour}}
 	e, in := setupMessengerSend(t, client)
 	ctx := e.seat(e.rep)
@@ -203,6 +208,7 @@ func TestProviderRateHoldSurvivesReceiptReplayAndBlocksAnotherSend(t *testing.T)
 }
 
 func TestReadSeatCannotSendOpenGroupsOrGrantProviderAccess(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{}
 	e, in := setupMessengerSend(t, client)
 	ctx := e.seat(e.rep)
@@ -228,6 +234,7 @@ func TestReadSeatCannotSendOpenGroupsOrGrantProviderAccess(t *testing.T) {
 }
 
 func TestAnotherClientCannotStartANewMessageWhileDeliveryIsPending(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{started: make(chan struct{}), release: make(chan struct{})}
 	e, in := setupMessengerSend(t, client)
 	done := make(chan error, 1)
@@ -245,6 +252,7 @@ func TestAnotherClientCannotStartANewMessageWhileDeliveryIsPending(t *testing.T)
 }
 
 func TestRecordMessengerRejectsSendingToAnUnrelatedChannel(t *testing.T) {
+	t.Parallel()
 	client := &receiptClient{}
 	e, in := setupMessengerSend(t, client)
 	in.Conversation = "OTHER"

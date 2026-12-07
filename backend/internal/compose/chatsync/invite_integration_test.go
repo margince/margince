@@ -71,6 +71,7 @@ func (e *flushEnv) createChannel(ctx context.Context) (chatlinks.State, error) {
 // A new channel is opened to the deal's owner and the member linking it, and
 // nobody else who may see the deal. The owner is made a channel owner.
 func TestANewChannelInvitesTheOwnerAndTheLinkerAndMakesTheOwnerAChannelOwner(t *testing.T) {
+	t.Parallel()
 	e, _, ctx := inviteEnv(t)
 
 	state, err := e.createChannel(ctx)
@@ -91,6 +92,7 @@ func TestANewChannelInvitesTheOwnerAndTheLinkerAndMakesTheOwnerAChannelOwner(t *
 // When the chat leaves the member linking out, nothing is linked. The refusal
 // carries the chat's reason, so the member knows what to ask for.
 func TestTheLinkerOutsideTheAppAudienceIsRefusedAndNothingIsLinked(t *testing.T) {
+	t.Parallel()
 	for reason, want := range map[string]error{
 		"not_in_audience": chatlinks.ErrLinkerNotInAudience,
 		"user_not_found":  chatlinks.ErrLinkerNotInChat,
@@ -117,6 +119,7 @@ func TestTheLinkerOutsideTheAppAudienceIsRefusedAndNothingIsLinked(t *testing.T)
 // An owner the chat leaves out does not stop the link: it is counted by its
 // reason, and is not made a channel owner.
 func TestAnOwnerOutsideTheAppAudienceIsCountedAndTheChannelStillLinks(t *testing.T) {
+	t.Parallel()
 	e, _, ctx := inviteEnv(t)
 	e.chat.Refuse("rep@chat.test", "not_in_audience")
 
@@ -134,6 +137,7 @@ func TestAnOwnerOutsideTheAppAudienceIsCountedAndTheChannelStillLinks(t *testing
 
 // The member who owns the deal and links it is invited once and made owner.
 func TestTheOwnerLinkingTheirOwnDealIsInvitedOnce(t *testing.T) {
+	t.Parallel()
 	e, _, _ := inviteEnv(t)
 	ctx := principal.WithCorrelationID(principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalHuman, ID: "human:" + e.rep.String(), UserID: e.rep,
@@ -156,6 +160,7 @@ func TestTheOwnerLinkingTheirOwnDealIsInvitedOnce(t *testing.T) {
 // reach them. The retry takes the channel made the first time, where the owner
 // already is.
 func TestARetryAfterTheAudienceIsWidenedTakesTheSameChannel(t *testing.T) {
+	t.Parallel()
 	e, _, ctx := inviteEnv(t)
 	e.chat.Refuse("linker@chat.test", "not_in_audience")
 	if _, err := e.createChannel(ctx); !errors.Is(err, chatlinks.ErrLinkerNotInAudience) {
@@ -177,6 +182,7 @@ func TestARetryAfterTheAudienceIsWidenedTakesTheSameChannel(t *testing.T) {
 
 // A member who may not open the deal is refused before any channel is made.
 func TestALinkerWhoMayNotOpenTheDealIsRefusedBeforeAChannelIsMade(t *testing.T) {
+	t.Parallel()
 	e, _, _ := inviteEnv(t)
 	outsider := ids.NewV7()
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, 'stranger@chat.test', 'Sam Stranger')`, outsider)
@@ -198,6 +204,7 @@ func TestALinkerWhoMayNotOpenTheDealIsRefusedBeforeAChannelIsMade(t *testing.T) 
 
 // An agent working on a member's passport opens the channel to that member.
 func TestAnAgentCreatesTheChannelForTheMemberItActsFor(t *testing.T) {
+	t.Parallel()
 	e, linker, _ := inviteEnv(t)
 	ctx := principal.WithCorrelationID(principal.WithActor(context.Background(), principal.Principal{
 		Type: principal.PrincipalAgent, ID: "agent:" + linker.String(), UserID: linker, OnBehalfOf: linker, PassportID: ids.NewV7(),
@@ -219,6 +226,7 @@ func TestAnAgentCreatesTheChannelForTheMemberItActsFor(t *testing.T) {
 // The chat adds the owner but will not make them an owner: the channel links,
 // and the answer says so.
 func TestAnOwnerTheChatWillNotPromoteLeavesTheChannelLinked(t *testing.T) {
+	t.Parallel()
 	e, _, ctx := inviteEnv(t)
 	e.chat.RefuseOwner("rep@chat.test", "promote_failed")
 

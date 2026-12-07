@@ -12,7 +12,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/modules/activities"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/modules/notices"
 	"github.com/margince/margince/backend/internal/modules/webforms"
 	"github.com/margince/margince/backend/internal/platform/database"
@@ -40,7 +39,7 @@ func tellWebsiteLeadOwner(ctx context.Context, db *database.DB, formID, source i
 		if err != nil || owner == nil {
 			return err
 		}
-		seat, live, err := seatContext(bound, identity.NewService(db.Pool()), *owner)
+		seat, live, err := seatContext(bound, IdentityService(db.Pool()), *owner)
 		if err != nil || !live {
 			return err
 		}

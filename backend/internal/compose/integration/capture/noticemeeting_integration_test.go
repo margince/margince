@@ -23,6 +23,7 @@ import (
 // A calendar resync changes the real participant response. The notice consumer
 // must hear that change, while leaving unanswered invitations owed.
 func TestAReferralAcceptingAnInvitationClosesTheirNoticeDuty(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	accepted := ensureGuestContact(t, e, guestKnown)

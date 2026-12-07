@@ -61,6 +61,7 @@ func (w workWorld) attachFlag(ctx context.Context, t *testing.T) bool {
 }
 
 func TestAnAssigneeWithAReadShareAddsThroughATaskFromAWriter(t *testing.T) {
+	t.Parallel()
 	w := newPrivateWorld(t)
 	e := w.e
 	assignee := asSeat(e, e.Rep2)
@@ -87,6 +88,7 @@ func TestAnAssigneeWithAReadShareAddsThroughATaskFromAWriter(t *testing.T) {
 // An all-scope member changes every row, but sees the private contact only
 // through a read share. So they cannot add to it, and cannot pass that on.
 func TestAGiverWhoSeesAPrivateContactThroughAReadShareGrantsNothing(t *testing.T) {
+	t.Parallel()
 	w := newPrivateWorld(t)
 	e := w.e
 	w.shareRead(t, e.AdminUser)
@@ -113,6 +115,7 @@ func TestAGiverWhoSeesAPrivateContactThroughAReadShareGrantsNothing(t *testing.T
 }
 
 func TestATaskNeverShowsTheAssigneeAContactTheyCannotSee(t *testing.T) {
+	t.Parallel()
 	w := newPrivateWorld(t)
 	e := w.e
 	e.WsExec(t, `DELETE FROM record_grant WHERE record_id = $1 AND subject_id = $2`, w.contact, e.Rep2)
@@ -162,6 +165,7 @@ func (w workWorld) followUpRecipients(ctx context.Context, t *testing.T, meeting
 // The follow-up read loads the task givers only when a handed-over task exists.
 // It must still offer the contact that the assignee's task lets them write to.
 func TestAMeetingFollowUpOffersAContactThroughAHandedOverTask(t *testing.T) {
+	t.Parallel()
 	w := newPrivateWorld(t)
 	e := w.e
 	asOf := clocktest.Now(t)
@@ -209,6 +213,7 @@ func (w workWorld) rosterAttachFlag(ctx context.Context, t *testing.T, company i
 // The roster loads the task givers only when a handed-over task exists. It
 // must still mark the contact that the assignee's task lets them write to.
 func TestTheCompanyRosterOffersAContactThroughAHandedOverTask(t *testing.T) {
+	t.Parallel()
 	w := newPrivateWorld(t)
 	e := w.e
 	company := e.SeedCompany(t, "Example Ltd", &e.Rep1)
@@ -251,6 +256,7 @@ func (w workWorld) adminEdits(t *testing.T, contact ids.UUID) (edit error, flag 
 // all-scope member who sees a private contact only through a read share may
 // read it. They change it only through a task from a member who may.
 func TestAnAllScopeMemberWithAReadShareEditsAPrivateContactOnlyThroughATask(t *testing.T) {
+	t.Parallel()
 	w := newPrivateWorld(t)
 	e := w.e
 	w.shareRead(t, e.AdminUser)
@@ -273,6 +279,7 @@ func TestAnAllScopeMemberWithAReadShareEditsAPrivateContactOnlyThroughATask(t *t
 }
 
 func TestAnAllScopeMemberEditsAnOwnerlessContact(t *testing.T) {
+	t.Parallel()
 	w := newWorkWorld(t)
 	ownerless := w.e.SeedContact(t, "Grace Example", nil)
 	edit, flag := w.adminEdits(t, ownerless)
@@ -282,6 +289,7 @@ func TestAnAllScopeMemberEditsAnOwnerlessContact(t *testing.T) {
 }
 
 func TestAnAllScopeMemberCannotFindAPrivateContactTheyCannotSee(t *testing.T) {
+	t.Parallel()
 	w := newPrivateWorld(t)
 	if edit, _ := w.adminEdits(t, w.contact); !errors.Is(edit, apperrors.ErrNotFound) {
 		t.Errorf("a field edit of a private contact with no share: %v, want not found", edit)

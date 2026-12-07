@@ -22,6 +22,8 @@ const extScopedProbeTable = "ext_probe_owned_row"
 // A staged row of a kind with an owner column exists, for the staging check
 // and the inbox, only inside the caller's row scope. A colleague's row answers
 // as missing at the own level, so no one stages or sees an operation on it.
+//
+//testdb:serial registers into a process-wide record-kind registry
 func TestAStagedRowOfAnOwnedKindExistsOnlyInsideTheCallersScope(t *testing.T) {
 	e := setupStaging(t)
 	ctx := context.Background()

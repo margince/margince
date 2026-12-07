@@ -16,7 +16,7 @@ import (
 func (s *Store) BookingPrivacyInformation(ctx context.Context) (string, error) {
 	var address string
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		particulars, err := config.StoredApplyTx(ctx, tx, config.Bound(), ControllerIdentity)
+		particulars, err := config.StoredApplyTx(ctx, tx, config.Bound(ctx), ControllerIdentity)
 		if err != nil {
 			return err
 		}

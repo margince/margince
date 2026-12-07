@@ -25,6 +25,7 @@ func (c *telegramEnv) linkAsks() int {
 }
 
 func TestAMessageOnALinkThisSideNeverSawShowsTheLinkForApproval(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -56,6 +57,7 @@ func TestAMessageOnALinkThisSideNeverSawShowsTheLinkForApproval(t *testing.T) {
 }
 
 func TestALinkTelegramDoesNotHoldIsAskedAboutOnceAndStoresNothing(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -79,6 +81,7 @@ func TestALinkTelegramDoesNotHoldIsAskedAboutOnceAndStoresNothing(t *testing.T) 
 // in Telegram sends no new business_connection. Its next message brings the
 // link back, and the link waits for a fresh approval.
 func TestABotReconnectBringsItsLinksBackForApproval(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)

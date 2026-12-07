@@ -40,6 +40,7 @@ func (b *outboundModelBoundary) Complete(_ context.Context, request model.Reques
 }
 
 func TestNativeOutboundReadsTheCompleteBodyAndRechecksItBeforeDelivery(t *testing.T) {
+	t.Parallel()
 	for _, change := range []string{"unchanged", "oversized earlier activity", "source changed", "channel audience changed", "delivery unknown"} {
 		t.Run(change, func(t *testing.T) {
 			e := setupFlush(t)

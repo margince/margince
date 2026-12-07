@@ -52,7 +52,9 @@ const (
 	// the unexported state signer and nonce cookie; the held grant lives in
 	// compose/whatsappsignup.
 	// Provider callbacks bind private Server state; shared engines live in subpackages.
-	composeRootProductionFiles = 1_403
+	// Raised by 4 when the files that hold each composition's own state met
+	// main's in the merge.
+	composeRootProductionFiles = 1_406
 	// Raised by 2 files for the extension mail-file read cases and the purge
 	// receipt cases, which drive this package's unexported seams. Raised by 1
 	// production and 1 test file for the series-split fold and its cases.
@@ -79,10 +81,12 @@ const (
 	// brief fixture.
 	// Raised by 1 test file for the re-ingest vector reuse cases, which drive the
 	// unexported knowledge ingest worker.
+	// Raised by 1 test file for the shared snapshot cases, split from the
+	// analytics share cases when t.Parallel took that file over its size.
 	// Raised by 1 test file for the retention job's purge cases, which drive the
 	// unexported job worker.
 	// Raised by 1 for the deal owner hand-over cases.
-	composeRootTestFiles = 1_943
+	composeRootTestFiles = 1_944
 	// Raised by 107 for the floor of a figure every reader is shown alike. Raised
 	// by 1 for the import that binds one zone lookup to each attention read.
 	// Raised by 249 production and 62 test lines for the full-path certification
@@ -210,7 +214,11 @@ const (
 	// Raised by 5 for the poll time the Telegram poll worker records.
 	// Raised by 38 for the approval sight check over a page of decided plans.
 	// It reads each record type once for the page, not once per plan.
-	composeRootProductionLines = 234_134
+	// Raised by 167 production lines when the state each composition owns met
+	// main's in the merge.
+	// Raised by 16 for the VAT enqueue a store built before WithVatChecking
+	// resolves when a number lands.
+	composeRootProductionLines = 234_355
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -265,7 +273,11 @@ const (
 	// drives the unexported crawl diagnosis.
 	// Raised by 3 test lines for the shared snapshot reader masked on the
 	// currency alone, which reuses the unexported forecast fixture.
-	composeRootTestLines = 365_271
+	// Raised by the per-test state and t.Parallel lines that let every root
+	// compose test run in parallel, met with main's in the merge.
+	// Raised by 73 for the late VAT binding cases and the composed-kind posture
+	// case, which drive the unexported store queues and job registry.
+	composeRootTestLines = 369_583
 )
 
 // A read under these floors stopped early or read the wrong place, and would

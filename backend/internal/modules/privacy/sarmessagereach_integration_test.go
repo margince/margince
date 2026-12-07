@@ -64,6 +64,7 @@ func exportedIDs(rows []map[string]any, key string) map[string]bool {
 func has(set map[string]bool, id ids.UUID) bool { return set[strings.ToLower(id.String())] }
 
 func TestTheExportListsEveryMailTheSubjectSentOrReceived(t *testing.T) {
+	t.Parallel()
 	e := setupSARIdentifiers(t)
 	address := ident(e.contact, liveEmail)
 	cc := seedMail(t, e, "workspace", "cc-by-record")
@@ -135,6 +136,7 @@ func seedLimitedDerivatives(t *testing.T, e *sarIdentifierEnv, m reachedMail) {
 }
 
 func TestALimitedMailReachedThroughAParticipantRowIsListedWithoutItsContent(t *testing.T) {
+	t.Parallel()
 	e := setupSARIdentifiers(t)
 	m := seedMail(t, e, "participants", "private-cc")
 	seedParticipant(t, e, m, "cc", &e.contact, nil)
@@ -209,6 +211,7 @@ func assertWithheld(t *testing.T, what string, rows []map[string]any, columns ..
 // holds, is that contact's. Its mail is not in the subject's export. Mail
 // resolved to the subject's own record still is.
 func TestAMailOnAnIdentifierAnotherContactNowHoldsIsNotTheSubjects(t *testing.T) {
+	t.Parallel()
 	e := setupSARIdentifiers(t)
 	moved := ident(e.contact, retiredEmail)
 	movedAccount := ident(e.contact, retiredAccount)
