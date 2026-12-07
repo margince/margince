@@ -14,6 +14,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
 )
 
 // OpenTasksAssignedTo counts the open tasks from holds that the caller can see.
@@ -109,22 +110,23 @@ type recordTask struct {
 
 // recordTasksTx reads the open tasks holder holds on one record, and whether
 // each goes with it. Only a task whose every link names this record goes. A
-// task also filed under another record is that record's business too.
-// The count and the move both read through it. It reads every such task, not
-// only those the caller may open. The count goes onto a card only the holder
-// reads, and each move passes the task's own write gate.
+// task also filed under another record is that record's business too. A
+// business reply task stays: its write refuses the move (admitBusinessReplyPatch).
+// It reads every such task, not only those the caller may open. The count goes
+// onto a card only the holder reads, and each move passes its own write gate.
 func recordTasksTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder ids.UserID) ([]recordTask, error) {
 	column, ok := recordLinkColumns[record.EntityType]
 	if !ok {
 		return nil, fmt.Errorf("activities: tasks are not filed under a %q", record.EntityType)
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT a.id, NOT EXISTS (SELECT 1 FROM activity_link o WHERE o.activity_id = a.id		         AND (o.entity_type <> $2 OR o.%[1]s IS DISTINCT FROM $3))
+		SELECT a.id, a.source_system IS DISTINCT FROM $4 AND NOT EXISTS (SELECT 1 FROM activity_link o WHERE o.activity_id = a.id
+		         AND (o.entity_type <> $2 OR o.%[1]s IS DISTINCT FROM $3))
 		  FROM activity a
 		 WHERE a.kind = 'task' AND NOT a.is_done AND a.archived_at IS NULL AND a.assignee_id = $1
 		   AND EXISTS (SELECT 1 FROM activity_link l
 		                WHERE l.activity_id = a.id AND l.entity_type = $2 AND l.%[1]s = $3)
-		 ORDER BY a.id`, column), holder, record.EntityType, record.ID)
+		 ORDER BY a.id`, column), holder, record.EntityType, record.ID, provenance.BusinessReplyTaskSource)
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading a record's open tasks: %w", err)
 	}
@@ -136,13 +138,16 @@ func recordTasksTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder ids
 }
 
 // handOverTasks moves each task through the ordinary update write. A task its
-// write refuses stays where it is and is counted as kept.
+// write refuses stays where it is and is counted as kept. A business reply task
+// is refused too: the team can take it again once its holder stops reading the
+// account (admitTake).
 func (s *Store) handOverTasks(ctx context.Context, tx pgx.Tx, candidates []ids.UUID, to ids.UserID) (moved, kept int, err error) {
 	at := s.now()
 	for _, id := range candidates {
 		in := UpdateActivityInput{AssigneeID: &to, recordedAt: &at, recordZone: s.recordZone, onAssigneeChanged: s.passTaskWork}
 		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), in)
-		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) {
+		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
+			errors.Is(err, errReplyTaskOnlyCompletes) {
 			kept++
 			continue
 		}
