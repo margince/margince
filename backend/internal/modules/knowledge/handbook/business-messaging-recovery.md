@@ -56,7 +56,7 @@ Also called: renew Zalo token, new WhatsApp credentials.
 <!-- opens: settings/integrations -->
 To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it only to a role that may change messaging accounts, and only on these rows:
 - the **Telegram bot** row while it shows **Capturing**, **Not polling** or **Needs reconnect**, but not **Sync error**;
-- an approved Telegram Business row while its capture is on; an account back in **Waiting for approval** has no retry until you approve it;
+- a Telegram Business row that is approved and not **Disconnected**, while its capture is on. An account in **Waiting for approval** has no retry;
 - a WhatsApp or Zalo row that is not **Disconnected**, while its capture is on.
 
 Seeing it does not mean that failed events wait. A short message then says how many events were queued again, which may be none.
