@@ -5,6 +5,7 @@ import { useId } from "react";
 import { useObjectCustomFields } from "../../components/customfields.form";
 import { Button, Modal } from "../../design-system/atoms";
 import {
+  type ClipboardCopy,
   CopyableRow,
   useClipboardCopy,
 } from "../../design-system/clipboardcopy";
@@ -90,7 +91,7 @@ export function WebFormSetupModal({
   const leadFields = useObjectCustomFields("lead").fields;
   const copied = t("webForms.setup.copied");
   const remedy = t("webForms.setup.copyFailed");
-  const copies: Readonly<Record<StepValue, Copy>> = {
+  const copies: Readonly<Record<StepValue, ClipboardCopy>> = {
     address: useClipboardCopy(url, {
       copy: t("webForms.setup.copyAddress"),
       copied,
