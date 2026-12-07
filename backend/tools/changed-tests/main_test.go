@@ -332,6 +332,8 @@ func TestANewIntegrationTestCostsTheListedTestsItsDiffDeletesInItsPackage(t *tes
 			deletedTestFile("backend/thing", "TestSeedOnce", "TestSeedTwice", "TestSeedThrice"), "^(TestMerged)$\t635"},
 		{"a rename takes the old test's time", []string{"TestRenamed"},
 			deletedTestFile("backend/thing", "TestSeedTwice"), "^(TestRenamed)$\t264"},
+		{"a name past ASCII is a test name too", []string{"TestÜbernahme"},
+			deletedTestFile("backend/thing", "TestSeedTwice"), "^(TestÜbernahme)$\t264"},
 		{"a split shares the deleted total", []string{"TestHalf", "TestOtherHalf"},
 			deletedTestFile("backend/thing", "TestSeedOnce"), "^(TestHalf|TestOtherHalf)$\t221"},
 		{"a deletion in another package moves nothing", []string{"TestMerged"},

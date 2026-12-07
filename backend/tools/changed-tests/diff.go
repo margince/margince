@@ -45,7 +45,7 @@ type testLines struct {
 }
 
 // testFunc is a removed or added line that declares a test function.
-var testFunc = regexp.MustCompile(`^([-+])func (Test\w*)\(`)
+var testFunc = regexp.MustCompile(`^([-+])func (Test[\p{L}\p{N}_]*)\(`)
 
 // parseDiff reads `git diff -U0` output into the changes of each file the new
 // side still has, keyed by its repository path. It also returns the test

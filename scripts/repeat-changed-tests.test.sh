@@ -80,6 +80,10 @@ grep -qxE 'timeout=(99[0-9]|1000)s' "$TMP/logs/backend_internal_slow.go-integrat
 late="$(PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_IT_SECONDS=30 INTEGRATION_TIMEOUT="" \
   bash "$SCRIPT" run "$TMP/it.tsv" origin/main 2>&1)" && fail "a lane with no time left passed"
 [[ "$late" == *"backend/internal/quick did not run"* ]] || fail "a lane with no time left ran a package: $late"
+PATH="$TMP/fakemake:$PATH" COMPOSITION_FLAGS="" REPEAT_LOGS="$TMP/named" INTEGRATION_TIMEOUT=42s \
+  bash "$SCRIPT" run "$TMP/it.tsv" origin/main >/dev/null || fail "the integration lane with a named timeout failed"
+grep -qx 'timeout=42s' "$TMP/named/backend_internal_slow.go-integration.log" ||
+  fail "a named INTEGRATION_TIMEOUT did not reach make: $(cat "$TMP/named/backend_internal_slow.go-integration.log")"
 
 # The template holds the examples' ledgers; a composition without them makes
 # every clone refuse its test, so the run stops before it composes.
