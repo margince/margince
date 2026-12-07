@@ -16,11 +16,11 @@ import { useViewerZone } from "../../lib/viewerzone";
 // that something is missing from THEIR license rather than from the vocabulary
 // it was issued under.
 //
-// Two states are stated here, and they are ordered against the seat warning
-// below by what they cost. Expiry stops the installation eventually; being over
-// the seat count never stops anything. So the expiry notice lives here, above.
-// Neither interrupts: both are true as the page renders, and a settings tab
-// that announced them on every visit would teach a reader to ignore all three.
+// The renewal notice is ordered against the seat warning below by what it
+// costs. Expiry locks the installation; being over the seat count never stops
+// anything. So the renewal notice lives here, above. Neither interrupts: both
+// are true as the page renders, and a tab that announced them on every visit
+// would teach a reader to ignore both.
 
 type LicenseHolder = components["schemas"]["LicenseHolder"];
 
@@ -36,32 +36,18 @@ export function LicenseHolderCard({
 
   return (
     <Panel title={t("license.holder.title")}>
-      {(holder.in_grace || holder.renewal_due) && (
+      {holder.renewal_due && (
         <PanelBody>
-          {holder.in_grace ? (
-            // The license stopped being current and still works. This is the one
-            // state upstream calls out: it passes today and will stop passing.
-            <Callout
-              kind="standing"
-              tone="danger"
-              title={t("license.grace.title")}
-            >
-              {t("license.grace.body", { expiry })}
-            </Callout>
-          ) : (
-            holder.renewal_due && (
-              // Amber, because nothing has gone wrong yet; the calendar glyph,
-              // because this notice is about a date rather than a severity.
-              <Callout
-                kind="standing"
-                tone="warning"
-                icon={CalendarClock}
-                title={t("license.renewal.title")}
-              >
-                {t("license.renewal.body", { expiry })}
-              </Callout>
-            )
-          )}
+          {/* Amber, because nothing has gone wrong yet; the calendar glyph,
+              because this notice is about a date rather than a severity. */}
+          <Callout
+            kind="standing"
+            tone="warning"
+            icon={CalendarClock}
+            title={t("license.renewal.title")}
+          >
+            {t("license.renewal.body", { expiry })}
+          </Callout>
         </PanelBody>
       )}
       {/* No control: a license changes only with the deployment. Older
@@ -93,13 +79,7 @@ export function LicenseHolderCard({
           control={null}
         />
         <SettingRow
-          // The label follows the fact. "Valid until" beside a date that has
-          // already passed states the opposite of what the notice above says.
-          label={
-            holder.in_grace
-              ? t("license.holder.expiredOn")
-              : t("license.holder.validUntil")
-          }
+          label={t("license.holder.validUntil")}
           value={expiry}
           control={null}
         />
