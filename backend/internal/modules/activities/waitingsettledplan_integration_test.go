@@ -15,9 +15,10 @@ import (
 
 // Mail whose thread is already settled, with no request anyone holds, never
 // reaches the seat rule, the dearest per-message subquery of the waiting scan.
-// The times that rule ran are the messages it judged.
+// The times that rule ran are the messages it judged. A live audit log holds
+// millions of rows, and the planner orders the terms by what it prices them.
 func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
-	const settledShare = 90
+	const settledShare, auditRows = 90, 1_000_000
 	statement := `SELECT a.id FROM activity a
 		WHERE a.direction = 'inbound' AND a.archived_at IS NULL
 		  AND ` + soleDirectSeatSQL("'{}'::jsonb") + ` IS NULL
@@ -25,6 +26,8 @@ func TestSettledMailIsDroppedBeforeAnyPerMessageSubquery(t *testing.T) {
 	plan := explainOnMailbox(t, `
 		UPDATE activity SET reply_settled_at = occurred_at + interval '2 days'
 		 WHERE id IN (SELECT id FROM mailbox_inbound WHERE g % 100 < `+fmt.Sprint(settledShare)+`);
+		INSERT INTO audit_log (actor_type, actor_id, entity_type, entity_id, action)
+		  SELECT 'human', 'human:seed', 'activity', gen_random_uuid(), 'update' FROM generate_series(1, `+fmt.Sprint(auditRows)+`);
 		ANALYZE activity`,
 		"SET LOCAL enable_bitmapscan = off; SET LOCAL max_parallel_workers_per_gather = 0",
 		"EXPLAIN (ANALYZE, FORMAT JSON) ", statement, clocktest.Now(t))

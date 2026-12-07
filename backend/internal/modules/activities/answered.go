@@ -60,11 +60,11 @@ func owedSQL(asOf, ownDomains, dismissedStillOwed, informsStillOwed, unjudgedRes
 
 // settledOrIntendedSQL is what owedSQL's last rule needs before it asks about
 // the thread: a request someone intends, or no kept settled stamp. Most mail is
-// already answered and fails it on two columns and one keyed probe. A scan that
-// states it as its own term runs it ahead of the visibility and seat subqueries.
+// already answered and fails it on columns and one id list. A scan that states
+// it as its own term runs it ahead of the visibility and seat subqueries.
 // Those then judge only the mail still open.
 func settledOrIntendedSQL(asOf string) string {
-	return `(` + notSettledBySQL(asOf) + ` OR ` + requestIntentSQL + `)`
+	return `(` + notSettledBySQL(asOf) + ` OR ` + requestIntentOf(acceptedRequestListedSQL) + `)`
 }
 
 // owedRulesSQL is the part of owedSQL that reads the verdict and the thread.

@@ -52,8 +52,16 @@ const notDismissedSQL = `NOT EXISTS (SELECT 1 FROM activity_sales_state dismisse
 // Taking a request records intent in the audited source-linked task. It does
 // not overwrite the classifier's verdict on somebody else's correspondence.
 var acceptedRequestSQL = `EXISTS (SELECT 1 FROM activity accepted
- WHERE accepted.source_system = '` + EmailRequestTaskSource + `'
- AND accepted.source_activity_id = a.id AND ` + storekit.HumanWroteActivityClause("accepted") + `)`
+ WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id = a.id)`
+
+// acceptedRequestListedSQL is acceptedRequestSQL read once per statement as an
+// id list. Per message, the EXISTS is priced by the audit_log it walks. On a
+// large log Postgres then runs it after the scan's dearer terms.
+var acceptedRequestListedSQL = `a.id = ANY (ARRAY(SELECT accepted.source_activity_id FROM activity accepted
+ WHERE ` + acceptedTaskSQL + ` AND accepted.source_activity_id IS NOT NULL))`
+
+var acceptedTaskSQL = `accepted.source_system = '` + EmailRequestTaskSource + `'
+ AND ` + storekit.HumanWroteActivityClause("accepted")
 
 // heldRequestSQL is a request a human kept: an open reminder a human wrote,
 // whether they took the request or edited the reminder the system filed. Only
