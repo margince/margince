@@ -22,9 +22,10 @@ type PlanSight struct {
 	// Footprint builds the plan as a pending read does and keeps what it
 	// touched; nil when the build proves nothing a reader could clear.
 	Footprint func(context.Context, crmcontracts.Approval) (*approvalplan.Footprint, error)
-	// Clears answers whether the caller opens every record and sees every
-	// field the footprint names. A nil footprint is one no writer stored.
-	Clears func(context.Context, crmcontracts.Approval, *approvalplan.Footprint) (bool, error)
+	// Clears answers, for each approval, whether the caller opens every record
+	// and sees every field its footprint names. A nil footprint is one no
+	// writer stored. A page asks once, so its records are read once per type.
+	Clears func(context.Context, []crmcontracts.Approval, []*approvalplan.Footprint) ([]bool, error)
 }
 
 // WithPlanSight connects decided and expired approvals to the readers of the
@@ -106,22 +107,41 @@ func (s *Service) encodedFootprint(ctx context.Context, a row, edited json.RawMe
 	return encoded
 }
 
-// pastPlanHidden answers whether the plan of an approval no longer pending
-// stays behind for the caller. A row still stored pending past its expiry is
-// footprinted live; a decided one is read by what its writer stored.
-func (s *Service) pastPlanHidden(ctx context.Context, approval crmcontracts.Approval, subject row) (bool, error) {
+// pastPlansHidden answers, for each approval no longer pending, whether its
+// plan stays behind for the caller. One Clears call checks the whole page.
+func (s *Service) pastPlansHidden(ctx context.Context, rows []crmcontracts.Approval, subjects []row) ([]bool, error) {
+	hidden := make([]bool, len(rows))
 	if s.planSight.Clears == nil {
-		return false, nil
+		return hidden, nil
 	}
-	footprint, err := s.pastFootprint(ctx, subject)
-	if err != nil && !errors.Is(err, errNoPastFootprint) {
-		return false, err
+	var asked []crmcontracts.Approval
+	var footprints []*approvalplan.Footprint
+	var at []int
+	for i := range rows {
+		if rows[i].Status == crmcontracts.ApprovalStatusPending {
+			continue
+		}
+		footprint, err := s.pastFootprint(ctx, subjects[i])
+		if err != nil && !errors.Is(err, errNoPastFootprint) {
+			return nil, err
+		}
+		if footprint == nil && s.runsAsAgent(subjects[i]) {
+			hidden[i] = true
+			continue
+		}
+		asked, footprints, at = append(asked, rows[i]), append(footprints, footprint), append(at, i)
 	}
-	if footprint == nil && s.runsAsAgent(subject) {
-		return true, nil
+	if len(asked) == 0 {
+		return hidden, nil
 	}
-	clears, err := s.planSight.Clears(ctx, approval, footprint)
-	return !clears, err
+	clears, err := s.planSight.Clears(ctx, asked, footprints)
+	if err != nil {
+		return nil, err
+	}
+	for j, i := range at {
+		hidden[i] = !clears[j]
+	}
+	return hidden, nil
 }
 
 // errNoPastFootprint is a decided approval with no footprint to read. A caller
