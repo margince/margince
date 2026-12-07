@@ -18,7 +18,18 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/textlang"
 )
 
-func TestStatusCopyCatalog(t *testing.T) { langcopytest.Census(t, statusWords) }
+func TestStatusCopyCatalog(t *testing.T) {
+	langcopytest.Census(t, statusWords)
+	langcopytest.Census(t, managerWords)
+}
+
+func TestADealAboveTheMedianSingleThreadedAndStuckHasThreeManagerReasons(t *testing.T) {
+	exchange := act(crmcontracts.ActivityKindEmail, testNow)
+	reasons := managerReasons(facts{lastExchange: &exchange}, ManagerStanding{AboveMedian: true, Stuck: true, StuckStage: "Proposal"}, 1)
+	if len(reasons) != 3 {
+		t.Fatalf("a deal above the median, single-threaded and stuck has %d manager reasons, want 3", len(reasons))
+	}
+}
 
 func TestStatusLanguageKeepsTheSameActionAndDismissal(t *testing.T) {
 	last := act(crmcontracts.ActivityKindEmail, testNow.AddDate(0, 0, -10))

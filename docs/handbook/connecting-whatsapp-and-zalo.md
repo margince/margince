@@ -38,8 +38,8 @@ Also called: connect WhatsApp through Meta, WhatsApp onboarding.
 To connect WhatsApp Business by hand, open **Settings → Integrations → Messaging accounts** and choose **Connect account** in the WhatsApp panel. The first step lists where each value is in Meta, in the order Meta sets. When **Connect with Meta** is on offer, these steps are folded under **Where to find each detail in Meta**.
 
 1. In the **Meta App Dashboard**, add the WhatsApp use case to an app of your business.
-2. Copy the WhatsApp Business Account ID from the app's WhatsApp **API Setup** page. It is not the App ID.
-3. In **Business settings**, open **System users** and add an admin. Give it the app, then choose **Generate token** with **Never** and the permissions `whatsapp_business_management` and `whatsapp_business_messaging`. The token on **API Setup** expires within a day.
+2. Copy the WhatsApp Business Account ID. In the app, open **Use cases**, **Customize**, then **Step 1. Try it out**; Meta shows it as **Messaging account ID**. It is not the Phone Number ID or the App ID. In the older layout, open the app's WhatsApp **API Setup** page instead.
+3. In **Business settings**, open **System users** and add an admin. Give it the app, then choose **Generate token** with **Never** and the permissions `whatsapp_business_management` and `whatsapp_business_messaging`. The token on **Step 1. Try it out**, or on **API Setup** in the older layout, expires within a day.
 4. Copy the app secret from **App settings → Basic**.
 5. Choose **Enter details**, enter the three values and choose **Find numbers**. Pick the number and a reader team, then choose **Verify and connect**.
 

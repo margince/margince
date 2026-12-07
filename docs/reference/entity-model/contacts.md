@@ -45,7 +45,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `source_author_id` | `uuid` |  | Points at `app_user.id`. |
 | `source_author_name` | `text` |  |  |
 | `source_id` | `text` |  | At most 128 characters. |
-| `status` | `text`, default `'unknown'::text` | yes | Where the account stands with us. |
+| `status` | `text`, default `'unknown'::text` | yes | Where the account stands with your company. |
 | `visibility` | `text`, default `'workspace'::text` | yes | Who this record is for. |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
 | `captured_by` | `text` | yes | Server-stamped from the authenticated principal (human:<uuid> \| agent:<id> \| connector:<name>); never client-supplied. |
@@ -1447,12 +1447,12 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `salutation` | `text` |  | One of `mr`, `ms`, `none`. |
 | `score` | `smallint`, default `0` | yes | Lead-local scoring; never reads the contact graph. |
 | `score_computed` | `smallint` |  | Server-derived. |
-| `score_override_reason` | `text` |  | Non-null ⇒ `score` is a human Commercial-Judgement override and recompute is suppressed; the machine value is retained in `score_computed`. |
+| `score_override_reason` | `text` |  | Non-null ⇒ `score` is a human Commercial-Judgment override and recompute is suppressed; the machine value is retained in `score_computed`. |
 | `sla_breached_at` | `timestamp with time zone` |  |  |
 | `source_author_id` | `uuid` |  | Points at `app_user.id`. |
 | `source_author_name` | `text` |  |  |
 | `source_id` | `text` |  |  |
-| `status` | `text`, default `'new'::text` | yes | The activity-driven ladder: new → contacted (we reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) \| disqualified. |
+| `status` | `text`, default `'new'::text` | yes | The activity-driven ladder: new → contacted (your company reached out) → engaged (they answered or a meeting is booked/held) → promoted (qualified: a contact exists) \| disqualified. |
 | `status_set_by` | `text` |  | Who last placed the lead on its status: a human by hand (an agent acting for one counts as the human), or the system from captured activity. |
 | `title` | `text` |  |  |
 | `archived_at` | `timestamp with time zone` |  | Soft-delete marker. `NULL` means live, and nearly every read filters on it. |
@@ -1899,7 +1899,7 @@ The 50 tables owned by `contacts`, as the migrations build them. [Back to the en
 | `margin_tier` | `text` |  | The partner's margin tier; the allowed values are in the table's CHECK constraint. |
 | `next_step` | `text` |  | Deprecated as stored text: a value sent here is written as a task on the partner's company, held by the caller (or the human an agent acts for), and is not stored on the partner. |
 | `next_step_due_at` | `date` |  | Deprecated as stored text: the day the next step's task is due. |
-| `partner_kinds` | `text[]`, default `'{}'::text[]` | yes | What the partner does with us, one or more kinds, sorted and without repeats. |
+| `partner_kinds` | `text[]`, default `'{}'::text[]` | yes | What the partner does with your company, one or more kinds, sorted and without repeats. |
 | `relationship_stage` | `text` | yes | The key of the stage from `/partner-stages` the partner stands on. |
 | `retention_rate` | `smallint` |  |  |
 | `served_segments` | `text[]` |  |  |

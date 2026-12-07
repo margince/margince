@@ -67,14 +67,14 @@ func standingSentences(in Input, lang textlang.Lang) map[string][]claims.Sentenc
 		}
 		out[kind] = append(out[kind], claims.Sentence{Text: said.Say(label) + ": " + value, Nature: natureFact, Evidence: cite})
 	}
-	add(sectionSummary, standingLabels.description, in.Standing.Description)
+	add(sectionSummary, standingLabels.Description, in.Standing.Description)
 	if words, ok := lifecycleWords[crmcontracts.CompanyStatus(in.Standing.Lifecycle)]; ok {
-		add(sectionSummary, standingLabels.lifecycle, said.Say(words))
+		add(sectionSummary, standingLabels.Lifecycle, said.Say(words))
 	}
-	add(sectionSummary, standingLabels.contacts, countWords(in.Standing.Contacts))
-	add(sectionSummary, standingLabels.openDeals, countWords(in.Standing.OpenDeals))
+	add(sectionSummary, standingLabels.Contacts, countWords(in.Standing.Contacts))
+	add(sectionSummary, standingLabels.OpenDeals, countWords(in.Standing.OpenDeals))
 	if in.SizeBand != "" {
-		add(sectionFirmographics, standingLabels.employees, strings.Replace(in.SizeBand, "-", "–", 1))
+		add(sectionFirmographics, standingLabels.Employees, strings.Replace(in.SizeBand, "-", "–", 1))
 	}
 	return out
 }

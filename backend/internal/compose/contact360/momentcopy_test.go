@@ -19,6 +19,7 @@ import (
 
 func TestContactMomentCopyCensus(t *testing.T) {
 	langcopytest.Census(t, momentWords)
+	langcopytest.Census(t, noticeDutyWords)
 	langcopytest.NoCount(t, map[string]langcopy.Phrase{"one day ago": momentWords.PromisedYesterday})
 }
 

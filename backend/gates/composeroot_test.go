@@ -208,9 +208,9 @@ const (
 	// Raised by 11 for the deal owner hand-over of a deal's open system tasks and
 	// the nightly check's repair of one it missed.
 	// Raised by 5 for the poll time the Telegram poll worker records.
-	// Raised by 60 for the approval sight check over a page of decided plans.
+	// Raised by 38 for the approval sight check over a page of decided plans.
 	// It reads each record type once for the page, not once per plan.
-	composeRootProductionLines = 234_204
+	composeRootProductionLines = 234_134
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
