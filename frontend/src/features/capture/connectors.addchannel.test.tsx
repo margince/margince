@@ -71,14 +71,14 @@ describe("the weight of the Add customer channel entry", () => {
     expect(button("addChannel.open")).toHaveClass("btn-primary");
   });
 
-  it.each([
+  it.each<[string, Parameters<typeof fakeServer>[0]]>([
     ["a Telegram bot", { bots: [bot] }],
     ["a WhatsApp number", { whatsapp: [{ id: "wa-1", status: "connected" }] }],
     [
       "a Zalo Official Account",
       { zalo: [{ id: "oa-1", status: "connected" }] },
     ],
-  ] as const)("steps back once %s exists", async (_, held) => {
+  ])("steps back once %s exists", async (_, held) => {
     const { client } = mountWith(fakeServer(held), <AddCustomerChannel />);
     await settled(client);
     expect(button("addChannel.open")).not.toHaveClass("btn-primary");

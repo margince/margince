@@ -323,8 +323,9 @@ export function WorkspaceBotRows({
   const canCreate = useCanWrite("channel_connection", "create");
   const canEdit = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
-  const live = query.data?.notConfigured === false;
-  const connections = (live ? query.data.data : []).filter(
+  const listed = query.data?.notConfigured ? undefined : query.data;
+  const live = listed !== undefined;
+  const connections = (listed?.data ?? []).filter(
     (connection) => connection.provider === provider,
   );
   const checking = checkedConnection(query.data, checkingId);

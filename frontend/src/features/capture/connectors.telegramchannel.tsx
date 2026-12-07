@@ -32,10 +32,11 @@ export function TelegramChannelPanel() {
   const title = t("connectors.channel.telegram");
   const intro = t("connectors.telegramSub");
   if (!canChange) return <ChannelWithheldPanel title={title} intro={intro} />;
-  const live = query.data?.notConfigured === false;
-  const bot = live
-    ? query.data.data.find((connection) => connection.provider === "telegram")
-    : undefined;
+  const listed = query.data?.notConfigured ? undefined : query.data;
+  const live = listed !== undefined;
+  const bot = listed?.data.find(
+    (connection) => connection.provider === "telegram",
+  );
   const setUp = (channel: CustomerChannel) =>
     canCreate ? () => setSettingUp(channel) : undefined;
   return (
