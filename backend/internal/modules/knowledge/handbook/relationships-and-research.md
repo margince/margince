@@ -397,4 +397,4 @@ Certificate logs list every address on a company's certificates, and some carry 
 - The company has no website on file. The card reads only the website the company record holds.
 - Nobody has read the website yet. Press **Start company research**.
 - The company publishes few signals. A small site on shared hosting is a normal empty result.
-- Your Margince has these public lookups turned off. The card then says they are not set up. Ask whoever runs your installation.
+- Your Margince has no public lookups set up. The card then says so. Ask whoever runs your installation.
