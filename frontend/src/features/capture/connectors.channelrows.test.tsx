@@ -148,6 +148,19 @@ describe("a channel with nothing connected", () => {
     expect(setUp).toHaveAccessibleDescription(why);
   });
 
+  it("says why Set up is held on the row too, where no hover is needed", () => {
+    const why = en["connectors.channel.businessLocked"];
+    mountRow({ lockedBy: why });
+    const row = screen.getByRole("heading", { name }).closest(".provider-row");
+    expect(row?.querySelector(".provider-row-reason")).toHaveTextContent(why);
+  });
+
+  it("draws no reason line on a row whose Set up is open", () => {
+    mountRow({ onSetUp: vi.fn() });
+    const row = screen.getByRole("heading", { name }).closest(".provider-row");
+    expect(row?.querySelector(".provider-row-reason")).toBeNull();
+  });
+
   it("offers no Set up to a reader who may look but not add", () => {
     mountRow({});
     expect(screen.getByText(en["connectors.tile.notSetUp"])).toBeVisible();

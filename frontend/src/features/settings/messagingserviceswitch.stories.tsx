@@ -84,16 +84,18 @@ export const ChooseSlack: Story = {
     // state: the dialog and its Slack question open only from a press, which no arg holds
     const canvas = within(canvasElement);
     const page = within(document.body);
-    const use = await canvas.findByRole("button", {
-      name: en["messenger.useService"],
+    const choose = await canvas.findByRole("button", {
+      name: en["messenger.chooseServiceCta"],
     });
-    await waitFor(() => expect(use).toBeEnabled());
+    await waitFor(() => expect(choose).toBeEnabled());
+    await userEvent.click(choose);
+    const dialog = await page.findByRole("dialog");
     await userEvent.click(
-      canvas.getByRole("combobox", { name: en["messenger.serviceLabel"] }),
+      within(dialog).getByRole("combobox", {
+        name: en["messenger.serviceLabel"],
+      }),
     );
     await userEvent.click(await page.findByRole("option", { name: "Slack" }));
-    await userEvent.click(use);
-    const dialog = await page.findByRole("dialog");
     await expect(
       within(dialog).getByRole("combobox", {
         name: en["channelProfile.distribution"],

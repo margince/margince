@@ -105,18 +105,44 @@ export function BusinessAccountsPanel({
   children,
 }: Readonly<{ provider: BusinessProvider; children?: ReactNode }>) {
   const t = useT();
+  const canChange = useCanWrite("channel_connection", "update");
+  const title = t(businessTitles[provider]);
+  if (!canChange)
+    return (
+      <ChannelWithheldPanel
+        title={title}
+        intro={t(PROVIDER_CARD[provider].intro)}
+      />
+    );
+  return (
+    <Panel title={title}>
+      <BusinessAccountsBody provider={provider} title={title}>
+        {children}
+      </BusinessAccountsBody>
+    </Panel>
+  );
+}
+
+// Drawn inside the Panel, so a disconnect that removes its own row can hand
+// focus to the panel's title.
+function BusinessAccountsBody({
+  provider,
+  title,
+  children,
+}: Readonly<{
+  provider: BusinessProvider;
+  title: string;
+  children?: ReactNode;
+}>) {
+  const t = useT();
   const qc = useQueryClient();
   const canConnect = useCanWrite("channel_connection", "create");
   const canChange = useCanWrite("channel_connection", "update");
   const canDisconnect = useCanWrite("channel_connection", "delete");
-  const allowed = canChange;
   const now = useNow(60_000);
   const queryKey = businessAccountsKey(provider);
-  const query = useBusinessAccounts(provider, {
-    enabled: allowed,
-    refetchInterval: 15000,
-  });
-  const roster = useRoster("team", allowed);
+  const query = useBusinessAccounts(provider, { refetchInterval: 15000 });
+  const roster = useRoster("team", true);
   const teams = (roster.data ?? []).filter(isTeam);
   const [connecting, setConnecting] = useState(false);
   const capture = useCaptureToggle(queryKey);
@@ -144,11 +170,8 @@ export function BusinessAccountsPanel({
   };
   const card = PROVIDER_CARD[provider];
   const Mark = card.mark;
-  const title = t(businessTitles[provider]);
-  if (!allowed)
-    return <ChannelWithheldPanel title={title} intro={t(card.intro)} />;
   return (
-    <Panel title={title}>
+    <>
       <PanelBody>
         <PanelIntro>{t(card.intro)}</PanelIntro>
         <QueryStates query={query} pendingLabel={title} keep>
@@ -263,7 +286,7 @@ export function BusinessAccountsPanel({
         returnFocusTo={focus.target}
         onClose={() => setDisconnecting(null)}
       />
-    </Panel>
+    </>
   );
 }
 

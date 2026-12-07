@@ -25,6 +25,9 @@ const bot = {
   channelLabel: "acme_sales_bot",
   status: "connected",
   version: 1,
+  // A polling bot, so only the stories that stop it show its accounts stopped.
+  lastPolledAt: "2026-03-04T09:30:00Z",
+  pollingStopped: false,
 };
 
 function accountsStory(accounts: unknown[], botStatus = "connected") {

@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render as rtlRender,
   screen,
@@ -99,6 +100,8 @@ type StubOpts = {
   seatTeam?: string;
   visibilityStatus?: number;
   visibilityDetail?: string;
+  /** Refuse the account list, as a failed refresh would. */
+  listRefused?: boolean;
 };
 
 function stubApi(opts: StubOpts) {
@@ -127,6 +130,7 @@ function stubApi(opts: StubOpts) {
       }
       calls.push(key);
       if (key === "GET /telegram-business") {
+        if (opts.listRefused) return jsonResponse(refusal, 500);
         return jsonResponse({ data: opts.accounts ?? [] });
       }
       if (key.endsWith("/capture")) {
@@ -283,9 +287,7 @@ describe("the Telegram Business accounts", () => {
       within(rows[0]).getByText(englishCopy["connectors.tgbiz.statusPending"]),
     ).toBeVisible();
     expect(
-      within(rows[0]).getByRole("button", {
-        name: englishCopy["connectors.tgbiz.approve"],
-      }),
+      within(rows[0]).getByRole("button", { name: "Approve" }),
     ).toBeVisible();
 
     expect(
@@ -789,5 +791,117 @@ describe("why a Telegram Business account is held up", () => {
         exact: false,
       }),
     ).toBeVisible();
+  });
+});
+
+describe("an account under a bot that is not polling", () => {
+  it.each([
+    ["has never polled", { lastPolledAt: undefined }],
+    ["stopped polling", { pollingStopped: true }],
+  ])(
+    "says Bot stopped and points at the bot when the bot %s",
+    async (_case, poll) => {
+      stubApi({ bots: [{ ...bot, ...poll }], accounts: [live] });
+      render();
+      const row = await screen.findByTestId("telegram-business-connection");
+      expect(within(row).getByText("Bot stopped")).toBeVisible();
+      expect(
+        within(row).getByText(englishCopy["connectors.tgbiz.botStopped"], {
+          exact: false,
+        }),
+      ).toBeVisible();
+    },
+  );
+});
+
+describe("the rows of the Telegram Business group", () => {
+  it("keeps the rows through a failed refresh", async () => {
+    const opts: StubOpts = { accounts: [live] };
+    stubApi(opts);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    rtlRender(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <TelegramChannelPanel />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+    const row = await screen.findByTestId("telegram-business-connection");
+    opts.listRefused = true;
+    await act(() =>
+      client.refetchQueries({ queryKey: ["telegram-business-connections"] }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(row).toBeInTheDocument();
+    expect(within(row).getByText("Jonas Weiss")).toBeVisible();
+  });
+
+  it("says only who reads an account, without when it was linked or approved", async () => {
+    stubApi({ accounts: [live] });
+    render();
+    const row = await screen.findByTestId("telegram-business-connection");
+    const facts = row.querySelector(".provider-row-facts");
+    expect(facts?.textContent).toMatch(/^Read by Sales desk · /);
+    expect(row.textContent).not.toMatch(/Linked|Approved/);
+  });
+
+  it("heads each account at h5 under the h4 group head", async () => {
+    stubApi({ accounts: [live] });
+    render();
+    const group = await screen.findByRole("heading", {
+      name: englishCopy["connectors.channel.businessGroup"],
+    });
+    expect(group.tagName).toBe("H4");
+    const name = await screen.findByRole("heading", { name: "Jonas Weiss" });
+    expect(name.tagName).toBe("H5");
+  });
+
+  it("offers Retry for an account with failed work", async () => {
+    stubApi({ accounts: [failing] });
+    render();
+    const user = userEvent.setup();
+    await openActions(user, "Jonas Weiss");
+    expect(await menuItem("connectors.business.retryEvents")).toBeVisible();
+  });
+});
+
+describe("focus after disconnecting a Telegram Business account", () => {
+  it("lands on the group's title once the account is gone", async () => {
+    const opts: StubOpts = { accounts: [live] };
+    stubApi(opts);
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.disconnect"));
+    const dialog = await screen.findByRole("dialog");
+    // The server forgets the account, so the reload takes its row and menu.
+    opts.accounts = [];
+    await user.click(
+      within(dialog).getByRole("button", { name: "Disconnect" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByText(englishCopy["connectors.channel.businessGroup"]),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("goes back to the account's menu on Cancel", async () => {
+    stubApi({ accounts: [live] });
+    const user = userEvent.setup();
+    render();
+    await openActions(user, "Jonas Weiss");
+    await user.click(await menuItem("connectors.disconnect"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Actions for Jonas Weiss" }),
+      ).toHaveFocus(),
+    );
   });
 });

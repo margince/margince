@@ -42,11 +42,12 @@ function show(allow: GrantSpec) {
   );
 }
 
-it("heads the Meta app as the Connect with Meta group and lets a manager set it up", async () => {
+it("draws the Meta app as a row with no group heading and lets a manager set it up", async () => {
   show({ capture_settings: ["read", "update"] });
   expect(
-    screen.getByRole("heading", { name: en["connectors.channel.metaGroup"] }),
+    await screen.findByRole("heading", { name: en["oauthApp.meta.title"] }),
   ).toBeVisible();
+  expect(screen.getAllByRole("heading")).toHaveLength(1);
   const setUp = await screen.findByRole("button", {
     name: en["oauthApp.meta.setUp"],
   });
@@ -62,4 +63,5 @@ it("refuses the Meta app setup to a reader without the settings grant and says w
   });
   expect(setUp).toBeDisabled();
   expect(setUp).toHaveAccessibleDescription(en["oauthApp.noWriteReason"]);
+  expect(screen.getByText(en["oauthApp.noWriteReason"])).toBeVisible();
 });

@@ -51,9 +51,7 @@ describe("an account's reason line and status", () => {
   it("offers the test hint and waits for a first message before one arrived", async () => {
     mount("whatsapp", { accounts: [number] });
     expect(await rowReason()).toBe(en["connectors.business.testSetup"]);
-    expect(badge("Waiting for first message")).not.toHaveClass(
-      "badge-success",
-    );
+    expect(badge("Waiting for first message")).not.toHaveClass("badge-success");
   });
 
   it("says Capturing and when the last message came, without the test hint or the filed time", async () => {
@@ -75,29 +73,33 @@ describe("an account's reason line and status", () => {
         { ...number, lastReceivedAt: RECEIVED, lastProcessedAt: FILED_BEFORE },
       ],
     });
-    const reason = await rowReason();
-    expect(reason).toMatch(
-      new RegExp(
-        `^${escape(en["connectors.business.delayedHelp"])} Last message .+ · Last filed .+$`,
-      ),
+    const [explanation, times] = splitAfter(
+      await rowReason(),
+      en["connectors.business.delayedHelp"],
     );
+    expect(explanation).toBe(en["connectors.business.delayedHelp"]);
+    expect(times).toMatch(/^ Last message .+ · Last filed .+$/);
   });
 
   it("says Paused while capture is off", async () => {
     mount("whatsapp", {
-      accounts: [{ ...number, captureEnabled: false, lastReceivedAt: RECEIVED }],
+      accounts: [
+        { ...number, captureEnabled: false, lastReceivedAt: RECEIVED },
+      ],
     });
     expect(await screen.findByText("Paused")).toBeVisible();
-    expect(await rowReason()).toMatch(
-      new RegExp(
-        `^${escape(en["connectors.business.captureOffReason"])} Last message `,
-      ),
+    const [explanation, times] = splitAfter(
+      await rowReason(),
+      en["connectors.business.captureOffReason"],
     );
+    expect(explanation).toBe(en["connectors.business.captureOffReason"]);
+    expect(times).toMatch(/^ Last message \S/);
   });
 });
 
-function escape(text: string) {
-  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+// The reason line cut where its leading sentence should end.
+function splitAfter(line: string, lead: string): [string, string] {
+  return [line.slice(0, lead.length), line.slice(lead.length)];
 }
 
 describe("an account's verbs", () => {

@@ -74,7 +74,8 @@ export function ProviderRow({
   children?: ReactNode;
 }>) {
   const listLevel = useContext(ListHeadingLevel);
-  const hasActions = action !== undefined || menu !== undefined;
+  // Callers gate a verb as `canX && <Button>`, so `false` means no verb.
+  const hasActions = Boolean(action) || Boolean(menu);
   const menuOnly = !action && Boolean(menu);
   return (
     <div className="provider-row">

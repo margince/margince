@@ -118,6 +118,46 @@ describe("the Telegram channel card", () => {
     ).toBeNull();
   });
 
+  it("gives a reader who may create but not update the bot's own token form, and the locked Business row no reason", async () => {
+    const { user } = mount(
+      fakeServer({ grants: { channel_connection: ["read", "create"] } }),
+    );
+    expect(
+      await screen.findByText(copy("connectors.channel.businessFact")),
+    ).toBeVisible();
+    expect(
+      screen.queryByText(copy("connectors.channel.businessLocked")),
+    ).toBeNull();
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Telegram bot" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: copy("connectors.telegramModalTitle"),
+    });
+    expect(
+      within(dialog).queryByRole("list", { name: copy("addChannel.progress") }),
+    ).toBeNull();
+  });
+
+  it("gives a reader who may create and update the guided steps and says why Business waits", async () => {
+    const { user } = mount(fakeServer());
+    const business = await screen.findByRole("button", {
+      name: "Set up Telegram Business",
+    });
+    expect(business.closest(".provider-row")).toHaveTextContent(
+      copy("connectors.channel.businessLocked"),
+    );
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Telegram bot" }),
+    );
+    const dialog = await screen.findByRole("dialog", {
+      name: copy("connectors.telegramTitle"),
+    });
+    expect(
+      within(dialog).getByRole("list", { name: copy("addChannel.progress") }),
+    ).toBeVisible();
+  });
+
   it("marks the bot not available on an installation without channels", async () => {
     mount(fakeServer({ bots: "off" }));
     expect(

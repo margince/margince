@@ -2,10 +2,15 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { cleanup, render } from "@testing-library/react";
-import { type RefObject, useEffect } from "react";
+import { cleanup, render, renderHook } from "@testing-library/react";
+import { type ReactNode, type RefObject, useEffect } from "react";
 import { afterEach, expect, it } from "vitest";
-import { Panel, usePanelEdge, usePanelTitle } from "./panel";
+import {
+  Panel,
+  usePanelEdge,
+  usePanelFocusAfterWrite,
+  usePanelTitle,
+} from "./panel";
 
 afterEach(cleanup);
 
@@ -106,4 +111,38 @@ it("finds no title for a control in an untitled Panel or outside any Panel", () 
     </>,
   );
   expect(seen).toEqual([null, null]);
+});
+
+function InBrandPanel({ children }: Readonly<{ children: ReactNode }>) {
+  return <Panel title="Brand">{children}</Panel>;
+}
+
+it("names no focus target for a dialog until its write lands, then the panel title", () => {
+  const { result } = renderHook(() => usePanelFocusAfterWrite(), {
+    wrapper: InBrandPanel,
+  });
+  expect(result.current.target()).toBeNull();
+  result.current.landed();
+  expect(result.current.target()?.textContent).toBe("Brand");
+});
+
+it("forgets a landed write once the dialog opens again", () => {
+  const { result, rerender } = renderHook(() => usePanelFocusAfterWrite(), {
+    wrapper: InBrandPanel,
+  });
+  result.current.landed();
+  rerender();
+  expect(result.current.target()?.textContent).toBe("Brand");
+  result.current.opened();
+  expect(result.current.target()).toBeNull();
+});
+
+it("lands on the target it was given in place of the panel title", () => {
+  const group = document.createElement("span");
+  const { result } = renderHook(() => usePanelFocusAfterWrite(() => group), {
+    wrapper: InBrandPanel,
+  });
+  expect(result.current.target()).toBeNull();
+  result.current.landed();
+  expect(result.current.target()).toBe(group);
 });

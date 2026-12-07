@@ -333,7 +333,11 @@ describe("the status word of an account", () => {
   it.each([
     [{ status: "connected" }, "default", "Waiting for first message"],
     [
-      { status: "connected", lastReceivedAt: ago(30), lastProcessedAt: ago(29) },
+      {
+        status: "connected",
+        lastReceivedAt: ago(30),
+        lastProcessedAt: ago(29),
+      },
       "success",
       "Capturing",
     ],

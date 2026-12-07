@@ -165,6 +165,17 @@ describe("choosing how customers reach you", () => {
     ).toBeDisabled();
   });
 
+  it("offers no second Telegram bot once one is set up", async () => {
+    mountDialog(fakeServer({ bots: [bot] }));
+    expect(await screen.findByText(en["addChannel.botExists"])).toBeVisible();
+    expect(
+      screen.getByRole("radio", { name: new RegExp(cards[0]) }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole("radio", { name: new RegExp(cards[1]) }),
+    ).toBeEnabled();
+  });
+
   it("names WhatsApp when this installation cannot connect it", async () => {
     mountDialog(fakeServer({ whatsapp: "off" }));
     expect(await screen.findByText(en["addChannel.whatsappOff"])).toBeVisible();

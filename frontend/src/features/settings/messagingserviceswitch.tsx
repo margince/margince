@@ -63,6 +63,17 @@ export function MessagingServiceSwitch({
   children,
 }: Readonly<{ children?: ReactNode }>) {
   const t = useT();
+  return (
+    <Panel title={t("messenger.serviceChoice")}>
+      <ServiceRows>{children}</ServiceRows>
+    </Panel>
+  );
+}
+
+// Drawn inside the Panel, so a choice that removes the row it was made from
+// can hand focus to the panel's title.
+function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
+  const t = useT();
   const service = useMessengerService();
   const canSwitch = useCanWrite("channel_connection", "delete");
   const client = useQueryClient();
@@ -127,7 +138,7 @@ export function MessagingServiceSwitch({
   };
   const distribution = plan ?? service.data?.history_profile?.distribution;
   return (
-    <Panel title={t("messenger.serviceChoice")}>
+    <>
       <PanelBody>
         <QueryStates
           query={service}
@@ -235,7 +246,7 @@ export function MessagingServiceSwitch({
         onClose={close}
         onConfirm={change.mutate}
       />
-    </Panel>
+    </>
   );
 }
 

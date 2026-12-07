@@ -241,6 +241,44 @@ describe("the workspace bot rows", () => {
     expect(screen.getByText("@acme_sales_bot")).toBeVisible();
   });
 
+  it("lands focus on the card's title once the bot is disconnected", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [salesBot], me: botManager });
+    render(<TelegramChannelPanel />);
+
+    await openActions(user, "acme_sales_bot");
+    await user.click(await menuItem("Disconnect"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(
+      within(dialog).getByRole("button", { name: "Disconnect" }),
+    );
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("heading", {
+          name: englishCopy["connectors.channel.telegram"],
+        }),
+      ).toHaveFocus(),
+    );
+  });
+
+  it("returns focus to the bot's menu when the disconnect is cancelled", async () => {
+    const user = userEvent.setup();
+    stubApi({ channels: [salesBot], me: botManager });
+    render(<TelegramChannelPanel />);
+
+    await openActions(user, "acme_sales_bot");
+    await user.click(await menuItem("Disconnect"));
+    const dialog = await screen.findByRole("dialog");
+    await user.click(within(dialog).getByRole("button", { name: "Cancel" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await waitFor(() =>
+      expect(
+        screen.getByRole("button", { name: "Actions for @acme_sales_bot" }),
+      ).toHaveFocus(),
+    );
+  });
+
   it("opens the replace-token form on the bot whose menu was used", async () => {
     const user = userEvent.setup();
     stubApi({ channels: [salesBot, supportBot], me: botManager });

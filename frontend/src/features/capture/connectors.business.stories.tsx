@@ -64,6 +64,48 @@ export const Accounts: Story = {
     );
   },
 };
+// A number that has had messages, all filed: Capturing, with the last message's
+// time and no test hint.
+export const Capturing: Story = {
+  render: () => {
+    stubWithSession(
+      {
+        "GET /teams": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "018f3a1b-0000-7000-8000-0000000000e1",
+                name: "Sales desk",
+              },
+            ],
+            page: {},
+          }),
+        "GET /channel-connections/whatsapp": () =>
+          jsonResponse({
+            data: [
+              {
+                id: "wa-live",
+                displayPhoneNumber: "+49 170 1234567",
+                status: "connected",
+                captureEnabled: true,
+                readerTeamId: "018f3a1b-0000-7000-8000-0000000000e1",
+                mailVisibility: "held",
+                lastReceivedAt: "2026-11-01T10:00:00Z",
+                lastProcessedAt: "2026-11-01T10:00:05Z",
+              },
+            ],
+          }),
+      },
+      { channel_connection: ["read", "create", "update", "delete"] },
+    );
+    return (
+      <StoryProviders>
+        <BusinessAccountsPanel provider="whatsapp" />
+      </StoryProviders>
+    );
+  },
+};
+
 // No account yet: the card's one row is Set up.
 export const Empty: Story = {
   render: () => {
