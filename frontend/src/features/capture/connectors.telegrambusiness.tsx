@@ -36,6 +36,7 @@ import {
   type CaptureToggle,
   ChannelSetUpRow,
   dropCachedConnection,
+  readerFields,
   updateCachedConnection,
   useCaptureFocus,
   useCaptureToggle,
@@ -295,7 +296,10 @@ export function TelegramBusinessRows({
                     : undefined
                 }
                 teamName={teamName(connection.readerTeamId)}
-                onApprove={() => setApproving(connection)}
+                onApprove={() => {
+                  focus.opened();
+                  setApproving(connection);
+                }}
                 onVisibility={() => setChanging(connection)}
                 onDisconnect={
                   canDisconnect
@@ -317,7 +321,10 @@ export function TelegramBusinessRows({
           connection={approving}
           teams={teams}
           onClose={() => setApproving(null)}
+          returnFocusTo={focus.target}
           onDone={(approved) => {
+            // An approved row has no Approve button left to take focus back.
+            focus.landed();
             setApproving(null);
             void updateCachedConnection(
               qc,
@@ -349,7 +356,7 @@ export function TelegramBusinessRows({
               qc,
               BUSINESS_LINKS_KEY,
               changed.id,
-              changed,
+              readerFields(changed),
             );
           }}
           onClose={() => setChanging(null)}

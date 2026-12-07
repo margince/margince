@@ -290,10 +290,11 @@ describe("a confirmed capture change in the cached list", () => {
     await user.click(
       screen.getByRole("button", { name: en["connectors.capture.pause"] }),
     );
-    await screen.findByText(en["connectors.capture.paused"]);
-    expect(client.getQueryData(accountsKey)).toEqual({
-      data: [{ id: "wa-demo", captureEnabled: false }],
-    });
+    await waitFor(() =>
+      expect(client.getQueryData(accountsKey)).toEqual({
+        data: [{ id: "wa-demo", captureEnabled: false }],
+      }),
+    );
   });
 
   it("leaves a list the server refused as refused", async () => {
@@ -303,7 +304,10 @@ describe("a confirmed capture change in the cached list", () => {
     await user.click(
       screen.getByRole("button", { name: en["connectors.capture.pause"] }),
     );
-    await screen.findByText(en["connectors.capture.paused"]);
+    // The write ends by marking the list stale, refused or not.
+    await waitFor(() =>
+      expect(client.getQueryState(accountsKey)?.isInvalidated).toBe(true),
+    );
     expect(client.getQueryState(accountsKey)?.status).toBe("error");
     expect(client.getQueryData(accountsKey)).toEqual({
       data: [{ id: "wa-demo", captureEnabled: true }],

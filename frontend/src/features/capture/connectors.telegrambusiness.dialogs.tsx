@@ -92,12 +92,14 @@ export function ApproveBusinessDialog({
   onClose,
   onDone,
   onSwitchedOff,
+  returnFocusTo,
 }: Readonly<{
   connection: BusinessConnection;
   teams: readonly Team[];
   onClose: () => void;
   onDone: (approved: BusinessConnection) => void;
   onSwitchedOff: () => void;
+  returnFocusTo?: () => HTMLElement | null;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -134,6 +136,7 @@ export function ApproveBusinessDialog({
       })}
       confirmLabel={t("connectors.tgbiz.approve")}
       bodyRef={faultsRoot}
+      returnFocusTo={returnFocusTo}
       pending={approve.isPending}
       error={approveError(approve.error, teams, t)}
       onConfirm={() => {

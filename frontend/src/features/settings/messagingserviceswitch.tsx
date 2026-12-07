@@ -95,6 +95,13 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const selected = answered?.active_provider;
   const disconnectable = (provider: MessengerProvider) =>
     !selected || provider === selected;
+  // A refresh while the dialog is open can take away the row that opened it.
+  // A refused read takes every row; another admin's change takes one.
+  const openerShown =
+    answered !== undefined &&
+    (target === null
+      ? rowProviders.length === 0
+      : rowProviders.includes(target));
   const close = () => {
     Intent(null);
     Choose(null);
@@ -252,8 +259,9 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
         }
         pending={change.isPending}
         error={change.error}
-        // A refused refresh takes the row away with the menu that opened this.
-        returnFocusTo={() => focus.target() ?? (answered ? null : panelTitle())}
+        returnFocusTo={() =>
+          focus.target() ?? (openerShown ? null : panelTitle())
+        }
         onChoose={Choose}
         onPlan={Plan}
         onClose={close}

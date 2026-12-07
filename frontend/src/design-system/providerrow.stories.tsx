@@ -6,7 +6,7 @@ import { Calendar, Mail, Server } from "lucide-react";
 import { useState } from "react";
 import { Button, Card, OverflowMenu } from "./atoms";
 import { ProviderMark } from "./provider-mark";
-import { ProviderList, ProviderRow } from "./providerrow";
+import { ProviderList, ProviderListNote, ProviderRow } from "./providerrow";
 import { Chip, Meter } from "./readings";
 import { SettingList, SettingRow } from "./settingrow";
 import { Switch } from "./switch";
@@ -261,6 +261,20 @@ export const AllStates: Story = {
         {failed}
         {imap}
         {notConnected}
+      </ProviderList>
+    </Card>
+  ),
+};
+// A note between the rows speaks for all of them, such as why none offers a verb.
+export const WithNote: Story = {
+  render: () => (
+    <Card title="Mail and calendar">
+      <ProviderList>
+        {connected}
+        {imap}
+        <ProviderListNote>
+          You may not connect or change these accounts.
+        </ProviderListNote>
       </ProviderList>
     </Card>
   ),

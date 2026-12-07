@@ -495,6 +495,10 @@ describe("the Telegram Business accounts", () => {
     await approveWithTeam(user);
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await screen.findByRole("alert")).toBeVisible();
+    // The Approve button that opened the dialog is gone with the approval.
+    expect(
+      screen.getByText(englishCopy["connectors.channel.businessGroup"]),
+    ).toHaveFocus();
     expect(
       within(row).queryByText(englishCopy["connectors.tgbiz.statusPending"]),
     ).toBeNull();
@@ -699,8 +703,9 @@ describe("the Telegram Business accounts", () => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 
-  it("keeps a reader change the server confirmed through a failed refresh", async () => {
-    const opts: StubOpts = { accounts: [live] };
+  it("keeps a reader change the server confirmed, and only that, through a failed refresh", async () => {
+    // The answer is the account as the server held it before another pause.
+    const opts: StubOpts = { accounts: [{ ...live, captureEnabled: false }] };
     stubApi(opts);
     const user = userEvent.setup();
     render();
@@ -711,6 +716,11 @@ describe("the Telegram Business accounts", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(within(row).getByText(/Read by Sales desk · Shared/)).toBeVisible();
+    expect(
+      within(row).getByRole("button", {
+        name: englishCopy["connectors.capture.resume"],
+      }),
+    ).toBeVisible();
   });
 
   it("shows the refusal when the company has not opted in to shared", async () => {

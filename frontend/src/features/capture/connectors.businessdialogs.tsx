@@ -25,7 +25,7 @@ import {
   replaceBusinessCredentials,
 } from "./connectors.businessapi";
 import { PROVIDER_LINKS } from "./connectors.businesssetup";
-import { updateCachedConnection } from "./connectors.channelrows";
+import { readerFields, updateCachedConnection } from "./connectors.channelrows";
 import {
   BusinessVisibilityDialog,
   readersDifferMessage,
@@ -209,7 +209,7 @@ export function BusinessReadersDialog({
           qc,
           businessAccountsKey(provider),
           account.id,
-          changed,
+          readerFields(changed),
         );
       }}
       onClose={onClose}

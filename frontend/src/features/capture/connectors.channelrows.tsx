@@ -202,6 +202,17 @@ export function updateCachedConnection(
   );
 }
 
+/** The fields a reader change sets. The rest of its answer is a snapshot that
+ *  may predate a pause another admin made since, so the cache keeps its own. */
+export function readerFields<
+  T extends { mailVisibility?: unknown; readerTeamId?: unknown },
+>(changed: T): Pick<T, "mailVisibility" | "readerTeamId"> {
+  return {
+    mailVisibility: changed.mailVisibility,
+    readerTeamId: changed.readerTeamId,
+  };
+}
+
 /** Takes a connection the server removed out of a cached list, so a failed
  *  refresh after it cannot keep the row. */
 export function dropCachedConnection(

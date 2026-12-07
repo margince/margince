@@ -654,3 +654,37 @@ it("hands focus to the card's title when a refused refresh took the row that ope
     ).toHaveFocus(),
   );
 });
+
+it("hands focus to the card's title when another admin's change took the row that opened the dialog", async () => {
+  const client = storyQueryClient();
+  let gone = false;
+  show(
+    ADMIN,
+    {
+      "GET /messenger/service": () =>
+        jsonResponse(
+          gone
+            ? { providers: [] }
+            : { providers: ["dispact"], active_provider: "dispact" },
+        ),
+    },
+    client,
+  );
+  const user = userEvent.setup();
+  const dialog = await openChange(user);
+  gone = true;
+  await client.invalidateQueries({ queryKey: ["messenger-service"] });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: actionsFor("Dispact") }),
+    ).toBeNull(),
+  );
+  await user.click(
+    within(dialog).getByRole("button", { name: en["create.cancel"] }),
+  );
+  await waitFor(() =>
+    expect(
+      screen.getByRole("heading", { name: en["messenger.serviceChoice"] }),
+    ).toHaveFocus(),
+  );
+});
