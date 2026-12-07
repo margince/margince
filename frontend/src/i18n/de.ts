@@ -14228,6 +14228,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Dieses Zugriffstoken kann das WhatsApp Business-Konto nicht lesen. Prüfe die Konto-ID und ob das Token zu dem Unternehmen gehört, dem das Konto gehört.",
   "connectors.business.refused.numberNotInAccount":
     "Diese Telefonnummer ist nicht in diesem WhatsApp Business-Konto. Suche die Nummern erneut und wähle eine aus der Liste.",
+  "connectors.business.refused.accountReceivedElsewhere":
+    "Eine andere Installation empfängt die Ereignisse dieses WhatsApp-Business-Kontos, und das kann nur eine. Verbinde die Nummer dort oder wähle eine Nummer eines anderen Kontos.",
   "connectors.business.refused.subscriptionUnconfirmed":
     "Meta hat das Abonnement angenommen, listet es aber noch nicht. Versuche es in einer Minute erneut.",
   "connectors.business.refused.metaUnreachable":
