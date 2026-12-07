@@ -16,15 +16,15 @@ import (
 	"github.com/margince/margince/backend/pkg/extension"
 )
 
-// seatExempt are the reads without a seat-bound actAs, each with its reason.
-// CanRead and CanWrite answer only a signed-in human about themselves; a tick
-// or a delivery asks the seat-bound form named here. SetAside answers about the
-// member's own choice, so it names that member as user. Mail takes actAs
-// already and binds any member who connected the unit, under the earlier rule.
+// seatExempt are the reads published before v1.0.0. They keep their shape, and
+// the five without actAs are deprecated for the seat-bound form named here.
+// SetAside answers about the member's own choice, so it names that member as
+// user. Mail takes actAs already and binds any member who connected the unit,
+// under the earlier rule.
 // gatekit:fixture the frozen reads, each with the reason it keeps its shape
 var seatExempt = map[string]string{
-	"Authority.CanRead": "CanReadAs", "Authority.CanWrite": "CanWriteAs",
-	"SetAside.Contact": "own choice", "SetAside.Contacts": "own choice", "Activities.Mail": "connected member",
+	"Deals.Get": "GetAs", "Deals.Responsible": "ResponsibleAs", "Authority.CanRead": "CanReadAs", "Authority.CanWrite": "CanWriteAs",
+	"Directory.Emails": "EmailsAs", "SetAside.Contact": "own choice", "SetAside.Contacts": "own choice", "Activities.Mail": "connected member",
 }
 
 // systemReadMethod is one method of a system-read port, as the source declares it.

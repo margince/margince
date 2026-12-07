@@ -15,6 +15,14 @@ import (
 
 type deals struct{}
 
+func (deals) Get(context.Context, string) (extension.DealSummary, error) {
+	return extension.DealSummary{}, extension.ErrAttendedRead
+}
+
+func (deals) Responsible(context.Context, string) ([]extension.Responsible, error) {
+	return nil, extension.ErrAttendedRead
+}
+
 func (deals) GetAs(context.Context, extension.UserID, string) (extension.DealSummary, error) {
 	return extension.DealSummary{}, extension.ErrAttendedRead
 }
@@ -42,6 +50,10 @@ func (authority) CanWriteAs(context.Context, extension.UserID, extension.UserID,
 }
 
 type directory struct{}
+
+func (directory) Emails(context.Context, []extension.UserID) (map[extension.UserID]string, error) {
+	return nil, extension.ErrAttendedRead
+}
 
 func (directory) EmailsAs(context.Context, extension.UserID, []extension.UserID) (map[extension.UserID]string, error) {
 	return nil, extension.ErrAttendedRead

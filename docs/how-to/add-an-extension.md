@@ -1393,11 +1393,10 @@ plan for:
 ### Read deals and colleagues from a handler
 
 Your SQL may touch only your own tables. So a handler reads a core deal, and the colleagues on it, through
-system reads. Each takes `actAs`, your unit's service member, and answers what that member's own role shows
+system reads. Call the forms that take `actAs`, your unit's service member; each answers what that member's role shows
 in the app. They answer on a job tick or a bus delivery, where no user gets the answer.
 
-In all other places `Deals().GetAs`, `Deals().ResponsibleAs`,
-`Directory().EmailsAs`, `Activities().Mail` and `SetAside` answer `extension.ErrAttendedRead`. Those places are a tool call, a route, the inbound
+In all other places the deal and directory reads, `Activities().Mail` and `SetAside` answer `extension.ErrAttendedRead`. Those places are a tool call, a route, the inbound
 edge, a finance source's read and a transport's send. There the answer, or an error that quotes it, could reach a user whose
 own rights hide it.
 
@@ -1523,8 +1522,10 @@ mail, err := rt.Activities().Mail(ctx, member, d.Entity.ID, extension.MailQuery{
   A read is never bound to a colleague, so it does not
   stop when a colleague leaves. Each read writes one `system_log` row that names the unit, the read, the record
   and `actAs`.
-- **Every deal, authority and directory read takes `actAs`.** A deal the service member cannot open answers
-  `ErrNotFound`. A value field its role masks comes back empty.
+- **The forms without `actAs` are deprecated.** `Deals().Get`, `Deals().Responsible` and `Directory().Emails`
+  run as the system, so no grant, row scope or field mask limits them. Use the `As` form of each.
+  `backend/gates/extensiondeprecatedreads_test.go` fails a unit in this tree that calls one. A deal the
+  service member cannot open answers `ErrNotFound`. A value field its role masks comes back empty.
 - **A private reply is not seen.** A reply that sits only in a private mailbox is not in `Mail`. So "no reply
   yet" is a reminder for a colleague to check, not a fact. Never act on it alone, for example by sending a
   message.
