@@ -174,15 +174,17 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 }
 
 // estimateConnection asks the connection's provider how many messages the
-// window holds. It serves a member's mailbox and a shared one alike.
+// window holds. It serves a member's mailbox and a shared one alike, and counts
+// a shared mailbox through the reader its import pages with.
 func (r *Registry) estimateConnection(ctx context.Context, connID ids.UUID, windowMonths int) (BackfillPreview, error) {
 	var name string
+	var owner *ids.UserID
 	var credentialRef *string
 	var authBytes []byte
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT provider, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
-			Scan(&name, &credentialRef, &authBytes)
+			SELECT provider, user_id, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
+			Scan(&name, &owner, &credentialRef, &authBytes)
 	})
 	if err != nil {
 		return BackfillPreview{}, err
@@ -191,13 +193,18 @@ func (r *Registry) estimateConnection(ctx context.Context, connID ids.UUID, wind
 	if err != nil {
 		return BackfillPreview{}, err
 	}
-	bf, ok := supportsBackfill(c)
-	if !ok {
-		return BackfillPreview{}, ErrBackfillUnsupported
-	}
 	auth, err := r.resolveCredential(ctx, credentialRef, authBytes)
 	if err != nil {
 		return BackfillPreview{}, err
+	}
+	if reader, ok := c.(connector.SharedMailboxReader); ok && owner == nil {
+		if c, auth, err = reader.OpenShared(auth); err != nil {
+			return BackfillPreview{}, err
+		}
+	}
+	bf, ok := supportsBackfill(c)
+	if !ok {
+		return BackfillPreview{}, ErrBackfillUnsupported
 	}
 	after := r.now().AddDate(0, -windowMonths, 0)
 	estimate, err := bf.EstimateBackfill(ctx, auth, after)

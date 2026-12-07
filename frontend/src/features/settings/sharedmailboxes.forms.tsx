@@ -382,6 +382,7 @@ export function SharedMailboxHistoryDialog({
       title={t("sharedMailboxes.historyTitle", { address: mailbox.address })}
       confirmLabel={t("sharedMailboxes.historyStart")}
       pending={start.isPending}
+      confirmDisabled={preview.isPending}
       error={start.isError ? problemMessageOf(start.error, t) : null}
       onConfirm={() => start.mutate({ id: mailbox.id, chosen: span })}
     >

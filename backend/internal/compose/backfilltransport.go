@@ -54,7 +54,7 @@ type backfillHandlers struct {
 	registry        *capture.Registry
 	inserter        *jobs.Runner
 	estimator       backfillEstimator // the ADR-0068 cost pre-flight; nil ⇒ preview is message-count-only
-	sharedEstimator backfillEstimator
+	sharedEstimator backfillEstimator // as estimator, reading a shared mailbox's yields; nil ⇒ shared preview is message-count-only
 	log             *slog.Logger
 }
 

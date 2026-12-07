@@ -60,7 +60,7 @@ func (h History) Start(w http.ResponseWriter, r *http.Request, id crmcontracts.I
 	run, err := h.Schedule(r.Context(), func(ctx context.Context, enqueue capture.EnqueueBackfill) (capture.BackfillRun, error) {
 		return h.Registry.StartSharedBackfill(ctx, ids.UUID(id), months, counted.BackfillEstimate, enqueue)
 	})
-	h.answer(w, r, err, func() { httperr.WriteJSON(w, http.StatusAccepted, h.Accepted(&run)) })
+	h.answer(w, r, err, func(context.Context) { httperr.WriteJSON(w, http.StatusAccepted, h.Accepted(&run)) })
 }
 
 // Preview answers the scope and the AI cost of a window before it is started.
@@ -75,7 +75,7 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 		return
 	}
 	counted, err := h.Registry.EstimateSharedBackfill(r.Context(), ids.UUID(id), months)
-	h.answer(w, r, err, func() {
+	h.answer(w, r, err, func(ctx context.Context) {
 		preview := crmcontracts.BackfillPreview{
 			Window:            crmcontracts.BackfillPreviewWindow(req.Window),
 			EstimatedMessages: counted.Messages,
@@ -88,9 +88,9 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 		}
 		// Cost is advisory: a failed projection leaves the count alone.
 		if h.Estimator != nil {
-			cost, err := h.Estimator.EstimateBackfill(r.Context(), capture.Mailbox{ID: ids.UUID(id)}, ids.UserID{}, int64(counted.Messages))
+			cost, err := h.Estimator.EstimateBackfill(ctx, capture.Mailbox{ID: ids.UUID(id)}, ids.UserID{}, int64(counted.Messages))
 			if err != nil {
-				h.Log.ErrorContext(r.Context(), "shared history preview cost estimate", "err", err)
+				h.Log.ErrorContext(ctx, "shared history preview cost estimate", "err", err)
 			} else {
 				cost.ApplyTo(&preview)
 			}
@@ -100,13 +100,13 @@ func (h History) Preview(w http.ResponseWriter, r *http.Request, id crmcontracts
 }
 
 // answer writes a failure, or runs ok.
-func (h History) answer(w http.ResponseWriter, r *http.Request, err error, ok func()) {
+func (h History) answer(w http.ResponseWriter, r *http.Request, err error, ok func(context.Context)) {
 	switch {
 	case errors.Is(err, apperrors.ErrPermissionDenied):
 		httperr.Write(w, r, err)
 	case err != nil:
 		h.Refuse(w, r, err)
 	default:
-		ok()
+		ok(r.Context())
 	}
 }

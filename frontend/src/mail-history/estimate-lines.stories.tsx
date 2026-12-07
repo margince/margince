@@ -39,6 +39,20 @@ export const CountOnly: Story = {
   },
 };
 
+export const FloorCountAndCost: Story = {
+  args: {
+    preview: {
+      window: "120m",
+      after_date: "2016-12-07",
+      computed_at: "2026-12-07T09:00:00Z",
+      estimated_messages: 50000,
+      estimate_is_floor: true,
+      estimated_cost_minor: 6100,
+      currency: "USD",
+    },
+  },
+};
+
 export const CountAndCostDark: Story = {
   ...CountAndCost,
   globals: { theme: "dark" },

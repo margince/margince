@@ -12,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/margince/margince/backend/internal/shared/ports/connector"
 )
 
 // sharedMailboxWithArchive lists one inbox message and one Archive message
@@ -45,6 +47,8 @@ func (m *sharedMailboxWithArchive) serve(t *testing.T) *httptest.Server {
 			if err != nil {
 				t.Errorf("writing the message: %v", err)
 			}
+		case r.URL.Query().Get("$count") == "true":
+			writeJSON(w, map[string]any{"@odata.count": 5, "value": []any{}})
 		case strings.Contains(path, "/mailFolders/"):
 			writeJSON(w, map[string]any{"id": "f-" + path[strings.LastIndex(path, "/")+1:]})
 		default:
@@ -59,11 +63,10 @@ func (m *sharedMailboxWithArchive) serve(t *testing.T) *httptest.Server {
 	return srv
 }
 
-func TestASharedMailboxHistoryImportReadsArchiveWhenTheInstallationAddsIt(t *testing.T) {
-	mailbox := &sharedMailboxWithArchive{}
-	srv := mailbox.serve(t)
-	// The registration order of the composed connector: folders first, then
-	// the shared reader, which must keep them.
+// openSharedWithArchive opens the shared mailbox as the composed connector
+// does: history folders first, then the shared reader, which must keep them.
+func openSharedWithArchive(t *testing.T, srv *httptest.Server) (*Connector, connector.Auth) {
+	t.Helper()
 	shared := New(nil, nil).WithHistoryFolders([]string{FolderArchive}).WithSharedMailboxes(SharedMailboxConfig{
 		Auth:       SharedAuthConfig{TokenURLFormat: srv.URL + "/%s/token", HTTPClient: srv.Client()},
 		HTTPClient: srv.Client(), APIBase: srv.URL,
@@ -72,10 +75,30 @@ func TestASharedMailboxHistoryImportReadsArchiveWhenTheInstallationAddsIt(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
+	return opened.(*Connector), state
+}
+
+func TestASharedMailboxEstimateCountsItsOwnInboxSentAndArchive(t *testing.T) {
+	srv := (&sharedMailboxWithArchive{}).serve(t)
+	opened, state := openSharedWithArchive(t, srv)
+
+	got, err := opened.EstimateBackfill(context.Background(), state, time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC))
+	if err != nil {
+		t.Fatalf("EstimateBackfill: %v", err)
+	}
+	if got.Messages != 15 {
+		t.Errorf("counted %d messages, want 15: five in each of Sent Items, Inbox and Archive", got.Messages)
+	}
+}
+
+func TestASharedMailboxHistoryImportReadsArchiveWhenTheInstallationAddsIt(t *testing.T) {
+	mailbox := &sharedMailboxWithArchive{}
+	srv := mailbox.serve(t)
+	opened, state := openSharedWithArchive(t, srv)
 	sink := &recordingSink{}
 	after := time.Date(2026, 1, 1, 0, 0, 0, 0, time.UTC)
 
-	res, err := opened.(*Connector).BackfillPage(context.Background(), state, after, "", sink)
+	res, err := opened.BackfillPage(context.Background(), state, after, "", sink)
 	if err != nil {
 		t.Fatalf("BackfillPage: %v", err)
 	}

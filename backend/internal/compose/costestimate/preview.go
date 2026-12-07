@@ -14,6 +14,7 @@ import (
 // SharedYields reads a shared mailbox's yields by the id its mailbox carries.
 type SharedYields struct{ Registry *capture.Registry }
 
+// BackfillYields reads the yields of the shared mailbox the mailbox names.
 func (y SharedYields) BackfillYields(ctx context.Context, mailbox capture.Mailbox, _ ids.UserID) (capture.BackfillYields, error) {
 	return y.Registry.SharedBackfillYields(ctx, mailbox.ID)
 }

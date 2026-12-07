@@ -45,14 +45,14 @@ func TestWithBackfillEstimatorWiresThePromotedField(t *testing.T) {
 
 	WithBackfillEstimator(router)(s, nil)
 
-	// Assert the EXPLICIT embedded selector on purpose (not the promoted `s.estimator`
-	// QF1008 suggests): the option assigns via `s.estimator`, so asserting the same
-	// promoted name would be tautological and would silently pass if a shadow
-	// `Server.estimator` field ever hid the handler's `backfillHandlers.estimator`.
-	if s.backfillHandlers.estimator == nil { //nolint:staticcheck // QF1008 intentional — see above
-
+	// Assert the explicit embedded selector on purpose: the promoted name would be
+	// tautological and pass even if a shadow `Server.estimator` hid the handler's field.
+	if s.backfillHandlers.estimator == nil { //nolint:staticcheck // QF1008 intentional, see above
 		t.Fatal("WithBackfillEstimator left backfillHandlers.estimator nil — the value-receiver " +
 			"preview handler reads h.estimator, so a shadow assignment would silently disable cost " +
 			"pricing (the h.estimator != nil guard hides it) while every existing handler test still passes")
+	}
+	if s.backfillHandlers.sharedEstimator == nil {
+		t.Fatal("WithBackfillEstimator left backfillHandlers.sharedEstimator nil, so a shared mailbox's preview shows no cost")
 	}
 }
