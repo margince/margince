@@ -22179,6 +22179,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "sched.undo": "Hoàn tác",
   "sched.moveFor": "Đổi giờ gửi: {subject}",
   "sched.edit": "Chỉnh sửa",
+  "sched.channelReply": "Trả lời qua kênh",
+  "sched.channelReplyTo": "Gửi tới cuộc trò chuyện mà nó trả lời",
   "sched.editFor": "Chỉnh sửa: {subject}",
   "sched.deleteFor": "X\u00f3a: {subject}",
   "sched.editRefused.operatorReason":

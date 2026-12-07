@@ -18,6 +18,7 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/heldreason"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
+	"github.com/margince/margince/backend/internal/shared/kernel/values"
 	"github.com/margince/margince/backend/internal/shared/ports/commsauthz"
 )
 
@@ -53,7 +54,7 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 	if err != nil {
 		return 0, err
 	}
-	locate := fmt.Sprintf(`SELECT version, status FROM scheduled_send WHERE id = $%d AND %s AND held_reason = ANY($%d) FOR UPDATE`,
+	locate := fmt.Sprintf(`SELECT version, status, payload_version FROM scheduled_send WHERE id = $%d AND %s AND held_reason = ANY($%d) FOR UPDATE`,
 		arg(intent), own, arg(heldreason.Reviewable()))
 	var version int64
 	err = s.tx(ctx, func(tx pgx.Tx) error {
@@ -61,7 +62,8 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 			return err
 		}
 		var status string
-		if err := tx.QueryRow(ctx, locate, args...).Scan(&version, &status); err != nil {
+		var shape int
+		if err := tx.QueryRow(ctx, locate, args...).Scan(&version, &status, &shape); err != nil {
 			if errors.Is(err, pgx.ErrNoRows) {
 				return apperrors.ErrNotFound
 			}
@@ -69,6 +71,10 @@ func (s *Store) CorrectHeldWording(ctx context.Context, intent ids.UUID, in comm
 		}
 		if version != in.Version || status != ScheduledStatusHeld {
 			return apperrors.ErrVersionSkew
+		}
+		if shape == payloadVersionChannel && (in.Subject != "" || markup != "") {
+			return &values.ParseError{Field: fieldSubject, Code: "channel_reply_has_no_subject",
+				Message: "a channel reply is text only; correct its body and leave the subject and markup empty"}
 		}
 		receipt, err := authority.RecordWordingCorrectionTx(ctx, tx, intent, in)
 		if err != nil {

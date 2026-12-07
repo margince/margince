@@ -166,6 +166,7 @@ func scheduledSendResponse(row ScheduledSend) crmcontracts.ScheduledSend {
 	out.HtmlBody = ptrOrNil(row.frozen.HTMLBody)
 	out.DraftRef = ptrOrNil(row.frozen.DraftRef)
 	out.OperatorReason = ptrOrNil(row.frozen.OperatorReason)
+	out.ChannelProvider = ptrOrNil(row.frozen.ChannelProvider)
 	if row.Anchor.UUID != (ids.UUID{}) {
 		anchor := openapi_types.UUID(row.Anchor.UUID)
 		out.AnchorActivityId = &anchor

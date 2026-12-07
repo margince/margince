@@ -92,6 +92,18 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 			return s.holdInTx(ctx, tx, id, HeldMissedWindow)
 		}
 
+		if claimed.Version == payloadVersionChannel {
+			sent, err := s.fireChannelTx(ctx, tx, id, claimed, gate, stager)
+			if err != nil {
+				// Nothing it wrote survives the rollback, so the hold runs below
+				// in its own transaction, as a refusal at staging does for mail.
+				if reason, ok := holdReasonFor(err); ok {
+					deferred = reason
+				}
+				return err
+			}
+			return s.finishFireTx(ctx, tx, id, sent, &out)
+		}
 		origin, in, err := claimed.replay()
 		if err != nil {
 			return err
@@ -136,13 +148,7 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 			}
 			return err
 		}
-		if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id), ScheduledStatusScheduled); err != nil {
-			return err
-		}
-		out.Released, out.Sent = sent, true
-		// A review left live by a reschedule describes a refusal this send
-		// has now answered, so it ends with the message.
-		return s.closeReview(ctx, tx, id, ReviewOutcomeSent)
+		return s.finishFireTx(ctx, tx, id, sent, &out)
 	})
 	if err != nil {
 		if deferred != "" {
@@ -165,6 +171,16 @@ func (s *Store) FireScheduledSend(ctx context.Context, id ids.UUID, grace time.D
 	}
 	out.Observed = observed
 	return out, nil
+}
+
+// finishFireTx releases a fired row and ends a review a reschedule left live,
+// since this send has answered the refusal it describes.
+func (s *Store) finishFireTx(ctx context.Context, tx pgx.Tx, id ids.UUID, sent crmcontracts.Activity, out *FireOutcome) error {
+	if err := s.releaseInTx(ctx, tx, id, ids.UUID(sent.Id), ScheduledStatusScheduled); err != nil {
+		return err
+	}
+	out.Released, out.Sent = sent, true
+	return s.closeReview(ctx, tx, id, ReviewOutcomeSent)
 }
 
 // HoldScheduledSend hands a pending message to a human, with the reason.
@@ -262,6 +278,9 @@ type claimedSend struct {
 
 // replay rebuilds the origin and the message this row froze.
 func (c claimedSend) replay() (SendOrigin, SendEmailInput, error) {
+	if c.Version == payloadVersionChannel {
+		return SendOrigin{}, SendEmailInput{}, errHeldChannelReply
+	}
 	if c.Version != payloadVersionCurrent {
 		return SendOrigin{}, SendEmailInput{}, fmt.Errorf(
 			"scheduled send: frozen payload version %d, this build writes %d", c.Version, payloadVersionCurrent)

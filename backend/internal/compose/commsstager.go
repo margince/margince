@@ -336,15 +336,24 @@ func (s commsStager) StageChannelTx(ctx context.Context, tx pgx.Tx, in activitie
 	if s.authority == nil {
 		return errors.New("compose: no authorization authority is wired on this send path")
 	}
-	set, err := s.authority.AuthorizeStagingTx(ctx, tx, id, in.Authorization)
+	// A released held reply names its intent. The decision a human recorded
+	// on its review is then found and spent here, as on the mail path. A
+	// channel reply has no subject and no markup, so its words are its body.
+	set, instruction, err := s.authority.AuthorizeStagingWithDecisionTx(
+		ctx, tx, id, in.Authorization, in.ResumingIntentID, consent.SendingDigest("", in.Body, ""))
 	if err != nil {
 		return err
 	}
 	if err := refuseAtStaging(set); err != nil {
-		// Carried out for the email path's reason: this transaction is about
-		// to roll back, and opening a second one now would hold two pool
-		// connections at once.
-		return &pendingReviewError{set: set, cause: err}
+		if instruction.IsZero() {
+			// Carried out for the email path's reason. This transaction is
+			// about to roll back, and a second one now would hold two pool
+			// connections at once.
+			return &pendingReviewError{set: set, cause: err}
+		}
+		if err := s.store.RecordDirectedExecutionTx(ctx, tx, id, instruction); err != nil {
+			return err
+		}
 	}
 	return s.runner.EnqueueTx(ctx, tx, SendEmailArgs{
 		DeliveryID: id.String(),
@@ -381,8 +390,8 @@ func anyEnforcedDenial(denied []commsauthz.Decision) bool {
 // list is a real answer: the caller may only stop and report, and the review
 // reference still travels.
 func actionsForRefusal(ctx context.Context, review consent.Review) []string {
-	// The directed send resumes the held message, so a refusal with none (a
-	// channel reply) offers nothing.
+	// The directed send resumes the held message, so a refusal that held
+	// nothing offers nothing.
 	if review.IntentID.IsZero() {
 		return nil
 	}
