@@ -105,6 +105,7 @@ func (f *relatedDealsFixture) rep() context.Context {
 }
 
 func TestASharedMeetingAndTaskRelateADealWithoutAnAssertedRole(t *testing.T) {
+	t.Parallel()
 	f := newRelatedDealsFixture(t)
 	offer := f.deal(t, "Fleet offer", f.e.Rep1)
 	f.filedToBoth(t, "task", offer, "")
@@ -137,6 +138,7 @@ func TestASharedMeetingAndTaskRelateADealWithoutAnAssertedRole(t *testing.T) {
 }
 
 func TestASeatWinsOverASharedTaskAndKeepsItsRecordedRole(t *testing.T) {
+	t.Parallel()
 	f := newRelatedDealsFixture(t)
 	viaTask := f.deal(t, "Depot chargers", f.e.Rep1)
 	f.filedToBoth(t, "task", viaTask, "")
@@ -161,6 +163,7 @@ func TestASeatWinsOverASharedTaskAndKeepsItsRecordedRole(t *testing.T) {
 }
 
 func TestADealOnTheEmployerAloneIsNotRelated(t *testing.T) {
+	t.Parallel()
 	f := newRelatedDealsFixture(t)
 	company := ids.From[ids.CompanyKind](f.e.SeedCompany(t, "Kunde GmbH", &f.e.Rep1))
 	if _, err := f.e.Contacts.CreateRelationship(f.e.Admin(), contacts.CreateRelationshipInput{
@@ -183,6 +186,7 @@ func TestADealOnTheEmployerAloneIsNotRelated(t *testing.T) {
 // Every seat reads every deal, so a deal withholds only its masked fields. A
 // figure the deal list hides stays hidden here, whichever tie listed it.
 func TestARelatedDealKeepsTheAmountMaskTheDealListApplies(t *testing.T) {
+	t.Parallel()
 	f := newRelatedDealsFixture(t)
 	theirs := f.deal(t, "Other team's deal", f.e.Rep3)
 	f.e.WsExec(t, `UPDATE deal SET amount_minor = 4200000, currency = 'EUR' WHERE id = $1`, theirs.UUID)
@@ -207,6 +211,7 @@ func TestARelatedDealKeepsTheAmountMaskTheDealListApplies(t *testing.T) {
 // The currency answers to its own mask and to the amount's. Beside a visible
 // amount, a masked currency is the fact the deal read withholds.
 func TestARelatedDealKeepsTheCurrencyMaskTheDealReadApplies(t *testing.T) {
+	t.Parallel()
 	for _, field := range []string{"currency", "amount_minor"} {
 		t.Run(field, func(t *testing.T) {
 			f := newRelatedDealsFixture(t)
@@ -233,6 +238,7 @@ func TestARelatedDealKeepsTheCurrencyMaskTheDealReadApplies(t *testing.T) {
 }
 
 func TestATieTheReaderMayNotSeeRelatesNothing(t *testing.T) {
+	t.Parallel()
 	f := newRelatedDealsFixture(t)
 	// A deal tied only by a meeting under a retention hold.
 	restricted := f.deal(t, "Restricted meeting deal", f.e.Rep1)
@@ -249,6 +255,7 @@ func TestATieTheReaderMayNotSeeRelatesNothing(t *testing.T) {
 }
 
 func TestAReaderWhoMayNotReadActivitiesSeesNoActivityTie(t *testing.T) {
+	t.Parallel()
 	f := newRelatedDealsFixture(t)
 	offer := f.deal(t, "Fleet offer", f.e.Rep1)
 	f.filedToBoth(t, "meeting", offer, "held")
@@ -265,6 +272,7 @@ func TestAReaderWhoMayNotReadActivitiesSeesNoActivityTie(t *testing.T) {
 // The deal grant gates every tie. A reader without it is told the section is
 // withheld, whether a seat, a meeting or a task ties the deal.
 func TestAReaderWhoMayNotReadDealsGetsNoRelatedDealOnAnyPath(t *testing.T) {
+	t.Parallel()
 	f := newRelatedDealsFixture(t)
 	f.seat(t, f.deal(t, "Seated deal", f.e.Rep1), "economic_buyer")
 	f.filedToBoth(t, "meeting", f.deal(t, "Meeting deal", f.e.Rep1), "held")

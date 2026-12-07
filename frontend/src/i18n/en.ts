@@ -6137,6 +6137,9 @@ export const en = {
   "co.tech.laneRefused": "The site blocked the read.",
   "co.tech.laneFailedFirst":
     "{lane} did not respond, so nothing has been read from it yet.",
+  "co.tech.notSetUp":
+    "Technical lookups are not set up on this installation, so nothing is read here.",
+  "co.tech.laneNotSetUp": "{lane} is not set up on this installation.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Certificates",
   "co.tech.lane.homepage": "Homepage",
@@ -6569,6 +6572,8 @@ export const en = {
   "lead.promotedOutcomeUnavailable":
     "The qualification result cannot be shown.",
   "lead.terminalPromoted": "Qualified. This lead is read-only.",
+  "lead.terminalMerged": "Merged. This lead is read-only.",
+  "lead.terminalArchived": "Archived. This lead is read-only.",
   "lead.statusNew": "New",
   "lead.statusContacted": "Contacted",
   "lead.statusEngaged": "Engaged",
@@ -13471,6 +13476,8 @@ export const en = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} emails or more. Counting stopped there.",
   "backfill.estimateCost": "AI cost: about {cost}.",
+  "backfill.estimateRate": "AI cost per 1,000 emails: about {rate}.",
+  "backfill.estimateRateUnder": "AI cost per 1,000 emails: under {rate}.",
   "backfill.estimateNote":
     "This is an estimate, not a bill. You only pay for what is used.",
   "backfill.startCta": "Start import",
@@ -13946,7 +13953,7 @@ export const en = {
   "connectors.business.metaDashboard": "Open Meta App Dashboard",
   "connectors.business.metaWebhookGuide": "Meta’s webhook guide",
   "connectors.business.metaNavigate":
-    "Select the app for this WhatsApp number. Open WhatsApp, then Configuration, then Webhook. In the use-case layout, open Connect on WhatsApp, then Configuration.",
+    "Select the app for this WhatsApp number. Open Use cases, Customize, then Step 2. Production setup, and find Configure Webhooks. In the older layout, open WhatsApp, then Configuration, then Webhook. While the app is unpublished, Meta sends it only test webhooks from its dashboard. Publish the app to receive customers’ messages.",
   "connectors.business.metaPaste": "Paste these two values into Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Copy callback URL",
@@ -14070,7 +14077,7 @@ export const en = {
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
   "connectors.business.wabaIdHint":
-    "On the app’s WhatsApp API Setup page. Not the App ID.",
+    "Messaging account ID on Step 1. Try it out, or API Setup in the older layout. Not the App ID.",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
   "connectors.business.oaIdHint":
@@ -14090,7 +14097,7 @@ export const en = {
   "connectors.business.metaAppSecretHint":
     "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "A system user token that does not expire. The token on API Setup expires within a day.",
+    "A system user token that does not expire. The one on Step 1. Try it out (or API Setup) expires within a day.",
   "connectors.business.metaTokenGuide": "Meta’s guide to access tokens",
   "connectors.business.enterWhatsApp": "Enter WhatsApp details",
   "connectors.business.enterZalo": "Enter Zalo values",
@@ -14360,7 +14367,7 @@ export const en = {
   "addChannel.whatsapp.getStartedGuide": "Meta’s get-started guide",
   "addChannel.whatsapp.wabaStep": "Copy WhatsApp Business Account ID",
   "addChannel.whatsapp.wabaStepHelp":
-    "In the app, open WhatsApp, then API Setup. In the use-case layout, open Use cases, Customize, then API Setup. It is not the App ID.",
+    "In the app, open Use cases, Customize, then Step 1. Try it out, and copy Messaging account ID. It is not the Phone Number ID or the App ID. In the older layout, open WhatsApp, then API Setup.",
   "addChannel.whatsapp.tokenStep": "Generate token that never expires",
   "addChannel.whatsapp.tokenStepHelp":
     "In Business settings, open System users and add an admin. Assign it the app, then choose Generate token: expiry Never, with whatsapp_business_management and whatsapp_business_messaging. Meta shows the token once.",
@@ -17185,11 +17192,7 @@ export const en = {
   "license.holder.contact": "Contact",
   "license.holder.installation": "Installation",
   "license.holder.validUntil": "Valid until",
-  "license.holder.expiredOn": "Expired on",
   "license.holder.id": "License ID",
-  "license.grace.title": "This license expired",
-  "license.grace.body":
-    "The license expired on {expiry}, so Margince is locked until a valid license is set up.",
   "license.renewal.title": "License needs renewal",
   "license.renewal.body":
     "The license expires on {expiry}. Nothing changes before that date.",
@@ -18287,12 +18290,11 @@ export const en = {
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
     "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+  "license.locked.graceUntil":
+    "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":
     "This installation’s license has expired or was refused, so this change was not saved. Make it again once there is a valid license. Your data stays as it is.",
   "licensebanner.link": "Open {tab}",
-  "licensebanner.grace.title": "License expired",
-  "licensebanner.grace.body":
-    "This installation’s license has expired, so Margince is locked until a valid license is set up.",
 
   "aicalls.title": "AI call trace",
   "aicalls.withheld":
@@ -18504,13 +18506,13 @@ export const en = {
     "Manager’s call not shown here, so Likely is shown",
   "forecast.callAbsentLine": "No call recorded, so Likely is shown",
   "forecast.callBelowLine": "Below the {won} already won, shown as recorded",
-  "forecast.model.quarter": "Modelled quarter finish",
+  "forecast.model.quarter": "Modeled quarter finish",
   "forecast.model.short": "Central 80% of outcomes",
-  "forecast.model.month": "Modelled month finish",
-  "forecast.model.week": "Modelled week finish",
+  "forecast.model.month": "Modeled month finish",
+  "forecast.model.week": "Modeled week finish",
   "forecast.model.value": "{low} to {high}",
   "forecast.model.detail":
-    "Central 80% of modelled outcomes under current chances",
+    "Central 80% of modeled outcomes under current chances",
   "forecast.model.includes": "Includes {won} already won",
   "forecast.model.unpriced_one": "{count} unpriced deal left out",
   "forecast.model.unpriced_other": "{count} unpriced deals left out",
@@ -18519,9 +18521,9 @@ export const en = {
   "forecast.model.fxMissing_other":
     "{count} deals without an exchange rate left out",
   "forecast.model.none": "No range",
-  "forecast.model.noneDetail": "No modelled range was drawn for this period.",
+  "forecast.model.noneDetail": "No modeled range was drawn for this period.",
   "forecast.model.basis":
-    "Won money plus each priced open deal in this period, won or lost by its chance in use over many runs. 8 in 10 modelled outcomes fall in this range. It assumes the chances are right, and it is not a measured forecast accuracy.",
+    "Won money plus each priced open deal in this period, won or lost by its chance in use over many runs. 8 in 10 modeled outcomes fall in this range. It assumes the chances are right, and it is not a measured forecast accuracy.",
   "forecast.landingRecordsDetail":
     "Won plus Likely deals, without the manager’s call",
   "forecast.landingCaveat": "Landing has a caveat",
@@ -23455,6 +23457,7 @@ export const en = {
   "worklist.hidden.rows.empty": "Nothing is held back by this rule now.",
   "worklist.filter.label": "Work type",
   "worklist.filter.all": "All",
+  "worklist.filter.allTypes": "All types",
   "worklist.filter.customer_waiting": "Customer waiting",
   "worklist.filter.leads": "Prospecting",
   "worklist.filter.deals_at_risk": "Deals at risk",
@@ -25475,11 +25478,11 @@ export const en = {
   "analytics.trajectory.through": "Through {date}",
   "analytics.trajectory.target": "Goal {amount}",
   "analytics.trajectory.projection": "{amount} projected",
-  "analytics.trajectory.range": "Modelled finish",
+  "analytics.trajectory.range": "Modeled finish",
   "analytics.trajectory.pace": "Even pace",
   "analytics.hero.chart.won": "Sales won through the period",
   "analytics.hero.chart.forecast": "Where the quarter can finish",
-  "analytics.hero.chart.range": "Modelled quarter finish",
+  "analytics.hero.chart.range": "Modeled quarter finish",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",
   "analytics.hero.openForecast": "Open forecast",

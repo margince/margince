@@ -171,10 +171,19 @@ func (in UpdateActivityInput) admitReplyTaskReceiver(ctx context.Context, tx pgx
 
 // admitTake locks the task and admits the take only for a reader who can see it.
 // The task must still be open and held by nobody. A task the reader cannot see is
-// not found before anything else is said about it.
+// not found before anything else is said about it. An archived one they can see
+// is refused as archived.
 func admitTake(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
-	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
+	if err := auth.EnsureActivityContentVisible(ctx, tx, id.UUID); err != nil {
 		return err
+	}
+	if err := auth.RefuseArchived(ctx, tx, "activity", id.UUID); err != nil {
+		return err
+	}
+	// An archive that commits between the refusal and the lock is refused as
+	// archived too.
+	if _, err := storekit.LockRow(ctx, tx, "activity", id.UUID, storekit.LiveOnly); err != nil {
+		return auth.ArchivedOrHidden(ctx, tx, "activity", id.UUID, err)
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
 		return err

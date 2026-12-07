@@ -264,6 +264,7 @@ func startWorkerWhileHeld(t *testing.T, runner *jobs.Runner) (started func()) {
 }
 
 func TestTheSameMessageRunByTwoWorkersAtOnceFilesOnce(t *testing.T) {
+	t.Parallel()
 	for _, n := range webhookNetworks() {
 		t.Run(n.name, func(t *testing.T) {
 			c := n.setup(t)
@@ -295,6 +296,7 @@ func TestTheSameMessageRunByTwoWorkersAtOnceFilesOnce(t *testing.T) {
 }
 
 func TestAReplyThatArrivesBeforeTheCustomerMessageFilesInOneThreadOnOneContact(t *testing.T) {
+	t.Parallel()
 	for _, n := range webhookNetworks() {
 		t.Run(n.name, func(t *testing.T) {
 			c := n.setup(t)
@@ -560,6 +562,7 @@ func assertRetryMatchesCleanRun(t *testing.T, clean, retried filingRows, retaine
 }
 
 func TestAnIngestThatFailsMidFilingLeavesNothingAndItsRetryFilesOnce(t *testing.T) {
+	t.Parallel()
 	for _, n := range webhookNetworks() {
 		t.Run(n.name, func(t *testing.T) {
 			var clean, retried filingRows
@@ -571,6 +574,7 @@ func TestAnIngestThatFailsMidFilingLeavesNothingAndItsRetryFilesOnce(t *testing.
 }
 
 func TestAReconnectedAccountKeepsItsThreadAndContact(t *testing.T) {
+	t.Parallel()
 	for _, n := range webhookNetworks() {
 		t.Run(n.name, func(t *testing.T) {
 			c := n.setup(t)
@@ -605,6 +609,7 @@ func TestAReconnectedAccountKeepsItsThreadAndContact(t *testing.T) {
 }
 
 func TestTwoAccountsThatSeeTheSameProviderIDsKeepTheirMessagesApart(t *testing.T) {
+	t.Parallel()
 	for _, n := range webhookNetworks() {
 		t.Run(n.name, func(t *testing.T) {
 			c := n.setup(t)
@@ -633,6 +638,7 @@ func TestTwoAccountsThatSeeTheSameProviderIDsKeepTheirMessagesApart(t *testing.T
 }
 
 func TestATelegramOwnersReplyThatArrivesBeforeTheCustomerMessageFilesInOneThreadOnOneContact(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	startTelegramWorker(t, runner)
@@ -701,6 +707,7 @@ func telegramFiling(t *testing.T, fault bool) filingRows {
 }
 
 func TestATelegramUpdateThatFailsMidFilingLeavesNothingAndItsRetryFilesOnce(t *testing.T) {
+	t.Parallel()
 	var clean, retried filingRows
 	t.Run("clean", func(t *testing.T) { clean = telegramFiling(t, false) })
 	t.Run("faulty", func(t *testing.T) { retried = telegramFiling(t, true) })
@@ -708,6 +715,7 @@ func TestATelegramUpdateThatFailsMidFilingLeavesNothingAndItsRetryFilesOnce(t *t
 }
 
 func TestATelegramUpdateRunByTwoWorkersAtOnceFilesOnce(t *testing.T) {
+	t.Parallel()
 	c := setupTelegramConnected(t)
 	runner, sub := newTelegramWorker(t, c, compose.JobRunnerConfig{})
 	c.link(t, 880042, "bc-twice", "connected")

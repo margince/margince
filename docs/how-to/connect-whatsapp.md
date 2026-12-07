@@ -12,13 +12,15 @@ and `/channel-events/whatsapp`).
 - A Meta app with the WhatsApp product, and a WhatsApp Business Account that holds the number. Meta's
   [get-started guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started) sets
   them up.
-- The WhatsApp Business Account id, the phone number id, and the number in display form. The app's WhatsApp
-  **API Setup** page shows the account id and the numbers.
+- The WhatsApp Business Account id, the phone number id, and the number in display form. In the app, **Use cases**,
+  **Customize**, **Step 1. Try it out** shows the account id, as **Messaging account ID**. In the older layout,
+  the WhatsApp **API Setup** page shows the account id and the numbers.
 - A system-user access token for the account, and the app secret from **App settings → Basic**. The token
   needs the provider permissions for the account operations, media reads and colleague questions. Check
   `whatsapp_business_management` and `whatsapp_business_messaging` for those operations. Meta's
   [access token guide](https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/)
-  makes one in Business settings under **System users**. The token on **API Setup** expires within a day.
+  makes one in Business settings under **System users**. The token on **Step 1. Try it out**, or on **API Setup** in the older layout,
+  expires within a day.
 - A team that reads the number's messages.
 - A credential store on this installation, because both secrets are sealed in it.
 - `--api-base-url` or `--public-base-url` set, so Meta can reach `<api_base_url>/v1/channel-events/whatsapp`. Here
@@ -159,7 +161,9 @@ mailbox handover. It affects that seat's held history too. Omit it to keep the c
 
 1. In Margince, use the webhook step that follows **Verify and connect**, or reopen **Setup guide** from the account menu.
    Open the [Meta App Dashboard](https://developers.facebook.com/apps/), select the app for this number and open
-   **WhatsApp → Configuration → Webhook**. In the use-case layout, open **Connect on WhatsApp → Configuration**.
+   **Use cases → Customize → Step 2. Production setup → Configure Webhooks**. In the older layout, open
+   **WhatsApp → Configuration → Webhook**. While the app is unpublished, Meta delivers only the test webhooks that its
+   dashboard sends, and no customer message, so publish the app to capture real ones.
 2. Copy **Callback URL** and **Verify token** into the corresponding Meta fields, then choose **Verify and save**
    in Meta. For a saved account, select **Show verification token** in the guide. If the callback URL is missing,
    configure the public HTTPS address first. Meta calls the callback with `hub.challenge` and receives the challenge

@@ -31,6 +31,7 @@ func (f fixture) industryList(t *testing.T, industry string) ids.ListID {
 }
 
 func TestADealFilterOnCompanyIndustryDoesNotFindACapturePrivateCompany(t *testing.T) {
+	t.Parallel()
 	f := setupFixture(t)
 	pipeline, open, _ := integration.DealFixture(t, f.e)
 	pharma := "pharma_biotech"
@@ -59,6 +60,7 @@ func TestADealFilterOnCompanyIndustryDoesNotFindACapturePrivateCompany(t *testin
 }
 
 func TestADealFilterOnCompanyIndustryIsWithheldFromAReaderWhoseRoleMasksTheDealsCompany(t *testing.T) {
+	t.Parallel()
 	f := setupFixture(t)
 	pipeline, open, _ := integration.DealFixture(t, f.e)
 	pharma := "pharma_biotech"
@@ -80,6 +82,7 @@ func TestADealFilterOnCompanyIndustryIsWithheldFromAReaderWhoseRoleMasksTheDeals
 }
 
 func TestANegatedCompanyFilterDoesNotAnswerForACapturePrivateCompany(t *testing.T) {
+	t.Parallel()
 	f := setupFixture(t)
 	pipeline, open, _ := integration.DealFixture(t, f.e)
 	pharma, software := "pharma_biotech", "software"

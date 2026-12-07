@@ -13,6 +13,7 @@ import {
   within,
 } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { stubFontSet } from "./fontsloaded-testing";
 import { clippedEdges } from "./scrollregion";
 import { StageLadder, type StageStep } from "./stageladder";
 
@@ -57,15 +58,19 @@ function pipeline(current: string | null, refused = false): StageStep[] {
 // The layout a browser would give the run: 300px of room, each rung 100px
 // wide on a 120px pitch. happy-dom lays nothing out, so the geometry the
 // ladder measures has to be supplied; the arithmetic on it is the ladder's.
+// A rung's box moves as the run scrolls, and a web font that lands can
+// change the pitch.
 const RUN_WIDTH = 300;
 const PITCH = 120;
 const RUNG_WIDTH = 100;
+let pitch = PITCH;
 
 function rect(left: number, width: number) {
   return DOMRect.fromRect({ x: left, y: 0, width, height: 32 });
 }
 
 beforeEach(() => {
+  pitch = PITCH;
   vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(
     function (this: Element) {
       if (this.firstElementChild?.tagName === "OL") {
@@ -75,7 +80,8 @@ beforeEach(() => {
         this.parentElement?.children ?? [],
         this,
       );
-      return rect(rung * PITCH, RUNG_WIDTH);
+      const scrolled = this.parentElement?.parentElement?.scrollLeft ?? 0;
+      return rect(rung * pitch - scrolled, RUNG_WIDTH);
     },
   );
 });
@@ -124,8 +130,8 @@ function stageName(item: HTMLElement) {
 }
 
 // Where the run's scroll would put a rung's centre: the middle of the room.
-function centredOn(rung: number) {
-  return rung * PITCH + RUNG_WIDTH / 2 - RUN_WIDTH / 2;
+function centredOn(rung: number, rungPitch = PITCH) {
+  return rung * rungPitch + RUNG_WIDTH / 2 - RUN_WIDTH / 2;
 }
 
 describe.each(SHAPES)("a long pipeline in the %s shape", (variant) => {
@@ -166,6 +172,80 @@ describe.each(SHAPES)("a long pipeline in the %s shape", (variant) => {
 
     const run = screen.getByRole("group").querySelector("ol");
     expect(run?.parentElement?.scrollLeft).toBe(0);
+  });
+
+  // The page draws in a fallback face first, and the web font that replaces
+  // it moves every rung before the current one.
+  it("comes to rest again once a web font lands and moves the rungs", () => {
+    const { land } = stubFontSet();
+    overflowing();
+    const { scroller } = show("Negotiation", false, variant);
+    pitch = 130;
+
+    act(land);
+
+    expect(scroller?.scrollLeft).toBe(
+      centredOn(OPEN.indexOf("Negotiation"), 130),
+    );
+  });
+
+  it("leaves a run the reader scrolled where they put it when a font lands", () => {
+    const { land } = stubFontSet();
+    overflowing();
+    const { scroller } = show("Negotiation", false, variant);
+    if (!scroller) {
+      throw new Error("The ladder drew no scroller.");
+    }
+    scroller.scrollLeft = 0;
+    pitch = 130;
+
+    act(land);
+
+    expect(scroller.scrollLeft).toBe(0);
+  });
+
+  it("stops listening for fonts once the ladder goes", () => {
+    const { listening } = stubFontSet();
+    const { unmount } = render(
+      <StageLadder
+        label="Stage"
+        variant={variant}
+        steps={pipeline("Negotiation")}
+      />,
+    );
+
+    const whileShown = listening();
+
+    unmount();
+
+    expect(whileShown).toBeGreaterThan(0);
+    expect(listening()).toBe(0);
+  });
+
+  it("rests on a renamed current stage when a font lands", () => {
+    const { land } = stubFontSet();
+    overflowing();
+    const { rerender } = render(
+      <StageLadder
+        label="Stage"
+        variant={variant}
+        steps={pipeline("Negotiation")}
+      />,
+    );
+    const renamed = pipeline("Negotiation").map((step) =>
+      step.current ? { ...step, key: "Terms", label: "Terms" } : step,
+    );
+    rerender(<StageLadder label="Stage" variant={variant} steps={renamed} />);
+    pitch = 130;
+
+    act(land);
+
+    const scroller = screen
+      .getByRole("group")
+      .querySelector("ol")?.parentElement;
+    expect(scroller?.scrollLeft).toBe(
+      centredOn(OPEN.indexOf("Negotiation"), 130),
+    );
   });
 
   // Every rung of a refused ladder is a disabled button, which no keyboard

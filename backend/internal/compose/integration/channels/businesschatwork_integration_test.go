@@ -76,6 +76,7 @@ func (r replyWorkEnv) worklist(ctx context.Context, t *testing.T) crmcontracts.W
 }
 
 func TestBusinessChatWorkStaysSharedThroughItsLifecycle(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		provider, decision string
 	}{
@@ -320,6 +321,7 @@ func fileReplyWorkMessage(t *testing.T, r replyWorkEnv, sink *capture.Sink, prov
 // A discarded original on a live link is destroyed and counts as processed. A
 // paused or stale link files nothing: the original goes and no success is kept.
 func TestADiscardedOriginalCountsAsProcessed(t *testing.T) {
+	t.Parallel()
 	for name, tc := range map[string]struct {
 		before    string
 		processed bool

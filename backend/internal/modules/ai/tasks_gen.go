@@ -210,7 +210,7 @@ const (
 // TaskContractHash is the sha256 of api/ai-tasks.yaml at generation
 // time: a build fingerprint the cert runner can compare against a
 // freshly hashed contract file to catch a stale generated table.
-const TaskContractHash = "d0194e34f3e012f9955d4f4c990e11cfaf6b208c37e8ef811901635069b5e76a"
+const TaskContractHash = "e1a68185604e143281a76986b3487ff41cd9e8847c620fb7ddfe7463fe6d2a7f"
 
 // AllTasks returns every contract task, sorted — the completeness
 // check a certification run walks to prove it covers every routed
@@ -798,8 +798,10 @@ func CompanyContextFor(t Task) (CompanyContextPolicy, bool) {
 // behaviour and lives in the estimator; naming the rule here is what
 // lets the build prove the mapping is total.
 var taskCostUnit = map[Task]string{
-	TaskCaptureClassify: "per_message",
-	TaskEnrich:          "per_contact",
+	TaskCaptureClassify:               "per_message",
+	TaskCaptureConfidentialityVerdict: "per_thread",
+	TaskCaptureCounterpartyVerdict:    "per_sender",
+	TaskEnrich:                        "per_contact",
 }
 
 // CostUnitFor returns the task's unit-rule name, or "" when unpriced.

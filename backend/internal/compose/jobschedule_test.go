@@ -230,7 +230,7 @@ func assertTableAnswersExactly(t *testing.T, table string, answered, declared []
 func TestEveryDeclaredRegistrationFieldIsAnswered(t *testing.T) {
 	assertTableAnswersExactly(t, "configDependencies",
 		slices.Sorted(maps.Keys(configDependencies(JobRunnerConfig{}))),
-		slices.Sorted(maps.Keys(gatedDependencyPaths())))
+		slices.Sorted(maps.Keys(gatedDependencyPaths(jobs.Composed{}))))
 }
 
 // scheduledDispatcherFloor guards against a vacuous pass below. Twenty-two

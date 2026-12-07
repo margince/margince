@@ -73,6 +73,7 @@ func wantHolder(t *testing.T, what string, got *ids.UUID, want ids.UUID) {
 // The nightly check's task moves to the new owner with the deal and stays there
 // after the next run. The move carries the owner change's correlation id.
 func TestTheNightlyTaskFollowsItsDealToTheNewOwner(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 
@@ -96,6 +97,7 @@ func TestTheNightlyTaskFollowsItsDealToTheNewOwner(t *testing.T) {
 
 // A task somebody gave to a colleague stays with that colleague.
 func TestATaskGivenToAColleagueStaysWhenTheDealMoves(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	if _, err := e.Activities.UpdateActivity(e.Admin(), ids.From[ids.ActivityKind](task),
@@ -110,6 +112,7 @@ func TestATaskGivenToAColleagueStaysWhenTheDealMoves(t *testing.T) {
 
 // A finished or archived task is history, and keeps its holder.
 func TestAFinishedOrArchivedTaskStaysWhenTheDealMoves(t *testing.T) {
+	t.Parallel()
 	for name, retire := range map[string]func(*testing.T, *assuranceJobEnv, ids.UUID){
 		"done": func(t *testing.T, e *assuranceJobEnv, task ids.UUID) {
 			done := true
@@ -139,6 +142,7 @@ func TestAFinishedOrArchivedTaskStaysWhenTheDealMoves(t *testing.T) {
 // A new owner who cannot hold work leaves the task with the previous owner,
 // and the owner change itself goes through.
 func TestAnOwnerWhoCannotHoldWorkLeavesTheTaskWhereItIs(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	e.WsExec(t, `UPDATE app_user SET status = 'invited' WHERE id = $1`, e.Rep3)
@@ -158,6 +162,7 @@ func TestAnOwnerWhoCannotHoldWorkLeavesTheTaskWhereItIs(t *testing.T) {
 
 // A task whose owner change moved nothing is handed on by the next run.
 func TestTheNextRunHandsOnATaskTheOwnerChangeDidNotMove(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	noFollow := DealsInstallation()
@@ -175,6 +180,7 @@ func TestTheNextRunHandsOnATaskTheOwnerChangeDidNotMove(t *testing.T) {
 // The overnight follow-up moves with the deal. A decision a manager recorded
 // names its own assignee, so it stays.
 func TestTheOvernightFollowUpMovesAndADecisionStays(t *testing.T) {
+	t.Parallel()
 	e := setupReconcile(t)
 	deal := e.SeedDeal(t, "Handed over", e.pipeline, e.open, &e.Rep1)
 	e.seedInteraction(t, deal, "call", "Discovery call", 1)
@@ -210,6 +216,7 @@ func TestTheOvernightFollowUpMovesAndADecisionStays(t *testing.T) {
 // The data task hands on a task that an earlier owner change left with the
 // previous owner. It leaves a task given to a colleague alone.
 func TestTheDataTaskHandsStrandedTasksToTheDealsOwner(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	noFollow := DealsInstallation()
@@ -240,6 +247,7 @@ func TestTheDataTaskHandsStrandedTasksToTheDealsOwner(t *testing.T) {
 
 // A claim is an owner change too: the task goes to the member who claimed.
 func TestTheNightlyTaskFollowsAClaimedDeal(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 
@@ -252,6 +260,7 @@ func TestTheNightlyTaskFollowsAClaimedDeal(t *testing.T) {
 
 // A bulk reassignment hands the deal's tasks on with the deal.
 func TestABulkReassignmentMovesTheDealsSystemTask(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	var version int64
@@ -274,6 +283,7 @@ func TestABulkReassignmentMovesTheDealsSystemTask(t *testing.T) {
 // A task a colleague gave to a former owner stays there. The next run's repair
 // and the data task move only what nobody assigned.
 func TestATaskAColleagueGaveToAFormerOwnerStaysAfterTheRepair(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	e.handDealTo(t, deal, e.Rep2, DealsInstallation())
@@ -294,6 +304,7 @@ func TestATaskAColleagueGaveToAFormerOwnerStaysAfterTheRepair(t *testing.T) {
 // The repair reads the deal's owner itself. A deal handed on after the scan
 // gives its tasks to the owner it has now.
 func TestTheRepairGivesTasksToTheOwnerTheDealHasNow(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	noFollow := DealsInstallation()
@@ -311,6 +322,7 @@ func TestTheRepairGivesTasksToTheOwnerTheDealHasNow(t *testing.T) {
 // The data task skips a deal whose owner cannot hold work, so finishing it
 // leaves nothing in scope, and a second run changes nothing.
 func TestTheDataTaskLeavesADealWhoseOwnerCannotHoldWork(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	task, deal := e.nightlyTask(t)
 	noFollow := DealsInstallation()
@@ -335,6 +347,7 @@ func TestTheDataTaskLeavesADealWhoseOwnerCannotHoldWork(t *testing.T) {
 // The data task walks several pages, hands every stranded task on, and a second
 // run writes nothing more.
 func TestTheDataTaskPagesThroughDealsAndReplaysQuietly(t *testing.T) {
+	t.Parallel()
 	e := setupAssuranceJob(t)
 	var pipeline, stage ids.UUID
 	if err := e.Pool.QueryRow(context.Background(), `SELECT pipeline_id, stage_id FROM deal LIMIT 1`).Scan(&pipeline, &stage); err != nil {

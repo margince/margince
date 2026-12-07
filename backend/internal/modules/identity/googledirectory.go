@@ -102,7 +102,7 @@ func (s *Service) GoogleDirectoryStatus(ctx context.Context) (DirectoryStatus, e
 	if s.directory == nil {
 		return DirectoryStatus{}, nil
 	}
-	_, locked := s.directory.cfg.Locked(GoogleDirectoryCredential.Key())
+	_, locked := s.directory.cfg.Locked(ctx, GoogleDirectoryCredential.Key())
 	_, stored, err := config.SealedRef(ctx, s.directory.cfg, GoogleDirectoryCredential)
 	if err != nil {
 		return DirectoryStatus{}, err
@@ -161,7 +161,7 @@ func (s *Service) SetGoogleDirectory(ctx context.Context, in DirectoryInput) (Di
 	if s.directory == nil || !s.directory.cfg.Seals() {
 		return DirectoryStatus{}, ErrDirectoryUnavailable
 	}
-	if _, err := config.LockedChange(s.directory.cfg, GoogleDirectoryCredential, func(string) bool { return false }); err != nil {
+	if _, err := config.LockedChange(ctx, s.directory.cfg, GoogleDirectoryCredential, func(string) bool { return false }); err != nil {
 		return DirectoryStatus{}, err
 	}
 	cred := directoryCredential{
@@ -193,7 +193,7 @@ func (s *Service) RemoveGoogleDirectory(ctx context.Context) error {
 	if s.directory == nil || !s.directory.cfg.Seals() {
 		return ErrDirectoryUnavailable
 	}
-	if _, err := config.LockedChange(s.directory.cfg, GoogleDirectoryCredential, func(string) bool { return false }); err != nil {
+	if _, err := config.LockedChange(ctx, s.directory.cfg, GoogleDirectoryCredential, func(string) bool { return false }); err != nil {
 		return err
 	}
 	return config.RemoveSecret(ctx, s.directory.cfg, GoogleDirectoryCredential)

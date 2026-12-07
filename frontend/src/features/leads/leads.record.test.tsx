@@ -19,7 +19,7 @@ import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
 import { replaceDial } from "../../lib/urlstate";
 import { meFixture } from "../../testing/mefixture";
-import { LeadScreen, promoteEligible, scoreTone, terminalBadge } from "./leads";
+import { LeadScreen, promoteEligible, scoreTone } from "./leads";
 import {
   editSection,
   jsonResponse,
@@ -841,22 +841,6 @@ describe("LeadScreen — History tab", () => {
   });
 });
 
-describe("terminalBadge (archived/terminal labelling)", () => {
-  it("labels disqualified and promoted distinctly and leaves open leads unbadged", () => {
-    expect(terminalBadge({ status: "disqualified" })).toEqual({
-      label: "lead.disqualified",
-      tone: "warning",
-    });
-    // A promoted lead is archived, and reads "Archived", never "Disqualified".
-    expect(terminalBadge({ status: "promoted" })).toEqual({
-      label: "record.archived",
-      tone: "warning",
-    });
-    expect(terminalBadge({ status: "new" })).toBeNull();
-    expect(terminalBadge({ status: "contacted" })).toBeNull();
-  });
-});
-
 describe("LeadScreen — the header's Email verb", () => {
   // The composer's chunks load here, so a press waits on its render and not on
   // a cold import of the window on a slow runner.
@@ -875,13 +859,11 @@ describe("LeadScreen — the header's Email verb", () => {
   it("opens the composer on the lead from its address in About, already addressed", async () => {
     // The address is a button into the product's composer, not a link for
     // the reader's mail client. A message sent through `mailto:` is never
-    // filed on the lead. The composer is offered because the reader has a
-    // mailbox to send from.
+    // filed on the lead. The shell hosts the composer here.
     stubFetchWithMe(async () => jsonResponse(lead), "u-9", {
       data: [{ id: "g1", provider: "gmail", status: "connected", scopes: [] }],
     });
     render(<LeadScreen id="l-1" />);
-    // The address is a button only once the mailbox roster has answered.
     const address = await screen.findByRole("button", {
       name: "jonas@nordwind.example",
     });

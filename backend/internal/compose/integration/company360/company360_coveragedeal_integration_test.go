@@ -41,6 +41,7 @@ func twoOpenDeals(t *testing.T, e *integration.Env) openDeals {
 // With two open deals the reader picks the committee; unnamed, it is the
 // newest deal's, and the named one is the one described.
 func TestCoverageReadsTheCommitteeOfTheDealNamed(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)
@@ -71,6 +72,7 @@ func TestCoverageReadsTheCommitteeOfTheDealNamed(t *testing.T) {
 // A deal_id outside the account's visible open deals is not found. Another
 // account's deal and one that does not exist answer the same.
 func TestCoverageRefusesADealOutsideTheAccountsOpenDeals(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	svc := company360Service(e)

@@ -22,6 +22,7 @@ import (
 // mail than the cap. A walk of the date index then never stops early, and it
 // reads every young mail the team received.
 func TestASeatsPageReadsItsOwnMailNotTheTeamsHorizon(t *testing.T) {
+	t.Parallel()
 	const pageCap = 3
 	seat := ids.NewV7()
 	onSeededMailbox(t, func(ctx context.Context, tx pgx.Tx) {
@@ -100,6 +101,7 @@ func bitmapIndexes(n planNode) []string {
 // lookup. Planned as a join, the set is priced at a few rows and read once for
 // every activity the statement reaches.
 func TestTheGatedSetIsAHashedLookup(t *testing.T) {
+	t.Parallel()
 	statement := `WITH readable AS MATERIALIZED (SELECT id FROM activity WHERE archived_at IS NULL)
 		SELECT later.id FROM activity later WHERE later.direction = 'inbound' AND ` + InGatedSetSQL("readable", "later")
 	plan := explainOnMailbox(t, "", "SET LOCAL max_parallel_workers_per_gather = 0", "EXPLAIN (ANALYZE, FORMAT JSON) ", statement)

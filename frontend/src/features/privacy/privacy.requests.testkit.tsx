@@ -105,7 +105,10 @@ export function stub(
     "fetch",
     vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
       const request = input instanceof Request ? input : null;
-      const url = new URL(request ? request.url : String(input), "http://t");
+      const url = new URL(
+        request ? request.url : String(input),
+        "http://localhost",
+      );
       const method = request?.method ?? init?.method ?? "GET";
       if (method !== "PATCH") return readAnswer(url, method, create);
       const body: unknown = request

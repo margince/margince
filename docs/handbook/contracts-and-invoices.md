@@ -145,7 +145,7 @@ refused, the dialog names the first thing still missing. It is one of these:
 - a contract with no file;
 - a file that is not filed as **SOW/Contract** or **NDA/Legal**, or has been replaced.
 
-Superseded, expired and cancelled contracts all still count. A deal won last year
+Superseded, expired and canceled contracts all still count. A deal won last year
 stays won when the agreement later ends.
 
 Margince offers no signing of its own, so this check does not show that anyone signed. It

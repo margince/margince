@@ -19,6 +19,7 @@ import (
 // A role that masks the deal's company, or may not read companies, gets no
 // company on an initiative's deal members. It sees no name and no count.
 func TestAnInitiativeMemberHidesTheCompanyTheDealReadMasks(t *testing.T) {
+	t.Parallel()
 	w := seedManufacturingDeals(t)
 	draft, err := w.store.Create(w.manager(), initiatives.Definition{Name: "Portal push", Objective: "qualified_opportunities_created", Deadline: clocktest.Now(t).UTC().AddDate(0, 3, 0)})
 	if err != nil {
@@ -62,6 +63,7 @@ func TestAnInitiativeMemberHidesTheCompanyTheDealReadMasks(t *testing.T) {
 // amount's. Beside the amount the deal read leaves visible, the base value
 // gives the rate away, and the rate the masked currency.
 func TestAnInitiativeMemberHidesTheBaseValueOfAMaskedCurrency(t *testing.T) {
+	t.Parallel()
 	w := seedManufacturingDeals(t)
 	w.e.WsExec(t, `UPDATE deal SET amount_minor_base = 9200 WHERE id = $1`, w.portal)
 	draft, err := w.store.Create(w.manager(), initiatives.Definition{Name: "Portal push", Objective: "qualified_opportunities_created", Deadline: clocktest.Now(t).UTC().AddDate(0, 3, 0)})

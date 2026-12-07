@@ -20,6 +20,7 @@ import (
 )
 
 func TestAgentNotesLeaveEveryRecordClockQuiet(t *testing.T) {
+	t.Parallel()
 	for _, c := range []struct {
 		name, kind             string
 		agent, refold, restamp bool

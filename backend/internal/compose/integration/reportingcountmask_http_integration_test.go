@@ -21,6 +21,7 @@ import (
 // A count of qualified deals reads no amount or currency, so a mask on either
 // leaves the deal counted. The qualified pipeline sums the money and drops it.
 func TestADealMoneyMaskWithholdsTheQualifiedPipelineAndNotTheQualifiedCount(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	stages := apptest.DiscoverSeededPipeline(t, e)

@@ -12,8 +12,10 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// RetentionPassCtx is the scope the retention workspace worker binds before it
-// calls the engine: the tenant, the system actor, and a fresh correlation id.
+// RetentionPassCtx is the scope the retention worker binds before it calls the
+// engine: the system actor and a fresh correlation id over parent. The worker
+// binds them over its job context, so parent is what that context carries: the
+// test's configuration (compose.ConfigContext) or nothing.
 // The engine writes an audit row and an outbox event per record it retires, so a
 // suite that bound only the workspace would be exercising a pass whose provenance
 // production never has. It is the counterpart to harness.go's As, which builds the
@@ -31,7 +33,6 @@ import (
 // integration tests that import this package, so importing compose back from a
 // non-test file here is an import cycle — which is why the shape moved down to
 // the kernel rather than the fixture moving up.
-func RetentionPassCtx(ws ids.UUID) context.Context {
-	ctx := context.Background()
-	return principal.SystemActing(ctx, "system")
+func RetentionPassCtx(parent context.Context, ws ids.UUID) context.Context {
+	return principal.SystemActing(parent, "system")
 }

@@ -118,6 +118,7 @@ func (h heldChat) rows(t *testing.T, attachment ids.UUID) int {
 }
 
 func TestAHeldChatScreenshotReachesNobodyButItsUploader(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	uploader := h.e.Admin()
 	colleague := h.e.As(h.e.Rep1, nil, AdminPerms)
@@ -165,6 +166,7 @@ func TestAHeldChatScreenshotReachesNobodyButItsUploader(t *testing.T) {
 }
 
 func TestAnUploadWithoutTheHoldIsADocumentOnTheContact(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	document := h.upload(h.e.Admin(), t, "false")
 	if !h.listed(h.e.Admin(), t, document) {
@@ -173,6 +175,7 @@ func TestAnUploadWithoutTheHoldIsADocumentOnTheContact(t *testing.T) {
 }
 
 func TestOnlyASignedInUsersImageOnAChatRecordIsHeld(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	company := h.e.SeedCompany(t, "Hoffmann GmbH", &h.e.AdminUser)
 	for label, refused := range map[string]struct {
@@ -198,6 +201,7 @@ func TestOnlyASignedInUsersImageOnAChatRecordIsHeld(t *testing.T) {
 }
 
 func TestDiscardDeletesAHeldScreenshotAndQueuesItsBytes(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	held := h.upload(h.e.Admin(), t, "true")
 	if err := h.store.ArchiveAttachment(h.e.Admin(), held); err != nil {
@@ -216,6 +220,7 @@ func TestDiscardDeletesAHeldScreenshotAndQueuesItsBytes(t *testing.T) {
 // shape's audit row and event. A younger one, another user's, and a document
 // on the same contact stay.
 func TestAnUnfiledChatScreenshotExpiresThroughTheRetentionJob(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	ApplyRiverSchema(t)
 	stale := h.upload(h.e.Admin(), t, "true")

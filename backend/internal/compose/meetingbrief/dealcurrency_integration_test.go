@@ -22,8 +22,9 @@ import (
 // The amount a currency-only mask leaves stays, and without its currency the
 // brief states no figure.
 func TestTheBriefWithholdsAMaskedDealCurrency(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN(t))
+	owner, err := pgx.Connect(ctx, testdb.New(t).OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}

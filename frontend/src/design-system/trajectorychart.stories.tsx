@@ -51,7 +51,7 @@ const quarter: TrajectoryChartProps = {
   axisLabel: amount,
   target: { value: 80_000_000, label: "Target €800k" },
   projection: { value: 76_000_000, label: "€760k projected" },
-  range: { low: 61_000_000, high: 98_000_000, label: "Modelled finish" },
+  range: { low: 61_000_000, high: 98_000_000, label: "Modeled finish" },
   shortfall: "€40k short of target",
   onSelect: () => undefined,
 };

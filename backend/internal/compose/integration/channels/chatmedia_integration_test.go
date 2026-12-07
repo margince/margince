@@ -245,6 +245,7 @@ func waEchoMedia(phoneID, wamid, typ, body string) string {
 }
 
 func TestAWhatsAppImageAndAnEchoedDocumentReachHistoryAsFiles(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("IMG1", fakeFile{body: pngBytes})
@@ -282,6 +283,7 @@ func TestAWhatsAppImageAndAnEchoedDocumentReachHistoryAsFiles(t *testing.T) {
 }
 
 func TestAWhatsAppFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name   string
 		file   fakeFile
@@ -318,6 +320,7 @@ func TestAWhatsAppFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testin
 }
 
 func TestAWhatsAppFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: pdfBytes, failFirst: 1})
@@ -337,6 +340,7 @@ func TestAWhatsAppFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testin
 }
 
 func TestErasingAWhatsAppContactRemovesTheFilesOfItsMessages(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: pdfBytes})
@@ -394,6 +398,7 @@ func openedSize(ctx context.Context, store *activities.Store, file ids.UUID) (in
 }
 
 func TestAFileFollowsTheAudienceOfItsWhatsAppMessage(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: pdfBytes})
@@ -430,6 +435,7 @@ func TestAFileFollowsTheAudienceOfItsWhatsAppMessage(t *testing.T) {
 }
 
 func TestAChatFileIsSavedAndNeverRenderedInTheBrowser(t *testing.T) {
+	t.Parallel()
 	c := setupWhatsApp(t)
 	f := startMediaFake(t)
 	f.add("M", fakeFile{body: []byte(`<html><script>document.title="xss"</script></html>`)})
@@ -488,6 +494,7 @@ func md5Hex(b []byte) string {
 }
 
 func TestAZaloImageAndFileReachHistoryAsFiles(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	f := startMediaFake(t)
 	imgURL := f.add("img.png", fakeFile{body: pngBytes})
@@ -523,6 +530,7 @@ func TestAZaloImageAndFileReachHistoryAsFiles(t *testing.T) {
 }
 
 func TestAZaloFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name     string
 		file     fakeFile
@@ -562,6 +570,7 @@ func TestAZaloFileThatCannotBeKeptIsCountedAndTheMessageStillFiles(t *testing.T)
 }
 
 func TestAZaloFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	f := startMediaFake(t)
 	url := f.add("slow.pdf", fakeFile{body: pdfBytes, failFirst: 1})
@@ -581,6 +590,7 @@ func TestAZaloFileThatIsTemporarilyUnavailableIsRetriedAndKeptOnce(t *testing.T)
 }
 
 func TestErasingAZaloContactRemovesTheFilesOfItsMessages(t *testing.T) {
+	t.Parallel()
 	c := setupZalo(t)
 	f := startMediaFake(t)
 	url := f.add("e.pdf", fakeFile{body: pdfBytes})

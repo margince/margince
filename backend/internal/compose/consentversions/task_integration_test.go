@@ -56,6 +56,7 @@ func consentVersion(t *testing.T, e *integration.Env, id ids.UUID) string {
 }
 
 func TestConsentVersionTaskUsesOnlyTheMatchingLatestProof(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	contact, lead := seedConsentVersion(t, e, consentVersionSeed{}), seedConsentVersion(t, e, consentVersionSeed{Lead: true})
@@ -124,6 +125,7 @@ func TestConsentVersionTaskUsesOnlyTheMatchingLatestProof(t *testing.T) {
 }
 
 func TestConsentVersionTaskRollsBackWithItsExecutorTransaction(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	id := seedConsentVersion(t, e, consentVersionSeed{})
@@ -157,6 +159,7 @@ func TestConsentVersionTaskRollsBackWithItsExecutorTransaction(t *testing.T) {
 }
 
 func TestConsentVersionTaskBoundsItsEstimateAndPagesPastUnknownProof(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	for range 3 {

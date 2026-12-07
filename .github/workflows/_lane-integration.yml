@@ -194,37 +194,21 @@ jobs:
       # definition instead of hand-mirrored GH service containers; the lane's
       # database admin goes through cmd/migrate's db verbs on the test DSN
       # (scripts/lib-testdb.sh db_admin), so no host psql is assumed.
+      # The lanes use postgres-test, the in-RAM server dev machines use too.
       - name: Start the dev infra stack (compose + app role)
         env:
           PG_FSYNC: "off"
         run: make db-up
-      # A statement that runs past 10 s logs its plan, so a statement timeout
-      # in a test shows why it was slow. A statement the timeout cancels logs
-      # no plan, so its error logs the bound parameters beside its SQL. The
-      # runner is thrown away, so the settings never reach a dev container. The
-      # longer query text keeps the slow-statement reports from cutting the SQL
-      # short.
-      - name: Log the plan of every slow statement
+      # postgres-test logs the plan of every slow statement
+      # (docker-compose.dev.yml). This proves the server the tests reach does.
+      - name: Check that the test server logs slow plans
         working-directory: .
         run: |
-          container="$(bash scripts/dev-postgres-container.sh 15432)"
+          container="$(PG_SERVICE=postgres-test bash scripts/dev-postgres-container.sh 15433)"
           psql() { docker exec -i "$container" psql -U margince_owner -d postgres -v ON_ERROR_STOP=1 "$@"; }
-          psql -c "ALTER SYSTEM SET shared_preload_libraries = 'auto_explain'" \
-            -c "ALTER SYSTEM SET track_activity_query_size = 32768"
-          docker restart "$container"
-          # Compose is not asked to wait: without the PG_FSYNC the stack was
-          # started with, it would recreate this container and drop its id.
-          for _ in $(seq 1 60); do
-            docker exec "$container" pg_isready -U margince_owner -d postgres -q && break
-            sleep 1
-          done
-          docker exec "$container" pg_isready -U margince_owner -d postgres -q
-          # Postgres knows the auto_explain settings only once the library is loaded.
-          psql -c "ALTER SYSTEM SET auto_explain.log_min_duration = '10s'" \
-            -c "ALTER SYSTEM SET auto_explain.log_nested_statements = on" \
-            -c "ALTER SYSTEM SET log_parameter_max_length_on_error = -1" -c "SELECT pg_reload_conf()"
           test "$(psql -tAc 'SHOW auto_explain.log_min_duration')" = "10s"
           test "$(psql -tAc 'SHOW log_parameter_max_length_on_error')" = "-1"
+          test "$(psql -tAc 'SHOW track_activity_query_size')" = "32kB"
       - name: Resolve the test binaries artifact
         id: binaries
         working-directory: .
@@ -305,6 +289,9 @@ jobs:
           # starts stalling on reclaim again is this value asking to come down
           # further, and the log says so on every run without anyone bisecting.
           INTEGRATION_JOBS: 8
+          # One test of a package at a time. On a 4-core runner eight packages
+          # already fill the cores, and more tests at once measured slower.
+          LANE_TEST_PARALLEL: 1
         # The probe runs BESIDE the shard rather than around it because the
         # failure it exists to explain takes the runner with it: these shards are
         # killed mid-run with `exit 143`, and the job then skips every remaining
@@ -351,7 +338,7 @@ jobs:
         if: ${{ failure() && steps.shard.outcome == 'failure' }}
         working-directory: .
         run: |
-          container="$(bash scripts/dev-postgres-container.sh 15432)"
+          container="$(PG_SERVICE=postgres-test bash scripts/dev-postgres-container.sh 15433)"
           docker logs "$container" 2>&1 | bash scripts/print-slow-statements.sh
       - name: Upload the shard manifest + coverage pods
         if: ${{ !cancelled() && steps.shard.outcome != 'skipped' }}

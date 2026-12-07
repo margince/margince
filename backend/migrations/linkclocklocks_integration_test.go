@@ -17,6 +17,7 @@ import (
 )
 
 func TestALinkInsertLocksAnIneligibleContactBeforeAnEligibleProject(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -42,6 +43,7 @@ func TestALinkInsertLocksAnIneligibleContactBeforeAnEligibleProject(t *testing.T
 }
 
 func TestActivityClockAndStrengthChangesLockContactsBeforeProjects(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)

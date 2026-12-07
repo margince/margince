@@ -21,6 +21,7 @@ import (
 // contract keeps its other events and a savable list. One that named only the
 // retired events is archived and paused, because an empty list is refused.
 func TestTheRetiredEraseEventsLeaveStoredSubscriptions(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	resetSchema(t, conn)

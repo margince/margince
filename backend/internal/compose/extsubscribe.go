@@ -19,12 +19,14 @@ import (
 	"runtime/debug"
 	"slices"
 
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/margince/margince/backend/internal/compose/extdelivery"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/instrument"
 	kevents "github.com/margince/margince/backend/internal/shared/kernel/events"
+	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/pkg/extension"
 )
@@ -46,6 +48,9 @@ type ComposedSubscription struct {
 	Unit    extension.Name
 	Version extension.Version
 	Sub     extension.Subscription
+	// composed is the composition the listener was declared in, whose runtime
+	// binding each delivery's Runtime is built over.
+	composed *Extensions
 }
 
 // GroupName is the consumer group this listener consumes on:
@@ -143,8 +148,10 @@ func (c ComposedSubscription) handlerOver(db *database.DB, log *slog.Logger) fun
 		ctx = principal.WithCorrelationID(ctx, env.Trace.CorrelationID)
 		ctx = principal.WithCausationEvent(ctx, env.EventID)
 
-		deps := boundExtensionRuntime()
-		seat, hasSeat, err := extdelivery.ServiceMember(ctx, deps.pool, string(c.Unit), memberConnectedTx, liveMemberPrincipal)
+		deps := c.composed.binding()
+		seat, hasSeat, err := extdelivery.ServiceMember(ctx, deps.pool, string(c.Unit), func(ctx context.Context, tx pgx.Tx, unit string, member ids.UUID) (bool, error) {
+			return memberConnectedTx(ctx, tx, c.composed, unit, member)
+		}, liveMemberPrincipal)
 		if err != nil {
 			return err
 		}

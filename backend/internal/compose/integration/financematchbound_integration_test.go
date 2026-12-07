@@ -47,6 +47,7 @@ func (p paddedBooksSource) Customers(ctx context.Context) ([]finance.SourceCusto
 // A company's suggestions read only the customers that carry one of its keys.
 // So customers that match nothing cost no statement more.
 func TestACompanysSuggestionsCostTheSameWhateverTheDirectorySize(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixtureOf(t, paddedBooksSource{})
 	statements := func() int64 {
 		t.Helper()
@@ -69,6 +70,7 @@ func TestACompanysSuggestionsCostTheSameWhateverTheDirectorySize(t *testing.T) {
 // every way a suggestion is found, among customers that match nothing. A
 // half-width kana name selects the company of its full-width spelling.
 func TestACompanysSuggestionsAreTheSettingsPagesOntoIt(t *testing.T) {
+	t.Parallel()
 	f := setupMatchFixtureOf(t, paddedBooksSource{padding: 40})
 	gana := companyIDOf(f.e.SeedCompany(t, "株式会社ガナテック", nil))
 	settings := allSuggestions(t, f)

@@ -16,6 +16,7 @@ import (
 )
 
 func TestAnonymizingALegacySourceKeepsThePrivacyCertificateEmpty(t *testing.T) {
+	t.Parallel()
 	e := setupSARIdentifiers(t)
 	ctx := context.Background()
 	tx, err := e.owner.Begin(ctx)

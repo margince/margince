@@ -15,6 +15,7 @@ import (
 )
 
 func TestASaveFromAnOlderCopyOfARequestIsRefused(t *testing.T) {
+	t.Parallel()
 	e := setupDSR(t)
 	request := e.mustCreate(t, dsrKindAccess, "revision@dsr.test")
 	read := `"expected_updated_at":"` + request.UpdatedAt.Format(time.RFC3339Nano) + `"`

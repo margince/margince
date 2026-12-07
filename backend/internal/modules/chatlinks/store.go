@@ -184,6 +184,23 @@ func readLiveLink(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID, lock
 	return link, err
 }
 
+// unlinkedAlready answers nil for a record whose link is archived, and
+// ErrLinkNotFound for one that never had one.
+func unlinkedAlready(ctx context.Context, tx pgx.Tx, kind string, id ids.UUID) error {
+	column, err := recordColumn(kind)
+	if err != nil {
+		return err
+	}
+	var had bool
+	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM chat_link WHERE `+column+` = $1 AND archived_at IS NOT NULL)`, id).Scan(&had); err != nil {
+		return err
+	}
+	if !had {
+		return ErrLinkNotFound
+	}
+	return nil
+}
+
 // auditImage is the audit trail's view of a link. The card and cursor stay
 // out: they are sync state, not a decision anyone made.
 func auditImage(l Link) map[string]any {

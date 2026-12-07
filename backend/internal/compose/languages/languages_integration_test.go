@@ -21,6 +21,7 @@ import (
 const insertActivity = `INSERT INTO activity (kind, source, captured_by, language) VALUES ('note', 'manual', 'system:test', 'ar')`
 
 func TestAUnitLanguageIsStoredWithNoCoreMigration(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := context.Background()
 	owner := integration.OwnerConn(t)
@@ -51,6 +52,7 @@ func TestAUnitLanguageIsStoredWithNoCoreMigration(t *testing.T) {
 }
 
 func TestReconcileRefusesAUnitThatDeclaresACoreLanguageAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	units := []extension.Extension{{Name: "bad-pack", Languages: []extension.Language{
 		{Code: "ar", Label: "Arabic"}, {Code: "de", Label: "Deutsch"},
@@ -66,6 +68,7 @@ func TestReconcileRefusesAUnitThatDeclaresACoreLanguageAndWritesNothing(t *testi
 
 // The report lists a row the new keys would have refused, and changes nothing.
 func TestTheReportListsAnOldNoticeLanguageAndChangesNothing(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := principal.SystemActing(e.Admin(), "system:datatask-test")
 	owner := integration.OwnerConn(t)

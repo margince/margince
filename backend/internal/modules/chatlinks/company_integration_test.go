@@ -14,6 +14,7 @@ import (
 )
 
 func TestCompanyChannelIsIndependentOfItsDeals(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	grant := principal.ObjectGrant{Read: true, Update: true}
 	ctx := e.seatWith(e.rep, principal.RowScopeOwn, map[string]principal.ObjectGrant{RecordCompany: grant, RecordDeal: grant, RecordProject: grant})

@@ -7,7 +7,6 @@ package meetingbrief
 
 import (
 	"context"
-	"os"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -17,23 +16,13 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
-// ownerDSN is the owner database of the integration lane. An unset value would
-// let pgx fall back to a local default and set up whatever database that is.
-func ownerDSN(t *testing.T) string {
-	t.Helper()
-	dsn := os.Getenv("MARGINCE_TEST_DSN")
-	if dsn == "" {
-		t.Fatal("MARGINCE_TEST_DSN not set: run `make db-up` (integration tests fail loudly, they never skip)")
-	}
-	return dsn
-}
-
 // The buyer's side is the room plus the colleagues at the deal's company, else
 // at the lead attendee's. Only
 // current colleagues the reader may see count, however many the company has.
 func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
+	t.Parallel()
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN(t))
+	owner, err := pgx.Connect(ctx, testdb.New(t).OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -42,9 +31,6 @@ func TestTheBuyersSideIsTheRoomAndItsColleagues(t *testing.T) {
 			t.Errorf("closing the owner connection: %v", err)
 		}
 	})
-	if err := testdb.EnsureSchema(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
 	tx, err := owner.Begin(ctx)
 	if err != nil {
 		t.Fatal(err)

@@ -249,6 +249,7 @@ func proveX03PipelineAtCompaniesQuietSixtyDays(t *testing.T) {
 // The meeting filter reads activities, so it is not offered to a seat that may
 // not read them.
 func TestTheMeetingFilterIsNotOfferedWithoutTheActivityGrant(t *testing.T) {
+	t.Parallel()
 	q := setupQuiet(t)
 	_, err := q.openAmount(quietSeat(q.Env, "activity"), t, filterOn("meeting_ahead", analyticsquery.OpEq, true))
 	var refusal *analyticsquery.RefusalError
@@ -269,6 +270,7 @@ var quietProofs = map[string]func(*testing.T){
 }
 
 func TestQuietDealQuestionsAnswerThroughDerivedFilters(t *testing.T) {
+	t.Parallel()
 	var doc struct {
 		Questions []struct {
 			ID   string `json:"id"`

@@ -56,6 +56,7 @@ func (e *env) whatsappRows(t *testing.T) int {
 }
 
 func TestVerifyAndConnectSubscribesOnceForTwoNumbersOfOneAccount(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
 
@@ -88,6 +89,7 @@ func TestVerifyAndConnectSubscribesOnceForTwoNumbersOfOneAccount(t *testing.T) {
 }
 
 func TestARepCannotUseTheSetupActions(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
 	live := e.connectUnder(t, "p2", "app-secret", "w1")
@@ -107,6 +109,7 @@ func TestARepCannotUseTheSetupActions(t *testing.T) {
 }
 
 func TestARefusedSetupStepWritesNothing(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name, phone string
 		token       whatsapptest.Token
@@ -136,6 +139,7 @@ func TestARefusedSetupStepWritesNothing(t *testing.T) {
 }
 
 func TestAFailedSubscriptionIsRetriedWithoutDuplicates(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
 	graph.FailSubscribe = 1
@@ -163,6 +167,7 @@ func TestAFailedSubscriptionIsRetriedWithoutDuplicates(t *testing.T) {
 }
 
 func TestCheckingALiveConnectionNeverTakesItOffline(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
 	live := e.connectUnder(t, "p2", "app-secret-live", "w1")
@@ -203,6 +208,7 @@ func TestCheckingALiveConnectionNeverTakesItOffline(t *testing.T) {
 // of two businesses verify with the same app secret. Each item still files only
 // under the number and account it was connected with.
 func TestASharedAppSecretFilesEachItemUnderItsOwnBusinessOnly(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	first := e.connectUnder(t, "pa", "shared-app-secret", "wa")
 	second := e.connectUnder(t, "pb", "shared-app-secret", "wb")
@@ -226,6 +232,7 @@ func TestASharedAppSecretFilesEachItemUnderItsOwnBusinessOnly(t *testing.T) {
 }
 
 func TestALocalRefusalReachesMetaNever(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	graph := withGraph(t, e)
 	e.connectUnder(t, "p2", "app-secret", "w1")
@@ -251,6 +258,7 @@ func TestALocalRefusalReachesMetaNever(t *testing.T) {
 // An installation with no credential store could not seal the token, so the
 // connect is refused before Meta is asked to subscribe the app.
 func TestAConnectWithoutACredentialStoreReachesMetaNever(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
 	graph := withGraph(t, e)
@@ -265,6 +273,7 @@ func TestAConnectWithoutACredentialStoreReachesMetaNever(t *testing.T) {
 
 // The number lookup stores nothing, so it answers without a credential store.
 func TestANumberLookupNeedsNoCredentialStore(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	e.store = capture.NewChannelStore(e.db, nil, telegram.NewAPI(nil, ""), nil)
 	withGraph(t, e)

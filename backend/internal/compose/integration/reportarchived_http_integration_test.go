@@ -17,6 +17,7 @@ import (
 )
 
 func TestAnArchivedReportIsListedApartAndTakesNoNewWork(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	selection := AnyMap{"period": "this_month", "target_basis": "month", "close_window": "all_open", "metrics": []string{"bookings_won"}}
@@ -45,6 +46,7 @@ func TestAnArchivedReportIsListedApartAndTakesNoNewWork(t *testing.T) {
 }
 
 func TestARestoredReportReturnsToTheLiveLibrary(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	selection := AnyMap{"period": "this_month", "target_basis": "month", "close_window": "all_open", "metrics": []string{"bookings_won"}}
@@ -67,6 +69,7 @@ func TestARestoredReportReturnsToTheLiveLibrary(t *testing.T) {
 }
 
 func TestAFailedSnapshotOfAnArchivedReportCannotBeRetried(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	selection := AnyMap{"period": "this_month", "target_basis": "month", "close_window": "all_open", "metrics": []string{"bookings_won"}}

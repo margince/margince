@@ -137,9 +137,13 @@ record stays readable by id. A few operations remove a part of a record, such as
 
 ## Archived records
 
+Every `DELETE` in the contract states `x-archives`. With `true`, it archives the row its path names,
+such as a contact on a project or a document in a deal room. The rows below follow.
+
 | Request on an archived record | Answer |
 |---|---|
 | The archive operation again | The same status as the first archive. Nothing changes, and no event is sent. `If-Match` is not checked, so a retry with the version you sent first gets the same answer. |
+| The archive of a part, such as a document in a room, when the record above it in the path is archived | `409 record_archived`, also when the part was archived before. This answer comes before the one for the archive operation again. |
 | A change, such as `PATCH`, or a write that adds to the record | `409 record_archived`. `details.restorable` says whether the kind has a restore. If it is `true`, restore the record first: use the kind's restore operation, or restore it in the app. If it is `false`, the record stays as it is. |
 | A change you may not make on a live record either | `403`, the same answer as on a live record. Your permission is checked before the archived state. |
 | A handoff of an archived lead or contact | `409 record_archived`. |

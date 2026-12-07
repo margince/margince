@@ -1,9 +1,7 @@
 import type { components } from "../../api/schema";
-import { Badge } from "../../design-system/atoms";
-import { LEAD_STATUS_LABEL } from "../../format/leadstatus";
-import { useT } from "../../i18n";
+import { leadStatusLabel } from "../../format/leadstatus";
+import type { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
-import { labelFor } from "../../lib/labelfor";
 import { isOpenStatus } from "./leadpresentation.board";
 
 export {
@@ -23,33 +21,7 @@ type StatusOption = Readonly<{ value: Lead["status"]; label: MessageKey }>;
 
 export const LEAD_STATUS_FILTER_OPTIONS: readonly StatusOption[] = (
   ["new", "contacted", "engaged", "promoted", "disqualified"] as const
-).map((value) => ({ value, label: labelFor(LEAD_STATUS_LABEL, value) }));
-
-/**
- * The catalogue key for a status, shared by the badge and the readings strip,
- * so one lead cannot read "Qualified" in a pill and "promoted" beside it.
- */
-export function leadStatusLabel(status: Lead["status"]): MessageKey {
-  return labelFor(LEAD_STATUS_LABEL, status);
-}
-
-// The ladder's colours: a new lead is quiet, contact is in motion, engaged
-// is the signal worth noticing; the terminal pair is muted.
-function statusTone(status: Lead["status"]): "accent" | "success" | undefined {
-  switch (status) {
-    case "contacted":
-      return "accent";
-    case "engaged":
-      return "success";
-    default:
-      return undefined;
-  }
-}
-
-export function StatusBadge({ status }: Readonly<{ status: Lead["status"] }>) {
-  const t = useT();
-  return <Badge tone={statusTone(status)}>{t(leadStatusLabel(status))}</Badge>;
-}
+).map((value) => ({ value, label: leadStatusLabel(value) }));
 
 export function promoteEligible(lead: Lead): boolean {
   return isOpenStatus(lead.status) && Boolean(lead.email);

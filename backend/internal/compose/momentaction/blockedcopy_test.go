@@ -15,6 +15,10 @@ import (
 
 func TestBlockedCopyCatalog(t *testing.T) { langcopytest.Census(t, blockedWords) }
 
+func TestEveryDonePhraseIsWrittenInEveryShippedLanguage(t *testing.T) {
+	langcopytest.Census(t, doneWords)
+}
+
 var spoken = []string{"en", "de", "vi"}
 
 // promised turns the card's recommended action into Done on a task or a claim.

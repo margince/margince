@@ -32,7 +32,6 @@ import (
 	"github.com/margince/margince/backend/internal/modules/approvals"
 	"github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
-	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/blobstore"
 	"github.com/margince/margince/backend/internal/platform/jobs"
 	"github.com/margince/margince/backend/internal/platform/webread"
@@ -204,7 +203,7 @@ func newSiteDeepReadWorker(pool *pgxpool.Pool, brain, factBrain, triageBrain com
 		fetch:       fetcher,
 		blob:        blob,
 		approvals:   NewApprovalsService(InstallationDB(pool)),
-		authority:   identity.NewService(pool),
+		authority:   IdentityService(pool),
 		autoEnrich:  capture.NewAutoEnrichStore(InstallationDB(pool)),
 		settings:    capture.NewSettings(NewSettingsStore(pool), StoredConfig(pool)),
 		log:         log,
@@ -296,7 +295,7 @@ func (w *siteDeepReadWorker) run(ctx context.Context, args SiteDeepReadArgs) err
 	// Everything past the claim runs as the requester the ROW names — the
 	// dossier row is the authority on who asked, never the job payload — so the
 	// provenance on what this read writes is the row's answer too.
-	ctx, err = readPrincipals(ctx, identity.NewService(w.pool), claim.RequestedBy, args.SiteReadID)
+	ctx, err = readPrincipals(ctx, IdentityService(w.pool), claim.RequestedBy, args.SiteReadID)
 	if workRefused(err) {
 		return w.fail(ctx, args.SiteReadID, fmt.Errorf("site deep read %s: the colleague who asked for it can no longer act: %w", args.SiteReadID, err))
 	}

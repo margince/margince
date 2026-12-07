@@ -10,6 +10,7 @@ package integration
 // takes.
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"testing"
@@ -54,6 +55,12 @@ func madeDeal(t *testing.T, e *apptest.AppEnv) madeRecord {
 	return made(t, e, "/v1/deals", AnyMap{"name": "Archive fixture deal", "pipeline_id": stages.PipelineID, "stage_id": stages.Open, "source": "manual"})
 }
 
+func madeProject(t *testing.T, e *apptest.AppEnv) madeRecord {
+	t.Helper()
+	company := madeCompany(t, e)
+	return made(t, e, "/v1/projects", AnyMap{"name": "Archive fixture project", "company_id": company.ID, "source": "manual"})
+}
+
 func madePipeline(t *testing.T, e *apptest.AppEnv) madeRecord {
 	t.Helper()
 	return made(t, e, "/v1/pipelines", AnyMap{"name": "Archive fixture pipeline " + ids.NewV7().String()[24:], "stages": []AnyMap{{"name": "Scout", "position": 1}}})
@@ -72,6 +79,20 @@ func myUserID(t *testing.T, e *apptest.AppEnv) string {
 	return me.User.ID
 }
 
+// myVoiceProfile is the caller's live voice profile, made when it has none: a
+// user holds one at a time.
+func myVoiceProfile(t *testing.T, e *apptest.AppEnv) madeRecord {
+	t.Helper()
+	var live struct {
+		Data []madeRecord `json:"data"`
+	}
+	mustCall(t, e, "GET", "/v1/voice-profiles", nil, http.StatusOK, &live)
+	if len(live.Data) > 0 {
+		return live.Data[0]
+	}
+	return made(t, e, "/v1/voice-profiles", AnyMap{})
+}
+
 type archivedRecordFixture func(t *testing.T, e *apptest.AppEnv) archivedSubject
 
 var archiveFixtures = map[string]archivedRecordFixture{
@@ -85,8 +106,7 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return byID(madeDeal(t, e), AnyMap{"name": "Edited"})
 	},
 	"archiveProject": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		company := madeCompany(t, e)
-		return byID(made(t, e, "/v1/projects", AnyMap{"name": "Archive fixture project", "company_id": company.ID, "source": "manual"}), AnyMap{"name": "Edited"})
+		return byID(madeProject(t, e), AnyMap{"name": "Edited"})
 	},
 	"archivePipeline": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
 		return byID(madePipeline(t, e), AnyMap{"name": "Edited"})
@@ -167,7 +187,7 @@ var archiveFixtures = map[string]archivedRecordFixture{
 		return archivedSubject{params: map[string]string{"key": role.Key}, record: role.Key, version: role.Version, edit: AnyMap{"name": "Edited"}}
 	},
 	"deleteVoiceProfile": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
-		return byID(made(t, e, "/v1/voice-profiles", AnyMap{}), AnyMap{"auto_learning_enabled": true})
+		return byID(myVoiceProfile(t, e), AnyMap{"auto_learning_enabled": true})
 	},
 	"archiveProduct": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
 		return byID(made(t, e, "/v1/products", AnyMap{"name": "Archive fixture product", "currency": "EUR", "unit_price_minor": 10000}), AnyMap{"name": "Edited"})
@@ -200,6 +220,67 @@ var archiveFixtures = map[string]archivedRecordFixture{
 	"archiveConsentPurpose": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
 		purpose := made(t, e, "/v1/consent-purposes", AnyMap{"key": "archive_fixture_" + ids.NewV7().String()[24:], "label": "Archive fixture purpose"})
 		return byID(purpose, AnyMap{"label": "Edited"})
+	},
+	"removeProjectStakeholder": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		project, contact := madeProject(t, e), madeContact(t, e)
+		var edge madeRecord
+		mustCall(t, e, "PUT", "/v1/projects/"+project.ID+"/stakeholders", AnyMap{"contact_id": contact.ID, "role": "sponsor"}, http.StatusOK, &edge)
+		return archivedSubject{params: map[string]string{"id": project.ID, "contact_id": contact.ID}, record: edge.ID}
+	},
+	"removeProjectCompany": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		project, company := madeProject(t, e), madeCompany(t, e)
+		mustCall(t, e, "PUT", "/v1/projects/"+project.ID+"/companies", AnyMap{"company_id": company.ID}, http.StatusOK, nil)
+		var edge string
+		if err := e.Pool.QueryRow(context.Background(), `SELECT id::text FROM relationship WHERE project_id = $1 AND company_id = $2`,
+			project.ID, company.ID).Scan(&edge); err != nil {
+			t.Fatalf("reading the project's company edge: %v", err)
+		}
+		return archivedSubject{params: map[string]string{"id": project.ID, "company_id": company.ID}, record: edge}
+	},
+	"deleteAutomation": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		automation := made(t, e, "/v1/automations", AnyMap{
+			"key": "assign_lead_owner", "name": "Archive fixture routing",
+			"params": AnyMap{"owners": []string{myUserID(t, e)}, "cap_per_owner": 3},
+		})
+		return byID(automation, AnyMap{"name": "Edited"})
+	},
+	"disqualifyLead": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		return byID(made(t, e, "/v1/leads", AnyMap{"full_name": "Archive Fixture Lead", "source": "manual"}), AnyMap{"title": "Edited"})
+	},
+	"endPartnerProgram": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		company := madeCompany(t, e)
+		var partner madeRecord
+		mustCall(t, e, "PUT", "/v1/companies/"+company.ID+"/partner", AnyMap{"partner_role": "consulting"}, http.StatusOK, &partner)
+		return archivedSubject{params: map[string]string{"id": company.ID}, record: company.ID, version: partner.Version, edit: AnyMap{"partner_role": "referral"}}
+	},
+	"deleteVoiceCorpusSource": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		profile := myVoiceProfile(t, e)
+		var filed struct {
+			Source madeRecord `json:"source"`
+		}
+		mustCall(t, e, "POST", "/v1/voice-profiles/"+profile.ID+"/sources", AnyMap{
+			"kind": "other", "source_label": "A note", "register": "general", "source_ref": "archive-fixture", "format": "text",
+			"content": "These are the words I wrote myself and want kept exactly so.",
+		}, http.StatusCreated, &filed)
+		return archivedSubject{
+			params: map[string]string{"id": profile.ID, "sourceId": filed.Source.ID},
+			record: filed.Source.ID, version: filed.Source.Version, edit: AnyMap{"included": false},
+		}
+	},
+	"removeDealRoomDocument": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
+		deal := madeDeal(t, e)
+		status, raw := apptest.UploadAs(t, e, nil, "deal", deal.ID, []byte("%PDF-1.4 room fixture"))
+		if status != http.StatusCreated {
+			t.Fatalf("uploading the room's file → %d: %s", status, raw)
+		}
+		room := made(t, e, "/v1/deal-rooms", AnyMap{"deal_id": deal.ID, "title": "Archive fixture room"})
+		document := made(t, e, "/v1/deal-rooms/"+room.ID+"/documents", AnyMap{
+			"attachment_id": apptest.AttachmentIDOf(t, raw), "group_key": "legal", "source": "manual",
+		})
+		return archivedSubject{
+			params: map[string]string{"id": room.ID, "documentId": document.ID},
+			record: document.ID, version: document.Version, edit: AnyMap{"title": "Edited"},
+		}
 	},
 	"deleteAttachment": func(t *testing.T, e *apptest.AppEnv) archivedSubject {
 		contact := madeContact(t, e)

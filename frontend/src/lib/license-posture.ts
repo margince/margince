@@ -35,12 +35,11 @@ type LicenseEntitlement = components["schemas"]["LicenseEntitlement"];
  * `trial` is a production installation with no licence, on its free 14 days
  * or past them. It is not a fault while it runs; `useTrialStanding` counts it.
  *
- * `grace` is a valid licence past its expiry. It works today, but a restart
- * after the module's grace period ends refuses to boot, so the chrome warns
- * until it is renewed. Over the seat cap and renewal due stay off this type:
- * nothing stops on either, and the settings card gives the numbers.
+ * Over the seat cap and renewal due stay off this type: nothing stops on
+ * either, and the settings card gives the numbers. A licence past its expiry
+ * locks the installation, and the lock screen states it.
  */
-export type LicensePosture = "ok" | "grace" | "refused" | "none" | "trial";
+export type LicensePosture = "ok" | "refused" | "none" | "trial";
 
 export const LICENSE_ENTITLEMENT_KEY = ["installation-license"] as const;
 
@@ -103,7 +102,6 @@ export function useLicensePosture(): LicensePosture | undefined {
 export function licensePostureOf(
   entitlement: LicenseEntitlement,
 ): LicensePosture {
-  // The state decides first, so a refused entitlement never reads as grace.
   if (entitlement.state === "rejected") {
     return "refused";
   }
@@ -113,7 +111,7 @@ export function licensePostureOf(
   if (entitlement.state !== "valid") {
     return "none";
   }
-  return entitlement.license?.in_grace ? "grace" : "ok";
+  return "ok";
 }
 
 type LicenseTrial = components["schemas"]["LicenseTrial"];

@@ -52,6 +52,7 @@ func briefedCompany(t *testing.T, e *Env, meeting ids.UUID) string {
 
 // The deal's company is the buyer, whoever sorts first by name.
 func TestTheBriefIsAboutTheDealsCompanyNotTheFirstAttendee(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	room := seedLeadRoom(t, e)
 	var buyerCompany ids.UUID
@@ -69,6 +70,7 @@ func TestTheBriefIsAboutTheDealsCompanyNotTheFirstAttendee(t *testing.T) {
 // With no deal and no organiser among the contacts, the first attendee by
 // name leads.
 func TestWithNoDealAndNoOrganiserTheFirstAttendeeLeads(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	room := seedLeadRoom(t, e)
 	if got := briefedCompany(t, e, room.meeting); got != "Aardvark Referrals" {
@@ -78,6 +80,7 @@ func TestWithNoDealAndNoOrganiserTheFirstAttendeeLeads(t *testing.T) {
 
 // With no deal, an organiser who is a contact leads.
 func TestWithNoDealTheExternalOrganiserLeads(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	room := seedLeadRoom(t, e)
 	if _, err := OwnerConn(t).Exec(context.Background(),

@@ -14,14 +14,16 @@ import (
 	"github.com/margince/margince/backend/internal/modules/capture/telegram"
 	"github.com/margince/margince/backend/internal/modules/capture/whatsapp"
 	"github.com/margince/margince/backend/internal/modules/capture/zalo"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 )
 
 // New is the channel-connection store. vault may be nil; the handlers receive
-// theirs later (WithKeyvault).
-func New(db *database.DB, vault keyvault.Vault, log *slog.Logger) *capture.ChannelStore {
-	return capture.NewChannelStore(db, vault, telegram.NewAPI(nil, ""), log).WithAuthority(messengeraccounts.MemberAuthority).
+// theirs later (WithKeyvault). objects is the composition's RBAC vocabulary,
+// which a member's live grants are read under.
+func New(db *database.DB, vault keyvault.Vault, log *slog.Logger, objects identity.RbacObjects) *capture.ChannelStore {
+	return capture.NewChannelStore(db, vault, telegram.NewAPI(nil, ""), log).WithAuthority(messengeraccounts.MemberAuthority(objects)).
 		WithWhatsAppGraph(whatsapp.NewClient(nil, "", "")).WithZaloClient(zalo.NewClient(nil, "", "")).
 		WithReplyWorkCloser(ReplyWorkCloser(db))
 }

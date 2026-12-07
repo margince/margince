@@ -19,6 +19,7 @@ import (
 // A caller without the update grant moves no task and does not abort the
 // handover. A dead connection fails the move and the count.
 func TestHandingOverTasksNeedsTheUpdateGrantAndASoundConnection(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	store := NewStore(database.BindTo(e.pool, ids.From[ids.WorkspaceKind](e.ws)))
 	from, to := ids.From[ids.UserKind](e.rep), ids.From[ids.UserKind](e.other)
@@ -69,6 +70,7 @@ func noUpdateGrant(e *promiseEnv) context.Context {
 
 // A caller with workspace-wide read counts every open task the member holds.
 func TestAWorkspaceWideReaderCountsAMembersOpenTasks(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	task := ids.NewV7()
 	e.exec(t, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by, assignee_id, is_done)
@@ -100,6 +102,7 @@ func noReadGrant(e *promiseEnv) context.Context {
 // The handover reads its candidates without a lock. A task its holder passed
 // to a colleague after that read stays with the colleague.
 func TestAHandoverLeavesATaskPassedOnAfterItWasRead(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	colleague := ids.NewV7()
 	e.exec(t, `INSERT INTO app_user (id, email, display_name) VALUES ($1, $2, 'Colleague')`, colleague, "colleague-"+colleague.String()+"@promises.test")

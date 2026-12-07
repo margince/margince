@@ -51,7 +51,9 @@ Also called: trial ended, trial expired, Margince stopped working, locked.
 
 ### What happens when a licence ends?
 When your licence passes its end date, or its key is not valid, Margince locks in the same way.
-There is no grace period. **Settings → Seats and license** warns you 90 days before the end date.
+Margince stays locked in the grace period, and the lock screen tells a member who may read the
+licence the day it ends. **Settings → Seats and license** warns you as long before the end date as
+the grace period lasts, or at once without a later grace end.
 Every member sees **Your Margince license is no longer valid** in place of the app, with the same
 button to write to the team. Nothing is deleted, and the new licence goes in as described above.
 Also called: licence expired, licence ended, licence not valid, renew the licence.

@@ -69,6 +69,7 @@ func seedEmployee(t *testing.T, e *Env, company ids.UUID, name string, owner ids
 }
 
 func TestCompanyContactsStateHowManyAreHiddenAndWhoHoldsThem(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	seedEmployee(t, e, company, "Visible Buyer", e.Rep1, false)
@@ -112,6 +113,7 @@ func TestCompanyContactsStateHowManyAreHiddenAndWhoHoldsThem(t *testing.T) {
 // An admin reads every contact except a capture-private one, which answers to
 // its owner alone. So the admin is told about that one, and only that one.
 func TestAnAdminIsToldOnlyAboutTheCapturePrivateContacts(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	seedEmployee(t, e, company, "Rep3's Shared Contact", e.Rep3, false)
@@ -131,6 +133,7 @@ func TestAnAdminIsToldOnlyAboutTheCapturePrivateContacts(t *testing.T) {
 }
 
 func TestHiddenBillingContactsNameTheirOwnerNotThemselves(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	company := e.SeedCompany(t, "Shared Account", &e.Rep1)
 	mine := e.SeedContact(t, "Visible Payer", &e.Rep1)

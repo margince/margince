@@ -28,8 +28,9 @@ var filedChatEntitySQL = `coalesce(
 	  ORDER BY bot.archived_at IS NULL DESC, bot.created_at DESC LIMIT 1))`
 
 // unstampedChatsSQL selects messages a chat connection filed before capture
-// stamped its legal entity on them.
-var unstampedChatsSQL = `FROM activity a WHERE a.legal_entity_id IS NULL AND a.kind = '` + KindMessage + `'
+// stamped its legal entity on them. A row under a retention hold refuses
+// every write, so it is left as it is.
+var unstampedChatsSQL = `FROM activity a WHERE a.legal_entity_id IS NULL AND a.restricted_at IS NULL AND a.kind = '` + KindMessage + `'
 	AND a.source_system = a.channel_provider AND ` + filedChatEntitySQL + ` IS NOT NULL`
 
 // ChatEntitiesDataTask stamps older chat messages with the legal entity of
@@ -39,7 +40,7 @@ func ChatEntitiesDataTask() datatask.Task {
 	return datatask.Task{
 		ID: "core/1796602690_chat_sending_companies", Version: 1,
 		Title:    systemtext.Literal("datatask.title.core.1796602690_chat_sending_companies"),
-		Requires: []string{"core/1796602690"},
+		Requires: []string{"core/1796640500"},
 		Steps: []datatask.Step{{
 			Name: "stamp_chat_entities", Limit: 200, MinLimit: 1,
 			Audit:         datatask.AuditPolicy{Reason: "capture's sink stamps the same entity on a new chat message from its connection, without an audit"},

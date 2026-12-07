@@ -4,12 +4,12 @@ package langcopytest
 
 var ownerSnapshot = styleSnapshot{
 	patterns: map[string]jsRegex{
-		"dash":                {`[–—]|--|\s-\s`, ""},
+		"dash":                {`[–—‒―⸺⸻﹘﹣－]|--|\s-\s`, ""},
 		"en.ampersand":        {`&`, ""},
 		"en.contraction":      {`\b(?:can|won|don|isn|aren|didn|doesn|couldn|wasn|hasn|haven)['’]t\b|\b(?:it|that|there|let)['’]s\b|\b(?:you|we|they)['’]re\b|\byou['’]ve\b`, "i"},
 		"en.i":                {`\bI\b|\b[Mm]yself\b`, ""},
 		"en.quoted":           {`“[^”]*”`, "g"},
-		"en.spelling":         {`\b(?:colour\w*|organis\w*|behaviour\w*|favourite\w*|centre[ds]?|licence[ds]?|cancell(?:ed|ing)|labell(?:ed|ing)|analyse[dr]?|analysing|catalogue[ds]?|recognis\w*|customis\w*|authoris\w*|prioritis\w*|summaris\w*|initialis\w*|optimis(?:e[ds]?|ing|ations?|ers?|ab(?:le|ly|ility))|synchronis\w*|programmes?|grey(?:s|ed|ish)?|enrolments?|enrols?)\b`, "i"},
+		"en.spelling":         {`\b(?:re|un|de|non|pre|mis)?(?:colour\w*|organis\w*|behaviour\w*|favour\w*|honour\w*|neighbour\w*|labour\w*|endeavour\w*|humour\w*|rumour\w*|flavour\w*|centre[ds]?|licence[ds]?|defences?|offences?|judgements?|(?:cancell|labell|modell|travell|signall|channell|levell|fuell|totall|counsell|tunnell)(?:ed|ing|ers?|ors?)|analyse[dr]?|analysing|catalogue[ds]?|recognis\w*|customis\w*|authoris\w*|prioritis\w*|summaris\w*|initialis\w*|normalis\w*|utilis\w*|standardis\w*|serialis\w*|categoris\w*|visualis\w*|personalis\w*|minimis\w*|maximis\w*|finalis(?:e[ds]?|ing|ations?)|optimis(?:e[ds]?|ing|ations?|ers?|ab(?:le|ly|ility))|synchronis\w*|programmes?|grey(?:s|ed|ish)?|enrolments?|enrols?)\b`, "i"},
 		"en.we":               {`\b(?:We|we|Us|us|Our|our|Ours|ours)\b`, ""},
 		"vi.chung-ta":         {`(?<![\p{L}])(?:chúng ta|mình)(?![\p{L}])`, "iu"},
 		"vi.chung-toi":        {`(?<![\p{L}])(?:chúng tôi)(?![\p{L}])`, "iu"},
@@ -43,6 +43,8 @@ var ownerSnapshot = styleSnapshot{
 		`hàng đợi công việc`,
 		`bản tóm tắt buổi sáng`,
 		`briefing`,
+		`bản chuẩn bị`,
+		`bản tóm tắt cuộc họp`,
 		`chấp thuận`,
 		`phán quyết`,
 		`verdict`,

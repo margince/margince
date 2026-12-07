@@ -51,6 +51,7 @@ func (e *revocationEnv) chatMember(t *testing.T, network ChatNetwork, account st
 }
 
 func TestARetiredMembersChatAccountsAreFreedForASuccessor(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "chat-retire")
 	e.svc.WithMemberWork(noMemberWork{})
 	leaver := e.seat(t, "leaver", "rep")
@@ -91,6 +92,7 @@ func TestARetiredMembersChatAccountsAreFreedForASuccessor(t *testing.T) {
 }
 
 func TestAChatCodeIsDatedAndJudgedByTheDatabaseClock(t *testing.T) {
+	t.Parallel()
 	e := setupRevocationEnv(t, "chat-clock")
 	e.svc.now = func() time.Time { return time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC) }
 	e.confirm(t, e.member, ChatTelegram, "", "7001")

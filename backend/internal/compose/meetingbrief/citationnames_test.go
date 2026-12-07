@@ -11,7 +11,13 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
+
+func TestTheWordForAnUnknownConversationKindCoversEveryLanguage(t *testing.T) {
+	langcopytest.Census(t, map[string]langcopy.Phrase{"unknownKindWord": unknownKindWord})
+}
 
 // Every citation reads as the record it is. A chat message has no subject, so
 // it is named by its kind and day; a contact and a deal by their names. A chip

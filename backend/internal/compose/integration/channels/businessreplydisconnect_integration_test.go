@@ -17,6 +17,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose"
 	"github.com/margince/margince/backend/internal/compose/channelstore"
 	"github.com/margince/margince/backend/internal/modules/capture"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/keyvault"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
@@ -65,6 +66,7 @@ var accountEndings = []accountEnding{
 // Every way a business account ends closes its open reply tasks, each with its
 // own audit row. Its work does not stay open where nobody can see it.
 func TestAnEndedBusinessAccountClosesItsReplyTasks(t *testing.T) {
+	t.Parallel()
 	for _, ending := range accountEndings {
 		t.Run(ending.name, func(t *testing.T) {
 			r := newReplyWorkEnv(t)
@@ -124,7 +126,7 @@ func mustEnd(t *testing.T, err error) {
 
 // channelAdminStore is the channel store as the API wires it.
 func channelAdminStore(r replyWorkEnv) *capture.ChannelStore {
-	return channelstore.New(r.e.DB(), keyvault.NewMemory(), nil)
+	return channelstore.New(r.e.DB(), keyvault.NewMemory(), nil, identity.RbacObjects{})
 }
 
 func channelAdmin(r replyWorkEnv) context.Context {

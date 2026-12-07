@@ -18,6 +18,7 @@ import (
 )
 
 func TestADeepReadAColleagueAskedForWritesAsTheirAgentAndKeepsItsRowAsTheSystem(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	company := insertCompany(t, e, e.Rep1, "acme.example", "")
 	worker, _ := newDeepReadTestWorker(e, acmeDeepSite(), acmeDeepBrain())
@@ -41,6 +42,7 @@ func TestADeepReadAColleagueAskedForWritesAsTheirAgentAndKeepsItsRowAsTheSystem(
 }
 
 func TestADeepReadForARequesterWithoutTheGrantFailsAndWritesNoFinding(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	company := insertCompany(t, e, e.Rep1, "acme.example", "")
 	worker, _ := newDeepReadTestWorker(e, acmeDeepSite(), acmeDeepBrain())
@@ -59,6 +61,7 @@ func TestADeepReadForARequesterWithoutTheGrantFailsAndWritesNoFinding(t *testing
 }
 
 func TestADeepReadMarginceStartedWritesAsTheSystem(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	company := insertCompany(t, e, e.Rep1, "acme.example", "")
 	e.WsExec(t, `INSERT INTO capture_auto_enrich_state (company_id) VALUES ($1)`, company)

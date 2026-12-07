@@ -65,6 +65,7 @@ func seedNearMatch(ctx context.Context, t *testing.T, e *integration.Env, card c
 }
 
 func TestAVCardNearMatchBecomesOneDurableProposal(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	candidate := seedNearMatch(ctx, t, e, reviewedCard())
@@ -144,6 +145,7 @@ func companyLessReviewedCard() contacts.VCardEntry {
 }
 
 func TestACardNamingNoCompanyCanStillBeStaged(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	candidate := seedNearMatch(ctx, t, e, companyLessReviewedCard())
@@ -218,6 +220,7 @@ func vacuousReviewedCard() contacts.VCardEntry {
 // this kind's staged_by field also happens to disambiguate but which no
 // self-only kind's join is scoped by on its own.
 func TestAVacuousCardDoesNotSupersedeAnotherSubjectsPendingReview(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	adminCtx := e.Admin()
 	repCtx := e.As(e.Rep1, nil, integration.AdminPerms)
@@ -262,6 +265,7 @@ func TestAVacuousCardDoesNotSupersedeAnotherSubjectsPendingReview(t *testing.T) 
 // itself, which is exactly what the engine's separate diff-hash JOIN step
 // would otherwise ignore.
 func TestATwoMembersCardsWithNoCandidateDoNotJoinIntoOneReview(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	adminCtx := e.Admin()
 	repCtx := e.As(e.Rep1, nil, integration.AdminPerms)
@@ -308,6 +312,7 @@ func coworkerNamedCard() contacts.VCardEntry {
 // need only observe (or guess) to reproduce another member's card byte for
 // byte, if company alone still discriminated the identity.
 func TestATwoFieldCardDoesNotSupersedeAnotherSubjectsPendingReview(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	adminCtx := e.Admin()
 	repCtx := e.As(e.Rep1, nil, integration.AdminPerms)
@@ -345,6 +350,7 @@ func TestATwoFieldCardDoesNotSupersedeAnotherSubjectsPendingReview(t *testing.T)
 }
 
 func TestADeclinedVCardReviewIsNotReAsked(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	candidate := seedNearMatch(ctx, t, e, reviewedCard())
@@ -383,6 +389,7 @@ func TestADeclinedVCardReviewIsNotReAsked(t *testing.T) {
 // re-decidable. Without it the approval would commit and create a contact
 // with no name.
 func TestAnEditThatDropsTheCardIsRefusedWhileStillPending(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	candidate := seedNearMatch(ctx, t, e, reviewedCard())
@@ -420,6 +427,7 @@ func TestAnEditThatDropsTheCardIsRefusedWhileStillPending(t *testing.T) {
 }
 
 func TestAcceptingAVCardReviewForSomebodyWhoBecameALeadCreatesNothing(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	ctx := e.Admin()
 	candidate := seedNearMatch(ctx, t, e, reviewedCard())
@@ -506,6 +514,7 @@ func vcardInbox(e *integration.Env) approvalInbox {
 // contact. Otherwise the card reads as one with no candidate: no
 // alternative, and no id left in the staged change.
 func TestReadApprovalShowsAVCardCandidateOnlyToACallerWhoMayReadIt(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		name  string
 		hide  string
@@ -557,6 +566,7 @@ func TestReadApprovalShowsAVCardCandidateOnlyToACallerWhoMayReadIt(t *testing.T)
 }
 
 func TestReadApprovalOffersNoMergeForACardWithNoCandidate(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	member := importerSeat(t, e)
 	id := stagedCardFor(member, t, e, nil)
@@ -571,6 +581,7 @@ func TestReadApprovalOffersNoMergeForACardWithNoCandidate(t *testing.T) {
 }
 
 func TestReadApprovalFailsWhenTheCandidateCannotBeLookedUp(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	member := importerSeat(t, e)
 	existing := seedResembledContact(t, e)
@@ -591,6 +602,7 @@ func TestReadApprovalFailsWhenTheCandidateCannotBeLookedUp(t *testing.T) {
 // Approving through the tool still creates the separate contact, and the
 // decision's answer carries no candidate the caller may not read.
 func TestApprovingAVCardCardThroughTheToolCreatesASeparateContact(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	member := importerSeat(t, e)
 	existing := seedResembledContact(t, e)

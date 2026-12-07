@@ -35,6 +35,7 @@ const (
 )
 
 func TestASeatBoundDealReadAnswersOnlyWhatTheSeatMayOpen(t *testing.T) {
+	t.Parallel()
 	s := setupSystemRead(t)
 	seat := s.serviceSeat(t, seatNoDealGrants)
 	as := extension.UserID(seat.String())
@@ -65,6 +66,7 @@ func TestASeatBoundDealReadAnswersOnlyWhatTheSeatMayOpen(t *testing.T) {
 // A deal merged away answers for the deal it was merged into. A seat that may
 // read deals gets the survivor's colleagues; one that may not is refused.
 func TestResponsibleAsAnswersForTheSurvivorOfAMerge(t *testing.T) {
+	t.Parallel()
 	s := setupSystemRead(t)
 	reader, blind := s.serviceSeat(t, seatDealGrants), s.serviceSeat(t, seatNoDealGrants)
 	var pipeline, stage ids.UUID
@@ -106,6 +108,7 @@ func TestResponsibleAsAnswersForTheSurvivorOfAMerge(t *testing.T) {
 }
 
 func TestASeatWhoseRoleMasksTheAmountIsGivenNone(t *testing.T) {
+	t.Parallel()
 	s := setupSystemRead(t)
 	seat := s.serviceSeat(t, seatOwnDealGrants)
 	s.WsExec(t, `INSERT INTO field_mask (role_key, object, field, condition) VALUES ($1, 'deal', 'amount_minor', 'always')`,
@@ -135,6 +138,7 @@ func TestASeatWhoseRoleMasksTheAmountIsGivenNone(t *testing.T) {
 }
 
 func TestASeatAsksAboutAColleagueOnlyWithTheRosterRead(t *testing.T) {
+	t.Parallel()
 	s := setupSystemRead(t)
 	plain, admin := s.serviceSeat(t, seatDealGrants), s.serviceSeat(t, seatAdminDealGrants)
 	deal := extension.EntityRef{Type: fieldmask.Deal, ID: s.deal.String()}
@@ -159,6 +163,7 @@ func TestASeatAsksAboutAColleagueOnlyWithTheRosterRead(t *testing.T) {
 }
 
 func TestEmailsAsLeavesOutAUserTheMemberListDoesNotShow(t *testing.T) {
+	t.Parallel()
 	s := setupSystemRead(t)
 	seat := s.serviceSeat(t, seatDealGrants)
 	gone := s.seat(t, "gone@example.test", "deactivated", false)
@@ -175,6 +180,7 @@ func TestEmailsAsLeavesOutAUserTheMemberListDoesNotShow(t *testing.T) {
 }
 
 func TestEachSeatBoundReadRefusesAnyoneButTheServiceMember(t *testing.T) {
+	t.Parallel()
 	s := setupSystemRead(t)
 	s.connect(t, s.Rep1)
 	rep := extension.UserID(s.Rep1.String())

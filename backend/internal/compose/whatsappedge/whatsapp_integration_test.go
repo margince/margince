@@ -20,7 +20,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
-	"os"
 	"strings"
 	"testing"
 
@@ -71,12 +70,10 @@ func human(ctx context.Context, ws, user ids.UUID, grant principal.ObjectGrant) 
 
 func setup(t *testing.T) *env {
 	t.Helper()
-	ownerDSN, appDSN := os.Getenv("MARGINCE_TEST_DSN"), os.Getenv("MARGINCE_TEST_APP_DSN")
-	if ownerDSN == "" || appDSN == "" {
-		t.Fatal("MARGINCE_TEST_DSN / MARGINCE_TEST_APP_DSN not set — run `make db-up` (integration tests fail loudly, they never skip)")
-	}
+	test := testdb.New(t)
+	appDSN := test.AppDSN
 	ctx := context.Background()
-	owner, err := pgx.Connect(ctx, ownerDSN)
+	owner, err := pgx.Connect(ctx, test.OwnerDSN)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,12 +82,6 @@ func setup(t *testing.T) *env {
 			t.Errorf("closing owner connection: %v", err)
 		}
 	})
-	if err := testdb.EnsureSchema(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
-	if err := testdb.Reset(ctx, owner); err != nil {
-		t.Fatal(err)
-	}
 	e := &env{owner: owner, ws: ids.NewV7(), team: ids.NewV7(), vault: keyvault.NewMemory()}
 	adminID, repID := ids.NewV7(), ids.NewV7()
 	for _, q := range []struct {
@@ -213,6 +204,7 @@ func (e *env) challenge(token string) *httptest.ResponseRecorder {
 }
 
 func TestAnAdminConnectsANumberAndARepCannot(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	req := capture.ConnectWhatsAppRequest{WABAID: "w1", PhoneNumberID: "p1", DisplayPhone: "+49 30 1", AccessToken: "EAAG-secret-token", AppSecret: "app-secret-1", ReaderTeam: e.team}
 
@@ -263,6 +255,7 @@ func TestAnAdminConnectsANumberAndARepCannot(t *testing.T) {
 }
 
 func TestSecretsAreSealedAndNeverReturnedOrAudited(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p2", "app-secret-2")
 
@@ -300,6 +293,7 @@ func TestSecretsAreSealedAndNeverReturnedOrAudited(t *testing.T) {
 }
 
 func TestTheChallengeNeedsAConnectedNumbersVerifyToken(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	if rec := e.challenge("anything"); rec.Code != http.StatusForbidden {
 		t.Errorf("a challenge with no number connected got %d, want 403", rec.Code)
@@ -318,6 +312,7 @@ func TestTheChallengeNeedsAConnectedNumbersVerifyToken(t *testing.T) {
 }
 
 func TestABadSignatureStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p4", "app-secret-4")
 	body := batch(change(n.phoneID, msg("wamid.A", "hello")))
@@ -333,6 +328,7 @@ func TestABadSignatureStoresNothing(t *testing.T) {
 }
 
 func TestASignedDeliveryStoresOneRowAndOneJobPerItem(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p5", "app-secret-5")
 	body := batch(change(n.phoneID, msg("wamid.A", "one"), msg("wamid.B", "two")))
@@ -360,6 +356,7 @@ func TestASignedDeliveryStoresOneRowAndOneJobPerItem(t *testing.T) {
 }
 
 func TestAnUnknownNumberStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p6", "app-secret-6")
 	body := batch(change("someone-elses-number", msg("wamid.X", "stray")))
@@ -374,6 +371,7 @@ func TestAnUnknownNumberStoresNothing(t *testing.T) {
 }
 
 func TestASecretCoversOnlyItsOwnNumbers(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	a := e.connect(t, "p7", "app-secret-7")
 	b := e.connect(t, "p8", "app-secret-8")
@@ -401,6 +399,7 @@ func TestASecretCoversOnlyItsOwnNumbers(t *testing.T) {
 }
 
 func TestAMalformedItemDoesNotFailTheBatch(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p9", "app-secret-9")
 	body := batch(change(n.phoneID, msg("wamid.G1", "good"), `"not an object"`, `{"id":"wamid.NOTIME","type":"text"}`, msg("wamid.G2", "also good")))
@@ -415,6 +414,7 @@ func TestAMalformedItemDoesNotFailTheBatch(t *testing.T) {
 }
 
 func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p10", "app-secret-10")
 	body := batch(change(n.phoneID, msg("wamid.D1", "before")))
@@ -428,8 +428,8 @@ func TestDisconnectStopsAcceptanceAndDestroysTheSecrets(t *testing.T) {
 	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); err != nil {
 		t.Fatal(err)
 	}
-	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); !errors.Is(err, apperrors.ErrNotFound) {
-		t.Errorf("disconnecting twice got %v, want not found", err)
+	if err := e.store.DisconnectWhatsApp(e.admin, n.conn.ID); err != nil {
+		t.Errorf("disconnecting twice got %v, want the no-op the first answered", err)
 	}
 	after := batch(change(n.phoneID, msg("wamid.D2", "after")))
 	if rec := e.post(after, sign(n.secret, after)); rec.Code != http.StatusForbidden {
@@ -456,7 +456,7 @@ func (e *env) suppress(t *testing.T, account string) {
 	t.Helper()
 	if _, err := e.owner.Exec(context.Background(),
 		`INSERT INTO erasure_suppression (kind, value_hash) VALUES ('channel_identity', $1)`,
-		storekit.ChannelIdentityHash("whatsapp", account)); err != nil {
+		storekit.ChannelIdentityHash(context.Background(), "whatsapp", account)); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -466,6 +466,7 @@ func bsuidMsg(id, bsuid string) string {
 }
 
 func TestAnErasedPhoneIsNotStored(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p12", "app-secret-12")
 	e.suppress(t, "491701234567")
@@ -481,6 +482,7 @@ func TestAnErasedPhoneIsNotStored(t *testing.T) {
 }
 
 func TestAnErasedBSUIDIsScopedToItsAccount(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p13", "app-secret-13")
 	e.suppress(t, storekit.ChannelSuppressionAccount("waba", "BSUID.1"))
@@ -509,6 +511,7 @@ func TestAnErasedBSUIDIsScopedToItsAccount(t *testing.T) {
 }
 
 func TestErasingAScopedBSUIDContactStopsItsDeliveriesUnderThatAccountOnly(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p14", "app-secret-14")
 	contact := ids.NewV7()
@@ -556,6 +559,7 @@ func (d disconnectingEndpoints) LiveEndpoints(ctx context.Context) ([]capture.Wh
 }
 
 func TestANumberDisconnectedAfterVerificationStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p20", "app-secret-20")
 	inserter, err := jobs.NewInserter(e.pool, slog.Default())
@@ -589,6 +593,7 @@ func TestANumberDisconnectedAfterVerificationStoresNothing(t *testing.T) {
 }
 
 func TestAnItemNamingAnotherBusinessAccountStoresNothing(t *testing.T) {
+	t.Parallel()
 	e := setup(t)
 	n := e.connect(t, "p21", "app-secret-21")
 	body := []byte(strings.Replace(string(batch(change(n.phoneID, msg("wamid.W1", "wrong account")))), `"id":"waba"`, `"id":"another-waba"`, 1))

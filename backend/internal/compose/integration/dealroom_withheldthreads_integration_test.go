@@ -182,6 +182,7 @@ func (w withheldRoom) withdraw(t *testing.T, how string) {
 }
 
 func TestAWithdrawnFileAnnouncesTheBuyersOwnConversationToBothSides(t *testing.T) {
+	t.Parallel()
 	for _, how := range []string{"archived", "hidden"} {
 		t.Run(how, func(t *testing.T) {
 			w := roomWithOneSharedFile(t)
@@ -215,6 +216,7 @@ func TestAWithdrawnFileAnnouncesTheBuyersOwnConversationToBothSides(t *testing.T
 }
 
 func TestAConversationOnlyTheSellerWroteInRevealsNothingToTheBuyer(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	sellerOnly := w.sellerOpens(t, w.docID, "Internal view: this file is not final")
 	w.withdraw(t, "archived")
@@ -229,6 +231,7 @@ func TestAConversationOnlyTheSellerWroteInRevealsNothingToTheBuyer(t *testing.T)
 }
 
 func TestTwoBuyersAreToldOnlyAboutConversationsTheyWroteIn(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	w.buyerOpens(t, w.laura, w.docID, "Laura's question")
 	w.buyerOpens(t, w.mira, "", "Mira asks about rollout")
@@ -243,6 +246,7 @@ func TestTwoBuyersAreToldOnlyAboutConversationsTheyWroteIn(t *testing.T) {
 }
 
 func TestACommentInAnotherBuyersThreadCountsAsHavingWrittenInIt(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	lauras := w.buyerOpens(t, w.laura, w.docID, "Laura's question")
 	if status := publicCall(t, w.e, "POST", "/v1/public/rooms/threads/"+lauras+"/comments",
@@ -257,6 +261,7 @@ func TestACommentInAnotherBuyersThreadCountsAsHavingWrittenInIt(t *testing.T) {
 }
 
 func TestAPausedRoomWithholdsNoNewLineAndReopensWithItsThreads(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	own := w.buyerOpens(t, w.laura, w.docID, "Is clause 4 negotiable?")
 
@@ -281,6 +286,7 @@ func TestAPausedRoomWithholdsNoNewLineAndReopensWithItsThreads(t *testing.T) {
 }
 
 func TestAMailFileLeavingTheDealsFilesAreaWithholdsTheBuyersConversation(t *testing.T) {
+	t.Parallel()
 	w := roomSharing(t, true)
 	own := w.buyerOpens(t, w.laura, w.docID, "Is the redline final?")
 	w.withdraw(t, "unlinked")
@@ -295,6 +301,7 @@ func TestAMailFileLeavingTheDealsFilesAreaWithholdsTheBuyersConversation(t *test
 }
 
 func TestAWithdrawnFileSharedAgainBringsTheConversationBack(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	own := w.buyerOpens(t, w.laura, w.docID, "Is clause 4 negotiable?")
 	w.withdraw(t, "hidden")
@@ -315,6 +322,7 @@ func TestAWithdrawnFileSharedAgainBringsTheConversationBack(t *testing.T) {
 }
 
 func TestAClosedRoomServesItsConversationAndTheLineFollows(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	own := w.buyerOpens(t, w.laura, w.docID, "Is clause 4 negotiable?")
 	room := w.buyerOpens(t, w.laura, "", "When does rollout start?")
@@ -333,6 +341,7 @@ func TestAClosedRoomServesItsConversationAndTheLineFollows(t *testing.T) {
 }
 
 func TestAnExpiredRoomServesNoThreadsAndNoLine(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	w.buyerOpens(t, w.laura, w.docID, "Is clause 4 negotiable?")
 	w.withdraw(t, "archived")
@@ -345,6 +354,7 @@ func TestAnExpiredRoomServesNoThreadsAndNoLine(t *testing.T) {
 }
 
 func TestTheLineIsTheSameWhicheverDocumentTheBuyerAsksAbout(t *testing.T) {
+	t.Parallel()
 	w := roomWithOneSharedFile(t)
 	otherAttachment := uploadDealFile(t, w.e, w.room.dealID, "annex.pdf", []byte("%PDF-ANNEX"))
 	var other AnyMap
