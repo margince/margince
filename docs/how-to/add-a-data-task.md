@@ -156,6 +156,9 @@ migrations add. So the earlier migrations must not write a row the step would re
 The migration may apply after migrations with higher versions, so nothing may depend on it. Such a
 file may say only `ALTER TABLE … VALIDATE CONSTRAINT`, `ALTER TABLE … DROP COLUMN` or
 `DROP CONSTRAINT`, `DROP INDEX`, `DROP TABLE` (none with `CASCADE`) and `SET LOCAL lock_timeout`.
+It may also build a unique index that only the task's cleanup makes possible:
+`CREATE UNIQUE INDEX CONCURRENTLY` in a file that also says `-- pgmigrate:no-transaction`, under a
+name no other migration says. A later file therefore cannot build on it.
 `TestEveryGatedMigrationSaysOnlyTerminalStatements` (`backend/migrations/afterdatataskshape_test.go`)
 refuses any other statement. `TestEveryGatedMigrationNamesATaskTheWorkerRuns`
 (`backend/gates/migrationdatatask_test.go`) refuses a task the worker's catalog does not hold. The
