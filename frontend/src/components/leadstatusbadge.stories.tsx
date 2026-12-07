@@ -9,7 +9,7 @@ const meta = {
   title: "Records/Leads/Status badge",
   component: LeadStatusBadge,
   parameters: { layout: "padded" },
-  args: { status: "new" },
+  args: { status: "new", archived: false },
 } satisfies Meta<typeof LeadStatusBadge>;
 export default meta;
 
@@ -19,11 +19,12 @@ function Statuses({ locale }: Readonly<{ locale: Locale }>) {
   return (
     <LocaleProvider initial={locale}>
       <span style={{ display: "flex", gap: "var(--space-2)" }}>
-        <LeadStatusBadge status="new" />
-        <LeadStatusBadge status="contacted" />
-        <LeadStatusBadge status="engaged" />
-        <LeadStatusBadge status="promoted" />
-        <LeadStatusBadge status="disqualified" />
+        <LeadStatusBadge status="new" archived={false} />
+        <LeadStatusBadge status="contacted" archived={false} />
+        <LeadStatusBadge status="engaged" archived={false} />
+        <LeadStatusBadge status="promoted" archived={false} />
+        <LeadStatusBadge status="disqualified" archived={false} />
+        <LeadStatusBadge status="engaged" archived />
       </span>
     </LocaleProvider>
   );

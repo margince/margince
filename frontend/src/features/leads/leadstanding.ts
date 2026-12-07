@@ -44,12 +44,14 @@ export function firstResponseClock(
   return { deadline: lead.sla_deadline_at, state: lead.sla_state };
 }
 
-// A merge archives the lead and leaves `status` where it stood, so only this
-// mark tells a merged row from open work. The status column names every other ending.
-export function mergedMark(
-  lead: Pick<Lead, "merged_into_id">,
+// A merge or retention archives the lead and leaves `status` where it stood,
+// so only this mark tells such a row from open work. Qualified and disqualified say it themselves.
+export function archivedMark(
+  lead: Pick<Lead, "merged_into_id" | "archived_at" | "status">,
 ): MessageKey | null {
-  return lead.merged_into_id ? "lead.merged" : null;
+  if (lead.merged_into_id) return "lead.merged";
+  const closed = lead.status === "promoted" || lead.status === "disqualified";
+  return lead.archived_at && !closed ? "record.archived" : null;
 }
 
 /**

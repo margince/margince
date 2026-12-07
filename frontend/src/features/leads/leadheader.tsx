@@ -86,7 +86,10 @@ export function LeadPulse({ lead }: Readonly<{ lead: Lead }>): ReactNode {
       {/* Plain, not a state colour: that this is a lead is a kind, not a
           reading. */}
       <Badge>{t("lead.marker")}</Badge>
-      <LeadStatusBadge status={lead.status} />
+      <LeadStatusBadge
+        status={lead.status}
+        archived={Boolean(lead.archived_at)}
+      />
       <LeadSharePill lead={lead} />
     </>
   );

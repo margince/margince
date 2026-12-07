@@ -107,7 +107,7 @@ function resolveBase(env: NodeJS.ProcessEnv, run: typeof git): Resolved {
 }
 
 export type BaseText =
-  | Readonly<{ kind: "text"; text: string; at: string }>
+  | Readonly<{ kind: "text"; text: string; at: string; base: string }>
   | Readonly<{ kind: "absent"; at: string }>
   | Readonly<{ kind: "skipped"; notice: string }>
   | Readonly<{ kind: "unread"; why: string }>;
@@ -138,6 +138,7 @@ export function baseText(
       kind: "text",
       text: run(["show", `${resolved.base}:${fromRepo}`]),
       at,
+      base: resolved.base,
     };
   } catch (refused) {
     if (!(refused instanceof Error)) throw refused;

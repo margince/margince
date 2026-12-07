@@ -7,7 +7,7 @@ import {
   StoryProviders,
   stubWithSession,
 } from "../../testing/story-utils";
-import { LeadScreen, mergedMark } from "./leads";
+import { archivedMark, LeadScreen } from "./leads";
 
 // What a merged-away lead's page says it is.
 //
@@ -112,10 +112,29 @@ describe("a merged-away lead's page", () => {
   });
 });
 
-describe("the mark a merged-away lead wears", () => {
+describe("the mark an archived lead wears", () => {
+  const archived = "2026-07-01T00:00:00Z";
   // Read from the ladder alone this lead is `contacted` and wears nothing at all.
   it("says merged, on a lead whose ladder never left the conversation", () => {
-    expect(mergedMark({ merged_into_id: "l-2" })).toBe("lead.merged");
-    expect(mergedMark({ merged_into_id: null })).toBeNull();
+    expect(
+      archivedMark({
+        status: "contacted",
+        merged_into_id: "l-2",
+        archived_at: archived,
+      }),
+    ).toBe("lead.merged");
+  });
+
+  it("says archived on an open status retention archived, and nothing on a closed or live one", () => {
+    expect(archivedMark({ status: "engaged", archived_at: archived })).toBe(
+      "record.archived",
+    );
+    expect(
+      archivedMark({ status: "disqualified", archived_at: archived }),
+    ).toBeNull();
+    expect(
+      archivedMark({ status: "promoted", archived_at: archived }),
+    ).toBeNull();
+    expect(archivedMark({ status: "engaged", archived_at: null })).toBeNull();
   });
 });

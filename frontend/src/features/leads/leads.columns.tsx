@@ -24,7 +24,7 @@ import { LeadCompanyName } from "./leadcompany";
 import { openTaskCountLabel } from "./leadopentasks";
 import { LeadPartnerName } from "./leadpartner";
 import { SlaBadge, scoreFactorLabel, scoreTone } from "./leadpresentation";
-import { mergedMark } from "./leadstanding";
+import { archivedMark } from "./leadstanding";
 
 type Lead = components["schemas"]["Lead"];
 type Translate = ReturnType<typeof useT>;
@@ -42,14 +42,14 @@ export function leadColumns(
       key: "name",
       header: t("contacts.name"),
       cell: (lead: Lead) => {
-        const merged = mergedMark(lead);
+        const mark = archivedMark(lead);
         const shown = leadIdentityName(lead);
         return (
           <span className="avatar-row">
             {/* Not the fallback words: they would draw letters for a lead with no name. */}
             <Avatar identity={lead.id} name={shown} />
             <strong>{shown || t("lead.unnamed")}</strong>
-            {merged && <StatusBadge kind="neutral" label={t(merged)} />}
+            {mark && <StatusBadge kind="neutral" label={t(mark)} />}
           </span>
         );
       },
@@ -103,7 +103,10 @@ export function leadColumns(
       phone: "end",
       cell: (lead: Lead) => (
         <span className="lead-status-cell">
-          <LeadStatusBadge status={lead.status} />
+          <LeadStatusBadge
+            status={lead.status}
+            archived={Boolean(lead.archived_at)}
+          />
           <SlaBadge state={lead.sla_state} />
         </span>
       ),

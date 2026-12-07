@@ -97,6 +97,13 @@ export const LeadsListClosed: Story = {
               merged_into_id: "l-2",
               archived_at: "2026-07-03T00:00:00Z",
             },
+            {
+              ...lead,
+              id: "l-4",
+              full_name: "Lukas Hahn",
+              status: "engaged",
+              archived_at: "2026-07-04T00:00:00Z",
+            },
           ],
           page: { next_cursor: null, has_more: false },
         }),
@@ -557,8 +564,8 @@ export const LeadPresentationComponents: Story = {
       <StoryProviders>
         <div style={{ display: "grid", gap: "var(--space-3)" }}>
           <div style={{ display: "flex", gap: "var(--space-2)" }}>
-            <LeadStatusBadge status="new" />
-            <LeadStatusBadge status="contacted" />
+            <LeadStatusBadge status="new" archived={false} />
+            <LeadStatusBadge status="contacted" archived={false} />
           </div>
           <LeadBoard
             query={UNNARROWED_LIST_QUERY}

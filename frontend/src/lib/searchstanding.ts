@@ -117,7 +117,10 @@ function describeRecord(
         subtitle: fallback,
         status:
           status && isLeadStatus(status)
-            ? { ...leadStatusLook(status), label: t(leadStatusLabel(status)) }
+            ? {
+                ...leadStatusLook(status, false),
+                label: t(leadStatusLabel(status)),
+              }
             : undefined,
       };
     }

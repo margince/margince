@@ -9,9 +9,13 @@ import { useT } from "../i18n";
 /** A lead's status as a badge in the reader's words. */
 export function LeadStatusBadge({
   status,
-}: Readonly<{ status: components["schemas"]["Lead"]["status"] }>) {
+  archived,
+}: Readonly<{
+  status: components["schemas"]["Lead"]["status"];
+  archived: boolean;
+}>) {
   const t = useT();
-  const { kind, dot } = leadStatusLook(status);
+  const { kind, dot } = leadStatusLook(status, archived);
   return (
     <StatusBadge kind={kind} label={t(leadStatusLabel(status))} dot={dot} />
   );

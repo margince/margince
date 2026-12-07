@@ -19,7 +19,7 @@ import { leadKey } from "../../lib/leadkeys";
 import { ACTION_PARAM, QUALIFY_ACTION } from "../../lib/leads.address";
 import { replaceDial } from "../../lib/urlstate";
 import { meFixture } from "../../testing/mefixture";
-import { LeadScreen, mergedMark, promoteEligible, scoreTone } from "./leads";
+import { LeadScreen, promoteEligible, scoreTone } from "./leads";
 import {
   editSection,
   jsonResponse,
@@ -838,13 +838,6 @@ describe("LeadScreen — History tab", () => {
     expect(
       screen.queryByRole("combobox", { name: englishCopy["chronology.label"] }),
     ).toBeNull();
-  });
-});
-
-describe("mergedMark", () => {
-  it("leaves a closed lead to its status column", () => {
-    expect(mergedMark({ merged_into_id: null })).toBeNull();
-    expect(mergedMark({})).toBeNull();
   });
 });
 

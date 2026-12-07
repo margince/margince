@@ -211,7 +211,12 @@ function OpenLeads({
     {
       key: "status",
       header: t("progress.work.status"),
-      render: (lead) => <LeadStatusBadge status={lead.status} />,
+      render: (lead) => (
+        <LeadStatusBadge
+          status={lead.status}
+          archived={Boolean(lead.archived_at)}
+        />
+      ),
     },
     {
       key: "next",

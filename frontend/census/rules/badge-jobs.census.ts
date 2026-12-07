@@ -2,9 +2,10 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 // A `<Badge>` that names no `job` draws the plain soft pill. The ledger pins
-// each module's count of them, and a count only falls.
-// Not counted: the views' `badge()` builder (src/mcp-apps/badge.ts), which takes
-// no job, and a Badge reached through `const Pill = Badge`, createElement or `as={Badge}`.
+// each module's count of them, and a count only falls. A Badge handed on as a
+// value hides its job from the count, so it fails outright.
+// The views' `badge()` (src/mcp-apps/badge.ts) is a DOM builder of the soft
+// look alone, with no jobs to name, so this rule reads React elements only.
 
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -55,6 +56,41 @@ export function badgeSites(source: ts.SourceFile): BadgeSites {
   };
   visit(source);
   return { elements, jobless };
+}
+
+const ELEMENT_FACTORY = /(^|\.)(createElement|jsxs?|jsxDEV)$/;
+
+/**
+ * The line of each place a module hands Badge on as a value: an alias
+ * (`const Pill = Badge`), an element factory's first argument, or a JSX prop.
+ */
+export function badgeHandedOn(source: ts.SourceFile): number[] {
+  const names = badgeNames(source);
+  const isBadge = (node: ts.Node | undefined) => {
+    const inner = node && ts.isExpression(node) ? uncast(node) : node;
+    return (
+      inner !== undefined && ts.isIdentifier(inner) && names.has(inner.text)
+    );
+  };
+  const lines: number[] = [];
+  const visit = (node: ts.Node): void => {
+    const handed =
+      (ts.isVariableDeclaration(node) && isBadge(node.initializer)) ||
+      (ts.isCallExpression(node) &&
+        ELEMENT_FACTORY.test(node.expression.getText(source)) &&
+        isBadge(node.arguments[0])) ||
+      (ts.isJsxExpression(node) &&
+        ts.isJsxAttribute(node.parent) &&
+        isBadge(node.expression));
+    if (handed) {
+      lines.push(
+        source.getLineAndCharacterOfPosition(node.getStart(source)).line + 1,
+      );
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(source);
+  return lines;
 }
 
 export type Ledger = Readonly<{
@@ -153,31 +189,34 @@ export function baseLedger(
   return base;
 }
 
-/**
- * Each new line's pin, taken from a line whose module is gone, as a move leaves
- * it. The largest gone line goes to the largest new one, and each funds one.
- */
-function movedFrom(
-  ledger: ReadonlyMap<string, number>,
-  before: ReadonlyMap<string, number>,
-  read: ReadonlySet<string>,
-): Map<string, number> {
-  const gone = [...before]
-    .filter(([path]) => !ledger.has(path) && !read.has(path))
-    .map(([, count]) => count)
-    .sort((a, b) => b - a);
-  const arrived = [...ledger]
-    .filter(([path]) => !before.has(path))
-    .sort(([, a], [, b]) => b - a);
-  const moves = new Map<string, number>();
-  for (const [path, count] of arrived) {
-    const at = gone.findIndex((carried) => carried >= count);
-    if (at >= 0) {
-      moves.set(path, gone[at] ?? count);
-      gone.splice(at, 1);
+// A path git names from the repository root, as the census names it.
+const censusPath = (fromRepo: string) =>
+  fromRepo.startsWith("frontend/")
+    ? fromRepo.slice("frontend/".length)
+    : `../${fromRepo}`;
+
+/** Each module git saw renamed since the base: its new path to its old one. */
+export function renamesSince(
+  base: string,
+  run: typeof git = git,
+): Map<string, string> {
+  const listed = run([
+    "diff",
+    "-M",
+    "--name-status",
+    base,
+    "--",
+    "frontend",
+    "extensions",
+  ]);
+  const renames = new Map<string, string>();
+  for (const line of listed.split("\n")) {
+    const [status, from, to] = line.split("\t");
+    if (status?.startsWith("R") && from && to) {
+      renames.set(censusPath(to), censusPath(from));
     }
   }
-  return moves;
+  return renames;
 }
 
 // A hand edit could raise one module's line and lower another's at the same
@@ -185,7 +224,7 @@ function movedFrom(
 export function baseFindings(
   ledger: ReadonlyMap<string, number>,
   base: BaseText,
-  read: ReadonlySet<string>,
+  renames: ReadonlyMap<string, string>,
 ): string[] {
   if (base.kind === "unread") {
     return [
@@ -194,9 +233,15 @@ export function baseFindings(
   }
   if (base.kind !== "text") return [];
   const before = readLedger(base.text).counts;
-  const moves = movedFrom(ledger, before, read);
+  // A renamed module keeps the line it left, once: the old path must be gone.
+  const carried = (path: string) => {
+    const from = renames.get(path);
+    return from !== undefined && !ledger.has(from)
+      ? before.get(from)
+      : undefined;
+  };
   return [...ledger].flatMap(([path, count]) => {
-    const was = before.get(path) ?? moves.get(path);
+    const was = before.get(path) ?? carried(path);
     if (was === undefined) {
       return [
         `${LEDGER_FILE}: ${path} is not in the ledger at ${base.at}; the ledger only falls, so name the job instead`,
@@ -250,12 +295,22 @@ export const rule: CensusRule = {
     const ledger = readLedger(
       readFileSync(join(frontendRoot, LEDGER_FILE), "utf8"),
     );
+    const base = baseLedger();
+    const handedOn = corpus.flatMap((file) =>
+      file.source && mayHoldLiteral(file, /Badge/)
+        ? badgeHandedOn(file.source).map(
+            (line) =>
+              `${file.rel}:${line}  Badge is handed on as a value, which hides its job`,
+          )
+        : [],
+    );
     return [
+      ...handedOn,
       ...ledger.problems,
       ...baseFindings(
         ledger.counts,
-        baseLedger(),
-        new Set(corpus.map((file) => file.rel)),
+        base,
+        base.kind === "text" ? renamesSince(base.base) : new Map(),
       ),
       ...ledgerFindings(
         jobless,
@@ -268,5 +323,6 @@ export const rule: CensusRule = {
     "A new <Badge> names its job: count, status or category (BADGE_JOBS). " +
     "A module whose count fell lowers its line in census/badge-jobless-waivers.txt " +
     "and JOBLESS_BADGES by the same number; never add a line or raise a count. " +
-    "A moved module takes its line to the new path.",
+    "A module moved with git mv takes its line to the new path. " +
+    "Draw a Badge as <Badge job=…>, never as an alias, a factory argument or a prop.",
 };

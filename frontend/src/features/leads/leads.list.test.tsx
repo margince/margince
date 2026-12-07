@@ -649,6 +649,48 @@ describe("LeadsScreen — archived marking (P-3)", () => {
   });
 });
 
+describe("LeadsScreen — a lead archived at an open status", () => {
+  it("marks it archived or merged and draws its status with no attention", async () => {
+    stubFetch(async () =>
+      jsonResponse({
+        data: [
+          {
+            ...lead,
+            status: "engaged",
+            archived_at: "2026-07-01T00:00:00Z",
+          },
+          {
+            ...lead,
+            id: "l-2",
+            full_name: "Petra Vogel",
+            status: "engaged",
+            merged_into_id: "l-9",
+            archived_at: "2026-07-02T00:00:00Z",
+          },
+        ],
+        page: { next_cursor: null, has_more: false },
+      }),
+    );
+    render(<LeadsScreen />);
+    await waitFor(() => expect(screen.getByText("Petra Vogel")).toBeTruthy());
+    const marks = [englishCopy["record.archived"], englishCopy["lead.merged"]];
+    for (const mark of marks) {
+      expect(
+        screen.getByText(mark, { selector: ".badge-label" }).closest(".badge")
+          ?.className,
+      ).toBe("badge badge-status");
+    }
+    const pills = screen.getAllByText(englishCopy["lead.statusEngaged"], {
+      selector: ".badge-label",
+    });
+    expect(pills).toHaveLength(2);
+    for (const pill of pills) {
+      expect(pill.closest(".badge")?.className).toBe("badge badge-status");
+    }
+    expect(document.querySelector(".badge-dot")).toBeNull();
+  });
+});
+
 describe("LeadsScreen — the count line", () => {
   it("counts one lead as a range with no noun", async () => {
     stubFetch(async () =>

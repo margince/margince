@@ -13,11 +13,11 @@ type LeadStatus = components["schemas"]["Lead"]["status"];
 
 afterEach(cleanup);
 
-function renderStatuses(statuses: readonly LeadStatus[]) {
+function renderStatuses(statuses: readonly LeadStatus[], archived = false) {
   render(
     <LocaleProvider initial="en">
       {statuses.map((status) => (
-        <LeadStatusBadge key={status} status={status} />
+        <LeadStatusBadge key={status} status={status} archived={archived} />
       ))}
     </LocaleProvider>,
   );
@@ -45,6 +45,13 @@ describe("the lead status badge", () => {
       screen.getByText(label).closest(".badge")?.querySelector(".badge-dot");
     expect(dotOf(en["lead.statusEngaged"])).not.toBeNull();
     expect(dotOf(en["lead.statusContacted"])).toBeNull();
+  });
+
+  it("draws an archived engaged lead quiet, with no dot", () => {
+    renderStatuses(["engaged"], true);
+    const badge = screen.getByText(en["lead.statusEngaged"]).closest(".badge");
+    expect(badge?.className).toBe("badge badge-status");
+    expect(badge?.querySelector(".badge-dot")).toBeNull();
   });
 
   it("names a status this build does not know with the neutral label", () => {

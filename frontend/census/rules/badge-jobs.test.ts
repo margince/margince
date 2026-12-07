@@ -4,12 +4,14 @@
 import { describe, expect, it } from "vitest";
 import { parseSource } from "../../scripts/lib/source-tree";
 import {
+  badgeHandedOn,
   badgeSites,
   baseFindings,
   baseLedger,
   LEDGER_FILE,
   ledgerFindings,
   readLedger,
+  renamesSince,
 } from "./badge-jobs.census";
 
 const sitesIn = (text: string) => badgeSites(parseSource("x.tsx", text));
@@ -64,6 +66,36 @@ describe("a jobless site", () => {
         'import { Badge as Pill } from "./atoms";\nexport const A = () => <Pill>a</Pill>;\nexport const B = () => <ds.Badge>b</ds.Badge>;\n',
       ),
     ).toEqual({ elements: 2, jobless: [2, 3] });
+  });
+});
+
+describe("a Badge handed on as a value", () => {
+  const handedIn = (text: string) => badgeHandedOn(parseSource("x.tsx", text));
+
+  it("fails an alias, a factory argument and a prop", () => {
+    expect(
+      handedIn(
+        [
+          'import { Badge } from "./atoms";',
+          "const Pill = Badge;",
+          'export const A = () => createElement(Badge, { tone: "info" }, "7");',
+          'export const B = () => React.createElement(Badge as Kind, null, "7");',
+          "export const C = () => <Slot as={Badge} />;",
+        ].join("\n"),
+      ),
+    ).toEqual([2, 3, 4, 5]);
+  });
+
+  it("passes Badge drawn as an element, and another component handed on", () => {
+    expect(
+      handedIn(
+        [
+          'export const A = () => <Badge job="count">7</Badge>;',
+          "const Pill = Chip;",
+          "export const B = () => <Slot as={Chip} />;",
+        ].join("\n"),
+      ),
+    ).toEqual([]);
   });
 });
 
@@ -177,19 +209,20 @@ describe("the ledger against its base", () => {
     kind: "text",
     text: "src/a.tsx 2\nsrc/b.tsx 3\n",
     at: "abc1234567",
+    base: "abc1234567890",
   } as const;
   const ledger = (text: string) => readLedger(text).counts;
-  const read = new Set(["src/a.tsx", "src/b.tsx", "src/c.tsx"]);
+  const none = new Map<string, string>();
 
   it("passes lines at or under their base count", () => {
     expect(
-      baseFindings(ledger("src/a.tsx 2\nsrc/b.tsx 1\n"), base, read),
+      baseFindings(ledger("src/a.tsx 2\nsrc/b.tsx 1\n"), base, none),
     ).toEqual([]);
   });
 
   it("fails a raised line", () => {
     expect(
-      baseFindings(ledger("src/a.tsx 3\nsrc/b.tsx 3\n"), base, read),
+      baseFindings(ledger("src/a.tsx 3\nsrc/b.tsx 3\n"), base, none),
     ).toEqual([
       `${LEDGER_FILE}: src/a.tsx keeps 3, above its 2 at abc1234567; the ledger only falls, so name the job instead`,
     ]);
@@ -200,7 +233,7 @@ describe("the ledger against its base", () => {
       baseFindings(
         ledger("src/a.tsx 2\nsrc/b.tsx 3\nsrc/c.tsx 1\n"),
         base,
-        read,
+        none,
       ),
     ).toEqual([
       `${LEDGER_FILE}: src/c.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
@@ -209,29 +242,75 @@ describe("the ledger against its base", () => {
 
   it("fails a count moved between modules at the same total", () => {
     expect(
-      baseFindings(ledger("src/a.tsx 4\nsrc/b.tsx 1\n"), base, read),
+      baseFindings(ledger("src/a.tsx 4\nsrc/b.tsx 1\n"), base, none),
     ).toEqual([
       `${LEDGER_FILE}: src/a.tsx keeps 4, above its 2 at abc1234567; the ledger only falls, so name the job instead`,
     ]);
   });
 
-  it("passes a module moved at or under its count, and fails one moved with more", () => {
-    const moved = new Set(["src/a.tsx", "src/moved/b.tsx"]);
+  it("carries a line across a git rename, at or under its count", () => {
+    const renamed = new Map([["src/moved/b.tsx", "src/b.tsx"]]);
     expect(
-      baseFindings(ledger("src/a.tsx 2\nsrc/moved/b.tsx 3\n"), base, moved),
+      baseFindings(ledger("src/a.tsx 2\nsrc/moved/b.tsx 3\n"), base, renamed),
     ).toEqual([]);
     expect(
-      baseFindings(ledger("src/a.tsx 2\nsrc/moved/b.tsx 4\n"), base, moved),
+      baseFindings(ledger("src/a.tsx 2\nsrc/moved/b.tsx 4\n"), base, renamed),
+    ).toEqual([
+      `${LEDGER_FILE}: src/moved/b.tsx keeps 4, above its 3 at abc1234567; the ledger only falls, so name the job instead`,
+    ]);
+  });
+
+  it("fails a new path that no rename brought, though another line left", () => {
+    expect(
+      baseFindings(ledger("src/a.tsx 2\nsrc/c.tsx 3\n"), base, none),
+    ).toEqual([
+      `${LEDGER_FILE}: src/c.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
+    ]);
+  });
+
+  it("carries a renamed line once, and not while the old path keeps its own", () => {
+    const renamed = new Map([["src/moved/b.tsx", "src/b.tsx"]]);
+    expect(
+      baseFindings(
+        ledger("src/a.tsx 2\nsrc/b.tsx 3\nsrc/moved/b.tsx 3\n"),
+        base,
+        renamed,
+      ),
     ).toEqual([
       `${LEDGER_FILE}: src/moved/b.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
     ]);
   });
 
-  it("does not let a module that named its jobs fund a new one", () => {
-    expect(
-      baseFindings(ledger("src/a.tsx 2\nsrc/c.tsx 1\n"), base, read),
-    ).toEqual([
-      `${LEDGER_FILE}: src/c.tsx is not in the ledger at abc1234567; the ledger only falls, so name the job instead`,
+  // git is the boundary here: the stub plays the diff a clone would print.
+  it("reads renames from git as census paths, and nothing else", () => {
+    const asked: string[][] = [];
+    const run = (args: readonly string[]) => {
+      asked.push([...args]);
+      return [
+        "R100\tfrontend/src/b.tsx\tfrontend/src/moved/b.tsx",
+        "R087\textensions/x/a.tsx\textensions/y/a.tsx",
+        "M\tfrontend/src/a.tsx",
+        "D\tfrontend/src/gone.tsx",
+        "A\tfrontend/src/c.tsx",
+        "",
+      ].join("\n");
+    };
+    expect(renamesSince("abc1234567890", run)).toEqual(
+      new Map([
+        ["src/moved/b.tsx", "src/b.tsx"],
+        ["../extensions/y/a.tsx", "../extensions/x/a.tsx"],
+      ]),
+    );
+    expect(asked).toEqual([
+      [
+        "diff",
+        "-M",
+        "--name-status",
+        "abc1234567890",
+        "--",
+        "frontend",
+        "extensions",
+      ],
     ]);
   });
 
@@ -240,7 +319,7 @@ describe("the ledger against its base", () => {
       baseFindings(
         ledger("src/a.tsx 9\n"),
         { kind: "absent", at: "abc" },
-        read,
+        none,
       ),
     ).toEqual([]);
     expect(
@@ -250,7 +329,7 @@ describe("the ledger against its base", () => {
           kind: "unread",
           why: "the base abc cannot be read (fatal: bad object)",
         },
-        read,
+        none,
       ),
     ).toEqual([
       `${LEDGER_FILE}: the base abc cannot be read (fatal: bad object), so the ledger cannot be checked against its base`,
@@ -270,6 +349,7 @@ describe("the ledger against its base", () => {
       kind: "text",
       text: "src/a.tsx 2\n",
       at: "abc1234567",
+      base: "abc1234567890",
     });
     expect(asked.at(-1)).toEqual([
       "show",
