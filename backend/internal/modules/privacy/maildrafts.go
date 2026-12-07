@@ -22,7 +22,7 @@ import (
 func redactUnsentMessages(
 	ctx context.Context, tx pgx.Tx, reason string, subject ids.ContactID, leads []ids.UUID, emails []string,
 ) error {
-	if err := redactScheduledSends(ctx, tx, reason, emails); err != nil {
+	if err := redactScheduledSends(ctx, tx, reason, subject, emails); err != nil {
 		return err
 	}
 	if err := redactLeadDeliveries(ctx, tx, leads); err != nil {

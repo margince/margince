@@ -2011,6 +2011,7 @@
     "setAiProviderSettings": "ai_models",
     "setBlockedDomain": "capture_rules",
     "setCaptureSenderDecision": "capture_triage",
+    "setChannelConnectionLegalEntity": "connectors",
     "setChannelVerbosity": "connectors",
     "setConnectorContextTag": "connectors",
     "setConnectorHistoryBaseline": "connectors",

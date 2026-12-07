@@ -65,10 +65,7 @@ import (
 // state-shape CHECK reserves held_reason for holds), and the delivery scrub's
 // park reason has no analogue here: nothing was handed to a provider, so there
 // is no operator waiting to be told why a transmission stopped.
-func redactScheduledSends(ctx context.Context, tx pgx.Tx, reason string, emails []string) error {
-	if len(emails) == 0 {
-		return nil
-	}
+func redactScheduledSends(ctx context.Context, tx pgx.Tx, reason string, subject ids.ContactID, emails []string) error {
 	// CASE-INSENSITIVELY, because the payload keeps the address the SENDER
 	// TYPED and the erasure list carries the address as it was stored. A rep
 	// who wrote Subject@example.com to a contact recorded as
@@ -112,7 +109,8 @@ func redactScheduledSends(ctx context.Context, tx pgx.Tx, reason string, emails 
 		                    '$.keyvalue() ? (@.key == "recipients" || @.key == "cc" ||
 		                                     @.key == "bcc").value[*]')) AS addressed(address)
 		          WHERE lower(addressed.address) = ANY($1))
-		 RETURNING id`, loweredAddresses(emails))
+		    OR `+heldChannelReplyOfSQL("scheduled_send", "$2")+`
+		 RETURNING id`, loweredAddresses(emails), subject)
 	if err != nil {
 		return fmt.Errorf("redacting the scheduled messages addressed to the subject: %w", err)
 	}
@@ -167,4 +165,14 @@ func loweredAddresses(emails []string) []string {
 		out = append(out, strings.ToLower(e))
 	}
 	return out
+}
+
+// heldChannelReplyOfSQL matches a held channel reply, aliased row, that the
+// subject, a contact id expression, is the recipient of. Such a reply names no
+// address: it answers the conversation its anchor is filed under, so the
+// subject's link to that anchor is the match. The erasure and the export share it.
+func heldChannelReplyOfSQL(row, contact string) string {
+	return `(` + row + `.payload ? 'channel_provider' AND EXISTS (
+	   SELECT 1 FROM activity_link l
+	    WHERE l.activity_id = ` + row + `.anchor_activity_id AND l.contact_id = ` + contact + `))`
 }

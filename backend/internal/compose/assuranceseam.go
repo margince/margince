@@ -22,6 +22,7 @@ import (
 	"github.com/margince/margince/backend/internal/modules/deals"
 	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealrole"
 	"github.com/margince/margince/backend/internal/shared/kernel/dealseat"
@@ -236,14 +237,18 @@ func assuranceEvidenceSubjects(
 	}
 	mailCovered := dealMailCovered(sourceChecked(coverage, sourceMail), byOwner, byConnection)
 	query := assuranceSubjectsQuery(now, identities, only, arg)
-	rows, err := tx.Query(ctx, query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("compose: reading the deals to check: %w", err)
-	}
-	defer rows.Close()
-
-	subjects, err := pgx.CollectRows(rows, func(row pgx.CollectableRow) (assurance.Subject, error) {
-		return scanAssuranceSubject(row, now, zone, mailCovered)
+	var subjects []assurance.Subject
+	// Every deal read asks this for its win chance. Its row scope takes longer
+	// to plan than one deal takes to read, so it keeps its generic plan.
+	err = database.ReuseGenericPlansTx(ctx, tx, func() error {
+		rows, err := tx.Query(ctx, query, args...)
+		if err != nil {
+			return fmt.Errorf("compose: reading the deals to check: %w", err)
+		}
+		subjects, err = pgx.CollectRows(rows, func(row pgx.CollectableRow) (assurance.Subject, error) {
+			return scanAssuranceSubject(row, now, zone, mailCovered)
+		})
+		return err
 	})
 	if err != nil {
 		return nil, err

@@ -155,7 +155,7 @@ func (s *ChannelStore) repoint(ctx context.Context, current channelRow, bot Chan
 			return err
 		}
 		if bot.ID != current.ChannelID {
-			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID); err != nil {
+			if err := archiveBusinessConnectionsOfTx(ctx, tx, current.ID, s.replyWork); err != nil {
 				return err
 			}
 		}
@@ -201,10 +201,22 @@ func (s *ChannelStore) disconnectForSelection(ctx context.Context, id ids.UUID, 
 	ws := company.UUID
 
 	current, err := s.readChannelRow(ctx, id)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		return s.db.Tx(ctx, func(tx pgx.Tx) error {
+			return refuseUnlessDisconnected(ctx, tx, "id = $1 AND "+botConnectionRow, id)
+		})
+	}
 	if err != nil {
 		return err
 	}
-	if err := s.archiveDisconnected(ctx, current, expected); err != nil {
+	err = s.archiveDisconnected(ctx, current, expected)
+	if errors.Is(err, apperrors.ErrNotFound) {
+		// An overlapping disconnect archived it first and destroys the credentials.
+		return s.db.Tx(ctx, func(tx pgx.Tx) error {
+			return refuseUnlessDisconnected(ctx, tx, "id = $1 AND "+botConnectionRow, id)
+		})
+	}
+	if err != nil {
 		return err
 	}
 	s.destroyDetached(ctx, ws, "channel-disconnected", current.refs.token, current.refs.events)
@@ -243,7 +255,7 @@ func (s *ChannelStore) archiveDisconnected(ctx context.Context, current channelR
 			channelAuditImage(current.ChannelConnection), channelAuditImage(after)); err != nil {
 			return err
 		}
-		return archiveBusinessConnectionsOfTx(ctx, tx, after.ID)
+		return archiveBusinessConnectionsOfTx(ctx, tx, after.ID, s.replyWork)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The lock resolved a LIVE row — an already-archived or absent one fails
@@ -255,8 +267,9 @@ func (s *ChannelStore) archiveDisconnected(ctx context.Context, current channelR
 }
 
 // readChannelRow loads one live connection together with its vault ref. An
-// archived, absent, or other-workspace row reads as ErrNotFound —
-// existence-hiding, and an archived connection is not editable.
+// archived, absent, or other-workspace row reads as ErrNotFound. An edit of a
+// disconnected connection is not told it is archived, because no endpoint reads
+// a disconnected connection.
 func (s *ChannelStore) readChannelRow(ctx context.Context, id ids.UUID) (channelRow, error) {
 	var out channelRow
 	var credentialRef, eventsRef string
@@ -265,7 +278,7 @@ func (s *ChannelStore) readChannelRow(ctx context.Context, id ids.UUID) (channel
 			 FROM channel_connection WHERE id = $1 AND archived_at IS NULL AND `+botConnectionRow, id)
 		var address *string
 		if err := row.Scan(&out.ID, &out.Provider, &out.ChannelID, &out.ChannelLabel, &address,
-			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &out.LastPolledAt, &out.LastUpdateAt, &credentialRef, &eventsRef); err != nil {
+			&out.Status, &out.Version, &out.CreatedAt, &out.UpdatedAt, &out.EventsSecretSet, &out.LastPolledAt, &out.LastUpdateAt, &out.LegalEntityID, &credentialRef, &eventsRef); err != nil {
 			return err
 		}
 		if address != nil {

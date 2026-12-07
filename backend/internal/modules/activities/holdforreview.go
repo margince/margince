@@ -91,7 +91,11 @@ type heldMessage struct {
 // A zero id means nothing was held, and every caller treats that as "record the
 // review without an intent" rather than as an error — see the file comment.
 func (s *Store) holdForReview(ctx context.Context, origin SendOrigin, in SendEmailInput) heldMessage {
-	held, err := s.holdForReviewTx(ctx, origin, in)
+	return keptHold(s.holdForReviewTx(ctx, origin, in))
+}
+
+// keptHold answers the held message, or nothing held when the hold failed.
+func keptHold(held heldMessage, err error) heldMessage {
 	if err != nil {
 		// Swallowed on purpose, and this is the only place it happens. The
 		// caller is on its way to answering a refusal the rep must see; a hold
@@ -141,46 +145,38 @@ func (s *Store) holdForReviewTx(ctx context.Context, origin SendOrigin, in SendE
 		originLinks:     originLinks,
 		alsoLinks:       alsoLinks,
 		payload:         payload,
+		payloadVersion:  payloadVersionCurrent,
 	}
-	var result heldMessage
-	now := s.now().UTC()
-	err = s.tx(ctx, func(tx pgx.Tx) error {
-		// LOCKED AGAINST A CONCURRENT ERASURE, FIRST.
-		//
-		// This transaction opens AFTER the refused send has rolled back, so
-		// there is a gap: an erasure can sweep the installation in that gap,
-		// certify the subject's data destroyed, and commit — and then this
-		// write would put the subject's address, name and the words meant for
-		// them back into the database, in a row nothing would find again. The
-		// erasure's address list is derived from contact_email, which the sweep
-		// has by then deleted, so a later erasure of the same contact would not
-		// reach this row either.
-		//
-		// The same advisory lock the erasure takes on each address closes it.
-		// One of the two waits for the other: the erasure either sweeps this
-		// row along with everything else, or it finds nothing here and this
-		// write lands before it starts.
-		//
+	addresses := loweredRecipients(in)
+	return s.writeHold(ctx, held, prov, in.Subject, func(tx pgx.Tx) (bool, error) {
 		// The addresses are lowered because the erasure hashes them lowered.
 		// Two spellings of one mailbox taking two different locks would leave
 		// the two transactions free to interleave, which is the gap itself.
-		addresses := loweredRecipients(in)
 		if err := storekit.LockSubjectKeys(ctx, tx, nil, addresses); err != nil {
-			return err
+			return false, err
 		}
-		// AND THEN ASKED WHETHER THE ERASURE ALREADY WON.
-		//
-		// The lock orders the two transactions; it does not decide which goes
-		// first. If the erasure went first it has committed, certified the
-		// subject's data destroyed, and released the lock — and this write
-		// would then be the resurrection, not a race with one. So the question
-		// is asked after the lock is held, when the answer cannot change until
-		// this transaction ends.
-		erased, err := anyAddressErased(ctx, tx, addresses)
+		return anyAddressErased(ctx, tx, addresses)
+	})
+}
+
+// writeHold writes the held row once no erasure of a recipient has won.
+// erased takes the erasure's own lock on the recipients first, then asks.
+func (s *Store) writeHold(
+	ctx context.Context, held heldIdentity, prov agentProvenance, subject string,
+	erased func(pgx.Tx) (bool, error),
+) (heldMessage, error) {
+	var result heldMessage
+	now := s.now().UTC()
+	err := s.tx(ctx, func(tx pgx.Tx) error {
+		// This transaction opens after the refused send rolled back. An erasure
+		// can commit in that gap, and this write would put the subject's words
+		// back. So erased takes the erasure's lock first, then asks whether the
+		// erasure already won, while the answer cannot change.
+		gone, err := erased(tx)
 		if err != nil {
 			return err
 		}
-		if erased {
+		if gone {
 			// Held NOTHING, and the refusal still stands. The rep is told their
 			// message was refused, which is true; what they do not get is a
 			// message to resume, which is correct — there is nobody left to
@@ -188,7 +184,7 @@ func (s *Store) holdForReviewTx(ctx context.Context, origin SendOrigin, in SendE
 			result = heldMessage{erased: true}
 			return nil
 		}
-		written, err := holdOrReuseTx(ctx, tx, held, prov, now, in.Subject)
+		written, err := holdOrReuseTx(ctx, tx, held, prov, now, subject)
 		if err != nil {
 			return err
 		}
@@ -245,7 +241,7 @@ func holdOrReuseTx(
 		RETURNING id`,
 		ids.NewV7(), held.reason, now,
 		held.originKind, held.anchor, held.originLinks, held.alsoLinks,
-		held.payload, payloadVersionCurrent, held.seat, held.principalKind,
+		held.payload, held.payloadVersion, held.seat, held.principalKind,
 		prov.ActorID, prov.PassportID, prov.OnBehalfOf).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
 		// The other refusal won. Its row is the held message for both of us,
@@ -335,7 +331,7 @@ func heldTwinOf(ctx context.Context, tx pgx.Tx, held heldIdentity) (ids.UUID, er
 		   AND md5(coalesce(also_links, '[]'::jsonb)::text) = md5(coalesce($10::jsonb, '[]'::jsonb)::text)
 		   AND md5(payload::text) = md5($11::jsonb::text)
 		 LIMIT 1`,
-		held.reason, held.seat, held.principalKind, payloadVersionCurrent, held.originKind,
+		held.reason, held.seat, held.principalKind, held.payloadVersion, held.originKind,
 		held.agentActorID, held.agentPassportID, held.anchor,
 		held.originLinks, held.alsoLinks, held.payload).Scan(&id)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -365,6 +361,7 @@ type heldIdentity struct {
 	originLinks     []byte
 	alsoLinks       []byte
 	payload         []byte
+	payloadVersion  int
 }
 
 // loweredRecipients folds this message's addresses for the lock above. To, Cc

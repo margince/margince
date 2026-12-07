@@ -57,6 +57,18 @@ func (s *Store) DisqualifyLead(
 	return s.leadWrite(ctx, id,
 		func(tx pgx.Tx, active []fieldcatalog.Column) (crmcontracts.Lead, error) {
 			var out crmcontracts.Lead
+			// A retired lead answers itself and writes nothing, before any
+			// version check: a retry carries the version the first one moved past.
+			// The lock first, so an overlapping disqualify reads this one's commit.
+			if _, err := storekit.LockRow(ctx, tx, entityLead, id.UUID, storekit.IncludeArchived); err != nil {
+				return out, err
+			}
+			if archived, err := auth.ArchivedAlready(ctx, tx, entityLead, id.UUID); err != nil || archived {
+				if err != nil {
+					return out, err
+				}
+				return readLead(ctx, tx, id, storekit.IncludeArchived, active)
+			}
 			current, err := readDisqualifiableLead(ctx, tx, id, in, options, active)
 			if err != nil {
 				return out, err
