@@ -57,7 +57,7 @@ func (c *brokenCommit) Write(b []byte) (int, error) {
 	}
 	c.fired.Store(true)
 	if !c.landed {
-		if err := c.Conn.Close(); err != nil {
+		if err := c.Close(); err != nil {
 			return 0, err
 		}
 		return 0, io.ErrUnexpectedEOF
@@ -80,7 +80,7 @@ func (c *brokenCommit) Read(b []byte) (int, error) {
 			break
 		}
 	}
-	if err := c.Conn.Close(); err != nil {
+	if err := c.Close(); err != nil {
 		return 0, err
 	}
 	return 0, io.ErrUnexpectedEOF
