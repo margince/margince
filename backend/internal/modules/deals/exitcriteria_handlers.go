@@ -141,10 +141,15 @@ func (h Handlers) ListStageEvidence(w http.ResponseWriter, r *http.Request, id c
 // GetDealWinEvidence answers whether the deal has the signed agreement a win
 // rests on. A client asks it to put the question before the refusal.
 func (h Handlers) GetDealWinEvidence(w http.ResponseWriter, r *http.Request, id crmcontracts.Id) {
-	signed, err := h.store.DealWinEvidence(r.Context(), pathID[ids.DealKind](id))
+	signed, gap, err := h.store.DealWinEvidence(r.Context(), pathID[ids.DealKind](id))
 	if err != nil {
 		writeStoreErr(w, r, err)
 		return
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.DealWinEvidence{HasSignedContract: signed})
+	out := crmcontracts.DealWinEvidence{HasSignedContract: signed}
+	if gap != "" {
+		missing := crmcontracts.DealWinEvidenceMissing(gap)
+		out.Missing = &missing
+	}
+	httperr.WriteJSON(w, http.StatusOK, out)
 }

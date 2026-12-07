@@ -59,7 +59,7 @@ func TestTheWinEvidenceReadAgreesWithTheAdvanceAtEveryStepOfAnAgreement(t *testi
 
 	signed := func() bool {
 		t.Helper()
-		got, err := e.Deals.DealWinEvidence(e.Admin(), dealID)
+		got, _, err := e.Deals.DealWinEvidence(e.Admin(), dealID)
 		if err != nil {
 			t.Fatalf("reading the win evidence: %v", err)
 		}
@@ -105,7 +105,7 @@ func TestTheWinEvidenceReadFollowsTheDealReadsReach(t *testing.T) {
 	// A deal is readable by every seat holding the grant, so another team's rep
 	// is answered as the deal read itself would be.
 	for _, rep := range []struct{ who, team ids.UUID }{{e.Rep2, e.Team1}, {e.Rep3, e.Team2}} {
-		if _, err := e.Deals.DealWinEvidence(e.As(rep.who, []ids.UUID{rep.team}, RepPerms), dealID); err != nil {
+		if _, _, err := e.Deals.DealWinEvidence(e.As(rep.who, []ids.UUID{rep.team}, RepPerms), dealID); err != nil {
 			t.Errorf("a rep holding the deal grant: %v, want an answer", err)
 		}
 	}
@@ -115,12 +115,12 @@ func TestTheWinEvidenceReadFollowsTheDealReadsReach(t *testing.T) {
 		Objects:  map[string]principal.ObjectGrant{"activity": {Read: true}},
 		RowScope: principal.RowScopeAll,
 	})
-	if _, err := e.Deals.DealWinEvidence(noGrant, dealID); !errors.Is(err, apperrors.ErrPermissionDenied) {
+	if _, _, err := e.Deals.DealWinEvidence(noGrant, dealID); !errors.Is(err, apperrors.ErrPermissionDenied) {
 		t.Errorf("a member without deal read: err = %v, want permission denied", err)
 	}
 
 	e.WsExec(t, `UPDATE deal SET archived_at = now() WHERE id = $1`, deal)
-	if _, err := e.Deals.DealWinEvidence(e.Admin(), dealID); !errors.Is(err, apperrors.ErrNotFound) {
+	if _, _, err := e.Deals.DealWinEvidence(e.Admin(), dealID); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Errorf("an archived deal: err = %v, want not found", err)
 	}
 }

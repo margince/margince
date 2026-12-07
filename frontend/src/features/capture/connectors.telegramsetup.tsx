@@ -24,9 +24,11 @@ type TelegramBotSetup = components["schemas"]["TelegramBotSetup"];
  *  it is not yet right. A counted title names its plural base and count. */
 export type TelegramSetupStep = Readonly<
   {
-    id: "token" | "webhook" | "backlog" | "business";
+    id: "stopped" | "token" | "webhook" | "backlog" | "business";
     state: Exclude<ChecklistStepState, "waiting">;
     help?: MessageKey;
+    /** A sentence already written, for a cause that carries a date. */
+    note?: string;
   } & (
     | { title: MessageKey; counted?: never }
     | { title?: never; counted: { base: PluralBase; count: number } }
@@ -37,9 +39,12 @@ export type TelegramSetupStep = Readonly<
  *  webhook in the poller's way, nothing left waiting, then Business Mode. The
  *  first step not done is current. Business Mode never is, because only
  *  Telegram Business accounts need it. A refused token is the one answer, as
- *  Telegram says nothing more about a bot it does not accept. */
+ *  Telegram says nothing more about a bot it does not accept. A parked bot's
+ *  `stopReason` leads, as a second poller leaves Telegram's answers clean. */
 export function telegramSetupSteps(
   setup: TelegramBotSetup,
+  stopReason?: MessageKey,
+  silentNote?: string,
 ): TelegramSetupStep[] {
   if (!setup.tokenAccepted) {
     return [
@@ -52,7 +57,20 @@ export function telegramSetupSteps(
     ];
   }
   const pending = setup.pendingUpdates ?? 0;
+  const stopped: TelegramSetupStep[] =
+    stopReason || silentNote
+      ? [
+          {
+            id: "stopped",
+            state: "open",
+            title: "addChannel.account.botStopped",
+            help: stopReason,
+            note: silentNote,
+          },
+        ]
+      : [];
   const steps: TelegramSetupStep[] = [
+    ...stopped,
     { id: "token", state: "done", title: "connectors.telegramSetup.tokenOk" },
     setup.webhookRegistered
       ? {
@@ -123,14 +141,22 @@ export function useTelegramSetupCheck(connectionId: string) {
 export function TelegramSetupChecklist({
   check,
   username,
+  stopReason,
+  silentNote,
 }: Readonly<{
   check: ReturnType<typeof useTelegramSetupCheck>;
   username: string;
+  /** The row's reason the poller parked the bot, from `botStopReason`. */
+  stopReason?: MessageKey;
+  /** Why a connected bot that stopped polling is silent, already written. */
+  silentNote?: string;
 }>) {
   const t = useT();
   const plural = usePlural();
   const { locale } = useLocale();
-  const steps = check.data ? telegramSetupSteps(check.data) : [];
+  const steps = check.data
+    ? telegramSetupSteps(check.data, stopReason, silentNote)
+    : [];
   const botName = check.data?.botUsername ?? username;
   return (
     <>
@@ -148,7 +174,7 @@ export function TelegramSetupChecklist({
                     })
                   : t(step.title, { username: botName })
               }
-              caption={step.help && t(step.help)}
+              caption={step.note ?? (step.help && t(step.help))}
             />
           ))}
         </Checklist>
@@ -173,8 +199,16 @@ export function TelegramSetupChecklist({
 export function TelegramSetupDialog({
   connectionId,
   username,
+  stopReason,
+  silentNote,
   onClose,
-}: Readonly<{ connectionId: string; username: string; onClose: () => void }>) {
+}: Readonly<{
+  connectionId: string;
+  username: string;
+  stopReason?: MessageKey;
+  silentNote?: string;
+  onClose: () => void;
+}>) {
   const t = useT();
   const titleId = useId();
   const check = useTelegramSetupCheck(connectionId);
@@ -185,7 +219,17 @@ export function TelegramSetupDialog({
       </Heading>
       <div className="form-stack">
         <p>{t("connectors.telegramSetup.changesNothing")}</p>
-        <TelegramSetupChecklist check={check} username={username} />
+        <TelegramSetupChecklist
+          check={check}
+          username={username}
+          stopReason={stopReason}
+          silentNote={silentNote}
+        />
+      </div>
+      <div className="actions">
+        <Button variant="primary" onClick={onClose}>
+          {t("common.close")}
+        </Button>
       </div>
     </Modal>
   );

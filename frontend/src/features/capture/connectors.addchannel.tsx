@@ -111,7 +111,7 @@ export function AddChannelDialog({
   startWith,
 }: Readonly<{
   onClose: () => void;
-  /** Opens on that channel's first step, for a story or a test. */
+  /** Opens on that channel's first step, as a provider panel's Connect does. */
   startWith?: CustomerChannel;
 }>) {
   const t = useT();

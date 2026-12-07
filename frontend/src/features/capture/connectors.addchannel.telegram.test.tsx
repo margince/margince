@@ -125,6 +125,28 @@ describe("connecting a Telegram bot", () => {
     ).toBeVisible();
   });
 
+  it("holds a bot another program reads, though Telegram's answers are clean", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [{ ...bot, status: "error" }] }),
+      "bot",
+    );
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.businessOn"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.telegramRivalReason"]),
+    ).toBeVisible();
+    expect(screen.getByText(en["addChannel.fixFirst"])).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
   it("says when Telegram could not be asked", async () => {
     const { user } = mountDialog(
       fakeServer({ bots: [bot], setup: 502 }),
@@ -311,6 +333,23 @@ describe("before a Telegram account links the bot", () => {
     await waitFor(() => expect(nextButton()).toBeEnabled());
   });
 
+  it("holds a bot that has not polled lately and says since when", async () => {
+    const stale = new Date(Date.now() - 45 * 60_000).toISOString();
+    mountDialog(
+      fakeServer({
+        bots: [{ ...bot, lastPolledAt: stale, pollingStopped: true }],
+      }),
+      "account",
+    );
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botStopped", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/has not polled this bot since/)).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+  });
+
   it("asks for Business Mode and checks it again on request", async () => {
     const server = fakeServer({
       bots: [bot],
@@ -415,6 +454,27 @@ describe("the owner's link and its approval", () => {
       ),
     ).toBeVisible();
     expect(nextButton()).toBeEnabled();
+  });
+
+  it("lists the owner's three steps in Telegram, with the bot name to copy", async () => {
+    await toOwnerLinks(fakeServer({ bots: [bot] }));
+    const steps = await screen.findByRole("list", {
+      name: en["connectors.tgbiz.stepsTitle"],
+    });
+    expect(steps.tagName).toBe("OL");
+    const [opens, enters, chooses, ...rest] =
+      within(steps).getAllByRole("listitem");
+    expect(rest).toEqual([]);
+    expect(opens).toHaveTextContent(en["connectors.tgbiz.ownerOpen"]);
+    expect(opens).toHaveTextContent(en["connectors.tgbiz.ownerOpenHelp"]);
+    expect(enters).toHaveTextContent(en["connectors.tgbiz.ownerEnter"]);
+    expect(enters).toHaveTextContent(`@${bot.channelLabel}`);
+    expect(
+      within(enters).getByRole("button", {
+        name: en["addChannel.account.copyBotName"],
+      }),
+    ).toBeVisible();
+    expect(chooses).toHaveTextContent(en["connectors.tgbiz.ownerChoose"]);
   });
 
   it("copies the bot name the owner searches for", async () => {

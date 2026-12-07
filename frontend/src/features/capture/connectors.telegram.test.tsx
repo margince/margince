@@ -3,6 +3,7 @@ import "@testing-library/jest-dom/vitest";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import {
+  act,
   cleanup,
   render as rtlRender,
   screen,
@@ -33,8 +34,12 @@ type StubOpts = {
   channelsNotConfigured?: boolean;
   /** The session GET /me answers; unset, an admin holding no object grants. */
   me?: components["schemas"]["MeResponse"];
+  /** Answer the list with a server error, as a failed refresh does. */
+  channelsFail?: boolean;
   /** What GET /channel-connections/{id}/setup answers. */
   setup?: components["schemas"]["TelegramBotSetup"];
+  /** What POST /channel-connections/{id}/retry answers; the ids it was asked for land in `retried`. */
+  retry?: { retried: number; asked: string[] };
 };
 
 function stubApi(opts: StubOpts) {
@@ -43,6 +48,9 @@ function stubApi(opts: StubOpts) {
     vi.fn(async (request: Request) => {
       const path = new URL(request.url).pathname;
       if (path.endsWith("/channel-connections") && request.method === "GET") {
+        if (opts.channelsFail) {
+          return jsonResponse({ code: "internal" }, 500);
+        }
         if (opts.channelsNotConfigured) {
           return jsonResponse(
             { code: "channel_connections_not_configured" },
@@ -50,6 +58,10 @@ function stubApi(opts: StubOpts) {
           );
         }
         return jsonResponse({ data: opts.channels ?? [] });
+      }
+      if (path.endsWith("/retry") && opts.retry) {
+        opts.retry.asked.push(path);
+        return jsonResponse({ retried: opts.retry.retried });
       }
       if (path.endsWith("/setup") && opts.setup) {
         return jsonResponse(opts.setup);
@@ -372,7 +384,7 @@ describe("a stopped Telegram bot", () => {
     ).toBeNull();
   });
 
-  it("opens Check setup with what Telegram said", async () => {
+  it("opens Check setup with the row's reason, then what Telegram said", async () => {
     const user = userEvent.setup();
     stubApi({
       channels: [{ ...bot, status: "error" }],
@@ -399,6 +411,9 @@ describe("a stopped Telegram bot", () => {
         englishCopy["connectors.telegramSetup.webhookSet"],
       ),
     ).toBeVisible();
+    expect(within(dialog).getAllByRole("listitem")[0]).toHaveTextContent(
+      englishCopy["connectors.telegramRivalReason"],
+    );
     expect(
       within(dialog).getByText(
         englishCopy["connectors.telegramSetup.tokenOk"].replace(
@@ -406,6 +421,103 @@ describe("a stopped Telegram bot", () => {
           "acme_bot",
         ),
       ),
+    ).toBeVisible();
+  });
+
+  it("leads with the reason once the poller parks the bot during the check", async () => {
+    const user = userEvent.setup();
+    const opts: StubOpts = {
+      channels: [bot],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        botUsername: "acme_bot",
+        businessMode: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      },
+    };
+    stubApi(opts);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    rtlRender(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <WorkspaceBotPanel provider="telegram" />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(
+      englishCopy["connectors.telegramSetup.webhookNone"],
+    );
+    expect(
+      within(dialog).queryByText(englishCopy["connectors.telegramRivalReason"]),
+    ).toBeNull();
+
+    opts.channels = [{ ...bot, status: "error" }];
+    await act(() =>
+      client.invalidateQueries({ queryKey: ["channel-connections"] }),
+    );
+    expect(
+      await within(dialog).findByText(
+        englishCopy["connectors.telegramRivalReason"],
+      ),
+    ).toBeVisible();
+  });
+
+  it("keeps the check open when a refresh of the list fails", async () => {
+    const user = userEvent.setup();
+    const opts: StubOpts = {
+      channels: [{ ...bot, status: "error" }],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        botUsername: "acme_bot",
+        businessMode: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      },
+    };
+    stubApi(opts);
+    const client = new QueryClient({
+      defaultOptions: { queries: { retry: false } },
+    });
+    rtlRender(
+      <QueryClientProvider client={client}>
+        <LocaleProvider initial="en">
+          <WorkspaceBotPanel provider="telegram" />
+        </LocaleProvider>
+      </QueryClientProvider>,
+    );
+
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await within(dialog).findByText(
+      englishCopy["connectors.telegramRivalReason"],
+    );
+
+    opts.channelsFail = true;
+    await act(() =>
+      client.refetchQueries({ queryKey: ["channel-connections"] }),
+    );
+    expect(await screen.findByText(englishCopy["common.error"])).toBeVisible();
+    expect(screen.getByRole("dialog")).toBeVisible();
+    expect(
+      within(dialog).getByText(englishCopy["connectors.telegramRivalReason"]),
     ).toBeVisible();
   });
 
@@ -423,5 +535,128 @@ describe("a stopped Telegram bot", () => {
         name: englishCopy["connectors.telegramSetup.check"],
       }),
     ).toBeNull();
+  });
+});
+
+describe("a Telegram bot that stopped polling", () => {
+  const minutesAgo = (minutes: number) =>
+    new Date(Date.now() - minutes * 60_000).toISOString();
+  const bot: ChannelConnection = {
+    id: "018f3a1b-0000-7000-8000-0000000000e9",
+    provider: "telegram",
+    channelId: "555000444",
+    channelLabel: "quiet_bot",
+    status: "connected",
+    version: 1,
+    createdAt: minutesAgo(600),
+  };
+  const botManager = meFixture({
+    allow: { channel_connection: ["read", "create", "update", "delete"] },
+  });
+
+  it("shows when it last polled and saw an update, with no warning", async () => {
+    stubApi({
+      channels: [
+        { ...bot, lastPolledAt: minutesAgo(1), lastUpdateAt: minutesAgo(30) },
+      ],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(within(row).getByText(/Last polled/)).toBeVisible();
+    expect(within(row).getByText(/Last update/)).toBeVisible();
+    expect(
+      within(row).queryByText(englishCopy["connectors.telegramNotPolling"]),
+    ).toBeNull();
+  });
+
+  it("warns that it has not polled since the last poll", async () => {
+    stubApi({
+      channels: [
+        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
+      ],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.telegramNotPolling"]),
+    ).toBeVisible();
+    expect(
+      within(row).getByText(/has not polled this bot since/),
+    ).toBeVisible();
+  });
+
+  it("says a bot that never polled has not polled yet", async () => {
+    stubApi({ channels: [{ ...bot, pollingStopped: true }], me: botManager });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    expect(
+      within(row).getByText(englishCopy["connectors.telegramNeverPolled"]),
+    ).toBeVisible();
+  });
+
+  it("leads the setup check with the same silence the row reports", async () => {
+    stubApi({
+      channels: [
+        { ...bot, lastPolledAt: minutesAgo(45), pollingStopped: true },
+      ],
+      me: botManager,
+      setup: {
+        tokenAccepted: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      },
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await userEvent.setup().click(
+      await within(row).findByRole("button", {
+        name: englishCopy["connectors.telegramSetup.check"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    expect(
+      await within(dialog).findByText(/has not polled this bot since/),
+    ).toBeVisible();
+  });
+
+  it("offers no retry for a bot the endpoint would refuse", async () => {
+    stubApi({
+      channels: [{ ...bot, status: "error", lastPolledAt: minutesAgo(1) }],
+      me: botManager,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await within(row).findByRole("button", { name: "Disconnect" });
+    expect(
+      within(row).queryByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    ).toBeNull();
+  });
+
+  it("retries the failed events of the bot and reports how many", async () => {
+    const retry = { retried: 2, asked: [] as string[] };
+    stubApi({
+      channels: [{ ...bot, lastPolledAt: minutesAgo(1) }],
+      me: botManager,
+      retry,
+    });
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    const row = await screen.findByTestId("telegram-connection");
+    await userEvent.setup().click(
+      within(row).getByRole("button", {
+        name: englishCopy["connectors.business.retryEvents"],
+      }),
+    );
+    expect(await screen.findByText(/Queued 2 retained events/)).toBeVisible();
+    expect(retry.asked).toEqual([`/v1/channel-connections/${bot.id}/retry`]);
   });
 });

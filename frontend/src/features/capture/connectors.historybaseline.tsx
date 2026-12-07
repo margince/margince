@@ -21,6 +21,7 @@ import { useLocale, useT } from "../../i18n";
 import { mailboxParams } from "../../lib/connectors";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import { useViewerZone } from "../../lib/viewerzone";
+import "./connectors.css";
 
 type CaptureConnection = components["schemas"]["CaptureConnection"];
 

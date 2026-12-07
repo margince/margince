@@ -12742,6 +12742,33 @@ func (e DealWinChanceEffectSignal) Valid() bool {
 	}
 }
 
+// Defines values for DealWinEvidenceMissing.
+const (
+	DealWinEvidenceMissingContractDraft    DealWinEvidenceMissing = "contract_draft"
+	DealWinEvidenceMissingContractUnsigned DealWinEvidenceMissing = "contract_unsigned"
+	DealWinEvidenceMissingNoContract       DealWinEvidenceMissing = "no_contract"
+	DealWinEvidenceMissingNoPaper          DealWinEvidenceMissing = "no_paper"
+	DealWinEvidenceMissingPaperNotContract DealWinEvidenceMissing = "paper_not_contract"
+)
+
+// Valid indicates whether the value is a known member of the DealWinEvidenceMissing enum.
+func (e DealWinEvidenceMissing) Valid() bool {
+	switch e {
+	case DealWinEvidenceMissingContractDraft:
+		return true
+	case DealWinEvidenceMissingContractUnsigned:
+		return true
+	case DealWinEvidenceMissingNoContract:
+		return true
+	case DealWinEvidenceMissingNoPaper:
+		return true
+	case DealWinEvidenceMissingPaperNotContract:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DecideCommissionRequestDecision.
 const (
 	DecideCommissionRequestDecisionApprove DecideCommissionRequestDecision = "approve"
@@ -42555,9 +42582,18 @@ type ChannelConnection struct {
 	CreatedAt    *time.Time `json:"createdAt,omitempty"`
 
 	// EventsSecretSet Whether a Dispact events secret is sealed for this connection, so signed notices of new messages are taken. The secret itself is never shown.
-	EventsSecretSet *bool                     `json:"eventsSecretSet,omitempty"`
-	Id              openapi_types.UUID        `json:"id"`
-	Provider        ChannelConnectionProvider `json:"provider"`
+	EventsSecretSet *bool              `json:"eventsSecretSet,omitempty"`
+	Id              openapi_types.UUID `json:"id"`
+
+	// LastPolledAt Most recent poll Telegram answered, whether or not it brought an update. Absent before the first poll and for a provider that is not polled.
+	LastPolledAt *time.Time `json:"lastPolledAt,omitempty"`
+
+	// LastUpdateAt Most recent poll that brought an update.
+	LastUpdateAt *time.Time `json:"lastUpdateAt,omitempty"`
+
+	// PollingStopped Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider.
+	PollingStopped *bool                     `json:"pollingStopped,omitempty"`
+	Provider       ChannelConnectionProvider `json:"provider"`
 
 	// Status Only `connected` is live, and it is the only state a connect can produce: a pull ingress makes no provider call after the write, so there is no half-connected state. `error` and `reauth_required` are where ingress parks a binding it can no longer poll (another consumer holds the bot's updates; the token was refused), and neither is polled again until an operator acts. `pending_approval` is the state of a Telegram Business link nobody has approved. It is served by the telegram-business operations and never appears on a bot connection.
 	Status    ChannelConnectionStatus `json:"status"`
@@ -52535,7 +52571,25 @@ type DealWinEvidence struct {
 	// current or final contract or legal file attached. A win on such a deal needs
 	// no reason; any other win names why there is none.
 	HasSignedContract bool `json:"has_signed_contract"`
+
+	// Missing Present when `has_signed_contract` is false: the first condition that fails, read
+	// in this order. `no_contract`: no live contract linked to the deal.
+	// `contract_draft`: every contract is still a draft. `contract_unsigned`: no contract
+	// past draft has a signing date. `no_paper`: no live file is attached to such a
+	// contract. `paper_not_contract`: the attached files are not `contract` or `legal`
+	// paper, or are not `current` or `final`. A refused win carries the same value as
+	// `params.missing` on its `win_evidence_required` field error.
+	Missing *DealWinEvidenceMissing `json:"missing,omitempty"`
 }
+
+// DealWinEvidenceMissing Present when `has_signed_contract` is false: the first condition that fails, read
+// in this order. `no_contract`: no live contract linked to the deal.
+// `contract_draft`: every contract is still a draft. `contract_unsigned`: no contract
+// past draft has a signing date. `no_paper`: no live file is attached to such a
+// contract. `paper_not_contract`: the attached files are not `contract` or `legal`
+// paper, or are not `current` or `final`. A refused win carries the same value as
+// `params.missing` on its `win_evidence_required` field error.
+type DealWinEvidenceMissing string
 
 // DecideCommissionRequest defines model for DecideCommissionRequest.
 type DecideCommissionRequest struct {
@@ -54227,6 +54281,11 @@ type FieldHistoryEntryEntityType string
 type FieldHistoryListResponse struct {
 	Data []FieldHistoryEntry `json:"data"`
 	Page PageInfo            `json:"page"`
+}
+
+// FileAttachmentOnContractRequest defines model for FileAttachmentOnContractRequest.
+type FileAttachmentOnContractRequest struct {
+	ContractId openapi_types.UUID `json:"contract_id"`
 }
 
 // FileChannelMessageRequest defines model for FileChannelMessageRequest.
@@ -77323,7 +77382,7 @@ type WhatsAppConnectionCreated struct {
 	// Connection One WhatsApp Business phone number connected to your company. No secret is part of it.
 	Connection WhatsAppConnection `json:"connection"`
 
-	// Setup What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
+	// Setup What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
 	Setup *WhatsAppSetupResult `json:"setup,omitempty"`
 
 	// VerifyToken The token Meta sends in the webhook subscription check. Made by the server. An admin can retrieve it again through the verification endpoint.
@@ -77359,7 +77418,7 @@ type WhatsAppPhoneNumberList struct {
 	Data []WhatsAppPhoneNumber `json:"data"`
 }
 
-// WhatsAppSetupResult What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. A check that cannot confirm both answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
+// WhatsAppSetupResult What Meta confirmed when the setup was checked: the number is in the account the token reads, and the token's app is subscribed to the account's webhooks. Every call of the check carries an `appsecret_proof` made with the app secret, so the answer also proves that the token and the app secret belong to one app. A check that cannot confirm all of it answers an error instead, whose `code` names the step. Each check reads Meta again; nothing here is remembered between checks. Whether the webhook delivers and files is on the connection: `lastReceivedAt` and `lastProcessedAt`.
 type WhatsAppSetupResult struct {
 	// Number One number of a WhatsApp Business Account, as Meta lists it.
 	Number WhatsAppPhoneNumber `json:"number"`
@@ -79412,6 +79471,9 @@ type ZaloOAConnection struct {
 	// OaId Zalo's id of the Official Account, the key a webhook event is matched to its connection by.
 	OaId string `json:"oaId"`
 
+	// OaName The name Zalo shows for the Official Account, as it answered when the connect checked the tokens. Only on the answer of `POST /channel-connections/zalo-oa`: Margince does not store it, so a list or another change of the connection leaves it out.
+	OaName *string `json:"oaName,omitempty"`
+
 	// ReaderTeamId The team that reads the account's messages.
 	ReaderTeamId *openapi_types.UUID `json:"readerTeamId,omitempty"`
 
@@ -79440,6 +79502,9 @@ type ZaloOAConnectionStatus string
 // ZaloOAConnectionListResponse defines model for ZaloOAConnectionListResponse.
 type ZaloOAConnectionListResponse struct {
 	Data []ZaloOAConnection `json:"data"`
+
+	// WebhookUrl Where Zalo posts the events of every Official Account on this installation, `<api_base_url>/v1/channel-events/zalo-oa`, where the base is `--api-base-url`, or `--public-base-url` when that is unset. Absent while neither is set. It is returned with no account connected, because Zalo shows an Official Account's secret key only after this URL is saved in the Zalo app.
+	WebhookUrl *string `json:"webhookUrl,omitempty"`
 }
 
 // ZaloWebhookEvent One event from Zalo, as the signature covers it. The route reads the raw body and the server decodes it, so only the fields every event carries are named here.
@@ -89831,6 +89896,9 @@ type AddAttachmentLinkJSONRequestBody = AddAttachmentLinkRequest
 
 // PreviewAttachmentLinkJSONRequestBody defines body for PreviewAttachmentLink for application/json ContentType.
 type PreviewAttachmentLinkJSONRequestBody PreviewAttachmentLinkJSONBody
+
+// FileAttachmentOnContractJSONRequestBody defines body for FileAttachmentOnContract for application/json ContentType.
+type FileAttachmentOnContractJSONRequestBody = FileAttachmentOnContractRequest
 
 // ReadAttachmentForFieldsJSONRequestBody defines body for ReadAttachmentForFields for application/json ContentType.
 type ReadAttachmentForFieldsJSONRequestBody = AttachmentReadRequest
@@ -105632,6 +105700,12 @@ type ServerInterface interface {
 	// Download an attachment's file bytes.
 	// (GET /attachments/{id})
 	DownloadAttachment(w http.ResponseWriter, r *http.Request, id Id)
+	// Take a document off its contract.
+	// (DELETE /attachments/{id}/contract)
+	DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id Id)
+	// File an existing document as paper for a contract.
+	// (PUT /attachments/{id}/contract)
+	FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id Id)
 	// The newest reading of this attachment: its progress, what it grounded, and what it honestly omitted.
 	// (GET /attachments/{id}/extraction)
 	GetAttachmentExtraction(w http.ResponseWriter, r *http.Request, id Id, params GetAttachmentExtractionParams)
@@ -109877,6 +109951,18 @@ func (_ Unimplemented) DeleteAttachment(w http.ResponseWriter, r *http.Request, 
 // Download an attachment's file bytes.
 // (GET /attachments/{id})
 func (_ Unimplemented) DownloadAttachment(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Take a document off its contract.
+// (DELETE /attachments/{id}/contract)
+func (_ Unimplemented) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// File an existing document as paper for a contract.
+// (PUT /attachments/{id}/contract)
+func (_ Unimplemented) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -125468,6 +125554,74 @@ func (siw *ServerInterfaceWrapper) DownloadAttachment(w http.ResponseWriter, r *
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.DownloadAttachment(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DetachAttachmentFromContract operation middleware
+func (siw *ServerInterfaceWrapper) DetachAttachmentFromContract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DetachAttachmentFromContract(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// FileAttachmentOnContract operation middleware
+func (siw *ServerInterfaceWrapper) FileAttachmentOnContract(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, BearerAuthScopes, []string{})
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.FileAttachmentOnContract(w, r, id)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -170354,6 +170508,12 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/attachments/{id}", wrapper.DownloadAttachment)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/attachments/{id}/contract", wrapper.DetachAttachmentFromContract)
+	})
+	r.Group(func(r chi.Router) {
+		r.Put(options.BaseURL+"/attachments/{id}/contract", wrapper.FileAttachmentOnContract)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/attachments/{id}/extraction", wrapper.GetAttachmentExtraction)

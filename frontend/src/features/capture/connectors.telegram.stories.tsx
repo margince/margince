@@ -108,9 +108,22 @@ export const TelegramDark: Story = {
 };
 
 // A stopped bot says why on its row: another reader holds its updates, or
-// Telegram refused its token. Each names its own remedy.
+// Telegram refused its token. Each names its own remedy. Telegram's answers to
+// Check setup stay clean beside another reader, so the row's reason leads there.
 export const TelegramStoppedByAnotherReader: Story = {
-  render: telegramStory([{ ...salesBot, status: "error" }]),
+  render: telegramStory([{ ...salesBot, status: "error" }], (routes) =>
+    stubAsBotManager({
+      ...routes,
+      [`GET /channel-connections/${salesBot.id}/setup`]: () =>
+        jsonResponse({
+          tokenAccepted: true,
+          botUsername: salesBot.channelLabel,
+          businessMode: true,
+          webhookRegistered: false,
+          pendingUpdates: 0,
+        }),
+    }),
+  ),
 };
 
 export const TelegramTokenRefused: Story = {

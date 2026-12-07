@@ -1,4 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, within } from "storybook/test";
+import { en as englishCopy } from "../../i18n/en";
 import { StoryProviders } from "../../testing/story-utils";
 import {
   BusinessCredentialsDialog,
@@ -17,6 +19,19 @@ const readerTeam = {
   name: "Sales desk",
 };
 const teams = [readerTeam];
+
+// The values easy to mix up name where each comes from.
+async function expectHint(
+  canvasElement: HTMLElement,
+  label: string,
+  hint: string,
+) {
+  const field = await within(canvasElement.ownerDocument.body).findByLabelText(
+    label,
+    { exact: false },
+  );
+  await expect(field).toHaveAccessibleDescription(hint);
+}
 export const WhatsApp: Story = {
   render: () => (
     <StoryProviders>
@@ -24,10 +39,18 @@ export const WhatsApp: Story = {
         provider="whatsapp"
         teams={teams}
         onClose={() => undefined}
-        onDone={() => undefined}
+        onCreated={() => undefined}
       />
     </StoryProviders>
   ),
+  play: async ({ canvasElement }) => {
+    // state: the app secret says where it is in the Meta dashboard
+    await expectHint(
+      canvasElement,
+      englishCopy["connectors.business.appSecret"],
+      englishCopy["connectors.business.metaAppSecretHint"],
+    );
+  },
 };
 export const Zalo: Story = {
   render: () => (
@@ -36,10 +59,23 @@ export const Zalo: Story = {
         provider="zalo-oa"
         teams={teams}
         onClose={() => undefined}
-        onDone={() => undefined}
+        onCreated={() => undefined}
       />
     </StoryProviders>
   ),
+  play: async ({ canvasElement }) => {
+    // state: the OA ID and App ID each say where they come from
+    await expectHint(
+      canvasElement,
+      englishCopy["connectors.business.oaId"],
+      englishCopy["connectors.business.oaIdHint"],
+    );
+    await expectHint(
+      canvasElement,
+      englishCopy["connectors.business.appId"],
+      englishCopy["connectors.business.zaloAppIdHint"],
+    );
+  },
 };
 export const Readers: Story = {
   render: () => (
@@ -78,6 +114,14 @@ export const ReplaceCredentials: Story = {
       />
     </StoryProviders>
   ),
+  play: async ({ canvasElement }) => {
+    // state: the replacement app secret says where it is too
+    await expectHint(
+      canvasElement,
+      englishCopy["connectors.business.appSecret"],
+      englishCopy["connectors.business.metaAppSecretHint"],
+    );
+  },
 };
 
 export const ReplaceZaloCredentials: Story = {

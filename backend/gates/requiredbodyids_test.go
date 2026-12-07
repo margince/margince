@@ -140,6 +140,7 @@ var unguardedRequiredIDBodies = gatekit.Waive(map[string]string{
 	"CompleteWhatsAppSignupRequest":   "the store refuses a zero readerTeamId with a ReaderTeamError, a 422 naming the field, before it writes or subscribes anything",
 	"CreateZaloOAConnectionRequest":   "the store refuses a zero readerTeamId with a ReaderTeamError, a 422 naming the field, before it seals anything",
 	"MeetingReadyRequest":             "registry-served; never decoded into this type, and Invoke refuses an absent activity_id by name",
+	"FileAttachmentOnContractRequest": "FileAttachmentOnContract refuses a zero contract_id as a 422 naming the field, before any lookup",
 })
 
 func TestEveryContractBodyWithARequiredIDIsAccountedFor(t *testing.T) {

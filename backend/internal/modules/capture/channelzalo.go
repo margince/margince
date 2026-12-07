@@ -40,6 +40,10 @@ type ZaloOAConnection struct {
 	OAID        string
 	AppID       string
 	DisplayName string
+	// OAName is the name Zalo answered for the OA when a connect checked its
+	// tokens. Margince keeps no copy, so no column fills it and a read leaves
+	// it empty.
+	OAName      string `db:"-"`
 	Status      string
 	ConnectedAt time.Time
 	// SeatID is the seat the OA's messages file through. ReaderTeam reads them,
@@ -111,7 +115,7 @@ func (s *ChannelStore) ConnectZaloOA(ctx context.Context, req ConnectZaloOAReque
 	if err := s.refuseBeforeZalo(ctx, account); err != nil {
 		return ZaloOAConnection{}, err
 	}
-	tokens, err := s.checkZaloGrant(ctx, zaloGrant{
+	tokens, oa, err := s.checkZaloGrant(ctx, zaloGrant{
 		App: zalo.App{ID: req.AppID, Secret: req.AppSecret}, OAID: req.OAID, AccessToken: req.AccessToken, RefreshToken: req.RefreshToken,
 	})
 	if err != nil {
@@ -134,7 +138,11 @@ func (s *ChannelStore) ConnectZaloOA(ctx context.Context, req ConnectZaloOAReque
 			return zaloAuditImage(out), err
 		})
 	})
-	return out, err
+	if err != nil {
+		return ZaloOAConnection{}, err
+	}
+	out.OAName = oa.Name
+	return out, nil
 }
 
 // refuseBeforeZalo answers what Margince decides on its own, so such a refusal

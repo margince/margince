@@ -29,9 +29,10 @@ import {
   useTelegramBot,
 } from "./connectors.addchannel.telegram";
 import { businessAccountProgress } from "./connectors.businesshealth";
-import { SetupValue } from "./connectors.businesssetup";
+import { TelegramOwnerSteps } from "./connectors.businesssetup";
 import { readers, useBusinessConnections } from "./connectors.telegrambusiness";
 import { ApproveBusinessDialog } from "./connectors.telegrambusiness.dialogs";
+import "./connectors.css";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 
@@ -119,17 +120,7 @@ function OwnerLinks({
   const { choices, chosen } = linkChoices(links.data, picked);
   return (
     <>
-      <p>{t("connectors.tgbiz.stepsTitle")}</p>
-      <ol>
-        <li>{t("connectors.tgbiz.step1")}</li>
-        <li>{t("connectors.tgbiz.step2", { username: bot.channelLabel })}</li>
-        <li>{t("connectors.tgbiz.step3")}</li>
-      </ol>
-      <SetupValue
-        label={t("addChannel.account.botName")}
-        copy={t("addChannel.account.copyBotName")}
-        value={`@${bot.channelLabel}`}
-      />
+      <TelegramOwnerSteps username={bot.channelLabel} />
       {choices.length > 1 && (
         <ChoiceList
           legend={t("addChannel.account.whichLink")}

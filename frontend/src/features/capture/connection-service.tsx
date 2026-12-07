@@ -26,6 +26,8 @@ import { navigate } from "../../lib/router";
 import { settingsHref } from "../../lib/settingsrouting";
 import { useViewerZone } from "../../lib/viewerzone";
 import { usePastEmail } from "./connection-past-email";
+// The Past email parts drawn in this row carry connectors.css classes.
+import "./connectors.css";
 
 // One thing an account brings in (new mail, past email, the calendar) as a line
 // under the account's row. It says what it is and how it is doing. A broken

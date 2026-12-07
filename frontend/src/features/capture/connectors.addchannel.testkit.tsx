@@ -42,6 +42,7 @@ export const bot: ChannelConnection = {
   channelLabel: "acme_sales_bot",
   status: "connected",
   version: 1,
+  lastPolledAt: new Date().toISOString(),
 };
 
 export const healthySetup: BotSetup = {
@@ -96,10 +97,16 @@ export type FakeServer = {
   zalo: BusinessAccounts;
   meta: { configured: boolean; config_id?: string };
   whatsappSetup: WhatsAppSetup | number;
+  /** The name Zalo answers for the OA a connect checks; absent, it gave none. */
+  zaloOAName?: string;
+  /** The Zalo webhook URL the list answers; null when no public URL is set. */
+  zaloWebhook: string | null;
   activity: TraceEntry[];
   /** "METHOD /path" of every write, in order. */
   writes: string[];
 };
+
+export const ZALO_OA_NAME = "Demo Shop";
 
 export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
   return {
@@ -112,6 +119,8 @@ export function fakeServer(overrides: Partial<FakeServer> = {}): FakeServer {
     zalo: [],
     meta: { configured: false },
     whatsappSetup: { subscribedNow: false, number: metaNumber },
+    zaloOAName: ZALO_OA_NAME,
+    zaloWebhook: `${WEBHOOK}/zalo-oa`,
     activity: [],
     writes: [],
     ...overrides,
@@ -156,14 +165,21 @@ function reads(server: FakeServer, path: string): Response | undefined {
   if (path === "/teams") return page(server.teams);
   if (path === "/channel-connections/whatsapp")
     return businessList(server.whatsapp);
-  if (path === "/channel-connections/zalo-oa") return businessList(server.zalo);
+  if (path === "/channel-connections/zalo-oa")
+    return Array.isArray(server.zalo)
+      ? json({ data: server.zalo, webhookUrl: server.zaloWebhook ?? undefined })
+      : businessList(server.zalo);
   if (path === "/installation/oauth-apps/meta")
     return json({ provider: "meta", redirect_uris: [], ...server.meta });
   if (path === "/capture/activity/workspace") return page(server.activity);
   return undefined;
 }
 
-function writes(server: FakeServer, path: string): Response | undefined {
+function writes(
+  server: FakeServer,
+  path: string,
+  body: Readonly<{ oaId?: string }>,
+): Response | undefined {
   if (path === "/channel-connections") {
     server.bots = [bot];
     return json(bot, 201);
@@ -194,7 +210,15 @@ function writes(server: FakeServer, path: string): Response | undefined {
   }
   if (path === "/channel-connections/zalo-oa") {
     server.zalo = [{ id: "oa-new", displayName: "Demo OA" }];
-    return json({ id: "oa-new", webhookUrl: `${WEBHOOK}/zalo` }, 201);
+    return json(
+      {
+        id: "oa-new",
+        oaId: body.oaId,
+        oaName: server.zaloOAName,
+        webhookUrl: `${WEBHOOK}/zalo-oa`,
+      },
+      201,
+    );
   }
   return undefined;
 }
@@ -221,7 +245,12 @@ export function installServer(server: FakeServer) {
       server.writes.push(`${request.method} ${path}`);
       // Every write the flow makes is a POST, so another verb reaches no route.
       if (request.method !== "POST") return refused(405, "method_not_allowed");
-      return writes(server, path) ?? refused(404, "not_found");
+      const body: Readonly<{ oaId?: string }> = request.headers
+        .get("content-type")
+        ?.includes("json")
+        ? await request.json()
+        : {};
+      return writes(server, path, body) ?? refused(404, "not_found");
     }),
   );
 }

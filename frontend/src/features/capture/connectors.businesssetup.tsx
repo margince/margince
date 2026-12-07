@@ -5,12 +5,18 @@ import { useMutation } from "@tanstack/react-query";
 import { type ReactNode, useId } from "react";
 import { api } from "../../api/client";
 import { Button, Modal } from "../../design-system/atoms";
-import { CopyAction, CopyableText } from "../../design-system/clipboardcopy";
+import { Checklist, ChecklistStep } from "../../design-system/checklist";
+import {
+  CopyableText,
+  useClipboardCopy,
+} from "../../design-system/clipboardcopy";
 import { Disclosure } from "../../design-system/disclosure";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
 import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { useT } from "../../i18n";
+import type { MessageKey } from "../../i18n/en";
+import { VENDOR_CONSOLE } from "../../lib/oauth-app";
 import { problemMessageOf, unwrap } from "../../lib/problem";
 import type {
   BusinessAccount,
@@ -27,90 +33,244 @@ type SetupValues = Readonly<{
   revealToken?: ReactNode;
 }>;
 
-/** A value to paste somewhere else, with its Copy verb beside its name. */
+/** A value to paste somewhere else: its name, then the value whole with a
+ *  worded Copy verb beside it, as every other copy row in the app reads. */
 export function SetupValue({
   label,
+  hideLabel,
   help,
   copy,
   value,
   fallback,
 }: Readonly<{
   label: string;
+  hideLabel?: boolean;
   help?: string;
   copy: string;
   value?: string;
   fallback?: ReactNode;
 }>) {
-  const t = useT();
+  if (!value && !fallback) {
+    return null;
+  }
   return (
-    <div>
-      <div>
-        <strong className="t-label">{label}</strong>{" "}
-        {value && (
-          <CopyAction
-            text={value}
-            labels={{
-              copy,
-              copied: t("connectors.business.copiedField", { field: label }),
-              remedy: t("connectors.business.copyRemedy"),
-            }}
-          />
-        )}
-      </div>
-      {value ? <CopyableText text={value} label={label} /> : fallback}
-      {help && <p>{help}</p>}
+    <div className="setup-value">
+      {!hideLabel && <span className="t-label">{label}</span>}
+      {value ? (
+        <SetupValueCopy label={label} copy={copy} value={value} />
+      ) : (
+        fallback
+      )}
+      {value && help && <p className="t-caption">{help}</p>}
     </div>
   );
 }
 
-export function BusinessSetupInstructions({
-  provider,
+function SetupValueCopy({
+  label,
+  copy,
+  value,
+}: Readonly<{ label: string; copy: string; value: string }>) {
+  const t = useT();
+  const clipboard = useClipboardCopy(value, {
+    copy: t("connectors.business.copy"),
+    copied: t("connectors.business.copied"),
+    remedy: t("connectors.business.copyRemedy"),
+  });
+  return (
+    <div className="setup-value-row">
+      <CopyableText text={value} label={label} />
+      <Button
+        aria-label={
+          clipboard.copied
+            ? t("connectors.business.copiedField", { field: label })
+            : copy
+        }
+        onClick={clipboard.copy}
+      >
+        {clipboard.label}
+      </Button>
+      {clipboard.notice}
+    </div>
+  );
+}
+
+/** What the account owner does in Telegram to link the bot. The Telegram
+ *  Business card and the add-channel flow both show it. */
+export function TelegramOwnerSteps({
+  username,
+}: Readonly<{ username: string }>) {
+  const t = useT();
+  const title = t("connectors.tgbiz.stepsTitle");
+  return (
+    <>
+      <p>{title}</p>
+      <Checklist label={title}>
+        <ChecklistStep
+          state="open"
+          title={t("connectors.tgbiz.ownerOpen")}
+          caption={t("connectors.tgbiz.ownerOpenHelp")}
+        />
+        <ChecklistStep state="open" title={t("connectors.tgbiz.ownerEnter")}>
+          <SetupValue
+            hideLabel
+            label={t("addChannel.account.botName")}
+            copy={t("addChannel.account.copyBotName")}
+            value={`@${username}`}
+          />
+        </ChecklistStep>
+        <ChecklistStep
+          state="open"
+          title={t("connectors.tgbiz.ownerChoose")}
+          caption={t("connectors.tgbiz.ownerChooseHelp")}
+        />
+      </Checklist>
+    </>
+  );
+}
+
+/** The provider pages a setup step sends an admin to: the provider's own
+ *  guide to the step, and the tool where the step is done. */
+export const PROVIDER_LINKS = {
+  zaloConsole: "https://developers.zalo.me/",
+  zaloSetupGuide:
+    "https://developers.zalo.me/docs/official-account/bat-dau/khoi-tao-ung-dung",
+  zaloTokenGuide:
+    "https://developers.zalo.me/docs/official-account/bat-dau/xac-thuc-va-uy-quyen-cho-ung-dung-new",
+  zaloApiExplorer: "https://developers.zalo.me/tools/explorer",
+  metaDashboard: VENDOR_CONSOLE.meta,
+  metaGetStarted:
+    "https://developers.facebook.com/documentation/business-messaging/whatsapp/get-started",
+  metaSystemUsers: "https://business.facebook.com/settings/system-users",
+  metaTokenGuide:
+    "https://developers.facebook.com/documentation/business-messaging/whatsapp/access-tokens/",
+  metaWebhookGuide:
+    "https://developers.facebook.com/documentation/business-messaging/whatsapp/webhooks/create-webhook-endpoint/",
+  metaSubscribedApps:
+    "https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps/",
+} as const;
+
+export type ProviderLink = Readonly<{
+  href: (typeof PROVIDER_LINKS)[keyof typeof PROVIDER_LINKS];
+  label: MessageKey;
+}>;
+
+/** The Zalo app's console and Zalo's guide to it, where the app, its domain
+ *  and its webhook are all set. */
+export const ZALO_APP_LINKS: readonly ProviderLink[] = [
+  { href: PROVIDER_LINKS.zaloConsole, label: "addChannel.zalo.consoleLink" },
+  { href: PROVIDER_LINKS.zaloSetupGuide, label: "addChannel.zalo.guideLink" },
+];
+
+/** A step's way out to the provider: the tool first, then its guide. */
+export function StepLinks({
+  links,
+}: Readonly<{ links: readonly ProviderLink[] }>) {
+  const t = useT();
+  return (
+    <div className="setup-links">
+      {links.map((link) => (
+        <OffsiteLink key={link.href} href={link.href}>
+          {t(link.label)}
+          <NewTabMark size={14} />
+        </OffsiteLink>
+      ))}
+    </div>
+  );
+}
+
+/** A webhook URL Meta or Zalo can call: they refuse plain http. */
+export function httpsWebhook(url: string | undefined) {
+  return url?.startsWith("https://") ? url : undefined;
+}
+
+/** The webhook steps on the app's Webhook page in Zalo. `last` is the step
+ *  that follows: before a connect, copying the key Zalo now shows; after it,
+ *  the test message. Until `loaded`, a missing URL may only be unread. */
+export function ZaloWebhookSteps({
+  webhookUrl,
+  loaded = true,
+  last,
+}: Readonly<{ webhookUrl?: string; loaded?: boolean; last: ReactNode }>) {
+  const t = useT();
+  return (
+    <Checklist>
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.zaloPaste")}
+        caption={t("connectors.business.zaloPasteHelp")}
+      >
+        <SetupValue
+          hideLabel
+          label={t("connectors.business.webhookUrl")}
+          copy={t("connectors.business.copyWebhook")}
+          value={httpsWebhook(webhookUrl)}
+          fallback={
+            loaded && (
+              <p className="t-caption">
+                {t("connectors.business.publicUrlMissing")}
+              </p>
+            )
+          }
+        />
+        <StepLinks links={ZALO_APP_LINKS} />
+      </ChecklistStep>
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.zaloEventsTitle")}
+        caption={t("connectors.business.zaloEvents")}
+      />
+      {last}
+    </Checklist>
+  );
+}
+
+/** The webhook steps in Meta's app Configuration. `last` is what follows:
+ *  the add-channel flow tests on its own step, so it passes nothing. */
+export function WhatsAppWebhookSteps({
   webhookUrl,
   verifyToken,
   revealToken,
-}: SetupValues) {
+  last,
+}: Omit<SetupValues, "provider"> & Readonly<{ last?: ReactNode }>) {
   const t = useT();
-  const httpsUrl = webhookUrl?.startsWith("https://") ? webhookUrl : undefined;
-  const missingUrl = <p>{t("connectors.business.publicUrlMissing")}</p>;
-  if (provider === "zalo-oa") {
-    return (
-      <div className="form-stack">
-        <p>{t("connectors.business.zaloSetup")}</p>
-        <SetupValue
-          label={t("connectors.business.webhookUrl")}
-          copy={t("connectors.business.copyWebhook")}
-          value={httpsUrl}
-          fallback={missingUrl}
-        />
-        <p>{t("connectors.business.zaloEvents")}</p>
-        <p>{t("connectors.business.testSetup")}</p>
-        <p>{t("connectors.business.historyLimit")}</p>
-      </div>
-    );
-  }
-
   return (
-    <ol className="form-stack business-setup-steps">
-      <li>
-        <strong>{t("connectors.business.metaOpen")}</strong>
-        <p>
-          <OffsiteLink href="https://developers.facebook.com/apps/">
-            {t("connectors.business.metaDashboard")}
-            <NewTabMark size={14} />
-          </OffsiteLink>
-        </p>
-        <p>{t("connectors.business.metaNavigate")}</p>
-      </li>
-      <li>
+    <Checklist>
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.metaOpen")}
+        caption={t("connectors.business.metaNavigate")}
+      >
+        <StepLinks
+          links={[
+            {
+              href: PROVIDER_LINKS.metaDashboard,
+              label: "connectors.business.metaDashboard",
+            },
+            {
+              href: PROVIDER_LINKS.metaWebhookGuide,
+              label: "connectors.business.metaWebhookGuide",
+            },
+          ]}
+        />
+      </ChecklistStep>
+      {/* Keep Meta's field names so they match the dashboard. */}
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.metaPaste")}
+        caption={t("connectors.business.metaSave")}
+      >
         <div className="form-stack">
-          <strong>{t("connectors.business.metaPaste")}</strong>
-          {/* Keep Meta's field names so they match the dashboard. */}
           <SetupValue
             label={t("connectors.business.callbackUrl")}
             copy={t("connectors.business.copyCallback")}
             help={t("connectors.business.callbackHelp")}
-            value={httpsUrl}
-            fallback={missingUrl}
+            value={httpsWebhook(webhookUrl)}
+            fallback={
+              <p className="t-caption">
+                {t("connectors.business.publicUrlMissing")}
+              </p>
+            }
           />
           <SetupValue
             label={t("connectors.business.verifyToken")}
@@ -119,29 +279,73 @@ export function BusinessSetupInstructions({
             value={verifyToken}
             fallback={revealToken}
           />
-          <p>{t("connectors.business.metaSave")}</p>
         </div>
-      </li>
-      <li>
-        <strong>{t("connectors.business.metaFields")}</strong>
-        <p>{t("connectors.business.metaSubscribe")}</p>
-      </li>
-      <li>
-        <strong>{t("connectors.business.metaConfirmAccount")}</strong>
-        <p>{t("connectors.business.metaAccountHelp")}</p>
-        <Disclosure summary={t("connectors.business.metaAdmin")}>
-          <p>{t("connectors.business.metaAccountCheck")}</p>
-          <OffsiteLink href="https://developers.facebook.com/docs/graph-api/reference/whats-app-business-account/subscribed_apps/">
-            {t("connectors.business.metaAccountDocs")}
-            <NewTabMark size={14} />
-          </OffsiteLink>
-        </Disclosure>
-      </li>
-      <li>
-        <strong>{t("connectors.business.metaTest")}</strong>
-        <p>{t("connectors.business.metaTestHelp")}</p>
-      </li>
-    </ol>
+      </ChecklistStep>
+      <ChecklistStep
+        state="open"
+        title={t("connectors.business.metaFields")}
+        caption={t("connectors.business.metaSubscribe")}
+      />
+      {last}
+    </Checklist>
+  );
+}
+
+// Every step stays open: the product cannot see Meta's or Zalo's console.
+export function BusinessSetupInstructions({
+  provider,
+  webhookUrl,
+  verifyToken,
+  revealToken,
+}: SetupValues) {
+  const t = useT();
+  if (provider === "zalo-oa") {
+    return (
+      <div className="form-stack">
+        <ZaloWebhookSteps
+          webhookUrl={webhookUrl}
+          last={
+            <ChecklistStep
+              state="open"
+              title={t("connectors.business.metaTest")}
+              caption={t("connectors.business.testSetup")}
+            />
+          }
+        />
+        <p className="t-caption">{t("connectors.business.historyLimit")}</p>
+      </div>
+    );
+  }
+  return (
+    <WhatsAppWebhookSteps
+      webhookUrl={webhookUrl}
+      verifyToken={verifyToken}
+      revealToken={revealToken}
+      last={
+        <>
+          <ChecklistStep
+            state="open"
+            title={t("connectors.business.metaConfirmAccount")}
+            caption={t("connectors.business.metaAccountHelp")}
+          >
+            <Disclosure summary={t("connectors.business.metaAdmin")}>
+              <p className="t-caption">
+                {t("connectors.business.metaAccountCheck")}
+              </p>
+              <OffsiteLink href={PROVIDER_LINKS.metaSubscribedApps}>
+                {t("connectors.business.metaAccountDocs")}
+                <NewTabMark size={14} />
+              </OffsiteLink>
+            </Disclosure>
+          </ChecklistStep>
+          <ChecklistStep
+            state="open"
+            title={t("connectors.business.metaTest")}
+            caption={t("connectors.business.metaTestHelp")}
+          />
+        </>
+      }
+    />
   );
 }
 

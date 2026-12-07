@@ -254,6 +254,10 @@ func (w *telegramPollWorker) Work(ctx context.Context, job *river.Job[TelegramPo
 	if err != nil {
 		return jobs.FaultContext(ctx, w.answerPollFailure(wsCtx, target, string(token), err))
 	}
+	// A failed health write must not fail the poll: the batch is still stored.
+	if err := capture.RecordChannelPoll(wsCtx, w.pool, target.ID, target.ChannelID, len(batch) > 0); err != nil {
+		w.log.WarnContext(wsCtx, "telegram_poll: could not record the poll time", "connection", target.ID.String(), "err", err)
+	}
 	if len(batch) == 0 {
 		// The long poll timed out with nothing to report — the ordinary outcome.
 		// The cursor does not move: an empty batch acknowledges nothing.

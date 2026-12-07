@@ -786,19 +786,30 @@
    drags the pair out of line with Cancel beside it. Aligning the row to its
    items' first line puts the two buttons back on one line and lets the
    sentence hang below the one it belongs to, capped so a long reason wraps
-   inside the dialog instead of setting its width. */
+   inside the dialog instead of setting its width. A step's `ActionRow` footer
+   is the same row in another shape. */
 .modal .actions:has(.btn-with-reason),
-.modal .actions:has(.btn-with-reason) > .actions-pair {
+.modal .actions:has(.btn-with-reason) > .actions-pair,
+.modal .action-row:has(.btn-with-reason),
+.modal .action-row:has(.btn-with-reason) > * {
   align-items: flex-start;
 }
 .modal .actions .btn-with-reason,
+.modal .action-row-trail .btn-with-reason,
 .modal-close .btn-with-reason {
   align-items: flex-end;
   max-inline-size: 24ch;
 }
+/* A locked verb on the row's leading edge keeps to that edge. */
+.modal .action-row-lead .btn-with-reason {
+  max-inline-size: 24ch;
+}
 .modal .actions .btn-with-reason > .t-caption,
+.modal .action-row-trail .btn-with-reason > .t-caption,
 .modal-close .btn-with-reason > .t-caption {
   text-align: end;
+  /* Even lines, so a reason that wraps leaves no lone word under the verb. */
+  text-wrap: balance;
 }
 
 /* A cross-record reference rendered inline as a text link (EntityRef): the

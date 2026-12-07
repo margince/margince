@@ -796,6 +796,8 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `DELETE /deals/{id}/documents/{attachmentId}/hide` | unhideDealDocument | List the file on this deal again. | Change records | at once |
 | `GET /companies/{id}/documents` | listCompanyDocuments | Every document that rolls up to this account, pinned first. | Read records | at once |
 | `PATCH /attachments/{id}/metadata` | updateAttachmentMetadata | Set a document's category, title, state or supersedes pointer. | Change records | at once |
+| `PUT /attachments/{id}/contract` | fileAttachmentOnContract | File an existing document as paper for a contract. | Change records | at once |
+| `DELETE /attachments/{id}/contract` | detachAttachmentFromContract | Take a document off its contract. | Change records | at once |
 | `GET /attachments/{id}` | downloadAttachment | Download an attachment's file bytes. | Read records | at once |
 | `DELETE /attachments/{id}` | deleteAttachment | Archive an attachment (soft delete). | Change records | at once |
 | `GET /attachments/{id}/extraction` | getAttachmentExtraction | The newest reading of this attachment: its progress, what it grounded, and what it honestly omitted. | Read records | at once |
