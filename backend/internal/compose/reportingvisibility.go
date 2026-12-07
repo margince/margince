@@ -6,6 +6,7 @@ package compose
 import (
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/jackc/pgx/v5"
 
@@ -25,7 +26,7 @@ type reportingVisibilityKey struct {
 }
 
 func factVisibilityKey(fact reporting.Fact) reportingVisibilityKey {
-	return reportingVisibilityKey{table: fact.SourceType, metric: fact.Metric, money: fact.SourceType == string(recordTypeDeal) && fact.Metric != reportingClosedWinRate && fact.Metric != reportingStageAge}
+	return reportingVisibilityKey{table: fact.SourceType, metric: fact.Metric, money: fact.SourceType == string(recordTypeDeal) && slices.Contains(reportingDealFields(fact.Metric), reportingAmountField)}
 }
 
 func (a reportingAuthority) Visible(ctx context.Context, tx pgx.Tx, owners reporting.MeasurableOwners, frame crmcontracts.ReportingContext, facts []reporting.Fact) ([]reporting.Fact, bool, error) {

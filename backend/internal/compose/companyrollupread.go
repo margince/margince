@@ -386,9 +386,8 @@ func weightedPipelineMinor(ctx context.Context, tx pgx.Tx, included []ids.UUID, 
 
 	var total int64
 	for _, d := range openRows {
-		// A stored amount carries its currency, so a null one is a mask: its base value would name it.
 		if d.amountMinor == nil || d.currency == nil {
-			continue // an amountless deal contributes a real 0, never an error
+			continue // no amount adds a real 0; a null currency beside one is its mask
 		}
 		baseMinor, err := fx.toBase(ctx, *d.amountMinor, *d.currency)
 		if err != nil {
