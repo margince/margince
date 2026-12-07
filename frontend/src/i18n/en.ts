@@ -14031,7 +14031,7 @@ export const en = {
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
   "connectors.business.wabaIdHint":
-    "Shown as Messaging account ID on Step 1. Try it out, or on API Setup in the older layout. Not the Phone Number ID or the App ID.",
+    "Messaging account ID on Step 1. Try it out, or API Setup in the older layout. Not the App ID.",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
   "connectors.business.oaIdHint":
@@ -14051,7 +14051,7 @@ export const en = {
   "connectors.business.metaAppSecretHint":
     "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "A system user token that does not expire. The token on Step 1. Try it out, or on API Setup in the older layout, expires within a day.",
+    "A system user token that does not expire. The one on Step 1. Try it out (or API Setup) lasts a day.",
   "connectors.business.metaTokenGuide": "Meta’s guide to access tokens",
   "connectors.business.enterWhatsApp": "Enter WhatsApp details",
   "connectors.business.enterZalo": "Enter Zalo values",

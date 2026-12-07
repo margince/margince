@@ -89,6 +89,14 @@ base, which the proxy does not pass on. Gmail on this stack fails until you remo
 
 Delete the line and run `make dev` to put the stack back on `localhost`.
 
+Two limits follow from the proxy:
+
+- **Connect with Meta** does not work. Its callback is under `/v1/channel-connections/`, which the proxy does not
+  pass on. Use **Enter details** for WhatsApp.
+- The API sees every tunneled request as coming from the proxy, so all senders share one per-IP rate limit. That is
+  fine for a short test. To split it, trust the proxy's address with `MARGINCE_TRUSTED_PROXIES`, as the
+  [configuration reference](../reference/configuration.md) describes.
+
 ## Pass Zalo's domain check
 
 Zalo refuses a webhook URL until the app has verified its domain. A `trycloudflare.com` host has no DNS you can

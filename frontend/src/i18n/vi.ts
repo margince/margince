@@ -13755,7 +13755,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
   "connectors.business.wabaIdHint":
-    "Hiển thị là Messaging account ID ở Step 1. Try it out, hoặc ở API Setup trong giao diện cũ. Không phải Phone Number ID hay App ID.",
+    "Messaging account ID ở Step 1. Try it out, hoặc API Setup ở giao diện cũ. Không phải App ID.",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
   "connectors.business.oaIdHint":
@@ -13775,7 +13775,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaAppSecretHint":
     "Khóa bí mật của ứng dụng nằm trong Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "Mã của tài khoản hệ thống, không hết hạn. Mã ở Step 1. Try it out, hoặc ở API Setup trong giao diện cũ, hết hạn trong vòng một ngày.",
+    "Mã của tài khoản hệ thống, không hết hạn. Mã ở Step 1. Try it out (hoặc API Setup) hết hạn trong một ngày.",
   "connectors.business.metaTokenGuide": "Hướng dẫn của Meta về mã truy cập",
   "connectors.business.enterWhatsApp": "Nhập thông tin WhatsApp",
   "connectors.business.enterZalo": "Nhập giá trị Zalo",
