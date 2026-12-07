@@ -437,7 +437,8 @@ make_clone() {
 # cluster, and callers fold that into their exit status instead of reporting
 # a green run. drop-db is WITH (FORCE), so a just-exited test process whose
 # backends linger can never flake the teardown — a failure here is real.
-drop_clone() { local db="$1"; db_admin drop-db --name "$db" >/dev/null; }
+# --test-copies also drops the per-test copies a killed test process left.
+drop_clone() { local db="$1"; db_admin drop-db --name "$db" --test-copies >/dev/null; }
 
 # bench_db NAME — a private, freshly created database for the by-hand benchmark
 # targets, exported as BENCH_OWNER_DSN / BENCH_APP_DSN.

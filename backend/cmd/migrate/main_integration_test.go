@@ -219,7 +219,7 @@ func TestDropDBDropsTheTestCopiesNamedAfterIt(t *testing.T) {
 		mustMigrate(t, "recreate-db", "--dsn", maint, "--name", db)
 	}
 
-	out := mustMigrate(t, "drop-db", "--dsn", maint, "--name", name)
+	out := mustMigrate(t, "drop-db", "--dsn", maint, "--name", name, "--test-copies")
 	if !strings.Contains(out, "dropped leaked test copy "+leaked) {
 		t.Errorf("drop-db printed %q, want it to name the leaked copy %s", out, leaked)
 	}
@@ -227,6 +227,24 @@ func TestDropDBDropsTheTestCopiesNamedAfterIt(t *testing.T) {
 		if got := mustMigrate(t, "db-exists", "--dsn", maint, "--name", db); got != want {
 			t.Errorf("db-exists %s after drop-db %s printed %q, want %q", db, name, got, want)
 		}
+	}
+}
+
+// A database whose name only looks like a test copy is not one testdb made, so
+// a plain drop-db leaves it.
+func TestDropDBKeepsADatabaseNamedLikeATestCopyUnlessAsked(t *testing.T) {
+	t.Parallel()
+	maint, base, _ := testDSNs(t)
+	name := base + "_verbs_lookalike"
+	lookalike := name + "_4242_8"
+	for _, db := range []string{name, lookalike} {
+		t.Cleanup(func() { mustMigrate(t, "drop-db", "--dsn", maint, "--name", db) })
+		mustMigrate(t, "recreate-db", "--dsn", maint, "--name", db)
+	}
+
+	mustMigrate(t, "drop-db", "--dsn", maint, "--name", name)
+	if got := mustMigrate(t, "db-exists", "--dsn", maint, "--name", lookalike); got != "true\n" {
+		t.Errorf("db-exists %s after a plain drop-db %s printed %q, want true", lookalike, name, got)
 	}
 }
 
