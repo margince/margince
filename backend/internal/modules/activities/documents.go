@@ -303,7 +303,11 @@ func (s *Store) UpdateAttachmentMetadata(
 	err := s.tx(ctx, func(tx pgx.Tx) error {
 		// Locked even for a no-op patch, so an archived document answers Archived
 		// whatever the patch. attachment has no version column; the lock serializes.
-		entityType, lock, err := lockChangeableAttachment(ctx, tx, id)
+		entityType, err := changeableAttachmentParent(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		lock, err := lockLiveAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}

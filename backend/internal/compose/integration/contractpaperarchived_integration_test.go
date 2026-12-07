@@ -20,6 +20,7 @@ import (
 	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
+	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 )
 
 // paperOnTheWire is a company with one agreement and one document, made
@@ -134,6 +135,24 @@ func TestAnArchivedDocumentTheCallerCannotSeeIsNotFound(t *testing.T) {
 	outsider := e.As(e.Rep1, []ids.UUID{e.Team1}, paperEditor(true))
 	if _, err := f.files.SetAttachmentContract(outsider, doc, nil); !errors.Is(err, apperrors.ErrNotFound) {
 		t.Fatalf("err = %v, want not found", err)
+	}
+}
+
+// A caller every other gate refuses is refused as on a live agreement, so the
+// answer does not say that the agreement is archived.
+func TestAFilingWithoutReadOnTheCompanyIsDeniedOnAnArchivedContract(t *testing.T) {
+	t.Parallel()
+	e := Setup(t)
+	f := paperDeal(t, e, agreementState{signed: true, active: true})
+	doc := f.upload(t, e, "", nil)
+	if err := e.Contracts.ArchiveContract(e.Admin(), ids.From[ids.ContractKind](f.contract)); err != nil {
+		t.Fatalf("archiving the agreement: %v", err)
+	}
+	grants := paperEditor(true)
+	grants.Objects["company"] = principal.ObjectGrant{Update: true}
+	editor := e.As(e.Rep1, []ids.UUID{e.Team1}, grants)
+	if _, err := f.files.SetAttachmentContract(editor, ids.UUID(doc.Id), &f.contract); !errors.Is(err, apperrors.ErrPermissionDenied) {
+		t.Fatalf("err = %v, want permission denied", err)
 	}
 }
 

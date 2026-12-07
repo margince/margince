@@ -9,6 +9,7 @@ import (
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
+	openapi_types "github.com/oapi-codegen/runtime/types"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/auth"
@@ -57,7 +58,20 @@ func (s *Store) SetAttachmentContract(
 ) (crmcontracts.Attachment, error) {
 	var out crmcontracts.Attachment
 	err := s.tx(ctx, func(tx pgx.Tx) error {
-		entityType, lock, err := lockChangeableAttachment(ctx, tx, id)
+		entityType, err := changeableAttachmentParent(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		// The contracts are held before the file, the order a company merge
+		// takes them in. A filing that moved the file in between is a conflict.
+		seen, err := readAttachment(ctx, tx, id)
+		if err != nil {
+			return err
+		}
+		if err := authorizeContractFiling(ctx, tx, id, seen, contractID); err != nil {
+			return err
+		}
+		lock, err := lockLiveAttachment(ctx, tx, id)
 		if err != nil {
 			return err
 		}
@@ -65,8 +79,8 @@ func (s *Store) SetAttachmentContract(
 		if err != nil {
 			return err
 		}
-		if err := authorizeContractFiling(ctx, tx, id, before, contractID); err != nil {
-			return err
+		if !sameContract(seen.ContractId, before.ContractId) {
+			return apperrors.ErrConflict
 		}
 		p := storekit.NewPatch()
 		p.Set(fieldContractID, before.ContractId, contractID)
@@ -91,8 +105,13 @@ func (s *Store) SetAttachmentContract(
 	return out, err
 }
 
+func sameContract(a, b *openapi_types.UUID) bool {
+	return (a == nil) == (b == nil) && (a == nil || *a == *b)
+}
+
 // authorizeContractFiling asks the contract authorities for a filing or a
-// detach, against the attachment as it stands under its lock.
+// detach. The archived check comes last, so only a caller every other gate
+// admits learns that an agreement is archived.
 func authorizeContractFiling(
 	ctx context.Context, tx pgx.Tx, id ids.UUID, before crmcontracts.Attachment, target *ids.UUID,
 ) error {
@@ -105,12 +124,15 @@ func authorizeContractFiling(
 		if current == nil {
 			return nil
 		}
-		return ensureContractWritable(ctx, tx, *current)
+		if err := ensureContractWritable(ctx, tx, *current); err != nil {
+			return err
+		}
+		return refuseArchivedContract(ctx, tx, *current)
 	}
 	if err := ensureContractWritable(ctx, tx, *target); err != nil {
 		return err
 	}
-	if err := ensureContractFileable(ctx, tx, target); err != nil {
+	if err := ensureContractAttachable(ctx, tx, *target); err != nil {
 		return err
 	}
 	if current != nil && *current != *target {
@@ -119,13 +141,15 @@ func authorizeContractFiling(
 			Message: "this document is already filed on another contract; detach it there first",
 		}
 	}
-	return ensureInContractCompany(ctx, tx, id, target)
+	if err := ensureInContractCompany(ctx, tx, id, target); err != nil {
+		return err
+	}
+	return refuseArchivedContract(ctx, tx, *target)
 }
 
 // ensureContractWritable asks what the contracts module asks of a write to an
 // agreement. First the object grant, then sight of it (not found when hidden).
-// Then write authority on its deal or company (denied when visible only). Last,
-// an archived agreement answers Archived, for a filing and a detach alike.
+// Last, write authority on its deal or company (denied when visible only).
 func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID) error {
 	if err := auth.Require(ctx, "contract", principal.ActionUpdate); err != nil {
 		return err
@@ -134,20 +158,44 @@ func ensureContractWritable(ctx context.Context, tx pgx.Tx, contractID ids.UUID)
 	if err != nil {
 		return err
 	}
-	if err := auth.EnsureWritable(ctx, tx, anchor, anchorID); err != nil {
-		return err
-	}
-	return refuseArchivedContract(ctx, tx, contractID)
+	return auth.EnsureWritable(ctx, tx, anchor, anchorID)
 }
 
 // refuseArchivedContract answers Archived for an archived agreement, which
 // takes no new paper. The share lock holds until the write commits, so an
 // archive cannot land between this check and the write.
 func refuseArchivedContract(ctx context.Context, tx pgx.Tx, id ids.UUID) error {
-	if _, err := tx.Exec(ctx, `SELECT 1 FROM contract WHERE id = $1 FOR SHARE`, id); err != nil {
+	if _, err := tx.Exec(ctx, `SELECT 1 FROM `+contractTable+` WHERE id = $1 FOR SHARE`, id); err != nil {
 		return fmt.Errorf("activities: holding the contract: %w", err)
 	}
 	return auth.RefuseArchived(ctx, tx, contractTable, id)
+}
+
+// ensureContractFileable refuses a contract reference the uploader may not see.
+// Naming a contract is a read of it; otherwise the upload is an existence
+// oracle. Visibility comes through the contract's deal or company, as in the
+// contracts module. Nil is the ordinary case: most paper names no agreement.
+func ensureContractFileable(ctx context.Context, tx pgx.Tx, contractID *ids.UUID) error {
+	if contractID == nil {
+		return nil
+	}
+	if err := ensureContractAttachable(ctx, tx, *contractID); err != nil {
+		return err
+	}
+	return refuseArchivedContract(ctx, tx, *contractID)
+}
+
+// ensureContractAttachable is ensureContractFileable without the archived
+// check, for a filing that runs more gates before it.
+func ensureContractAttachable(ctx context.Context, tx pgx.Tx, contractID ids.UUID) error {
+	if err := auth.Require(ctx, "contract", principal.ActionRead); err != nil {
+		return err
+	}
+	anchor, anchorID, err := auth.ContractAnchorTx(ctx, tx, contractID)
+	if err != nil {
+		return err
+	}
+	return auth.EnsureAttachTarget(ctx, tx, anchor, anchorID)
 }
 
 // ensureInContractCompany answers not-found unless the caller sees the company
