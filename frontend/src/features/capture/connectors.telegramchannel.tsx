@@ -4,6 +4,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { Briefcase } from "lucide-react";
 import { useState } from "react";
+import { ErrorLine } from "../../design-system/errorline";
 import { Panel, PanelBody, PanelIntro } from "../../design-system/panel";
 import { ProviderList } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
@@ -31,7 +32,7 @@ export function TelegramChannelPanel() {
   const title = t("connectors.channel.telegram");
   const intro = t("connectors.telegramSub");
   if (!canChange) return <ChannelWithheldPanel title={title} intro={intro} />;
-  const live = query.isSuccess && !query.data.notConfigured;
+  const live = query.data?.notConfigured === false;
   const bot = live
     ? query.data.data.find((connection) => connection.provider === "telegram")
     : undefined;
@@ -41,25 +42,36 @@ export function TelegramChannelPanel() {
     <Panel title={title}>
       <PanelBody>
         <PanelIntro>{intro}</PanelIntro>
-        <QueryStates query={query} pendingLabel={title}>
-          <ProviderList headingLevel="h4">
-            <WorkspaceBotRows
-              provider="telegram"
-              setUpFacts="connectors.channel.botFact"
-              onSetUp={setUp("bot")}
-            />
-            {live && !bot && (
-              <ChannelSetUpRow
-                mark={<Briefcase />}
-                name={t("connectors.tgbiz.title")}
-                facts={t("connectors.channel.businessFact")}
-                lockedBy={
-                  canCreate ? t("connectors.channel.businessLocked") : undefined
-                }
+        {/* Once read, the rows stay through a failed refresh: they hold the
+            bot's dialogs, and a poll that fails must not close an open one. */}
+        {query.data ? (
+          <>
+            {query.isError && <ErrorLine error={query.error} />}
+            <ProviderList headingLevel="h4">
+              <WorkspaceBotRows
+                provider="telegram"
+                setUpFacts="connectors.channel.botFact"
+                onSetUp={setUp("bot")}
               />
-            )}
-          </ProviderList>
-        </QueryStates>
+              {live && !bot && (
+                <ChannelSetUpRow
+                  mark={<Briefcase />}
+                  name={t("connectors.tgbiz.title")}
+                  facts={t("connectors.channel.businessFact")}
+                  lockedBy={
+                    canCreate
+                      ? t("connectors.channel.businessLocked")
+                      : undefined
+                  }
+                />
+              )}
+            </ProviderList>
+          </>
+        ) : (
+          <QueryStates query={query} pendingLabel={title}>
+            {null}
+          </QueryStates>
+        )}
       </PanelBody>
       {bot && <TelegramBusinessRows bot={bot} onSetUp={setUp("account")} />}
       {settingUp && (
