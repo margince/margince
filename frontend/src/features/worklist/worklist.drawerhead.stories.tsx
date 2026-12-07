@@ -30,7 +30,11 @@ function day(scopes: readonly WorklistScope[]): Worklist {
     summary: { urgent: 2, due: 3, in_play: 1, lower_priority: 4, total: 10 },
     sources_unavailable: [],
     reach: [],
-    counts: [],
+    // Counts per kind, so the type menu shows its figures.
+    counts: [
+      { category: "decisions", considered: 8, shown: 8, more_available: false },
+      { category: "tasks", considered: 30, shown: 2, more_available: true },
+    ],
     readings: {
       changed_since_brief: 0,
       revenue_at_risk_minor: 0,
@@ -63,7 +67,7 @@ function DrawerHead({
   };
   return (
     <StoryProviders>
-      <div className="worklist worklist-embedded">
+      <div className="wrap worklist worklist-embedded">
         <div className="worklist-drawerhead">
           <DrawerViewTabs {...props} />
           <DrawerTypeBar {...props} />

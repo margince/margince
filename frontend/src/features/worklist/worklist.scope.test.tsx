@@ -95,14 +95,13 @@ it("opens the drawer's scope switch from its whose-work button", async () => {
       </LocaleProvider>
     </QueryClientProvider>,
   );
+  const whose = await screen.findByRole("button", {
+    name: new RegExp(`^${en["worklist.scope.mine"]} · `),
+  });
   expect(
     screen.queryByRole("button", { name: en["worklist.scope.team"] }),
   ).toBeNull();
-  await user.click(
-    await screen.findByRole("button", {
-      name: new RegExp(`^${en["worklist.scope.mine"]} · `),
-    }),
-  );
+  await user.click(whose);
   await user.click(
     await screen.findByRole("button", { name: en["worklist.scope.team"] }),
   );

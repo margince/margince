@@ -104,7 +104,7 @@ function frame(
   return (
     <StoryProviders>
       {embedded ? (
-        <div className="worklist worklist-embedded">{header}</div>
+        <div className="wrap worklist worklist-embedded">{header}</div>
       ) : (
         header
       )}
@@ -246,7 +246,7 @@ export const InTheDrawer: Story = {
       ["mine", "unassigned", "team", "all"],
       "",
       undefined,
-      undefined,
+      grouped,
       "mine",
       "today",
       true,
