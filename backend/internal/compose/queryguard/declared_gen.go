@@ -1044,6 +1044,7 @@ var Declared = map[string][]string{
 	"POST /v1/shared-mailboxes":                                                {},
 	"POST /v1/shared-mailboxes/{id}/disconnect":                                {},
 	"POST /v1/shared-mailboxes/{id}/history-import":                            {},
+	"POST /v1/shared-mailboxes/{id}/history-import/preview":                    {},
 	"POST /v1/signals":                                                         {},
 	"POST /v1/signals/{id}/resolve":                                            {},
 	"POST /v1/stage-automation/policies/{id}/resume":                           {},

@@ -53,6 +53,7 @@ func (e *promiseEnv) seedChat(t *testing.T, shape chatShape) ids.UUID {
 // under. Any other shape keeps an unnamed sender: a second contact could have
 // written it, or the reader may not see the one who did.
 func TestAChatMessageIsWrittenByTheOneContactItIsFiledUnder(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	daniel, stefan, private := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	e.exec(t, `INSERT INTO contact (id, full_name, owner_id, source, captured_by) VALUES

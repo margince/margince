@@ -28,6 +28,7 @@ const (
 )
 
 func TestAMailTakeOverKeepsItsFilesAndRepairsAnEarlierTakeOver(t *testing.T) {
+	t.Parallel()
 	for _, variant := range []struct {
 		name              string
 		earlier, uploaded bool
@@ -80,6 +81,7 @@ func TestAMailTakeOverKeepsItsFilesAndRepairsAnEarlierTakeOver(t *testing.T) {
 }
 
 func TestAMailTakeOverWithholdsTheFilesOfAPrivateThread(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	id, raw := importMailWithFiles(t, e)
 	parsed, err := mailmap.Parse(raw, ownerAddr)

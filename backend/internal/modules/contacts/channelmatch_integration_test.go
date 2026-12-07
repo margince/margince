@@ -12,6 +12,7 @@ import (
 )
 
 func TestWhatsAppAdoptsAnExistingPhoneContactDespiteADifferentProfileName(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.asChannelConnector()
 	incumbent := e.seedContact(e.as(), t, "Anna Customer", nil, []string{"+491701234567"})
@@ -31,6 +32,7 @@ func TestWhatsAppAdoptsAnExistingPhoneContactDespiteADifferentProfileName(t *tes
 }
 
 func TestWhatsAppPhoneMatchingWaitsForAConcurrentCustomerCreate(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.asChannelConnector()
 	const phone = "+491701234568"
@@ -58,6 +60,7 @@ func TestWhatsAppPhoneMatchingWaitsForAConcurrentCustomerCreate(t *testing.T) {
 }
 
 func TestWhatsAppDoesNotChooseAnOwnerOfASharedPhone(t *testing.T) {
+	t.Parallel()
 	e := setupDedupe(t)
 	ctx := e.asChannelConnector()
 	a := e.seedContact(e.as(), t, "Anna Customer", nil, []string{"+491701234569"})

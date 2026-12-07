@@ -21,6 +21,7 @@ import (
 )
 
 func TestRecordWritesHoldTheContractsSizeBounds(t *testing.T) {
+	t.Parallel()
 	e := apptest.SetupApp(t)
 	e.BootstrapWorkspace(t)
 	contactID := createdID(t, e, "/v1/contacts", AnyMap{"full_name": "Bounded", "source": "manual", "linkedin_url": apptest.ContactProfile()})

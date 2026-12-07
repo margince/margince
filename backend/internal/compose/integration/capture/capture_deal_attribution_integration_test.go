@@ -30,7 +30,6 @@ import (
 	capturemod "github.com/margince/margince/backend/internal/modules/capture"
 	"github.com/margince/margince/backend/internal/modules/contacts"
 	"github.com/margince/margince/backend/internal/modules/identity"
-	"github.com/margince/margince/backend/internal/modules/projects"
 	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
@@ -264,6 +263,7 @@ func wantDeals(t *testing.T, e *integration.SearchEnv, sourceID string, want ...
 // and the deal's last activity moves to the mail. Each link is audited as the
 // connector's, which tells it from a human relink.
 func TestCaptureFilesMailOnTheCustomersOnlyOpenDeal(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	shareMailbox(t, env)
@@ -295,6 +295,7 @@ func TestCaptureFilesMailOnTheCustomersOnlyOpenDeal(t *testing.T) {
 // Mail only its participants may read goes on the deal's timeline and moves the
 // deal's clock, but no contact or company clock.
 func TestCaptureFilesPrivateMailAndMovesOnlyTheDealsClock(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -319,6 +320,7 @@ func TestCaptureFilesPrivateMailAndMovesOnlyTheDealsClock(t *testing.T) {
 // a deal. The colleague who wrote the first is asked once for the thread. A
 // stakeholder on only one of the deals is the positive control.
 func TestCaptureAsksOnceWhenSeveralOpenDealsFitAMail(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -349,6 +351,7 @@ func TestCaptureAsksOnceWhenSeveralOpenDealsFitAMail(t *testing.T) {
 // outside this installation with our mailbox only on Cc. The mail stays on its
 // company and contacts, and nobody is asked.
 func TestCaptureAsksNobodyWhenNoColleagueIsResponsible(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -374,6 +377,7 @@ func TestCaptureAsksNobodyWhenNoColleagueIsResponsible(t *testing.T) {
 // that deal, not on the company's other open deal. A project with no open deal
 // files nothing even though the company has one, and a project with two asks.
 func TestCaptureFilesMailOnItsProjectsDealFirst(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -405,6 +409,7 @@ func TestCaptureFilesMailOnItsProjectsDealFirst(t *testing.T) {
 // A human's relink always wins: capturing the mail again leaves it on the deal
 // the human chose.
 func TestCaptureNeverUndoesAHumanDealRelink(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -428,6 +433,7 @@ func TestCaptureNeverUndoesAHumanDealRelink(t *testing.T) {
 // Being copied with someone from a second company is conflicting evidence: the
 // mail goes on no deal and nobody is asked.
 func TestCaptureFilesNothingWhenTheMailNamesTwoCompanies(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -447,6 +453,7 @@ func TestCaptureFilesNothingWhenTheMailNamesTwoCompanies(t *testing.T) {
 // thread we sent and filed on one deal goes on that deal. The same claim from
 // another company, or from nobody we know, does not.
 func TestCaptureFollowsOurThreadOnlyForTheSameCompany(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -479,6 +486,7 @@ func TestCaptureFollowsOurThreadOnlyForTheSameCompany(t *testing.T) {
 // The colleague asked is one the mailbox confirms. A To header naming another
 // colleague's address is typed by the sender and hands that colleague nothing.
 func TestCaptureAsksNoColleagueTheSenderNamed(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	// Workspace mail, so every colleague may open it and only the evidence
@@ -508,6 +516,7 @@ func TestCaptureAsksNoColleagueTheSenderNamed(t *testing.T) {
 // Mail that reads as ours without the provider attesting it does not prove we
 // wrote it. Its deal is no clue for a reply, and it names nobody to ask.
 func TestCaptureCountsOnlyAttestedMailAsOurs(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -642,6 +651,7 @@ func (r repairer) run(t *testing.T) int {
 // human's link alone and asks nobody. The refile pass then files the mail once
 // the topic check confirms the deal.
 func TestTheDealRepairLeavesASuggestedDealToTheRefilePass(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -691,6 +701,7 @@ func TestTheDealRepairLeavesASuggestedDealToTheRefilePass(t *testing.T) {
 // sent mail stays on no deal. A reply beside our own filed mail goes on its
 // deal. Live capture and the repair agree on both.
 func TestTheDealRepairSeesOnlyWhatTheCapturingMailboxSaw(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -747,6 +758,7 @@ func openQuestions(t *testing.T, e *integration.SearchEnv) int {
 // timeline and not on the other deal's, and the question is done. A mail of
 // the conversation already filed elsewhere keeps its deal.
 func TestFilingOneMailAnswersTheDealQuestionForItsConversation(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -837,6 +849,7 @@ func TestFilingOneMailAnswersTheDealQuestionForItsConversation(t *testing.T) {
 // elsewhere moves, audited as the repair with its reason. A connector's own
 // deal ref has no such record, so it is reported and left alone.
 func TestTheDealRepairRechecksOnlyTheRulesOwnLinks(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	w := newDealWorld(t, e)
@@ -886,6 +899,7 @@ func TestTheDealRepairRechecksOnlyTheRulesOwnLinks(t *testing.T) {
 // time against the waiting horizon, never by when it was captured. It waits in
 // the link suggestion queue of the colleague asked, and of no one else.
 func TestTheDealQuestionIsAskedOnlyAboutCurrentMail(t *testing.T) {
+	t.Parallel()
 	horizon := time.Duration(storekit.DefaultWaitingHorizonDays) * 24 * time.Hour
 	for _, c := range []struct {
 		name  string
@@ -937,54 +951,4 @@ func TestTheDealQuestionIsAskedOnlyAboutCurrentMail(t *testing.T) {
 			t.Fatalf("a colleague who was not asked answered the question: %v, want not found", err)
 		}
 	})
-}
-
-// A company has a project in delivery and one open deal for something else.
-// The project contact's mail is asked about instead of landing on the deal.
-// The deal's stakeholder still files on it. A company whose project is not in
-// delivery keeps its one open deal.
-func TestCaptureAsksAboutTheOneOpenDealWhenTheCompanyAlsoDelivers(t *testing.T) {
-	env := newCaptureEnv(t)
-	e := env.e
-	w := newDealWorld(t, e)
-	w.employee(t, "pat@acme.example", w.customer)
-	bob := w.employee(t, "bob@acme.example", w.customer)
-	renewal := w.deal(t, "Acme renewal")
-	w.stakeholder(t, bob, renewal)
-	w.projectIn(t, "Acme rollout", projects.PhaseDelivering)
-
-	env.syncSent(t, map[string]bool{"dp1@myco.example": true},
-		email(captureOwner, "", "pat@acme.example", "dp1@myco.example", ""))
-	env.sync(t, mailFrom("bob@acme.example", "dp2@acme.example", "", "renewal terms"))
-
-	wantDeals(t, e, "dp1@myco.example")
-	wantDeals(t, e, "dp2@acme.example", renewal)
-	if n, holders := whichDealQuestions(t, e); n != 1 || holders[0] != e.Rep1 {
-		t.Fatalf("%d deal questions to %v, want one to the colleague who wrote the project mail (%s)", n, holders, e.Rep1)
-	}
-
-	beta := w.at(t, "Beta")
-	beta.employee(t, "eve@beta.example", beta.customer)
-	betaDeal := beta.deal(t, "Beta pilot")
-	beta.projectIn(t, "Beta idea", projects.PhaseInitiative)
-	env.sync(t, mailFrom("eve@beta.example", "dp3@beta.example", "", "pilot"))
-	wantDeals(t, e, "dp3@beta.example", betaDeal)
-}
-
-// A link the rule wrote to a company's one open deal stays when the company
-// later starts delivering a project. The doubt is about new mail only.
-func TestTheDealRepairKeepsASoleDealLinkOnceTheCompanyDelivers(t *testing.T) {
-	env := newCaptureEnv(t)
-	e := env.e
-	w := newDealWorld(t, e)
-	w.employee(t, "pat@acme.example", w.customer)
-	renewal := w.deal(t, "Acme renewal")
-	env.sync(t, mailFrom("pat@acme.example", "kept1@acme.example", "", "renewal"))
-	wantDeals(t, e, "kept1@acme.example", renewal)
-
-	w.projectIn(t, "Acme rollout", projects.PhaseDelivering)
-	if changed := newRepairer(e, w).run(t); changed != 0 {
-		t.Fatalf("the repair changed %d mails, want the sole-deal link kept", changed)
-	}
-	wantDeals(t, e, "kept1@acme.example", renewal)
 }

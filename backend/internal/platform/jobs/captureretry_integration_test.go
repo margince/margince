@@ -29,6 +29,7 @@ type unrelatedCaptureArgs struct{ captureRetryArgs }
 func (unrelatedCaptureArgs) Kind() string { return envelopeArgs{}.Kind() }
 
 func TestCaptureRetrySkipsMissingOriginalsAndKeepsAccountKindAndStateBoundaries(t *testing.T) {
+	t.Parallel()
 	runner, pool := migratedAppPool(t, func(workers *river.Workers) { river.AddWorker(workers, &envelopeWorker{}) })
 	workspace, account, retained := ids.NewV7(), ids.NewV7(), ids.NewV7()
 	ctx := t.Context()
@@ -86,6 +87,7 @@ func TestCaptureRetrySkipsMissingOriginalsAndKeepsAccountKindAndStateBoundaries(
 }
 
 func TestCaptureRetryKeepsProgressWhenARedeliveryAlreadyOwnsTheWork(t *testing.T) {
+	t.Parallel()
 	runner, pool := migratedAppPool(t)
 	ctx := t.Context()
 	db := database.BindTo(pool, ids.From[ids.WorkspaceKind](ids.NewV7()))

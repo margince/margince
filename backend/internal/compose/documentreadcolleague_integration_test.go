@@ -73,6 +73,7 @@ func readDocumentFor(t *testing.T, env *integration.Env) (readID ids.UUID, calls
 }
 
 func TestADocumentIsReadByTheRequestersAgentAndClosedByTheSystem(t *testing.T) {
+	t.Parallel()
 	env := integration.Setup(t)
 	env.GrantRole(t, env.Rep1, "rep")
 
@@ -90,6 +91,7 @@ func TestADocumentIsReadByTheRequestersAgentAndClosedByTheSystem(t *testing.T) {
 }
 
 func TestADocumentReadingForARequesterWithoutTheGrantFailsWithoutAModel(t *testing.T) {
+	t.Parallel()
 	env := integration.Setup(t)
 
 	readID, calls, after, workErr := readDocumentFor(t, env)

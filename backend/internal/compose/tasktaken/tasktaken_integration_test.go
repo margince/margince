@@ -12,6 +12,7 @@ import (
 	"github.com/margince/margince/backend/internal/compose/integration"
 	"github.com/margince/margince/backend/internal/compose/tasktaken"
 	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/identity"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 	"github.com/margince/margince/backend/internal/shared/kernel/principal"
 	"github.com/margince/margince/backend/internal/shared/kernel/provenance"
@@ -46,8 +47,9 @@ func unassignedTaskOn(t *testing.T, e *integration.Env, contact ids.UUID) ids.Ac
 }
 
 func TestTakingATaskTellsTheOwnerOfItsRecordOnce(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	e.Activities.WithTaskTaken(tasktaken.Hook())
+	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", &e.Rep1)
 	task := unassignedTaskOn(t, e, contact)
 	version := int64(e.WsCount(t, `SELECT version FROM activity WHERE id = $1`, task.UUID))
@@ -66,8 +68,9 @@ func TestTakingATaskTellsTheOwnerOfItsRecordOnce(t *testing.T) {
 }
 
 func TestTheOwnerTakingTheirOwnRecordsTaskTellsNobody(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	e.Activities.WithTaskTaken(tasktaken.Hook())
+	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", &e.Rep1)
 	task := unassignedTaskOn(t, e, contact)
 	version := int64(e.WsCount(t, `SELECT version FROM activity WHERE id = $1`, task.UUID))
@@ -81,8 +84,9 @@ func TestTheOwnerTakingTheirOwnRecordsTaskTellsNobody(t *testing.T) {
 }
 
 func TestATaskOnARecordWithNoOwnerTellsNobody(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	e.Activities.WithTaskTaken(tasktaken.Hook())
+	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", nil)
 	e.WsExec(t, `UPDATE contact SET owner_id = NULL WHERE id = $1`, contact)
 	task := unassignedTaskOn(t, e, contact)
@@ -117,8 +121,9 @@ func noticesTo(t *testing.T, e *integration.Env, user ids.UUID) int {
 // The taker sees the task through one record only. The owner of the record they
 // cannot read is still told, as is the owner of the one they can.
 func TestEveryLinkedRecordsOwnerIsToldNotOnlyThoseTheTakerCanRead(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	e.Activities.WithTaskTaken(tasktaken.Hook())
+	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	seen := e.SeedContact(t, "Ada Example", &e.Rep1)
 	hidden := e.SeedContact(t, "Bo Private", &e.Rep3)
 	e.MakeCapturePrivate(t, "contact", hidden, e.Rep3)
@@ -138,8 +143,9 @@ func TestEveryLinkedRecordsOwnerIsToldNotOnlyThoseTheTakerCanRead(t *testing.T) 
 }
 
 func TestAnOwnerOfTwoLinkedRecordsIsToldOnce(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	e.Activities.WithTaskTaken(tasktaken.Hook())
+	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	first := e.SeedContact(t, "Ada Example", &e.Rep1)
 	second := e.SeedContact(t, "Bo Example", &e.Rep1)
 	task := unassignedTaskOn(t, e, first)
@@ -153,8 +159,9 @@ func TestAnOwnerOfTwoLinkedRecordsIsToldOnce(t *testing.T) {
 }
 
 func TestAnOwnerWhoLeftIsToldNothing(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	e.Activities.WithTaskTaken(tasktaken.Hook())
+	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	left := e.SeedContact(t, "Ada Example", &e.Rep3)
 	task := unassignedTaskOn(t, e, left)
 	e.WsExec(t, `UPDATE app_user SET status = 'deactivated', removed_at = now() WHERE id = $1`, e.Rep3)
@@ -167,8 +174,9 @@ func TestAnOwnerWhoLeftIsToldNothing(t *testing.T) {
 }
 
 func TestAnOwnerOutsideASelectedAudienceLearnsNothing(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
-	e.Activities.WithTaskTaken(tasktaken.Hook())
+	e.Activities.WithTaskTaken(tasktaken.Hook(identity.RbacObjects{}))
 	contact := e.SeedContact(t, "Ada Example", &e.Rep1)
 	task := unassignedTaskOn(t, e, contact)
 	e.WsExec(t, `UPDATE activity SET audience = 'selected' WHERE id = $1`, task.UUID)

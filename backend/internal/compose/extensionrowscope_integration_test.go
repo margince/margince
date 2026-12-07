@@ -44,6 +44,7 @@ const (
 type scopedVisits struct {
 	contact ids.UUID
 	byTitle map[string]ids.UUID
+	reports []registeredReport
 }
 
 func registerScopedVisits(t *testing.T, e *integration.Env, ownerColumn string) scopedVisits {
@@ -74,18 +75,17 @@ func registerScopedVisits(t *testing.T, e *integration.Env, ownerColumn string) 
 		},
 	}}
 	recordkinds.Register(unit, kinds)
-	registerReports([]extension.Extension{{
+	reports := composedReports([]extension.Extension{{
 		Name: unit, RecordKinds: kinds,
 		ReportCounts: []extension.ReportCount{{Name: "visits", Label: "Visits", Population: "visit"}},
 	}})
 	t.Cleanup(func() {
 		recordkinds.Reset()
-		registerReports(nil)
 		if _, err := owner.Exec(context.Background(), `DROP TABLE IF EXISTS ext.`+scopeDemoTable); err != nil {
 			t.Errorf("dropping the visit table: %v", err)
 		}
 	})
-	visits := scopedVisits{contact: e.SeedContact(t, "Visited Contact", nil), byTitle: map[string]ids.UUID{}}
+	visits := scopedVisits{contact: e.SeedContact(t, "Visited Contact", nil), byTitle: map[string]ids.UUID{}, reports: reports}
 	for title, who := range map[string]*ids.UUID{"rep1 visit": &e.Rep1, "rep2 visit": &e.Rep2, "rep3 visit": &e.Rep3, "unowned visit": nil} {
 		var id ids.UUID
 		if err := owner.QueryRow(ctx, `INSERT INTO ext.`+scopeDemoTable+` (title, owner_id, contact_id) VALUES ($1, $2, $3) RETURNING id`,
@@ -117,6 +117,7 @@ var scopeLevels = []struct {
 	{principal.RowScopeAll, []string{"rep1 visit", "rep2 visit", "rep3 visit", "unowned visit"}},
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestAnOwnedExtensionKindIsReadUnderTheRoleRowScopeEverywhere(t *testing.T) {
 	e := integration.Setup(t)
 	visits := registerScopedVisits(t, e, "owner_id")
@@ -126,12 +127,13 @@ func TestAnOwnedExtensionKindIsReadUnderTheRoleRowScopeEverywhere(t *testing.T) 
 		assertTitles(t, level.scope, "Live List engine", engineVisits(ctx, t, e, visits), level.want)
 		assertTitles(t, level.scope, "History", historyVisits(ctx, t, e, visits.contact), level.want)
 		assertTitles(t, level.scope, "row check", probedVisits(ctx, t, e, visits), level.want)
-		if count := reportedVisits(ctx, t, e); count != len(level.want) {
+		if count := reportedVisits(ctx, t, e, visits); count != len(level.want) {
 			t.Errorf("%s: report count = %d, want %d", level.scope, count, len(level.want))
 		}
 	}
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestAnExtensionKindWithoutAnOwnerColumnShowsEveryRowToItsReaders(t *testing.T) {
 	e := integration.Setup(t)
 	visits := registerScopedVisits(t, e, "")
@@ -182,9 +184,9 @@ func engineVisits(ctx context.Context, t *testing.T, e *integration.Env, visits 
 
 // reportedVisits runs the kind's count with no group floor, which would
 // otherwise withhold counts this small.
-func reportedVisits(ctx context.Context, t *testing.T, e *integration.Env) int {
+func reportedVisits(ctx context.Context, t *testing.T, e *integration.Env, visits scopedVisits) int {
 	t.Helper()
-	for _, r := range registeredReports() {
+	for _, r := range visits.reports {
 		if r.name != "ext:scopedemo:visits" {
 			continue
 		}
@@ -240,6 +242,7 @@ func (v scopedVisits) titlesOf(found []ids.UUID) []string {
 	return out
 }
 
+//testdb:serial registers into a process-wide record-kind registry
 func TestBootRefusesAnOwnerColumnCoreCannotScopeBy(t *testing.T) {
 	e := integration.Setup(t)
 	registerScopedVisits(t, e, "owner_id")

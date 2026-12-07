@@ -29,6 +29,7 @@ import (
 // here. A confident promise its own speaker made is a task at once, never a
 // proposal. That is the path that files as the requester's agent.
 func TestTheRequestersOwnPromiseIsFiledByTheirAgent(t *testing.T) {
+	t.Parallel()
 	e := setupTranscript(t)
 	e.WsExec(t, `UPDATE app_user SET display_name = 'Priya Raman' WHERE id = $1`, e.Rep2)
 	e.GrantRole(t, e.Rep2, "rep")
@@ -65,6 +66,7 @@ func TestTheRequestersOwnPromiseIsFiledByTheirAgent(t *testing.T) {
 }
 
 func TestAnotherColleaguesPromiseIsFiledByTheSystemForTheRequestersMeeting(t *testing.T) {
+	t.Parallel()
 	e := setupTranscript(t)
 	e.WsExec(t, `UPDATE app_user SET display_name = 'Priya Raman' WHERE id = $1`, e.Rep2)
 	e.read(t, cannedBrain{reply: attributedReply(t, "Priya Raman", "seat:"+e.Rep2.String(), 0.9)})
@@ -80,6 +82,7 @@ func TestAnotherColleaguesPromiseIsFiledByTheSystemForTheRequestersMeeting(t *te
 }
 
 func TestAReadingForARequesterWhoMayNoLongerReadTheMeetingFailsWithAReason(t *testing.T) {
+	t.Parallel()
 	e := setupTranscript(t)
 	started, _, err := e.Activities.StartTranscriptReadQueued(e.ctx, e.activity, "human:"+e.Rep1.String(), nil)
 	if err != nil {

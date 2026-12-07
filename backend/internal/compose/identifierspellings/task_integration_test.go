@@ -40,6 +40,7 @@ func stepFor(t *testing.T, table string) datatask.Step {
 }
 
 func TestIdentifierSpellingRepairBoundsPagesAndPreservesAtomicHistory(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	legacyColumn(t, "contact_email", "email")
 	contact := e.SeedContact(t, "Address owner", nil)
@@ -119,6 +120,7 @@ func TestIdentifierSpellingRepairBoundsPagesAndPreservesAtomicHistory(t *testing
 }
 
 func TestIdentifierSpellingRepairLeavesCollidingUsersForReview(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	legacyColumn(t, "app_user", "email")
 	first, second := ids.NewV7(), ids.NewV7()
@@ -146,6 +148,7 @@ func TestIdentifierSpellingRepairLeavesCollidingUsersForReview(t *testing.T) {
 }
 
 func TestIdentifierSQLAndGoUseTheSameUnicodeSpelling(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	for _, raw := range []string{" \tre\u200bp@example.test\u00a0", "E\u0301@EXAMPLE.TEST", "É@EXAMPLE.TEST", "ΟΣ@EXAMPLE.TEST", "İ@EXAMPLE.TEST", "\u3000REP@EXAMPLE.TEST\u202f", "\r\nA@B.TEST\t"} {
 		got := e.WsScalar(t, `SELECT fold_identifier($1 COLLATE "C")`, raw)
@@ -156,6 +159,7 @@ func TestIdentifierSQLAndGoUseTheSameUnicodeSpelling(t *testing.T) {
 }
 
 func TestOwnDomainRepairUsesAnOpaqueCursor(t *testing.T) {
+	t.Parallel()
 	e := integration.Setup(t)
 	legacyColumn(t, "workspace_email_domain", "domain")
 	e.WsExec(t, `INSERT INTO workspace_email_domain(domain,source) VALUES($1,'admin')`, " exam\u200bple.test ")

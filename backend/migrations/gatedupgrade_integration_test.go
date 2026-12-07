@@ -94,6 +94,7 @@ func nothingDone(report dbmigrate.UpReport) bool {
 // negative count. The first migrate defers the floors' VALIDATE, the negative
 // counts task raises the count, and the next migrate validates the floors.
 func TestTheTokenFloorsWaitForTheNegativeCountsTask(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	resetSchema(t, conn)

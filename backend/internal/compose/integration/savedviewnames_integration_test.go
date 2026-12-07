@@ -15,6 +15,7 @@ import (
 )
 
 func TestSavedViewNamesAreUniqueAcrossConcurrentSavesAndRenames(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	store := collections.NewStore(e.DB())
 	rep := e.As(e.Rep1, []ids.UUID{e.Team1}, collectionsPerms())

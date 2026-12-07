@@ -45,6 +45,7 @@ func (h teamsProtocolHTTP) Do(request *http.Request) (*http.Response, error) {
 }
 
 func TestTeamsSignedActivityBindsNativeReferencesAndRemovalPausesLinks(t *testing.T) {
+	t.Parallel()
 	for _, deleted := range []bool{false, true} {
 		t.Run(fmt.Sprintf("team_deleted=%v", deleted), func(t *testing.T) { assertTeamsRemoval(t, deleted) })
 	}

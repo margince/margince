@@ -39,7 +39,7 @@ import (
 // returned context is the input one. A caller that ignores the flag therefore
 // writes against no company, and the transaction answers ErrNoWorkspace.
 func bootLedgerScope(ctx context.Context, pool *pgxpool.Pool, actor string) (context.Context, bool, error) {
-	_, err := identity.NewService(pool).InstallationWorkspace(ctx)
+	_, err := IdentityService(pool).InstallationWorkspace(ctx)
 	if errors.Is(err, identity.ErrNotBootstrapped) {
 		return ctx, false, nil
 	}

@@ -14,6 +14,7 @@ import (
 // Where the two read one stamp differently, a mail closes a task that the
 // reopen then does not count as answered.
 func TestTheSQLAndGoReadersNameOneSeatForEveryStamp(t *testing.T) {
+	t.Parallel()
 	e := setupFacts(t)
 	const seat = "01a0a203-b6ab-70b2-988b-b103e09fb822"
 	for _, stamp := range []string{

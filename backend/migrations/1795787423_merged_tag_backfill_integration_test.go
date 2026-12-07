@@ -43,6 +43,7 @@ func seedTagAudit(t *testing.T, conn *pgx.Conn, tag, after string, at time.Time)
 // A tag merged before the column existed takes its survivor from the merge's
 // audit row. A later restore or retirement undoes that, and a rename does not.
 func TestTheMergedTagBackfillNamesOnlyTagsStillMerged(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	resetSchema(t, conn)

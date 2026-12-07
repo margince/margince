@@ -15,6 +15,7 @@ import (
 )
 
 func TestChatProviderFilterUsesVisibleRecapsAndPreservesLegacySource(t *testing.T) {
+	t.Parallel()
 	e := setupPromises(t)
 	company, hidden := ids.NewV7(), ids.NewV7()
 	e.exec(t, `INSERT INTO company(id,display_name,owner_id,visibility,source,captured_by) VALUES($1,'Visible account',$3,'workspace','manual','system'),($2,'Hidden account',$4,'owner','manual','system')`, company, hidden, e.rep, e.other)

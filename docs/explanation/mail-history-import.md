@@ -66,6 +66,9 @@ The count is a real provider call, and on Gmail it reads **ids only**. The previ
 no headers, `snippet` or body. The call that fetches a message is used by the import loop, never by the
 preview.
 
+A shared mailbox has its own preview, `POST /shared-mailboxes/{id}/history-import/preview`. It counts the
+window the same way and prices it the same way, so the import dialog shows the same count and AI cost.
+
 Two decisions shape the count:
 
 - **The provider's own count is refused.** Gmail returns a `resultSizeEstimate`, and it can be wrong many

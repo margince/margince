@@ -135,6 +135,7 @@ func (r mergeReview) titleOfCandidate(t *testing.T) string {
 }
 
 func TestKeepingAVCardReviewSeparateCreatesTheContact(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	if _, err := r.svc.Decide(r.decider, r.approval, true, nil); err != nil {
 		t.Fatalf("keeping the card separate: %v", err)
@@ -148,6 +149,7 @@ func TestKeepingAVCardReviewSeparateCreatesTheContact(t *testing.T) {
 }
 
 func TestMergingAVCardReviewFilesTheCardOnTheResembledContact(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	before := r.count(t, `SELECT count(*) FROM contact`)
 	if _, err := r.svc.DecideEdited(r.decider, r.approval, r.mergeChoice(t)); err != nil {
@@ -169,6 +171,7 @@ func TestMergingAVCardReviewFilesTheCardOnTheResembledContact(t *testing.T) {
 }
 
 func TestMergingIsRefusedForADeciderWhoNoLongerSeesTheResembledContact(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	r.e.WsExec(t, `UPDATE contact SET owner_id = $2 WHERE id = $1`, r.candidate, r.e.Rep2)
 	before := r.count(t, `SELECT count(*) FROM contact`)
@@ -184,6 +187,7 @@ func TestMergingIsRefusedForADeciderWhoNoLongerSeesTheResembledContact(t *testin
 }
 
 func TestMergingIsRefusedForAResembledContactThatWasArchived(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	r.e.WsExec(t, `UPDATE contact SET archived_at = now() WHERE id = $1`, r.candidate)
 	before := r.count(t, `SELECT count(*) FROM contact`)
@@ -210,6 +214,7 @@ func (r mergeReview) assertNothingHappened(t *testing.T, contactsBefore int) {
 }
 
 func TestAMergeChoiceNamingNoContactIsRefusedWhileStillPending(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	decider := e.As(e.Rep1, nil, mergeDeciderPerms())
 	if err := compose.VCardCreateStager(e.Pool)(decider, mergeCard(), nil); err != nil {
@@ -234,6 +239,7 @@ func TestAMergeChoiceNamingNoContactIsRefusedWhileStillPending(t *testing.T) {
 }
 
 func TestAnUndecidedVCardReviewLastsThirtyDays(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	var window time.Duration
 	if err := r.e.Pool.QueryRow(context.Background(),
@@ -256,6 +262,7 @@ func (r mergeReview) cardTraces(t *testing.T) int {
 }
 
 func TestAnExpiredVCardReviewNoLongerHoldsTheCard(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	if r.cardTraces(t) != 1 {
 		t.Fatal("the staged review does not hold the card, so this test would prove nothing")
@@ -277,6 +284,7 @@ func TestAnExpiredVCardReviewNoLongerHoldsTheCard(t *testing.T) {
 }
 
 func TestAReviewPastItsWindowIsNotShownBeforeTheSweepReachesIt(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	r.e.WsExec(t, `UPDATE approval SET expires_at = now() - interval '1 minute' WHERE id = $1`, r.approval)
 	row, err := r.svc.GetWire(r.decider, r.approval)
@@ -296,6 +304,7 @@ func TestAReviewPastItsWindowIsNotShownBeforeTheSweepReachesIt(t *testing.T) {
 }
 
 func TestASupersededVCardReviewNoLongerHoldsTheCard(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	changed := mergeCard()
 	changed.Title = "Managing Director"
@@ -317,6 +326,7 @@ func TestASupersededVCardReviewNoLongerHoldsTheCard(t *testing.T) {
 }
 
 func TestAnExpiredVCardReviewIsStagedAnewNotRemembered(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	r.e.WsExec(t, `UPDATE approval SET expires_at = now() - interval '1 minute' WHERE id = $1`, r.approval)
 	sweep := principal.SystemActing(context.Background(), approvals.ExpiryActor)
@@ -367,6 +377,7 @@ func (r mergeReview) announce(t *testing.T) {
 }
 
 func TestAVCardReviewNeverPutsTheCardInItsEventOrItsNotice(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	r.announce(t)
 	if n := r.count(t, `SELECT count(*) FROM notice WHERE kind = 'approval_pending'`); n == 0 {
@@ -387,6 +398,7 @@ func TestAVCardReviewNeverPutsTheCardInItsEventOrItsNotice(t *testing.T) {
 }
 
 func TestMergingIsRefusedForAResembledContactTheDeciderMaySeeButNotChange(t *testing.T) {
+	t.Parallel()
 	r := stagedMergeReview(t)
 	r.e.WsExec(t, `UPDATE contact SET owner_id = $2 WHERE id = $1`, r.candidate, r.e.Rep2)
 	r.e.WsExec(t, `INSERT INTO record_grant (id, record_type, record_id, subject_type, subject_id, access, granted_by)

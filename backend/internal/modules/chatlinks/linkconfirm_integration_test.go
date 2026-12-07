@@ -35,6 +35,7 @@ func (confirmationMember) Conversation(_ context.Context, channel string) (messa
 }
 
 func TestConfirmingTheSameDispactChannelPreservesSettingsAndHoldsPosts(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	request := LinkRequest{Mode: ModeExisting, Provider: ProviderDispact, Channel: "team-acme", Verbosity: VerbosityEverything, SummarizeHistory: new(false)}

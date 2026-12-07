@@ -42,6 +42,7 @@ func declareLanguage(t *testing.T, code string) {
 }
 
 func TestACodeAnotherProcessWroteIsAcceptedWithNoRestartAndStaysAcceptedAfterItsUnitIsGone(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	desk := e.As(e.AdminUser, nil, offerLanguagePerms)
 	product := seedRetainer(t, e)
@@ -64,6 +65,7 @@ func TestACodeAnotherProcessWroteIsAcceptedWithNoRestartAndStaysAcceptedAfterIts
 }
 
 func TestADeleteNeverValidatesTheLanguage(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	desk := e.As(e.AdminUser, nil, offerLanguagePerms)
 	product := seedRetainer(t, e)
@@ -73,6 +75,7 @@ func TestADeleteNeverValidatesTheLanguage(t *testing.T) {
 }
 
 func TestAnEntityLanguageNoUnitDeclaredIsAFieldRefusalAndADeclaredOneIsStored(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	vienna := seedVienna(t, e)
 	_, err := e.Contacts.UpdateLegalEntity(e.Admin(), vienna.ID, contacts.LegalEntityInput{DefaultLanguage: new("ar")}, nil)
@@ -86,6 +89,7 @@ func TestAnEntityLanguageNoUnitDeclaredIsAFieldRefusalAndADeclaredOneIsStored(t 
 }
 
 func TestUpdatingATemplateToABadLocaleIsAFieldRefusalNotAServerError(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	admin := e.Admin()
 	tmpl, err := e.Deals.CreateOfferTemplate(admin, deals.CreateOfferTemplateInput{Name: "Locale update", Locale: "de-AT"})

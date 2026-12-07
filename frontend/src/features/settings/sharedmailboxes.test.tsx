@@ -67,6 +67,20 @@ function backend(
         sent.push({ method: "POST", path, body: await request.json() });
         return connect();
       }
+      if (
+        request.method === "POST" &&
+        path.endsWith("/history-import/preview")
+      ) {
+        sent.push({ method: "POST", path, body: await request.json() });
+        return json({
+          window: "6m",
+          after_date: "2026-06-07",
+          estimated_messages: 120,
+          estimated_cost_minor: 42,
+          currency: "USD",
+          computed_at: "2026-12-07T09:00:00Z",
+        });
+      }
       if (request.method === "PATCH") {
         sent.push({ method: "PATCH", path, body: await request.json() });
         return json({ ...SALES, mail_visibility: "held" });
@@ -234,6 +248,36 @@ describe("the Shared mailboxes card", () => {
     expect(
       await within(reread).findByRole("button", { name: importHistory }),
     ).toBeTruthy();
+  });
+
+  it("shows the scope and AI cost of the window before the import starts", async () => {
+    const sent = backend(() =>
+      json({
+        items: [
+          {
+            ...SALES,
+            unread_period: {
+              from: "2026-03-01T09:00:00Z",
+              to: "2026-03-04T09:00:00Z",
+              recovering: false,
+            },
+          },
+        ],
+      }),
+    );
+    draw();
+
+    const row = await screen.findByTestId("shared-mailbox");
+    await userEvent.click(
+      within(row).getByRole("button", {
+        name: en["sharedMailboxes.importHistory"],
+      }),
+    );
+
+    expect(await screen.findByText("120 emails in that time.")).toBeTruthy();
+    expect(screen.getByText("AI cost: about US$0.42.")).toBeTruthy();
+    expect(screen.getByText(/^Emails since .+2026/)).toBeTruthy();
+    expect(sent.at(-1)?.body).toEqual({ window: "6m" });
   });
 
   it("shows an unread span and a narrowing still running side by side", async () => {

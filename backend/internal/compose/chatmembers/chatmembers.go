@@ -23,8 +23,11 @@ type Members struct {
 	Identity *identity.Service
 }
 
-// New is Members over the installation's identity service.
-func New(pool *pgxpool.Pool) Members { return Members{Identity: identity.NewService(pool)} }
+// New is Members over the installation's identity service, judging grants
+// under rbac, the composition's RBAC vocabulary.
+func New(pool *pgxpool.Pool, rbac identity.RbacObjects) Members {
+	return Members{Identity: identity.NewService(pool).WithRbacObjects(rbac)}
+}
 
 // network names the provider's chat network. A provider with no verified
 // accounts, and a WhatsApp sender with no phone number, answer false.
