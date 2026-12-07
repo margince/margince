@@ -1,0 +1,150 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+// The business-account suites' one fake server: it answers the panel's reads,
+// records each write, and refuses the cases an option names.
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render } from "@testing-library/react";
+import { vi } from "vitest";
+import { ToastProvider, ToastRegion } from "../../design-system/toast";
+import { LocaleProvider } from "../../i18n";
+import { meFixture } from "../../testing/mefixture";
+import { BusinessAccountsPanel } from "./connectors.business";
+import type { BusinessProvider } from "./connectors.businessapi";
+
+export const team = {
+  id: "018f3a1b-0000-7000-8000-0000000000e1",
+  name: "Sales desk",
+};
+const metaNumber = {
+  id: "p1",
+  displayPhoneNumber: "+49 30 1",
+  verifiedName: "Demo GmbH",
+};
+
+type ServerOptions = {
+  retryCount?: number;
+  failure?: boolean;
+  notConfigured?: boolean;
+  accounts?: unknown[];
+  teams?: (typeof team)[];
+  setupRefused?: boolean;
+  /** The code a replacement of credentials is refused with. */
+  credentialsRefused?: string;
+  locale?: "en" | "de";
+  /** The team whose seat already reads the account a connect names. */
+  seatTeam?: string;
+};
+
+function json(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+function problem(status: number, code: string, extra: object = {}) {
+  return json({ status, code, title: "Refused", ...extra }, status);
+}
+
+/** What the server answers before a request reaches the account routes. */
+function fixedAnswer(path: string, options: ServerOptions) {
+  if (path.endsWith("/me"))
+    return json(
+      meFixture({
+        allow: { channel_connection: ["read", "create", "update", "delete"] },
+      }),
+    );
+  if (path.endsWith("/teams"))
+    return json({ data: options.teams ?? [team], page: {} });
+  if (path.endsWith("/verification"))
+    return json({ connection: {}, verifyToken: "demo-verification-once" });
+  if (path.endsWith("/phone-numbers"))
+    return json({
+      data: [metaNumber, { id: "p2", displayPhoneNumber: "+49 30 2" }],
+    });
+  if (path.endsWith("/setup"))
+    return options.setupRefused
+      ? problem(422, "whatsapp_token_rejected", {
+          detail: "Meta rejected the access token.",
+        })
+      : json({ subscribedNow: false, number: metaNumber });
+  return undefined;
+}
+
+function listAnswer(path: string, options: ServerOptions) {
+  if (options.notConfigured)
+    return problem(503, "channel_credentials_not_configured");
+  return json({
+    data: options.accounts ?? [],
+    webhookUrl: path.endsWith("/zalo-oa")
+      ? "https://crm.example/v1/channel-events/zalo-oa"
+      : undefined,
+  });
+}
+
+function writeAnswer(
+  provider: BusinessProvider,
+  path: string,
+  asked: { readerTeamId?: string },
+  options: ServerOptions,
+) {
+  if (path.endsWith("/retry"))
+    return json({ retried: options.retryCount ?? 0 });
+  if (path.endsWith("/credentials") && options.credentialsRefused)
+    return problem(422, options.credentialsRefused, {
+      detail: "An English sentence from the server.",
+    });
+  if (options.failure) return problem(409, "conflict");
+  if (options.seatTeam && asked.readerTeamId !== options.seatTeam)
+    return problem(409, "chat_account_readers_differ", {
+      details: { reader_team_id: options.seatTeam },
+    });
+  return json(
+    provider === "whatsapp"
+      ? {
+          connection: {
+            webhookUrl: "https://crm.example/v1/channel-events/whatsapp",
+          },
+          verifyToken: "demo-verification-once",
+          setup: { subscribedNow: true, number: metaNumber },
+        }
+      : { id: "demo-oa" },
+    201,
+  );
+}
+
+/** Renders one provider's card on the fake server, and answers each write
+ *  the card made: its JSON body, or the method and path of one without. */
+export function mount(provider: BusinessProvider, options: ServerOptions = {}) {
+  const writes: unknown[] = [];
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async (request: Request) => {
+      const path = new URL(request.url).pathname;
+      const fixed = fixedAnswer(path, options);
+      if (fixed) return fixed;
+      if (request.method === "GET") return listAnswer(path, options);
+      const body = request.body ? await request.json() : null;
+      writes.push(body ?? { method: request.method, path });
+      if (request.method === "DELETE")
+        return new Response(null, { status: 204 });
+      return writeAnswer(provider, path, body ?? {}, options);
+    }),
+  );
+  render(
+    <QueryClientProvider client={client}>
+      <LocaleProvider initial={options.locale ?? "en"}>
+        <ToastProvider>
+          <BusinessAccountsPanel provider={provider} />
+          <ToastRegion />
+        </ToastProvider>
+      </LocaleProvider>
+    </QueryClientProvider>,
+  );
+  return Object.assign(writes, { client });
+}
