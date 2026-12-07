@@ -228,7 +228,7 @@ export const NotSetUp: Story = {
       [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
         jsonResponse({
           company_id: COMPANY,
-          lanes: ["dns", "certlog", "homepage"].map((lane) => ({
+          lanes: ["dns", "certlog"].map((lane) => ({
             lane,
             outcome: "not_configured",
             attempts: 1,

@@ -45898,7 +45898,7 @@ type CompanySiteRead struct {
 	RootUrl       string                `json:"root_url"`
 	Status        CompanySiteReadStatus `json:"status"`
 
-	// StatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
+	// StatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 	StatusCode *CompanySiteReadStatusCode `json:"status_code"`
 
 	// StatusDetail Safe guidance only; never provider payload, prompt, SQL, or stack data.
@@ -45917,7 +45917,7 @@ type CompanySiteReadPhase string
 // CompanySiteReadStatus defines model for CompanySiteRead.Status.
 type CompanySiteReadStatus string
 
-// CompanySiteReadStatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
+// CompanySiteReadStatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 type CompanySiteReadStatusCode string
 
 // CompanySiteReadStoppedReason Why the crawl ended early; null when it exhausted discovery. Same column and vocabulary as SiteReadReport: one deep-read engine serves onboarding and every company.
@@ -72083,7 +72083,7 @@ type SiteReadReport struct {
 	Skipped     []SiteReadSkip       `json:"skipped"`
 	Status      SiteReadReportStatus `json:"status"`
 
-	// StatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
+	// StatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 	StatusCode *SiteReadReportStatusCode `json:"status_code"`
 
 	// StatusDetail Safe guidance only; never provider payload, prompt, SQL, or stack data.
@@ -72099,7 +72099,7 @@ type SiteReadReportPhase string
 // SiteReadReportStatus defines model for SiteReadReport.Status.
 type SiteReadReportStatus string
 
-// SiteReadReportStatusCode Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
+// SiteReadReportStatusCode Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
 type SiteReadReportStatusCode string
 
 // SiteReadReportStoppedReason Why the crawl ended early; null when it exhausted discovery.
@@ -73405,7 +73405,7 @@ type TeamsChannelSetup struct {
 
 // TechnicalEnrichLane What one public source last did.
 type TechnicalEnrichLane struct {
-	// Attempts How many times this lane has been tried since it last succeeded.
+	// Attempts How many times this lane has been tried since it last succeeded. A pass that found it not set up counts too.
 	Attempts int `json:"attempts"`
 
 	// Lane The public source: DNS records, certificate-transparency logs, or the company's own homepage.

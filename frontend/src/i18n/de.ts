@@ -6228,9 +6228,9 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.tech.laneFailedFirst":
     "{lane} hat nicht geantwortet, daher liegt noch kein Ergebnis vor.",
   "co.tech.notSetUp":
-    "Technische Abfragen sind in dieser Installation nicht eingerichtet, daher wird hier nichts gelesen.",
+    "Hier wird nichts gelesen, da technische Abfragen in dieser Installation nicht eingerichtet sind.",
   "co.tech.laneNotSetUp":
-    "{lane} ist in dieser Installation nicht eingerichtet.",
+    "Für {lane} ist in dieser Installation keine Abfrage eingerichtet.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Zertifikate",
   "co.tech.lane.homepage": "Startseite",

@@ -140,8 +140,7 @@ function TechnicalSections({
         state="empty"
         emptyLabel={t(
           // "Filled in automatically" would promise a lookup nobody set up.
-          lanes.length > 0 &&
-            lanes.every((lane) => lane.outcome === "not_configured")
+          lanes.some((lane) => lane.outcome === "not_configured")
             ? "co.tech.notSetUp"
             : "co.tech.empty",
         )}

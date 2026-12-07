@@ -58429,7 +58429,7 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "deferred" | "reading" | "ready" | "partial" | "failed" | "confirmed" | "abandoned";
             /**
-             * @description Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
+             * @description Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
              * @enum {string|null}
              */
             status_code: null | "budget_deferred" | "bot_blocked" | "http_server_error" | "timeout" | "http_client_error" | "dns" | "tls" | "robots_disallowed" | "unreadable" | "internal" | "stale_reclaim" | "ai_not_configured";
@@ -58738,7 +58738,7 @@ export interface components {
              * @enum {string|null}
              */
             outcome?: null | "applied" | "empty" | "failed" | "refused" | "not_configured";
-            /** @description How many times this lane has been tried since it last succeeded. */
+            /** @description How many times this lane has been tried since it last succeeded. A pass that found it not set up counts too. */
             attempts: number;
             /**
              * Format: date-time
@@ -58781,7 +58781,7 @@ export interface components {
             /** @enum {string} */
             status: "queued" | "deferred" | "running" | "done" | "partial" | "failed" | "cancelled";
             /**
-             * @description Why a read did not finish: budget_deferred, or the closed failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
+             * @description Why a read did not finish: budget_deferred, or the known failure vocabulary a failed crawl is diagnosed with. ai_not_configured is a read that had no AI model to ask.
              * @enum {string|null}
              */
             status_code: null | "budget_deferred" | "bot_blocked" | "http_server_error" | "timeout" | "http_client_error" | "dns" | "tls" | "robots_disallowed" | "unreadable" | "internal" | "stale_reclaim" | "ai_not_configured";

@@ -177,5 +177,6 @@ export const FailedNoModel: Story = {
     status_code: "ai_not_configured",
     status_detail:
       "No AI model is connected, so the pages were not read. Connect one under Settings, AI.",
+    pages: [],
   }),
 };
