@@ -189,7 +189,7 @@ export function WorklistHeader({
     const props = { day, loaded, scope, view, filter, owner };
     const handlers = { onScope, onView, onFilter, onOwner };
     return (
-      <div className="worklist-header worklist-drawerhead" ref={head}>
+      <div className="worklist-drawerhead" ref={head}>
         <DrawerViewTabs {...props} {...handlers} />
         <DrawerTypeBar {...props} {...handlers} />
         <UnassignedHint scope={scope} owner={owner} />

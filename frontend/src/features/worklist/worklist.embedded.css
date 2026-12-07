@@ -39,11 +39,10 @@
 }
 
 /* The drawer's head: the view tabs with whose work at their end, then one bar
-   with the kind of work and the view's count. */
+   with the kind of work and the view's count. The tabs' own margin spaces them,
+   so the head is a block rather than the page head's gapped stack. */
 .worklist-embedded .worklist-drawerhead {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
+  display: flow-root;
 }
 .worklist-embedded .worklist-whose {
   border: 1px solid var(--borderSubtle);

@@ -13,6 +13,7 @@ import { Select } from "../../design-system/select";
 import { floorFigure } from "../../format/figure";
 import { formatNumber } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
+import { UNKNOWN_VALUE_LABEL, valueFor } from "../../lib/labelfor";
 import { WORKLIST_VIEWS, type WorklistView } from "../../lib/worklistviews";
 import { loadedFigure } from "./worklist.completeness";
 import { OwnerPicker, useViewingName } from "./worklist.manager";
@@ -22,7 +23,12 @@ import type {
   WorklistItem,
   WorklistScope,
 } from "./worklist.queries";
-import { VIEW_PILLS, viewCount, viewHeadline } from "./worklist.views";
+import {
+  VIEW_PILLS,
+  type ViewPill,
+  viewCount,
+  viewHeadline,
+} from "./worklist.views";
 
 type DrawerHeadProps = Readonly<{
   day: Worklist;
@@ -92,7 +98,7 @@ function WhoseWorkButton({
     <Popover
       label={
         <>
-          {scopeLabels[scope]}
+          {valueFor(scopeLabels, scope, t(UNKNOWN_VALUE_LABEL))}
           {viewing !== "" && ` · ${viewing}`}
           <ChevronDown aria-hidden="true" size={16} />
         </>
@@ -131,7 +137,7 @@ export function DrawerTypeBar({
 }: DrawerHeadProps) {
   const t = useT();
   const { locale } = useLocale();
-  const pills = VIEW_PILLS[view];
+  const pills: readonly ViewPill[] = valueFor(VIEW_PILLS, view, []);
   const options = pills.map((value) => {
     const name =
       value === "all"
