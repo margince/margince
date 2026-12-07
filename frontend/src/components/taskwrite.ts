@@ -117,13 +117,12 @@ export function useTaskDone(
     }) > 0;
   return {
     pending: writing,
-    complete: () => finish(true),
-    completeWithoutUndo: () => finish(false),
+    complete: finish,
   };
 
-  async function finish(undoable: boolean) {
+  async function finish() {
     if (writing) return false;
-    const completed = await complete(id, version, undoable);
+    const completed = await complete(id, version);
     if (completed && onHome) noteHomeTaskDone();
     return completed;
   }

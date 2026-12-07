@@ -100,7 +100,11 @@ Open **Details** on the customer's contact. Telegram shows the user ID and any h
 When a new sender has the same name as an existing contact, review the proposed duplicate before merging. While it waits for review, the new sender has their own contact and History.
 
 ### Where do I pick up a customer reply?
-The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Reply from the account in the provider's app or complete the task in Margince. The next customer message opens a new task. Earlier chats stay in History when reply tasks are introduced or the account is disconnected.
+The account's reader team sees one open reply task on **Home** and **Worklist** for each conversation awaiting an answer. Open **History** to read the conversation and use **Take it** to show who is replying. New customer messages update the same task. Reply from the account in the provider's app or complete the task in Margince. The next customer message opens a new task.
+
+A reader of the account can reopen a task completed by mistake, as long as no newer task is open for that conversation. Whoever holds the task can pass it to another reader of the account by changing its assignee.
+
+Earlier chats stay in History when reply tasks are introduced or the account is disconnected.
 
 
 ### Where is the customer's WhatsApp number?

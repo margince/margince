@@ -177,7 +177,7 @@ func (t ownershipTransfers) askedSummary(ctx context.Context, tx pgx.Tx, transfe
 		return "", nil, err
 	}
 	link := activities.RecordLink{EntityType: transfer.RecordType, ID: transfer.RecordID}
-	taskCount, err := countOrNone(t.tasks.CountRecordTasksHeldByTx(ctx, tx, link, from))
+	taskCount, err := countOrNone(t.tasks.CountRecordTasksHeldByTx(ctx, tx, link, from, ids.From[ids.UserKind](transfer.ToID)))
 	if err != nil {
 		return "", nil, err
 	}

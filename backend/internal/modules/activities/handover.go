@@ -63,7 +63,7 @@ func (s *Store) HandOverRecordTasksTx(ctx context.Context, tx pgx.Tx, record Rec
 	if err := auth.Require(ctx, "activity", principal.ActionUpdate); err != nil {
 		return RecordTasks{}, nilIfDenied(err)
 	}
-	held, err := recordTasksTx(ctx, tx, record, from)
+	held, err := recordTasksTx(ctx, tx, record, from, to)
 	if err != nil {
 		return RecordTasks{}, err
 	}
@@ -82,12 +82,12 @@ func (s *Store) HandOverRecordTasksTx(ctx context.Context, tx pgx.Tx, record Rec
 }
 
 // CountRecordTasksHeldByTx answers what HandOverRecordTasksTx would do with
-// the open tasks holder holds on one record.
-func (s *Store) CountRecordTasksHeldByTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder ids.UserID) (RecordTasks, error) {
+// the open tasks holder holds on one record, handed to receiver.
+func (s *Store) CountRecordTasksHeldByTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder, receiver ids.UserID) (RecordTasks, error) {
 	if err := auth.Require(ctx, "activity", principal.ActionRead); err != nil {
 		return RecordTasks{}, err
 	}
-	held, err := recordTasksTx(ctx, tx, record, holder)
+	held, err := recordTasksTx(ctx, tx, record, holder, receiver)
 	if err != nil {
 		return RecordTasks{}, err
 	}
@@ -111,22 +111,24 @@ type recordTask struct {
 // recordTasksTx reads the open tasks holder holds on one record, and whether
 // each goes with it. Only a task whose every link names this record goes. A
 // task also filed under another record is that record's business too. A
-// business reply task stays: its write refuses the move (admitBusinessReplyPatch).
-// It reads every such task, not only those the caller may open. The count goes
-// onto a card only the holder reads, and each move passes its own write gate.
-func recordTasksTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder ids.UserID) ([]recordTask, error) {
+// business reply task goes only to a reader of its account. It reads every such
+// task: the count goes onto a card only the holder reads, and each move passes
+// its own write gate.
+func recordTasksTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder, receiver ids.UserID) ([]recordTask, error) {
 	column, ok := recordLinkColumns[record.EntityType]
 	if !ok {
 		return nil, fmt.Errorf("activities: tasks are not filed under a %q", record.EntityType)
 	}
 	rows, err := tx.Query(ctx, fmt.Sprintf(`
-		SELECT a.id, a.source_system IS DISTINCT FROM $4 AND NOT EXISTS (SELECT 1 FROM activity_link o WHERE o.activity_id = a.id
-		         AND (o.entity_type <> $2 OR o.%[1]s IS DISTINCT FROM $3))
+		SELECT a.id, (a.source_system IS DISTINCT FROM @reply_source OR %[2]s) AND NOT EXISTS (SELECT 1 FROM activity_link o WHERE o.activity_id = a.id
+		         AND (o.entity_type <> @entity OR o.%[1]s IS DISTINCT FROM @record))
 		  FROM activity a
-		 WHERE a.kind = 'task' AND NOT a.is_done AND a.archived_at IS NULL AND a.assignee_id = $1
+		 WHERE a.kind = 'task' AND NOT a.is_done AND a.archived_at IS NULL AND a.assignee_id = @task_holder
 		   AND EXISTS (SELECT 1 FROM activity_link l
-		                WHERE l.activity_id = a.id AND l.entity_type = $2 AND l.%[1]s = $3)
-		 ORDER BY a.id`, column), holder, record.EntityType, record.ID, provenance.BusinessReplyTaskSource)
+		                WHERE l.activity_id = a.id AND l.entity_type = @entity AND l.%[1]s = @record)
+		 ORDER BY a.id`, column, businessReplyReaderSQL("a", "@receiver::uuid")), pgx.StrictNamedArgs{
+		"task_holder": holder, "entity": record.EntityType, "record": record.ID, "reply_source": provenance.BusinessReplyTaskSource, "receiver": receiver,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("activities: reading a record's open tasks: %w", err)
 	}
@@ -138,16 +140,16 @@ func recordTasksTx(ctx context.Context, tx pgx.Tx, record RecordLink, holder ids
 }
 
 // handOverTasks moves each task through the ordinary update write. A task its
-// write refuses stays where it is and is counted as kept. A business reply task
-// is refused too: the team can take it again once its holder stops reading the
-// account (admitTake).
+// write refuses stays where it is and is counted as kept. So does a business
+// reply task whose receiver does not read its account. The team can take it
+// once its holder stops reading the account (admitTake).
 func (s *Store) handOverTasks(ctx context.Context, tx pgx.Tx, candidates []ids.UUID, to ids.UserID) (moved, kept int, err error) {
 	at := s.now()
 	for _, id := range candidates {
-		in := UpdateActivityInput{AssigneeID: &to, recordedAt: &at, recordZone: s.recordZone, onAssigneeChanged: s.passTaskWork}
+		in := UpdateActivityInput{AssigneeID: &to, recordedAt: &at, recordZone: s.recordZone, onAssigneeChanged: s.passTaskWork, handsOverWork: true}
 		_, err := updateActivityInTx(ctx, tx, ids.From[ids.ActivityKind](id), in)
 		if errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrArchived) ||
-			errors.Is(err, errReplyTaskOnlyCompletes) {
+			errors.Is(err, errReplyTaskReceiverNotReader) {
 			kept++
 			continue
 		}

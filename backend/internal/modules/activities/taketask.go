@@ -90,7 +90,7 @@ func (in UpdateActivityInput) admitWriter(ctx context.Context, tx pgx.Tx, id ids
 	}
 	err := auth.EnsureActivityWritableIn(ctx, tx, id.UUID, !held)
 	if held || !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrPermissionDenied) ||
-		!in.onlyMarksTaskDone() || MayTakeTasks(ctx) != nil {
+		!in.isReplyTaskPatch() || MayTakeTasks(ctx) != nil {
 		return err
 	}
 	if err := auth.EnsureActivityContentVisibleLive(ctx, tx, id.UUID); err != nil {
@@ -103,25 +103,70 @@ func (in UpdateActivityInput) admitWriter(ctx context.Context, tx pgx.Tx, id ids
 	if !isBusinessReply(current) {
 		return err
 	}
-	return in.admitBusinessReplyPatch(ctx, current, held)
+	return in.admitBusinessReplyPatch(ctx, tx, current, held)
 }
 
-// errReplyTaskOnlyCompletes refuses every patch to a business reply task but
-// "mark done". A handover reads it as a task that stays with its holder.
-var errReplyTaskOnlyCompletes = fmt.Errorf("%w: a business reply task can only be marked done", apperrors.ErrConflict)
+var (
+	// errReplyTaskPatchRefused refuses a patch to a business reply task that is
+	// not one of the three in admitBusinessReplyPatch.
+	errReplyTaskPatchRefused = fmt.Errorf("%w: a business reply task can only be marked done, reopened, or passed on by its holder", apperrors.ErrConflict)
+	// errReplyTaskReceiverNotReader refuses passing a reply task to a member
+	// who does not read its business account. A handover keeps such a task.
+	errReplyTaskReceiverNotReader = fmt.Errorf("%w: the new assignee must read the business account", apperrors.ErrInvalidArgument)
+	errReplyTaskConversationOpen  = fmt.Errorf("%w: a newer reply task is already open for this conversation", apperrors.ErrConflict)
+)
 
-func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, task crmcontracts.Activity, held bool) error {
+// isReplyTaskPatch is true for the three patches a reply task admits: mark
+// done, reopen, and a new assignee.
+func (in UpdateActivityInput) isReplyTaskPatch() bool {
+	return in.onlyMarksTaskDone() || in.onlyReopensTask() || in.onlyChangesAssignee()
+}
+
+// admitBusinessReplyPatch lets a reader of the account mark a reply task done
+// or reopen it, and lets its holder pass it to another reader. A reopen keeps
+// one open task per conversation.
+func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity, held bool) error {
 	if held || !isBusinessReply(task) || in.takesUnassigned {
 		return nil
 	}
-	if !in.onlyMarksTaskDone() {
-		return errReplyTaskOnlyCompletes
+	if !in.isReplyTaskPatch() {
+		return errReplyTaskPatchRefused
 	}
 	actor, _ := principal.Actor(ctx)
 	if actor.Type == principal.PrincipalSystem {
 		return nil
 	}
-	return MayTakeTasks(ctx)
+	if in.onlyChangesAssignee() {
+		return in.admitReplyTaskReceiver(ctx, tx, task, actor)
+	}
+	if err := MayTakeTasks(ctx); err != nil || !in.onlyReopensTask() {
+		return err
+	}
+	return refuseReopenBesideOpenReply(ctx, tx, ids.UUID(task.Id))
+}
+
+// admitReplyTaskReceiver admits a new assignee for a reply task who reads its
+// account. The caller holds the task, or hands over the holder's work.
+func (in UpdateActivityInput) admitReplyTaskReceiver(ctx context.Context, tx pgx.Tx, task crmcontracts.Activity, actor principal.Principal) error {
+	if !in.handsOverWork {
+		if err := MayTakeTasks(ctx); err != nil {
+			return err
+		}
+		if task.AssigneeId == nil || ids.UUID(*task.AssigneeId) != actor.UserID {
+			return errReplyTaskPatchRefused
+		}
+	}
+	var reads bool
+	err := tx.QueryRow(ctx, fmt.Sprintf("SELECT (%s) FROM activity task WHERE task.id = @reply_task AND task.archived_at IS NULL",
+		businessReplyReaderSQL(replyTaskAlias, "@receiver::uuid")),
+		pgx.StrictNamedArgs{replyTaskArg: ids.UUID(task.Id), "receiver": in.AssigneeID.UUID}).Scan(&reads)
+	if err != nil {
+		return err
+	}
+	if !reads {
+		return errReplyTaskReceiverNotReader
+	}
+	return nil
 }
 
 // admitTake locks the task and admits the take only for a reader who can see it.
@@ -140,7 +185,7 @@ func admitTake(ctx context.Context, tx pgx.Tx, id ids.ActivityID) error {
 	}
 	if isBusinessReply(current) && current.AssigneeId != nil {
 		var currentClaim bool
-		if err := tx.QueryRow(ctx, fmt.Sprintf("SELECT (%s) FROM activity task WHERE task.id = @task", businessReplyClaimSQL()), pgx.StrictNamedArgs{"task": id.UUID}).Scan(&currentClaim); err != nil {
+		if err := tx.QueryRow(ctx, fmt.Sprintf("SELECT (%s) FROM activity task WHERE task.id = @reply_task", businessReplyReaderSQL(replyTaskAlias, "task.assignee_id")), pgx.StrictNamedArgs{replyTaskArg: id.UUID}).Scan(&currentClaim); err != nil {
 			return err
 		}
 		if !currentClaim {
@@ -154,10 +199,17 @@ func isBusinessReply(task crmcontracts.Activity) bool {
 	return task.SourceSystem != nil && *task.SourceSystem == provenance.BusinessReplyTaskSource
 }
 
-func businessReplyClaimSQL() string {
+const (
+	replyTaskAlias = "task"
+	replyTaskArg   = "reply_task"
+)
+
+// businessReplyReaderSQL is true when seat reads the business account of the
+// reply task aliased task.
+func businessReplyReaderSQL(task, seat string) string {
 	return fmt.Sprintf(`EXISTS (
 		SELECT 1 FROM channel_connection account JOIN capture_connection reply_claim_box ON reply_claim_box.id = account.seat_id
-		WHERE account.id = task.business_chat_link_id AND %s)`, auth.SeatReadsSharedMailboxSQL("reply_claim_box", "task.assignee_id"))
+		WHERE account.id = %s.business_chat_link_id AND %s)`, task, auth.SeatReadsSharedMailboxSQL("reply_claim_box", seat))
 }
 
 // TakeableTask reports whether a stored activity is an open task nobody holds
