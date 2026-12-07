@@ -13169,6 +13169,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} email trở lên. Đã dừng đếm ở đó.",
   "backfill.estimateCost": "Chi phí AI: khoảng {cost}.",
+  "backfill.estimateRate": "Chi phí AI cho mỗi 1.000 email: khoảng {rate}.",
+  "backfill.estimateRateUnder": "Chi phí AI cho mỗi 1.000 email: dưới {rate}.",
   "backfill.estimateNote":
     "Đây là ước tính, không phải hóa đơn. Chỉ tính phí cho phần đã dùng.",
   "backfill.startCta": "Bắt đầu nhập",

@@ -131,6 +131,9 @@ func Load(fsys fs.FS, dir string) ([]Migration, error) {
 		if m.UpSQL == "" || m.DownSQL == "" {
 			return nil, fmt.Errorf("pgmigrate: %s_%s: every migration needs both .up.sql and .down.sql", m.Version, m.Name)
 		}
+		if _, err := m.AfterDataTask(); err != nil {
+			return nil, err
+		}
 		migrations = append(migrations, *m)
 	}
 	sort.Slice(migrations, func(i, j int) bool { return migrations[i].Version < migrations[j].Version })
@@ -180,6 +183,8 @@ func Up(ctx context.Context, conn *pgx.Conn, namespaces ...Namespace) (applied i
 type UpReport struct {
 	Applied    int
 	Reconciled int
+	// Deferred are the migrations left pending for a data task, in apply order.
+	Deferred []Deferral
 }
 
 // UpWithReport is Up for the caller that also reports the reconciled rows,
@@ -221,6 +226,7 @@ func UpWithReport(ctx context.Context, conn *pgx.Conn, namespaces ...Namespace) 
 		}
 		report.Reconciled += len(plans[i].steps)
 		done := plans[i].ledger
+		fresh := len(done) == 0
 
 		// EVERY migration is judged before ANY is applied. Judged inside the
 		// apply loop, a namespace whose third migration disagrees with the
@@ -246,6 +252,16 @@ func UpWithReport(ctx context.Context, conn *pgx.Conn, namespaces ...Namespace) 
 
 		for _, m := range ns.Migrations {
 			if _, isDone := done[m.Version]; isDone {
+				continue
+			}
+			// The one out-of-order apply: a deferred file lands on a later run,
+			// after versions above it (afterdatatask.go).
+			task, err := ns.waitsForDataTask(ctx, conn, m, fresh)
+			if err != nil {
+				return report, err
+			}
+			if task != "" {
+				report.Deferred = append(report.Deferred, Deferral{Namespace: ns.Name, Version: m.Version, Name: m.Name, Task: task})
 				continue
 			}
 			if err := apply(ctx, conn, m, m.UpSQL,
