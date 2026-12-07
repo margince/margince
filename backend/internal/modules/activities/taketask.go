@@ -106,12 +106,16 @@ func (in UpdateActivityInput) admitWriter(ctx context.Context, tx pgx.Tx, id ids
 	return in.admitBusinessReplyPatch(ctx, current, held)
 }
 
+// errReplyTaskOnlyCompletes refuses every patch to a business reply task but
+// "mark done". A handover reads it as a task that stays with its holder.
+var errReplyTaskOnlyCompletes = fmt.Errorf("%w: a business reply task can only be marked done", apperrors.ErrConflict)
+
 func (in UpdateActivityInput) admitBusinessReplyPatch(ctx context.Context, task crmcontracts.Activity, held bool) error {
 	if held || !isBusinessReply(task) || in.takesUnassigned {
 		return nil
 	}
 	if !in.onlyMarksTaskDone() {
-		return apperrors.ErrConflict
+		return errReplyTaskOnlyCompletes
 	}
 	actor, _ := principal.Actor(ctx)
 	if actor.Type == principal.PrincipalSystem {
