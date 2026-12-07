@@ -105,7 +105,6 @@ backend/internal/modules/automation/engine_blocked.go migration 0061
 backend/internal/modules/automation/gate.go migration 0061
 backend/internal/modules/automation/rundetail.go migration 0079
 backend/internal/modules/automation/rundetail_test.go migration 0077
-backend/internal/modules/capture/backfillyields.go core 0217
 backend/internal/modules/capture/channelconn.go migration 0151
 backend/internal/modules/capture/channelsend.go core 0217
 backend/internal/modules/capture/pending.go migration 0222

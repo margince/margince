@@ -17304,11 +17304,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.holder.contact": "Kontakt",
   "license.holder.installation": "Installation",
   "license.holder.validUntil": "Gültig bis",
-  "license.holder.expiredOn": "Abgelaufen am",
   "license.holder.id": "Lizenz-ID",
-  "license.grace.title": "Diese Lizenz ist abgelaufen",
-  "license.grace.body":
-    "Die Lizenz ist am {expiry} abgelaufen. Margince ist gesperrt, bis eine gültige Lizenz eingerichtet ist.",
   "license.renewal.title": "Lizenz muss erneuert werden",
   "license.renewal.body":
     "Die Lizenz läuft am {expiry} ab. Vor diesem Datum ändert sich nichts.",
@@ -18442,12 +18438,11 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "license.locked.title": "Deine Margince-Lizenz ist nicht mehr gültig",
   "license.locked.body":
     "Die Lizenz ist abgelaufen oder wurde abgelehnt. Margince ist gesperrt, und die Arbeit im Hintergrund ruht, bis eine gültige Lizenz da ist. Deine Daten bleiben, wie sie sind, und nichts wird gelöscht.",
+  "license.locked.graceUntil":
+    "Die Lizenz ist am {expiry} abgelaufen. Die Kulanzfrist endet am {graceUntil}. Danach lehnt die Lizenzprüfung die Lizenz ab.",
   "common.licenseLapsed":
     "Die Lizenz dieser Installation ist abgelaufen oder wurde abgelehnt, deshalb wurde diese Änderung nicht gespeichert. Nimm sie erneut vor, sobald eine gültige Lizenz da ist. Deine Daten bleiben, wie sie sind.",
   "licensebanner.link": "{tab} öffnen",
-  "licensebanner.grace.title": "Lizenz abgelaufen",
-  "licensebanner.grace.body":
-    "Die Lizenz dieser Installation ist abgelaufen. Margince ist gesperrt, bis eine gültige Lizenz eingerichtet ist.",
 
   "aicalls.title": "KI-Aufrufprotokoll",
   "aicalls.withheld":
@@ -23809,6 +23804,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "worklist.hidden.rows.empty": "Diese Regel hält gerade nichts zurück.",
   "worklist.filter.label": "Arbeitstyp",
   "worklist.filter.all": "Alle",
+  "worklist.filter.allTypes": "Alle Typen",
   "worklist.filter.customer_waiting": "Kontakt wartet",
   "worklist.filter.leads": "Akquise",
   "worklist.filter.deals_at_risk": "Gefährdete Deals",

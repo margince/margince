@@ -38,45 +38,38 @@
   display: none;
 }
 
-/* THE DRAWER'S HEAD IS TWO LINES. The view tabs and whose day share the first,
-   the cuts take the second, and the day's sentence closes it as a count. The
-   header puts the dials after the tabs in the DOM, so Tab meets them as drawn;
-   only the sentence, which takes no focus, moves by `order`. */
-.worklist-embedded .worklist-header {
-  flex-flow: row wrap;
+/* The drawer's head: the view tabs with whose work at their end, then one bar
+   with the kind of work and the view's count. The tabs' own margin spaces them,
+   so the head is a block rather than the page head's gapped stack. */
+.worklist-embedded .worklist-drawerhead {
+  display: flow-root;
+}
+.worklist-embedded .worklist-whose {
+  border: 1px solid var(--borderSubtle);
+  border-radius: var(--r-full);
+  min-block-size: var(--controlHeight);
+  padding-inline: var(--controlPaddingX);
+  gap: var(--space-1);
+}
+.worklist-whose-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.worklist-embedded .worklist-typebar {
+  display: flex;
   align-items: center;
-  gap: var(--space-2) var(--space-3);
+  justify-content: space-between;
+  gap: var(--space-3);
 }
-.worklist-embedded .worklist-header-line,
-.worklist-embedded .worklist-header-cuts {
-  display: contents;
-}
-.worklist-embedded .worklist-header-dials {
-  align-items: center;
-  margin-inline-start: auto;
-}
-.worklist-embedded .worklist-header .filterpills {
-  order: 3;
-  flex: 1 1 100%;
-}
-.worklist-embedded .worklist-lead,
-.worklist-embedded .worklist-completeness {
-  order: 4;
-  flex: 1 1 100%;
+.worklist-embedded .worklist-typemenu {
+  inline-size: auto;
+  border-radius: var(--r-full);
 }
 .worklist-embedded .worklist-lead {
+  margin: 0;
   font: var(--fontBodySmall);
   color: var(--textSecondary);
-}
-/* The picker's face names the day it shows, so its label is for a screen reader. */
-.worklist-embedded .worklist-owner-field {
-  min-inline-size: 12rem;
-}
-.worklist-embedded .worklist-owner-field > .t-label {
-  position: absolute;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 /* The day's head carries its title and badge together and Select at its far

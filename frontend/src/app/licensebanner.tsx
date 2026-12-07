@@ -24,13 +24,9 @@ import { useViewerZone } from "../lib/viewerzone";
 
 const COPY = {
   refused: { title: "shell.license.refused", body: "licensebanner.body" },
-  grace: {
-    title: "licensebanner.grace.title",
-    body: "licensebanner.grace.body",
-  },
 } as const;
 
-// A refused or expired licence is a standing condition, not agent work. So it
+// A refused licence is a standing condition, not agent work. So it
 // stands in the shell's chrome and not on the rail's live line. Not `none`:
 // every dev and demo stack has no licence, and a notice on all of them is noise.
 //
@@ -102,9 +98,7 @@ function licenseNoticeOf(
   if (trial) {
     return trial.closing ? { kind: "trial", trial } : null;
   }
-  return posture === "refused" || posture === "grace"
-    ? { kind: posture }
-    : null;
+  return posture === "refused" ? { kind: posture } : null;
 }
 
 /** The license notice at `now`, with no timer of its own; undefined until the

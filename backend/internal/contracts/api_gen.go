@@ -59696,10 +59696,11 @@ type LicenseEntitlement struct {
 	//
 	// The two results are the server's, so a client cannot arrive at a different answer
 	// than the one the installation acts on. `in_grace` says the license is past its expiry
-	// and still accepted: it works today and will stop. `renewal_due` says expiry is near
-	// enough to act on; the window is the same 90 days the module's grace period runs for,
-	// which is a deliberate symmetry rather than a shared constant (the module owns its
-	// grace and does not report it).
+	// and the module still accepts it. The installation is locked from `expiry` on, as
+	// `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
+	// warning opens as long before `expiry` as the grace period runs after it. The module
+	// reports the end of the grace period as `grace_until`. With no `grace_until` later than
+	// `expiry`, `renewal_due` is true at once.
 	//
 	// The token itself is never here. It is a credential, and this response reaches a
 	// browser.
@@ -59752,10 +59753,11 @@ type LicenseEntitlementState string
 //
 // The two results are the server's, so a client cannot arrive at a different answer
 // than the one the installation acts on. `in_grace` says the license is past its expiry
-// and still accepted: it works today and will stop. `renewal_due` says expiry is near
-// enough to act on; the window is the same 90 days the module's grace period runs for,
-// which is a deliberate symmetry rather than a shared constant (the module owns its
-// grace and does not report it).
+// and the module still accepts it. The installation is locked from `expiry` on, as
+// `license_lapsed` describes. `renewal_due` says expiry is near enough to act on. The
+// warning opens as long before `expiry` as the grace period runs after it. The module
+// reports the end of the grace period as `grace_until`. With no `grace_until` later than
+// `expiry`, `renewal_due` is true at once.
 //
 // The token itself is never here. It is a credential, and this response reaches a
 // browser.
@@ -59774,16 +59776,23 @@ type LicenseHolder struct {
 	// Expiry When the license stops being current.
 	Expiry time.Time `json:"expiry"`
 
+	// GraceUntil When the grace period after `expiry` ends, as the validation module reports it.
+	// After it, the module refuses the license. Absent when the module reports no grace
+	// end later than `expiry`; `renewal_due` is then true, because there is no window to
+	// measure.
+	GraceUntil *time.Time `json:"grace_until,omitempty"`
+
 	// Id The license id. What support asks for.
 	Id string `json:"id"`
 
 	// InGrace The license is past `expiry` and the grace period still accepts it. The
-	// installation keeps working and will stop, which is the one state worth
-	// interrupting an admin about.
+	// installation is locked all the same; the license check refuses the license
+	// only after `grace_until`.
 	InGrace bool `json:"in_grace"`
 
 	// RenewalDue Expiry is within the warning window, or already past it. True whenever `in_grace`
-	// is true, so a client that reads only this one still warns.
+	// is true, so a client that reads only this one still warns. Also true when there is
+	// no `grace_until` later than `expiry`, because there is no window to measure.
 	RenewalDue bool `json:"renewal_due"`
 
 	// Subject The operator-chosen handle the license was issued against, for example
@@ -91003,6 +91012,9 @@ type UpdateSharedMailboxJSONRequestBody = UpdateSharedMailboxRequest
 // StartSharedMailboxHistoryImportJSONRequestBody defines body for StartSharedMailboxHistoryImport for application/json ContentType.
 type StartSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
 
+// PreviewSharedMailboxHistoryImportJSONRequestBody defines body for PreviewSharedMailboxHistoryImport for application/json ContentType.
+type PreviewSharedMailboxHistoryImportJSONRequestBody = SharedMailboxHistoryImportRequest
+
 // CreateSignalJSONRequestBody defines body for CreateSignal for application/json ContentType.
 type CreateSignalJSONRequestBody = CreateSignalRequest
 
@@ -108369,6 +108381,9 @@ type ServerInterface interface {
 	// Import a connected shared mailbox's past mail.
 	// (POST /shared-mailboxes/{id}/history-import)
 	StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id)
+	// Preview a shared mailbox's history import, the scope and AI cost before the spend.
+	// (POST /shared-mailboxes/{id}/history-import/preview)
+	PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id)
 	// List signals (cursor-paginated), newest first.
 	// (GET /signals)
 	ListSignals(w http.ResponseWriter, r *http.Request, params ListSignalsParams)
@@ -115278,6 +115293,12 @@ func (_ Unimplemented) DisconnectSharedMailbox(w http.ResponseWriter, r *http.Re
 // Import a connected shared mailbox's past mail.
 // (POST /shared-mailboxes/{id}/history-import)
 func (_ Unimplemented) StartSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// Preview a shared mailbox's history import, the scope and AI cost before the spend.
+// (POST /shared-mailboxes/{id}/history-import/preview)
+func (_ Unimplemented) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -163660,6 +163681,38 @@ func (siw *ServerInterfaceWrapper) StartSharedMailboxHistoryImport(w http.Respon
 	handler.ServeHTTP(w, r)
 }
 
+// PreviewSharedMailboxHistoryImport operation middleware
+func (siw *ServerInterfaceWrapper) PreviewSharedMailboxHistoryImport(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid"})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.PreviewSharedMailboxHistoryImport(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListSignals operation middleware
 func (siw *ServerInterfaceWrapper) ListSignals(w http.ResponseWriter, r *http.Request) {
 
@@ -173177,6 +173230,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/shared-mailboxes/{id}/history-import", wrapper.StartSharedMailboxHistoryImport)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/shared-mailboxes/{id}/history-import/preview", wrapper.PreviewSharedMailboxHistoryImport)
 	})
 	r.Group(func(r chi.Router) {
 		r.Get(options.BaseURL+"/signals", wrapper.ListSignals)
