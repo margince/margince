@@ -14191,7 +14191,7 @@ export const en = {
   "connectors.tgbiz.statusPending": "Waiting for approval",
   "connectors.tgbiz.statusPaused": "Bot stopped",
   "connectors.tgbiz.botStopped":
-    "The Telegram bot is not reading messages, so nothing arrives from this account. Fix the bot above, then choose Replace token on its row. This account then starts again.",
+    "The Telegram bot is not reading messages, so nothing arrives from this account. It starts again once the bot above runs.",
   "connectors.tgbiz.approveAgain":
     "Telegram sent this link again: the owner changed which chats the bot may see, or linked the bot again. Messages are not kept until you approve it again.",
   "connectors.tgbiz.offReason":

@@ -14303,7 +14303,7 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Wartet auf Freigabe",
   "connectors.tgbiz.statusPaused": "Bot gestoppt",
   "connectors.tgbiz.botStopped":
-    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Behebe das Problem beim Bot oben und wähle dort „Token ersetzen“. Danach läuft dieses Konto wieder.",
+    "Der Telegram-Bot liest keine Nachrichten, daher kommt von diesem Konto nichts an. Es läuft wieder, sobald der Bot oben läuft.",
   "connectors.tgbiz.approveAgain":
     "Telegram hat diese Verknüpfung erneut gemeldet: In Telegram wurde geändert, welche Chats der Bot sehen darf, oder der Bot wurde erneut verknüpft. Nachrichten werden erst nach einer erneuten Freigabe gespeichert.",
   "connectors.tgbiz.offReason":

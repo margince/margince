@@ -13918,7 +13918,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.statusPending": "Chờ phê duyệt",
   "connectors.tgbiz.statusPaused": "Bot đã dừng",
   "connectors.tgbiz.botStopped":
-    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Khắc phục bot ở trên, rồi chọn Thay token trên dòng của bot. Sau đó tài khoản này sẽ chạy lại.",
+    "Bot Telegram không đọc tin nhắn, nên không có gì đến từ tài khoản này. Tài khoản sẽ chạy lại khi bot ở trên hoạt động.",
   "connectors.tgbiz.approveAgain":
     "Telegram đã gửi lại liên kết này: chủ tài khoản đã đổi các cuộc trò chuyện bot được xem, hoặc liên kết lại bot. Tin nhắn không được lưu cho đến khi bạn phê duyệt lại.",
   "connectors.tgbiz.offReason":
