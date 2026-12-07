@@ -163,8 +163,7 @@ function BusinessAccountsBody({
     onSuccess: async (_, account) => {
       focus.landed();
       setDisconnecting(null);
-      dropCachedConnection(qc, queryKey, account.id);
-      await qc.invalidateQueries({ queryKey });
+      await dropCachedConnection(qc, queryKey, account.id);
     },
   });
   const checkable = provider === "whatsapp";

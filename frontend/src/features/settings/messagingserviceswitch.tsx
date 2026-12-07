@@ -29,7 +29,7 @@ import { QueryStates } from "../../design-system/querystates";
 import { Select } from "../../design-system/select";
 import { useT } from "../../i18n";
 import { useCanWrite } from "../../lib/capability";
-import { problemMessageOf, unwrap } from "../../lib/problem";
+import { accessRefused, problemMessageOf, unwrap } from "../../lib/problem";
 
 type Distribution =
   components["schemas"]["SlackHistoryProfile"]["distribution"];
@@ -82,11 +82,13 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const [choice, Choose] = useState<MessengerProvider | null>(null);
   const [plan, Plan] = useState<Distribution | null>(null);
   const [target, Target] = useState<MessengerProvider | null>(null);
-  const active = messengerServiceInUse(service.data);
-  const providers = service.data?.providers ?? [];
+  // A refused refresh takes the rows away, as QueryStates does for its own.
+  const answered = accessRefused(service.error) ? undefined : service.data;
+  const active = messengerServiceInUse(answered);
+  const providers = answered?.providers ?? [];
   const conflict = providers.length > 1;
   // The server disconnects only the selected service while one is selected.
-  const selected = service.data?.active_provider;
+  const selected = answered?.active_provider;
   const disconnectable = (provider: MessengerProvider) =>
     !selected || provider === selected;
   const close = () => {
@@ -158,7 +160,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
         {/* Outside the read of the service: the Dispact bot rows hold their own
             dialogs, and a bot must stay removable whatever that read says. */}
         <ProviderList headingLevel="h4">
-          {service.data && providers.length === 0 && (
+          {answered && providers.length === 0 && (
             <ProviderRow
               mark={<MessagesSquare />}
               name={t("messenger.serviceLabel")}

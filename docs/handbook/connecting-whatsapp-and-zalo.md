@@ -10,7 +10,7 @@ To add a customer channel step by step, open **Settings → Integrations → Mes
 
 Under the button, each channel has a card of its own: **Telegram**, **WhatsApp Business** and **Zalo Official Account**. Each account is a row on its card. A channel with nothing connected shows a row marked **Not set up**, and its **Set up** button opens the same steps at that channel.
 
-When **Set up** cannot be used yet, the row says why, such as "Set up the Telegram bot first." A row marked **Not available** says "Not turned on for this installation. Ask your system operator." Ask whoever runs Margince to turn messaging channels on.
+When **Set up** cannot be used yet, the row says why, such as "Set up the Telegram bot first." Only a role that may both connect and change messaging accounts sees that reason. A row marked **Not available** says "Not turned on for this installation. Ask your system operator." Ask whoever runs Margince to turn messaging channels on.
 
 If your role may not change messaging accounts, the **Telegram** card still shows the **Telegram bot** row. Only its **Telegram Business accounts** group says "Only a role that may change messaging accounts sees them." The **WhatsApp Business** and **Zalo Official Account** cards show that line in place of their rows.
 

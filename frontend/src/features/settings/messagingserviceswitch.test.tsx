@@ -1,6 +1,7 @@
 /** @vitest-environment happy-dom */
 import { en } from "../../i18n/en";
 import "@testing-library/jest-dom/vitest";
+import type { QueryClient } from "@tanstack/react-query";
 import {
   cleanup,
   render,
@@ -20,6 +21,7 @@ import {
   meRoute,
   type RouteMap,
   StoryProviders,
+  storyQueryClient,
 } from "../../testing/story-utils";
 import { MessagingServiceSwitch } from "./messagingserviceswitch";
 
@@ -34,10 +36,10 @@ function GrantsAnswered() {
   return useMe().isSuccess ? <p>Grants answered</p> : null;
 }
 
-function show(allow: GrantSpec, routes: RouteMap) {
+function show(allow: GrantSpec, routes: RouteMap, client?: QueryClient) {
   installFetchStub({ "GET /me": meRoute(allow, { seat: "full" }), ...routes });
   render(
-    <StoryProviders>
+    <StoryProviders client={client}>
       <MessagingServiceSwitch>
         <GrantsAnswered />
       </MessagingServiceSwitch>
@@ -580,4 +582,36 @@ it("keeps the rows a page passes in when the read of the service fails", async (
   expect(
     screen.queryByRole("button", { name: en["messenger.chooseServiceCta"] }),
   ).toBeNull();
+});
+
+it("takes the service rows away when a refresh is refused", async () => {
+  const client = storyQueryClient();
+  let refused = false;
+  show(
+    ADMIN,
+    {
+      "GET /messenger/service": () =>
+        refused
+          ? jsonResponse(
+              { status: 403, code: "permission_denied", title: "Forbidden" },
+              403,
+            )
+          : jsonResponse({
+              providers: ["dispact"],
+              active_provider: "dispact",
+            }),
+    },
+    client,
+  );
+  expect(
+    await screen.findByRole("button", { name: actionsFor("Dispact") }),
+  ).toBeVisible();
+  refused = true;
+  await client.invalidateQueries({ queryKey: ["messenger-service"] });
+  await waitFor(() =>
+    expect(
+      screen.queryByRole("button", { name: actionsFor("Dispact") }),
+    ).toBeNull(),
+  );
+  expect(screen.getByText("Grants answered")).toBeVisible();
 });

@@ -80,10 +80,11 @@ function stubApi(opts: StubOpts) {
         opts.channels = [...(opts.channels ?? []), opts.connects];
         return jsonResponse(opts.connects, 201);
       }
-      if (request.method === "DELETE") {
-        opts.channels = opts.channels?.filter(
-          (channel) => !path.endsWith(`/${channel.id}`),
-        );
+      const removed = opts.channels?.find(
+        (channel) => path === `/v1/channel-connections/${channel.id}`,
+      );
+      if (request.method === "DELETE" && removed) {
+        opts.channels = opts.channels?.filter((channel) => channel !== removed);
         return new Response(null, { status: 204 });
       }
       if (path.endsWith("/retry") && opts.retry) {

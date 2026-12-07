@@ -18,7 +18,7 @@ Also called: connected but no WhatsApp messages, Zalo not receiving.
 ### Why does an account say Deliveries refused?
 **Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. If it did, choose **Replace credentials**, the row's own button, and enter the current secret. The count clears once a message is stored.
 
-A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it arrives, the count clears and the refusals came from somewhere else. If it does not arrive and the count goes up, the saved secret is wrong.
+A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it arrives, the count clears and the refusals came from somewhere else. If it does not arrive, a higher count still does not prove the secret wrong, because a delivery from somewhere else counts too. Check the provider's delivery result for the test message before you replace the secret.
 Also called: signature did not match, wrong app secret, webhook refused.
 
 ### Why does an account say Capturing?
@@ -30,7 +30,7 @@ Also called: capture health, last event received, last event processed.
 ### Why does an account say Delayed?
 **Delayed** means the newest event arrived more than two minutes ago and no event has been processed for more than 10 minutes. **Needs attention**, **Deliveries refused**, **Paused** and **Bot stopped** each show in place of **Delayed**. Check **System health** that the background worker runs. Received events wait until it does.
 
-While events wait, the row also shows **Last event processed** with its date, but only once an earlier event was processed. So a first event that waits over 10 minutes shows **Delayed** with no processed date.
+While events wait, the row also shows **Last event processed** with its date, but only once an earlier event was processed. So when no event was ever processed, the row shows **Delayed** with no processed date once the newest event is more than 10 minutes old.
 Also called: messages not filed, capture is late.
 
 ### Why does an account say Paused?
@@ -54,7 +54,12 @@ Also called: renew Zalo token, new WhatsApp credentials.
 
 ### How do I retry failed events?
 <!-- opens: settings/integrations -->
-To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it on the **Telegram bot** row and on each Telegram Business, WhatsApp and Zalo row. It is there whenever your role may change the account and its capture is on, so it does not mean that failed events wait. A short message then says how many events were queued again, which may be none.
+To retry failed business messages, first fix the cause shown in **System health**, then choose **Retry failed events** in the **…** menu on the account's row. The menu offers it only to a role that may change messaging accounts, and only on these rows:
+- the **Telegram bot** row while it shows **Capturing**, **Not polling** or **Needs reconnect**, but not **Sync error**;
+- an approved Telegram Business row while its capture is on; an account back in **Waiting for approval** has no retry until you approve it;
+- a WhatsApp or Zalo row that is not **Disconnected**, while its capture is on.
+
+Seeing it does not mean that failed events wait. A short message then says how many events were queued again, which may be none.
 
 Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry.
 

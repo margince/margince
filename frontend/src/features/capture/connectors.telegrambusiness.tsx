@@ -29,7 +29,7 @@ import { BUSINESS_LINKS_KEY } from "./channelconfiguration";
 import {
   businessAccountProgress,
   businessAccountState,
-  polledRecently,
+  pollStopped,
 } from "./connectors.businesshealth";
 import {
   CaptureButton,
@@ -244,11 +244,10 @@ export function TelegramBusinessRows({
         }),
       );
     },
-    onSuccess: (_, connection) => {
+    onSuccess: async (_, connection) => {
       focus.landed();
       setDisconnecting(null);
-      dropCachedConnection(qc, BUSINESS_LINKS_KEY, connection.id);
-      void refresh();
+      await dropCachedConnection(qc, BUSINESS_LINKS_KEY, connection.id);
     },
   });
   const connections = query.data ?? [];
@@ -284,7 +283,7 @@ export function TelegramBusinessRows({
                 key={connection.id}
                 connection={connection}
                 now={now}
-                stopped={botStopped(bot.status) || !polledRecently(bot)}
+                stopped={botStopped(bot.status) || pollStopped(bot)}
                 capture={capture}
                 // No field says whether work is retained; the toast reports
                 // what was queued.

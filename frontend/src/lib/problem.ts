@@ -399,6 +399,13 @@ export function isGone(err: unknown): boolean {
 
 // The HTTP status out of a thrown RFC-7807 body, or 0 when the failure carried
 // none (a dropped connection throws no problem document at all).
+/** Whether a read was refused for the reader: what it showed before is no
+ *  longer theirs to see. */
+export function accessRefused(err: unknown): boolean {
+  const status = problemStatus(err);
+  return status === 401 || status === 403;
+}
+
 export function problemStatus(err: unknown): number {
   // `typeof null === "object"`, so the null check is needed. Without it, a
   // ProblemError with a null body throws here and turns a handled error into

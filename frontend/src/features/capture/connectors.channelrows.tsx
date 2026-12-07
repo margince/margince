@@ -170,6 +170,20 @@ function hasId(item: unknown, id: string): item is object {
   );
 }
 
+// A read in flight was sent before the write. Its answer is cancelled so it
+// cannot land over the confirmed rows, and the list is then read again.
+async function confirmCachedRows(
+  qc: QueryClient,
+  queryKey: QueryKey,
+  rows: (items: readonly unknown[]) => unknown[],
+) {
+  await qc.cancelQueries({ queryKey });
+  qc.setQueryData<unknown>(queryKey, (cached: unknown) =>
+    mapCachedRows(cached, rows),
+  );
+  await qc.invalidateQueries({ queryKey });
+}
+
 /** Writes a change the server confirmed into one connection of a cached list,
  *  so a failed refresh after it, which keeps the list, cannot undo it. */
 export function updateCachedConnection(
@@ -178,10 +192,8 @@ export function updateCachedConnection(
   id: string,
   change: Readonly<Record<string, unknown>>,
 ) {
-  qc.setQueryData<unknown>(queryKey, (cached: unknown) =>
-    mapCachedRows(cached, (items) =>
-      items.map((item) => (hasId(item, id) ? { ...item, ...change } : item)),
-    ),
+  return confirmCachedRows(qc, queryKey, (items) =>
+    items.map((item) => (hasId(item, id) ? { ...item, ...change } : item)),
   );
 }
 
@@ -192,8 +204,8 @@ export function dropCachedConnection(
   queryKey: QueryKey,
   id: string,
 ) {
-  qc.setQueryData<unknown>(queryKey, (cached: unknown) =>
-    mapCachedRows(cached, (items) => items.filter((item) => !hasId(item, id))),
+  return confirmCachedRows(qc, queryKey, (items) =>
+    items.filter((item) => !hasId(item, id)),
   );
 }
 
@@ -213,8 +225,9 @@ export function useCaptureToggle(queryKey: QueryKey) {
         }),
       ),
     onSuccess: async (_, { id, enabled }) => {
-      updateCachedConnection(qc, queryKey, id, { captureEnabled: enabled });
-      await qc.invalidateQueries({ queryKey });
+      await updateCachedConnection(qc, queryKey, id, {
+        captureEnabled: enabled,
+      });
       toast.show(
         t(enabled ? "connectors.capture.resumed" : "connectors.capture.paused"),
       );

@@ -320,11 +320,10 @@ export function WorkspaceBotRows({
         }),
       );
     },
-    onSuccess: (_, connection) => {
+    onSuccess: async (_, connection) => {
       focus.landed();
       setDisconnecting(null);
-      dropCachedConnection(qc, CHANNEL_CONNECTIONS_KEY, connection.id);
-      void qc.invalidateQueries({ queryKey: CHANNEL_CONNECTIONS_KEY });
+      await dropCachedConnection(qc, CHANNEL_CONNECTIONS_KEY, connection.id);
     },
   });
   // Three grants, three verbs: the seeded matrix moves them together for

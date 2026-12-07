@@ -20,7 +20,13 @@ For WhatsApp, **Setup guide → Show verification token** retrieves the token ag
 
 ## Retry retained failures
 
-After correcting the cause, choose **Retry failed events** in the **…** menu on the connection's row. The menu offers it on the Telegram bot, Telegram Business, WhatsApp and Zalo rows alike, whenever the reader may manage the account and capture is on; it does not signal that retained failures exist. A paused account offers no retry until capture resumes. The route is `POST /v1/channel-connections/{id}/retry`. It retries up to 100 discarded ingest jobs whose originals remain retained. Repeat when more remain. Running, completed and already queued jobs stay untouched. Unsent author questions refused before delivery are rearmed too. A question whose delivery outcome is unknown is not repeated.
+After correcting the cause, choose **Retry failed events** in the **…** menu on the connection's row. The menu offers it only to a reader with `channel_connection` update permission, on these rows, and its presence does not signal that retained failures exist:
+
+- the Telegram bot in status `connected` or `reauth_required` (`botRetryable`), so not in **Sync error**;
+- a Telegram Business account in status `connected` with capture on, so an account back in **Waiting for approval** has no retry until it is approved again;
+- a WhatsApp or Zalo account in status `connected` or `reauth_required` with capture on.
+
+A paused account offers no retry until capture resumes. The route is `POST /v1/channel-connections/{id}/retry`. It retries up to 100 discarded ingest jobs whose originals remain retained. Repeat when more remain. Running, completed and already queued jobs stay untouched. Unsent author questions refused before delivery are rearmed too. A question whose delivery outcome is unknown is not repeated.
 
 Retrying a Telegram Business account selects only its retained failures. Retrying the parent bot skips business links waiting for approval or switched off. Normal admission, erasure, idempotency and reader checks still apply. Missing or erased originals are not recreated.
 

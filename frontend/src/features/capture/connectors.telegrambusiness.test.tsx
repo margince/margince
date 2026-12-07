@@ -823,7 +823,7 @@ describe("why a Telegram Business account is held up", () => {
 
 describe("an account under a bot that is not polling", () => {
   it.each([
-    ["has never polled", { lastPolledAt: undefined }],
+    ["has never polled", { lastPolledAt: undefined, pollingStopped: true }],
     ["stopped polling", { pollingStopped: true }],
   ])(
     "says Bot stopped and points at the bot when the bot %s",
@@ -839,6 +839,19 @@ describe("an account under a bot that is not polling", () => {
       ).toBeVisible();
     },
   );
+
+  // The bot row says nothing until the server marks polling stopped, so the
+  // account under it waits for that too.
+  it("does not say Bot stopped while a new bot waits for its first poll", async () => {
+    stubApi({
+      bots: [{ ...bot, lastPolledAt: undefined, pollingStopped: false }],
+      accounts: [live],
+    });
+    render();
+    const row = await screen.findByTestId("telegram-business-connection");
+    expect(within(row).getByText(new RegExp(team.name))).toBeVisible();
+    expect(within(row).queryByText("Bot stopped")).toBeNull();
+  });
 });
 
 describe("the rows of the Telegram Business group", () => {
