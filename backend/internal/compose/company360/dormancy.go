@@ -56,7 +56,7 @@ func readDormancyInputs(
 		last = &occurredday.Moment{At: *heading.lastActivity, DateOnly: heading.lastActivityDateOnly}
 	}
 	out := dormancyInputs{
-		reading:      policy.Ladder.Read(last, now, loc),
+		reading:      policy.Ladder.ReadAccount(last, heading.createdAt, now, loc),
 		ladder:       policy.Ladder,
 		lastActivity: last,
 		followUp:     policy.FollowUp,

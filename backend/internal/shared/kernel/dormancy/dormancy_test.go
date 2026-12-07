@@ -107,17 +107,55 @@ func TestTheFilterWindowAgreesWithTheReading(t *testing.T) {
 			want := ladder.Read(daysAgo(days), now, berlin).Rung
 			for _, rung := range Rungs() {
 				w := ladder.WindowOf(rung)
-				got := (w.FromDaysBack == nil || days <= *w.FromDaysBack) && (w.BeforeDaysBack == nil || days > *w.BeforeDaysBack)
+				got := !w.OnlyNone && (w.FromDaysBack == nil || days <= *w.FromDaysBack) && (w.BeforeDaysBack == nil || days > *w.BeforeDaysBack)
 				if got != (rung == want) {
 					t.Fatalf("ladder %v, %d days back: the %s window admits=%v, but the reading is %s", ladder, days, rung, got, want)
 				}
 			}
 		}
 		for _, rung := range Rungs() {
-			if got := ladder.WindowOf(rung).IncludesNone; got != (rung == Stale) {
+			if got := ladder.WindowOf(rung).IncludesNone; got != (rung == Stale || rung == New) {
 				t.Errorf("ladder %v: the %s window admits no activity = %v", ladder, rung, got)
 			}
 		}
+	}
+}
+
+// An account with no activity is new while it is younger than the first day of
+// the ladder and stale from that day, and the filter's creation bounds agree.
+func TestAnAccountWithNoActivityIsNewUntilTheFirstDayOfTheLadder(t *testing.T) {
+	t.Parallel()
+	ladders := []Ladder{Default, {Cooling: 1, Dormant: 2, Stale: 3}, {Cooling: 7, Dormant: 8, Stale: 200}}
+	for _, ladder := range ladders {
+		for days := 0; days <= 40; days++ {
+			created := daysAgo(days).At
+			reading := ladder.ReadAccount(nil, created, now, berlin)
+			want := Stale
+			if days < ladder.Cooling {
+				want = New
+			}
+			if reading.Rung != want || !reading.NoActivity || reading.SilentDays != 0 {
+				t.Fatalf("ladder %v, created %d days back: read as %+v, want %s with no activity", ladder, days, reading, want)
+			}
+			for _, rung := range Rungs() {
+				w := ladder.WindowOf(rung)
+				got := w.IncludesNone &&
+					(w.NoneCreatedFromDaysBack == nil || days <= *w.NoneCreatedFromDaysBack) &&
+					(w.NoneCreatedBeforeDaysBack == nil || days > *w.NoneCreatedBeforeDaysBack)
+				if got != (rung == want) {
+					t.Fatalf("ladder %v, created %d days back: the %s window admits=%v, but the reading is %s", ladder, days, rung, got, want)
+				}
+			}
+		}
+	}
+}
+
+// Activity outranks age: a young account somebody has spoken to is on the
+// silence ladder, never new.
+func TestAnAccountWithActivityIsNeverNew(t *testing.T) {
+	t.Parallel()
+	if got := Default.ReadAccount(daysAgo(3), now, now, berlin); got.Rung != Active {
+		t.Errorf("an account created today with activity 3 days back read as %+v, want active", got)
 	}
 }
 

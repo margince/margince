@@ -55,6 +55,14 @@ var statusWords = struct {
 	Open                             langcopy.Phrase
 	Won                              langcopy.Phrase
 	Lost                             langcopy.Phrase
+	ReplyOwed                        langcopy.Phrase
+	OverdueOne                       langcopy.Phrase
+	OverdueMany                      langcopy.Phrase
+	ClosePassed                      langcopy.Phrase
+	NoStepAgreed                     langcopy.Phrase
+	NoStepNoContact                  langcopy.Phrase
+	MeetingAgreed                    langcopy.Phrase
+	TaskAgreed                       langcopy.Phrase
 }{
 	Call:             langcopy.Phrase{En: "call", De: "Anruf", Vi: "cuộc gọi"},
 	Email:            langcopy.Phrase{En: "email", De: "E-Mail", Vi: "email"},
@@ -104,6 +112,14 @@ var statusWords = struct {
 	Open:             langcopy.Phrase{En: "open", De: "offen", Vi: "đang mở"},
 	Won:              langcopy.Phrase{En: "won", De: "gewonnen", Vi: "thành công"},
 	Lost:             langcopy.Phrase{En: "lost", De: "verloren", Vi: "thua"},
+	ReplyOwed:        langcopy.Phrase{En: "A reply is owed on “%s”, received %s.", De: "Auf „%s“ steht eine Antwort aus, eingegangen %s.", Vi: "Cần trả lời “%s”, nhận được %s."},
+	OverdueOne:       langcopy.Phrase{En: "An open task on this deal is overdue: %s.", De: "Eine offene Aufgabe zu diesem Deal ist überfällig: %s.", Vi: "Một nhiệm vụ đang mở của deal này đã quá hạn: %s."},
+	OverdueMany:      langcopy.Phrase{En: "%d open tasks on this deal are overdue.", De: "%d offene Aufgaben zu diesem Deal sind überfällig.", Vi: "%d nhiệm vụ đang mở của deal này đã quá hạn."},
+	ClosePassed:      langcopy.Phrase{En: "The expected close date passed %s.", De: "Das erwartete Abschlussdatum ist %s verstrichen.", Vi: "Ngày dự kiến đóng deal đã qua (%s)."},
+	NoStepAgreed:     langcopy.Phrase{En: "Nothing is agreed: no meeting is booked and no task is open. The last recorded exchange was %s.", De: "Nichts ist vereinbart: Es ist keine Besprechung geplant und keine Aufgabe offen. Der letzte erfasste Austausch war %s.", Vi: "Chưa thống nhất bước nào: chưa có lịch họp và không có nhiệm vụ đang mở. Trao đổi gần nhất được ghi nhận là %s."},
+	NoStepNoContact:  langcopy.Phrase{En: "Nothing is agreed: no meeting is booked, no task is open and no exchange is recorded.", De: "Nichts ist vereinbart: Es ist keine Besprechung geplant, keine Aufgabe offen und kein Austausch erfasst.", Vi: "Chưa thống nhất bước nào: chưa có lịch họp, không có nhiệm vụ đang mở và chưa ghi nhận trao đổi nào."},
+	MeetingAgreed:    langcopy.Phrase{En: "A meeting is booked %s.", De: "Eine Besprechung ist %s geplant.", Vi: "Cuộc họp đã được lên lịch %s."},
+	TaskAgreed:       langcopy.Phrase{En: "The agreed next step is open: %s.", De: "Der vereinbarte nächste Schritt ist offen: %s.", Vi: "Bước tiếp theo đã thống nhất đang mở: %s."},
 }
 
 func (said statusCopy) dealStatus(value string) string {

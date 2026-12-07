@@ -166,7 +166,8 @@ func goneDormant(page crmcontracts.Company360) *crmcontracts.Company360Suggestio
 
 // The page reads the stored clock on the ladder and offers its owner a
 // follow-up. Archiving the only activity leaves an account with no activity:
-// stale, with the marker, and no follow-up.
+// new while it is young, stale once it is as old as the first rung, with the
+// marker and no follow-up either way.
 func TestTheCompanyPageReadsTheLadderFromTheStoredClock(t *testing.T) {
 	a := newDormantAccount(t)
 	page := a.page(t)
@@ -184,8 +185,16 @@ func TestTheCompanyPageReadsTheLadderFromTheStoredClock(t *testing.T) {
 		t.Fatalf("archiving the mail: %v", err)
 	}
 	page = a.page(t)
+	if got := page.StateStrip.Dormancy; got.Rung != crmcontracts.DormancyRungNew || !got.NoActivity || got.LastActivityAt != nil {
+		t.Errorf("after the archive the young account reads %+v, want new with no activity", got)
+	}
+	if _, err := a.e.Pool.Exec(a.e.Admin(), `UPDATE company SET created_at = $2 WHERE id = $1`,
+		a.company.UUID, a.now.AddDate(0, 0, -40)); err != nil {
+		t.Fatalf("ageing the account: %v", err)
+	}
+	page = a.page(t)
 	if got := page.StateStrip.Dormancy; got.Rung != crmcontracts.DormancyRungStale || !got.NoActivity || got.LastActivityAt != nil {
-		t.Errorf("after the archive the strip reads %+v, want stale with no activity", got)
+		t.Errorf("after the archive the aged account reads %+v, want stale with no activity", got)
 	}
 	if follow := goneDormant(page); follow != nil {
 		t.Errorf("an account with no activity offers %+v, want no follow-up", follow)

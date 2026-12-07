@@ -24,6 +24,7 @@ import (
 // exchangeReaderRenderers mark a file as a reader of exchanges.
 var exchangeReaderRenderers = []string{
 	"InteractionCountsSQL", "InteractionCountsAtSQL", "DirectionClockSQL", "WrittenByHumanSQL", "ContactExchangeSQL",
+	"ExchangeSQL", "HeardFromSQL",
 }
 
 // directionRuleRenderers are relstrength's direction rule.

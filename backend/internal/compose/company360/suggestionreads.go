@@ -354,6 +354,8 @@ type companyHeading struct {
 	lastActivity *time.Time
 	// lastActivityDateOnly says lastActivity names only a date.
 	lastActivityDateOnly bool
+	// createdAt tells a new account from a stale one when neither has activity.
+	createdAt time.Time
 }
 
 // readCompanyHeading takes it from the company row, for the caller
@@ -367,8 +369,8 @@ func readCompanyHeading(
 	out := companyHeading{}
 	if err := tx.QueryRow(ctx,
 		`SELECT status, display_name, owner_id, last_activity_at, `+contacts.LastActivityDaySQL("company")+
-			` FROM company WHERE id = $1`, companyID,
-	).Scan(&lifecycle, &out.name, &out.owner, &out.lastActivity, &out.lastActivityDateOnly); err != nil {
+			`, created_at FROM company WHERE id = $1`, companyID,
+	).Scan(&lifecycle, &out.name, &out.owner, &out.lastActivity, &out.lastActivityDateOnly, &out.createdAt); err != nil {
 		return companyHeading{}, fmt.Errorf("read the account's stage and name: %w", err)
 	}
 	if lifecycle != nil {

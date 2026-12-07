@@ -42,12 +42,12 @@ func TestACardComposedBeforeAnErasureIsNotStoredAfterIt(t *testing.T) {
 	_, undisturbed := quotedOn("Bystander")
 
 	erased := false
-	seats := func(_ context.Context, deal ids.DealID, _ time.Time) ([]dealstatus.Seat, error) {
+	seats := func(_ context.Context, deal ids.DealID, _ time.Time) (dealstatus.Committee, error) {
 		if deal != erasedMidway || erased {
-			return nil, nil
+			return dealstatus.Committee{}, nil
 		}
 		erased = true
-		return nil, privacy.NewEraser(e.DB()).WithEdgeInvalidator(search.RecomputeEdgesForActivities).
+		return dealstatus.Committee{}, privacy.NewEraser(e.DB()).WithEdgeInvalidator(search.RecomputeEdgesForActivities).
 			EraseContact(e.Admin(), subject, "subject request")
 	}
 	svc := dealstatus.NewService(e.Pool, e.Deals, e.Activities, dealrooms.NewStore(e.DB()),

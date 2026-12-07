@@ -12556,6 +12556,63 @@ func (e DealSuggestionEvidenceKind) Valid() bool {
 	}
 }
 
+// Defines values for DealVerdictDriverKind.
+const (
+	DealVerdictDriverKindChampionLeft         DealVerdictDriverKind = "champion_left"
+	DealVerdictDriverKindClosePassed          DealVerdictDriverKind = "close_passed"
+	DealVerdictDriverKindCoverageGap          DealVerdictDriverKind = "coverage_gap"
+	DealVerdictDriverKindGoingCold            DealVerdictDriverKind = "going_cold"
+	DealVerdictDriverKindHealth               DealVerdictDriverKind = "health"
+	DealVerdictDriverKindMeetingBooked        DealVerdictDriverKind = "meeting_booked"
+	DealVerdictDriverKindNextStepOpen         DealVerdictDriverKind = "next_step_open"
+	DealVerdictDriverKindNoActivity           DealVerdictDriverKind = "no_activity"
+	DealVerdictDriverKindNoNextStep           DealVerdictDriverKind = "no_next_step"
+	DealVerdictDriverKindOverdueTask          DealVerdictDriverKind = "overdue_task"
+	DealVerdictDriverKindReplyOwed            DealVerdictDriverKind = "reply_owed"
+	DealVerdictDriverKindSingleThreadedOurs   DealVerdictDriverKind = "single_threaded_ours"
+	DealVerdictDriverKindSingleThreadedTheirs DealVerdictDriverKind = "single_threaded_theirs"
+	DealVerdictDriverKindStakeholderLeft      DealVerdictDriverKind = "stakeholder_left"
+	DealVerdictDriverKindStalled              DealVerdictDriverKind = "stalled"
+)
+
+// Valid indicates whether the value is a known member of the DealVerdictDriverKind enum.
+func (e DealVerdictDriverKind) Valid() bool {
+	switch e {
+	case DealVerdictDriverKindChampionLeft:
+		return true
+	case DealVerdictDriverKindClosePassed:
+		return true
+	case DealVerdictDriverKindCoverageGap:
+		return true
+	case DealVerdictDriverKindGoingCold:
+		return true
+	case DealVerdictDriverKindHealth:
+		return true
+	case DealVerdictDriverKindMeetingBooked:
+		return true
+	case DealVerdictDriverKindNextStepOpen:
+		return true
+	case DealVerdictDriverKindNoActivity:
+		return true
+	case DealVerdictDriverKindNoNextStep:
+		return true
+	case DealVerdictDriverKindOverdueTask:
+		return true
+	case DealVerdictDriverKindReplyOwed:
+		return true
+	case DealVerdictDriverKindSingleThreadedOurs:
+		return true
+	case DealVerdictDriverKindSingleThreadedTheirs:
+		return true
+	case DealVerdictDriverKindStakeholderLeft:
+		return true
+	case DealVerdictDriverKindStalled:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DealViabilityDisposition.
 const (
 	DealViabilityDispositionNone        DealViabilityDisposition = "none"
@@ -12966,6 +13023,7 @@ const (
 	DormancyRungActive  DormancyRung = "active"
 	DormancyRungCooling DormancyRung = "cooling"
 	DormancyRungDormant DormancyRung = "dormant"
+	DormancyRungNew     DormancyRung = "new"
 	DormancyRungStale   DormancyRung = "stale"
 )
 
@@ -12977,6 +13035,8 @@ func (e DormancyRung) Valid() bool {
 	case DormancyRungCooling:
 		return true
 	case DormancyRungDormant:
+		return true
+	case DormancyRungNew:
 		return true
 	case DormancyRungStale:
 		return true
@@ -43426,7 +43486,7 @@ type Company360 struct {
 	// be a claim about the account rather than about what was readable.
 	Health *Company360Health `json:"health,omitempty"`
 
-	// LastContact The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
+	// LastContact The newest exchange with the account in either direction, over the same walk: an email, a call that reached somebody, a chat message, or a meeting whose time has passed and that was neither canceled nor a no-show. A note is not contact, and an inbound row counts only when one of the account's contacts wrote it, as on the contact page's `last_contact_at`. Absent when there was none, or when the caller has no activity grant (then `sections_omitted` names `last_touch`). The "Last contact" tile reads this, and the timeline applies the same rule to the rows it draws.
 	LastContact *Company360LastContact `json:"last_contact,omitempty"`
 
 	// LastInboundAt When one of the account's current contacts last wrote to us: the newest of their own last_inbound_at, over the activities the timeline walks. Mail a colleague sent, and activity filed on the account alone, does not move it. Null means none of them ever wrote, which is a fact about the account, not a missing field. Absent entirely when the caller has no activity grant, named in `sections_omitted` as `last_touch`.
@@ -52134,6 +52194,13 @@ type DealStatusCardVerdict struct {
 	// Because What the call rests on, cited like every other sentence.
 	Because DealStatusCardSection `json:"because"`
 
+	// Driver The one fact the call rests on, read from the records, so a client can print it next to
+	// the word ("Slipping · no meeting booked"). The records decide `live` only when no risk
+	// the deal page reports is open and a next step is agreed. A risk always outranks a
+	// written `live`, so this never names a risk beside `live`. Absent when the call rests on
+	// no fact the records hold, such as a written `drifting` on a deal with no open risk.
+	Driver *DealVerdictDriver `json:"driver,omitempty"`
+
 	// Standing `live` — moving, with a next step both sides expect.
 	// `drifting` — nothing wrong, nothing happening; it dies of neglect if
 	// nobody acts.
@@ -52222,6 +52289,39 @@ type DealSuggestionListResponse struct {
 	Data []DealSuggestion `json:"data"`
 	Page PageInfo         `json:"page"`
 }
+
+// DealVerdictDriver The fact behind a deal's call, as a code with the numbers a sentence needs.
+type DealVerdictDriver struct {
+	// Count How many overdue tasks for `overdue_task`. Absent for the other kinds.
+	Count *int `json:"count,omitempty" minimum:"1"`
+
+	// Days Calendar days in the installation zone. Since the buyer's request for `reply_owed`,
+	// since the expected close date for `close_passed`, since the last activity for
+	// `stalled`, since the last captured touch for `going_cold`, since the last recorded
+	// exchange for `no_next_step` (absent when none is recorded), and until the meeting for
+	// `meeting_booked`. Absent for the other kinds.
+	Days *int `json:"days,omitempty" minimum:"0"`
+
+	// Kind Which fact drives the call. The risks are listed in the order the records rank them when
+	// several are open: a buyer waiting for our reply, an overdue task, nothing filed
+	// (`no_activity`), the stall window passed (`stalled`), the champion gone
+	// (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+	// meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+	// coverage findings, and last a health score at risk with no other named reason (`health`).
+	// The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+	// `meeting_booked` or `next_step_open`.
+	Kind DealVerdictDriverKind `json:"kind"`
+}
+
+// DealVerdictDriverKind Which fact drives the call. The risks are listed in the order the records rank them when
+// several are open: a buyer waiting for our reply, an overdue task, nothing filed
+// (`no_activity`), the stall window passed (`stalled`), the champion gone
+// (`champion_left`), the expected close date passed, nothing agreed (`no_next_step`: no
+// meeting booked and no open task), no engaged champion (`coverage_gap`), then the other
+// coverage findings, and last a health score at risk with no other named reason (`health`).
+// The coverage kinds are those of `DealCoverage.risks`. A `live` call names what is agreed:
+// `meeting_booked` or `next_step_open`.
+type DealVerdictDriverKind string
 
 // DealViability defines model for DealViability.
 type DealViability struct {
@@ -52831,14 +52931,15 @@ type DormancyReading struct {
 	// LastActivityPrecision How to read `last_activity_at`, from the activity it names. A day entry counts its days from its own date. Absent when that is null.
 	LastActivityPrecision *OccurredPrecision `json:"last_activity_precision,omitempty"`
 
-	// NoActivity True when the account has no activity recorded at all, which is why it reads as `stale`.
+	// NoActivity True when the account has no activity recorded at all, which is why it reads as `new` or `stale`.
 	NoActivity bool `json:"no_activity"`
 
 	// Rung How cold an account has gone, counted in calendar days of the installation zone since its
 	// stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
 	// `dormant` from the second and `stale` from the third. The days are the installation's
 	// `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-	// all is `stale`.
+	// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+	// then on.
 	Rung DormancyRung `json:"rung"`
 
 	// SilentDays Calendar days from `last_activity_at` to today in the installation zone. 0 when there is no activity.
@@ -52849,7 +52950,8 @@ type DormancyReading struct {
 // stored `last_activity_at`. `active` before the first day of the ladder, `cooling` from it,
 // `dormant` from the second and `stale` from the third. The days are the installation's
 // `contacts.dormancy_days` setting, 30, 60 and 90 by default. An account with no activity at
-// all is `stale`.
+// all is `new` until its creation is as old as the first day of the ladder, and `stale` from
+// then on.
 type DormancyRung string
 
 // DraftContentFinding defines model for DraftContentFinding.
@@ -81476,7 +81578,7 @@ type ListCompaniesParams struct {
 
 	// Dormancy Companies on this rung of the dormancy ladder today, read from the stored
 	// `last_activity_at` by the same rule the company page's `state_strip.dormancy` uses.
-	// `stale` includes companies with no activity at all.
+	// `new` and `stale` split the companies with no activity at all by when they were created.
 	Dormancy *DormancyRung `form:"dormancy,omitempty" json:"dormancy,omitempty"`
 
 	// SourceSystem Companies that came from this outside system, matched exactly. Send `source_id`

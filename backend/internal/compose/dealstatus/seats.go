@@ -68,6 +68,23 @@ func (said statusCopy) seatWords(seat Seat) string {
 	return fmt.Sprintf(said.Say(statusWords.SeatNamed), seat.Name, said.roleWord(seat.Role))
 }
 
+// Committee is who sits on a deal and what the coverage rules find wrong with
+// how it is covered.
+type Committee struct {
+	Seats []Seat
+	// Risks are the findings the deal page's Risk row prints, from the same
+	// assembler, so the card cannot call a deal live beside one of them.
+	Risks []CoverageRisk
+}
+
+// CoverageRisk is one coverage finding as the card needs it: the kind the
+// contract names, the sentence written for it, and, for going_cold, the days.
+type CoverageRisk struct {
+	Kind           string
+	Summary        string
+	DaysSinceTouch int
+}
+
 // SeatReader answers who sits on a deal.
 //
 // A port rather than a store call, because the answer is assembled by
@@ -77,10 +94,11 @@ func (said statusCopy) seatWords(seat Seat) string {
 // be the duplicate the coverage seam exists to prevent, and it would be the
 // copy without CoverageFor's edge admission.
 //
-// A reader refused the stakeholder edge gets NO seats and no error: the card
-// then says nothing about who is on the deal, which is true for them. That is
-// the same shape CoverageFor already uses for a withheld section.
-type SeatReader func(ctx context.Context, dealID ids.DealID, now time.Time) ([]Seat, error)
+// A reader refused the stakeholder edge gets NO seats, no findings and no
+// error: the card then says nothing about who is on the deal, which is true
+// for them. That is the same shape CoverageFor already uses for a withheld
+// section.
+type SeatReader func(ctx context.Context, dealID ids.DealID, now time.Time) (Committee, error)
 
 // namedRole returns the first seat holding the role, preferring one this
 // reader may name: a role the card can attach a contact to is worth more than

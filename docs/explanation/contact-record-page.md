@@ -81,7 +81,9 @@ come from `contact360.LastTouchFor` in `backend/internal/compose/contact360/last
 the messages whose content the caller may open: the activity content gate, contact reach, project
 narrowing and the human-message rules. `last_touch_basis` says so on the wire. The page's moment,
 its relationship changes and the contact rows on the Worklist read the same function. So they agree
-with the History the caller can open.
+with the History the caller can open. The company page's clocks ask the same two rules,
+`relstrength.HeardFromSQL` and `relstrength.ExchangeSQL`, so a contact and the company it works for
+never name two different last messages from them.
 
 The query also returns the id of each picked row
 (`last_inbound_activity_id`, `last_outbound_activity_id`, `last_live_inbound_activity_id`). A

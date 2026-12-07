@@ -1,0 +1,304 @@
+// SPDX-License-Identifier: BUSL-1.1
+// SPDX-FileCopyrightText: 2026 Gradion
+
+package dealstatus
+
+// The floor's call on an open deal and the one fact it rests on. A deal reads
+// live only when a next step is agreed and no risk the deal page prints is
+// open: the prompt's own meaning of live, read off the records.
+
+import (
+	"cmp"
+	"fmt"
+
+	openapi_types "github.com/oapi-codegen/runtime/types"
+
+	"github.com/margince/margince/backend/internal/compose/activitywhen"
+	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/modules/activities"
+	"github.com/margince/margince/backend/internal/modules/deals"
+	"github.com/margince/margince/backend/internal/shared/kernel/elapsed"
+	"github.com/margince/margince/backend/internal/shared/kernel/nextstep"
+	"github.com/margince/margince/backend/internal/shared/kernel/occurredday"
+)
+
+// The floor uses two of the model's words only. It cannot name a blocker, and
+// silence alone is not evidence that the buyer has gone cold.
+const (
+	standingLive     = "live"
+	standingDrifting = "drifting"
+)
+
+// call is one reading of the records: the fact and the sentence that says it.
+// A nil driver is a coverage finding this build has no code for.
+type call struct {
+	driver  *crmcontracts.DealVerdictDriver
+	because sentence
+}
+
+type riskRead func(facts) (call, bool)
+
+// urgentRisks outrank a missing next step; standingRisks follow it. The order
+// is the contract's (DealVerdictDriverKind), so the first open one is the driver.
+var (
+	urgentRisks = []riskRead{
+		replyOwed, overdueTasks, noActivity, stalled,
+		coverageOf(crmcontracts.DealVerdictDriverKindChampionLeft), closePassed,
+	}
+	standingRisks = []riskRead{
+		coverageOf(crmcontracts.DealVerdictDriverKindCoverageGap),
+		coverageOf(crmcontracts.DealVerdictDriverKindSingleThreadedTheirs),
+		coverageOf(crmcontracts.DealVerdictDriverKindStakeholderLeft),
+		coverageOf(crmcontracts.DealVerdictDriverKindGoingCold),
+		coverageOf(crmcontracts.DealVerdictDriverKindSingleThreadedOurs),
+		unknownCoverage, healthAtRisk,
+	}
+)
+
+// floorVerdict makes the call on an open deal, so a card no model wrote still
+// says how the deal stands and why.
+func floorVerdict(f facts) *crmcontracts.DealStatusCardVerdict {
+	if f.health == nil || f.deal.Status != crmcontracts.DealStatusOpen {
+		return nil
+	}
+	if risk, open := firstOpen(f, urgentRisks); open {
+		return verdict(standingDrifting, risk)
+	}
+	step, agreed := agreedStep(f)
+	if !agreed {
+		return verdict(standingDrifting, nothingAgreed(f))
+	}
+	if risk, open := firstOpen(f, standingRisks); open {
+		return verdict(standingDrifting, risk)
+	}
+	return verdict(standingLive, step)
+}
+
+func firstOpen(f facts, reads []riskRead) (call, bool) {
+	for _, read := range reads {
+		if c, open := read(f); open {
+			return c, true
+		}
+	}
+	return call{}, false
+}
+
+func verdict(standing string, c call) *crmcontracts.DealStatusCardVerdict {
+	return &crmcontracts.DealStatusCardVerdict{
+		Standing: standing,
+		Because:  crmcontracts.DealStatusCardSection{Sentences: []sentence{c.because}},
+		Driver:   c.driver,
+	}
+}
+
+func driverOf(kind crmcontracts.DealVerdictDriverKind, days, count *int) *crmcontracts.DealVerdictDriver {
+	return &crmcontracts.DealVerdictDriver{Kind: kind, Days: days, Count: count}
+}
+
+// writtenVerdict keeps the model's call, except a live one over an open risk:
+// the page prints that risk beside the word, so the records' call stands. A
+// call that agrees with the records takes their driver.
+func writtenVerdict(floor, written *crmcontracts.DealStatusCardVerdict) *crmcontracts.DealStatusCardVerdict {
+	if floor == nil || written == nil {
+		return written
+	}
+	risky := floor.Standing != standingLive
+	if risky && written.Standing == standingLive {
+		return floor
+	}
+	if risky || written.Standing == standingLive {
+		written.Driver = floor.Driver
+	}
+	return written
+}
+
+// verdictKey is the floor's call as the card cache keys it: a coverage finding
+// can open or close while every prompt input stands still.
+func verdictKey(f facts) string {
+	v := floorVerdict(f)
+	if v == nil {
+		return ""
+	}
+	key := v.Standing
+	if d := v.Driver; d != nil {
+		key += ":" + string(d.Kind)
+		if d.Days != nil {
+			key += fmt.Sprintf(":d%d", *d.Days)
+		}
+		if d.Count != nil {
+			key += fmt.Sprintf(":n%d", *d.Count)
+		}
+	}
+	return key + ":" + v.Because.Sentences[0].Text
+}
+
+// agreedStep is what keeps a deal moving: a booked meeting, else an open task.
+// kernel/nextstep decides whether either exists, as it does for the move.
+func agreedStep(f facts) (call, bool) {
+	if nextstep.Missing(nextstep.Facts{DealOpen: true, MeetingBooked: f.nextMeeting != nil, OpenHumanTasks: len(f.openTasks)}) {
+		return call{}, false
+	}
+	said := statusCopyFor(f.lang)
+	if m := f.nextMeeting; m != nil {
+		day := meetingDay(*m, f.loc)
+		days := max(elapsed.Days(f.now, day, f.loc), 0)
+		subject := cmp.Or(m.Subject, said.Say(statusWords.Meeting))
+		cites := crmcontracts.CompanyBriefEvidence{
+			EntityType: crmcontracts.CompanyBriefEvidenceEntityTypeActivity, EntityId: openapi_types.UUID(m.ID), Name: &subject,
+		}
+		return call{
+			driver: driverOf(crmcontracts.DealVerdictDriverKindMeetingBooked, &days, nil),
+			because: sentence{
+				Text:     fmt.Sprintf(said.Say(statusWords.MeetingAgreed), said.until(f.now, day, f.loc)),
+				Evidence: []crmcontracts.CompanyBriefEvidence{cites},
+			},
+		}, true
+	}
+	task := f.openTasks[0]
+	return call{
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindNextStepOpen, nil, nil),
+		because: said.cited(fmt.Sprintf(said.Say(statusWords.TaskAgreed), task.Subject), taskAsActivity(task)),
+	}, true
+}
+
+// nothingAgreed counts from the last recorded exchange, which is how long the
+// deal has gone without anything agreed that the records can see.
+func nothingAgreed(f facts) call {
+	said := statusCopyFor(f.lang)
+	last, ok := lastContact(f)
+	if !ok {
+		return call{
+			driver:  driverOf(crmcontracts.DealVerdictDriverKindNoNextStep, nil, nil),
+			because: plain(said.Say(statusWords.NoStepNoContact)),
+		}
+	}
+	at := activitywhen.MomentOf(last)
+	days := max(occurredday.DaysSince(at, f.now, f.loc), 0)
+	return call{
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindNoNextStep, &days, nil),
+		because: said.cited(fmt.Sprintf(said.Say(statusWords.NoStepAgreed), said.since(f.now, at, f.loc)), last),
+	}
+}
+
+func replyOwed(f facts) (call, bool) {
+	inbound, ok := unansweredInbound(f)
+	if !ok {
+		return call{}, false
+	}
+	said := statusCopyFor(f.lang)
+	at := activitywhen.MomentOf(inbound)
+	days := max(occurredday.DaysSince(at, f.now, f.loc), 0)
+	return call{
+		driver: driverOf(crmcontracts.DealVerdictDriverKindReplyOwed, &days, nil),
+		because: said.cited(
+			fmt.Sprintf(said.Say(statusWords.ReplyOwed), said.subjectOf(inbound), said.since(f.now, at, f.loc)), inbound),
+	}, true
+}
+
+// overdueTasks counts the tasks the card read; a deal past the task window
+// counts at least that many.
+func overdueTasks(f facts) (call, bool) {
+	var late []activities.OpenTask
+	for _, t := range f.openTasks {
+		if t.Overdue {
+			late = append(late, t)
+		}
+	}
+	if len(late) == 0 {
+		return call{}, false
+	}
+	said := statusCopyFor(f.lang)
+	text := fmt.Sprintf(said.Say(statusWords.OverdueMany), len(late))
+	if len(late) == 1 {
+		text = fmt.Sprintf(said.Say(statusWords.OverdueOne), late[0].Subject)
+	}
+	count := len(late)
+	return call{
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindOverdueTask, nil, &count),
+		because: said.cited(text, taskAsActivity(late[0])),
+	}, true
+}
+
+func noActivity(f facts) (call, bool) {
+	if f.health.Evidence.LastActivityAt != nil {
+		return call{}, false
+	}
+	return call{
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindNoActivity, nil, nil),
+		because: plain(recencyReason(f)),
+	}, true
+}
+
+func stalled(f facts) (call, bool) {
+	ev := f.health.Evidence
+	if !ev.Stalled || ev.LastActivityAt == nil {
+		return call{}, false
+	}
+	days := max(occurredday.DaysSince(occurredday.Moment{At: *ev.LastActivityAt, DateOnly: ev.LastActivityDateOnly}, f.now, f.loc), 0)
+	return call{
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindStalled, &days, nil),
+		because: plain(recencyReason(f)),
+	}, true
+}
+
+// recencyReason is the health formula's own sentence about the last activity,
+// so the card and the health reading say it in the same words.
+func recencyReason(f facts) string {
+	return deals.HealthReasons(*f.health, f.now, f.loc, f.lang)[0].Reason
+}
+
+// closePassed reads the expected close date as the date it names.
+func closePassed(f facts) (call, bool) {
+	expected := f.deal.ExpectedCloseDate
+	if expected == nil {
+		return call{}, false
+	}
+	days := occurredday.DaysSince(occurredday.Moment{At: expected.Time, DateOnly: true}, f.now, f.loc)
+	if days < 1 {
+		return call{}, false
+	}
+	said := statusCopyFor(f.lang)
+	return call{
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindClosePassed, &days, nil),
+		because: plain(fmt.Sprintf(said.Say(statusWords.ClosePassed), said.spell(days))),
+	}, true
+}
+
+// coverageOf reads one coverage finding. Its sentence is the one the deal
+// page's Risk row prints under the same kind.
+func coverageOf(kind crmcontracts.DealVerdictDriverKind) riskRead {
+	return func(f facts) (call, bool) {
+		for _, r := range f.coverageRisks {
+			if r.Kind != string(kind) {
+				continue
+			}
+			var days *int
+			if kind == crmcontracts.DealVerdictDriverKindGoingCold {
+				days = &r.DaysSinceTouch
+			}
+			return call{driver: driverOf(kind, days, nil), because: plain(r.Summary)}, true
+		}
+		return call{}, false
+	}
+}
+
+// unknownCoverage keeps a finding the contract has no code for from reading as
+// live. It drives the call by its sentence alone.
+func unknownCoverage(f facts) (call, bool) {
+	for _, r := range f.coverageRisks {
+		if !crmcontracts.DealVerdictDriverKind(r.Kind).Valid() {
+			return call{because: plain(r.Summary)}, true
+		}
+	}
+	return call{}, false
+}
+
+func healthAtRisk(f facts) (call, bool) {
+	if !f.health.AtRisk {
+		return call{}, false
+	}
+	return call{
+		driver:  driverOf(crmcontracts.DealVerdictDriverKindHealth, nil, nil),
+		because: plain(weakestReason(deals.HealthReasons(*f.health, f.now, f.loc, f.lang)).Reason),
+	}, true
+}
