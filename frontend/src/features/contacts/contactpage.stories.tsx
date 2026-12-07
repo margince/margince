@@ -844,7 +844,7 @@ export const PageLongAddress: Story = {
   tags: ["uat-wide"],
   render: () => <Page view={longAddress} />,
   play: async () => {
-    // browser: layout, a long address reads whole and its copy glyph sits on the address line
+    // browser: layout, a long address reads whole and its copy glyph sits on the address line.
     // The page hosts the composer, so the address is the button that opens it.
     const link = await screen.findByRole("button", { name: LONG_ADDRESS });
     const local = link.querySelector<HTMLElement>(".contactlink-email-local");
