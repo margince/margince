@@ -150,8 +150,8 @@ finish_run() {
 # that fails retries only until the lock's expiry plus five minutes, read
 # against the moved local clock, which is already 200 days past. Slices that
 # finished inside nine minutes kept their runner; none lasted past eighteen,
-# and most were dropped near fifteen. A slice over this budget ends with a
-# verdict that names it, before its runner can vanish without one.
+# and most were dropped near fifteen. A slice over this budget stops while its
+# runner still answers, so its job log says it ran out of time.
 SLICE_BUDGET=10m
 
 # run_shifted runs ONE slice at the moved clock and puts the clock back.
