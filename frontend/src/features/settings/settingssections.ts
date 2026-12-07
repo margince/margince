@@ -129,11 +129,7 @@ export const SETTINGS_SECTIONS = {
       "linkedinImport.choose",
     ],
     accounts: ["settings.part.connections.accounts"],
-    messenger: [
-      "messenger.verb",
-      "messenger.signInTitle",
-      "messenger.setupDetails",
-    ],
+    messenger: ["messenger.verb", "messenger.signInTitle"],
     activity: [
       "settings.part.connections.activity",
       "captureExclusions.title",
