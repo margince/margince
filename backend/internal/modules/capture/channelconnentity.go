@@ -19,8 +19,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/values"
 )
 
-// SetLegalEntity points a bot connection at the legal entity it speaks for.
-// What it filed before keeps the entity it was filed under.
+// SetLegalEntity points a bot connection at the legal entity it speaks for. A
+// message already stamped keeps its entity; an older one gets the entity the
+// bot has when the chat legal-entity data task reaches it.
 func (s *ChannelStore) SetLegalEntity(ctx context.Context, id, entity ids.UUID) (ChannelConnection, error) {
 	var out ChannelConnection
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {

@@ -11752,8 +11752,10 @@ export interface paths {
          * Choose the legal entity a bot connection speaks for.
          * @description Messages the bot files from now on are recorded for this entity, and a reply through the
          *     bot goes out for it. The consent check reads a customer's message to the bot as evidence for
-         *     this entity only. Messages filed before the change keep their entity. Admin only, in a
-         *     signed-in session. An unknown or archived entity is refused with `422`
+         *     this entity only. A message that already has an entity keeps it. An older message without
+         *     one gets the bot's entity when the background backfill reaches it, so a bot moved before then
+         *     gives it the new entity. Evidence is kept per entity, so after a move a reply to such a
+         *     customer can be refused. Admin only, in a signed-in session. An unknown or archived entity is refused with `422`
          *     `unknown_legal_entity`. A Telegram Business account is not a bot connection, so its id
          *     answers `404`.
          */
@@ -48914,7 +48916,7 @@ export interface components {
             scheduled_at: string;
             /** @description The IANA zone the human picked the moment in, kept so it re-renders as meant. */
             scheduled_tz: string;
-            /** @description Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is cancelled. */
+            /** @description Set on a channel reply the consent check refused, which is held for Send anyway on its review. It names the network the reply goes out on. Such a reply has no subject and no `to`: it answers the conversation `anchor_activity_id` is filed under, and the recipient is resolved from it when the reply is sent. It cannot be edited or moved here; its review sends it, now or later, or it is canceled. */
             channel_provider?: string;
             subject: string;
             to: string[];

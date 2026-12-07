@@ -90,7 +90,7 @@ Also called: reply to WhatsApp, reply to Zalo, read-only chat.
 When your company has more than one legal entity, the bot's row shows **Legal entity of Telegram**. A new bot is for your default entity.
 Messages customers write to the bot count for that entity, and your replies through the bot go out for it. So you can answer a customer who wrote to the bot first, and the consent check does not read your reply as marketing.
 
-To change it, press the entity on the bot's row, choose another one, and save. Only messages that arrive after the change count for the new entity. Messages already in **History** keep the entity they arrived under.
+To change it, press the entity on the bot's row, choose another one, and save. A message that already has an entity keeps it. Older messages without one get the bot's entity when a background task reaches them. A bot moved before then gives them the new entity. Consent counts per entity, so after a move a reply to an earlier customer can be refused.
 Also called: which company the bot belongs to, bot legal entity, second company.
 
 ### What if Margince refuses a reply through the bot?
