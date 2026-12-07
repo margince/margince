@@ -208,7 +208,7 @@ const (
 	// Raised by 11 for the deal owner hand-over of a deal's open system tasks and
 	// the nightly check's repair of one it missed.
 	// Raised by 5 for the poll time the Telegram poll worker records.
-	composeRootProductionLines = 234_144
+	composeRootProductionLines = 234_096
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.

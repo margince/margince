@@ -13632,7 +13632,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaDashboard": "Mở Meta App Dashboard",
   "connectors.business.metaWebhookGuide": "Hướng dẫn webhook của Meta",
   "connectors.business.metaNavigate":
-    "Chọn ứng dụng cho số WhatsApp này. Mở WhatsApp, rồi Configuration, rồi Webhook. Trong giao diện theo trường hợp sử dụng, mở Connect on WhatsApp, rồi Configuration.",
+    "Chọn ứng dụng cho số WhatsApp này. Mở Use cases, Customize, rồi Step 2. Production setup và tìm Configure Webhooks. Trong giao diện cũ, mở WhatsApp, rồi Configuration, rồi Webhook. Khi ứng dụng chưa được xuất bản, Meta chỉ gửi cho ứng dụng các webhook thử từ bảng điều khiển. Hãy xuất bản ứng dụng để nhận tin nhắn của khách hàng.",
   "connectors.business.metaPaste": "Dán hai giá trị này vào Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Sao chép URL gọi lại",
@@ -13756,7 +13756,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
   "connectors.business.wabaIdHint":
-    "Trên trang API Setup của WhatsApp trong ứng dụng. Không phải App ID.",
+    "Messaging account ID ở Step 1. Try it out, hoặc API Setup ở giao diện cũ. Không phải App ID.",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
   "connectors.business.oaIdHint":
@@ -13776,7 +13776,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaAppSecretHint":
     "Khóa bí mật của ứng dụng nằm trong Meta App Dashboard: App settings, Basic.",
   "connectors.business.metaAccessTokenHint":
-    "Mã của tài khoản hệ thống, không hết hạn. Mã trên API Setup hết hạn trong vòng một ngày.",
+    "Mã của tài khoản hệ thống, không hết hạn. Mã ở Step 1. Try it out (hoặc API Setup) hết hạn trong một ngày.",
   "connectors.business.metaTokenGuide": "Hướng dẫn của Meta về mã truy cập",
   "connectors.business.enterWhatsApp": "Nhập thông tin WhatsApp",
   "connectors.business.enterZalo": "Nhập giá trị Zalo",
@@ -14045,7 +14045,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.whatsapp.getStartedGuide": "Hướng dẫn bắt đầu của Meta",
   "addChannel.whatsapp.wabaStep": "Sao chép ID tài khoản WhatsApp Business",
   "addChannel.whatsapp.wabaStepHelp":
-    "Trong ứng dụng, mở WhatsApp, rồi API Setup. Trong giao diện theo trường hợp sử dụng, mở Use cases, Customize, rồi API Setup. Đây không phải App ID.",
+    "Trong ứng dụng, mở Use cases, Customize, rồi Step 1. Try it out và sao chép Messaging account ID. Đây không phải Phone Number ID hay App ID. Trong giao diện cũ, mở WhatsApp, rồi API Setup.",
   "addChannel.whatsapp.tokenStep": "Tạo mã không hết hạn",
   "addChannel.whatsapp.tokenStepHelp":
     "Trong Business settings, mở System users và thêm một quản trị viên. Gán ứng dụng cho tài khoản đó, rồi chọn Generate token: hạn Never, với whatsapp_business_management và whatsapp_business_messaging. Meta chỉ hiện mã một lần.",

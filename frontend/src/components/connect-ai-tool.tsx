@@ -5,7 +5,7 @@ import { Code, Download, Plug, SquareTerminal } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button, SegmentedControl } from "../design-system/atoms";
 import { Callout } from "../design-system/callout";
-import { CopyableText, useClipboardCopy } from "../design-system/clipboardcopy";
+import { CopyableRow, useClipboardCopy } from "../design-system/clipboardcopy";
 import { Field } from "../design-system/field";
 import { OffsiteLink } from "../design-system/offsitelink";
 import { Panel, PanelBody, PanelIntro } from "../design-system/panel";
@@ -393,13 +393,12 @@ function AddressRow({ mcpUrl }: Readonly<{ mcpUrl: string }>) {
     remedy: t("aiAccess.connect.copyRemedy"),
   });
   return (
-    <div className="aiconnect-address">
-      <CopyableText text={mcpUrl} label={t("aiAccess.connect.address")} />
-      <Button variant="primary" onClick={clipboard.copy}>
-        {clipboard.label}
-      </Button>
-      {clipboard.notice}
-    </div>
+    <CopyableRow
+      text={mcpUrl}
+      label={t("aiAccess.connect.address")}
+      copy={clipboard}
+      primary
+    />
   );
 }
 
@@ -411,10 +410,10 @@ function CopyRow({ text }: Readonly<{ text: string }>) {
     remedy: t("aiAccess.connect.copyRemedy"),
   });
   return (
-    <div className="aiconnect-address">
-      <CopyableText text={text} label={t("aiAccess.connect.command")} />
-      <Button onClick={clipboard.copy}>{clipboard.label}</Button>
-      {clipboard.notice}
-    </div>
+    <CopyableRow
+      text={text}
+      label={t("aiAccess.connect.command")}
+      copy={clipboard}
+    />
   );
 }

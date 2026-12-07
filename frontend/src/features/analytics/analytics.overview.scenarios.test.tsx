@@ -307,7 +307,7 @@ const SIGNATURES: Readonly<
       expect(list.queryByRole("link", { name: "Answer" })).toBeNull();
     },
   },
-  modelCommitDivergence: { sales: shows("Modelled quarter finish") },
+  modelCommitDivergence: { sales: shows("Modeled quarter finish") },
   coverageNumerator: { sales: shows("Pipeline due this quarter") },
   cutoffVersusHorizon: { sales: shows("1 October – 31 December") },
   fiscalQuarter: { sales: shows("1 August – 31 October") },

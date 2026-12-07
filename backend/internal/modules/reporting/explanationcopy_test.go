@@ -7,12 +7,14 @@ import (
 	"testing"
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
+	"github.com/margince/margince/backend/internal/shared/kernel/langcopy"
 	"github.com/margince/margince/backend/internal/shared/kernel/langcopy/langcopytest"
 )
 
 func TestComparisonExplainsRefusalInTheSelectedEditionLanguage(t *testing.T) {
 	langcopytest.Census(t, comparisonWords)
 	langcopytest.Census(t, statusWords)
+	langcopytest.Census(t, map[string]langcopy.Phrase{"definitionChangedWords": definitionChangedWords})
 	for _, tc := range []struct{ language, restricted, population string }{
 		{"en", "Historical evidence is restricted or redacted", "Team membership or population changed"},
 		{"de", "Historische Belege sind zugriffsbeschränkt oder geschwärzt", "Die Teammitglieder oder die ausgewertete Gruppe haben sich geändert"},

@@ -34,13 +34,6 @@ const (
 // leadEntryCohortMetrics narrow their scope by the owner a lead arrived with.
 var leadEntryCohortMetrics = []crmcontracts.ReportingMetricID{reportingLeadCohortOutcomes, reportingAccountProgression, reportingSourceQuality}
 
-var entryCohortWords = struct{ Companies, CompanyAccess, Linked, NotLinked langcopy.Phrase }{
-	Companies:     langcopy.Phrase{En: "Companies that entered", De: "Eingegangene Unternehmen", Vi: "Công ty đã vào"},
-	CompanyAccess: langcopy.Phrase{En: "Companies are counted only for readers who may see companies", De: "Unternehmen werden nur gezählt, wenn du Unternehmen sehen darfst.", Vi: "Chỉ đếm công ty khi bạn được phép xem công ty."},
-	Linked:        langcopy.Phrase{En: "Linked to a deal", De: "Mit einem Deal verknüpft", Vi: "Đã gắn với một deal"},
-	NotLinked:     langcopy.Phrase{En: "Not linked yet", De: "Noch nicht verknüpft", Vi: "Chưa gắn với một deal"},
-}
-
 // readReportingAccountProgression reads each company of the entry cohort's leads
 // once, under the furthest outcome any of those leads reached. The order is the
 // one the lead cohort lists its outcomes in. A company counts only for a reader
