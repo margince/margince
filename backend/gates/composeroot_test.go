@@ -208,7 +208,9 @@ const (
 	// Raised by 11 for the deal owner hand-over of a deal's open system tasks and
 	// the nightly check's repair of one it missed.
 	// Raised by 5 for the poll time the Telegram poll worker records.
-	composeRootProductionLines = 234_144
+	// Raised by 60 for the approval sight check over a page of decided plans.
+	// It reads each record type once for the page, not once per plan.
+	composeRootProductionLines = 234_204
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -257,7 +259,9 @@ const (
 	// the unexported nightly check, the overnight sweep and the decision seam.
 	// Raised by 69 test lines for the poll-time cases, which drive the
 	// unexported Telegram poll worker.
-	composeRootTestLines = 365_160
+	// Raised by 101 test lines for the decided-plan page cost and the win-chance
+	// generic-plan cases. They drive the unexported sight check and evidence read.
+	composeRootTestLines = 365_261
 )
 
 // A read under these floors stopped early or read the wrong place, and would

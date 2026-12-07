@@ -15,6 +15,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/database"
 	"github.com/margince/margince/backend/internal/shared/apperrors"
 )
 
@@ -102,6 +103,22 @@ func TestARefusalAfterTheDeadlineKeepsItsOwnAnswer(t *testing.T) {
 
 	if rec.Code != http.StatusNotFound {
 		t.Errorf("a not-found after the deadline was answered %d, want 404", rec.Code)
+	}
+}
+
+// A read that waited out its read-slot allowance met a busy server while the
+// caller still waited. Every route answers it as a timeout worth retrying.
+func TestAReadThatFoundNoCapacityIsARetryableTimeout(t *testing.T) {
+	cause := fmt.Errorf("reading the worklist: %w: %w", database.ErrReadCapacity, context.DeadlineExceeded)
+	rec := httptest.NewRecorder()
+
+	Write(rec, httptest.NewRequest(http.MethodGet, "/v1/worklist", nil), cause)
+
+	if rec.Code != http.StatusServiceUnavailable || rec.Header().Get("Retry-After") != "2" {
+		t.Fatalf("answered %d with Retry-After %q, want 503 with Retry-After 2", rec.Code, rec.Header().Get("Retry-After"))
+	}
+	if got := problemCode(t, rec); got != requestTimedOutCode {
+		t.Errorf("code = %q, want %q", got, requestTimedOutCode)
 	}
 }
 

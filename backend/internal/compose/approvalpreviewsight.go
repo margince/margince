@@ -113,13 +113,45 @@ func planFootprint(approval crmcontracts.Approval, preview *crmcontracts.Approva
 	return &approvalplan.Footprint{Refs: refs.byType, Objects: slices.Compact(objects), Fields: previewFieldNames(preview), Rows: rows, Files: previewFiles(preview)}
 }
 
-// viewerClears answers whether the caller opens every record a stored plan
-// touched and sees every field it named. Without a footprint only a kind no
-// preview covers clears, as its pending card showed its plan to every decider.
-func (r approvalPreviewReader) viewerClears(ctx context.Context, approval crmcontracts.Approval, footprint *approvalplan.Footprint) (bool, error) {
-	if footprint == nil {
-		return hasTypedProposalDisplay(approval.Kind), nil
+// viewerClears answers, for each approval, whether the caller opens every
+// record its stored plan touched and sees every field it named. Without a
+// footprint only a kind no preview covers clears, as its pending card showed
+// its plan to every decider.
+func (r approvalPreviewReader) viewerClears(ctx context.Context, approvals []crmcontracts.Approval, footprints []*approvalplan.Footprint) ([]bool, error) {
+	clears := make([]bool, len(approvals))
+	seen := make([]bool, len(approvals))
+	refs := make([]map[string][]ids.UUID, len(approvals))
+	for i, approval := range approvals {
+		if footprints[i] == nil {
+			clears[i] = hasTypedProposalDisplay(approval.Kind)
+			continue
+		}
+		var err error
+		if seen[i], err = r.viewerSeesFields(ctx, approval, footprints[i]); err != nil {
+			return nil, err
+		}
+		if seen[i] {
+			refs[i] = footprints[i].Refs
+		}
 	}
+	open, err := r.viewerReadsEach(ctx, refs)
+	if err != nil {
+		return nil, err
+	}
+	for i := range approvals {
+		if !seen[i] || !open[i] {
+			continue
+		}
+		if clears[i], err = r.viewerSendsFiles(ctx, footprints[i].Files); err != nil {
+			return nil, err
+		}
+	}
+	return clears, nil
+}
+
+// viewerSeesFields answers whether no mask of the caller's hides a field the
+// footprint names.
+func (r approvalPreviewReader) viewerSeesFields(ctx context.Context, approval crmcontracts.Approval, footprint *approvalplan.Footprint) (bool, error) {
 	viewer, ok := principal.Actor(ctx)
 	if !ok {
 		return false, apperrors.ErrPermissionDenied
@@ -138,11 +170,7 @@ func (r approvalPreviewReader) viewerClears(ctx context.Context, approval crmcon
 			return false, nil
 		}
 	}
-	open, err := r.viewerReadsEvery(ctx, footprint.Refs)
-	if err != nil || !open {
-		return false, err
-	}
-	return r.viewerSendsFiles(ctx, footprint.Files)
+	return true, nil
 }
 
 // viewerWritesTarget answers whether the viewer may still write the approval's
@@ -318,24 +346,52 @@ func previewFiles(preview *crmcontracts.ApprovalPreview) []ids.UUID {
 // activity whose content they may not read counts as one they cannot open, and
 // a type nothing can read for them counts as unreadable.
 func (r approvalPreviewReader) viewerReadsEvery(ctx context.Context, touched map[string][]ids.UUID) (bool, error) {
-	for entityType, want := range touched {
+	open, err := r.viewerReadsEach(ctx, []map[string][]ids.UUID{touched})
+	if err != nil {
+		return false, err
+	}
+	return open[0], nil
+}
+
+// viewerReadsEach answers, for each set, whether the caller opens every record
+// in it. One label read per type covers all the sets together.
+func (r approvalPreviewReader) viewerReadsEach(ctx context.Context, sets []map[string][]ids.UUID) ([]bool, error) {
+	wanted := map[string][]ids.UUID{}
+	for _, set := range sets {
+		for entityType, want := range set {
+			wanted[entityType] = append(wanted[entityType], want...)
+		}
+	}
+	opens := map[string]map[ids.UUID]bool{}
+	for entityType, want := range wanted {
 		labels, named, err := r.names.named(ctx, entityType, want)
 		if err != nil {
-			return false, err
+			return nil, err
 		}
+		opens[entityType] = map[ids.UUID]bool{}
 		for _, id := range want {
-			if named {
-				if strings.TrimSpace(labels[id]) == "" {
-					return false, nil
-				}
+			if _, asked := opens[entityType][id]; asked {
 				continue
 			}
-			if open, err := r.viewerOpens(ctx, entityType, id); err != nil || !open {
-				return false, err
+			open := strings.TrimSpace(labels[id]) != ""
+			if !named {
+				if open, err = r.viewerOpens(ctx, entityType, id); err != nil {
+					return nil, err
+				}
+			}
+			opens[entityType][id] = open
+		}
+	}
+	out := make([]bool, len(sets))
+	for i, set := range sets {
+		out[i] = true
+		for entityType, want := range set {
+			for _, id := range want {
+				out[i] = out[i] && opens[entityType][id]
 			}
 		}
 	}
-	return true, nil
+	return out, nil
 }
 
 // viewerOpens reads one record no label covers through the store that owns it.
