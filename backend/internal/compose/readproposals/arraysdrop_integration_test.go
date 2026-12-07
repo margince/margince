@@ -137,7 +137,7 @@ func finishRunning(t *testing.T, e *integration.Env, list []ids.UUID) (site, tra
 
 // An upgraded installation keeps the arrays until the task has finished, and
 // drops them on the next run. While an array exists the writers keep it equal
-// to its keyed rows and the readers read it, so a list not yet copied is whole.
+// to its keyed rows. The readers read it, so a list not yet copied is whole.
 // Once the arrays are gone the keyed rows serve, and the copy still runs.
 func TestTheArraysGoOnlyAfterTheTaskAndTheCodeRunsOnBothSchemas(t *testing.T) {
 	t.Parallel()
