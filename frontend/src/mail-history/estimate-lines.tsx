@@ -2,13 +2,8 @@ import type { components } from "../api/schema";
 import { formatMoney, formatNumber } from "../format/format";
 import { type Locale, useLocale, usePlural, useT } from "../i18n";
 
-// The contract pins v1 estimates to USD minor units and leaves `currency`
-// optional, so USD is the documented fallback rather than a guess. Named
-// identically in onboarding-backread.tsx, which renders THIS same field from
-// the same preview: two screens holding two answers for one number means one of
-// them is lying to the reader about what they are about to spend. The symbol
-// itself is never spelled here: Intl derives it from the code and the locale.
-
+// The contract leaves `currency` optional and pins v1 estimates to USD minor
+// units, so USD is the fallback. onboarding-backread.tsx names it the same way.
 const FALLBACK_CURRENCY = "USD";
 
 function perThousand(
@@ -52,7 +47,7 @@ export function EstimateLines({
           reaches a consent surface. */}
       {typeof preview?.estimated_messages === "number" && (
         <p className="t-caption">
-          {/* Selected on the RAW count and printed with the formatted one: a
+          {/* Selected on the raw count and printed with the formatted one: a
               mailbox with a single message in the window is a real answer, and
               "1 messages" is the sentence a reader trusts least. */}
           {plural(
