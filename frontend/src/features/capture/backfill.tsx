@@ -306,8 +306,10 @@ function perThousand(
   locale: Locale,
   t: ReturnType<typeof useT>,
 ): string {
-  // money-scale-exempt: a rate per 1,000 emails, not a currency scale.
-  const rateMinor = Math.round((costMinor * 1000) / messages);
+  const rateMinor = Math.round(
+    // money-scale-exempt: a rate per 1,000 emails, not a currency scale.
+    (costMinor * 1000) / messages,
+  );
   if (rateMinor < 1) {
     return t("backfill.estimateRateUnder", {
       rate: formatMoney(1, currency, locale),

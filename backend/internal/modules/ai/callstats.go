@@ -56,8 +56,8 @@ type ServedTaskTotal struct {
 // calls, because another tenant's traffic would price this one's work wrong.
 // An empty task set returns no rows.
 func (s *CallReadStore) ServedTaskTotals(ctx context.Context, tasks []Task, since time.Time) ([]ServedTaskTotal, error) {
-	// Decision rows are left out unless the task decides. These totals price a
-	// re-run of the LLM ladder. A deciding task's rows are its whole spend.
+	// Decision rows are left out: a decision is priced on its own lane, and
+	// these totals price what a re-run of the task's LLM ladder would cost.
 	// tier is carried so a since-departed slice can be repriced at the current
 	// binding of its OWN tier (recorded since migration 0088), not the ladder
 	// head — a routine cheap_cloud swap must not reprice the departed cloud
@@ -70,7 +70,7 @@ func (s *CallReadStore) ServedTaskTotals(ctx context.Context, tasks []Task, sinc
 		FROM ai_call ac
 		WHERE occurred_at >= $1 AND NOT cache_hit
 		      AND (error_sentinel IS NULL OR error_sentinel = 'metering_failed')
-		      AND tokens_in > 0 AND task = ANY($2) AND (kind <> 'decision' OR task = ANY($3))
+		      AND tokens_in > 0 AND task = ANY($2) AND kind <> 'decision'
 		GROUP BY 1, 2, 3, 4, 5`
 
 	taskStrings := make([]string, len(tasks))
@@ -78,16 +78,9 @@ func (s *CallReadStore) ServedTaskTotals(ctx context.Context, tasks []Task, sinc
 		taskStrings[i] = string(t)
 	}
 
-	var deciding []string
-	for _, t := range tasks {
-		if TaskDecides(t) {
-			deciding = append(deciding, string(t))
-		}
-	}
-
 	var totals []ServedTaskTotal
 	err := s.db.Tx(ctx, func(tx pgx.Tx) error {
-		rows, err := tx.Query(ctx, q, since, taskStrings, deciding)
+		rows, err := tx.Query(ctx, q, since, taskStrings)
 		if err != nil {
 			return err
 		}

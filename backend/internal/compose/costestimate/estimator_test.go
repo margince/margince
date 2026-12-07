@@ -647,3 +647,15 @@ func TestEstimateSkipsMessagesAlreadyStored(t *testing.T) {
 		t.Fatal("the messages beyond the stored window were not priced")
 	}
 }
+
+// A completed run that captured nothing says nothing about the next window, so
+// every task falls to its floor rather than an observed zero.
+func TestExpectedUnitsFloorWhenTheRunCapturedNothing(t *testing.T) {
+	empty := capture.BackfillYields{Scanned: 100}
+	for _, task := range backfillTasks {
+		units, observed := expectedUnits(task, 100, empty)
+		if observed || units != unitsFloor(task, 100) {
+			t.Errorf("%s: units=%d observed=%v, want the floor %d", task, units, observed, unitsFloor(task, 100))
+		}
+	}
+}

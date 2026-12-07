@@ -299,7 +299,8 @@ func (e *Estimator) priceFloor(ctx context.Context, task ai.Task, units int64, t
 // lives in the rule the contract names; the shared floor fallback is spelled
 // once here.
 func expectedUnits(task ai.Task, scanned int64, y capture.BackfillYields) (units int64, observed bool) {
-	if rule, ok := unitRuleFor(task); ok && y.Scanned > 0 {
+	// A run that captured nothing cannot anchor any ratio; zero units would quote $0.
+	if rule, ok := unitRuleFor(task); ok && y.Scanned > 0 && y.Captured > 0 {
 		if u, ratioOK := rule.observedUnits(scanned, y); ratioOK {
 			return u, true
 		}

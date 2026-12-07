@@ -280,7 +280,7 @@ describe("the connect-time backfill payoff", () => {
   it("never shows a flat zero rate when the cost rounds to under one cent", async () => {
     stubApi({
       statuses: [statusNone],
-      preview: { ...previewOf(400), estimated_cost_minor: 0 },
+      preview: { ...previewOf(400_000), estimated_cost_minor: 1 },
     });
     render(<BackfillPanel onClose={noop} provider="gmail" />);
 
