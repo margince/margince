@@ -375,6 +375,7 @@ export function EstimateCard({
           <p className="t-caption">
             {t("backfill.estimateRate", {
               rate: formatMoney(
+                // money-scale-exempt: a rate per 1,000 emails, not a currency scale.
                 Math.round((costMinor * 1000) / preview.estimated_messages),
                 preview.currency ?? FALLBACK_CURRENCY,
                 locale,
