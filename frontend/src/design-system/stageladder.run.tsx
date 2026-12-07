@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, type RefObject, useLayoutEffect, useRef } from "react";
 import { useT } from "../i18n";
 import { useScrollRegion } from "./atoms";
+import { onFontsLoaded } from "./fontsloaded";
 import { IconAction } from "./iconaction";
 import { usePrefersReducedMotion } from "./motion";
 import {
@@ -43,9 +44,25 @@ export function LadderRun({
       scroller.scrollLeft = 0;
       return;
     }
-    // Measured against the scroller's own box, so no ancestor needs a position.
-    // The browser clamps past either end, so a ladder that fits stays put.
-    scroller.scrollLeft += restingShift(rung.getBoundingClientRect(), scroller);
+    let rested = Number.NaN;
+    const settle = () => {
+      // Measured against the scroller's own box, so no ancestor needs a
+      // position. The browser clamps past either end, so a ladder that fits
+      // stays put.
+      scroller.scrollLeft += restingShift(
+        rung.getBoundingClientRect(),
+        scroller,
+      );
+      rested = scroller.scrollLeft;
+    };
+    settle();
+    // The web font swaps in after the first paint and moves every rung. A run
+    // the reader has scrolled since is theirs, and stays where they put it.
+    return onFontsLoaded(() => {
+      if (scroller.scrollLeft === rested) {
+        settle();
+      }
+    });
   }, [settleOn]);
   const edges = useClippedEdges(runRef);
   return (
