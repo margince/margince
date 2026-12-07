@@ -41,8 +41,8 @@ import {
   useCaptureFocus,
   useCaptureToggle,
   useConnectionWriting,
-  useEventRetry,
 } from "./connectors.channelrows";
+import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { botStopped } from "./connectors.telegram";
 import {
   ApproveBusinessDialog,
@@ -112,6 +112,7 @@ function BusinessRow({
   onVisibility,
   onDisconnect,
   onRetry,
+  retryOutcome,
 }: Readonly<{
   connection: BusinessConnection;
   teamName: string;
@@ -125,6 +126,7 @@ function BusinessRow({
   onVisibility?: () => void;
   onDisconnect?: () => void;
   onRetry?: () => void;
+  retryOutcome: ReactNode;
 }>) {
   const t = useT();
   const { locale } = useLocale();
@@ -208,7 +210,9 @@ function BusinessRow({
             </OverflowMenu>
           )
         }
-      />
+      >
+        {retryOutcome}
+      </ProviderRow>
     </div>
   );
 }
@@ -243,7 +247,7 @@ export function TelegramBusinessRows({
     null,
   );
   const refresh = () => qc.invalidateQueries({ queryKey: BUSINESS_LINKS_KEY });
-  const retry = useEventRetry(BUSINESS_LINKS_KEY);
+  const retry = useRetryEvents(BUSINESS_LINKS_KEY);
   const capture = useCaptureToggle(BUSINESS_LINKS_KEY);
   const disconnect = useMutation({
     mutationFn: async (connection: BusinessConnection) => {
@@ -294,7 +298,7 @@ export function TelegramBusinessRows({
                 now={now}
                 stopped={botStopped(bot.status) || pollStopped(bot)}
                 capture={capture}
-                // No field says whether work is retained; the toast reports
+                // No field says whether work is retained; the row reports
                 // what was queued.
                 onRetry={
                   connection.status === "connected" &&
@@ -303,6 +307,9 @@ export function TelegramBusinessRows({
                     : undefined
                 }
                 teamName={teamName(connection.readerTeamId)}
+                retryOutcome={
+                  <RetryEventsOutcome retry={retry} account={connection.id} />
+                }
                 onApprove={() => {
                   focus.opened();
                   setApproving(connection);

@@ -14166,6 +14166,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "channelLink.confirmChannel": "Xác nhận kênh",
   "channelLink.confirmHelp":
     "Xác nhận kênh để tiếp tục lưu bản tóm tắt. Lịch sử đã lưu vẫn được giữ lại.",
+  "channelLink.confirmNeedsEditor":
+    "Ai có quyền sửa hồ sơ này phải xác nhận kênh trước khi Messenger mở ở đây.",
   "channelLink.recapsPaused": "Đã tạm dừng tóm tắt",
   "channelLink.postsPaused": "Đã tạm dừng bài đăng CRM",
   "channelLink.privateTeamsReadOnly":

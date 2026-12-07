@@ -810,13 +810,13 @@ it.each([
   },
 );
 
-it("shows a refused retry as a danger toast", async () => {
+it("shows a refused retry in the account's row", async () => {
   stubApi({ accounts: [failing], retryRefused: true });
   render();
   const user = userEvent.setup();
   await openActions(user, "Jonas Weiss");
   await user.click(await menuItem("connectors.business.retryEvents"));
-  expect(await toastTone(refusal.detail)).toContain("toast-dot-danger");
+  expect(await screen.findByText(refusal.detail)).toBeVisible();
   expect(screen.queryByText(/^Queued/)).toBeNull();
 });
 

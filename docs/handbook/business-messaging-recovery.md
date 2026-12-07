@@ -61,7 +61,7 @@ To retry failed business messages, first fix the cause shown in **System health*
 - a Telegram Business row that is approved and not **Disconnected**, while its capture is on. An account in **Waiting for approval** has no retry;
 - a WhatsApp or Zalo row that is connected or whose access needs renewing, while its capture is on. A **Disconnected** row or one in any other state has no retry.
 
-Retry takes only events that failed since capture last resumed. So retry before you pause an account. Seeing it does not mean that failed events wait. A short message then says how many events were queued again, which may be none.
+Retry takes only events that failed since capture last resumed. So retry before you pause an account. Seeing it does not mean that failed events wait. A line on that row then says how many events were queued again, which may be none.
 
 Margince queues retained failed events from the account's current capture period. **Pause capture** and then **Resume capture** starts a new period. While capture is paused, the menu offers no retry.
 

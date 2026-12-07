@@ -258,12 +258,18 @@ func (s *Store) FinishSiteRead(ctx context.Context, readID ids.UUID, in FinishSi
 // is returned. The caller holds the site_read row lock, so two writers never
 // interleave their lists.
 //
-// The list is stored twice, as proposal_ids and as keyed rows. This is the one
-// runtime writer of both, so the two agree for every read it writes.
+// Until a migration drops it, proposal_ids is what the read proposals data
+// task copies into the keyed rows, so it is kept equal to them.
 func storeSiteReadProposals(ctx context.Context, tx pgx.Tx, readID ids.UUID, proposals []ids.UUID) ([]ids.UUID, error) {
 	kept := storekit.FirstOccurrences(proposals)
-	if _, err := tx.Exec(ctx, `UPDATE site_read SET proposal_ids = $2 WHERE id = $1`, readID, kept); err != nil {
-		return nil, fmt.Errorf("store the site read's proposal list: %w", err)
+	legacy, err := storekit.ColumnPresent(ctx, tx, "site_read", "proposal_ids")
+	if err != nil {
+		return nil, err
+	}
+	if legacy {
+		if _, err := tx.Exec(ctx, `UPDATE site_read SET proposal_ids = $2 WHERE id = $1`, readID, kept); err != nil {
+			return nil, fmt.Errorf("store the site read's proposal list: %w", err)
+		}
 	}
 	if _, err := tx.Exec(ctx, `DELETE FROM site_read_proposal WHERE site_read_id = $1`, readID); err != nil {
 		return nil, fmt.Errorf("clear the site read's proposals: %w", err)

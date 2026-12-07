@@ -37,8 +37,8 @@ import {
   ChannelUnavailableRow,
   dropCachedConnection,
   useConnectionWriting,
-  useEventRetry,
 } from "./connectors.channelrows";
+import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { TelegramSetupDialog } from "./connectors.telegramsetup";
 import { BotConnectForm } from "./telegram-connect-form";
 
@@ -177,6 +177,7 @@ function BotConnectionRow({
   onEdit,
   onCheck,
   onRetry,
+  retry,
   onDisconnect,
 }: Readonly<{
   provider: BotProvider;
@@ -184,6 +185,7 @@ function BotConnectionRow({
   onEdit?: () => void;
   onCheck?: () => void;
   onRetry?: () => void;
+  retry: ReturnType<typeof useRetryEvents>;
   onDisconnect?: () => void;
 }>) {
   const t = useT();
@@ -261,6 +263,7 @@ function BotConnectionRow({
             name={t("connectors.channel.telegram")}
           />
         )}
+        <RetryEventsOutcome retry={retry} account={connection.id} />
       </ProviderRow>
     </div>
   );
@@ -331,7 +334,7 @@ export function WorkspaceBotRows({
     null,
   );
   const [checkingId, setCheckingId] = useState<string | null>(null);
-  const retry = useEventRetry(CHANNEL_CONNECTIONS_KEY);
+  const retry = useRetryEvents(CHANNEL_CONNECTIONS_KEY);
   const disconnect = useMutation({
     mutationFn: async (connection: ChannelConnection) => {
       unwrap(
@@ -411,6 +414,7 @@ export function WorkspaceBotRows({
               ? () => retry.mutate(connection.id)
               : undefined
           }
+          retry={retry}
           onEdit={canEdit ? () => openForm(connection) : undefined}
           onCheck={
             canEdit && provider === "telegram"

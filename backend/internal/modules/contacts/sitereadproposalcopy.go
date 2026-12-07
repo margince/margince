@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/margince/margince/backend/internal/platform/auth"
+	"github.com/margince/margince/backend/internal/platform/database/storekit"
 	"github.com/margince/margince/backend/internal/platform/datatask"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
@@ -19,11 +20,23 @@ import (
 // many gained a row. An id keeps its first place and is left out once its
 // approval is gone; a row already there stays, so a replay changes nothing.
 // The page is locked so storeSiteReadProposals cannot replace a list mid-copy.
+// Once a migration has dropped proposal_ids the page has nothing to copy.
 func CopySiteReadProposalsTx(ctx context.Context, tx pgx.Tx, after ids.UUID, limit int) ([]ids.UUID, int, error) {
 	if err := auth.RequireSystem(ctx); err != nil {
 		return nil, 0, err
 	}
+	legacy, err := storekit.ColumnPresent(ctx, tx, "site_read", "proposal_ids")
+	if err != nil {
+		return nil, 0, err
+	}
 	var inspected []ids.UUID
+	if !legacy {
+		if err := tx.QueryRow(ctx, `SELECT coalesce(array_agg(id ORDER BY id), '{}')
+			FROM (SELECT id FROM site_read WHERE id > $1 ORDER BY id LIMIT $2) page`, after, limit).Scan(&inspected); err != nil {
+			return nil, 0, fmt.Errorf("contacts: paging site reads: %w", err)
+		}
+		return inspected, 0, nil
+	}
 	var changed int
 	if err := tx.QueryRow(ctx, `
 		WITH page AS (

@@ -14561,6 +14561,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "channelLink.confirmChannel": "Kanal bestätigen",
   "channelLink.confirmHelp":
     "Bestätige den Kanal, um Zusammenfassungen wieder zu speichern. Der bisherige Verlauf bleibt erhalten.",
+  "channelLink.confirmNeedsEditor":
+    "Jemand, der diesen Datensatz bearbeiten darf, muss den Kanal bestätigen, bevor Messenger hier öffnet.",
   "channelLink.recapsPaused": "Zusammenfassungen pausiert",
   "channelLink.postsPaused": "CRM-Beiträge pausiert",
   "channelLink.privateTeamsReadOnly":

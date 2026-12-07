@@ -16,8 +16,7 @@ import { ProviderList, ProviderRow } from "../../design-system/providerrow";
 import { QueryStates } from "../../design-system/querystates";
 import { SurfaceState } from "../../design-system/surfacestate";
 import { useToast } from "../../design-system/toast";
-import { formatNumber } from "../../format/format";
-import { useLocale, usePlural, useT } from "../../i18n";
+import { useT } from "../../i18n";
 import { accessRefused, problemMessageOf, unwrap } from "../../lib/problem";
 import { useMe } from "../../lib/session";
 
@@ -129,7 +128,7 @@ export function ChannelWithheldPanel({
 
 // Every card's capture and retry writes share one key, so a row can tell that
 // its own write is out while another row's is too.
-const WRITE_KEY = ["channel-connection-write"] as const;
+export const CONNECTION_WRITE_KEY = ["channel-connection-write"] as const;
 
 function writtenId(variables: unknown): string | undefined {
   if (typeof variables === "string") return variables;
@@ -146,7 +145,7 @@ function writtenId(variables: unknown): string | undefined {
 /** Whether a capture or retry write on this connection is out now. */
 export function useConnectionWriting(id: string): boolean {
   return useMutationState({
-    filters: { mutationKey: WRITE_KEY, status: "pending" },
+    filters: { mutationKey: CONNECTION_WRITE_KEY, status: "pending" },
     select: (mutation) => writtenId(mutation.state.variables),
   }).includes(id);
 }
@@ -251,7 +250,7 @@ export function useCaptureToggle(queryKey: QueryKey) {
   const qc = useQueryClient();
   const toast = useToast();
   return useMutation({
-    mutationKey: [...WRITE_KEY, "capture"],
+    mutationKey: [...CONNECTION_WRITE_KEY, "capture"],
     mutationFn: async ({ id, enabled }: { id: string; enabled: boolean }) =>
       unwrap(
         await api.PATCH("/channel-connections/{id}/capture", {
@@ -361,34 +360,4 @@ export function CaptureButton({
       {t(enabled ? "connectors.capture.resume" : "connectors.capture.pause")}
     </Button>
   );
-}
-
-/** Send one connection's failed events again, for a bot and for an account
- *  alike: the endpoint is the same, and so is how many went. */
-export function useEventRetry(queryKey: QueryKey) {
-  const t = useT();
-  const plural = usePlural();
-  const { locale } = useLocale();
-  const qc = useQueryClient();
-  const toast = useToast();
-  return useMutation({
-    mutationKey: [...WRITE_KEY, "retry"],
-    mutationFn: async (id: string) =>
-      unwrap(
-        await api.POST("/channel-connections/{id}/retry", {
-          params: { path: { id } },
-        }),
-      ),
-    onSuccess: async ({ retried }) => {
-      await qc.invalidateQueries({ queryKey });
-      toast.show(
-        plural("connectors.business.retryResult", retried, {
-          count: formatNumber(retried, locale),
-        }),
-      );
-    },
-    onError: (error) => {
-      toast.show(problemMessageOf(error, t), { tone: "danger" });
-    },
-  });
 }

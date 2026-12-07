@@ -15,9 +15,14 @@ An administrator connects the shared provider under **Settings**, **Integrations
 messaging account under **Settings**, **Connections**, **Messenger**. Shared installation and personal access are separate: adding a bot
 does not give it your private conversations.
 
-On the record, choose the provider and link an existing channel. Review the channel and its
-scope. A shared room needs a clear thread so other work does not become this record's
-history. Where the provider supports it, you can create a private channel from the same card.
+On the record, **Team chat** shows the messaging service your company chose. Choose **Link an
+existing channel** and pick a channel the bot is in, or type its name or link. If Margince cannot
+read the bot's channels, the dialog says so under the field and offers **Retry**. You can still type
+a name or link.
+
+Review the channel and its scope. A shared room needs a clear thread so other work
+does not become this record's history. In Dispact and Slack, **Create a channel** makes a private
+channel from the same card. In Teams, create the channel in Teams, then link it here.
 
 A new channel invites you, and the record's owner when they may open the record and have an email.
 In Dispact, Margince also asks the chat to make the record's owner an owner of the channel. If the
@@ -53,7 +58,7 @@ When the chat can follow one conversation, **Manage** also shows **Conversation*
 **Follow one conversation**, pick it and choose **Follow conversation**. You choose once. To follow another,
 unlink the channel and link it again. While sync is paused, the setting is read-only.
 
-Before enabling CRM posts, **Preview & enable posts** shows the channel, its audience,
+Before enabling CRM posts, **Preview and enable posts** shows the channel, its audience,
 and an example of what Margince will post. Choose **Important changes** or
 **Overview card only**. Existing posting preferences stay in effect until you change them.
 A changed link or settings version requires a new review.
@@ -75,6 +80,8 @@ The saved **Everything** level posts what it always posted.
 
 Use **Confirm channel** when an older link needs confirmation. The same channel keeps
 its saved History and posting preferences. Review the audience before automatic posts resume.
+Only someone who can edit the record can confirm. If you can only read it, the record's Messenger
+window says that an editor must confirm the channel.
 
 Automatic sharing requires a complete audience whose members can read the record and the shared
 content. An unknown or outside audience stops posting. Check the stated reason, fix access

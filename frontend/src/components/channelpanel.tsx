@@ -228,18 +228,23 @@ export function LinkRecordChannelAction({
       <Button onClick={() => setOpen(true)} aria-haspopup="dialog">
         {label}
       </Button>
-      <LinkExistingDialog
-        key={provider}
-        provider={provider}
-        open={open}
-        channels={linkable.data}
-        onClose={() => {
-          setOpen(false);
-          onRequestHandled?.();
-          link.reset();
-        }}
-        link={link}
-      />
+      {/* Mounted only while open, so each open starts from an empty form. */}
+      {open && (
+        <LinkExistingDialog
+          key={provider}
+          provider={provider}
+          open
+          channels={linkable.data}
+          channelsError={linkable.error}
+          onRetryChannels={() => void linkable.refetch()}
+          onClose={() => {
+            setOpen(false);
+            onRequestHandled?.();
+            link.reset();
+          }}
+          link={link}
+        />
+      )}
     </>
   );
 }

@@ -9,7 +9,6 @@ import userEvent from "@testing-library/user-event";
 import { MessageCircle } from "lucide-react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { Button } from "../../design-system/atoms";
 import { ProviderList } from "../../design-system/providerrow";
 import { ToastProvider, ToastRegion } from "../../design-system/toast";
 import { LocaleProvider } from "../../i18n";
@@ -24,7 +23,6 @@ import {
   readerFields,
   useCaptureFocus,
   useCaptureToggle,
-  useEventRetry,
 } from "./connectors.channelrows";
 
 const accountsKey = ["business-accounts", "whatsapp"] as const;
@@ -403,55 +401,4 @@ it("hands focus to the menu after Resume even when a poll renamed the row first"
   view.rerender(<FocusHarness capturing={false} label="Actions for B" />);
   view.rerender(<FocusHarness capturing label="Actions for B" />);
   expect(screen.getByRole("button", { name: "Actions for B" })).toHaveFocus();
-});
-
-function RetryHarness({ id }: Readonly<{ id: string }>) {
-  const retry = useEventRetry(accountsKey);
-  return (
-    <Button onClick={() => retry.mutate(id)}>
-      {en["connectors.business.retryEvents"]}
-    </Button>
-  );
-}
-
-describe("retrying failed events", () => {
-  it.each([
-    { count: 1, message: /^Queued 1 retained event for another attempt\./ },
-    { count: 2, message: /^Queued 2 retained events for another attempt\./ },
-  ])(
-    "posts the retry and says $count with the right word",
-    async ({ count, message }) => {
-      const server = installServer({
-        write: () => json({ retried: count }),
-      });
-      const { client, user } = mount(<RetryHarness id="oa-demo" />);
-      await user.click(
-        screen.getByRole("button", {
-          name: en["connectors.business.retryEvents"],
-        }),
-      );
-      expect(await screen.findByText(message)).toBeVisible();
-      expect(server.writes).toEqual([
-        {
-          method: "POST",
-          path: "/v1/channel-connections/oa-demo/retry",
-          body: undefined,
-        },
-      ]);
-      await waitFor(() =>
-        expect(client.getQueryState(accountsKey)?.isInvalidated).toBe(true),
-      );
-    },
-  );
-
-  it("shows a refused retry as a danger message", async () => {
-    installServer({ write: refused });
-    const { user } = mount(<RetryHarness id="oa-demo" />);
-    await user.click(
-      screen.getByRole("button", {
-        name: en["connectors.business.retryEvents"],
-      }),
-    );
-    await expectDangerToast(refusal);
-  });
 });

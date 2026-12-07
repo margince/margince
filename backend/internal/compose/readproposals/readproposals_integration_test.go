@@ -42,7 +42,7 @@ func approval(t *testing.T, e *integration.Env) ids.UUID {
 
 // olderSiteRead plants a finished site read whose list sits only in
 // proposal_ids, as every read finished before the keyed table existed.
-func olderSiteRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID {
+func (upgrade) olderSiteRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID {
 	t.Helper()
 	id := ids.NewV7()
 	e.WsExec(t, `INSERT INTO site_read (id, target_kind, seed_url, requested_by, status, proposal_ids)
@@ -51,7 +51,7 @@ func olderSiteRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID 
 }
 
 // olderTranscriptRead plants a finished transcript read the same way.
-func olderTranscriptRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID {
+func (upgrade) olderTranscriptRead(t *testing.T, e *integration.Env, list ...ids.UUID) ids.UUID {
 	t.Helper()
 	activity, id := ids.NewV7(), ids.NewV7()
 	e.WsExec(t, `INSERT INTO activity (id, kind, subject, occurred_at, source, captured_by)
@@ -81,13 +81,14 @@ func keyed(t *testing.T, e *integration.Env, table string, read ids.UUID) []ids.
 func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
+	u := withArrays(t)
 	first, second, third := approval(t, e), approval(t, e), approval(t, e)
 	gone := ids.NewV7()
-	repeated := olderSiteRead(t, e, first, gone, second, first)
-	empty := olderSiteRead(t, e)
-	alreadyKeyed := olderSiteRead(t, e, third)
+	repeated := u.olderSiteRead(t, e, first, gone, second, first)
+	empty := u.olderSiteRead(t, e)
+	alreadyKeyed := u.olderSiteRead(t, e, third)
 	e.WsExec(t, `INSERT INTO site_read_proposal (site_read_id, approval_id, position) VALUES ($1, $2, 1)`, alreadyKeyed, third)
-	transcript := olderTranscriptRead(t, e, third, first, third)
+	transcript := u.olderTranscriptRead(t, e, third, first, third)
 
 	ctx := systemCtx(e)
 	task := DataTask()
@@ -132,14 +133,15 @@ func TestTheTaskKeysEveryOlderListAndReplaysAsANoOp(t *testing.T) {
 func TestBatchesOfTwoReachEveryRead(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
+	u := withArrays(t)
 	staged := approval(t, e)
 	var reads []ids.UUID
 	for i := range 5 {
 		if i == 2 {
-			olderSiteRead(t, e)
+			u.olderSiteRead(t, e)
 			continue
 		}
-		reads = append(reads, olderSiteRead(t, e, staged))
+		reads = append(reads, u.olderSiteRead(t, e, staged))
 	}
 	task := DataTask()
 	task.Steps[0].Limit, task.Steps[0].MinLimit = 2, 1
@@ -161,7 +163,8 @@ func TestBatchesOfTwoReachEveryRead(t *testing.T) {
 func TestTheTaskRollsBackWithItsBatchAndRefusesAMalformedCursor(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	read := olderTranscriptRead(t, e, approval(t, e))
+	u := withArrays(t)
+	read := u.olderTranscriptRead(t, e, approval(t, e))
 	ctx := systemCtx(e)
 	task := DataTask()
 	task.Steps = task.Steps[1:]
@@ -215,7 +218,8 @@ func TestACopyRefusesAHumanAndAnEstimateRefusesAStranger(t *testing.T) {
 func TestACancelledCopyOrCountIsAnError(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
-	olderSiteRead(t, e, approval(t, e))
+	u := withArrays(t)
+	u.olderSiteRead(t, e, approval(t, e))
 	cancelled, cancel := context.WithCancel(systemCtx(e))
 	cancel()
 	for _, step := range DataTask().Steps {
@@ -239,6 +243,7 @@ func TestACancelledCopyOrCountIsAnError(t *testing.T) {
 func TestAFinishNamingAMissingApprovalIsRefused(t *testing.T) {
 	t.Parallel()
 	e := integration.Setup(t)
+	u := withArrays(t)
 	ctx := e.As(e.Rep1, nil, integration.AdminPerms)
 	missing := []ids.UUID{ids.NewV7()}
 
@@ -251,7 +256,7 @@ func TestAFinishNamingAMissingApprovalIsRefused(t *testing.T) {
 		t.Error("a site read finished naming an approval that does not exist")
 	}
 
-	transcript := olderTranscriptRead(t, e)
+	transcript := u.olderTranscriptRead(t, e)
 	e.WsExec(t, `UPDATE transcript_read SET status = 'running', finished_at = NULL WHERE id = $1`, transcript)
 	if err := activities.NewStore(e.DB()).FinishTranscriptRead(ctx, transcript, activities.TranscriptReadOutcome{
 		Status: activities.TranscriptReadDone, ProposalIDs: missing,

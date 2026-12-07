@@ -61,8 +61,8 @@ import {
   useCaptureFocus,
   useCaptureToggle,
   useConnectionWriting,
-  useEventRetry,
 } from "./connectors.channelrows";
+import { RetryEventsOutcome, useRetryEvents } from "./connectors.retryevents";
 import { WhatsAppCheckDialog } from "./connectors.whatsappsetup";
 import { WhatsAppSignupLanding } from "./connectors.whatsappsignup";
 
@@ -150,7 +150,7 @@ function BusinessAccountsBody({
   const teams = (roster.data ?? []).filter(isTeam);
   const [connecting, setConnecting] = useState(false);
   const capture = useCaptureToggle(queryKey);
-  const retry = useEventRetry(queryKey);
+  const retry = useRetryEvents(queryKey);
   const [settingUp, setSettingUp] = useState<BusinessAccount | null>(null);
   const [replacing, setReplacing] = useState<BusinessAccount | null>(null);
   const [changing, setChanging] = useState<BusinessAccount | null>(null);
@@ -218,11 +218,14 @@ function BusinessAccountsBody({
                   refusalCopy={businessRefusalCopy[provider]}
                   canManage={canManage}
                   // No field says whether work is retained: an error class
-                  // may be a sync failure. The toast reports what was queued.
+                  // may be a sync failure. The row reports what was queued.
                   onRetry={
                     canManage && account.captureEnabled !== false
                       ? () => retry.mutate(account.id)
                       : undefined
+                  }
+                  retryOutcome={
+                    <RetryEventsOutcome retry={retry} account={account.id} />
                   }
                   onCredentials={
                     canManage ? () => setReplacing(account) : undefined
@@ -349,6 +352,7 @@ function BusinessAccountRow({
   refusalCopy,
   canManage,
   onRetry,
+  retryOutcome,
   onCredentials,
 }: Readonly<{
   account: BusinessAccount;
@@ -366,6 +370,7 @@ function BusinessAccountRow({
   refusalCopy: (typeof businessRefusalCopy)[BusinessProvider];
   canManage: boolean;
   onRetry?: () => void;
+  retryOutcome: ReactNode;
   onCredentials?: () => void;
 }>) {
   const t = useT();
@@ -478,6 +483,7 @@ function BusinessAccountRow({
             onClose={() => setChecking(false)}
           />
         )}
+        {retryOutcome}
       </ProviderRow>
     </div>
   );

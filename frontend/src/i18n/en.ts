@@ -14444,6 +14444,8 @@ export const en = {
   "channelLink.confirmChannel": "Confirm channel",
   "channelLink.confirmHelp":
     "Confirm this channel to resume recaps. Saved History stays here.",
+  "channelLink.confirmNeedsEditor":
+    "Someone who can edit this record must confirm the channel before Messenger opens here.",
   "channelLink.recapsPaused": "Recaps paused",
   "channelLink.postsPaused": "CRM posts paused",
   "channelLink.privateTeamsReadOnly":
