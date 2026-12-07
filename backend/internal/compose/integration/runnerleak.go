@@ -61,6 +61,12 @@ func runnerStarted(t *testing.T) func() {
 	return func() {
 		liveRunners.Lock()
 		defer liveRunners.Unlock()
-		liveRunners.byTest[t.Name()]--
+		// A drain after the check finds no entry. Left below zero, it would make a
+		// later test of the same name skip its own check.
+		if left := liveRunners.byTest[t.Name()] - 1; left > 0 {
+			liveRunners.byTest[t.Name()] = left
+		} else {
+			delete(liveRunners.byTest, t.Name())
+		}
 	}
 }

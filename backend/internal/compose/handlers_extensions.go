@@ -224,10 +224,9 @@ func unitMailHooks(h extension.MailHooks) *crmcontracts.ComposedExtensionMailHoo
 //
 // Read off the verbs rather than off the RBAC vocabulary. The vocabulary
 // (identity.RbacObjects) knows every registered name but not which unit
-// declared it. The `ext_<unit>_` prefix does not answer that, because the
-// namespace is not injective: a hyphenated unit name
-// underscores, so `crm-demo`/`widget` and `crm`/`demo_widget` derive one name
-// (see extrbac.go). Splitting the prefix back apart would attribute an object to
+// declared it. The `ext_<unit>_` prefix does not answer that: the namespace is
+// not injective. A hyphenated unit name turns its hyphens into underscores, so
+// `crm-demo`/`widget` and `crm`/`demo_widget` derive one name (see extrbac.go). Splitting the prefix back apart would attribute an object to
 // the wrong unit; the verb carries its declaring unit as data and cannot.
 //
 // A record kind the unit declares adds its own object, read off the declaration

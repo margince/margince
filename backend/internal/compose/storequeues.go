@@ -54,15 +54,30 @@ func (q *storeQueues) geocodeEnqueue(ctx context.Context, tx pgx.Tx, companyID i
 	return enqueue(ctx, tx, companyID)
 }
 
-// vatCheckEnqueue is the binding as a store is built. A store that holds nil
-// refuses a requested check as unconfigured, so the value is taken, not wrapped.
+// vatCheckEnqueue resolves the binding when a VAT number lands, like
+// geocodeEnqueue, so a store built before WithVatChecking ran still queues. A
+// nil *storeQueues answers nil, which a store reads as no register configured.
 func (q *storeQueues) vatCheckEnqueue() contacts.VatCheckEnqueue {
 	if q == nil {
 		return nil
 	}
+	return q.enqueueVatCheck
+}
+
+// enqueueVatCheck queues through the binding. Unbound, a write queues nothing
+// and a requested check is refused as the store refuses one with no enqueue.
+func (q *storeQueues) enqueueVatCheck(ctx context.Context, tx pgx.Tx, companyID ids.CompanyID, requested bool) error {
 	q.mu.RLock()
-	defer q.mu.RUnlock()
-	return q.vatCheck
+	enqueue := q.vatCheck
+	q.mu.RUnlock()
+	switch {
+	case enqueue != nil:
+		return enqueue(ctx, tx, companyID, requested)
+	case requested:
+		return contacts.ErrNoVatRegisterConfigured
+	default:
+		return nil
+	}
 }
 
 // capturing is the deployment's capture config with this composition's queues,

@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/margince/margince/backend/internal/platform/clocktest"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
@@ -24,7 +25,7 @@ func TestAnOwnerlessBreachReachesTheConfiguredIntakeSeat(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
 	e.enableFirstResponseSLA(t)
-	now := time.Now().UTC()
+	now := clocktest.Now(t)
 
 	// Unset: the breach still records, and is addressed to nobody rather than
 	// to somebody who never agreed to answer for it.
@@ -54,7 +55,7 @@ func TestAnIntakeSeatThatCannotWorkIsTreatedAsUnset(t *testing.T) {
 	t.Parallel()
 	e := setupPromoteConsent(t)
 	e.enableFirstResponseSLA(t)
-	now := time.Now().UTC()
+	now := clocktest.Now(t)
 
 	e.nameIntakeSeat(t, e.user)
 	if _, err := e.owner.Exec(context.Background(),

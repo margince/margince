@@ -214,7 +214,9 @@ const (
 	// Raised by 5 for the poll time the Telegram poll worker records.
 	// Raised by 167 production lines when the state each composition owns met
 	// main's in the merge.
-	composeRootProductionLines = 234_298
+	// Raised by 16 for the VAT enqueue a store built before WithVatChecking
+	// resolves when a number lands.
+	composeRootProductionLines = 234_314
 	// Raised by 18 test lines for the link suggestion tool cases.
 	// Raised by 2 test lines for the actor census waivers of the two jobs that
 	// bind their colleague inside a method.
@@ -265,7 +267,9 @@ const (
 	// unexported Telegram poll worker.
 	// Raised by the per-test state and t.Parallel lines that let every root
 	// compose test run in parallel, met with main's in the merge.
-	composeRootTestLines = 369_399
+	// Raised by 73 for the late VAT binding cases and the composed-kind posture
+	// case, which drive the unexported store queues and job registry.
+	composeRootTestLines = 369_472
 )
 
 // A read under these floors stopped early or read the wrong place, and would

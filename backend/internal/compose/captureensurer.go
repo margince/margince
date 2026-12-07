@@ -31,10 +31,11 @@ import (
 // injection happens here, where a module reaching a sibling is allowed and a
 // module importing one is not.
 //
-// Every route into EnsureCounterpartyTx uses this: the capture sink, the
-// verdict engine, and the review-queue accept. A plain contacts.NewStore on any
-// of them would silently fall back to the shipped baseline and ignore the
-// workspace's own corrections. This one queues no follow-up work.
+// Every route into EnsureCounterpartyTx builds its store here or through
+// newCounterpartyStoreAt. A plain contacts.NewStore would silently fall back to
+// the shipped baseline and ignore the workspace's own corrections. This one
+// queues no follow-up work: the verdict engine and the held-contact data task
+// use it.
 func newCounterpartyStore(pool *pgxpool.Pool) *contacts.Store {
 	return newCounterpartyStoreAt(pool, time.Now, nil)
 }

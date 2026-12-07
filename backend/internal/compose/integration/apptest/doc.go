@@ -34,8 +34,8 @@
 //     integration's _test.go files at all. So this is the only place two suite
 //     packages can both see it.
 //   - A fixture THIS package also calls belongs here even when it touches no
-//     AppEnv — AppDSN is the case, because EarlyPool needs it and nothing here
-//     can import integration. Kept over there it would simply be copied back.
+//     AppEnv, because nothing here can import integration. Kept over there it
+//     would simply be copied back.
 //
 // A fixture only ONE suite uses stays with that suite.
 package apptest

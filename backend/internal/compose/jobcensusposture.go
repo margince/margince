@@ -42,7 +42,7 @@ const gatedDependencyFloor = 20
 // everyDeclaredPostureIsHonoured withholds each declared dependency in turn and
 // reports every kind whose registration then disagrees with its declaration.
 func everyDeclaredPostureIsHonoured(full JobRunnerConfig) []string {
-	paths := slices.Sorted(maps.Keys(gatedDependencyPaths()))
+	paths := slices.Sorted(maps.Keys(gatedDependencyPaths(full.Extensions.declaredJobs())))
 	var findings []string
 	for _, path := range paths {
 		withheld, known := withholdDependency(full, path)
@@ -62,10 +62,10 @@ func everyDeclaredPostureIsHonoured(full JobRunnerConfig) []string {
 }
 
 // gatedDependencyPaths collects the JobRunnerConfig field paths that gate a
-// kind, read off the declaration rather than listed beside it.
-func gatedDependencyPaths() map[string]struct{} {
+// kind of table, read off the declaration rather than listed beside it.
+func gatedDependencyPaths(table jobs.Composed) map[string]struct{} {
 	paths := map[string]struct{}{}
-	for _, spec := range jobs.Declared() {
+	for _, spec := range table.Declared() {
 		for _, path := range spec.Registration.When {
 			paths[path] = struct{}{}
 		}
@@ -74,10 +74,11 @@ func gatedDependencyPaths() map[string]struct{} {
 }
 
 // posturesDisagreeingWithout reports each kind registered against its
-// declaration under a configuration missing one dependency.
+// declaration under a configuration missing one dependency. The kinds are the
+// registry's own table, so a composed kind is asked about as a core one is.
 func posturesDisagreeingWithout(cfg JobRunnerConfig, reg *jobRegistry, withheld string) []string {
 	var findings []string
-	for kind, spec := range jobs.Declared() {
+	for kind, spec := range reg.jobTable.Declared() {
 		_, wired := reg.wired[kind]
 		switch declared := registers(cfg, spec.Registration); {
 		case declared && !wired:
