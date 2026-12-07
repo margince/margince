@@ -16,16 +16,16 @@ var AssessmentLabels = map[string]langcopy.Phrase{
 	"gap":             {En: "Target less forecast total", De: "Ziel abzüglich Prognose", Vi: "Mục tiêu trừ dự báo"},
 	"period_pipeline": {En: "Open pipeline eligible to close this quarter", De: "Offene Pipeline mit Abschluss in diesem Quartal", Vi: "Pipeline mở dự kiến chốt trong quý"},
 	"basis":           {En: "Forecast total basis", De: "Grundlage der Prognose", Vi: "Cơ sở dự báo"},
-	"call":            {En: "Manager forecast", De: "Managementprognose", Vi: "Dự báo của quản lý"},
-	"eligible":        {En: "Deals eligible this quarter", De: "Für dieses Quartal berücksichtigte Deals", Vi: "Cơ hội trong quý"},
-	"included":        {En: "Deals included in totals", De: "In Summen enthaltene Deals", Vi: "Cơ hội được tính vào tổng"},
-	"fx_missing":      {En: "Deals missing an exchange rate", De: "Deals ohne Wechselkurs", Vi: "Cơ hội thiếu tỷ giá"},
+	"call":            {En: "Manager forecast", De: "Einschätzung der Führungskraft", Vi: "Nhận định của quản lý"},
+	"eligible":        {En: "Deals eligible this quarter", De: "Für dieses Quartal berücksichtigte Deals", Vi: "Deal trong quý"},
+	"included":        {En: "Deals included in totals", De: "In Summen enthaltene Deals", Vi: "Deal được tính vào tổng"},
+	"fx_missing":      {En: "Deals missing an exchange rate", De: "Deals ohne Wechselkurs", Vi: "Deal thiếu tỷ giá"},
 }
 
 // AssessmentBasis names what a forecast total is built from.
 var AssessmentBasis = map[string]langcopy.Phrase{
-	"likely":           {En: "Won sales plus Likely deals", De: "Gewonnener Umsatz plus wahrscheinliche Deals", Vi: "Doanh số đã thắng cộng các deal có khả năng cao"},
-	"qualified_likely": {En: "Won sales plus qualified Likely deals", De: "Gewonnener Umsatz plus qualifizierte wahrscheinliche Deals", Vi: "Doanh số đã thắng cộng các deal có khả năng cao đủ điều kiện"},
+	"likely":           {En: "Won sales plus Likely deals", De: "Gewonnener Umsatz plus wahrscheinliche Deals", Vi: "Doanh số đã chốt cộng các deal có khả năng cao"},
+	"qualified_likely": {En: "Won sales plus qualified Likely deals", De: "Gewonnener Umsatz plus qualifizierte wahrscheinliche Deals", Vi: "Doanh số đã chốt cộng các deal có khả năng cao đủ điều kiện"},
 	"weighted":         {En: "Weighted estimate", De: "Gewichtete Schätzung", Vi: "Ước tính có trọng số"},
 }
 

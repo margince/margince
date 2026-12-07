@@ -167,7 +167,7 @@ var InitiativeOriginLabels = map[string]langcopy.Phrase{
 // Overview names the next steps the reporting overview offers. Review takes
 // the metric's name.
 var Overview = struct{ Review langcopy.Phrase }{
-	Review: langcopy.Phrase{En: "%s: review records", De: "%s prüfen", Vi: "Xem xét %s"},
+	Review: langcopy.Phrase{En: "%s: review records", De: "%s prüfen", Vi: "Xem lại %s"},
 }
 
 // ForecastRemedies name the overview's step for quarter deals the forecast
