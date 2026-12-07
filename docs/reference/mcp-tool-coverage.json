@@ -6,7 +6,7 @@
     "required_only_as_one_of_a_set": 0,
     "never_driven": 6,
     "permitted_but_never_required": 1,
-    "tokens_served_but_never_driven": 3709,
+    "tokens_served_but_never_driven": 3710,
     "use_case_cases": 88,
     "acceptance_criteria_named": 138,
     "tools_added_by_shipped_units": 0,
@@ -11928,7 +11928,7 @@
     },
     {
       "name": "change_relationships",
-      "tokens": 819,
+      "tokens": 820,
       "agents": [],
       "required_by_cases": [],
       "required_as_one_of_a_set_by_cases": [],

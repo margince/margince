@@ -10,16 +10,16 @@
   "totals": {
     "tools": 48,
     "resources": 14,
-    "tool_catalog_bytes": 251042,
+    "tool_catalog_bytes": 251049,
     "resource_catalog_bytes": 5618,
-    "approx_wire_tokens_total": 64165,
+    "approx_wire_tokens_total": 64166,
     "largest_tool_bytes": 15851,
     "largest_tool": "read_details",
     "tool_catalog_composition": {
       "description_bytes": 52525,
-      "input_schema_bytes": 153285,
+      "input_schema_bytes": 153292,
       "output_schema_bytes": 33370,
-      "description_plus_input_schema_bytes": 205810
+      "description_plus_input_schema_bytes": 205817
     }
   },
   "tools": {
@@ -1465,7 +1465,7 @@
         "inputSchema": {
           "properties": {
             "action": {
-              "description": "read_workspace topic actions lists each action's body\napply_employment_import: Apply retained employer evidence, resolve a company match, or dismiss an incorrect role\nbackfill_employment_import: Administratively preview or apply one resumable batch of retained employment evidence\ncancel_intro_request: Withdraw an ask you made\ncheck_vat: Ask the register again about the number this company states\ncomplete_intro_request: Record that the introduction happened, or that the name was used\ndecide_intro_request: Answer an ask made of you\nlink_contacts: Link the chosen link candidates to this company as current employees\nreassign_handoff: Choose a colleague who can work a waiting prospect handoff\nrecord_introduction: Record an introduction to this contact that already happened\nrecord_promise: Record something agreed, asked or decided in a captured conversation\nreplace_intro_request: Withdraw your ask and make a fresh ask through another route\nrequest_intro: Ask a colleague to introduce you to this contact\nrestore_profile_field: Put back the value a newer statement replaced\nsave_research: Save the research claims a human accepted, and only those\nsettle_promise: Say a commitment was kept, or that it no longer stands\ntake_over_promise: Take over a commitment a colleague made that nobody was asked to keep",
+              "description": "read_workspace topic actions lists each action's body\napply_employment_import: Apply retained employer evidence, resolve a company match, or dismiss an incorrect role\nbackfill_employment_import: Administratively preview or apply one resumable batch of retained employment evidence\ncancel_intro_request: Withdraw an ask you made\ncheck_vat: Ask the register again about the number this company states\ncomplete_intro_request: Record that the introduction happened, or that the name was used\ndecide_intro_request: Answer an ask made of you\nlink_contacts: Link the chosen link candidates to this company as current employees\nreassign_handoff: Choose a colleague who can work a waiting prospect handoff\nrecord_introduction: Record an introduction to this contact that already happened\nrecord_promise: Record something agreed, asked or decided in a captured conversation\nreplace_intro_request: Withdraw your ask and make a fresh ask through another route\nrequest_intro: Ask a colleague to introduce you to this contact\nrestore_profile_field: Put back the value a newer statement replaced\nsave_research: Save the research claims a human accepted, and only those\nsettle_promise: Say a commitment was kept, or that it no longer stands\ntake_over_promise: Take over a commitment you or a colleague made that nobody was asked to keep",
               "enum": [
                 "apply_employment_import",
                 "backfill_employment_import",
@@ -16748,7 +16748,7 @@
         },
         {
           "action": "take_over_promise",
-          "does": "Take over a commitment a colleague made that nobody was asked to keep.",
+          "does": "Take over a commitment you or a colleague made that nobody was asked to keep.",
           "ids": [
             "id"
           ],

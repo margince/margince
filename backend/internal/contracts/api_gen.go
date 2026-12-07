@@ -43753,7 +43753,7 @@ type Company360Contact struct {
 	// ProviderTitle A provider-sourced job title, populated ONLY where the canonical title is empty (PO-EXT-9): a bought title fills a blank, never overwrites or seconds one a human typed.
 	ProviderTitle *string `json:"provider_title,omitempty"`
 
-	// Routes Which colleagues can actually reach this contact, strongest first (ADR-0089).
+	// Routes Who in your company can actually reach this contact, strongest first (ADR-0089).
 	//
 	// The company page answers this per CONTACT rather than as a contact x
 	// every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -43789,7 +43789,7 @@ type Company360ContactGreetingRegister string
 // Company360ContactTitleSource Which title the roster is showing: the installation's own record, or the provider fallback. Null when there is no title at all.
 type Company360ContactTitleSource string
 
-// Company360ContactRoutes Which colleagues can actually reach this contact, strongest first (ADR-0089).
+// Company360ContactRoutes Who in your company can actually reach this contact, strongest first (ADR-0089).
 //
 // The company page answers this per CONTACT rather than as a contact x
 // every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -43807,7 +43807,7 @@ type Company360ContactRoutes struct {
 	// Top The strongest routes, ordered by the per-colleague relationship projection.
 	Top []Company360Route `json:"top"`
 
-	// Untried True when no colleague has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried.
+	// Untried True when nobody in your company has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried.
 	Untried bool `json:"untried"`
 }
 
@@ -44790,7 +44790,7 @@ type CompanyCoverageSeat struct {
 	RelationshipVersion *int64 `json:"relationship_version,omitempty" minimum:"1"`
 	Role                string `json:"role"`
 
-	// Routes Which colleagues can actually reach this contact, strongest first (ADR-0089).
+	// Routes Who in your company can actually reach this contact, strongest first (ADR-0089).
 	//
 	// The company page answers this per CONTACT rather than as a contact x
 	// every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -45279,7 +45279,7 @@ type CompanyGraphNode struct {
 	Id     openapi_types.UUID `json:"id"`
 
 	// Kind `company`, `contact` and `deal` are the account's own records.
-	// `user` is a member of THIS company: a colleague who is connected to the
+	// `user` is a member of THIS company: you or a colleague connected to the
 	// account. A user node carries its display name as the `label` and nothing else:
 	// `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
 	// because §4 measures your company's relationship with the account's contacts, not with each
@@ -45317,7 +45317,7 @@ type CompanyGraphNode struct {
 }
 
 // CompanyGraphNodeKind `company`, `contact` and `deal` are the account's own records.
-// `user` is a member of THIS company: a colleague who is connected to the
+// `user` is a member of THIS company: you or a colleague connected to the
 // account. A user node carries its display name as the `label` and nothing else:
 // `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
 // because §4 measures your company's relationship with the account's contacts, not with each
@@ -46699,7 +46699,7 @@ type ConnectorAppInput struct {
 	// SigningSecret Slack only. The app signing secret used to verify channel notifications. Stored sealed with the client secret.
 	SigningSecret *string `json:"signing_secret,omitempty"`
 
-	// Tenant The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's members may authorize. Omit it to authorize any company, which is what a multi-tenant registration is for. Refused for `google`, and refused for the authority aliases `common`, `companies` and `consumers`: each of those widens the app to a population nobody vetted, and an empty field says the same thing without an alias a reader has to know to interpret.
+	// Tenant The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's members may authorize. Omit it to authorize any company, which is what a multi-tenant registration is for. Refused for `google`, and refused for the authority aliases `common`, `organizations` and `consumers`: each of those widens the app to a population nobody vetted, and an empty field says the same thing without an alias a reader has to know to interpret.
 	Tenant *string `json:"tenant,omitempty"`
 }
 
@@ -72172,8 +72172,8 @@ type SlippingEvidence struct {
 // spelling of their name is all there is, and `user_id` is null.
 //
 // `display_name` is therefore always present and is what a surface renders;
-// `user_id` is the extra fact that makes them clickable when they are a
-// colleague.
+// `user_id` is the extra fact that makes them clickable when they are you or
+// a colleague.
 type SourceAuthor struct {
 	// DisplayName What to show. The member's current display name when `user_id` is set, else the name the source system carried.
 	DisplayName string `json:"display_name"`
@@ -106123,7 +106123,7 @@ type ServerInterface interface {
 	// Say a commitment was kept, or that it no longer stands.
 	// (POST /claims/{id}/settle)
 	SettleConversationClaim(w http.ResponseWriter, r *http.Request, id Id)
-	// Take over a commitment a colleague made that nobody was asked to keep.
+	// Take over a commitment you or a colleague made that nobody was asked to keep.
 	// (POST /claims/{id}/take-over)
 	TakeOverConversationClaim(w http.ResponseWriter, r *http.Request, id Id)
 	// Website cold-start read-back: returns a staged proposal with evidence.
@@ -106594,7 +106594,7 @@ type ServerInterface interface {
 	// Hide this moment for me until its evidence changes.
 	// (POST /contacts/{id}/moment/dismiss)
 	DismissContactMoment(w http.ResponseWriter, r *http.Request, id Id)
-	// Which colleagues know this contact, and how well.
+	// Who in your company knows this contact, and how well.
 	// (GET /contacts/{id}/network)
 	GetContactNetwork(w http.ResponseWriter, r *http.Request, id openapi_types.UUID)
 	// Put a set-aside contact back on the lane (the undo behind the dismiss verb).
@@ -110800,7 +110800,7 @@ func (_ Unimplemented) SettleConversationClaim(w http.ResponseWriter, r *http.Re
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Take over a commitment a colleague made that nobody was asked to keep.
+// Take over a commitment you or a colleague made that nobody was asked to keep.
 // (POST /claims/{id}/take-over)
 func (_ Unimplemented) TakeOverConversationClaim(w http.ResponseWriter, r *http.Request, id Id) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -111742,7 +111742,7 @@ func (_ Unimplemented) DismissContactMoment(w http.ResponseWriter, r *http.Reque
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Which colleagues know this contact, and how well.
+// Who in your company knows this contact, and how well.
 // (GET /contacts/{id}/network)
 func (_ Unimplemented) GetContactNetwork(w http.ResponseWriter, r *http.Request, id openapi_types.UUID) {
 	w.WriteHeader(http.StatusNotImplemented)

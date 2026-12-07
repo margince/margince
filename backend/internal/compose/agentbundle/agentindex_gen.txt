@@ -49,7 +49,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /contacts/{id}/consent/guard` | getContactConsentGuard | Whether this contact may be written to right now, per purpose and channel, with the reason. | Read records | at once |
 | `POST /contacts/{id}/claims` | recordConversationClaim | Record something agreed, asked or decided in a captured conversation. | Change records | at once |
 | `POST /claims/{id}/settle` | settleConversationClaim | Say a commitment was kept, or that it no longer stands. | Change records | at once |
-| `POST /claims/{id}/take-over` | takeOverConversationClaim | Take over a commitment a colleague made that nobody was asked to keep. | Change records | at once |
+| `POST /claims/{id}/take-over` | takeOverConversationClaim | Take over a commitment you or a colleague made that nobody was asked to keep. | Change records | at once |
 | `POST /contacts/{id}/research` | runContactResearch | Ask the connected provider what is publicly known about this contact. | Use AI and buy data | at once |
 | `POST /contacts/{id}/research/save` | saveContactResearch | Save the research claims a human accepted, and only those. | Change records | at once |
 | `POST /contacts/{id}/moment/dismiss` | dismissContactMoment | Hide this moment for me until its evidence changes. | Change records | at once |
@@ -79,7 +79,7 @@ Every call a passport can make, grouped by area. Find the operationId in openapi
 | `GET /dedupe/settings` | getContactCaseSettings | Whether any owner of a duplicate may merge the whole case. | Read records | at once |
 | `PUT /dedupe/settings` | updateContactCaseSettings | Let any owner of a duplicate merge the whole case, or not. | Change records | at once |
 | `POST /contacts/{id}/publish` | publishCapturedContact | Share a contact your mailbox created with the rest of the company. | Change records | at once |
-| `GET /contacts/{id}/network` | getContactNetwork | Which colleagues know this contact, and how well. | Read records | at once |
+| `GET /contacts/{id}/network` | getContactNetwork | Who in your company knows this contact, and how well. | Read records | at once |
 | `POST /me/linkedin-connections` | importLinkedInConnections | Import your own LinkedIn connections export. | Change records | at once |
 | `GET /companies/{id}/linkedin-reach` | getCompanyLinkedInReach | Which colleagues can get you in at this company. | Read records | at once |
 | `GET /me/linkedin-reach` | getMyLinkedInReach | Which companies your imported network reaches. | Read records | at once |

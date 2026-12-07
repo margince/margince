@@ -1520,7 +1520,7 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Take over a commitment a colleague made that nobody was asked to keep.
+         * Take over a commitment you or a colleague made that nobody was asked to keep.
          * @description A commitment a colleague made becomes their task. When Margince cannot give it to them,
          *     because nobody is named, they left, or the mail is private to somebody else, nobody
          *     is asked and the claim stays open on the contact. This is the explicit act that names
@@ -26269,7 +26269,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Which colleagues know this contact, and how well.
+         * Who in your company knows this contact, and how well.
          * @description The contact-anchored answer to the question the company connections card answers
          *     per account: which colleagues have a real recorded relationship with this
          *     contact, warmest first.
@@ -31226,7 +31226,7 @@ export interface components {
             client_id: string;
             /** @description The app's client secret. WRITE-ONLY: no response in this contract returns it, and the setting that records it holds an opaque vault reference rather than these bytes. */
             client_secret: string;
-            /** @description The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's members may authorize. Omit it to authorize any company, which is what a multi-tenant registration is for. Refused for `google`, and refused for the authority aliases `common`, `companies` and `consumers`: each of those widens the app to a population nobody vetted, and an empty field says the same thing without an alias a reader has to know to interpret. */
+            /** @description The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's members may authorize. Omit it to authorize any company, which is what a multi-tenant registration is for. Refused for `google`, and refused for the authority aliases `common`, `organizations` and `consumers`: each of those widens the app to a population nobody vetted, and an empty field says the same thing without an alias a reader has to know to interpret. */
             tenant?: string;
             /** @description `meta` only. The configuration id of the app's Embedded Signup, from the Meta App Dashboard. WhatsApp Embedded Signup needs it. Refused for every other vendor. */
             config_id?: string;
@@ -32655,8 +32655,8 @@ export interface components {
          *     spelling of their name is all there is, and `user_id` is null.
          *
          *     `display_name` is therefore always present and is what a surface renders;
-         *     `user_id` is the extra fact that makes them clickable when they are a
-         *     colleague.
+         *     `user_id` is the extra fact that makes them clickable when they are you or
+         *     a colleague.
          */
         SourceAuthor: {
             /**
@@ -39725,7 +39725,7 @@ export interface components {
             routes?: components["schemas"]["Company360ContactRoutes"];
         };
         /**
-         * @description Which colleagues can actually reach this contact, strongest first (ADR-0089).
+         * @description Who in your company can actually reach this contact, strongest first (ADR-0089).
          *
          *     The company page answers this per CONTACT rather than as a contact x
          *     every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -39742,7 +39742,7 @@ export interface components {
             top: components["schemas"]["Company360Route"][];
             /** @description How many further colleagues have a recorded exchange with this contact, beyond `top`. */
             remainder: number;
-            /** @description True when no colleague has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried. */
+            /** @description True when nobody in your company has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried. */
             untried: boolean;
         };
         /** @description One colleague who has actually exchanged messages with this contact. */
@@ -40301,7 +40301,7 @@ export interface components {
             id: string;
             /**
              * @description `company`, `contact` and `deal` are the account's own records.
-             *     `user` is a member of THIS company: a colleague who is connected to the
+             *     `user` is a member of THIS company: you or a colleague connected to the
              *     account. A user node carries its display name as the `label` and nothing else:
              *     `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
              *     because §4 measures your company's relationship with the account's contacts, not with each
@@ -43617,7 +43617,7 @@ export interface components {
              */
             ai_suggested?: boolean;
             /**
-             * @description Which colleagues can reach this seat, strongest first: the same per-contact
+             * @description Who in your company can reach this seat, strongest first: the same per-contact
              *     routes the company 360 carries, from the same read.
              *
              *     ABSENT rather than empty for a caller without the activity grant: an empty set

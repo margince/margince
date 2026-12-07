@@ -1229,7 +1229,7 @@ paths:
       tags: [Contacts]
       operationId: takeOverConversationClaim
       security: [{bearerAuth: []}]
-      summary: Take over a commitment a colleague made that nobody was asked to keep.
+      summary: Take over a commitment you or a colleague made that nobody was asked to keep.
       description: |-
         A commitment a colleague made becomes their task. When Margince cannot give it to them,
         because nobody is named, they left, or the mail is private to somebody else, nobody
@@ -25348,7 +25348,7 @@ paths:
       tags: [Contacts]
       operationId: getContactNetwork
       security: [{bearerAuth: []}]
-      summary: Which colleagues know this contact, and how well.
+      summary: Who in your company knows this contact, and how well.
       description: |-
         The contact-anchored answer to the question the company connections card answers
         per account: which colleagues have a real recorded relationship with this
@@ -35690,7 +35690,7 @@ components:
     Company360ContactRoutes:
       type: object
       description: |-
-        Which colleagues can actually reach this contact, strongest first.
+        Who in your company can actually reach this contact, strongest first.
       required: [top, remainder, untried]
       properties:
         top:
@@ -35705,7 +35705,7 @@ components:
         untried:
           type: boolean
           description: >-
-            True when no colleague has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried.
+            True when nobody in your company has a recorded exchange with this contact. NOT the same claim as a cold relationship: "untried" says your company never reached out, "cold" says your company did and it went nowhere, and a page that renders them alike tells a rep an account is unreachable when nobody has tried.
     Company360Route:
       type: object
       description: One colleague who has actually exchanged messages with this contact.
@@ -36222,7 +36222,7 @@ components:
           enum: [company, contact, deal, user]
           description: |-
             `company`, `contact` and `deal` are the account's own records.
-            `user` is a member of THIS company: a colleague who is connected to the
+            `user` is a member of THIS company: you or a colleague connected to the
             account. `on_signal_route` is a plain boolean and is never sent as null on any node;
             a client reads its absence as "not on the signal's route".
         label:
@@ -39717,7 +39717,7 @@ components:
         routes:
           $ref: '#/components/schemas/Company360ContactRoutes'
           description: |-
-            Which colleagues can reach this seat, strongest first: the same per-contact
+            Who in your company can reach this seat, strongest first: the same per-contact
             routes the company 360 carries, from the same read.
     DealRoleProposalResult:
       type: object

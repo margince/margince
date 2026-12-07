@@ -3783,8 +3783,8 @@ type SignalResolutionOutcome string
 // spelling of their name is all there is, and `user_id` is null.
 //
 // `display_name` is therefore always present and is what a surface renders;
-// `user_id` is the extra fact that makes them clickable when they are a
-// colleague.
+// `user_id` is the extra fact that makes them clickable when they are you or
+// a colleague.
 type SourceAuthor struct {
 	// DisplayName What to show. The member's current display name when `user_id` is set, else the name the source system carried.
 	DisplayName string `json:"display_name"`

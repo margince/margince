@@ -2616,7 +2616,7 @@ paths:
       operationId: takeOverConversationClaim
       x-mcp-tool: { verb: take_over_conversation_claim, router: change_relationships, action: take_over_promise, tier: auto_execute, scope: write, served_by: route }
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
-      summary: Take over a commitment a colleague made that nobody was asked to keep.
+      summary: Take over a commitment you or a colleague made that nobody was asked to keep.
       description: |
         A commitment a colleague made becomes their task. When Margince cannot give it to them,
         because nobody is named, they left, or the mail is private to somebody else, nobody
@@ -39253,7 +39253,7 @@ paths:
       operationId: getContactNetwork
       security: [ { cookieAuth: [] }, { bearerAuth: [] } ]
       x-mcp-tool: { verb: who_knows, record_type: contact, tier: auto_execute, scope: read }
-      summary: Which colleagues know this contact, and how well.
+      summary: Who in your company knows this contact, and how well.
       description: |
         The contact-anchored answer to the question the company connections card answers
         per account: which colleagues have a real recorded relationship with this
@@ -46700,7 +46700,7 @@ components:
             The Entra directory (tenant) id to pin a `microsoft` app to, so only that directory's
             members may authorize. Omit it to authorize any company, which is what a
             multi-tenant registration is for. Refused for `google`, and refused for the authority
-            aliases `common`, `companies` and `consumers`: each of those widens the app to a
+            aliases `common`, `organizations` and `consumers`: each of those widens the app to a
             population nobody vetted, and an empty field says the same thing without an alias a
             reader has to know to interpret.
         config_id:
@@ -48377,8 +48377,8 @@ components:
         spelling of their name is all there is, and `user_id` is null.
 
         `display_name` is therefore always present and is what a surface renders;
-        `user_id` is the extra fact that makes them clickable when they are a
-        colleague.
+        `user_id` is the extra fact that makes them clickable when they are you or
+        a colleague.
       required: [display_name]
       properties:
         user_id:
@@ -56867,7 +56867,7 @@ components:
     Company360ContactRoutes:
       type: object
       description: |
-        Which colleagues can actually reach this contact, strongest first (ADR-0089).
+        Who in your company can actually reach this contact, strongest first (ADR-0089).
 
         The company page answers this per CONTACT rather than as a contact x
         every-colleague matrix: a forty-contact sales team makes the matrix unreadable, and
@@ -56892,8 +56892,8 @@ components:
         untried:
           type: boolean
           description: >-
-            True when no colleague has a recorded exchange with this contact. NOT
-            the same claim as a cold relationship: "untried" says your company never
+            True when nobody in your company has a recorded exchange with this contact.
+            NOT the same claim as a cold relationship: "untried" says your company never
             reached out, "cold" says your company did and it went nowhere, and a page
             that renders them alike tells a rep an account is unreachable when nobody has
             tried.
@@ -57606,7 +57606,7 @@ components:
           x-extensible-enum: true
           description: |
             `company`, `contact` and `deal` are the account's own records.
-            `user` is a member of THIS company: a colleague who is connected to the
+            `user` is a member of THIS company: you or a colleague connected to the
             account. A user node carries its display name as the `label` and nothing else:
             `detail`, `strength` and `strength_bucket` are null and `on_signal_route` is ABSENT,
             because §4 measures your company's relationship with the account's contacts, not with each
@@ -61934,7 +61934,7 @@ components:
         routes:
           $ref: '#/components/schemas/Company360ContactRoutes'
           description: |
-            Which colleagues can reach this seat, strongest first: the same per-contact
+            Who in your company can reach this seat, strongest first: the same per-contact
             routes the company 360 carries, from the same read.
 
             ABSENT rather than empty for a caller without the activity grant: an empty set

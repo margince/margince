@@ -31,8 +31,8 @@
   "catalog": {
     "tools": 48,
     "system_frame_tokens": 730,
-    "tokens": 54320,
-    "median_tool_tokens": 807,
+    "tokens": 54322,
+    "median_tool_tokens": 808,
     "mean_tool_tokens": 1131
   },
   "agents": [
@@ -172,7 +172,7 @@
     },
     {
       "name": "change_relationships",
-      "tokens": 819
+      "tokens": 820
     },
     {
       "name": "read_lists",

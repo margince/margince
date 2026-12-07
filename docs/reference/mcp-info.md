@@ -17,7 +17,7 @@ input and output schema in folds below it. What a tool may do and whether a huma
 | Resources | 14 |
 | Tool catalog | 245.2 KB |
 | Resource catalog | 5.5 KB |
-| Approx. wire tokens | 64165 |
+| Approx. wire tokens | 64166 |
 | Largest tool | `read_details` (15.5 KB) |
 | Scopes rendered | `read`, `draft`, `write`, `send`, `enrich` |
 
@@ -76,7 +76,7 @@ descriptions and input schemas are what each step pays for.
 | [`change_my_settings`](#change_my_settings) | Change the user's own preferences and voice |  |  | 867 |
 | [`change_offers`](#change_offers) | Work offers, contracts and deal rooms |  |  | 1066 |
 | [`change_record_parts`](#change_record_parts) | Change the parts of a record |  |  | 1017 |
-| [`change_relationships`](#change_relationships) | Work a company's relationships and briefs |  |  | 819 |
+| [`change_relationships`](#change_relationships) | Work a company's relationships and briefs |  |  | 820 |
 | [`change_reports`](#change_reports) | Work saved reports and the forecast |  |  | 2036 |
 | [`change_settings`](#change_settings) | Change how the company is set up |  |  | 3289 |
 | [`change_state`](#change_state) | Move a lead, deal, project or partner |  |  | 2360 |
@@ -1946,7 +1946,7 @@ update_record to change a company's or contact's fields.
 {
   "properties": {
     "action": {
-      "description": "read_workspace topic actions lists each action's body\napply_employment_import: Apply retained employer evidence, resolve a company match, or dismiss an incorrect role\nbackfill_employment_import: Administratively preview or apply one resumable batch of retained employment evidence\ncancel_intro_request: Withdraw an ask you made\ncheck_vat: Ask the register again about the number this company states\ncomplete_intro_request: Record that the introduction happened, or that the name was used\ndecide_intro_request: Answer an ask made of you\nlink_contacts: Link the chosen link candidates to this company as current employees\nreassign_handoff: Choose a colleague who can work a waiting prospect handoff\nrecord_introduction: Record an introduction to this contact that already happened\nrecord_promise: Record something agreed, asked or decided in a captured conversation\nreplace_intro_request: Withdraw your ask and make a fresh ask through another route\nrequest_intro: Ask a colleague to introduce you to this contact\nrestore_profile_field: Put back the value a newer statement replaced\nsave_research: Save the research claims a human accepted, and only those\nsettle_promise: Say a commitment was kept, or that it no longer stands\ntake_over_promise: Take over a commitment a colleague made that nobody was asked to keep",
+      "description": "read_workspace topic actions lists each action's body\napply_employment_import: Apply retained employer evidence, resolve a company match, or dismiss an incorrect role\nbackfill_employment_import: Administratively preview or apply one resumable batch of retained employment evidence\ncancel_intro_request: Withdraw an ask you made\ncheck_vat: Ask the register again about the number this company states\ncomplete_intro_request: Record that the introduction happened, or that the name was used\ndecide_intro_request: Answer an ask made of you\nlink_contacts: Link the chosen link candidates to this company as current employees\nreassign_handoff: Choose a colleague who can work a waiting prospect handoff\nrecord_introduction: Record an introduction to this contact that already happened\nrecord_promise: Record something agreed, asked or decided in a captured conversation\nreplace_intro_request: Withdraw your ask and make a fresh ask through another route\nrequest_intro: Ask a colleague to introduce you to this contact\nrestore_profile_field: Put back the value a newer statement replaced\nsave_research: Save the research claims a human accepted, and only those\nsettle_promise: Say a commitment was kept, or that it no longer stands\ntake_over_promise: Take over a commitment you or a colleague made that nobody was asked to keep",
       "enum": [
         "apply_employment_import",
         "backfill_employment_import",
