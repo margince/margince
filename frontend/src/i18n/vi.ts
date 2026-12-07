@@ -9161,6 +9161,20 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "{address} đã đạt giới hạn thư quảng cáo.",
   "compose.sendAnyway.finding.lawfulBasis":
     "Chưa ghi nhận căn cứ pháp lý cho {address}.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "Tin nhắn này không nêu mục đích nào mà bước kiểm tra biết cho {address}.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} không khớp với một liên hệ duy nhất.",
+  "compose.sendAnyway.finding.labelMissing":
+    "Tiêu đề thiếu nhãn quảng cáo mà {address} cần.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} cần nhãn quảng cáo khác với những người nhận còn lại.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Không có dữ liệu nào cho thấy tin nhắn này tới {address} thuộc một giao dịch.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "Theo dữ liệu đã ghi nhận, tin nhắn này tới {address} thuộc loại khác với loại được nêu.",
+  "compose.sendAnyway.thisContact": "liên hệ này",
+  "compose.sendAnyway.editChannel": "Sửa tin nhắn để gửi.",
   "compose.sendAnyway.finding.other":
     "Không thể gửi tin nhắn này tới {address} ở dạng hiện tại.",
   "compose.sendAnyway.finding.none":
@@ -13831,6 +13845,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không khả dụng trên bản cài đặt này",
   "connectors.telegramReadOnly":
     "Chỉ quản trị viên hoặc thành viên Vận hành mới có thể kết nối hoặc đổi bot.",
+  "connectors.botEntity": "Pháp nhân của {name}",
+  "connectors.botEntityHint":
+    "Tin nhắn gửi tới bot được ghi nhận cho pháp nhân này, và câu trả lời qua bot được gửi thay mặt pháp nhân đó. Tin nhắn đã lưu giữ nguyên pháp nhân của chúng.",
+  "connectors.botEntitySaved": "{name} giờ đại diện cho {entity}",
   "connectors.telegramEditToken": "Thay token",
   "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":

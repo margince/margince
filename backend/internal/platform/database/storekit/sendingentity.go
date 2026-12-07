@@ -60,3 +60,29 @@ func LegalEntityOfSQL(user string) string {
 		      WHERE m.user_id = ` + user + `),
 		    (SELECT id FROM legal_entity WHERE is_default))`
 }
+
+// ChannelEntitySQL is the legal entity the channel_connection row aliased conn
+// speaks for: the live entity an admin set on it, else its owner's, else the
+// default. Capture stamps it on what the connection files, and a reply through
+// the connection goes out for it.
+func ChannelEntitySQL(conn string) string {
+	return `coalesce(
+		    (SELECT le.id FROM legal_entity le WHERE le.id = ` + conn + `.legal_entity_id AND le.archived_at IS NULL),
+		    ` + LegalEntityOfSQL(conn+`.owner_user_id`) + `)`
+}
+
+// WorkspaceBotEntity is ChannelEntitySQL for the workspace's own live bot of
+// provider. Zero when no such bot is connected.
+func WorkspaceBotEntity(ctx context.Context, tx pgx.Tx, provider string) (ids.UUID, error) {
+	var entity *ids.UUID
+	err := tx.QueryRow(ctx, `SELECT `+ChannelEntitySQL("bot")+` FROM channel_connection bot
+		  WHERE bot.provider = $1 AND bot.account_id IS NULL AND bot.parent_connection_id IS NULL
+		    AND bot.archived_at IS NULL`, provider).Scan(&entity)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && entity == nil) {
+		return ids.Nil, nil
+	}
+	if err != nil {
+		return ids.Nil, fmt.Errorf("read the legal entity the %s bot speaks for: %w", provider, err)
+	}
+	return *entity, nil
+}

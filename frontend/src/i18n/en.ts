@@ -9378,6 +9378,20 @@ export const en = {
     "{address} reached the marketing message limit.",
   "compose.sendAnyway.finding.lawfulBasis":
     "No lawful basis is on record for {address}.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "This message names no purpose the check knows for {address}.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} matches no single contact.",
+  "compose.sendAnyway.finding.labelMissing":
+    "The subject lacks the advertising label {address} needs.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} needs a different advertising label than the other recipients.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Nothing on record shows this message to {address} is part of a transaction.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "The record reads this message to {address} as another kind than the one it names.",
+  "compose.sendAnyway.thisContact": "this contact",
+  "compose.sendAnyway.editChannel": "Edit the message to send it.",
   "compose.sendAnyway.finding.other":
     "This message cannot be sent to {address} as it stands.",
   "compose.sendAnyway.finding.none":
@@ -14107,6 +14121,10 @@ export const en = {
   "connectors.telegramNotConfiguredTitle": "Not available on this installation",
   "connectors.telegramReadOnly":
     "Only an administrator or operations user can connect or change the bot.",
+  "connectors.botEntity": "Legal entity of {name}",
+  "connectors.botEntityHint":
+    "Messages to the bot are recorded for this entity, and replies through it go out for it. Messages already filed keep their entity.",
+  "connectors.botEntitySaved": "{name} now speaks for {entity}",
   "connectors.telegramEditToken": "Replace token",
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":

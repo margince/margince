@@ -11737,6 +11737,34 @@ export interface paths {
         patch: operations["updateBusinessChatCapture"];
         trace?: never;
     };
+    "/channel-connections/{id}/legal-entity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Choose the legal entity a bot connection speaks for.
+         * @description Messages the bot files from now on are recorded for this entity, and a reply through the
+         *     bot goes out for it. The consent check reads a customer's message to the bot as evidence for
+         *     this entity only. Messages filed before the change keep their entity. Admin only, in a
+         *     signed-in session. An unknown or archived entity is refused with `422`
+         *     `unknown_legal_entity`. A Telegram Business account is not a bot connection, so its id
+         *     answers `404`.
+         */
+        put: operations["setChannelConnectionLegalEntity"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/channel-connections/{id}/retry": {
         parameters: {
             query?: never;
@@ -35256,6 +35284,11 @@ export interface components {
             readonly lastUpdateAt?: string | null;
             /** @description Whether a connected Telegram bot has not polled for longer than the grace, judged on the server clock; a bot never polled counts from its connection. False for every other provider. */
             readonly pollingStopped?: boolean;
+            /**
+             * Format: uuid
+             * @description The legal entity the bot speaks for: the one an admin chose with `setChannelConnectionLegalEntity`, else the default entity. Messages it files are recorded for this entity, and a reply through it goes out for it.
+             */
+            readonly legalEntityId?: string;
         };
         /** @description What Telegram answered about a connected bot when it was checked. Nothing is stored; each check asks again. */
         TelegramBotSetup: {
@@ -35269,6 +35302,13 @@ export interface components {
             webhookRegistered?: boolean;
             /** @description Updates Telegram holds that no reader has taken yet. A number that keeps growing means updates arrive faster than they are taken, or are not taken at all. */
             pendingUpdates?: number;
+        };
+        SetChannelConnectionLegalEntityRequest: {
+            /**
+             * Format: uuid
+             * @description A live entity from `listLegalEntities`.
+             */
+            legalEntityId: string;
         };
         UpdateBusinessChatCaptureRequest: {
             enabled: boolean;
@@ -88919,6 +88959,46 @@ export interface operations {
             404: components["responses"]["NotFound"];
             422: components["responses"]["ValidationError"];
             /** @description Messaging accounts are not configured. */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setChannelConnectionLegalEntity: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Opaque resource id (UUID; ordering semantics are not exposed). */
+                id: components["parameters"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetChannelConnectionLegalEntityRequest"];
+            };
+        };
+        responses: {
+            /** @description The connection as it now stands. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChannelConnection"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["PermissionDenied"];
+            404: components["responses"]["NotFound"];
+            422: components["responses"]["ValidationError"];
+            /** @description This deployment serves no messaging channels (`code: channel_connections_not_configured`). */
             503: {
                 headers: {
                     [name: string]: unknown;

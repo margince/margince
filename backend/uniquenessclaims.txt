@@ -296,7 +296,6 @@ internal/modules/automation/handlers_event.go#const block at const dealStageStat
 internal/modules/automation/handlers_event.go#const fieldKind
 internal/modules/automation/rundetail.go#func stagedApprovalDetail
 internal/modules/capture/backfill.go#func latestBackfill
-internal/modules/capture/channelconn.go#const channelConnectionColumns
 internal/modules/capture/channelconnfixture_test.go#method countingVault.mintedRefs
 internal/modules/capture/channelconnfixture_test.go#method fakeTelegram.clearedWebhooks
 internal/modules/capture/channelsend.go#method Registry.liveChannelBindings

@@ -291,6 +291,9 @@ func (s *Store) SendMessage(ctx context.Context, anchorID ids.ActivityID, in Sen
 			return err
 		}
 		var err error
+		if message.entity, err = storekit.WorkspaceBotEntity(ctx, tx, provider); err != nil {
+			return err
+		}
 		sent, _, err = logActivityInTx(ctx, tx, message.activity())
 		if err != nil {
 			return err
@@ -416,6 +419,9 @@ type outboundChannelMessage struct {
 	// needs it: a reply to a message the subject sent is a reply, and the
 	// anchor is what says so without the caller having to.
 	anchorID ids.ActivityID
+	// entity is the legal entity the bot speaks for, which the reply goes out
+	// for. Zero when no bot row names one, and the sender's entity applies.
+	entity ids.UUID
 }
 
 // activity is the timeline row the reply commits — the row that makes the sent
@@ -450,7 +456,8 @@ func (m outboundChannelMessage) activity() LogActivityInput {
 		// reply-detection joins an inbound message against outbound activities
 		// on this key, so a reply filed anywhere else is a reply that
 		// conversation never had.
-		ThreadKey: m.conversation.threadKey,
+		ThreadKey:            m.conversation.threadKey,
+		correspondenceEntity: m.entity,
 	})
 }
 
@@ -491,6 +498,7 @@ func (m outboundChannelMessage) delivery(activityID ids.ActivityID) ChannelDeliv
 			OperatorReason:    m.in.OperatorReason,
 			Evidence:          m.evidence(),
 			AnchorActivityID:  m.anchorID.UUID,
+			SendingEntity:     m.entity,
 			Links:             linkedRecordIDs(m.links),
 			Body:              m.in.Body,
 			AuthoredBody:      m.in.Body,

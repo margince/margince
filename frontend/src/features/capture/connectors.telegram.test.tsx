@@ -13,6 +13,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { components } from "../../api/schema";
+import { pickOption } from "../../design-system/select-testing";
 import { LocaleProvider } from "../../i18n";
 import { en as englishCopy } from "../../i18n/en";
 import { useMe } from "../../lib/session";
@@ -40,6 +41,10 @@ type StubOpts = {
   setup?: components["schemas"]["TelegramBotSetup"];
   /** What POST /channel-connections/{id}/retry answers; the ids it was asked for land in `retried`. */
   retry?: { retried: number; asked: string[] };
+  /** What GET /legal-entities answers. */
+  entities?: components["schemas"]["LegalEntity"][];
+  /** The bodies PUT /channel-connections/{id}/legal-entity was sent. */
+  chosenEntities?: unknown[];
 };
 
 function stubApi(opts: StubOpts) {
@@ -65,6 +70,17 @@ function stubApi(opts: StubOpts) {
       }
       if (path.endsWith("/setup") && opts.setup) {
         return jsonResponse(opts.setup);
+      }
+      if (path.endsWith("/legal-entities") && opts.entities) {
+        return jsonResponse({ data: opts.entities });
+      }
+      if (path.endsWith("/legal-entity") && request.method === "PUT") {
+        const body = await request.json();
+        opts.chosenEntities?.push(body);
+        return jsonResponse({
+          ...opts.channels?.[0],
+          legalEntityId: body.legalEntityId,
+        });
       }
       if (path.endsWith("/me") && request.method === "GET") {
         return jsonResponse(opts.me ?? meFixture({}));
@@ -658,5 +674,83 @@ describe("a Telegram bot that stopped polling", () => {
     );
     expect(await screen.findByText(/Queued 2 retained events/)).toBeVisible();
     expect(retry.asked).toEqual([`/v1/channel-connections/${bot.id}/retry`]);
+  });
+});
+
+describe("the Telegram bot's legal entity", () => {
+  const entity = (
+    id: string,
+    name: string,
+    isDefault: boolean,
+  ): components["schemas"]["LegalEntity"] => ({
+    id,
+    is_default: isDefault,
+    display_name: name,
+    address: {},
+    member_count: 0,
+    version: 1,
+    created_at: "2026-01-01T00:00:00Z",
+    updated_at: "2026-01-01T00:00:00Z",
+  });
+  const acme = entity("018f3a1b-0000-7000-8000-0000000000e1", "Acme", true);
+  const wien = entity(
+    "018f3a1b-0000-7000-8000-0000000000e2",
+    "Acme Wien",
+    false,
+  );
+  const bot: ChannelConnection = {
+    id: "018f3a1b-0000-7000-8000-0000000000d1",
+    provider: "telegram",
+    channelId: "555000111",
+    channelLabel: "acme_sales_bot",
+    status: "connected",
+    version: 1,
+    legalEntityId: acme.id,
+  };
+  const admin = meFixture({
+    allow: {
+      channel_connection: ["read", "create", "update", "delete"],
+      legal_entity: ["read"],
+    },
+  });
+
+  it("is chosen on the bot's row once the company has two entities", async () => {
+    const chosenEntities: unknown[] = [];
+    stubApi({
+      channels: [bot],
+      me: admin,
+      entities: [acme, wien],
+      chosenEntities,
+    });
+    const user = userEvent.setup();
+    render(<WorkspaceBotPanel provider="telegram" />);
+
+    await user.click(
+      await screen.findByRole("button", {
+        name: "Change Legal entity of Telegram Acme",
+      }),
+    );
+    await pickOption(
+      user,
+      await screen.findByRole("combobox", { name: "Legal entity of Telegram" }),
+      "Acme Wien",
+    );
+    await user.click(screen.getByRole("button", { name: "Save" }));
+    await vi.waitFor(() =>
+      expect(chosenEntities).toEqual([{ legalEntityId: wien.id }]),
+    );
+  });
+
+  it("is not shown while the company has one entity", async () => {
+    stubApi({ channels: [bot], me: admin, entities: [acme] });
+    render(
+      <>
+        <WorkspaceBotPanel provider="telegram" />
+        <SessionSettled />
+      </>,
+    );
+    await screen.findByTestId("telegram-connection");
+    await screen.findByText("session settled");
+    expect(screen.queryByText(/Legal entity of/)).toBeNull();
   });
 });

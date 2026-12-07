@@ -58,10 +58,33 @@ const FINDING_KEYS: Readonly<Record<string, MessageKey>> = {
   hard_bounce: "compose.sendAnyway.finding.bounced",
   frequency_cap_reached: "compose.sendAnyway.finding.tooMany",
   lawful_basis_unconfirmed: "compose.sendAnyway.finding.lawfulBasis",
+  unknown_purpose: "compose.sendAnyway.finding.unknownPurpose",
+  recipient_resolves_to_no_single_subject:
+    "compose.sendAnyway.finding.noSingleContact",
+  subject_label_missing: "compose.sendAnyway.finding.labelMissing",
+  subject_labels_conflict: "compose.sendAnyway.finding.labelsConflict",
+  legacy_transactional_unevidenced:
+    "compose.sendAnyway.finding.transactionUnproven",
+  claim_contradicts_resolution:
+    "compose.sendAnyway.finding.purposeContradicted",
 };
 
 export function findingKey(reasonCode: string): MessageKey {
   return FINDING_KEYS[reasonCode] ?? "compose.sendAnyway.finding.other";
+}
+
+/**
+ * The finding as a sentence. A channel recipient has no address, so the
+ * sentence names "this contact" and starts with a capital where it leads.
+ */
+export function findingSentence(
+  t: Translator,
+  refusal: Readonly<{ reason_code: string; address: string }>,
+): string {
+  const key = findingKey(refusal.reason_code);
+  if (refusal.address) return t(key, { address: refusal.address });
+  const sentence = t(key, { address: t("compose.sendAnyway.thisContact") });
+  return sentence.charAt(0).toLocaleUpperCase() + sentence.slice(1);
 }
 
 /**
@@ -116,7 +139,7 @@ export function InlineBlockers({
         sendUnavailable={sendUnavailable}
         refusal={refusal}
       />
-      <SendAnywayRows {...rows} />
+      <SendAnywayRows isChannelReply={isChannelReply} {...rows} />
     </div>
   );
 }
@@ -127,10 +150,12 @@ export function InlineBlockers({
  * Send anyway cover the whole message.
  */
 export function SendAnywayRows({
+  isChannelReply = false,
   state,
   explanation,
   onExplanationChange,
 }: Readonly<{
+  isChannelReply?: boolean;
   state: InlineReview;
   explanation: string;
   onExplanationChange: (text: string) => void;
@@ -178,9 +203,7 @@ export function SendAnywayRows({
         title={
           lead ? (
             <FindingWithLaw
-              sentence={t(findingKey(lead.reason_code), {
-                address: lead.address,
-              })}
+              sentence={findingSentence(t, lead)}
               provisions={lawsOf(lead)}
             />
           ) : (
@@ -189,7 +212,15 @@ export function SendAnywayRows({
         }
       >
         {lead && <LeadCountry refusal={lead} />}
-        {!state.canSendAnyway && <p>{t("compose.sendAnyway.editOnly")}</p>}
+        {!state.canSendAnyway && (
+          <p>
+            {t(
+              isChannelReply
+                ? "compose.sendAnyway.editChannel"
+                : "compose.sendAnyway.editOnly",
+            )}
+          </p>
+        )}
         {state.changed && <p>{t("directSend.changed")}</p>}
         <MoreFindings refusals={review.refusals.slice(1)} />
       </Callout>
@@ -237,7 +268,7 @@ function MoreFindings({
           <li
             key={`${refusal.address}-${refusal.subject_id ?? ""}-${refusal.reason_code}`}
           >
-            {t(findingKey(refusal.reason_code), { address: refusal.address })}
+            {findingSentence(t, refusal)}
             {withCountry(refusal, t, locale)}
             {refusal.footer_findings?.length
               ? ` ${footerFindingsText(refusal.footer_findings, t, locale)}`

@@ -9419,6 +9419,21 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "{address} hat die Grenze für Werbenachrichten erreicht.",
   "compose.sendAnyway.finding.lawfulBasis":
     "Für {address} ist keine Rechtsgrundlage erfasst.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "Diese Nachricht nennt für {address} keinen Zweck, den die Prüfung kennt.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} passt zu keinem einzelnen Kontakt.",
+  "compose.sendAnyway.finding.labelMissing":
+    "Dem Betreff fehlt die Werbekennzeichnung, die {address} braucht.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} braucht eine andere Werbekennzeichnung als die übrigen Empfänger.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Nichts Erfasstes zeigt, dass diese Nachricht an {address} zu einem Geschäftsvorgang gehört.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "Laut den erfassten Daten ist diese Nachricht an {address} von anderer Art als angegeben.",
+  "compose.sendAnyway.thisContact": "dieser Kontakt",
+  "compose.sendAnyway.editChannel":
+    "Bearbeite die Nachricht, um sie zu senden.",
   "compose.sendAnyway.finding.other":
     "Diese Nachricht kann so nicht an {address} gesendet werden.",
   "compose.sendAnyway.finding.none":
@@ -14215,6 +14230,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
     "Auf dieser Installation nicht verfügbar",
   "connectors.telegramReadOnly":
     "Nur Admins und Operations können den Bot verbinden oder ändern.",
+  "connectors.botEntity": "Rechtsträger von {name}",
+  "connectors.botEntityHint":
+    "Nachrichten an den Bot werden für diesen Rechtsträger erfasst, und Antworten über ihn gehen in seinem Namen hinaus. Bereits erfasste Nachrichten behalten ihren Rechtsträger.",
+  "connectors.botEntitySaved": "{name} spricht jetzt für {entity}",
   "connectors.telegramEditToken": "Token ersetzen",
   "connectors.telegramDisconnectTitle": "Diesen Bot trennen?",
   "connectors.telegramDisconnectBody":

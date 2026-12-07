@@ -225,6 +225,7 @@ func wireChannelConnection(c ChannelConnection, now time.Time) crmcontracts.Chan
 		LastPolledAt:    c.LastPolledAt,
 		LastUpdateAt:    c.LastUpdateAt,
 		PollingStopped:  &pollingStopped,
+		LegalEntityId:   optionalUUID(c.LegalEntityID),
 	}
 }
 
