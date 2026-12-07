@@ -35889,7 +35889,7 @@ paths:
       operationId: updateDealRoomDocument
       security: [ { bearerAuth: [] }, { cookieAuth: [] } ]
       summary: Rename, regroup or reorder a room document.
-      description: The buyer reads the change at once, like adding one, so an agent spends `send` on it. A removed document, and any document of an archived room, answers `409 record_archived`. In a closed or expired room every edit answers `409 deal_room_content_not_editable` first.
+      description: The buyer reads the change at once, like adding one, so an agent spends `send` on it. The answers come in this order: the deal's write authority (`403`), an archived deal or room (`409 record_archived`), a closed or expired room (`409 deal_room_content_not_editable`), then a removed document (`409 record_archived`).
       x-mcp-tool: { verb: update_deal_room_document, router: send_outbound, action: update_room_document, tier: auto_execute, scope: send, served_by: route, ask_user_first: true }
       parameters:
         - $ref: '#/components/parameters/IfMatch'
