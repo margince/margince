@@ -369,10 +369,8 @@ func resolveGrantID(ctx context.Context, tx pgx.Tx, in revokeTokenInput) (ids.UU
 }
 
 // passportGrantID resolves a presented access token to the grant it was
-// issued under. A locally minted passport — one with no OAuth grant beneath
-// it — reports no grant: this endpoint's one cascade ends a CONNECTION, and a
-// passport with no connection to revoke is, for this purpose, indistinguishable
-// from an unknown token.
+// issued under. A locally minted passport reports no grant, and
+// revokeLocalPassportTx ends it by itself.
 func passportGrantID(ctx context.Context, tx pgx.Tx, hash string) (ids.UUID, error) {
 	var grantID *ids.UUID
 	err := tx.QueryRow(ctx, `SELECT oauth_grant_id FROM passport WHERE token_hash = $1`, hash).
