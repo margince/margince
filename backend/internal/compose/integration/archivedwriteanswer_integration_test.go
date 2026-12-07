@@ -128,6 +128,30 @@ func callOffTheTest(e *apptest.AppEnv, method, path string, headers map[string]s
 	return takeAnswer{status: resp.StatusCode, code: problem.Code}
 }
 
+// A removed document stays removed when its room closes, so a repeat of the
+// removal still answers the removed entry and writes nothing.
+func TestARemovalRepeatedAfterTheRoomClosedAnswersTheRemovedDocument(t *testing.T) {
+	e := archivingApp(t)
+	subject := archiveFixtures["removeDealRoomDocument"](t, e)
+	room := subject.params["id"]
+	path := "/v1" + fillPath("/deal-rooms/{id}/documents/{documentId}", subject.params)
+	first := map[string]string{"If-Match": strconv.FormatInt(subject.version, 10)}
+	mustCall(t, e, "DELETE", path, nil, http.StatusOK, nil)
+	mustCall(t, e, "POST", "/v1/deal-rooms/"+room+"/close", AnyMap{}, http.StatusOK, nil)
+
+	before := tracesOf(t, e, subject.record)
+	var removed struct {
+		ID         string  `json:"id"`
+		ArchivedAt *string `json:"archived_at"`
+	}
+	if status := e.Call(t, "DELETE", path, nil, first, &removed); status != http.StatusOK || removed.ID != subject.record || removed.ArchivedAt == nil {
+		t.Fatalf("removing again in the closed room → %d %+v, want 200 with the removed document", status, removed)
+	}
+	if after := tracesOf(t, e, subject.record); after != before {
+		t.Errorf("the repeat in the closed room wrote audit or event rows: %d → %d", before, after)
+	}
+}
+
 func TestAMergeWithAnArchivedEndIsRefusedAsArchived(t *testing.T) {
 	e := archivingApp(t)
 	for _, kind := range []struct {
