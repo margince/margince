@@ -178,13 +178,13 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 // a shared mailbox through the reader its import pages with.
 func (r *Registry) estimateConnection(ctx context.Context, connID ids.UUID, windowMonths int) (BackfillPreview, error) {
 	var name string
-	var owner *ids.UserID
+	var shared bool
 	var credentialRef *string
 	var authBytes []byte
 	err := r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT provider, user_id, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
-			Scan(&name, &owner, &credentialRef, &authBytes)
+			SELECT provider, user_id IS NULL, credential_ref, auth FROM capture_connection WHERE id = $1`, connID).
+			Scan(&name, &shared, &credentialRef, &authBytes)
 	})
 	if err != nil {
 		return BackfillPreview{}, err
@@ -197,7 +197,7 @@ func (r *Registry) estimateConnection(ctx context.Context, connID ids.UUID, wind
 	if err != nil {
 		return BackfillPreview{}, err
 	}
-	if reader, ok := c.(connector.SharedMailboxReader); ok && owner == nil {
+	if reader, ok := c.(connector.SharedMailboxReader); ok && shared {
 		if c, auth, err = reader.OpenShared(auth); err != nil {
 			return BackfillPreview{}, err
 		}

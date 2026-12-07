@@ -52,7 +52,7 @@ func TestWithBackfillEstimatorWiresThePromotedField(t *testing.T) {
 			"preview handler reads h.estimator, so a shadow assignment would silently disable cost " +
 			"pricing (the h.estimator != nil guard hides it) while every existing handler test still passes")
 	}
-	if s.backfillHandlers.sharedEstimator == nil {
+	if s.sharedEstimator == nil {
 		t.Fatal("WithBackfillEstimator left backfillHandlers.sharedEstimator nil, so a shared mailbox's preview shows no cost")
 	}
 }
