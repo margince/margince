@@ -232,7 +232,7 @@ func (s *Store) RemoveDocument(ctx context.Context, roomID ids.DealRoomID, id id
 		}
 		if err == nil && removed.ArchivedAt != nil {
 			out = removed
-			return refuseArchivedRoom(ctx, tx, roomID)
+			return refuseArchivedRoomOfWritableDeal(ctx, tx, roomID)
 		}
 		room, err := openRoomForContent(ctx, tx, roomID)
 		if err != nil {

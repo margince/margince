@@ -61,6 +61,19 @@ func acceptsContent(state string) bool {
 	return true
 }
 
+// refuseArchivedRoomOfWritableDeal asks what openRoomForContent asks before the
+// room's state: the deal's write authority, then whether the room is archived.
+func refuseArchivedRoomOfWritableDeal(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID) error {
+	room, err := readRoom(ctx, tx, roomID)
+	if err != nil {
+		return err
+	}
+	if err := ensureDealWritable(ctx, tx, room); err != nil {
+		return err
+	}
+	return auth.RefuseArchived(ctx, tx, roomObject, roomID.UUID)
+}
+
 // openRoomForContent returns the room a content write is about to land in,
 // with its state settled under a lock.
 //

@@ -10,11 +10,14 @@ package integration
 // the archive operations themselves; these are the other writes on the record.
 
 import (
+	"context"
+	"encoding/json"
 	"net/http"
 	"strconv"
 	"testing"
 
 	"github.com/margince/margince/backend/internal/compose/integration/apptest"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 )
 
 func archived(t *testing.T, e *apptest.AppEnv, path string) {
@@ -46,6 +49,83 @@ func TestTakingAnArchivedTaskIsRefusedAsArchived(t *testing.T) {
 
 	assertArchivedAnswer(t, e, "taking an archived task", "POST", "/v1/activities/"+task.ID+"/take", nil,
 		map[string]string{"If-Match": strconv.FormatInt(row.Version, 10)})
+}
+
+// A take that queues behind an archive on the task's row reads that archive.
+// It answers as a take of an archived task does.
+func TestATakeQueuedBehindAnArchiveIsRefusedAsArchived(t *testing.T) {
+	e := archivingApp(t)
+	ctx := context.Background()
+	task := made(t, e, "/v1/activities", AnyMap{"kind": "task", "subject": "Raced task"})
+	holder, err := e.Pool.Begin(ctx)
+	if err != nil {
+		t.Fatalf("opening the holding transaction: %v", err)
+	}
+	defer rollbackHolder(t, holder)
+	var holderPID int32
+	if err := holder.QueryRow(ctx, `SELECT pg_backend_pid()`).Scan(&holderPID); err != nil {
+		t.Fatalf("reading the holder's backend: %v", err)
+	}
+	if _, err := holder.Exec(ctx, `SELECT 1 FROM activity WHERE id = $1 FOR UPDATE`, task.ID); err != nil {
+		t.Fatalf("holding the task: %v", err)
+	}
+
+	archive, take := make(chan archiveAnswer, 1), make(chan takeAnswer, 1)
+	returned := make(chan struct{}, 2)
+	go func() {
+		status, err := callArchive(e, "DELETE", "/v1/activities/"+task.ID, nil)
+		archive <- archiveAnswer{status: status, err: err}
+		returned <- struct{}{}
+	}()
+	testdb.AwaitQueuedBehind(t, e.Pool, holderPID, 1, returned, "the archive")
+	go func() {
+		answer := callOffTheTest(e, "POST", "/v1/activities/"+task.ID+"/take", map[string]string{"If-Match": strconv.FormatInt(task.Version, 10)})
+		take <- answer
+		returned <- struct{}{}
+	}()
+	testdb.AwaitQueuedBehind(t, e.Pool, holderPID, 2, returned, "the archive and the take")
+	if err := holder.Rollback(ctx); err != nil {
+		t.Fatalf("releasing the task: %v", err)
+	}
+	if answer := <-archive; answer.err != nil || answer.status < 200 || answer.status > 299 {
+		t.Fatalf("the archive → %d %v, want 2xx", answer.status, answer.err)
+	}
+	if answer := <-take; answer.err != nil || answer.status != http.StatusConflict || answer.code != "record_archived" {
+		t.Errorf("the take behind the archive → %d %q %v, want 409 record_archived", answer.status, answer.code, answer.err)
+	}
+}
+
+type takeAnswer struct {
+	status int
+	code   string
+	err    error
+}
+
+// callOffTheTest is one request that reports its failure instead of ending the
+// test, because it runs off the test's goroutine.
+func callOffTheTest(e *apptest.AppEnv, method, path string, headers map[string]string) takeAnswer {
+	req, err := http.NewRequestWithContext(context.Background(), method, e.TS.URL+path, nil)
+	if err != nil {
+		return takeAnswer{err: err}
+	}
+	for name, value := range headers {
+		req.Header.Set(name, value)
+	}
+	resp, err := e.Client.Do(req)
+	if err != nil {
+		return takeAnswer{err: err}
+	}
+	var problem struct {
+		Code string `json:"code"`
+	}
+	decodeErr := json.NewDecoder(resp.Body).Decode(&problem)
+	if closeErr := resp.Body.Close(); closeErr != nil {
+		return takeAnswer{err: closeErr}
+	}
+	if decodeErr != nil && resp.StatusCode >= 400 {
+		return takeAnswer{status: resp.StatusCode, err: decodeErr}
+	}
+	return takeAnswer{status: resp.StatusCode, code: problem.Code}
 }
 
 func TestAMergeWithAnArchivedEndIsRefusedAsArchived(t *testing.T) {

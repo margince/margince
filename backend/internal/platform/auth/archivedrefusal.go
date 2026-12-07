@@ -97,7 +97,9 @@ func ArchivedAlready(ctx context.Context, tx pgx.Tx, table string, id ids.UUID) 
 // ArchivedOrHidden turns a live probe's ErrNotFound into ErrArchived when the
 // caller can see the row and the row is archived. Any other refusal, and a row
 // the caller cannot see, keeps the probe's own answer. A live write calls it
-// only after its live lock missed, so the happy path costs nothing.
+// only after its live probe or lock missed, so the happy path costs nothing.
+// As for RefuseArchived, a table scoped through another record asks its own
+// gate before this.
 func ArchivedOrHidden(ctx context.Context, tx pgx.Tx, table string, id ids.UUID, refusal error) error {
 	if !errors.Is(refusal, apperrors.ErrNotFound) || recordkinds.IsExtensionName(table) {
 		return refusal
