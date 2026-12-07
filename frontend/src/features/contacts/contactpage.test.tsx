@@ -296,8 +296,9 @@ describe("a moment action that opens the composer", () => {
 
   it("writes to the address that was pressed, not the primary", async () => {
     const user = userEvent.setup();
+    const emails = view.contact.emails ?? [];
     const second = {
-      ...view.contact.emails[0],
+      ...emails[0],
       id: "pe-2",
       email: "d.brandt@nordwand.example",
       is_primary: false,
@@ -306,7 +307,7 @@ describe("a moment action that opens the composer", () => {
     const twoAddresses = {
       ...view,
       moment: quietMoment,
-      contact: { ...view.contact, emails: [...view.contact.emails, second] },
+      contact: { ...view.contact, emails: [...emails, second] },
     };
     mount("overview", twoAddresses, [mailAllowed]);
 
