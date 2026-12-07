@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: BUSL-1.1
 // SPDX-FileCopyrightText: 2026 Gradion
 
-import { useQuery } from "@tanstack/react-query";
 import {
   Briefcase,
   type LucideIcon,
@@ -17,6 +16,7 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { usePanelFocusAfterWrite } from "../../design-system/panel";
 import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -30,10 +30,7 @@ import {
 } from "./connectors.addchannel.model";
 import type { StepNav } from "./connectors.addchannel.parts";
 import { BotFlow } from "./connectors.addchannel.telegram";
-import {
-  businessAccountsKey,
-  listBusinessAccounts,
-} from "./connectors.businessapi";
+import { useBusinessAccounts } from "./connectors.businessapi";
 import { useChannelConnections } from "./connectors.telegram";
 
 // Each card says where customers write, who reads it and where staff reply,
@@ -95,10 +92,26 @@ export function AddCustomerChannel() {
   const canCreate = useCanWrite("channel_connection", "create");
   const canCheck = useCanWrite("channel_connection", "update");
   const [open, setOpen] = useState(false);
-  if (!canCreate || !canCheck) return null;
+  const bots = useChannelConnections();
+  const whatsapp = useBusinessAccounts("whatsapp", { enabled: canCheck });
+  const zalo = useBusinessAccounts("zalo-oa", { enabled: canCheck });
+  if (!canCreate || !canCheck || bots.data?.notConfigured) return null;
+  // The page's one filled button while no customer channel exists yet; once
+  // one does, the cards' own rows carry the next step.
+  const first =
+    bots.isSuccess &&
+    whatsapp.isSuccess &&
+    zalo.isSuccess &&
+    !bots.data.data.some((bot) => bot.provider === "telegram") &&
+    whatsapp.data.data.length === 0 &&
+    zalo.data.data.length === 0;
   return (
     <>
-      <Button aria-haspopup="dialog" onClick={() => setOpen(true)}>
+      <Button
+        variant={first ? "primary" : undefined}
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
         <Plus aria-hidden /> {t("addChannel.open")}
       </Button>
       {open && <AddChannelDialog onClose={() => setOpen(false)} />}
@@ -106,13 +119,33 @@ export function AddCustomerChannel() {
   );
 }
 
+/** Focus for this dialog opened from a card's Set up row. The dialog reads the
+ *  card's own lists, so a channel it connects has removed that row by the close;
+ *  focus then goes to the card's title. Call it inside the card's `Panel`. */
+export function useSetUpFocus() {
+  const focus = usePanelFocusAfterWrite();
+  const opener = useRef<Element | null>(null);
+  return {
+    opened: () => {
+      opener.current = document.activeElement;
+      focus.opened();
+    },
+    closed: () => {
+      if (!opener.current?.isConnected) focus.landed();
+    },
+    target: focus.target,
+  };
+}
+
 export function AddChannelDialog({
   onClose,
   startWith,
+  returnFocusTo,
 }: Readonly<{
   onClose: () => void;
   /** Opens on that channel's first step, as a provider panel's Connect does. */
   startWith?: CustomerChannel;
+  returnFocusTo?: () => HTMLElement | null;
 }>) {
   const t = useT();
   const toast = useToast();
@@ -150,7 +183,13 @@ export function AddChannelDialog({
     last: step === steps.length - 1,
   };
   return (
-    <Modal open onClose={onClose} labelledBy={titleId} intent="form">
+    <Modal
+      open
+      onClose={onClose}
+      labelledBy={titleId}
+      intent="form"
+      returnFocusTo={returnFocusTo}
+    >
       <Heading
         size="large"
         id={titleId}
@@ -223,14 +262,8 @@ function availability(
 
 function useChannelAvailability(): Record<CustomerChannel, Availability> {
   const chat = availability(useChannelConnections());
-  const whatsapp = useQuery({
-    queryKey: businessAccountsKey("whatsapp"),
-    queryFn: () => listBusinessAccounts("whatsapp"),
-  });
-  const zalo = useQuery({
-    queryKey: businessAccountsKey("zalo-oa"),
-    queryFn: () => listBusinessAccounts("zalo-oa"),
-  });
+  const whatsapp = useBusinessAccounts("whatsapp");
+  const zalo = useBusinessAccounts("zalo-oa");
   return {
     bot: chat,
     account: chat,
@@ -252,15 +285,24 @@ function ChannelChoice({
 }>) {
   const t = useT();
   const available = useChannelAvailability();
+  // The company has one bot; a second token would replace it.
+  const bots = useChannelConnections().data;
+  const hasBot =
+    bots?.notConfigured === false &&
+    bots.data.some((bot) => bot.provider === "telegram");
   const choices: Choice<CustomerChannel>[] = CUSTOMER_CHANNELS.map(
     (channel) => {
       const { name, choice, off, mark: Mark } = CHANNEL_COPY[channel];
       const refused = available[channel].available === false;
+      const taken = channel === "bot" && hasBot;
+      let description = t(choice);
+      if (refused) description = t(off);
+      else if (taken) description = t("addChannel.botExists");
       return {
         value: channel,
         label: t(name),
-        description: t(refused ? off : choice),
-        disabled: refused,
+        description,
+        disabled: refused || taken,
         mark: <Mark />,
       };
     },

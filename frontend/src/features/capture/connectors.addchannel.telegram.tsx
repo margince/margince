@@ -2,7 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import { useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { type Ref, useRef, useState } from "react";
 import { api } from "../../api/client";
 import type { components } from "../../api/schema";
 import { Button } from "../../design-system/atoms";
@@ -54,7 +54,7 @@ export function useTelegramBot() {
  * that exists. The form keeps the bot it opened for, so the new bot landing
  * in the list does not remount it over its success view.
  */
-export function useBotForm() {
+export function useBotForm(returnFocusTo?: () => HTMLElement | null) {
   const [target, setTarget] = useState<ChannelConnection | "new" | null>(null);
   const replacing = target !== null && target !== "new" ? target : undefined;
   const close = () => setTarget(null);
@@ -66,15 +66,19 @@ export function useBotForm() {
       connection={replacing}
       onClose={close}
       onConnected={close}
+      returnFocusTo={returnFocusTo}
     />
   );
   return { open: (bot?: ChannelConnection) => setTarget(bot ?? "new"), form };
 }
 
-function ReplaceToken({ onClick }: Readonly<{ onClick: () => void }>) {
+function ReplaceToken({
+  onClick,
+  ref,
+}: Readonly<{ onClick: () => void; ref?: Ref<HTMLButtonElement> }>) {
   const t = useT();
   return (
-    <Button aria-haspopup="dialog" onClick={onClick}>
+    <Button ref={ref} aria-haspopup="dialog" onClick={onClick}>
       {t("connectors.telegramEditToken")}
     </Button>
   );
@@ -87,7 +91,10 @@ export function BotFlow({
 }: Readonly<{ step: number; nav: StepNav }>) {
   const t = useT();
   const { query, bot } = useTelegramBot();
-  const botForm = useBotForm();
+  // A first connect takes away the Paste button that opened the form; its
+  // place goes to Replace token.
+  const replaceButton = useRef<HTMLButtonElement>(null);
+  const botForm = useBotForm(() => replaceButton.current);
   const replace = () => botForm.open(bot);
   let body = null;
   if (step === 0) {
@@ -101,7 +108,7 @@ export function BotFlow({
                 title={t("addChannel.bot.connected", {
                   username: bot.channelLabel,
                 })}
-                action={<ReplaceToken onClick={replace} />}
+                action={<ReplaceToken ref={replaceButton} onClick={replace} />}
               />
             </Checklist>
           ) : (

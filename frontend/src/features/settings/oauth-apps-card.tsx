@@ -195,7 +195,6 @@ export function OAuthProviderRow({
             <ProviderRow
               mark={<ProviderMark providerKey={provider} />}
               name={name}
-              headingLevel="h3"
               status={{
                 tone: statusTone(SOURCE_STATUS[origin].kind),
                 label: t(SOURCE_STATUS[origin].label),
