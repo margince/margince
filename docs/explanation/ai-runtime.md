@@ -452,7 +452,10 @@ a model call.
     the group's tier, so a new binding changes the price at once. If that tier now has no binding, it is
     the head of the ladder.
   - **Expected units** come from what the connection's completed backfill runs found: messages to sort,
-    contacts to enrich, records to embed. A run measures its own yield as it pages.
+    contacts to enrich, senders and threads to rule on, records to embed. A run measures its own yield as it
+    pages.
+  - **Mail already stored is not priced.** A completed run's scanned messages are stored, and a re-import or
+    a wider window replays them without AI work, so only the messages beyond that count are priced.
   - The counterparty resolver reports whether an `ensure` call *made* a contact or company, or matched rows
     that already existed. Those counts commit in the same statement as `scanned`/`captured`, so a page
     that fails to commit counts nothing.

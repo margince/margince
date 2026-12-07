@@ -368,6 +368,20 @@ export function EstimateCard({
           })}
         </p>
       )}
+      {preview &&
+        costMinor !== undefined &&
+        typeof preview.estimated_messages === "number" &&
+        preview.estimated_messages > 0 && (
+          <p className="t-caption">
+            {t("backfill.estimateRate", {
+              rate: formatMoney(
+                Math.round((costMinor * 1000) / preview.estimated_messages),
+                preview.currency ?? FALLBACK_CURRENCY,
+                locale,
+              ),
+            })}
+          </p>
+        )}
       {preview?.estimate_is_floor && costMinor !== undefined && (
         <p className="t-caption">{t("backfill.costFloorNote")}</p>
       )}

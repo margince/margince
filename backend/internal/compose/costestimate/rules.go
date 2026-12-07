@@ -99,6 +99,30 @@ var unitRulesByName = map[string]unitRule{
 		// Per entity: input-only — no output, no cache.
 		floor: ai.Usage{TokensIn: embedItemTokens},
 	},
+	"per_sender": {
+		// The verdict engine rules on each first-time sender a page meets, so
+		// units follow the contacts the run minted. Zero means "ratio unavailable"
+		// for the reason per_contact gives.
+		observedUnits: func(scanned int64, y capture.BackfillYields) (int64, bool) {
+			if y.ContactsCreated == 0 {
+				return 0, false
+			}
+			return scanned * y.ContactsCreated / y.Scanned, true
+		},
+		observedDenom: func(slices []ai.ServedTaskTotal, _ int64) int64 { return sumCompletedCalls(slices) },
+		denomIsCalls:  true, // one verdict call per sender
+		floor:         ai.Usage{TokensIn: senderVerdictInTokens, TokensOut: verdictOutTokens},
+	},
+	"per_thread": {
+		// Upper bound: a thread holds one or more captured messages, so counting
+		// captured messages never under-quotes.
+		observedUnits: func(scanned int64, y capture.BackfillYields) (int64, bool) {
+			return scanned * y.Captured / y.Scanned, true
+		},
+		observedDenom: func(slices []ai.ServedTaskTotal, _ int64) int64 { return sumCompletedCalls(slices) },
+		denomIsCalls:  true, // one verdict call per thread
+		floor:         ai.Usage{TokensIn: threadVerdictInTokens, TokensOut: verdictOutTokens},
+	},
 }
 
 // unitRuleFor resolves the rule the contract names for a task. The bool is
@@ -122,7 +146,10 @@ func unitRuleFor(task ai.Task) (unitRule, bool) {
 // + the embed lane). It is iterated in this fixed order for a deterministic
 // estimate; TestEveryBackfillTaskHasAUnitRule asserts it matches the set of
 // tasks the contract prices exactly.
-var backfillTasks = []ai.Task{ai.TaskCaptureClassify, ai.TaskEnrich, ai.TaskEmbeddings}
+var backfillTasks = []ai.Task{
+	ai.TaskCaptureClassify, ai.TaskEnrich, ai.TaskCaptureCounterpartyVerdict,
+	ai.TaskCaptureConfidentialityVerdict, ai.TaskEmbeddings,
+}
 
 // sumCompletedCalls totals the COMPLETED served calls (error_sentinel IS NULL,
 // excluding metering_failed retries) across a task's window slices — the

@@ -265,6 +265,16 @@ describe("the connect-time backfill payoff", () => {
     expect(screen.queryByText(/EUR/)).toBeNull();
   });
 
+  it("shows the cost per 1,000 emails, so a wrong divisor is visible at once", async () => {
+    stubApi({
+      statuses: [statusNone],
+      preview: { ...previewOf(400), estimated_cost_minor: 250 },
+    });
+    render(<BackfillPanel onClose={noop} provider="gmail" />);
+
+    expect(await screen.findByText(/per 1,000 emails: about US\$6\.25/)).toBeTruthy();
+  });
+
   it("starts the import only on the explicit consent click", async () => {
     const calls = stubApi({
       statuses: [statusNone],
