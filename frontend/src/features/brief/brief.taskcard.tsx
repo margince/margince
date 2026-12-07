@@ -116,11 +116,7 @@ function TaskDone({ item }: Readonly<{ item: WorklistItem }>) {
     <Tick
       item={item}
       pending={done.pending}
-      onDone={() =>
-        void (item.business_reply
-          ? done.completeWithoutUndo()
-          : done.complete())
-      }
+      onDone={() => void done.complete()}
     />
   );
 }
