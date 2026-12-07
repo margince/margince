@@ -45,7 +45,7 @@ func TestWithBackfillEstimatorWiresThePromotedField(t *testing.T) {
 
 	WithBackfillEstimator(router)(s, nil)
 
-	// Assert the explicit embedded selector on purpose: the promoted name would be
+	// Assert the explicit embedded selector: the promoted name would be
 	// tautological and pass even if a shadow `Server.estimator` hid the handler's field.
 	if s.backfillHandlers.estimator == nil { //nolint:staticcheck // QF1008 intentional, see above
 		t.Fatal("WithBackfillEstimator left backfillHandlers.estimator nil — the value-receiver " +
