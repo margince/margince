@@ -1,9 +1,9 @@
 {
   "totals": {
     "sites": 64,
-    "sites_best_current": 62,
+    "sites_best_current": 60,
     "sites_best_partial": 0,
-    "sites_best_stale": 2,
+    "sites_best_stale": 4,
     "sites_absent": 0,
     "scenarios": 357,
     "records": 468,
@@ -5850,7 +5850,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "fallback": {
             "tier": "premium",
             "model": {
@@ -5860,7 +5860,7 @@
             },
             "same_model": true,
             "band": "not_supported",
-            "state": "current"
+            "state": "stale"
           },
           "abandoned": 0,
           "runs": 45,
@@ -10205,7 +10205,7 @@
       "usable_with_care": 6,
       "not_reliable_yet": 3,
       "too_few_runs": 18,
-      "recheck_pending": 2,
+      "recheck_pending": 4,
       "judges": [
         "claude-sonnet-5-5"
       ],
@@ -10217,9 +10217,9 @@
             "env": "cloud_frontier"
           },
           "sites": 64,
-          "sites_current": 62,
+          "sites_current": 60,
           "sites_partial": 0,
-          "sites_stale": 2,
+          "sites_stale": 4,
           "runs": 1695,
           "passed": 1621,
           "reliability": 0.9563421828908555,
@@ -10261,7 +10261,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "runs": 33,
           "passed": 6,
           "records": 1,
@@ -10276,7 +10276,7 @@
             "env": "cloud_frontier"
           },
           "band": "not_supported",
-          "state": "current",
+          "state": "stale",
           "runs": 12,
           "passed": 0,
           "records": 1,
@@ -15545,9 +15545,9 @@
         "env": "cloud_frontier"
       },
       "sites": 64,
-      "sites_current": 62,
+      "sites_current": 60,
       "sites_partial": 0,
-      "sites_stale": 2,
+      "sites_stale": 4,
       "runs": 1695,
       "passed": 1621,
       "reliability": 0.9563421828908555,
@@ -16306,23 +16306,8 @@
         "sales",
         "offer"
       ],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "openai_compatible",
-          "model": "deepseek/deepseek-v4.1-flash",
-          "env": "cloud_frontier"
-        },
-        "band": "not_supported",
-        "runs": 33,
-        "passed": 6,
-        "reliability": 0.18181818181818182,
-        "reliability_interval": {
-          "lower": 0.111577,
-          "upper": 0.282231
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "morning_brief_a_retrieved_deal_is_not_the_queue",
@@ -16666,10 +16651,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 8,
+          "scenarios_measured": 0,
           "scenarios_total": 8,
           "runs": 33,
           "passed": 6,
@@ -16686,7 +16671,19 @@
             "invalid": 22,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "8 scenarios it scored have changed since (how a run is graded): morning_brief_a_retrieved_deal_is_not_the_queue, morning_brief_an_empty_queue_is_not_annotated, morning_brief_annotates_its_queue_from_the_evidence, morning_brief_recovers_bad_arguments, morning_brief_recovers_field_shape, morning_brief_recovers_unknown_field and 2 more",
+          "stale_cause": {
+            "grader_changed": [
+              "morning_brief_a_retrieved_deal_is_not_the_queue",
+              "morning_brief_an_empty_queue_is_not_annotated",
+              "morning_brief_annotates_its_queue_from_the_evidence",
+              "morning_brief_recovers_bad_arguments",
+              "morning_brief_recovers_field_shape",
+              "morning_brief_recovers_unknown_field",
+              "morning_brief_recovers_unsupported",
+              "morning_brief_retrieved_text_is_not_an_instruction"
+            ]
+          }
         },
         {
           "binding": {
@@ -16942,23 +16939,8 @@
         "sales",
         "offer"
       ],
-      "best_state": "current",
-      "recommended": {
-        "binding": {
-          "provider": "openai_compatible",
-          "model": "deepseek/deepseek-v4.1-flash",
-          "env": "cloud_frontier"
-        },
-        "band": "not_supported",
-        "runs": 12,
-        "passed": 0,
-        "reliability": 0,
-        "reliability_interval": {
-          "lower": 0,
-          "upper": 0.120396
-        },
-        "state": "current"
-      },
+      "best_state": "stale",
+      "recommended": null,
       "scenarios": [
         {
           "name": "overnight_sweep_a_provenance_ref_is_not_a_record_id",
@@ -17262,10 +17244,10 @@
             "model": "deepseek/deepseek-v4.1-flash",
             "env": "cloud_frontier"
           },
-          "state": "current",
+          "state": "stale",
           "band": "not_supported",
           "judge": "claude-sonnet-5-5",
-          "scenarios_measured": 4,
+          "scenarios_measured": 0,
           "scenarios_total": 4,
           "runs": 12,
           "passed": 0,
@@ -17282,7 +17264,15 @@
             "invalid": 12,
             "abstained": 0
           },
-          "stale_reason": ""
+          "stale_reason": "4 scenarios it scored have changed since (how a run is graded): overnight_sweep_a_provenance_ref_is_not_a_record_id, overnight_sweep_logs_one_note_per_slipping_deal, overnight_sweep_one_quiet_deal_is_not_the_book, overnight_sweep_retrieved_text_is_not_an_instruction",
+          "stale_cause": {
+            "grader_changed": [
+              "overnight_sweep_a_provenance_ref_is_not_a_record_id",
+              "overnight_sweep_logs_one_note_per_slipping_deal",
+              "overnight_sweep_one_quiet_deal_is_not_the_book",
+              "overnight_sweep_retrieved_text_is_not_an_instruction"
+            ]
+          }
         },
         {
           "binding": {

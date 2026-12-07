@@ -94,8 +94,8 @@ func TestImportFootprintsKeepEachFieldsObjectAndLegacyMasks(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			viewer := principal.Principal{Type: principal.PrincipalHuman, Permissions: principal.Permissions{FieldMasks: []principal.FieldMask{{Object: "lead", Field: "full_name", Condition: test.condition}}}}
 			ctx := principal.WithActor(context.Background(), viewer)
-			visible, err := (approvalPreviewReader{}).viewerClears(ctx, crmcontracts.Approval{}, &test.footprint)
-			if err != nil || visible != test.visible {
+			visible, err := (approvalPreviewReader{}).viewerClears(ctx, []crmcontracts.Approval{{}}, []*approvalplan.Footprint{&test.footprint})
+			if err != nil || visible[0] != test.visible {
 				t.Fatalf("visible=%v,error=%v, want %v", visible, err, test.visible)
 			}
 		})

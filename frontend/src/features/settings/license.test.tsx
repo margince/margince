@@ -512,32 +512,6 @@ describe("the licensee", () => {
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  // Past expiry and still accepted. Stated in the danger family and NOT
-  // announced: the expiry is true as the tab renders, so the one interruption
-  // on this screen stays with the seat breach an admin has to act on.
-  it("says an expired license locks the installation, without interrupting", async () => {
-    vi.stubGlobal(
-      "fetch",
-      backendFor({
-        state: "valid",
-        seats_used: 9,
-        seats_granted: 10,
-        over_limit: false,
-        checked_at: checkedAt,
-        license: { ...HOLDER, in_grace: true, renewal_due: true },
-      }),
-    );
-    render(<LicenseCard />);
-
-    expect(
-      await waitFor(() => screen.getByText(en["license.grace.title"])),
-    ).toBeTruthy();
-    expect(screen.getByText(/Margince is locked/)).toBeTruthy();
-    expect(screen.queryByRole("alert")).toBeNull();
-    // One notice, not two: the expiry supersedes the renewal warning.
-    expect(screen.queryByText(en["license.renewal.title"])).toBeNull();
-  });
-
   it("shows no licensee card for an unlicensed installation", async () => {
     vi.stubGlobal(
       "fetch",

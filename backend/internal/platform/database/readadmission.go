@@ -19,6 +19,10 @@ import (
 
 const readAdmissionTimeout = 15 * time.Second
 
+// ErrReadCapacity is a read that waited its whole allowance for a read slot
+// while its caller still waited. The same read a moment later can succeed.
+var ErrReadCapacity = errors.New("pg: no read capacity within the wait allowance")
+
 // DefaultReadConcurrency leaves room for short requests beside heavy reads.
 const DefaultReadConcurrency = 3
 
@@ -121,6 +125,9 @@ func (a *readAdmission) acquire(ctx context.Context) error {
 	updatePeak(&a.maxWait, int64(elapsed))
 	if meter, ok := StatementMeterOf(ctx); ok {
 		meter.add(StatementCost{Admissions: 1, AdmissionWait: elapsed})
+	}
+	if err != nil && ctx.Err() == nil {
+		return fmt.Errorf("%w: %w", ErrReadCapacity, err)
 	}
 	if err != nil {
 		return fmt.Errorf("pg: waiting for read capacity: %w", err)

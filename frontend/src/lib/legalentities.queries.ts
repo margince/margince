@@ -10,6 +10,8 @@ import {
 import { api } from "../api/client";
 import type { components } from "../api/schema";
 import { ifMatch } from "../api/version";
+import type { Translator } from "../i18n";
+import { useCan } from "./capability";
 import { postMultipart } from "./multipart";
 import { unwrap } from "./problem";
 
@@ -194,4 +196,33 @@ export function useAssignLegalEntity() {
     // both, so every entity read is stale.
     onSuccess: () => qc.invalidateQueries({ queryKey: LEGAL_ENTITIES_KEY }),
   });
+}
+
+/**
+ * The entities a member can be placed in, and the default one a member with
+ * no assignment works for. The default is undefined while there is nothing to
+ * choose: the reader may not read entities, or the installation has only one.
+ */
+export function useEntityChoice(enabled: boolean): Readonly<{
+  entities: readonly LegalEntity[];
+  fallback: LegalEntity | undefined;
+}> {
+  const shown = useCan("legal_entity", "read") && enabled;
+  const entities = useLegalEntities(shown).data ?? [];
+  const fallback = entities.find((entity) => entity.is_default);
+  if (!shown || entities.length < 2) {
+    return { entities: [], fallback: undefined };
+  }
+  return { entities, fallback };
+}
+
+/** An entity picker's options, each entity under the name it shows. */
+export function entityOptions(
+  t: Translator,
+  entities: readonly LegalEntity[],
+): { value: string; label: string }[] {
+  return entities.map((entity) => ({
+    value: entity.id,
+    label: entity.display_name || t("legalEntities.defaultUnnamed"),
+  }));
 }

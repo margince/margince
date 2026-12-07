@@ -264,3 +264,16 @@ func TestRecordMessengerRejectsSendingToAnUnrelatedChannel(t *testing.T) {
 		t.Fatal("the unlinked destination entered delivery")
 	}
 }
+
+func TestASendOnAnArchivedRecordIsRefusedAsArchived(t *testing.T) {
+	t.Parallel()
+	client := &receiptClient{}
+	e, in := setupMessengerSend(t, client)
+	e.exec(t, `UPDATE deal SET archived_at = now() WHERE id = $1`, e.deal)
+	if _, err := e.store.SendMessenger(e.seat(e.rep), RecordDeal, e.deal, "slack", in); !errors.Is(err, apperrors.ErrArchived) {
+		t.Fatalf("a send on an archived deal = %v, want ErrArchived", err)
+	}
+	if client.sends.Load() != 0 || e.count(t, "SELECT count(*) FROM chat_send_attempt") != 0 {
+		t.Fatal("a send on an archived deal entered delivery")
+	}
+}

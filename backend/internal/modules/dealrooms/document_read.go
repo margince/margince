@@ -173,8 +173,8 @@ func readDocument(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.
 	return readDocumentIn(ctx, tx, roomID, id, " AND d.archived_at IS NULL")
 }
 
-// readArchivedDocument is the response to a removal, read from the row because
-// the trigger wrote the version.
+// readArchivedDocument reads the entry whether or not it was taken out. A
+// removal answers with it, read from the row because the trigger wrote the version.
 func readArchivedDocument(ctx context.Context, tx pgx.Tx, roomID ids.DealRoomID, id ids.DealRoomDocumentID) (crmcontracts.DealRoomDocument, error) {
 	return readDocumentIn(ctx, tx, roomID, id, "")
 }

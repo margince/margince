@@ -33,6 +33,10 @@ type ActivityFields struct {
 	ChannelProvider          string
 	businessChatLink         ids.UUID
 	businessChatCustomerKeys []string
+	// through is the connection a chat message came through, whose legal
+	// entity the activity is stamped with (chatEntityTx).
+	through     chatThrough
+	legalEntity ids.UUID
 
 	Subject    string
 	Body       string

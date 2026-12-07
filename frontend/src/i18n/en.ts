@@ -9383,6 +9383,45 @@ export const en = {
     "{address} reached the marketing message limit.",
   "compose.sendAnyway.finding.lawfulBasis":
     "No lawful basis is on record for {address}.",
+  "compose.sendAnyway.finding.unknownPurpose":
+    "This message names no purpose the check knows for {address}.",
+  "compose.sendAnyway.finding.noSingleContact":
+    "{address} matches no single contact.",
+  "compose.sendAnyway.finding.labelMissing":
+    "The subject lacks the advertising label {address} needs.",
+  "compose.sendAnyway.finding.labelsConflict":
+    "{address} needs a different advertising label than the other recipients.",
+  "compose.sendAnyway.finding.transactionUnproven":
+    "Nothing on record shows this message to {address} is part of a transaction.",
+  "compose.sendAnyway.finding.purposeContradicted":
+    "The record reads this message to {address} as another kind than the one it names.",
+  "compose.sendAnyway.editChannel": "Edit the message to send it.",
+  "compose.sendAnyway.channelFinding.objected":
+    "This contact objected to marketing.",
+  "compose.sendAnyway.channelFinding.withdrawn":
+    "This contact withdrew consent for this kind of message.",
+  "compose.sendAnyway.channelFinding.askedToStop":
+    "This contact asked not to be contacted.",
+  "compose.sendAnyway.channelFinding.restricted":
+    "Processing of data about this contact is restricted.",
+  "compose.sendAnyway.channelFinding.optedOut":
+    "This contact opted out after asking for this quote.",
+  "compose.sendAnyway.channelFinding.noReason":
+    "No reason to write to this contact is on record.",
+  "compose.sendAnyway.channelFinding.noPermission":
+    "No marketing permission is on record for this contact.",
+  "compose.sendAnyway.channelFinding.tooMany":
+    "This contact reached the marketing message limit.",
+  "compose.sendAnyway.channelFinding.lawfulBasis":
+    "No lawful basis is on record for this contact.",
+  "compose.sendAnyway.channelFinding.unknownPurpose":
+    "This message names no purpose the check knows for this contact.",
+  "compose.sendAnyway.channelFinding.transactionUnproven":
+    "Nothing on record shows this message to the contact is part of a transaction.",
+  "compose.sendAnyway.channelFinding.purposeContradicted":
+    "The record reads this message to the contact as another kind than the one it names.",
+  "compose.sendAnyway.channelFinding.other":
+    "This message cannot be sent to this contact as it stands.",
   "compose.sendAnyway.finding.other":
     "This message cannot be sent to {address} as it stands.",
   "compose.sendAnyway.finding.none":
@@ -14116,6 +14155,10 @@ export const en = {
   "connectors.telegramNotConfiguredTitle": "Not available on this installation",
   "connectors.telegramReadOnly":
     "Only an administrator or operations user can connect or change the bot.",
+  "connectors.botEntity": "Legal entity of {name}",
+  "connectors.botEntityHint":
+    "Messages to the bot are recorded for this entity, and replies through it go out for it. Messages already filed keep their entity.",
+  "connectors.botEntitySaved": "{name} now speaks for {entity}",
   "connectors.telegramEditToken": "Replace token",
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":
@@ -17149,11 +17192,7 @@ export const en = {
   "license.holder.contact": "Contact",
   "license.holder.installation": "Installation",
   "license.holder.validUntil": "Valid until",
-  "license.holder.expiredOn": "Expired on",
   "license.holder.id": "License ID",
-  "license.grace.title": "This license expired",
-  "license.grace.body":
-    "The license expired on {expiry}, so Margince is locked until a valid license is set up.",
   "license.renewal.title": "License needs renewal",
   "license.renewal.body":
     "The license expires on {expiry}. Nothing changes before that date.",
@@ -18251,12 +18290,11 @@ export const en = {
   "license.locked.title": "Your Margince license is no longer valid",
   "license.locked.body":
     "The license has expired or was refused, so Margince is locked and background work is paused until it has a valid license. Your data stays as it is, and nothing is deleted.",
+  "license.locked.graceUntil":
+    "The license expired on {expiry}. Its grace period ends on {graceUntil}, and after that day the license check refuses it.",
   "common.licenseLapsed":
     "This installation’s license has expired or was refused, so this change was not saved. Make it again once there is a valid license. Your data stays as it is.",
   "licensebanner.link": "Open {tab}",
-  "licensebanner.grace.title": "License expired",
-  "licensebanner.grace.body":
-    "This installation’s license has expired, so Margince is locked until a valid license is set up.",
 
   "aicalls.title": "AI call trace",
   "aicalls.withheld":
@@ -22461,6 +22499,8 @@ export const en = {
   "sched.undo": "Undo",
   "sched.moveFor": "Reschedule: {subject}",
   "sched.edit": "Edit",
+  "sched.channelReply": "Channel reply",
+  "sched.channelReplyTo": "To the conversation it answers",
   "sched.editFor": "Edit: {subject}",
   "sched.deleteFor": "Delete: {subject}",
   "sched.editRefused.operatorReason":
@@ -26283,9 +26323,6 @@ export const en = {
   "messenger.appReady": "Ready to connect accounts.",
   "messenger.appMissing":
     "An administrator must finish setting up the app first.",
-  "messenger.participantScopes": "Required participant permissions",
-  "messenger.teamsTenant":
-    "Pin the Microsoft app to your directory ID. A directory administrator must grant the listed delegated permissions in Entra before colleagues can connect.",
   "messenger.editDraft": "Edit draft",
   "messenger.reviewDelivery": "Check delivery before editing",
   "messenger.checkedConversation": "Conversation checked",

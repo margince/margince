@@ -12,6 +12,8 @@ import (
 
 var resolvedAt = time.Date(2026, 8, 14, 9, 0, 0, 0, time.UTC)
 
+const day = 24 * time.Hour
+
 func TestToContractLicenseEntitlement(t *testing.T) {
 	t.Parallel()
 	granted := func(seats int) licensecheck.Posture {
@@ -131,6 +133,7 @@ func TestToContractLicenseHolder(t *testing.T) {
 		ContactName:  "Ada Lovelace",
 		ContactEmail: "ada@acme.example",
 		Expiry:       resolvedAt.AddDate(1, 0, 0),
+		GraceUntil:   resolvedAt.AddDate(1, 0, 0).Add(90 * day),
 	}
 
 	t.Run("a complete license renders every claim", func(t *testing.T) {
@@ -157,7 +160,7 @@ func TestToContractLicenseHolder(t *testing.T) {
 	t.Run("a license from before the claims existed renders none of them", func(t *testing.T) {
 		t.Parallel()
 		got := Holder(licensecheck.License{
-			ID: full.ID, Subject: full.Subject, Expiry: full.Expiry,
+			ID: full.ID, Subject: full.Subject, Expiry: full.Expiry, GraceUntil: full.GraceUntil,
 		}, resolvedAt)
 		if got.Company != nil || got.ContactName != nil || got.ContactEmail != nil {
 			t.Errorf("absent claims rendered as %v / %v / %v", got.Company, got.ContactName, got.ContactEmail)
@@ -167,24 +170,56 @@ func TestToContractLicenseHolder(t *testing.T) {
 		}
 	})
 
-	t.Run("the renewal window opens at ninety days and not before", func(t *testing.T) {
+	// The window is the module's grace length, read from the license. Two grace
+	// lengths other than the one the module ships with catch a second copy of it.
+	t.Run("the renewal window is as long as the module's grace period", func(t *testing.T) {
 		t.Parallel()
 		for _, tc := range []struct {
 			name   string
+			grace  time.Duration
 			expiry time.Time
 			want   bool
 		}{
-			{name: "ninety-one days out", expiry: resolvedAt.Add(91 * 24 * time.Hour)},
-			{name: "exactly ninety days out", expiry: resolvedAt.Add(renewalWindow), want: true},
-			{name: "a week out", expiry: resolvedAt.Add(7 * 24 * time.Hour), want: true},
-			{name: "already past", expiry: resolvedAt.Add(-time.Hour), want: true},
+			{name: "30-day grace, 31 days out", grace: 30 * day, expiry: resolvedAt.Add(31 * day)},
+			{name: "30-day grace, exactly 30 days out", grace: 30 * day, expiry: resolvedAt.Add(30 * day), want: true},
+			{name: "120-day grace, 121 days out", grace: 120 * day, expiry: resolvedAt.Add(121 * day)},
+			{name: "120-day grace, 100 days out", grace: 120 * day, expiry: resolvedAt.Add(100 * day), want: true},
+			{name: "already past", grace: 30 * day, expiry: resolvedAt.Add(-time.Hour), want: true},
 		} {
 			t.Run(tc.name, func(t *testing.T) {
 				t.Parallel()
 				license := full
 				license.Expiry = tc.expiry
-				if got := Holder(license, resolvedAt).RenewalDue; got != tc.want {
-					t.Errorf("RenewalDue = %v, want %v", got, tc.want)
+				license.GraceUntil = tc.expiry.Add(tc.grace)
+				got := Holder(license, resolvedAt)
+				if got.RenewalDue != tc.want {
+					t.Errorf("RenewalDue = %v, want %v", got.RenewalDue, tc.want)
+				}
+				if got.GraceUntil == nil || !got.GraceUntil.Equal(license.GraceUntil) {
+					t.Errorf("GraceUntil = %v, want %s", got.GraceUntil, license.GraceUntil)
+				}
+			})
+		}
+	})
+
+	// With no window to measure, a warning too early beats none before the lock.
+	t.Run("a grace end that is missing or not after expiry asks for a renewal at once", func(t *testing.T) {
+		t.Parallel()
+		for name, graceUntil := range map[string]time.Time{
+			"not reported":    {},
+			"before expiry":   full.Expiry.Add(-day),
+			"equal to expiry": full.Expiry,
+		} {
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				license := full
+				license.GraceUntil = graceUntil
+				got := Holder(license, resolvedAt)
+				if !got.RenewalDue {
+					t.Error("a license a year from expiry with no usable grace end does not ask for a renewal")
+				}
+				if got.GraceUntil != nil {
+					t.Errorf("GraceUntil = %s, want it absent", got.GraceUntil)
 				}
 			})
 		}
@@ -218,7 +253,7 @@ func TestLicenseEntitlementCarriesTheHolderOnlyWhenValid(t *testing.T) {
 			posture: licensecheck.Posture{
 				State:     licensecheck.StateValid,
 				Grants:    licensecheck.Grants{licensecheck.SeatsAttribute: float64(10)},
-				License:   licensecheck.License{ID: "0199", Subject: "acme-prod", Expiry: resolvedAt.AddDate(1, 0, 0)},
+				License:   licensecheck.License{ID: "0199", Subject: "acme-prod", Expiry: resolvedAt.AddDate(1, 0, 0), GraceUntil: resolvedAt.AddDate(1, 3, 0)},
 				CheckedAt: resolvedAt,
 			},
 			want: true,

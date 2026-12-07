@@ -338,14 +338,20 @@ func (s *Store) RemoveProjectCompany(ctx context.Context, projectID ids.ProjectI
 		//
 		// FOR UPDATE on the project's edges, so a second removal waits rather
 		// than counting the same two companies this one is about to reduce.
-		var live, mine int
+		var live, mine, ever int
 		if err := tx.QueryRow(ctx,
-			`SELECT count(*), count(*) FILTER (WHERE company_id = $3) FROM (
-			   SELECT company_id FROM relationship
-			    WHERE kind = $1 AND project_id = $2 AND archived_at IS NULL
+			`SELECT count(*) FILTER (WHERE archived_at IS NULL),
+			        count(*) FILTER (WHERE archived_at IS NULL AND company_id = $3),
+			        count(*) FILTER (WHERE company_id = $3) FROM (
+			   SELECT company_id, archived_at FROM relationship
+			    WHERE kind = $1 AND project_id = $2
 			    FOR UPDATE) held`,
-			ProjectCompanyKind, projectID, companyID).Scan(&live, &mine); err != nil {
+			ProjectCompanyKind, projectID, companyID).Scan(&live, &mine, &ever); err != nil {
 			return fmt.Errorf("count the companies on the project: %w", err)
+		}
+		// A company taken off already: the second removal writes nothing.
+		if mine == 0 && ever > 0 {
+			return nil
 		}
 		if mine == 0 {
 			return apperrors.ErrNotFound

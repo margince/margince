@@ -267,6 +267,7 @@ var maskGate = objectGate{
 	object: "deal",
 	gateSeeds: []string{
 		"MaskedColumnSQL", "MaskedExpressionSQL", "MaskExcludedClause",
+		"MaskedDerivedSQL", "MaskDerivedExcludedClause",
 		"MaskedFields", "MasksAnyRowOf", "maskedRowSelects",
 	},
 }
