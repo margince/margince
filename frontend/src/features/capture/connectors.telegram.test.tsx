@@ -57,6 +57,8 @@ type StubOpts = {
   renews?: ChannelConnection;
   /** Fail every list read after a bot write, as a failed refresh does. */
   refreshFailsAfterWrite?: boolean;
+  /** How many list reads failed. */
+  failedReads?: number;
   /** What GET /legal-entities answers. */
   entities?: components["schemas"]["LegalEntity"][];
   /** The path and body of each PUT /channel-connections/{id}/legal-entity. */
@@ -70,6 +72,7 @@ function stubApi(opts: StubOpts) {
       const path = new URL(request.url).pathname;
       if (path.endsWith("/channel-connections") && request.method === "GET") {
         if (opts.channelsFail) {
+          opts.failedReads = (opts.failedReads ?? 0) + 1;
           return jsonResponse({ code: "internal" }, 500);
         }
         if (opts.channelsNotConfigured) {
@@ -422,12 +425,13 @@ describe("the workspace bot rows", () => {
 
   it("keeps a bot the server created through a failed refresh", async () => {
     const user = userEvent.setup();
-    stubApi({
+    const server: StubOpts = {
       channels: [],
       connects: chatBot,
       me: botManager,
       refreshFailsAfterWrite: true,
-    });
+    };
+    stubApi(server);
     render(<DispactRows offerSetUp />);
     await user.click(
       await screen.findByRole("button", { name: "Set up Dispact bot" }),
@@ -444,6 +448,8 @@ describe("the workspace bot rows", () => {
         name: englishCopy["webhooks.secret.done"],
       }),
     );
+    // The refresh after the write has failed before the row is judged.
+    await waitFor(() => expect(server.failedReads).toBeGreaterThan(0));
     expect(await screen.findByTestId("dispact-connection")).toBeVisible();
     expect(
       screen.queryByRole("button", { name: "Set up Dispact bot" }),
@@ -476,6 +482,45 @@ describe("the workspace bot rows", () => {
     );
     expect(await screen.findByRole("alert")).toBeVisible();
     expect(within(row).queryByRole("button", replace)).toBeNull();
+  });
+
+  it("shows the bot a replacement token names through a failed refresh", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      channels: [{ ...salesBot, status: "reauth_required" }],
+      renews: {
+        ...salesBot,
+        channelId: "555000999",
+        channelLabel: "acme_new_bot",
+      },
+      me: botManager,
+      refreshFailsAfterWrite: true,
+    });
+    render(<TelegramChannelPanel />);
+    const row = await screen.findByTestId("telegram-connection");
+    await user.click(
+      within(row).getByRole("button", {
+        name: englishCopy["connectors.telegramEditToken"],
+      }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Bot token *"),
+      "555000999:new",
+    );
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["connectors.telegramReplaceCta"],
+      }),
+    );
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
+      }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(within(row).getByText(/acme_new_bot/)).toBeVisible();
+    expect(within(row).queryByText(/acme_sales_bot/)).toBeNull();
   });
 
   it("shows the Set up row without its verb to a reader who may not create", async () => {

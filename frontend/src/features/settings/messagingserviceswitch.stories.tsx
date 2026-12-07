@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import type { components } from "../../api/schema";
+import { messengerServiceInUse } from "../../components/messenger/messenger.service";
 import { Button } from "../../design-system/atoms";
 import { ProviderMark } from "../../design-system/provider-mark";
 import { ProviderRow } from "../../design-system/providerrow";
@@ -18,8 +19,8 @@ type MessengerService = components["schemas"]["MessengerService"];
 const ADMIN: GrantSpec = { channel_connection: ["read", "update", "delete"] };
 const READER: GrantSpec = { channel_connection: ["read", "update"] };
 
-// The page passes the capture feature's Dispact bot rows in; this row stands in
-// for them so the story stays inside the settings feature.
+// The page passes the capture feature's Dispact bot rows in, with Set up only
+// while Dispact is selected; this row stands in for them inside settings.
 const dispactBotRow = (
   <ProviderRow
     mark={<ProviderMark providerKey="dispact" />}
@@ -41,7 +42,9 @@ function serviceStory(service: MessengerService, allow: GrantSpec = ADMIN) {
     );
     return (
       <StoryProviders>
-        <MessagingServiceSwitch>{dispactBotRow}</MessagingServiceSwitch>
+        <MessagingServiceSwitch>
+          {messengerServiceInUse(service) === "dispact" && dispactBotRow}
+        </MessagingServiceSwitch>
       </StoryProviders>
     );
   };

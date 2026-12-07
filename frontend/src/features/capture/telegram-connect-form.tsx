@@ -119,7 +119,8 @@ export function BotConnectForm({
     onSuccess: (confirmed) => {
       // The confirmed row goes into the list before it is read again, so a
       // failed read cannot bring back Set up or the refused token. A new token
-      // writes only what it changes; the rest may predate a pause made since.
+      // writes only what it changes, which can be the bot it names; the rest
+      // may predate a pause made since.
       void (connection
         ? updateCachedConnection(
             queryClient,
@@ -128,6 +129,9 @@ export function BotConnectForm({
             {
               status: confirmed.status,
               pollingStopped: confirmed.pollingStopped,
+              channelId: confirmed.channelId,
+              channelLabel: confirmed.channelLabel,
+              eventsSecretSet: confirmed.eventsSecretSet,
             },
           )
         : addCachedConnection(queryClient, CHANNEL_CONNECTIONS_KEY, confirmed));
