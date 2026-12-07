@@ -56,12 +56,16 @@ that ships often:
 Decision: the support period stays at five years. Owner: Lars. Date: 30 November 2026, in
 [#13593](https://github.com/margince/margince/issues/13593).
 
-Reason: a CRM is often in use for longer than five years, and point 126 of the guidance asks for a longer
-period when the expected use is longer. The decision answers that with the latest-release rule above, in place
-of a longer declared period. Fixes ship in the latest release and the upgrade is free, so every customer on the
-latest release is supported while it adds no cost. What the declaration promises after its end date is part of
-the counsel review. Dependencies and the operating environment move with the latest release. An upgrade that needs new
-hardware or a basic change to the environment counts as an added cost, and the *No added cost* row applies.
+Reason: fixes ship in the latest release and the upgrade is free, so every customer on the latest release is
+supported while the upgrade adds no cost. The declared period under Article 13(8) and the latest-release rule
+under Article 13(10) stay two separate duties: the rule decides which version gets a fix, and the period decides
+how long fixes are owed. A CRM is often in use for longer than five years, and point 126 of the guidance asks for
+a longer period when the expected use is longer. Whether five years matches the expected use, and what the
+declaration promises after its end date, are part of the counsel review.
+
+The images and server bundles carry the application's dependencies, so those move with the latest release.
+PostgreSQL, Redis, the object store, the proxy and the host stay with the operator. An upgrade that needs new
+hardware or a basic change to them counts as an added cost, and the *No added cost* row applies.
 The decision rests on this reading of Article 13(8) and 13(10); legal counsel reviews its wording before
 Gradion Pte. Ltd. signs a declaration.
 
@@ -83,6 +87,7 @@ Release evidence and retention are tracked in [#13592](https://github.com/margin
 The counsel review of the decision above is tracked in [#13593](https://github.com/margince/margince/issues/13593).
 
 - [ ] Legal counsel has reviewed the wording of the support-period decision.
+- [ ] The expected use time is written down, and counsel confirms that five years matches it or the period is set longer.
 - [ ] Each release, its images and its server bundles stay downloadable for 10 years.
 - [ ] The page of each release that gets no more fixes, because a newer release replaced it or its end date
   has passed, says so and states the risk of running it (Article 13(11)).
