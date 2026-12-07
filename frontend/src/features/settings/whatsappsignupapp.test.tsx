@@ -23,17 +23,20 @@ function GrantsAnswered() {
 }
 
 function show(allow: GrantSpec) {
+  const calls: string[] = [];
   installFetchStub({
     "GET /me": meRoute(allow, { seat: "full" }),
-    "GET /installation/oauth-apps/meta": () =>
-      jsonResponse({
+    "GET /installation/oauth-apps/meta": () => {
+      calls.push("GET /installation/oauth-apps/meta");
+      return jsonResponse({
         provider: "meta",
         configured: false,
         client_id: "",
         source: "none",
         locks: [],
         redirect_uris: [],
-      }),
+      });
+    },
   });
   render(
     <StoryProviders>
@@ -44,6 +47,7 @@ function show(allow: GrantSpec) {
       <GrantsAnswered />
     </StoryProviders>,
   );
+  return calls;
 }
 
 it("draws the Meta app as a row headed at its list's level and lets a manager set it up", async () => {
@@ -71,4 +75,15 @@ it("refuses the Meta app setup to a reader without the settings grant and says w
   expect(setUp).toBeDisabled();
   expect(setUp).toHaveAccessibleDescription(en["oauthApp.noWriteReason"]);
   expect(screen.getByText(en["oauthApp.noWriteReason"])).toBeVisible();
+});
+
+it("withholds the Meta app from a reader without the settings read, and never asks for it", async () => {
+  const calls = show({ channel_connection: ["read"] });
+  await screen.findByText("Grants answered");
+  expect(
+    screen.getByRole("heading", { name: en["oauthApp.meta.title"] }),
+  ).toBeVisible();
+  expect(screen.getByText(en["state.withheld"])).toBeVisible();
+  expect(screen.queryByRole("button")).toBeNull();
+  expect(calls).toEqual([]);
 });

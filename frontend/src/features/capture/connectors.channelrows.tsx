@@ -202,15 +202,34 @@ export function updateCachedConnection(
   );
 }
 
-/** The fields a reader change sets. The rest of its answer is a snapshot that
- *  may predate a pause another admin made since, so the cache keeps its own. */
+/** The fields a reader change sets: its visibility, and its team when it sent
+ *  one. The rest of its answer is a snapshot that may predate another admin's
+ *  change since, so the cache keeps its own. */
 export function readerFields<
   T extends { mailVisibility?: unknown; readerTeamId?: unknown },
->(changed: T): Pick<T, "mailVisibility" | "readerTeamId"> {
-  return {
-    mailVisibility: changed.mailVisibility,
-    readerTeamId: changed.readerTeamId,
-  };
+>(
+  changed: T,
+  sentTeam: string | undefined,
+): Partial<Pick<T, "mailVisibility" | "readerTeamId">> {
+  return sentTeam === undefined
+    ? { mailVisibility: changed.mailVisibility }
+    : {
+        mailVisibility: changed.mailVisibility,
+        readerTeamId: changed.readerTeamId,
+      };
+}
+
+/** Puts a connection the server created into a cached list, so a failed
+ *  refresh after it cannot keep the list without the row. */
+export function addCachedConnection(
+  qc: QueryClient,
+  queryKey: QueryKey,
+  created: Readonly<{ id: string }>,
+) {
+  return confirmCachedRows(qc, queryKey, (items) => [
+    ...items.filter((item) => !hasId(item, created.id)),
+    created,
+  ]);
 }
 
 /** Takes a connection the server removed out of a cached list, so a failed
@@ -263,7 +282,11 @@ export function useCaptureFocus(capturing: boolean, menuLabel: string) {
   const row = useRef<HTMLDivElement>(null);
   const resume = useRef<HTMLButtonElement>(null);
   const pressed = useRef(false);
+  const shown = useRef(capturing);
   useEffect(() => {
+    // A poll that renames the row leaves the press waiting for its own write.
+    if (shown.current === capturing) return;
+    shown.current = capturing;
     if (!pressed.current) return;
     pressed.current = false;
     const menu = labelledButton(row.current, menuLabel);

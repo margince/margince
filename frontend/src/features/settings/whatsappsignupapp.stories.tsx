@@ -81,3 +81,8 @@ export const ReadOnlyDark: Story = {
   ...ReadOnly,
   globals: { theme: "dark" },
 };
+
+/** A reader without the settings read: the app is withheld, and never read. */
+export const Withheld: Story = {
+  render: inWhatsAppCard(ABSENT, { channel_connection: ["read"] }),
+};

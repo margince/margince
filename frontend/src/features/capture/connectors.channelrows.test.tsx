@@ -21,6 +21,8 @@ import {
   ChannelSetUpRow,
   ChannelUnavailableRow,
   ChannelWithheldPanel,
+  readerFields,
+  useCaptureFocus,
   useCaptureToggle,
   useEventRetry,
 } from "./connectors.channelrows";
@@ -367,6 +369,40 @@ it("runs a refused press's own failure handler after a later press started", asy
   refuseA();
   await expectDangerToast(refusal);
   expect(failed).toHaveBeenCalledTimes(1);
+});
+
+it("writes a reader change's team only when the change sent one", () => {
+  const changed = { mailVisibility: "shared", readerTeamId: "team-a" };
+  expect(readerFields(changed, undefined)).toEqual({
+    mailVisibility: "shared",
+  });
+  expect(readerFields(changed, "team-a")).toEqual(changed);
+});
+
+function FocusHarness({
+  capturing,
+  label,
+}: Readonly<{ capturing: boolean; label: string }>) {
+  const { row, focus } = useCaptureFocus(capturing, label);
+  return (
+    <div ref={row}>
+      {!capturing && (
+        <button type="button" ref={focus.resume} onClick={focus.pressed}>
+          Resume
+        </button>
+      )}
+      <button type="button" aria-label={label} />
+    </div>
+  );
+}
+
+it("hands focus to the menu after Resume even when a poll renamed the row first", async () => {
+  const user = userEvent.setup();
+  const view = render(<FocusHarness capturing={false} label="Actions for A" />);
+  await user.click(screen.getByRole("button", { name: "Resume" }));
+  view.rerender(<FocusHarness capturing={false} label="Actions for B" />);
+  view.rerender(<FocusHarness capturing label="Actions for B" />);
+  expect(screen.getByRole("button", { name: "Actions for B" })).toHaveFocus();
 });
 
 function RetryHarness({ id }: Readonly<{ id: string }>) {

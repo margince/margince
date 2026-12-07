@@ -95,6 +95,13 @@ export function readers(
   });
 }
 
+// An approval's answer is a snapshot that may predate a pause another admin
+// made since, so the cache takes only the fields approving sets.
+function approvalFields(approved: BusinessConnection) {
+  const { status, approvedAt, seatId, readerTeamId, mailVisibility } = approved;
+  return { status, approvedAt, seatId, readerTeamId, mailVisibility };
+}
+
 function BusinessRow({
   connection,
   now,
@@ -330,12 +337,16 @@ export function TelegramBusinessRows({
               qc,
               BUSINESS_LINKS_KEY,
               approved.id,
-              approved,
+              approvalFields(approved),
             );
           }}
           onSwitchedOff={() => {
-            // A link switched off loses its Approve button on the refresh.
+            // The server said the owner switched the link off, so its row
+            // loses Approve even when the refresh fails.
             focus.landed();
+            void updateCachedConnection(qc, BUSINESS_LINKS_KEY, approving.id, {
+              status: "disconnected",
+            });
             void refresh();
           }}
         />
@@ -360,7 +371,7 @@ export function TelegramBusinessRows({
               qc,
               BUSINESS_LINKS_KEY,
               changed.id,
-              readerFields(changed),
+              readerFields(changed, readerTeamId),
             );
           }}
           onClose={() => setChanging(null)}

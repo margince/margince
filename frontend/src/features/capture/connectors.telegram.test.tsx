@@ -53,6 +53,10 @@ type StubOpts = {
   retry?: { retried: number; asked: string[] };
   /** The bot POST /channel-connections creates, added to `channels`. */
   connects?: ChannelConnection;
+  /** What PATCH /channel-connections/{id} confirms for a new token. */
+  renews?: ChannelConnection;
+  /** Fail every list read after a bot write, as a failed refresh does. */
+  refreshFailsAfterWrite?: boolean;
   /** What GET /legal-entities answers. */
   entities?: components["schemas"]["LegalEntity"][];
   /** The path and body of each PUT /channel-connections/{id}/legal-entity. */
@@ -83,7 +87,12 @@ function stubApi(opts: StubOpts) {
       }
       if (path.endsWith("/channel-connections") && opts.connects) {
         opts.channels = [...(opts.channels ?? []), opts.connects];
+        opts.channelsFail = opts.refreshFailsAfterWrite;
         return jsonResponse(opts.connects, 201);
+      }
+      if (request.method === "PATCH" && opts.renews) {
+        opts.channelsFail = opts.refreshFailsAfterWrite;
+        return jsonResponse(opts.renews);
       }
       const removed = opts.channels?.find(
         (channel) => path === `/v1/channel-connections/${channel.id}`,
@@ -409,6 +418,64 @@ describe("the workspace bot rows", () => {
         screen.getByRole("heading", { name: "Company bots" }),
       ).toHaveFocus(),
     );
+  });
+
+  it("keeps a bot the server created through a failed refresh", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      channels: [],
+      connects: chatBot,
+      me: botManager,
+      refreshFailsAfterWrite: true,
+    });
+    render(<DispactRows offerSetUp />);
+    await user.click(
+      await screen.findByRole("button", { name: "Set up Dispact bot" }),
+    );
+    const dialog = await screen.findByRole("dialog");
+    await user.type(
+      within(dialog).getByLabelText("Chat address *"),
+      "https://chat.example.com",
+    );
+    await user.type(within(dialog).getByLabelText("Bot token *"), "gwapp_x");
+    await user.click(within(dialog).getByRole("button", { name: "Connect" }));
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
+      }),
+    );
+    expect(await screen.findByTestId("dispact-connection")).toBeVisible();
+    expect(
+      screen.queryByRole("button", { name: "Set up Dispact bot" }),
+    ).toBeNull();
+  });
+
+  it("keeps a token the server accepted through a failed refresh", async () => {
+    const user = userEvent.setup();
+    stubApi({
+      channels: [{ ...salesBot, status: "reauth_required" }],
+      renews: salesBot,
+      me: botManager,
+      refreshFailsAfterWrite: true,
+    });
+    render(<TelegramChannelPanel />);
+    const row = await screen.findByTestId("telegram-connection");
+    const replace = { name: englishCopy["connectors.telegramEditToken"] };
+    await user.click(within(row).getByRole("button", replace));
+    const dialog = await screen.findByRole("dialog");
+    await user.type(within(dialog).getByLabelText("Bot token *"), "123:new");
+    await user.click(
+      within(dialog).getByRole("button", {
+        name: englishCopy["connectors.telegramReplaceCta"],
+      }),
+    );
+    await user.click(
+      await within(dialog).findByRole("button", {
+        name: englishCopy["webhooks.secret.done"],
+      }),
+    );
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(within(row).queryByRole("button", replace)).toBeNull();
   });
 
   it("shows the Set up row without its verb to a reader who may not create", async () => {

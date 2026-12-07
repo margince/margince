@@ -116,6 +116,9 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
   const selected = answered?.active_provider;
   const disconnectable = (provider: MessengerProvider) =>
     !selected || provider === selected;
+  // A first choice warns of nothing it disconnects, so it waits for a read
+  // that confirms no service is in place.
+  const chooseShown = canSwitch && !service.isError;
   const keepShown = conflict && canSwitch;
   const menuShown = (provider: MessengerProvider) =>
     canSwitch && (!conflict || disconnectable(provider));
@@ -201,7 +204,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
                   : "messenger.adminChoosesService",
               )}
               action={
-                canSwitch && (
+                chooseShown && (
                   <Button
                     aria-haspopup="dialog"
                     onClick={() => open("select", "setUp")}
@@ -283,7 +286,7 @@ function ServiceRows({ children }: Readonly<{ children?: ReactNode }>) {
           focus.target() ??
           (openerShown(opener, target, {
             providers: answered?.providers,
-            setUp: canSwitch,
+            setUp: chooseShown,
             keep: keepShown,
             menu: menuShown,
           })

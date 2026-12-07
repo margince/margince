@@ -252,15 +252,20 @@ describe("with no service chosen", () => {
     expect(confirmOf(again)).toBeDisabled();
   });
 
-  it("starts empty again once a choice is confirmed", async () => {
+  it("starts empty again once a confirmed choice is disconnected", async () => {
+    let inUse: string[] = [];
     const choices: unknown[] = [];
     show(ADMIN, {
-      // The server takes the change but still names no service, so the
-      // Not set up row stays to be opened again.
-      "GET /messenger/service": () => jsonResponse({ providers: [] }),
+      "GET /messenger/service": () =>
+        jsonResponse({ providers: inUse, active_provider: inUse[0] }),
       "PUT /messenger/service": (body) => {
         choices.push(body);
-        return jsonResponse({ providers: [] });
+        inUse = ["teams"];
+        return new Response(null, { status: 204 });
+      },
+      "DELETE /messenger/service/teams": () => {
+        inUse = [];
+        return new Response(null, { status: 204 });
       },
     });
     const user = userEvent.setup();
@@ -268,9 +273,44 @@ describe("with no service chosen", () => {
     await pickOption(user, picker(first), TEAMS);
     await user.click(confirmOf(first));
     await waitFor(() => expect(choices).toEqual([{ provider: "teams" }]));
-    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await user.click(
+      await screen.findByRole("button", { name: actionsFor(TEAMS) }),
+    );
+    await user.click(
+      screen.getByRole("button", { name: en["messenger.disconnectService"] }),
+    );
+    const leave = await screen.findByRole("dialog", {
+      name: en["messenger.disconnectService"],
+    });
+    await user.click(
+      within(leave).getByRole("button", {
+        name: en["messenger.disconnectService"],
+      }),
+    );
     const again = await openChooser(user);
     expect(picker(again)).toHaveTextContent(en["messenger.pickService"]);
+  });
+
+  it("offers no first choice from an empty list a later read failed to confirm", async () => {
+    const client = storyQueryClient();
+    let failing = false;
+    show(
+      ADMIN,
+      {
+        "GET /messenger/service": () =>
+          failing
+            ? jsonResponse({ status: 500, title: "Server error" }, 500)
+            : jsonResponse({ providers: [] }),
+      },
+      client,
+    );
+    const choose = en["messenger.chooseServiceCta"];
+    expect(await screen.findByRole("button", { name: choose })).toBeVisible();
+    failing = true;
+    await client.invalidateQueries({ queryKey: ["messenger-service"] });
+    expect(await screen.findByRole("alert")).toBeVisible();
+    expect(screen.getByText(en["connectors.tile.notSetUp"])).toBeVisible();
+    expect(screen.queryByRole("button", { name: choose })).toBeNull();
   });
 
   it("focuses the card's title once a first choice is confirmed", async () => {
@@ -680,11 +720,9 @@ it("takes the service rows away when a refresh is refused", async () => {
   ).toBeVisible();
   refused = true;
   await client.invalidateQueries({ queryKey: ["messenger-service"] });
-  await waitFor(() =>
-    expect(
-      screen.queryByRole("button", { name: actionsFor("Dispact") }),
-    ).toBeNull(),
-  );
+  expect(await screen.findByRole("alert")).toBeVisible();
+  expect(screen.queryByRole("heading", { name: "Dispact" })).toBeNull();
+  expect(screen.queryByText(en["messenger.inUse"])).toBeNull();
   expect(screen.getByText("Grants answered")).toBeVisible();
 });
 

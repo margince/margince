@@ -18,7 +18,7 @@ Also called: connected but no WhatsApp messages, Zalo not receiving.
 ### Why does an account say Deliveries refused?
 **Deliveries refused** means deliveries naming the account reach Margince, but Margince cannot check their signature with the saved secret. Margince turns them away and keeps nothing of them, and the row counts them since the first one. Most often the app secret of WhatsApp or the secret key of Zalo changed at the provider. If it did, choose **Replace credentials**, the row's own button, and enter the current secret. The count clears once a message from the account is stored, even if filing it fails later.
 
-A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it arrives, the count clears and deliveries work now, but that does not say where the earlier refusals came from.
+A count alone does not prove the saved secret wrong, because anyone can send a delivery that names the account. Send a test message. If it is stored, the count clears and deliveries work now, but that does not say where the earlier refusals came from.
 
 If it does not arrive, a higher count still does not prove the secret wrong, because a delivery from somewhere else counts too. Check the provider's delivery result for the test message before you replace the secret.
 Also called: signature did not match, wrong app secret, webhook refused.
@@ -32,7 +32,7 @@ Also called: capture health, last event received, last event processed.
 ### Why does an account say Delayed?
 **Delayed** means the newest event arrived more than two minutes ago and no event has been processed for more than 10 minutes. **Needs attention**, **Deliveries refused**, **Paused** and **Bot stopped** each show in place of **Delayed**. Check **System health** that the background worker runs. Received events wait until it does.
 
-While events wait, the row also shows **Last event processed** with its date, but only once an earlier event was processed. So when no event was ever processed, the row shows **Delayed** with no processed date once the newest event is more than 10 minutes old.
+Once the newest event has waited that long, the row also shows **Last event processed** with its date. It does so only if an earlier event was processed. So when no event was ever processed, the row shows **Delayed** with no processed date once the newest event is more than 10 minutes old.
 Also called: messages not filed, capture is late.
 
 ### Why does an account say Paused?

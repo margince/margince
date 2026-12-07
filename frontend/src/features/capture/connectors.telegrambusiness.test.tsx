@@ -161,7 +161,7 @@ function stubApi(opts: StubOpts) {
           );
         }
         if (opts.approveStatus === 409) {
-          opts.accounts = [{ ...pending, status: "disconnected" }];
+          opts.listRefused = true;
           return jsonResponse(
             { status: 409, code: "conflict", title: "Conflict" },
             409,
@@ -486,8 +486,10 @@ describe("the Telegram Business accounts", () => {
     return dialog;
   }
 
-  it("keeps an approval the server confirmed through a failed refresh", async () => {
-    const opts: StubOpts = { accounts: [pending] };
+  it("keeps an approval the server confirmed, and a newer pause, through a failed refresh", async () => {
+    const opts: StubOpts = {
+      accounts: [{ ...pending, captureEnabled: false }],
+    };
     stubApi(opts);
     const user = userEvent.setup();
     render();
@@ -501,13 +503,16 @@ describe("the Telegram Business accounts", () => {
       screen.getByText(englishCopy["connectors.channel.businessGroup"]),
     ).toHaveFocus();
     expect(
-      within(row).queryByText(englishCopy["connectors.tgbiz.statusPending"]),
-    ).toBeNull();
-    expect(
       within(row).queryByRole("button", {
         name: englishCopy["connectors.tgbiz.approve"],
       }),
     ).toBeNull();
+    // The answer says capture on, but the list read since recorded a pause.
+    expect(
+      within(row).getByRole("button", {
+        name: englishCopy["connectors.capture.resume"],
+      }),
+    ).toBeVisible();
   });
 
   it("starts the approval with the team the account's seat already has", async () => {
@@ -607,7 +612,7 @@ describe("the Telegram Business accounts", () => {
     ).toEqual({ readerTeamId: otherTeam.id });
   });
 
-  it("says the owner switched the link off when approving answers 409, and closes onto the group title", async () => {
+  it("says the owner switched the link off on a 409, takes Approve away through a failed refresh, and closes onto the group title", async () => {
     stubApi({ accounts: [pending], approveStatus: 409 });
     const user = userEvent.setup();
     render();
@@ -634,10 +639,7 @@ describe("the Telegram Business accounts", () => {
   });
 
   it("asks for a team when approving answers 422 reader_team_required", async () => {
-    stubApi({
-      accounts: [pending],
-      approveStatus: 422,
-    });
+    stubApi({ accounts: [pending], approveStatus: 422 });
     const user = userEvent.setup();
     render();
     const dialog = await approveWithTeam(user);

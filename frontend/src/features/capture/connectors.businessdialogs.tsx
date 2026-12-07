@@ -209,7 +209,7 @@ export function BusinessReadersDialog({
           qc,
           businessAccountsKey(provider),
           account.id,
-          readerFields(changed),
+          readerFields(changed, team),
         );
       }}
       onClose={onClose}
