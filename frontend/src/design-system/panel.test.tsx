@@ -601,7 +601,7 @@ describe("an instructional empty state in a panel body", () => {
     ).not.toBeNull();
   });
 
-  it("is left out of the rule that strips the one-line state's padding", () => {
+  it("is left out of the rule that strips the one-line state's padding, as the plate is", () => {
     const css = readFileSync(
       join(dirname(fileURLToPath(import.meta.url)), "panel.css"),
       "utf8",
@@ -613,8 +613,11 @@ describe("an instructional empty state in a panel body", () => {
         .map((rule) => declaredValue(rule.block, "padding"))
         .find((value) => value !== undefined);
     expect(paddingOf(".panel-body > .empty")).toBeUndefined();
-    expect(paddingOf(".panel-body > .empty:not(.empty-instructional)")).toBe(
-      "0",
+    expect(
+      paddingOf(".panel-body > .empty:not(.empty-instructional, .empty-plate)"),
+    ).toBe("0");
+    expect(paddingOf(".panel-body > .empty-plate")).toBe(
+      "var(--space-5) var(--padCard)",
     );
   });
 });

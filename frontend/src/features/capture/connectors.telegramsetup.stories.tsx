@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { MessageKey } from "../../i18n/en";
 import {
   jsonResponse,
   StoryProviders,
@@ -18,7 +19,10 @@ type Story = StoryObj<typeof TelegramSetupDialog>;
 
 const ID = "018f3a1b-0000-7000-8000-0000000000d1";
 
-function setupStory(answer: () => Response | Promise<Response>) {
+function setupStory(
+  answer: () => Response | Promise<Response>,
+  stopReason?: MessageKey,
+) {
   return () => {
     stubWithSession(
       { [`GET /channel-connections/${ID}/setup`]: answer },
@@ -29,6 +33,7 @@ function setupStory(answer: () => Response | Promise<Response>) {
         <TelegramSetupDialog
           connectionId={ID}
           username="acme_sales_bot"
+          stopReason={stopReason}
           onClose={() => undefined}
         />
       </StoryProviders>
@@ -59,6 +64,22 @@ export const NeedsWork: Story = {
       webhookRegistered: true,
       pendingUpdates: 37,
     }),
+  ),
+};
+
+// The row says Sync error: another program polls the bot, and Telegram's
+// answers stay clean, so the row's reason leads.
+export const AnotherProgramReads: Story = {
+  render: setupStory(
+    () =>
+      jsonResponse({
+        tokenAccepted: true,
+        botUsername: "acme_sales_bot",
+        businessMode: true,
+        webhookRegistered: false,
+        pendingUpdates: 0,
+      }),
+    "connectors.telegramRivalReason",
   ),
 };
 

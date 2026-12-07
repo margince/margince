@@ -92,6 +92,13 @@ describe("BotConnectForm", () => {
     expect(onConnected).not.toHaveBeenCalled();
   });
 
+  it("shows the shape of a BotFather token under the token field", () => {
+    render(<BotConnectForm open onClose={() => {}} onConnected={() => {}} />);
+    expect(screen.getByLabelText("Bot token *")).toHaveAccessibleDescription(
+      expect.stringContaining("like 123456789:AA."),
+    );
+  });
+
   it("sends a Dispact bot with its chat address, and holds it until both are set", async () => {
     const calls: unknown[] = [];
     installFetchStub({
@@ -217,6 +224,40 @@ describe("BotConnectForm", () => {
     );
     await waitFor(() => expect(calls).toHaveLength(1));
     expect(calls[0]).toEqual({ botToken: "gwapp_rotated" });
+  });
+
+  it("warns that a token for another Telegram bot unlinks its linked accounts", () => {
+    installFetchStub({});
+    const view = render(
+      <BotConnectForm
+        open
+        onClose={() => {}}
+        connection={connectedConnection}
+      />,
+    );
+    expect(
+      screen.getByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeVisible();
+    view.rerender(<BotConnectForm open onClose={() => {}} />);
+    expect(
+      screen.queryByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeNull();
+  });
+
+  it("gives a Dispact token replacement no linked-accounts warning", () => {
+    installFetchStub({});
+    render(
+      <BotConnectForm
+        provider="dispact"
+        open
+        onClose={() => {}}
+        connection={{ ...connectedConnection, provider: "dispact" }}
+      />,
+    );
+    expect(screen.getByLabelText("Bot token *")).toBeInTheDocument();
+    expect(
+      screen.queryByText(englishCopy["connectors.telegramReplaceUnlinks"]),
+    ).toBeNull();
   });
 
   it("renders a pending connection as pending, never as connected", async () => {

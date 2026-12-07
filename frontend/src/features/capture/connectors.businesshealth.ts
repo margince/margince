@@ -50,6 +50,21 @@ export function filingDelayed(
   );
 }
 
+/** Whether the server judged the bot silent: no poll within the grace its
+ *  poll cadence needs. The browser clock plays no part in it. */
+export function pollStopped(
+  bot: Readonly<{ pollingStopped?: boolean }>,
+): boolean {
+  return bot.pollingStopped === true;
+}
+
+/** Whether the bot polled within that grace: a bot never polled has not. */
+export function polledRecently(
+  bot: Readonly<{ lastPolledAt?: string | null; pollingStopped?: boolean }>,
+): boolean {
+  return Boolean(bot.lastPolledAt) && !pollStopped(bot);
+}
+
 /** Whether deliveries naming the account fail their signature check. A stored
  *  message sets the server's count back to zero, so any count is current. */
 export function deliveriesRefused(account: BusinessHealth): boolean {

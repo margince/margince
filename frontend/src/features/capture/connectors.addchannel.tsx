@@ -17,6 +17,7 @@ import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { type Choice, ChoiceList } from "../../design-system/choicelist";
 import { ErrorLine } from "../../design-system/errorline";
 import { Heading } from "../../design-system/heading";
+import { useToast } from "../../design-system/toast";
 import { useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
 import { useCanWrite } from "../../lib/capability";
@@ -40,27 +41,36 @@ import { useChannelConnections } from "./connectors.telegram";
 const CHANNEL_COPY: Readonly<
   Record<
     CustomerChannel,
-    Readonly<{ name: MessageKey; choice: MessageKey; mark: LucideIcon }>
+    Readonly<{
+      name: MessageKey;
+      choice: MessageKey;
+      off: MessageKey;
+      mark: LucideIcon;
+    }>
   >
 > = {
   bot: {
     name: "connectors.telegramTitle",
     choice: "addChannel.bot.choice",
+    off: "addChannel.telegramOff",
     mark: Send,
   },
   account: {
     name: "addChannel.account.name",
     choice: "addChannel.account.choice",
+    off: "addChannel.telegramOff",
     mark: Briefcase,
   },
   whatsapp: {
     name: "connectors.business.whatsapp",
     choice: "addChannel.whatsapp.choice",
+    off: "addChannel.whatsappOff",
     mark: MessageCircle,
   },
   zalo: {
     name: "connectors.business.zalo",
     choice: "addChannel.zalo.choice",
+    off: "addChannel.zaloOff",
     mark: MessagesSquare,
   },
 };
@@ -101,10 +111,11 @@ export function AddChannelDialog({
   startWith,
 }: Readonly<{
   onClose: () => void;
-  /** Opens on that channel's first step, for a story or a test. */
+  /** Opens on that channel's first step, as a provider panel's Connect does. */
   startWith?: CustomerChannel;
 }>) {
   const t = useT();
+  const toast = useToast();
   const titleId = useId();
   const [picked, setPicked] = useState<CustomerChannel | "">(startWith ?? "");
   const [channel, setChannel] = useState<CustomerChannel | null>(
@@ -128,7 +139,14 @@ export function AddChannelDialog({
       else setStep(step - 1);
     },
     next: () => setStep(step + 1),
-    done: onClose,
+    done: (proved) => {
+      if (channel && proved) {
+        toast.show(
+          t("addChannel.live", { channel: t(CHANNEL_COPY[channel].name) }),
+        );
+      }
+      onClose();
+    },
     last: step === steps.length - 1,
   };
   return (
@@ -236,15 +254,13 @@ function ChannelChoice({
   const available = useChannelAvailability();
   const choices: Choice<CustomerChannel>[] = CUSTOMER_CHANNELS.map(
     (channel) => {
-      const { name, choice, mark: Mark } = CHANNEL_COPY[channel];
-      const off = available[channel].available === false;
+      const { name, choice, off, mark: Mark } = CHANNEL_COPY[channel];
+      const refused = available[channel].available === false;
       return {
         value: channel,
         label: t(name),
-        description: off
-          ? t("connectors.telegramNotConfiguredTitle")
-          : t(choice),
-        disabled: off,
+        description: t(refused ? off : choice),
+        disabled: refused,
         mark: <Mark />,
       };
     },

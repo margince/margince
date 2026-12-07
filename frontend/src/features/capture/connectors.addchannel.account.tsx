@@ -9,7 +9,6 @@ import { RosterFailedLine, useRoster } from "../../components/roster";
 import { Button } from "../../design-system/atoms";
 import { Checklist, ChecklistStep } from "../../design-system/checklist";
 import { ChoiceList } from "../../design-system/choicelist";
-import { CopyableText } from "../../design-system/clipboardcopy";
 import { ErrorLine } from "../../design-system/errorline";
 import { QueryStates } from "../../design-system/querystates";
 import { formatDateTime } from "../../format/format";
@@ -30,8 +29,10 @@ import {
   useTelegramBot,
 } from "./connectors.addchannel.telegram";
 import { businessAccountProgress } from "./connectors.businesshealth";
+import { TelegramOwnerSteps } from "./connectors.businesssetup";
 import { readers, useBusinessConnections } from "./connectors.telegrambusiness";
 import { ApproveBusinessDialog } from "./connectors.telegrambusiness.dialogs";
+import "./connectors.css";
 
 type ChannelConnection = components["schemas"]["ChannelConnection"];
 
@@ -119,16 +120,7 @@ function OwnerLinks({
   const { choices, chosen } = linkChoices(links.data, picked);
   return (
     <>
-      <p>{t("connectors.tgbiz.stepsTitle")}</p>
-      <ol>
-        <li>{t("connectors.tgbiz.step1")}</li>
-        <li>{t("connectors.tgbiz.step2", { username: bot.channelLabel })}</li>
-        <li>{t("connectors.tgbiz.step3")}</li>
-      </ol>
-      <CopyableText
-        text={`@${bot.channelLabel}`}
-        label={t("addChannel.account.botName")}
-      />
+      <TelegramOwnerSteps username={bot.channelLabel} />
       {choices.length > 1 && (
         <ChoiceList
           legend={t("addChannel.account.whichLink")}

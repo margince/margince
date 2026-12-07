@@ -179,7 +179,7 @@ The Integrations page in Settings (group **Data**) shows what the installation i
 
 **Telegram bot** is the one bot that sends and receives messages for the whole company. Admin and Ops connect or change it; other readers see which bot it is. Forms on your website have a page of their own, **Website forms**; see [Connecting your website](connect-your-website.md). **Shared mailboxes** are mailboxes no one user owns, such as sales@, each read by one team. Only admins connect one, change its team or whether its mail is held or shared, import its older mail, or disconnect it. See [Shared mailboxes](who-can-see-an-email.md#shared-mailboxes).
 
-The **Customer messaging** group of **Messaging accounts** connects company accounts and chooses the team that reads their messages. **Add customer channel** there takes you through one channel step by step, checks what it can, and ends with a test message. **Connect with Meta** for WhatsApp leaves the steps before the test message. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md).
+The **Customer messaging** group of **Messaging accounts** connects company accounts and chooses the team that reads their messages. **Add customer channel** there takes you through one channel step by step, checks what it can, and ends with a test message. **Connect account** in the WhatsApp or Zalo panel opens the same steps. **Connect with Meta** for WhatsApp leaves the steps before the test message. See [Connecting WhatsApp and Zalo](connecting-whatsapp-and-zalo.md).
 
 ## Extensions
 

@@ -12,6 +12,7 @@ package activities
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
@@ -84,6 +85,10 @@ func insertActivityLinks(ctx context.Context, tx pgx.Tx, activityID ids.Activity
 	if err := storekit.LockLastActivityTargets(ctx, tx, linkLockTargets(links, inherited)); err != nil {
 		return err
 	}
+	attendees, err := attendeesNeedOnlySight(ctx, tx, kind, links)
+	if err != nil {
+		return err
+	}
 	// Stable target order makes probe failures deterministic when the caller
 	// names several invalid links.
 	ordered := slices.Clone(links)
@@ -103,7 +108,7 @@ func insertActivityLinks(ctx context.Context, tx pgx.Tx, activityID ids.Activity
 			continue
 		}
 		seen[link] = struct{}{}
-		if err := gateFor(carried, link)(ctx, tx, link); err != nil {
+		if err := gateFor(carried, attendees, link)(ctx, tx, link); err != nil {
 			return linkRefusal(fromRequest, err)
 		}
 		column := linkColumn(link.EntityType)
@@ -135,13 +140,72 @@ func mayAttach(ctx context.Context, tx pgx.Tx, link ActivityLinkInput) error {
 	return mayLink(ctx, tx, link, auth.EnsureAttachTarget)
 }
 
-// gateFor picks the question one link is asked: mayCarry for a link the
-// continued activity holds, mayAttach for every other.
-func gateFor(carried map[ActivityLinkInput]bool, link ActivityLinkInput) func(context.Context, pgx.Tx, ActivityLinkInput) error {
-	if carried[link] {
+// AttachableDealsTx keeps the deals a link insert would let the caller file an
+// activity on. A caller that offers deals to choose from offers only these.
+//
+// The probes run in a savepoint that is always rolled back, so they keep no
+// FOR SHARE lock. Two filings on one deal that kept it would deadlock when
+// LockLastActivityTargets upgrades it. The insert asks mayAttach again under
+// that lock.
+func AttachableDealsTx(ctx context.Context, tx pgx.Tx, deals []ids.UUID) ([]ids.UUID, error) {
+	probe, err := tx.Begin(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("open the deal probe's savepoint: %w", err)
+	}
+	kept, err := attachableDeals(ctx, probe, deals)
+	if rollbackErr := probe.Rollback(ctx); rollbackErr != nil && err == nil {
+		err = fmt.Errorf("roll the deal probe back: %w", rollbackErr)
+	}
+	return kept, err
+}
+
+func attachableDeals(ctx context.Context, tx pgx.Tx, deals []ids.UUID) ([]ids.UUID, error) {
+	kept := make([]ids.UUID, 0, len(deals))
+	for _, deal := range deals {
+		err := mayAttach(ctx, tx, ActivityLinkInput{EntityType: linkEntityDeal, EntityID: deal})
+		if errors.Is(err, apperrors.ErrNotFound) || errors.Is(err, apperrors.ErrPermissionDenied) || errors.Is(err, apperrors.ErrArchived) {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		kept = append(kept, deal)
+	}
+	return kept, nil
+}
+
+// gateFor picks the question one link is asked. A link the continued activity
+// holds, and an attendee (attendeesNeedOnlySight), are asked mayCarry. Every
+// other link is asked mayAttach.
+func gateFor(carried map[ActivityLinkInput]bool, attendees bool, link ActivityLinkInput) func(context.Context, pgx.Tx, ActivityLinkInput) error {
+	if carried[link] || (attendees && link.EntityType == linkEntityContact) {
 		return mayCarry
 	}
 	return mayAttach
+}
+
+// attendeesNeedOnlySight reports whether the contacts of this call or meeting
+// are asked mayCarry instead of mayAttach. That holds when the same request
+// files it on a deal the caller may attach to. The attendee is then named on
+// the deal's own call, as capture names a contact on a mail. Every other kind,
+// and a call with no such deal, keeps the strict question.
+func attendeesNeedOnlySight(ctx context.Context, tx pgx.Tx, kind string, links []ActivityLinkInput) (bool, error) {
+	if !personalActivityKinds[kind] {
+		return false, nil
+	}
+	for _, link := range links {
+		if link.EntityType != linkEntityDeal {
+			continue
+		}
+		err := mayAttach(ctx, tx, link)
+		if err == nil {
+			return true, nil
+		}
+		if !errors.Is(err, apperrors.ErrNotFound) && !errors.Is(err, apperrors.ErrPermissionDenied) && !errors.Is(err, apperrors.ErrArchived) {
+			return false, err
+		}
+	}
+	return false, nil
 }
 
 // mayCarry is mayAttach for a link the continued activity already holds. That
@@ -216,13 +280,17 @@ func linkRefusal(fromRequest bool, err error) error {
 
 // ProbeLinkWrites asks every question a write's link inserts will ask of the
 // caller. Asked ahead, a refusal arrives before work that cannot be undone.
-func (s *Store) ProbeLinkWrites(ctx context.Context, links []ActivityLinkInput) error {
+func (s *Store) ProbeLinkWrites(ctx context.Context, kind string, links []ActivityLinkInput) error {
 	if len(links) > maxActivityLinks {
 		return &TooManyLinksError{Count: len(links)}
 	}
 	return s.tx(ctx, func(tx pgx.Tx) error {
+		attendees, err := attendeesNeedOnlySight(ctx, tx, kind, links)
+		if err != nil {
+			return err
+		}
 		for _, link := range links {
-			if err := mayAttach(ctx, tx, link); err != nil {
+			if err := gateFor(nil, attendees, link)(ctx, tx, link); err != nil {
 				return err
 			}
 		}

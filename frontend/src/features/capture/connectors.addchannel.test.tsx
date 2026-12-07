@@ -13,6 +13,7 @@ import {
   mountWith,
   nextButton,
 } from "./connectors.addchannel.testkit";
+import { businessAccountsKey } from "./connectors.businessapi";
 
 afterEach(() => {
   cleanup();
@@ -89,13 +90,19 @@ describe("choosing how customers reach you", () => {
     }
   });
 
-  it("refuses a channel this installation cannot connect", async () => {
-    mountDialog(fakeServer({ bots: "off", zalo: "off" }));
+  it("refuses a channel this installation cannot connect, naming that channel", async () => {
+    const { client } = mountDialog(fakeServer({ bots: "off", zalo: "off" }));
+    await waitFor(() =>
+      expect(screen.getAllByText(en["addChannel.telegramOff"])).toHaveLength(2),
+    );
+    expect(await screen.findByText(en["addChannel.zaloOff"])).toBeVisible();
+    // A WhatsApp answer still on its way shows no refusal either.
     await waitFor(() =>
       expect(
-        screen.getAllByText(en["connectors.telegramNotConfiguredTitle"]),
-      ).toHaveLength(3),
+        client.getQueryState(businessAccountsKey("whatsapp"))?.status,
+      ).toBe("success"),
     );
+    expect(screen.queryByText(en["addChannel.whatsappOff"])).toBeNull();
     expect(
       screen.getByRole("radio", { name: new RegExp(cards[0]) }),
     ).toBeDisabled();
@@ -107,6 +114,14 @@ describe("choosing how customers reach you", () => {
     ).toBeEnabled();
     expect(
       screen.getByRole("radio", { name: new RegExp(cards[3]) }),
+    ).toBeDisabled();
+  });
+
+  it("names WhatsApp when this installation cannot connect it", async () => {
+    mountDialog(fakeServer({ whatsapp: "off" }));
+    expect(await screen.findByText(en["addChannel.whatsappOff"])).toBeVisible();
+    expect(
+      screen.getByRole("radio", { name: new RegExp(cards[2]) }),
     ).toBeDisabled();
   });
 
@@ -154,14 +169,14 @@ describe("choosing how customers reach you", () => {
         .getAllByRole("listitem")
         .map((item) => item.textContent),
     ).toEqual([
-      expect.stringContaining(en["addChannel.step.console"]),
-      expect.stringContaining(en["addChannel.step.values"]),
+      expect.stringContaining(en["addChannel.step.zaloApp"]),
       expect.stringContaining(en["addChannel.step.webhook"]),
+      expect.stringContaining(en["addChannel.step.connect"]),
       expect.stringContaining(en["addChannel.step.firstMessage"]),
     ]);
     await user.click(nextButton());
     expect(
-      await screen.findByText(en["addChannel.zalo.valuesHelp"]),
+      await screen.findByText(en["addChannel.zalo.secretKeyHelp"]),
     ).toBeVisible();
     await user.click(button("addChannel.back"));
     await user.click(button("addChannel.back"));

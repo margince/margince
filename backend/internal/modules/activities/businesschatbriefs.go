@@ -73,7 +73,7 @@ func (s *Store) BusinessReplyBriefs(ctx context.Context, tasks []crmcontracts.Ac
 		  FROM activity task
 		  JOIN activity chat ON chat.id = task.source_activity_id
 		  JOIN channel_connection account ON account.id = task.business_chat_link_id
-		  WHERE task.id = ANY($%d) AND task.archived_at IS NULL AND NOT task.is_done AND (%s) AND (%s)`, phonePos, businessReplyClaimSQL(), wantedPos, readable, messageReadable), args...)
+		  WHERE task.id = ANY($%d) AND task.archived_at IS NULL AND NOT task.is_done AND (%s) AND (%s)`, phonePos, businessReplyReaderSQL(replyTaskAlias, "task.assignee_id"), wantedPos, readable, messageReadable), args...)
 		if err != nil {
 			return err
 		}

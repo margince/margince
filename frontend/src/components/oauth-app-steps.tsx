@@ -3,7 +3,7 @@
 
 import type { ReactNode } from "react";
 import { Checklist, ChecklistStep } from "../design-system/checklist";
-import { OffsiteLink } from "../design-system/offsitelink";
+import { NewTabMark, OffsiteLink } from "../design-system/offsitelink";
 import { useT } from "../i18n";
 import type { MessageKey } from "../i18n/en";
 import { VENDOR_CONSOLE, type Vendor } from "../lib/oauth-app";
@@ -147,7 +147,10 @@ function ConsoleSteps({ steps }: Readonly<{ steps: readonly ConsoleStep[] }>) {
       caption={t(step.body)}
     >
       {step.link && (
-        <OffsiteLink href={step.link.href}>{t(step.link.label)}</OffsiteLink>
+        <OffsiteLink href={step.link.href}>
+          {t(step.link.label)}
+          <NewTabMark size={14} />
+        </OffsiteLink>
       )}
     </ChecklistStep>
   ));

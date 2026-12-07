@@ -10,7 +10,9 @@ To find a WhatsApp or Zalo account's webhook settings, open **Settings → Integ
 Also called: lost verification token, webhook URL, finish setup.
 
 ### Why does an account say Awaiting first event?
-**Awaiting first event** means no accepted event has reached that account. Connecting an account in Settings, or replacing its credentials, checks them with Meta or Zalo, but does not prove that webhook events reach Margince. Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
+**Awaiting first event** means no accepted event has reached that account. Connecting an account in Settings, or replacing its credentials, checks them with Meta or Zalo, but does not prove that webhook events reach Margince. For Zalo, the check covers the app and the token pair, not the OA secret key.
+
+Send a test customer message. If it does not arrive, ask the admin to check the provider's events, account IDs, signing secret, public address and running worker. Check which step failed before connecting again.
 Also called: connected but no WhatsApp messages, Zalo not receiving.
 
 ### Why does an account say Deliveries refused?
@@ -35,9 +37,9 @@ Also called: Telegram Business paused, Telegram bot stopped.
 <!-- opens: settings/integrations -->
 To renew WhatsApp or Zalo access, open the account's menu in **Settings → Integrations** and choose **Replace credentials**. Enter new credentials for the same account and confirm.
 
-Margince checks them with Meta or Zalo first. If they are refused, Margince saves nothing, and the message says what to fix or to try again. Only a Zalo message that the refresh token may be used up can follow a finished save; try again with a new pair. The account, readers, conversation keys and WhatsApp verification token stay.
+Margince checks them with Meta or Zalo first; for Zalo that covers the app and the token pair, not the OA secret key. With a wrong key, events that reach Margince fail their signature check, and the account's row can show **Deliveries refused**. If the checked credentials are refused, Margince saves nothing, and the message says what to fix or to try again. Only a Zalo message that the refresh token may be used up can follow a finished save; try again with a new pair. The account, readers, conversation keys and WhatsApp verification token stay.
 
-For Zalo, get a new access and refresh token pair together, because a refused check may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
+For Zalo, get a new access and refresh token pair together in **API Explorer**. A check that reached Zalo may have used up the refresh token. For WhatsApp, Meta keeps a subscription it accepted during the check. Then send a test message and check History again.
 Also called: renew Zalo token, new WhatsApp credentials.
 
 ### How do I retry failed events?
@@ -57,7 +59,7 @@ Also called: new BotFather token, change Telegram bot, relink business account.
 
 ### How do I check the Telegram bot's setup?
 <!-- opens: settings/integrations -->
-To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on.
+To check the company's Telegram bot, an admin opens **Settings → Integrations** and presses **Check setup** on the bot's row. Margince asks Telegram and changes nothing. It shows whether Telegram accepts the token, whether a webhook is set, how many updates wait at Telegram, and whether Business Mode is on. When the row shows **Sync error** because another program reads the bot, the check names that first, with the same fix as the row.
 
 Telegram refuses Margince while a webhook is set or another program reads the same bot. The background worker tries to clear a webhook the next time Telegram refuses it. If a webhook comes back, another program sets it. If Telegram still refuses with no webhook set, another program reads the bot.
 

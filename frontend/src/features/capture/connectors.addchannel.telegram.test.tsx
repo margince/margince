@@ -1,8 +1,15 @@
 /** @vitest-environment happy-dom */
 import "@testing-library/jest-dom/vitest";
 
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { stubClipboard } from "../../design-system/clipboard-testing";
 import { en } from "../../i18n/en";
 import { ArrivalSteps } from "./connectors.addchannel.parts";
 import {
@@ -118,6 +125,28 @@ describe("connecting a Telegram bot", () => {
     ).toBeVisible();
   });
 
+  it("holds a bot another program reads, though Telegram's answers are clean", async () => {
+    const { user } = mountDialog(
+      fakeServer({ bots: [{ ...bot, status: "error" }] }),
+      "bot",
+    );
+    await user.click(await screen.findByText(botConnected).then(nextButton));
+    expect(
+      await screen.findByText(en["connectors.telegramSetup.businessOn"]),
+    ).toBeVisible();
+    expect(
+      screen.getByText(en["connectors.telegramRivalReason"]),
+    ).toBeVisible();
+    expect(screen.getByText(en["addChannel.fixFirst"])).toBeVisible();
+    expect(nextButton()).toBeDisabled();
+    await user.click(button("connectors.telegramEditToken"));
+    expect(
+      await screen.findByRole("dialog", {
+        name: en["connectors.telegramEditTitle"],
+      }),
+    ).toBeVisible();
+  });
+
   it("says when Telegram could not be asked", async () => {
     const { user } = mountDialog(
       fakeServer({ bots: [bot], setup: 502 }),
@@ -155,7 +184,7 @@ describe("the bot's first message", () => {
   it("is filed once the bot carries a new message", async () => {
     const earlier = traceEntry("e-old", "captured");
     const server = fakeServer({ bots: [bot], activity: [earlier] });
-    const { poll, user, onClose } = await toFirstMessage(server);
+    const { poll, onClose } = await toFirstMessage(server);
     expect(await screen.findByText(en["addChannel.listening"])).toBeVisible();
     expect(
       screen.getByText(
@@ -174,8 +203,14 @@ describe("the bot's first message", () => {
         exact: false,
       }),
     ).toBeVisible();
-    await user.click(nextButton());
+    const live = copy("addChannel.live", {
+      channel: en["connectors.telegramTitle"],
+    });
+    expect(screen.queryByText(live)).toBeNull();
+    // Clicked and read in one synchronous run, so the toast's dismissal timer cannot fire in between.
+    fireEvent.click(nextButton());
     expect(onClose).toHaveBeenCalledOnce();
+    expect(screen.getByText(live)).toBeVisible();
   });
 
   it("says why a new message was not filed", async () => {
@@ -191,17 +226,24 @@ describe("the bot's first message", () => {
     expect(nextButton()).toBeDisabled();
   });
 
-  it("lets a reader without the capture activity finish on trust", async () => {
+  it("lets a reader without the capture activity finish on trust, unconfirmed", async () => {
     const server = fakeServer({
       bots: [bot],
       grants: { channel_connection: ["read", "create", "update"] },
     });
-    await toFirstMessage(server);
+    const { user, onClose } = await toFirstMessage(server);
     expect(
       await screen.findByText(en["addChannel.bot.noActivityAccess"]),
     ).toBeVisible();
     expect(nextButton()).toBeEnabled();
     expect(server.writes).toEqual([]);
+    await user.click(nextButton());
+    expect(onClose).toHaveBeenCalledOnce();
+    expect(
+      screen.queryByText(
+        copy("addChannel.live", { channel: en["connectors.telegramTitle"] }),
+      ),
+    ).toBeNull();
   });
 });
 
@@ -289,6 +331,23 @@ describe("before a Telegram account links the bot", () => {
       ),
     ).toBeVisible();
     await waitFor(() => expect(nextButton()).toBeEnabled());
+  });
+
+  it("holds a bot that has not polled lately and says since when", async () => {
+    const stale = new Date(Date.now() - 45 * 60_000).toISOString();
+    mountDialog(
+      fakeServer({
+        bots: [{ ...bot, lastPolledAt: stale, pollingStopped: true }],
+      }),
+      "account",
+    );
+    expect(
+      await screen.findByText(
+        copy("addChannel.account.botStopped", { username: bot.channelLabel }),
+      ),
+    ).toBeVisible();
+    expect(screen.getByText(/has not polled this bot since/)).toBeVisible();
+    expect(nextButton()).toBeDisabled();
   });
 
   it("asks for Business Mode and checks it again on request", async () => {
@@ -395,6 +454,41 @@ describe("the owner's link and its approval", () => {
       ),
     ).toBeVisible();
     expect(nextButton()).toBeEnabled();
+  });
+
+  it("lists the owner's three steps in Telegram, with the bot name to copy", async () => {
+    await toOwnerLinks(fakeServer({ bots: [bot] }));
+    const steps = await screen.findByRole("list", {
+      name: en["connectors.tgbiz.stepsTitle"],
+    });
+    expect(steps.tagName).toBe("OL");
+    const [opens, enters, chooses, ...rest] =
+      within(steps).getAllByRole("listitem");
+    expect(rest).toEqual([]);
+    expect(opens).toHaveTextContent(en["connectors.tgbiz.ownerOpen"]);
+    expect(opens).toHaveTextContent(en["connectors.tgbiz.ownerOpenHelp"]);
+    expect(enters).toHaveTextContent(en["connectors.tgbiz.ownerEnter"]);
+    expect(enters).toHaveTextContent(`@${bot.channelLabel}`);
+    expect(
+      within(enters).getByRole("button", {
+        name: en["addChannel.account.copyBotName"],
+      }),
+    ).toBeVisible();
+    expect(chooses).toHaveTextContent(en["connectors.tgbiz.ownerChoose"]);
+  });
+
+  it("copies the bot name the owner searches for", async () => {
+    const { user } = await toOwnerLinks(fakeServer({ bots: [bot] }));
+    const clipboard = stubClipboard("accepts");
+    await user.click(await findButton("addChannel.account.copyBotName"));
+    expect(
+      await screen.findByRole("button", {
+        name: copy("connectors.business.copiedField", {
+          field: en["addChannel.account.botName"],
+        }),
+      }),
+    ).toBeVisible();
+    expect(clipboard.written).toEqual([`@${bot.channelLabel}`]);
   });
 
   it("asks which account when several links wait", async () => {

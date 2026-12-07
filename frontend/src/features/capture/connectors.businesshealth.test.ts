@@ -6,6 +6,8 @@ import {
   businessAccountState,
   deliveriesRefused,
   filingDelayed,
+  polledRecently,
+  pollStopped,
   refusalReason,
 } from "./connectors.businesshealth";
 
@@ -261,5 +263,20 @@ describe("an account whose deliveries fail their signature check", () => {
     expect(
       businessAccountState({ ...refused, captureEnabled: false }).label,
     ).toBe("connectors.business.refused");
+  });
+});
+
+describe("bot poll health", () => {
+  it("reads the server's verdict, not the browser clock", () => {
+    const bot = { lastPolledAt: "2020-01-01T00:00:00Z" };
+    expect(pollStopped({ ...bot, pollingStopped: false })).toBe(false);
+    expect(polledRecently({ ...bot, pollingStopped: false })).toBe(true);
+    expect(pollStopped({ ...bot, pollingStopped: true })).toBe(true);
+    expect(polledRecently({ ...bot, pollingStopped: true })).toBe(false);
+  });
+
+  it("never calls a bot polled that has no poll on record", () => {
+    expect(polledRecently({ pollingStopped: false })).toBe(false);
+    expect(pollStopped({})).toBe(false);
   });
 });

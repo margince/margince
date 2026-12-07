@@ -50,9 +50,15 @@ export const businessTitles: Record<BusinessProvider, MessageKey> = {
   whatsapp: "connectors.business.whatsapp",
   "zalo-oa": "connectors.business.zalo",
 };
+// Only WhatsApp has a webhook verification token for a replacement to keep.
+export const businessReplaceHelp: Record<BusinessProvider, MessageKey> = {
+  whatsapp: "connectors.business.replaceHelpWhatsApp",
+  "zalo-oa": "connectors.business.replaceHelpZalo",
+};
 type CredentialField = {
   key: keyof BusinessDraft;
   label: MessageKey;
+  hint?: MessageKey;
   secret?: boolean;
 };
 const access: CredentialField = {
@@ -71,25 +77,45 @@ export const businessFields: Record<
 > = {
   // The number is picked from Meta's list of the account, not typed.
   whatsapp: [
-    { key: "wabaId", label: "connectors.business.wabaId" },
-    access,
-    appSecret,
-  ],
-  "zalo-oa": [
-    { key: "oaId", label: "connectors.business.oaId" },
-    { key: "appId", label: "connectors.business.appId" },
-    { key: "displayName", label: "connectors.business.name" },
-    access,
     {
-      key: "refreshToken",
-      label: "connectors.business.refreshToken",
-      secret: true,
+      key: "wabaId",
+      label: "connectors.business.wabaId",
+      hint: "connectors.business.wabaIdHint",
     },
-    appSecret,
+    { ...access, hint: "connectors.business.metaAccessTokenHint" },
+    { ...appSecret, hint: "connectors.business.metaAppSecretHint" },
+  ],
+  // Zalo asks for two IDs and two secrets that are easy to mix up, so each
+  // says where it comes from. They follow the order the setup steps reach them.
+  "zalo-oa": [
+    {
+      key: "appId",
+      label: "connectors.business.appId",
+      hint: "connectors.business.zaloAppIdHint",
+    },
+    { ...appSecret, hint: "connectors.business.zaloAppSecretHint" },
     {
       key: "oaSecretKey",
       label: "connectors.business.oaSecretKey",
+      hint: "connectors.business.oaSecretKeyHint",
       secret: true,
+    },
+    {
+      key: "oaId",
+      label: "connectors.business.oaId",
+      hint: "connectors.business.oaIdHint",
+    },
+    { ...access, hint: "connectors.business.zaloTokenHint" },
+    {
+      key: "refreshToken",
+      label: "connectors.business.refreshToken",
+      hint: "connectors.business.zaloRefreshTokenHint",
+      secret: true,
+    },
+    {
+      key: "displayName",
+      label: "connectors.business.name",
+      hint: "connectors.business.nameHint",
     },
   ],
 };
@@ -99,11 +125,19 @@ export function businessAccountsKey(provider: BusinessProvider) {
   return ["business-accounts", provider] as const;
 }
 
+/** An installation's accounts of one provider. `webhookUrl` is Zalo's, which
+ *  the list gives before any account is connected. */
+export type BusinessAccountList = Readonly<{
+  notConfigured: boolean;
+  data: BusinessAccount[];
+  webhookUrl?: string;
+}>;
+
 export async function listBusinessAccounts(
   provider: BusinessProvider,
-): Promise<{ notConfigured: boolean; data: BusinessAccount[] }> {
+): Promise<BusinessAccountList> {
   try {
-    return { notConfigured: false, data: await readBusinessAccounts(provider) };
+    return { notConfigured: false, ...(await readBusinessAccounts(provider)) };
   } catch (error) {
     if (
       channelConnectionsNotConfigured(
@@ -118,15 +152,18 @@ export async function listBusinessAccounts(
 
 async function readBusinessAccounts(
   provider: BusinessProvider,
-): Promise<BusinessAccount[]> {
+): Promise<{ data: BusinessAccount[]; webhookUrl?: string }> {
   if (provider === "whatsapp") {
-    return unwrap(await api.GET("/channel-connections/whatsapp")).data.map(
-      (row) => ({ ...row, name: row.displayPhoneNumber }),
-    );
+    const list = unwrap(await api.GET("/channel-connections/whatsapp"));
+    return {
+      data: list.data.map((row) => ({ ...row, name: row.displayPhoneNumber })),
+    };
   }
-  return unwrap(await api.GET("/channel-connections/zalo-oa")).data.map(
-    (row) => ({ ...row, name: row.displayName }),
-  );
+  const list = unwrap(await api.GET("/channel-connections/zalo-oa"));
+  return {
+    data: list.data.map((row) => ({ ...row, name: row.displayName })),
+    webhookUrl: list.webhookUrl,
+  };
 }
 
 export type WhatsAppNumber = components["schemas"]["WhatsAppPhoneNumber"];
@@ -158,6 +195,9 @@ export type CreatedBusinessAccount = Readonly<{
   verifyToken?: string;
   webhookUrl?: string;
   setup?: WhatsAppSetup;
+  /** The Zalo OA the tokens open, by Zalo's name for it, or by its id when
+   *  Zalo answered no name. */
+  officialAccount?: string;
 }>;
 
 export async function createBusinessAccount(
@@ -217,7 +257,11 @@ export async function createBusinessAccount(
       },
     }),
   );
-  return { id: created.id, webhookUrl: created.webhookUrl };
+  return {
+    id: created.id,
+    webhookUrl: created.webhookUrl,
+    officialAccount: created.oaName ?? created.oaId,
+  };
 }
 
 export async function disconnectBusinessAccount(

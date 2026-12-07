@@ -2600,6 +2600,7 @@ export const en = {
   "systemJob.contact_data_enrich": "Contact data enrichment",
   "systemJob.dead_work_banner_read": "Job health check",
   "systemJob.deal_key_names": "Deal key fill-in",
+  "systemJob.deal_owner_follow": "Handing tasks to a deal’s new owner",
   "systemJob.deal_room_link_request": "Deal Room link request",
   "systemJob.deal_room_timeline": "Deal Room timeline",
   "systemJob.chat_links": "Chat channels",
@@ -3857,6 +3858,8 @@ export const en = {
     "This owner’s figures are outside what you may measure. Remove the owner filter, or ask an administrator to widen your reach.",
   "common.permissionDenied":
     "You do not have permission for this action. Ask an administrator, or the user who shared this record, to extend your access.",
+  "common.attachAuthority":
+    "You can see this record but cannot add to it. Ask its owner to share it with you for editing.",
   // The licensing ceiling, decided before any role is consulted: a read seat is
   // refused every mutating request, so a reader whose role admits the action is
   // refused anyway. Names the SEAT rather than the reader, because the same code
@@ -4995,6 +4998,9 @@ export const en = {
     "Drop the signed PDF here, or click to choose it. It is filed on this contract and appears in the company’s documents.",
   "contracts.form.fileEmpty": "Drop a file here or click to choose",
   "contracts.form.fileAdd": "Drop another file here or click to choose",
+  "contracts.form.attachExisting": "Attach existing document",
+  "contracts.form.attachExistingFailed":
+    "The document could not be attached to this contract.",
   "contracts.perYear": "{amount}/year",
   "contracts.state.title": "Under contract · {count} active",
   "contracts.state.none": "No contract on record",
@@ -6131,6 +6137,9 @@ export const en = {
   "co.tech.laneRefused": "The site blocked the read.",
   "co.tech.laneFailedFirst":
     "{lane} did not respond, so nothing has been read from it yet.",
+  "co.tech.notSetUp":
+    "Technical lookups are not set up on this installation, so nothing is read here.",
+  "co.tech.laneNotSetUp": "{lane} is not set up on this installation.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Certificates",
   "co.tech.lane.homepage": "Homepage",
@@ -6756,6 +6765,16 @@ export const en = {
     "The deal closed, but some of its tasks could not be completed. Complete them from the Worklist.",
   "deals.winNoEvidence":
     "No signed contract is attached. Record how the deal was won; the answer is kept on the deal and counted in reports.",
+  "deals.winMissingNoContract":
+    "This deal has no contract. Link a contract to the deal, or record how it was won.",
+  "deals.winMissingContractDraft":
+    "The deal’s contract is still a draft. Make it active, or record how the deal was won.",
+  "deals.winMissingContractUnsigned":
+    "The deal’s contract has no signing date. Add the date it was signed, or record how the deal was won.",
+  "deals.winMissingNoPaper":
+    "The deal’s contract has no file attached. Attach the signed document to the contract, or record how the deal was won.",
+  "deals.winMissingPaperNotContract":
+    "The file on the deal’s contract is not filed as contract or legal paper, or it is replaced by a newer one. File it as the current contract, or record how the deal was won.",
   "deals.winEvidenceChecking": "Checking the deal’s contract…",
   "deals.winEvidenceRequired":
     "This deal has no signed contract with its file attached. Say how it was won, then confirm.",
@@ -13416,6 +13435,8 @@ export const en = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} emails or more. Counting stopped there.",
   "backfill.estimateCost": "AI cost: about {cost}.",
+  "backfill.estimateRate": "AI cost per 1,000 emails: about {rate}.",
+  "backfill.estimateRateUnder": "AI cost per 1,000 emails: under {rate}.",
   "backfill.estimateNote":
     "This is an estimate, not a bill. You only pay for what is used.",
   "backfill.startCta": "Start import",
@@ -13888,23 +13909,27 @@ export const en = {
     "Ask your operator to configure the public API address before subscribing the webhook.",
   "connectors.business.metaTitle": "Finish WhatsApp setup in Meta",
   "connectors.business.metaOpen": "Open the webhook settings in Meta",
-  "connectors.business.metaDashboard": "Meta App Dashboard",
+  "connectors.business.metaDashboard": "Open Meta App Dashboard",
+  "connectors.business.metaWebhookGuide": "Meta’s webhook guide",
   "connectors.business.metaNavigate":
-    "Select the app for this WhatsApp number. Open WhatsApp → Configuration → Webhook. In the use-case layout, open Connect on WhatsApp → Configuration.",
+    "Select the app for this WhatsApp number. Open Use cases, Customize, then Step 2. Production setup, and find Configure Webhooks. In the older layout, open WhatsApp, then Configuration, then Webhook. While the app is unpublished, Meta sends it only test webhooks from its dashboard. Publish the app to receive customers’ messages.",
   "connectors.business.metaPaste": "Paste these two values into Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Copy callback URL",
   "connectors.business.copyVerify": "Copy verify token",
+  "connectors.business.copyWebhook": "Copy webhook URL",
   "connectors.business.copyRemedy": "Select the value and copy it manually.",
-  "connectors.business.copiedField": "Copied {field}",
+  "connectors.business.copy": "Copy",
+  "connectors.business.copied": "Copied",
+  "connectors.business.copiedField": "{field} copied",
   "connectors.business.callbackHelp":
     "Meta sends message events to this address.",
   "connectors.business.tokenHelp":
     "Meta uses this token to verify the callback.",
-  "connectors.business.metaSave": "Click Verify and save in Meta.",
+  "connectors.business.metaSave": "Paste both, then click Verify and save.",
   "connectors.business.metaFields": "Choose the messages to receive",
   "connectors.business.metaSubscribe":
-    "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes. You can test incoming messages with Meta’s test number first.",
+    "Subscribe to messages for incoming customer messages. To capture replies staff send in the WhatsApp Business phone app, complete Meta Coexistence onboarding for this number and also subscribe to smb_message_echoes.",
   "connectors.business.metaConfirmAccount": "Check the account subscription",
   "connectors.business.metaAccountHelp":
     "The app must be subscribed to the WhatsApp Business Account that owns this number. Choose Check setup in the account menu: it asks Meta, and subscribes the app when it is missing.",
@@ -13914,9 +13939,11 @@ export const en = {
   "connectors.business.metaAccountDocs": "Meta account subscription reference",
   "connectors.business.metaTest": "Test with a new message",
   "connectors.business.metaTestHelp":
-    "From a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
-  "connectors.business.zaloSetup":
-    "Authorize the Zalo app for this Official Account. Configure this webhook URL and enable incoming customer messages and outgoing OA Admin messages in the Zalo developer console. Give token renewal exclusive use of the pasted refresh token.",
+    "You can test incoming messages with Meta’s test number first. Then, from a separate customer phone, send a WhatsApp message to the connected number. Open the sender’s contact in Margince and check History. For a Coexistence number, reply from the WhatsApp Business phone app and check that both messages appear once on that contact.",
+  "connectors.business.zaloPaste": "Paste this URL into Zalo",
+  "connectors.business.zaloPasteHelp":
+    "Save it on the app’s Webhook page. Zalo accepts it only for a verified domain.",
+  "connectors.business.zaloEventsTitle": "Turn on the events",
   "connectors.business.zaloEvents":
     "Turn on every event whose name starts with user_send_ (customer messages) or oa_send_ (replies from OA Admin).",
   "connectors.business.testSetup":
@@ -13925,8 +13952,10 @@ export const en = {
     "Capture starts after setup. Old chats are not imported. A quiet account does not prove that capture is healthy.",
   "connectors.business.showVerifyToken": "Show verification token",
   "connectors.business.replaceCredentials": "Replace credentials",
-  "connectors.business.replaceHelp":
-    "Enter new credentials for the same account. Margince checks them with Meta or Zalo first and saves nothing they refuse. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+  "connectors.business.replaceHelpWhatsApp":
+    "Enter new credentials for the same account. Margince checks them with Meta first and saves nothing Meta refuses. Capture stays connected, the readers stay the same, and the webhook verification token is kept.",
+  "connectors.business.replaceHelpZalo":
+    "Enter new credentials for the same Official Account. Margince checks the app and the token pair with Zalo first and saves nothing Zalo refuses. Zalo cannot check the Official Account secret key. If it is wrong, events that reach Margince fail their signature check, and the row can show Deliveries refused. Capture stays connected, the readers stay the same, and the webhook URL does not change.",
   "connectors.business.awaiting": "Awaiting first event",
   "connectors.business.receiving": "Events received",
   "connectors.business.capture": "Capture messages",
@@ -13966,6 +13995,8 @@ export const en = {
     "App subscribed: Margince subscribed the app to this account’s webhooks.",
   "connectors.whatsapp.subscribedAlready":
     "App subscribed: the app was already subscribed to this account’s webhooks.",
+  "connectors.whatsapp.pairMatched":
+    "Token and secret matched: the access token and the app secret belong to the same Meta app.",
   "connectors.whatsapp.checkSetup": "Check setup",
   "connectors.whatsapp.checkTitle": "Check setup of {name}",
   "connectors.whatsapp.checking": "Checking with Meta…",
@@ -14004,13 +14035,36 @@ export const en = {
   "connectors.business.connectHelp":
     "Enter the account’s credentials and choose the team that reads its messages.",
   "connectors.business.wabaId": "WhatsApp Business Account ID",
+  "connectors.business.wabaIdHint":
+    "Messaging account ID on Step 1. Try it out, or API Setup in the older layout. Not the App ID.",
   "connectors.business.oaId": "Official Account ID",
   "connectors.business.appId": "App ID",
+  "connectors.business.oaIdHint":
+    "The Official Account’s ID, shown in OA Admin.",
+  "connectors.business.zaloAppIdHint":
+    "The app’s ID, shown on its page in the Zalo developer console.",
+  "connectors.business.zaloTokenHint":
+    "From Zalo’s API Explorer: Version 4, OA Access Token.",
+  "connectors.business.zaloRefreshTokenHint":
+    "Shown under the access token in API Explorer. Paste it only here: each renewal spends it.",
   "connectors.business.name": "Account name",
+  "connectors.business.nameHint":
+    "Colleagues see this name on the account and in History.",
   "connectors.business.accessToken": "Access token",
   "connectors.business.refreshToken": "Refresh token",
   "connectors.business.appSecret": "App secret",
+  "connectors.business.metaAppSecretHint":
+    "The app’s secret is in the Meta App Dashboard: App settings, Basic.",
+  "connectors.business.metaAccessTokenHint":
+    "A system user token that does not expire. The one on Step 1. Try it out (or API Setup) expires within a day.",
+  "connectors.business.metaTokenGuide": "Meta’s guide to access tokens",
+  "connectors.business.enterWhatsApp": "Enter WhatsApp details",
+  "connectors.business.enterZalo": "Enter Zalo values",
   "connectors.business.oaSecretKey": "Official Account secret key",
+  "connectors.business.zaloAppSecretHint":
+    "The app’s secret key from the Zalo developer console, used to renew the tokens.",
+  "connectors.business.oaSecretKeyHint":
+    "Zalo shows it on the app’s Webhook page once the webhook URL is saved, and signs each event with it.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Access needs renewal. Choose Replace credentials to renew access without disconnecting.",
@@ -14062,11 +14116,15 @@ export const en = {
   "connectors.telegramDisconnectTitle": "Disconnect this bot?",
   "connectors.telegramDisconnectBody":
     "This deletes the stored token and stops polling the bot. Capture and sending stop immediately; captured records stay in the CRM.",
+  "connectors.telegramDisconnectUnlinks":
+    "Telegram accounts linked through this bot are unlinked.",
+  "connectors.telegramReplaceUnlinks":
+    "A token for a different bot unlinks the Telegram accounts linked through this bot. A new token for the same bot keeps them.",
   "connectors.telegramModalTitle": "Connect Telegram bot",
   "connectors.telegramEditTitle": "Replace bot token",
   "connectors.telegramBotToken": "Bot token",
   "connectors.telegramBotTokenHint":
-    "The token BotFather issued for the bot. It is stored in the key vault and never shown again.",
+    "BotFather’s token starts with the bot’s number and a colon, like 123456789:AA. It is stored in the key vault and never shown again.",
   "connectors.telegramSubmitCta": "Connect",
   "connectors.telegramReplaceCta": "Replace token",
   "connectors.telegramConnectedAs": "Connected as @{username}.",
@@ -14075,6 +14133,13 @@ export const en = {
     "Another program reads this bot’s messages, so Telegram refuses Margince. It can be a second install, a test server or a script with the same token. Stop it, then use Replace token.",
   "connectors.telegramTokenReason":
     "Telegram refused the token. Create a new one in BotFather with /token, then use Replace token.",
+  "connectors.telegramNotPolling": "Not polling",
+  "connectors.telegramNotPolled":
+    "Margince has not polled this bot since {date}. Messages stay with Telegram until it polls again. Check that the worker runs and that Telegram is reachable.",
+  "connectors.telegramNeverPolled":
+    "Margince has not polled this bot yet. Messages stay with Telegram until it does. Check that the worker runs and that Telegram is reachable.",
+  "connectors.telegramLastPolled": "Last polled {date}",
+  "connectors.telegramLastUpdate": "Last update {date}",
   "connectors.telegramSetup.check": "Check setup",
   "connectors.telegramSetup.title": "Check setup of @{username}",
   "connectors.telegramSetup.label": "What Telegram says about this bot",
@@ -14108,12 +14173,17 @@ export const en = {
   "connectors.tgbiz.title": "Telegram Business",
   "connectors.tgbiz.intro":
     "Link a company Telegram Business account to the bot. Customer messages and the owner’s replies from that account then appear in each contact’s History. Staff keep replying in Telegram. Attachments appear as placeholders; their files are not downloaded.",
-  "connectors.tgbiz.stepsTitle": "To link an account, its owner:",
-  "connectors.tgbiz.step1":
-    "Checks that the bot owner enabled Business Mode in BotFather. Then opens Telegram, Settings, Edit, Chat Automation (in older apps: Settings, Telegram Business, Chatbots).",
-  "connectors.tgbiz.step2":
-    "Enters @{username} and chooses which chats the bot may see.",
-  "connectors.tgbiz.step3":
+  "connectors.tgbiz.stepsTitle": "The account owner does this in Telegram:",
+  "connectors.tgbiz.ownerOpen": "Open Chat Automation",
+  "connectors.tgbiz.ownerOpenHelp":
+    "Settings, then Edit, then Chat Automation. In older apps: Settings, then Telegram Business, then Chatbots.",
+  "connectors.tgbiz.ownerEnter": "Enter this bot name",
+  "connectors.tgbiz.ownerChoose": "Choose the chats",
+  "connectors.tgbiz.ownerChooseHelp":
+    "The bot sees only the chats chosen here. Telegram then sends the link to Margince.",
+  "connectors.tgbiz.businessModeFirst":
+    "Turn on Business Mode for the bot first. In BotFather: your bot, Bot Settings, Business Mode.",
+  "connectors.tgbiz.afterLink":
     "The account then shows here as Waiting for approval. Messages received before approval are discarded and cannot be imported later.",
   "connectors.tgbiz.emptyTitle": "No business account linked",
   "connectors.tgbiz.emptyNote":
@@ -14133,7 +14203,12 @@ export const en = {
   "connectors.tgbiz.approveBody":
     "Customer messages and the owner’s replies from the Telegram app appear in the customer’s History. Until you change the visibility, only the team you choose can read them. Nothing from the account is captured before you approve.",
   "connectors.tgbiz.ownAccount": "Member’s own account · each chat is held",
+  "connectors.tgbiz.earlierTeam": "{team} read this account before.",
+  "connectors.tgbiz.earlierTeamKept":
+    "{team} read this account before and keeps it. Approve with {team}, then use Change who reads to move it.",
   "connectors.tgbiz.changeReaders": "Change who reads",
+  "connectors.tgbiz.approveHeld":
+    "{held}: only {team} reads it. You can change who reads it later with {change}.",
   "connectors.tgbiz.readerTeamRequired":
     "Choose the team that reads this account’s messages.",
   "connectors.tgbiz.visibilityTitle": "Change who reads {owner}’s messages",
@@ -14159,20 +14234,23 @@ export const en = {
   "addChannel.pick": "Choose how customers reach you",
   "addChannel.checkingChannel":
     "Next once Margince confirms this channel can connect",
+  "addChannel.live": "{channel} is set up and captures new messages.",
+  "addChannel.telegramOff": "Telegram is not available on this installation.",
+  "addChannel.whatsappOff":
+    "WhatsApp Business is not available on this installation.",
+  "addChannel.zaloOff": "Zalo is not available on this installation.",
   "addChannel.next": "Next",
   "addChannel.back": "Back",
   "addChannel.done": "Done",
   "addChannel.progress": "Setup steps",
   "addChannel.step.token": "Bot token",
   "addChannel.step.checks": "Checks",
-  "addChannel.step.firstMessage": "First message",
-  "addChannel.step.before": "Before you start",
-  "addChannel.step.ownerLinks": "Owner links the bot",
+  "addChannel.step.firstMessage": "Test message",
+  "addChannel.step.ownerLinks": "Link",
   "addChannel.step.approve": "Approve",
   "addChannel.step.connect": "Connect",
   "addChannel.step.webhook": "Webhook",
-  "addChannel.step.console": "Zalo console",
-  "addChannel.step.values": "Values",
+  "addChannel.step.zaloApp": "Zalo app",
   "addChannel.testTitle": "Send a test message",
   "addChannel.listening": "Listening…",
   "addChannel.preparing": "Starting…",
@@ -14217,6 +14295,7 @@ export const en = {
   "addChannel.account.teamsNoneHelp":
     "A team reads a company account. Create one in Settings → Teams, then come back.",
   "addChannel.account.botName": "Bot name",
+  "addChannel.account.copyBotName": "Copy bot name",
   "addChannel.account.waitLink": "Waiting for the owner to link the bot",
   "addChannel.account.whichLink": "Account to approve",
   "addChannel.account.linkReceived": "Link received: {owner}",
@@ -14232,31 +14311,63 @@ export const en = {
     "Connect with Meta is the shorter way: Meta sends the messages to Margince, so there is no webhook to paste. Meta returns to this page, where you pick the number.",
   "addChannel.whatsapp.metaMissing":
     "Connect with Meta needs the Meta app for WhatsApp on this page. Until it is set up, enter the details by hand.",
+  "addChannel.whatsapp.loading": "Loading WhatsApp setup…",
   "addChannel.whatsapp.manualHelp":
     "By hand: the account ID, the access token and the app secret. Meta checks them before anything is saved.",
   "addChannel.whatsapp.manual": "Enter details",
+  "addChannel.whatsapp.manualSteps": "Where to find each detail in Meta",
+  "addChannel.whatsapp.appStep": "Add WhatsApp to Meta app",
+  "addChannel.whatsapp.appStepHelp":
+    "In the Meta App Dashboard, create or open an app of your business portfolio and add the use case Connect with customers through WhatsApp.",
+  "addChannel.whatsapp.getStartedGuide": "Meta’s get-started guide",
+  "addChannel.whatsapp.wabaStep": "Copy WhatsApp Business Account ID",
+  "addChannel.whatsapp.wabaStepHelp":
+    "In the app, open Use cases, Customize, then Step 1. Try it out, and copy Messaging account ID. It is not the Phone Number ID or the App ID. In the older layout, open WhatsApp, then API Setup.",
+  "addChannel.whatsapp.tokenStep": "Generate token that never expires",
+  "addChannel.whatsapp.tokenStepHelp":
+    "In Business settings, open System users and add an admin. Assign it the app, then choose Generate token: expiry Never, with whatsapp_business_management and whatsapp_business_messaging. Meta shows the token once.",
+  "addChannel.whatsapp.systemUsersLink": "Open System users",
+  "addChannel.whatsapp.secretStep": "Copy app secret",
+  "addChannel.whatsapp.secretStepHelp":
+    "In the app, open App settings, then Basic, and choose Show next to App secret.",
+  "addChannel.whatsapp.enterStep": "Enter details in Margince",
+  "addChannel.whatsapp.enterStepHelp":
+    "Meta lists the account’s numbers for the ID and token. It checks the app secret when you connect one.",
   "addChannel.whatsapp.checkLabel": "What Meta confirmed",
   "addChannel.whatsapp.connectFirst": "Connect a number first",
   "addChannel.whatsapp.send":
     "From another phone, send a WhatsApp message to {number}.",
   "addChannel.zalo.choice":
     "Customers write to your Zalo Official Account. A team you choose reads the messages and replies in OA Admin.",
-  "addChannel.zalo.console1": "Create an app in the Zalo developer console.",
-  "addChannel.zalo.consoleLink": "Zalo developer console",
-  "addChannel.zalo.console2":
-    "Link the app to your Official Account and authorize it.",
+  "addChannel.zalo.guideLink": "Zalo’s setup guide",
+  "addChannel.zalo.explorerLink": "Open Zalo API Explorer",
+  "addChannel.zalo.consoleLink": "Open Zalo for Developers",
+  "addChannel.zalo.tokenGuide": "Zalo’s guide to tokens",
   "addChannel.zalo.console3":
-    "Exchange the authorization code for an access token and a refresh token. The code expires within minutes.",
-  "addChannel.zalo.console4":
-    "Keep the refresh token out of every other tool. Margince renews it, and each renewal spends it.",
+    "Choose Version 4 and OA Access Token, pick your Official Account and allow access. Copy the access token and the refresh token.",
+  "addChannel.zalo.consoleCreate": "Create app and link Official Account",
+  "addChannel.zalo.consoleCreateHelp":
+    "On the app’s page, copy the App ID and the app secret key.",
+  "addChannel.zalo.consoleTokens": "Get tokens in API Explorer",
+  "addChannel.zalo.consoleDomain": "Verify this domain",
+  "addChannel.zalo.consoleDomainHelp":
+    "In the app, open Domain verification and add this domain. Send the DNS record, file or meta tag Zalo gives to whoever runs Margince, then choose Verify.",
+  "addChannel.zalo.domain": "Domain",
+  "addChannel.zalo.copyDomain": "Copy domain",
+  "addChannel.zalo.secretKey": "Copy Official Account secret key",
+  "addChannel.zalo.secretKeyHelp":
+    "Zalo shows it on the Webhook page once the URL is saved. Enter it with the tokens in the next step.",
   "addChannel.zalo.valuesHelp":
-    "Paste the IDs, tokens and secrets, and choose the team that reads the account. Zalo checks them before anything is saved.",
+    "Paste the values and choose the team that reads the account. Zalo checks the app and the tokens before anything is saved. The test message checks the secret key.",
   "addChannel.zalo.enter": "Enter values",
-  "addChannel.zalo.accepted":
-    "Zalo accepted the tokens of this Official Account",
+  "addChannel.zalo.enterStep": "Enter values in Margince",
+  "addChannel.zalo.accepted": "Zalo accepted the tokens",
   "addChannel.zalo.acceptedHelp":
     "Margince renewed them once and keeps the new pair.",
-  "addChannel.zalo.connectFirst": "Connect the account first",
+  "addChannel.zalo.account": "Official Account: {name}",
+  "addChannel.zalo.accountHelp":
+    "The tokens open this account, so check that it is the one you are connecting.",
+  "addChannel.zalo.connectFirst": "Enter the values first",
   "addChannel.zalo.send": "From a personal Zalo account, write to {name}.",
 
   // The Dispact bot: the self-hosted team chat a deal or project links a
@@ -14362,6 +14473,8 @@ export const en = {
     "Several channels have this name. Pick the channel from the list.",
   "channelLink.refused.nameRefused":
     "The chat refused this channel name. Rename the record, or link an existing channel.",
+  "channelLink.refused.nameTaken":
+    "A channel with this name exists. Ask its owner to add the bot, then link it under Link an existing channel.",
   "channelLink.refused.channelNotPrivate":
     "This channel is public. Link a private channel instead.",
   "channelLink.refused.botNotMember":
@@ -16813,7 +16926,7 @@ export const en = {
   "captureActivity.outcome.internal": "Dropped as internal",
   "captureActivity.outcome.suppressed": "No contact created",
   "captureActivity.outcome.deferred": "Awaiting sender check",
-  "captureActivity.outcome.fault": "Derivation failed",
+  "captureActivity.outcome.fault": "Processing failed",
   "captureActivity.funnel.captured": "Captured",
   "captureActivity.funnel.internal": "Internal",
   "captureActivity.funnel.suppressed": "No contact created",
@@ -16856,6 +16969,8 @@ export const en = {
   "captureActivity.filing.basis.stakeholder": "a stakeholder on the deal",
   "captureActivity.filing.basis.named_stakeholder":
     "a stakeholder named in the mail",
+  "captureActivity.filing.basis.delivering_company":
+    "the company also has a project in delivery, a colleague was asked",
   "captureActivity.filing.basis.ambiguous":
     "several deals fit, a colleague was asked",
   "captureActivity.filing.ext.linked": "{unit} filed it on a deal: {reason}",
@@ -18349,13 +18464,13 @@ export const en = {
     "Manager’s call not shown here, so Likely is shown",
   "forecast.callAbsentLine": "No call recorded, so Likely is shown",
   "forecast.callBelowLine": "Below the {won} already won, shown as recorded",
-  "forecast.model.quarter": "Modelled quarter finish",
+  "forecast.model.quarter": "Modeled quarter finish",
   "forecast.model.short": "Central 80% of outcomes",
-  "forecast.model.month": "Modelled month finish",
-  "forecast.model.week": "Modelled week finish",
+  "forecast.model.month": "Modeled month finish",
+  "forecast.model.week": "Modeled week finish",
   "forecast.model.value": "{low} to {high}",
   "forecast.model.detail":
-    "Central 80% of modelled outcomes under current chances",
+    "Central 80% of modeled outcomes under current chances",
   "forecast.model.includes": "Includes {won} already won",
   "forecast.model.unpriced_one": "{count} unpriced deal left out",
   "forecast.model.unpriced_other": "{count} unpriced deals left out",
@@ -18364,9 +18479,9 @@ export const en = {
   "forecast.model.fxMissing_other":
     "{count} deals without an exchange rate left out",
   "forecast.model.none": "No range",
-  "forecast.model.noneDetail": "No modelled range was drawn for this period.",
+  "forecast.model.noneDetail": "No modeled range was drawn for this period.",
   "forecast.model.basis":
-    "Won money plus each priced open deal in this period, won or lost by its chance in use over many runs. 8 in 10 modelled outcomes fall in this range. It assumes the chances are right, and it is not a measured forecast accuracy.",
+    "Won money plus each priced open deal in this period, won or lost by its chance in use over many runs. 8 in 10 modeled outcomes fall in this range. It assumes the chances are right, and it is not a measured forecast accuracy.",
   "forecast.landingRecordsDetail":
     "Won plus Likely deals, without the manager’s call",
   "forecast.landingCaveat": "Landing has a caveat",
@@ -25318,11 +25433,11 @@ export const en = {
   "analytics.trajectory.through": "Through {date}",
   "analytics.trajectory.target": "Goal {amount}",
   "analytics.trajectory.projection": "{amount} projected",
-  "analytics.trajectory.range": "Modelled finish",
+  "analytics.trajectory.range": "Modeled finish",
   "analytics.trajectory.pace": "Even pace",
   "analytics.hero.chart.won": "Sales won through the period",
   "analytics.hero.chart.forecast": "Where the quarter can finish",
-  "analytics.hero.chart.range": "Modelled quarter finish",
+  "analytics.hero.chart.range": "Modeled quarter finish",
   "analytics.hero.key.won": "Sales won",
   "analytics.hero.key.goal": "Goal",
   "analytics.hero.openForecast": "Open forecast",

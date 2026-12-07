@@ -59,7 +59,7 @@ func linkExisting(t *testing.T, chat Chat, provider, typed string) (chatwire.Cha
 	if err := validateLink(&req); err != nil {
 		t.Fatalf("validateLink(%q) = %v", typed, err)
 	}
-	return resolveChannel(context.Background(), chat, RecordDeal, ids.NewV7(), "Example deal", req)
+	return resolveChannel(context.Background(), chat, nil, RecordDeal, ids.NewV7(), "Example deal", req)
 }
 
 type chatCase struct {

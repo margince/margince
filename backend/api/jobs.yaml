@@ -2309,6 +2309,13 @@ kinds:
       every thirty seconds, so the tick is the real retry — and because the
       insert dedupes over retryable, a longer ladder would suppress those ticks
       and stop the connection being polled at all.
+    fault:
+      nil_after_logging: >-
+        The one logged failure is the poll-time stamp, written before the batch
+        is stored. The poll itself has not failed, so the job goes on to store
+        the batch. The health-write error is logged, and the next due poll,
+        thirty seconds on, stamps the time again. A bot whose stamp goes stale
+        shows as stopped on its connection row.
 
   telegram_poll_sweep:
     role: dispatcher

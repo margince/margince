@@ -83,7 +83,7 @@ func (s *ChannelStore) ReplaceZaloCredentials(ctx context.Context, id ids.UUID, 
 	if err != nil {
 		return ZaloOAConnection{}, err
 	}
-	renewed, err := s.checkZaloGrant(ctx, zaloGrant{
+	renewed, _, err := s.checkZaloGrant(ctx, zaloGrant{
 		App: zalo.App{ID: current.AppID, Secret: secrets.AppSecret}, OAID: current.OAID, AccessToken: pair.AccessToken, RefreshToken: pair.RefreshToken,
 	})
 	if err != nil {

@@ -7,6 +7,7 @@ import type { components } from "../../api/schema";
 import { TeamPicker } from "../../components/readerteam";
 import { Field, TextInput } from "../../design-system/atoms";
 import { ConfirmModal } from "../../design-system/confirmmodal";
+import { NewTabMark, OffsiteLink } from "../../design-system/offsitelink";
 import { useFieldFaults } from "../../design-system/savepage";
 import { useLocale, useT } from "../../i18n";
 import { blankRequired, problemMessageOf } from "../../lib/problem";
@@ -16,13 +17,13 @@ import {
   type BusinessProvider,
   blankBusinessDraft,
   businessFields,
-  businessTitles,
+  businessReplaceHelp,
   type CreatedBusinessAccount,
   changeBusinessVisibility,
   createBusinessAccount,
   replaceBusinessCredentials,
 } from "./connectors.businessapi";
-import { BusinessSetupGuide } from "./connectors.businesssetup";
+import { PROVIDER_LINKS } from "./connectors.businesssetup";
 import {
   BusinessVisibilityDialog,
   readersDifferMessage,
@@ -30,25 +31,22 @@ import {
 } from "./connectors.telegrambusiness.dialogs";
 import { WhatsAppNumberStep } from "./connectors.whatsappsetup";
 
+/** The connect form of a provider. The guided steps open it and keep the new
+ *  account for the steps after it. */
 export function ConnectBusinessDialog({
   provider,
   teams,
   onClose,
-  onDone,
   onCreated,
 }: Readonly<{
   provider: BusinessProvider;
   teams: readonly components["schemas"]["Team"][];
   onClose: () => void;
-  onDone: () => void;
-  /** Takes the new account over in place of the setup guide this dialog
-   *  shows, for a caller that walks the setup itself. */
-  onCreated?: (created: CreatedBusinessAccount) => void;
+  onCreated: (created: CreatedBusinessAccount) => void;
 }>) {
   const t = useT();
   const { locale } = useLocale();
   const [draft, setDraft] = useState(blankBusinessDraft);
-  const [setup, setSetup] = useState<CreatedBusinessAccount | null>(null);
   const [faults, faultsRoot] = useFieldFaults<HTMLDivElement>();
   const connect = useMutation({
     mutationFn: (values: BusinessDraft) =>
@@ -57,8 +55,7 @@ export function ConnectBusinessDialog({
     onSuccess: (result) => {
       connect.reset();
       setDraft(blankBusinessDraft);
-      if (onCreated) onCreated(result);
-      else setSetup(result);
+      onCreated(result);
     },
     onError: (error) => {
       const seated = seatTeamOf(error);
@@ -67,22 +64,16 @@ export function ConnectBusinessDialog({
       }
     },
   });
-  if (setup)
-    return (
-      <BusinessSetupGuide
-        provider={provider}
-        webhookUrl={setup.webhookUrl}
-        verifyToken={setup.verifyToken}
-        setup={setup.setup}
-        onClose={onDone}
-      />
-    );
   return (
     <ConfirmModal
       open
       intent="form"
       onClose={onClose}
-      title={t(businessTitles[provider])}
+      title={t(
+        provider === "whatsapp"
+          ? "connectors.business.enterWhatsApp"
+          : "connectors.business.enterZalo",
+      )}
       confirmLabel={t(
         provider === "whatsapp"
           ? "connectors.whatsapp.verifyAndConnect"
@@ -114,11 +105,20 @@ export function ConnectBusinessDialog({
     >
       <div className="form-stack">
         <p>{t("connectors.business.connectHelp")}</p>
+        {provider === "whatsapp" && (
+          <p>
+            <OffsiteLink href={PROVIDER_LINKS.metaTokenGuide}>
+              {t("connectors.business.metaTokenGuide")}
+              <NewTabMark size={14} />
+            </OffsiteLink>
+          </p>
+        )}
         {businessFields[provider].map((field) => (
           <Field
             key={field.key}
             label={t(field.label)}
             required
+            hint={field.hint && t(field.hint)}
             error={faults.of(field.key)}
           >
             {(control) => (
@@ -248,13 +248,14 @@ export function BusinessCredentialsDialog({
           replace.mutate(draft);
       }}
     >
-      <p>{t("connectors.business.replaceHelp")}</p>
+      <p>{t(businessReplaceHelp[provider])}</p>
       <div className="form-stack">
         {fields.map((field) => (
           <Field
             key={field.key}
             label={t(field.label)}
             required
+            hint={field.hint && t(field.hint)}
             error={faults.of(field.key)}
           >
             {(control) => (

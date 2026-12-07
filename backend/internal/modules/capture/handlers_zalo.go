@@ -24,6 +24,9 @@ import (
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
+// zaloWebhookPath is the route Zalo delivers every Official Account's events to.
+const zaloWebhookPath = "/v1/channel-events/zalo-oa"
+
 // ZaloEventReceiver checks and stores what Zalo sends. compose implements it,
 // because storing a message and queuing its filing cross into the job queue.
 type ZaloEventReceiver interface {
@@ -120,7 +123,7 @@ func (h ChannelHandlers) ListZaloOAConnections(w http.ResponseWriter, r *http.Re
 	for _, c := range conns {
 		data = append(data, h.wireZaloOAConnection(c))
 	}
-	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{Data: data})
+	httperr.WriteJSON(w, http.StatusOK, crmcontracts.ZaloOAConnectionListResponse{Data: data, WebhookUrl: h.webhookURL(zaloWebhookPath)})
 }
 
 // UpdateZaloOAConnectionVisibility sets who may read the Official Account's messages.
@@ -160,9 +163,10 @@ func (h ChannelHandlers) wireZaloOAConnection(c ZaloOAConnection) crmcontracts.Z
 		OaId:         c.OAID,
 		AppId:        c.AppID,
 		DisplayName:  c.DisplayName,
+		OaName:       optionalString(c.OAName),
 		Status:       crmcontracts.ZaloOAConnectionStatus(c.Status),
 		ConnectedAt:  c.ConnectedAt,
-		WebhookUrl:   h.webhookURL("/v1/channel-events/zalo-oa"),
+		WebhookUrl:   h.webhookURL(zaloWebhookPath),
 		SeatId:       optionalUUID(c.SeatID),
 		ReaderTeamId: optionalUUID(c.ReaderTeam),
 	}

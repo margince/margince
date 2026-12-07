@@ -69,7 +69,10 @@ export function useLogDealFiling(
           },
         }),
       );
-      return page.data.map((deal) => ({ id: deal.id, name: deal.name }));
+      // A deal the reader may not change takes no filing; the save refuses it.
+      return page.data
+        .filter((deal) => deal.writable !== false)
+        .map((deal) => ({ id: deal.id, name: deal.name }));
     },
     [companyId],
   );

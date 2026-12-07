@@ -2621,6 +2621,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "systemJob.contact_data_enrich": "Bổ sung dữ liệu liên hệ",
   "systemJob.dead_work_banner_read": "Kiểm tra tình trạng tác vụ",
   "systemJob.deal_key_names": "Bổ sung tên deal",
+  "systemJob.deal_owner_follow":
+    "Chuyển tác vụ cho thành viên phụ trách mới của deal",
   "systemJob.deal_room_link_request": "Yêu cầu liên kết Deal Room",
   "systemJob.deal_room_timeline": "Lịch sử Deal Room",
   "systemJob.chat_links": "Kênh chat",
@@ -3846,6 +3848,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Bạn không được xem số liệu của người chịu trách nhiệm này. Hãy bỏ bộ lọc theo người chịu trách nhiệm, hoặc liên hệ quản trị viên để mở rộng phạm vi của bạn.",
   "common.permissionDenied":
     "Bạn không có quyền thực hiện thao tác này. Liên hệ quản trị viên hoặc người đã chia sẻ hồ sơ này để được cấp thêm quyền.",
+  "common.attachAuthority":
+    "Bạn xem được hồ sơ này nhưng không thể thêm vào đó. Hãy nhờ chủ sở hữu chia sẻ hồ sơ cho bạn với quyền chỉnh sửa.",
   "common.seatReadOnly":
     "Tài khoản này chỉ có quyền xem. Liên hệ quản trị viên để nâng cấp tài khoản.",
   "common.versionSkew":
@@ -4927,6 +4931,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thả tệp PDF đã ký vào đây, hoặc bấm để chọn. Tệp được lưu vào hợp đồng này và hiển thị trong tài liệu của công ty.",
   "contracts.form.fileEmpty": "Thả tệp vào đây hoặc bấm để chọn",
   "contracts.form.fileAdd": "Thả tệp khác vào đây hoặc bấm để chọn",
+  "contracts.form.attachExisting": "Gắn tài liệu có sẵn",
+  "contracts.form.attachExistingFailed":
+    "Không thể gắn tài liệu vào hợp đồng này.",
   "contracts.perYear": "{amount}/năm",
   "contracts.state.title": "Đang có hợp đồng · {count} có hiệu lực",
   "contracts.state.none": "Chưa ghi nhận hợp đồng nào",
@@ -6047,6 +6054,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không kiểm tra được {lane}. Vẫn giữ kết quả lần trước.",
   "co.tech.laneRefused": "Trang web đã chặn truy cập.",
   "co.tech.laneFailedFirst": "{lane} không phản hồi nên chưa có kết quả nào.",
+  "co.tech.notSetUp":
+    "Bản cài đặt này chưa thiết lập tra cứu kỹ thuật nên không có gì được đọc ở đây.",
+  "co.tech.laneNotSetUp": "{lane} chưa được thiết lập trên bản cài đặt này.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Chứng chỉ",
   "co.tech.lane.homepage": "Trang chủ",
@@ -6674,6 +6684,16 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Deal đã đóng, nhưng một số việc chưa hoàn thành được. Hãy hoàn thành chúng trong Danh sách công việc.",
   "deals.winNoEvidence":
     "Chưa đính kèm hợp đồng đã ký. Ghi lại cách chốt được deal; câu trả lời sẽ được lưu trên deal và tính vào báo cáo.",
+  "deals.winMissingNoContract":
+    "Deal này chưa có hợp đồng. Hãy liên kết một hợp đồng với deal, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingContractDraft":
+    "Hợp đồng của deal vẫn là bản nháp. Hãy chuyển sang có hiệu lực, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingContractUnsigned":
+    "Hợp đồng của deal chưa có ngày ký. Hãy nhập ngày ký, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingNoPaper":
+    "Hợp đồng của deal chưa có tệp đính kèm. Hãy gắn tài liệu đã ký vào hợp đồng, hoặc ghi lại cách chốt được deal.",
+  "deals.winMissingPaperNotContract":
+    "Tệp trên hợp đồng của deal chưa được lưu là hợp đồng hoặc tài liệu pháp lý, hoặc đã bị bản mới hơn thay thế. Hãy lưu nó là hợp đồng hiện hành, hoặc ghi lại cách chốt được deal.",
   "deals.winEvidenceChecking": "Đang kiểm tra hợp đồng của deal…",
   "deals.winEvidenceRequired":
     "Deal này chưa có hợp đồng đã ký kèm tệp đính kèm. Hãy ghi lại cách chốt được deal rồi xác nhận.",
@@ -13150,6 +13170,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} email trở lên. Đã dừng đếm ở đó.",
   "backfill.estimateCost": "Chi phí AI: khoảng {cost}.",
+  "backfill.estimateRate": "Chi phí AI cho mỗi 1.000 email: khoảng {rate}.",
+  "backfill.estimateRateUnder": "Chi phí AI cho mỗi 1.000 email: dưới {rate}.",
   "backfill.estimateNote":
     "Đây là ước tính, không phải hóa đơn. Chỉ tính phí cho phần đã dùng.",
   "backfill.startCta": "Bắt đầu nhập",
@@ -13611,23 +13633,27 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Liên hệ bộ phận vận hành để cấu hình địa chỉ API công khai trước khi đăng ký webhook.",
   "connectors.business.metaTitle": "Hoàn tất thiết lập WhatsApp trong Meta",
   "connectors.business.metaOpen": "Mở cài đặt webhook trong Meta",
-  "connectors.business.metaDashboard": "Bảng điều khiển ứng dụng Meta",
+  "connectors.business.metaDashboard": "Mở Meta App Dashboard",
+  "connectors.business.metaWebhookGuide": "Hướng dẫn webhook của Meta",
   "connectors.business.metaNavigate":
-    "Chọn ứng dụng cho số WhatsApp này. Mở WhatsApp → Configuration → Webhook. Trong giao diện theo trường hợp sử dụng, mở Connect on WhatsApp → Configuration.",
+    "Chọn ứng dụng cho số WhatsApp này. Mở Use cases, Customize, rồi Step 2. Production setup và tìm Configure Webhooks. Trong giao diện cũ, mở WhatsApp, rồi Configuration, rồi Webhook. Khi ứng dụng chưa được xuất bản, Meta chỉ gửi cho ứng dụng các webhook thử từ bảng điều khiển. Hãy xuất bản ứng dụng để nhận tin nhắn của khách hàng.",
   "connectors.business.metaPaste": "Dán hai giá trị này vào Meta",
   "connectors.business.callbackUrl": "Callback URL",
   "connectors.business.copyCallback": "Sao chép URL gọi lại",
   "connectors.business.copyVerify": "Sao chép mã xác minh",
+  "connectors.business.copyWebhook": "Sao chép URL webhook",
   "connectors.business.copyRemedy": "Chọn giá trị rồi sao chép thủ công.",
+  "connectors.business.copy": "Sao chép",
+  "connectors.business.copied": "Đã sao chép",
   "connectors.business.copiedField": "Đã sao chép {field}",
   "connectors.business.callbackHelp":
     "Meta gửi sự kiện tin nhắn đến địa chỉ này.",
   "connectors.business.tokenHelp":
     "Meta dùng mã này để xác minh địa chỉ gọi lại.",
-  "connectors.business.metaSave": "Chọn Verify and save trong Meta.",
+  "connectors.business.metaSave": "Dán cả hai, rồi chọn Verify and save.",
   "connectors.business.metaFields": "Chọn tin nhắn cần nhận",
   "connectors.business.metaSubscribe":
-    "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes. Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước.",
+    "Đăng ký messages để nhận tin nhắn từ khách hàng. Để ghi nhận câu trả lời gửi từ ứng dụng WhatsApp Business trên điện thoại, hãy hoàn tất thiết lập Meta Coexistence cho số này và đăng ký thêm smb_message_echoes.",
   "connectors.business.metaConfirmAccount": "Kiểm tra đăng ký tài khoản",
   "connectors.business.metaAccountHelp":
     "Ứng dụng phải đăng ký với tài khoản WhatsApp Business sở hữu số này. Chọn Kiểm tra thiết lập trong menu tài khoản: Margince hỏi Meta và đăng ký ứng dụng nếu còn thiếu.",
@@ -13637,9 +13663,11 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.metaAccountDocs": "Tài liệu Meta về đăng ký tài khoản",
   "connectors.business.metaTest": "Kiểm tra bằng tin nhắn mới",
   "connectors.business.metaTestHelp":
-    "Dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
-  "connectors.business.zaloSetup":
-    "Cấp quyền cho ứng dụng Zalo truy cập Official Account này. Cấu hình URL webhook và bật sự kiện tin nhắn khách hàng cùng tin nhắn gửi từ OA Admin. Chỉ Margince được dùng refresh token đã nhập.",
+    "Bạn có thể dùng số thử nghiệm của Meta để kiểm tra tin nhắn đến trước. Sau đó, dùng điện thoại khác của khách hàng để gửi tin nhắn WhatsApp đến số đã kết nối. Mở liên hệ của người gửi trong Margince và kiểm tra Lịch sử. Với số dùng Coexistence, trả lời từ ứng dụng WhatsApp Business trên điện thoại và kiểm tra mỗi tin nhắn xuất hiện một lần trong lịch sử của liên hệ đó.",
+  "connectors.business.zaloPaste": "Dán URL này vào Zalo",
+  "connectors.business.zaloPasteHelp":
+    "Lưu URL trên trang Webhook của ứng dụng. Zalo chỉ nhận URL cho tên miền đã xác thực.",
+  "connectors.business.zaloEventsTitle": "Bật các sự kiện",
   "connectors.business.zaloEvents":
     "Bật mọi sự kiện có tên bắt đầu bằng user_send_ (tin nhắn của khách hàng) hoặc oa_send_ (trả lời từ OA Admin).",
   "connectors.business.testSetup":
@@ -13648,8 +13676,10 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Thu thập bắt đầu sau khi thiết lập. Không nhập các cuộc trò chuyện cũ. Tài khoản không có tin nhắn chưa chứng minh kết nối hoạt động tốt.",
   "connectors.business.showVerifyToken": "Hiện mã xác minh",
   "connectors.business.replaceCredentials": "Thay thông tin xác thực",
-  "connectors.business.replaceHelp":
-    "Nhập thông tin xác thực mới cho cùng tài khoản. Margince kiểm tra với Meta hoặc Zalo trước và không lưu gì bị từ chối. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
+  "connectors.business.replaceHelpWhatsApp":
+    "Nhập thông tin xác thực mới cho cùng tài khoản. Margince kiểm tra với Meta trước và không lưu gì Meta từ chối. Kết nối, nhóm đọc và mã xác minh webhook được giữ nguyên.",
+  "connectors.business.replaceHelpZalo":
+    "Nhập thông tin xác thực mới cho cùng Official Account. Margince kiểm tra ứng dụng và cặp token với Zalo trước và không lưu gì Zalo từ chối. Zalo không thể kiểm tra khóa bí mật Official Account. Nếu khóa sai, sự kiện đến Margince sẽ không qua bước kiểm tra chữ ký, và dòng tài khoản có thể hiện “Sự kiện bị từ chối”. Kết nối, nhóm đọc và URL webhook được giữ nguyên.",
   "connectors.business.awaiting": "Chờ sự kiện đầu tiên",
   "connectors.business.receiving": "Đã nhận sự kiện",
   "connectors.business.capture": "Ghi nhận tin nhắn",
@@ -13689,6 +13719,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Đã đăng ký ứng dụng: Margince đã đăng ký ứng dụng nhận webhook của tài khoản này.",
   "connectors.whatsapp.subscribedAlready":
     "Đã đăng ký ứng dụng: ứng dụng đã đăng ký nhận webhook của tài khoản này từ trước.",
+  "connectors.whatsapp.pairMatched":
+    "Đã khớp mã và khóa: mã truy cập và khóa bí mật ứng dụng thuộc cùng một ứng dụng Meta.",
   "connectors.whatsapp.checkSetup": "Kiểm tra thiết lập",
   "connectors.whatsapp.checkTitle": "Kiểm tra thiết lập của {name}",
   "connectors.whatsapp.checking": "Đang kiểm tra với Meta…",
@@ -13727,13 +13759,36 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.business.connectHelp":
     "Nhập thông tin truy cập tài khoản và chọn nhóm được đọc tin nhắn.",
   "connectors.business.wabaId": "ID tài khoản WhatsApp Business",
+  "connectors.business.wabaIdHint":
+    "Messaging account ID ở Step 1. Try it out, hoặc API Setup ở giao diện cũ. Không phải App ID.",
   "connectors.business.oaId": "ID Official Account",
   "connectors.business.appId": "ID ứng dụng",
+  "connectors.business.oaIdHint":
+    "ID của Official Account, hiển thị trong OA Admin.",
+  "connectors.business.zaloAppIdHint":
+    "ID của ứng dụng, hiển thị trên trang của ứng dụng trong bảng điều khiển nhà phát triển Zalo.",
+  "connectors.business.zaloTokenHint":
+    "Lấy trong API Explorer của Zalo: Version 4, OA Access Token.",
+  "connectors.business.zaloRefreshTokenHint":
+    "Hiện bên dưới mã truy cập trong API Explorer. Chỉ dán mã ở đây: mỗi lần gia hạn sẽ dùng hết mã.",
   "connectors.business.name": "Tên tài khoản",
+  "connectors.business.nameHint":
+    "Đồng nghiệp thấy tên này trên tài khoản và trong Lịch sử.",
   "connectors.business.accessToken": "Mã truy cập",
   "connectors.business.refreshToken": "Mã làm mới",
   "connectors.business.appSecret": "Khóa bí mật ứng dụng",
+  "connectors.business.metaAppSecretHint":
+    "Khóa bí mật của ứng dụng nằm trong Meta App Dashboard: App settings, Basic.",
+  "connectors.business.metaAccessTokenHint":
+    "Mã của tài khoản hệ thống, không hết hạn. Mã ở Step 1. Try it out (hoặc API Setup) hết hạn trong một ngày.",
+  "connectors.business.metaTokenGuide": "Hướng dẫn của Meta về mã truy cập",
+  "connectors.business.enterWhatsApp": "Nhập thông tin WhatsApp",
+  "connectors.business.enterZalo": "Nhập giá trị Zalo",
   "connectors.business.oaSecretKey": "Khóa bí mật Official Account",
+  "connectors.business.zaloAppSecretHint":
+    "Khóa bí mật của ứng dụng trong bảng điều khiển nhà phát triển Zalo, dùng để gia hạn token.",
+  "connectors.business.oaSecretKeyHint":
+    "Zalo hiện khóa này trên trang Webhook của ứng dụng sau khi lưu URL webhook, và dùng nó để ký mỗi sự kiện.",
   "connectors.business.verifyToken": "Verify token",
   "connectors.business.reauthHelp":
     "Cần gia hạn quyền truy cập. Chọn Thay thông tin xác thực để gia hạn mà không ngắt kết nối.",
@@ -13785,11 +13840,15 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.telegramDisconnectTitle": "Ngắt kết nối bot này?",
   "connectors.telegramDisconnectBody":
     "Thao tác này xóa token đã lưu và ngừng kiểm tra tin nhắn của bot. Việc thu thập và gửi sẽ dừng ngay; các hồ sơ đã thu thập vẫn ở trong CRM.",
+  "connectors.telegramDisconnectUnlinks":
+    "Các tài khoản Telegram liên kết qua bot này sẽ bị hủy liên kết.",
+  "connectors.telegramReplaceUnlinks":
+    "Token của một bot khác sẽ hủy liên kết các tài khoản Telegram liên kết qua bot này. Token mới của cùng bot giữ nguyên các liên kết đó.",
   "connectors.telegramModalTitle": "Kết nối bot Telegram",
   "connectors.telegramEditTitle": "Thay token bot",
   "connectors.telegramBotToken": "Token bot",
   "connectors.telegramBotTokenHint":
-    "Token BotFather đã cấp cho bot. Token được lưu trong kho khóa và sẽ không hiển thị lại.",
+    "Token từ BotFather bắt đầu bằng số của bot và dấu hai chấm, dạng 123456789:AA. Token được lưu trong kho khóa và sẽ không hiển thị lại.",
   "connectors.telegramSubmitCta": "Kết nối",
   "connectors.telegramReplaceCta": "Thay token",
   "connectors.telegramConnectedAs": "Đã kết nối với tên @{username}.",
@@ -13798,6 +13857,13 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Một chương trình khác đang đọc tin nhắn của bot này, nên Telegram từ chối Margince. Đó có thể là một bản cài đặt thứ hai, máy chủ thử nghiệm hoặc một tập lệnh dùng cùng token. Dừng chương trình đó, rồi dùng Thay token.",
   "connectors.telegramTokenReason":
     "Telegram đã từ chối token. Tạo token mới trong BotFather bằng /token, rồi dùng Thay token.",
+  "connectors.telegramNotPolling": "Không truy vấn",
+  "connectors.telegramNotPolled":
+    "Margince chưa truy vấn bot này từ {date}. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy lại. Hãy kiểm tra worker có đang chạy và Telegram có truy cập được không.",
+  "connectors.telegramNeverPolled":
+    "Margince chưa truy vấn bot này lần nào. Tin nhắn vẫn nằm ở Telegram cho đến khi việc truy vấn chạy. Hãy kiểm tra worker có đang chạy và Telegram có truy cập được không.",
+  "connectors.telegramLastPolled": "Truy vấn lần cuối {date}",
+  "connectors.telegramLastUpdate": "Tin nhắn mới nhất {date}",
   "connectors.telegramSetup.check": "Kiểm tra thiết lập",
   "connectors.telegramSetup.title": "Kiểm tra thiết lập của @{username}",
   "connectors.telegramSetup.label": "Những gì Telegram cho biết về bot này",
@@ -13834,12 +13900,18 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "connectors.tgbiz.title": "Telegram cho doanh nghiệp",
   "connectors.tgbiz.intro":
     "Liên kết tài khoản Telegram Business của công ty với bot. Tin nhắn của khách và phản hồi của chủ tài khoản sẽ xuất hiện trong Lịch sử của từng liên hệ. Nhân viên vẫn trả lời trong Telegram. Tệp đính kèm chỉ hiển thị dưới dạng ký hiệu; tệp không được tải xuống.",
-  "connectors.tgbiz.stepsTitle": "Để liên kết tài khoản, chủ tài khoản:",
-  "connectors.tgbiz.step1":
-    "Kiểm tra chủ bot đã bật Business Mode trong BotFather. Sau đó mở Telegram, Cài đặt, Chỉnh sửa, Chat Automation (ứng dụng cũ: Cài đặt, Telegram Business, Chatbots).",
-  "connectors.tgbiz.step2":
-    "Nhập @{username} và chọn các cuộc trò chuyện bot được xem.",
-  "connectors.tgbiz.step3":
+  "connectors.tgbiz.stepsTitle":
+    "Chủ tài khoản làm các bước sau trong Telegram:",
+  "connectors.tgbiz.ownerOpen": "Mở Chat Automation",
+  "connectors.tgbiz.ownerOpenHelp":
+    "Cài đặt, rồi Chỉnh sửa, rồi Chat Automation. Ứng dụng cũ: Cài đặt, rồi Telegram Business, rồi Chatbots.",
+  "connectors.tgbiz.ownerEnter": "Nhập tên bot này",
+  "connectors.tgbiz.ownerChoose": "Chọn cuộc trò chuyện",
+  "connectors.tgbiz.ownerChooseHelp":
+    "Bot chỉ xem được các cuộc trò chuyện đã chọn ở đây. Sau đó Telegram gửi liên kết đến Margince.",
+  "connectors.tgbiz.businessModeFirst":
+    "Trước tiên, hãy bật Business Mode cho bot. Trong BotFather: bot của bạn, Bot Settings, Business Mode.",
+  "connectors.tgbiz.afterLink":
     "Tài khoản sẽ hiện ở đây với trạng thái Chờ phê duyệt. Tin nhắn nhận trước khi duyệt bị loại bỏ và không thể nhập lại sau đó.",
   "connectors.tgbiz.emptyTitle": "Chưa liên kết tài khoản doanh nghiệp",
   "connectors.tgbiz.emptyNote":
@@ -13860,7 +13932,12 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Tin nhắn của khách và phản hồi của chủ tài khoản từ ứng dụng Telegram xuất hiện trong Lịch sử của khách. Cho đến khi bạn đổi chế độ hiển thị, chỉ nhóm bạn chọn được đọc chúng. Trước khi bạn phê duyệt, không có gì được ghi nhận.",
   "connectors.tgbiz.ownAccount":
     "Tài khoản riêng của thành viên · mỗi cuộc trò chuyện được giữ riêng",
+  "connectors.tgbiz.earlierTeam": "{team} đã đọc tài khoản này trước đây.",
+  "connectors.tgbiz.earlierTeamKept":
+    "{team} đã đọc tài khoản này trước đây và vẫn giữ nó. Hãy phê duyệt với {team}, rồi dùng Đổi nhóm đọc để chuyển.",
   "connectors.tgbiz.changeReaders": "Đổi nhóm đọc",
+  "connectors.tgbiz.approveHeld":
+    "{held}: chỉ {team} đọc tài khoản này. Bạn có thể thay đổi việc này sau bằng {change}.",
   "connectors.tgbiz.readerTeamRequired":
     "Hãy chọn nhóm đọc tin nhắn của tài khoản này.",
   "connectors.tgbiz.visibilityTitle": "Đổi nhóm đọc tin nhắn của {owner}",
@@ -13883,20 +13960,24 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.pick": "Chọn kênh khách hàng dùng để liên hệ",
   "addChannel.checkingChannel":
     "Tiếp tục khi Margince xác nhận kênh này kết nối được",
+  "addChannel.live":
+    "{channel} đã thiết lập xong và đang ghi nhận tin nhắn mới.",
+  "addChannel.telegramOff": "Telegram không khả dụng trên bản cài đặt này.",
+  "addChannel.whatsappOff":
+    "WhatsApp Business không khả dụng trên bản cài đặt này.",
+  "addChannel.zaloOff": "Zalo không khả dụng trên bản cài đặt này.",
   "addChannel.next": "Tiếp tục",
   "addChannel.back": "Quay lại",
   "addChannel.done": "Xong",
   "addChannel.progress": "Các bước thiết lập",
   "addChannel.step.token": "Token bot",
   "addChannel.step.checks": "Kiểm tra",
-  "addChannel.step.firstMessage": "Tin nhắn đầu tiên",
-  "addChannel.step.before": "Trước khi bắt đầu",
-  "addChannel.step.ownerLinks": "Chủ tài khoản liên kết bot",
+  "addChannel.step.firstMessage": "Tin nhắn thử",
+  "addChannel.step.ownerLinks": "Liên kết",
   "addChannel.step.approve": "Phê duyệt",
   "addChannel.step.connect": "Kết nối",
-  "addChannel.step.webhook": "Cấu hình webhook",
-  "addChannel.step.console": "Bảng điều khiển Zalo",
-  "addChannel.step.values": "Giá trị",
+  "addChannel.step.webhook": "Webhook",
+  "addChannel.step.zaloApp": "Ứng dụng Zalo",
   "addChannel.testTitle": "Gửi tin nhắn thử",
   "addChannel.listening": "Đang chờ tin nhắn…",
   "addChannel.preparing": "Đang khởi động…",
@@ -13941,6 +14022,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "addChannel.account.teamsNoneHelp":
     "Một nhóm đọc tài khoản công ty. Tạo nhóm trong Cài đặt, mục Nhóm, rồi quay lại.",
   "addChannel.account.botName": "Tên bot",
+  "addChannel.account.copyBotName": "Sao chép tên bot",
   "addChannel.account.waitLink": "Đang chờ chủ tài khoản liên kết bot",
   "addChannel.account.whichLink": "Tài khoản cần phê duyệt",
   "addChannel.account.linkReceived": "Đã nhận liên kết: {owner}",
@@ -13956,32 +14038,63 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Kết nối với Meta là cách ngắn hơn: Meta gửi tin nhắn đến Margince nên không cần dán webhook. Meta quay lại trang này để bạn chọn số.",
   "addChannel.whatsapp.metaMissing":
     "Kết nối với Meta cần ứng dụng Meta cho WhatsApp trên trang này. Khi ứng dụng chưa được thiết lập, nhập thông tin thủ công.",
+  "addChannel.whatsapp.loading": "Đang tải thiết lập WhatsApp…",
   "addChannel.whatsapp.manualHelp":
     "Thủ công: ID tài khoản, mã truy cập và khóa bí mật ứng dụng. Meta kiểm tra trước khi lưu.",
   "addChannel.whatsapp.manual": "Nhập thông tin",
+  "addChannel.whatsapp.manualSteps": "Nơi tìm từng thông tin trong Meta",
+  "addChannel.whatsapp.appStep": "Thêm WhatsApp vào một ứng dụng Meta",
+  "addChannel.whatsapp.appStepHelp":
+    "Trong Meta App Dashboard, tạo hoặc mở một ứng dụng thuộc danh mục doanh nghiệp, rồi thêm trường hợp sử dụng Connect with customers through WhatsApp.",
+  "addChannel.whatsapp.getStartedGuide": "Hướng dẫn bắt đầu của Meta",
+  "addChannel.whatsapp.wabaStep": "Sao chép ID tài khoản WhatsApp Business",
+  "addChannel.whatsapp.wabaStepHelp":
+    "Trong ứng dụng, mở Use cases, Customize, rồi Step 1. Try it out và sao chép Messaging account ID. Đây không phải Phone Number ID hay App ID. Trong giao diện cũ, mở WhatsApp, rồi API Setup.",
+  "addChannel.whatsapp.tokenStep": "Tạo mã không hết hạn",
+  "addChannel.whatsapp.tokenStepHelp":
+    "Trong Business settings, mở System users và thêm một quản trị viên. Gán ứng dụng cho tài khoản đó, rồi chọn Generate token: hạn Never, với whatsapp_business_management và whatsapp_business_messaging. Meta chỉ hiện mã một lần.",
+  "addChannel.whatsapp.systemUsersLink": "Mở System users",
+  "addChannel.whatsapp.secretStep": "Sao chép khóa bí mật ứng dụng",
+  "addChannel.whatsapp.secretStepHelp":
+    "Trong ứng dụng, mở App settings, rồi Basic, và chọn Show cạnh App secret.",
+  "addChannel.whatsapp.enterStep": "Nhập thông tin",
+  "addChannel.whatsapp.enterStepHelp":
+    "Meta liệt kê các số của tài khoản theo ID và token. Meta kiểm tra khóa bí mật ứng dụng khi bạn kết nối một số.",
   "addChannel.whatsapp.checkLabel": "Những gì Meta đã xác nhận",
   "addChannel.whatsapp.connectFirst": "Kết nối một số trước",
   "addChannel.whatsapp.send":
     "Từ một điện thoại khác, gửi tin nhắn WhatsApp đến {number}.",
   "addChannel.zalo.choice":
     "Khách hàng nhắn đến Zalo Official Account của bạn. Nhóm bạn chọn sẽ đọc tin nhắn và trả lời trong OA Admin.",
-  "addChannel.zalo.console1":
-    "Tạo ứng dụng trong bảng điều khiển nhà phát triển Zalo.",
-  "addChannel.zalo.consoleLink": "Bảng điều khiển nhà phát triển Zalo",
-  "addChannel.zalo.console2":
-    "Liên kết ứng dụng với Official Account và cấp quyền cho ứng dụng.",
+  "addChannel.zalo.guideLink": "Hướng dẫn thiết lập của Zalo",
+  "addChannel.zalo.explorerLink": "Mở API Explorer của Zalo",
+  "addChannel.zalo.consoleLink": "Mở Zalo for Developers",
+  "addChannel.zalo.tokenGuide": "Hướng dẫn của Zalo về token",
   "addChannel.zalo.console3":
-    "Đổi mã ủy quyền lấy mã truy cập và mã làm mới. Mã ủy quyền hết hạn sau vài phút.",
-  "addChannel.zalo.console4":
-    "Không dùng mã làm mới trong công cụ khác. Margince gia hạn mã này, và mỗi lần gia hạn sẽ dùng hết mã.",
+    "Chọn Version 4 và OA Access Token, chọn Official Account rồi cho phép truy cập. Sao chép mã truy cập và mã làm mới.",
+  "addChannel.zalo.consoleCreate": "Tạo ứng dụng và liên kết Official Account",
+  "addChannel.zalo.consoleCreateHelp":
+    "Trên trang của ứng dụng, sao chép App ID và khóa bí mật ứng dụng.",
+  "addChannel.zalo.consoleTokens": "Lấy mã trong API Explorer",
+  "addChannel.zalo.consoleDomain": "Xác thực tên miền này",
+  "addChannel.zalo.consoleDomainHelp":
+    "Trong ứng dụng, mở Xác thực tên miền và thêm tên miền này. Gửi bản ghi DNS, tệp hoặc thẻ meta mà Zalo cấp cho bộ phận vận hành Margince, rồi chọn Xác thực.",
+  "addChannel.zalo.domain": "Tên miền",
+  "addChannel.zalo.copyDomain": "Sao chép tên miền",
+  "addChannel.zalo.secretKey": "Sao chép khóa bí mật của Official Account",
+  "addChannel.zalo.secretKeyHelp":
+    "Zalo hiện khóa này trên trang Webhook sau khi lưu URL. Nhập khóa cùng các mã ở bước tiếp theo.",
   "addChannel.zalo.valuesHelp":
-    "Dán các ID, mã và khóa bí mật, rồi chọn nhóm đọc tài khoản. Zalo kiểm tra trước khi lưu.",
+    "Dán các giá trị, rồi chọn nhóm đọc tài khoản. Zalo kiểm tra ứng dụng và các mã trước khi lưu. Tin nhắn thử kiểm tra khóa bí mật.",
   "addChannel.zalo.enter": "Nhập giá trị",
-  "addChannel.zalo.accepted":
-    "Zalo đã chấp nhận cặp mã của Official Account này",
+  "addChannel.zalo.enterStep": "Nhập giá trị",
+  "addChannel.zalo.accepted": "Zalo đã chấp nhận cặp mã",
   "addChannel.zalo.acceptedHelp":
     "Margince đã gia hạn mã một lần và giữ cặp mã mới.",
-  "addChannel.zalo.connectFirst": "Kết nối tài khoản trước",
+  "addChannel.zalo.account": "Tài khoản Official Account: {name}",
+  "addChannel.zalo.accountHelp":
+    "Cặp mã mở tài khoản này, nên hãy kiểm tra đây đúng là tài khoản bạn đang kết nối.",
+  "addChannel.zalo.connectFirst": "Nhập giá trị trước",
   "addChannel.zalo.send": "Từ một tài khoản Zalo cá nhân, nhắn đến {name}.",
 
   "connectors.bot.provDispact": "Dispact",
@@ -14084,6 +14197,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Có nhiều kênh trùng tên này. Hãy chọn kênh từ danh sách.",
   "channelLink.refused.nameRefused":
     "Chat từ chối tên kênh này. Hãy đổi tên hồ sơ, hoặc liên kết một kênh có sẵn.",
+  "channelLink.refused.nameTaken":
+    "Đã có một kênh trùng tên này. Liên hệ quản trị viên của kênh để thêm bot, rồi liên kết kênh đó trong Liên kết kênh có sẵn.",
   "channelLink.refused.channelNotPrivate":
     "Kênh này là kênh công khai. Hãy liên kết một kênh riêng tư.",
   "channelLink.refused.botNotMember":
@@ -16472,7 +16587,7 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.outcome.internal": "Bỏ qua vì là nội bộ",
   "captureActivity.outcome.suppressed": "Không tạo liên hệ",
   "captureActivity.outcome.deferred": "Đang chờ kiểm tra người gửi",
-  "captureActivity.outcome.fault": "Bị lỗi khi suy ra",
+  "captureActivity.outcome.fault": "Xử lý bị lỗi",
   "captureActivity.funnel.captured": "Đã thu thập",
   "captureActivity.funnel.internal": "Nội bộ",
   "captureActivity.funnel.suppressed": "Không tạo liên hệ",
@@ -16516,6 +16631,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "captureActivity.filing.basis.stakeholder": "một bên liên quan trong deal",
   "captureActivity.filing.basis.named_stakeholder":
     "một bên liên quan được nêu trong thư",
+  "captureActivity.filing.basis.delivering_company":
+    "công ty còn có một dự án đang triển khai, đã hỏi đồng nghiệp",
   "captureActivity.filing.basis.ambiguous":
     "nhiều deal phù hợp, đã hỏi đồng nghiệp",
   "captureActivity.filing.ext.linked":

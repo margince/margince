@@ -172,7 +172,7 @@ func admitActivityPatch(
 		!in.asksOnlyForTheDoneItHolds(current) {
 		return crmcontracts.Activity{}, held, apperrors.ErrVersionSkew
 	}
-	if err := in.admitBusinessReplyPatch(ctx, current, held); err != nil {
+	if err := in.admitBusinessReplyPatch(ctx, tx, current, held); err != nil {
 		return crmcontracts.Activity{}, false, err
 	}
 	if err := in.admitPickedTimes(string(current.Kind)); err != nil {

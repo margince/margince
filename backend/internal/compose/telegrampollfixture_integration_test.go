@@ -259,6 +259,18 @@ func telegramStoredPollOffset(t *testing.T, e *integration.Env, conn capture.Cha
 	return offset
 }
 
+// telegramStoredPollTimes says whether the row carries a last poll and a last update.
+func telegramStoredPollTimes(t *testing.T, e *integration.Env, conn capture.ChannelConnection) (polled, updated bool) {
+	t.Helper()
+	ctx := context.Background()
+	if err := database.WithTx(ctx, e.Pool, func(tx pgx.Tx) error {
+		return tx.QueryRow(ctx, `SELECT last_polled_at IS NOT NULL, last_update_at IS NOT NULL FROM channel_connection WHERE id = $1`, conn.ID).Scan(&polled, &updated)
+	}); err != nil {
+		t.Fatalf("reading the stored poll times: %v", err)
+	}
+	return polled, updated
+}
+
 // telegramConnectionVersion reads the row's version, which the send path's fence
 // compares against to refuse a credential whose bot moved under it.
 func telegramConnectionVersion(t *testing.T, e *integration.Env, conn capture.ChannelConnection) int64 {

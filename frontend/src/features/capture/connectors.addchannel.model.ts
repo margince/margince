@@ -26,7 +26,7 @@ export const CHANNEL_STEPS: Readonly<
     "addChannel.step.firstMessage",
   ],
   account: [
-    "addChannel.step.before",
+    "addChannel.step.checks",
     "addChannel.step.ownerLinks",
     "addChannel.step.approve",
     "addChannel.step.firstMessage",
@@ -37,9 +37,9 @@ export const CHANNEL_STEPS: Readonly<
     "addChannel.step.firstMessage",
   ],
   zalo: [
-    "addChannel.step.console",
-    "addChannel.step.values",
+    "addChannel.step.zaloApp",
     "addChannel.step.webhook",
+    "addChannel.step.connect",
     "addChannel.step.firstMessage",
   ],
 };
