@@ -6227,6 +6227,10 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "co.tech.laneRefused": "Die Website hat die Analyse blockiert.",
   "co.tech.laneFailedFirst":
     "{lane} hat nicht geantwortet, daher liegt noch kein Ergebnis vor.",
+  "co.tech.notSetUp":
+    "Hier wird nichts gelesen, da technische Abfragen in dieser Installation nicht eingerichtet sind.",
+  "co.tech.laneNotSetUp":
+    "Für {lane} ist in dieser Installation keine Abfrage eingerichtet.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Zertifikate",
   "co.tech.lane.homepage": "Startseite",
@@ -13540,6 +13544,8 @@ export const de: Readonly<Record<MessageKey, string>> = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} E-Mails oder mehr. Weiter wurde nicht gezählt.",
   "backfill.estimateCost": "KI-Kosten: etwa {cost}.",
+  "backfill.estimateRate": "KI-Kosten pro 1.000 E-Mails: etwa {rate}.",
+  "backfill.estimateRateUnder": "KI-Kosten pro 1.000 E-Mails: unter {rate}.",
   "backfill.estimateNote":
     "Das ist eine Schätzung, keine Rechnung. Du zahlst nur, was wirklich anfällt.",
   "backfill.startCta": "Import starten",

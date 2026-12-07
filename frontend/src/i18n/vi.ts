@@ -6054,6 +6054,9 @@ export const vi: Readonly<Record<MessageKey, string>> = {
     "Không kiểm tra được {lane}. Vẫn giữ kết quả lần trước.",
   "co.tech.laneRefused": "Trang web đã chặn truy cập.",
   "co.tech.laneFailedFirst": "{lane} không phản hồi nên chưa có kết quả nào.",
+  "co.tech.notSetUp":
+    "Bản cài đặt này chưa thiết lập tra cứu kỹ thuật nên không có gì được đọc ở đây.",
+  "co.tech.laneNotSetUp": "{lane} chưa được thiết lập trên bản cài đặt này.",
   "co.tech.lane.dns": "DNS",
   "co.tech.lane.certlog": "Chứng chỉ",
   "co.tech.lane.homepage": "Trang chủ",
@@ -13169,6 +13172,8 @@ export const vi: Readonly<Record<MessageKey, string>> = {
   "backfill.estimateMessagesAtLeast_other":
     "{count} email trở lên. Đã dừng đếm ở đó.",
   "backfill.estimateCost": "Chi phí AI: khoảng {cost}.",
+  "backfill.estimateRate": "Chi phí AI cho mỗi 1.000 email: khoảng {rate}.",
+  "backfill.estimateRateUnder": "Chi phí AI cho mỗi 1.000 email: dưới {rate}.",
   "backfill.estimateNote":
     "Đây là ước tính, không phải hóa đơn. Chỉ tính phí cho phần đã dùng.",
   "backfill.startCta": "Bắt đầu nhập",

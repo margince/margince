@@ -11,6 +11,7 @@ import {
 } from "react";
 import { useT } from "../i18n";
 import { useScrollRegion } from "./atoms";
+import { onFontsLoaded } from "./fontsloaded";
 import { IconAction } from "./iconaction";
 import { usePrefersReducedMotion } from "./motion";
 import {
@@ -74,6 +75,8 @@ function useRest(
     }
     readerMoved.current = false;
     let rested = settle(scroller, settleOn);
+    const movedOff = () =>
+      Math.abs(scroller.scrollLeft - inRange(scroller, rested)) > 0.5;
     const resized = () => {
       const focused = document.activeElement;
       if (
@@ -86,6 +89,8 @@ function useRest(
           focused.getBoundingClientRect(),
           scroller,
         );
+      } else if (movedOff()) {
+        holdPlace();
       } else if (!readerMoved.current) {
         rested = settle(scroller, settleOn);
       }
@@ -93,7 +98,7 @@ function useRest(
     // A shrinking run clamps its scroll before the observer settles it, so that
     // scroll is the run's own. A wheel down the page never scrolls the run.
     const scrolled = () => {
-      if (Math.abs(scroller.scrollLeft - inRange(scroller, rested)) > 0.5) {
+      if (movedOff()) {
         holdPlace();
       }
     };
@@ -102,7 +107,7 @@ function useRest(
         readerMoved.current = false;
       }
     };
-    // Not watchSize: its font listener repeats the resize a late font gives the list.
+    // Not watchSize: it adds one font listener per box, and this run watches two.
     const observer =
       typeof ResizeObserver === "undefined"
         ? undefined
@@ -115,7 +120,10 @@ function useRest(
     scroller.addEventListener("scroll", scrolled, { passive: true });
     scroller.addEventListener("focusin", holdPlace);
     scroller.addEventListener("focusout", focusLeft);
+    // The fonts as well: where nothing lays the page out, the observer never fires.
+    const stopFonts = onFontsLoaded(resized);
     return () => {
+      stopFonts();
       observer?.disconnect();
       scroller.removeEventListener("scroll", scrolled);
       scroller.removeEventListener("focusin", holdPlace);

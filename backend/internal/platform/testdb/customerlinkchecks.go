@@ -7,6 +7,7 @@ package testdb
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -68,7 +69,8 @@ func WithParticipantSpellingCheckLifted(t *testing.T, mutate func(pgx.Tx) error)
 }
 
 // withChecksLifted runs mutate with the named checks dropped, then adds each
-// back from its own catalog definition, in one owner transaction.
+// back `NOT VALID` from its own catalog definition, in one owner transaction.
+// The planted rows predate the check, as on an upgraded database.
 func withChecksLifted(t *testing.T, names []string, mutate func(pgx.Tx) error) {
 	t.Helper()
 	ctx := t.Context()
@@ -98,7 +100,8 @@ func withChecksLifted(t *testing.T, names []string, mutate func(pgx.Tx) error) {
 			return err
 		}
 		for _, check := range checks {
-			if _, err := tx.Exec(ctx, `ALTER TABLE `+check.Table+` ADD CONSTRAINT `+pgx.Identifier{check.Name}.Sanitize()+` `+check.Definition); err != nil {
+			definition := strings.TrimSuffix(check.Definition, " NOT VALID") + " NOT VALID"
+			if _, err := tx.Exec(ctx, `ALTER TABLE `+check.Table+` ADD CONSTRAINT `+pgx.Identifier{check.Name}.Sanitize()+` `+definition); err != nil {
 				return err
 			}
 		}

@@ -146,6 +146,59 @@ describe("the technical profile card", () => {
     expect(screen.queryByText(/unverändert/)).toBeNull();
   });
 
+  // An installation with no technical lookup never asked, so neither "filled
+  // in automatically" nor "did not answer" is true of it. The homepage lane is
+  // the site read's own, so it can still hold an answer there.
+  it("says the lookup is not set up where no source was asked", async () => {
+    const notAsked = (lane: string) => ({
+      lane,
+      outcome: "not_configured",
+      attempts: 1,
+      last_success_at: null,
+      next_attempt_at: "2026-09-03T07:12:00Z",
+    });
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () => jsonResponse({ data: [] }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse({
+          company_id: COMPANY,
+          lanes: [
+            notAsked("dns"),
+            notAsked("certlog"),
+            { ...laneState("empty").lanes[0], lane: "homepage" },
+          ],
+        }),
+    });
+    renderCard();
+    expect(
+      await screen.findByText(/technische Abfragen in dieser Installation/),
+    ).toBeTruthy();
+    expect(screen.queryByText(/Noch keine technischen Daten/)).toBeNull();
+  });
+
+  it("names a source that is not set up beside what it read before", async () => {
+    installFetchStub({
+      "GET /me": A_READER,
+      [`GET /companies/${COMPANY}/facts`]: () =>
+        jsonResponse({
+          data: [fact("mail_provider", "microsoft365", "Microsoft 365")],
+        }),
+      [`GET /companies/${COMPANY}/technical-enrich/latest`]: () =>
+        jsonResponse(laneState("not_configured")),
+    });
+    renderCard();
+    expect(
+      await screen.findByText(
+        /Für Zertifikate ist in dieser Installation keine Abfrage/,
+      ),
+    ).toBeTruthy();
+    expect(
+      screen.getByText(englishCopy["connectors.vendorMicrosoft"]),
+    ).toBeTruthy();
+    expect(screen.queryByText(/hat nicht geantwortet/)).toBeNull();
+  });
+
   // The card is a read. It has no button for anyone, so a reader who may not
   // write the record sees exactly what a rep sees — and the absence of a
   // control is not a permission decision the card has to make.
