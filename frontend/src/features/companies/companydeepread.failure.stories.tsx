@@ -26,7 +26,7 @@ function failed(over: Partial<SiteReadReport>): SiteReadReport {
 }
 
 const meta: Meta<typeof SiteReadFailure> = {
-  title: "Records/Company 360/Website deep read/Failure reason",
+  title: "Records/Company 360/Website deep read failure",
   component: SiteReadFailure,
   render: (args) => (
     <StoryProviders>
