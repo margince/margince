@@ -41,13 +41,14 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		status        string
 		generation    int
 		sameAccount   bool
+		folders       []byte
 	)
 	err = r.db.Tx(ctx, func(tx pgx.Tx) error {
 		return tx.QueryRow(ctx, `
-			SELECT b.connection_id, b.after_date, b.cursor, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`
+			SELECT b.connection_id, b.after_date, b.cursor, b.status, c.provider, c.user_id, c.credential_ref, c.auth, c.generation, `+backfillMatchesAccount+`, b.folders
 			FROM capture_backfill b JOIN capture_connection c ON c.id = b.connection_id
 			WHERE b.id = $1 AND (c.user_id IS NOT NULL OR `+sharedMailboxLiveSQL+`)`, backfillID).
-			Scan(&connID, &after, &cursor, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount)
+			Scan(&connID, &after, &cursor, &status, &name, &grantedBy, &credentialRef, &authBytes, &generation, &sameAccount, &folders)
 	})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return true, false, 0, fmt.Errorf("this history import no longer exists: %w", apperrors.ErrNotFound)
@@ -87,7 +88,7 @@ func (r *Registry) executeBackfillPage(ctx context.Context, backfillID ids.UUID)
 		return true, false, 0, errors.Join(ErrBackfillUnsupported, r.failBackfill(ctx, backfillID, ErrBackfillUnsupported))
 	}
 
-	pageToken, err := backfillPageCursor(cursor)
+	runCtx, pageToken, err := pageStart(runCtx, cursor, folders)
 	if err != nil {
 		return true, false, 0, errors.Join(err, r.failBackfill(ctx, backfillID, err))
 	}

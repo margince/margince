@@ -34,11 +34,39 @@ type foldersPage struct {
 		// ChildFolderCount saves a request per leaf: a folder that says it has
 		// no children is not asked for them.
 		ChildFolderCount int `json:"childFolderCount"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
+		TotalItemCount   int `json:"totalItemCount"`   //nolint:tagliatelle // Microsoft's wire format; must match to decode
 	} `json:"value"`
 	NextLink string `json:"@odata.nextLink"` //nolint:tagliatelle // Microsoft's wire format; must match to decode
 }
 
-// ListFolders returns the mailbox's folders, nested ones included.
+// FolderNode is one folder of the walk, exported because API returns it. Parent is "" for a top-level folder.
+type FolderNode struct {
+	ID, Parent, Path string
+	Messages         int
+}
+
+// ListFolders returns the mailbox's folders, nested ones included (see walkFolders).
+func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error) {
+	nodes, partial, err := a.walkFolders(ctx, accessToken)
+	if err != nil {
+		return nil, false, err
+	}
+	out := make([]connector.NamedContainer, len(nodes))
+	for i, n := range nodes {
+		out[i] = connector.NamedContainer{ID: n.ID, Name: n.Path}
+	}
+	return out, partial, nil
+}
+
+// ListHistoryFolders returns the folder tree with each folder's parent and
+// size, which the history picker filters and shows. A walk cut short by its
+// budget is a shorter offer, not a wrong one, so the flag is not passed on.
+func (a *httpAPI) ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, error) {
+	nodes, _, err := a.walkFolders(ctx, accessToken)
+	return nodes, err
+}
+
+// walkFolders reads the mailbox's folders, nested ones included.
 //
 // /me/mailFolders lists only what sits directly under the root, and the folder
 // somebody wants kept out of capture is usually NOT there — it is under Inbox,
@@ -55,16 +83,17 @@ type foldersPage struct {
 // folderDepthLimit on how deep it goes. Hitting either returns what was read
 // rather than an error, because a long list that stops is more useful to a
 // picker than no list at all.
-func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error) {
+func (a *httpAPI) walkFolders(ctx context.Context, accessToken string) ([]FolderNode, bool, error) {
 	type pending struct {
 		url    string
 		prefix string
+		parent string
 		depth  int
 	}
-	q := url.Values{paramSelect: {"id,displayName,childFolderCount"}, "$top": {"100"}}
+	q := url.Values{paramSelect: {"id,displayName,childFolderCount,totalItemCount"}, "$top": {"100"}}
 	queue := []pending{{url: a.root() + "/mailFolders?" + q.Encode()}}
 
-	var out []connector.NamedContainer
+	var out []FolderNode
 	// Set where the walk gives up on a branch rather than finishes it: a child
 	// folder past the depth limit, or a page the budget could not buy. Both
 	// leave folders unlisted, and a picker that did not say so would tell
@@ -89,7 +118,7 @@ func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connec
 				name = f.ID
 			}
 			qualified := cur.prefix + name
-			out = append(out, connector.NamedContainer{ID: f.ID, Name: qualified})
+			out = append(out, FolderNode{ID: f.ID, Parent: cur.parent, Path: qualified, Messages: f.TotalItemCount})
 			if f.ChildFolderCount > 0 && cur.depth >= folderDepthLimit {
 				truncated = true
 			}
@@ -97,6 +126,7 @@ func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connec
 				queue = append(queue, pending{
 					url:    a.root() + "/mailFolders/" + url.PathEscape(f.ID) + "/childFolders?" + q.Encode(),
 					prefix: qualified + "/",
+					parent: f.ID,
 					depth:  cur.depth + 1,
 				})
 			}
@@ -114,7 +144,7 @@ func (a *httpAPI) ListFolders(ctx context.Context, accessToken string) ([]connec
 		// depth, and goes to the front: finishing a folder's own pages before
 		// descending keeps the budget on breadth, where the recognisable
 		// names are.
-		queue = append([]pending{{url: page.NextLink, prefix: cur.prefix, depth: cur.depth}}, queue...)
+		queue = append([]pending{{url: page.NextLink, prefix: cur.prefix, parent: cur.parent, depth: cur.depth}}, queue...)
 	}
 	// A queue with work left means the budget ran out, not that the mailbox
 	// ended.

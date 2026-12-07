@@ -151,10 +151,32 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 		return BackfillPreview{}, fmt.Errorf("%w: %d months (this installation offers %v)",
 			ErrWindowInvalid, windowMonths, r.OfferedBackfillWindows())
 	}
-	// Before the credential is unsealed or the provider asked: a member who
-	// may not capture is shown no count of a mailbox they cannot import.
-	if err := r.requireCapturingMember(ctx, userID); err != nil {
+	connID, c, auth, err := r.backfillProvider(ctx, mailbox, userID)
+	if err != nil {
 		return BackfillPreview{}, err
+	}
+	bf, ok := supportsBackfill(c)
+	if !ok {
+		return BackfillPreview{}, ErrBackfillUnsupported
+	}
+	after := r.now().AddDate(0, -windowMonths, 0)
+	estimate, err := bf.EstimateBackfill(ctx, auth, after)
+	if err != nil {
+		return BackfillPreview{}, err
+	}
+	preview := BackfillPreview{BackfillEstimate: estimate, AfterDate: after}
+	preview.InternalMail, err = r.internalMailHistoryPreview(ctx, connID, userID, windowMonths, after)
+	return preview, err
+}
+
+// backfillProvider resolves the user's connection to its connector and
+// unsealed credential. A member who may not capture gets nothing before the
+// credential is unsealed or the provider asked.
+//
+//nolint:ireturn // the connector port's own seam; each provider is a different struct behind it.
+func (r *Registry) backfillProvider(ctx context.Context, mailbox Mailbox, userID ids.UserID) (ids.UUID, connector.Connector, connector.Auth, error) {
+	if err := r.requireCapturingMember(ctx, userID); err != nil {
+		return ids.Nil, nil, nil, err
 	}
 	var connID ids.UUID
 	var name string
@@ -171,28 +193,14 @@ func (r *Registry) EstimateBackfill(ctx context.Context, mailbox Mailbox, userID
 			Scan(&name, &credentialRef, &authBytes)
 	})
 	if err != nil {
-		return BackfillPreview{}, err
+		return ids.Nil, nil, nil, err
 	}
 	c, err := r.connector(name)
 	if err != nil {
-		return BackfillPreview{}, err
-	}
-	bf, ok := supportsBackfill(c)
-	if !ok {
-		return BackfillPreview{}, ErrBackfillUnsupported
+		return ids.Nil, nil, nil, err
 	}
 	auth, err := r.resolveCredential(ctx, credentialRef, authBytes)
-	if err != nil {
-		return BackfillPreview{}, err
-	}
-	after := r.now().AddDate(0, -windowMonths, 0)
-	estimate, err := bf.EstimateBackfill(ctx, auth, after)
-	if err != nil {
-		return BackfillPreview{}, err
-	}
-	preview := BackfillPreview{BackfillEstimate: estimate, AfterDate: after}
-	preview.InternalMail, err = r.internalMailHistoryPreview(ctx, connID, userID, windowMonths, after)
-	return preview, err
+	return connID, c, auth, err
 }
 
 // EnqueueBackfill schedules the worker job that will page a run. It runs

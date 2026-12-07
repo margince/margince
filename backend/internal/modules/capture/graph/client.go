@@ -168,9 +168,8 @@ type API interface {
 	// A folder id fetches it only while it is still filed there; Graph answers
 	// 404 for a message moved out, which is a skip. "" fetches it anywhere.
 	GetMIME(ctx context.Context, accessToken, folderID, msgID string) (rfc822 []byte, err error)
-	// EstimateAfter counts the messages in the given folders received on or
-	// after the given instant: the preview's number. Pass HistoryFolders' list,
-	// which keeps Junk Email, Deleted Items and Drafts out.
+	// EstimateAfter counts the messages received on or after the instant in the
+	// given folders, by well-known name or id: the preview's number.
 	EstimateAfter(ctx context.Context, accessToken string, after time.Time, folders []string) (int, error)
 	// ListAfter returns one page of messages received on or after the given
 	// instant; pageToken is the @odata.nextLink of the prior page ("" starts
@@ -179,9 +178,10 @@ type API interface {
 	// FolderID returns the opaque id of one well-known folder, against which a
 	// listed message's ParentFolderID says where Graph filed it.
 	FolderID(ctx context.Context, accessToken, wellKnown string) (string, error)
-	// ListFolders returns the mailbox's folders — what an owner may pick from
-	// to keep one out of capture.
+	// ListFolders returns the mailbox's folders, for the exclusion picker.
 	ListFolders(ctx context.Context, accessToken string) ([]connector.NamedContainer, bool, error)
+	// ListHistoryFolders returns the tree with parents and sizes, for the history picker.
+	ListHistoryFolders(ctx context.Context, accessToken string) ([]FolderNode, error)
 
 	// SendMIME transmits one complete RFC822 message as the signed-in user.
 	// Microsoft acknowledges the submission without naming a message id, so

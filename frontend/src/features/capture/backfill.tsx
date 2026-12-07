@@ -19,6 +19,7 @@ import {
   ImportWindowPicker,
 } from "../../mail-history/window-picker";
 import { RunView } from "./backfillrunview";
+import { FolderChoice } from "./folderchoice";
 import { InternalMailHistoryChoice } from "./internalmailhistorychoice";
 import "../../components/backfill.css";
 
@@ -130,7 +131,12 @@ export function BackfillPanel({
   baseline?: ReactNode;
 }) {
   const t = useT();
-  const importRun = useBackfillRun({ provider, connectionId, initial });
+  const importRun = useBackfillRun({
+    provider,
+    connectionId,
+    initial,
+    offerFolders: true,
+  });
   const { status, preview, start, cancel, window, setWindow } = importRun;
   const [internalConsent, setInternalConsent] = useState<string | null>(null);
   const internalOffer =
@@ -184,6 +190,14 @@ export function BackfillPanel({
             includeInternal ? internalOffer?.preview_token : undefined,
           )
         }
+        folderChoice={
+          <FolderChoice
+            folders={importRun.folders}
+            picked={importRun.folderIds}
+            disabled={start.isPending}
+            onChange={importRun.setFolderIds}
+          />
+        }
         internalHistory={
           <InternalMailHistoryChoice
             offer={internalOffer}
@@ -235,6 +249,7 @@ function BackfillSetup({
   onStart,
   onSkip,
   baseline,
+  folderChoice,
   internalHistory,
 }: {
   window: ImportWindow;
@@ -251,6 +266,7 @@ function BackfillSetup({
   onStart: () => void;
   onSkip: () => void;
   baseline?: ReactNode;
+  folderChoice?: ReactNode;
   internalHistory?: ReactNode;
 }) {
   const t = useT();
@@ -280,6 +296,7 @@ function BackfillSetup({
         />
         <p className="t-caption">{t("backfill.extendNote")}</p>
         {baseline}
+        {folderChoice}
         {internalHistory}
         {previewErrorMessage && <ErrorLine>{previewErrorMessage}</ErrorLine>}
         <EstimateCard

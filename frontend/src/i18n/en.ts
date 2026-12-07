@@ -13417,6 +13417,10 @@ export const en = {
   "backfill.since": "Emails since {date}.",
   "backfill.extendNote":
     "You can go further back later. Emails that are already here are not added twice.",
+  "backfill.foldersTitle": "Extra folders",
+  "backfill.foldersNote":
+    "Inbox and Sent Items are always read. Tick any other folders to include; the count below follows your choice.",
+  "backfill.folderOption": "{path} ({size})",
   "backfill.costFloorNote": "The cost can be higher if there are more emails.",
   "backfill.window3m": "3 months",
   "backfill.window6m": "6 months",

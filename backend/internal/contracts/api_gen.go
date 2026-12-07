@@ -40713,6 +40713,23 @@ type AvailableModelList struct {
 // AvailableModelListUnavailable Why the list is empty, when it is. Absent means the vendor answered. `no_key` — the vendor takes a credential and holds none. `profile_forbids` — the deployment profile does not permit reaching this vendor, so asking would be the egress the profile exists to prevent. `not_published` — this adapter, or the decision endpoint's host, publishes no list. `unreachable` — the vendor was asked and did not answer. `no_endpoint` — the provider has no host set, so there is no address to ask; or, for a `model` probe, the location does not serve that model.
 type AvailableModelListUnavailable string
 
+// BackfillFolder defines model for BackfillFolder.
+type BackfillFolder struct {
+	// Id The provider's own folder id, valid for this mailbox only.
+	Id string `json:"id"`
+
+	// MessageCount Messages the folder holds in all, whatever the window. The preview counts the chosen window.
+	MessageCount int `json:"message_count" minimum:"0"`
+
+	// Path Display path from the mailbox root, for example `Customers/Acme`.
+	Path string `json:"path"`
+}
+
+// BackfillFolderList defines model for BackfillFolderList.
+type BackfillFolderList struct {
+	Folders []BackfillFolder `json:"folders"`
+}
+
 // BackfillPreview The scope before the spend (ADR-0063/ADR-0020): what starting this window would touch and roughly cost. An estimate, labeled as such — actual spend is metered per task.
 type BackfillPreview struct {
 	// AfterDate Calendar day of the preview query boundary; time within that day remains provider-specific. Omitted for none. Starting later recalculates the rolling window.
@@ -40750,6 +40767,9 @@ type BackfillPreviewWindow string
 
 // BackfillPreviewRequest defines model for BackfillPreviewRequest.
 type BackfillPreviewRequest struct {
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as listed by `listConnectorBackfillFolders` for this mailbox. An id that listing does not hold is refused with `422 folder_unknown`. Omit or leave empty to read what the import always read.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+
 	// Window Bounded mail-history window, up to ten years. The default UI selection is six months.
 	Window BackfillPreviewRequestWindow `json:"window"`
 }
@@ -72503,6 +72523,9 @@ type StandingOverridesPage struct {
 
 // StartBackfillRequest defines model for StartBackfillRequest.
 type StartBackfillRequest struct {
+	// FolderIds Extra folders to read besides Inbox and Sent Items, as listed by `listConnectorBackfillFolders` for this mailbox. An id that listing does not hold is refused with `422 folder_unknown`. Omit or leave empty to read what the import always read.
+	FolderIds *[]string `json:"folder_ids,omitempty"`
+
 	// InternalMailPreviewToken Explicitly include internal operational history within the administrator's authorized source and date range. Must match this window's current preview. Omit to exclude internal history.
 	InternalMailPreviewToken *string `json:"internal_mail_preview_token,omitempty"`
 
@@ -82899,6 +82922,15 @@ type GetConnectorBackfillStatusParams struct {
 
 // StartConnectorBackfillParams defines parameters for StartConnectorBackfill.
 type StartConnectorBackfillParams struct {
+	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
+	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
+	// the caller holds one mailbox of the provider; with several, a call without it answers 422
+	// and names this parameter.
+	ConnectionId *CaptureConnectionId `form:"connection_id,omitempty" json:"connection_id,omitempty"`
+}
+
+// ListConnectorBackfillFoldersParams defines parameters for ListConnectorBackfillFolders.
+type ListConnectorBackfillFoldersParams struct {
 	// ConnectionId Which of the caller's mailboxes of this provider the call is about: the `id` of a
 	// `CaptureConnection`. A member may connect several accounts of one provider. Omit it while
 	// the caller holds one mailbox of the provider; with several, a call without it answers 422
@@ -106408,6 +106440,9 @@ type ServerInterface interface {
 	// Start the bounded connect-time backfill.
 	// (POST /connectors/{provider}/backfill)
 	StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams)
+	// List the mailbox folders a history import may read besides the standing ones.
+	// (GET /connectors/{provider}/backfill/folders)
+	ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params ListConnectorBackfillFoldersParams)
 	// Preview a backfill window — the scope before the spend.
 	// (POST /connectors/{provider}/backfill/preview)
 	PreviewConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params PreviewConnectorBackfillParams)
@@ -111367,6 +111402,12 @@ func (_ Unimplemented) GetConnectorBackfillStatus(w http.ResponseWriter, r *http
 // Start the bounded connect-time backfill.
 // (POST /connectors/{provider}/backfill)
 func (_ Unimplemented) StartConnectorBackfill(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params StartConnectorBackfillParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// List the mailbox folders a history import may read besides the standing ones.
+// (GET /connectors/{provider}/backfill/folders)
+func (_ Unimplemented) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request, provider CaptureProvider, params ListConnectorBackfillFoldersParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -135389,6 +135430,54 @@ func (siw *ServerInterfaceWrapper) StartConnectorBackfill(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.StartConnectorBackfill(w, r, provider, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListConnectorBackfillFolders operation middleware
+func (siw *ServerInterfaceWrapper) ListConnectorBackfillFolders(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "provider" -------------
+	var provider CaptureProvider
+
+	err = runtime.BindStyledParameterWithOptions("simple", "provider", chi.URLParam(r, "provider"), &provider, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "provider", Err: err})
+		return
+	}
+
+	ctx := r.Context()
+
+	ctx = context.WithValue(ctx, CookieAuthScopes, []string{})
+
+	r = r.WithContext(ctx)
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListConnectorBackfillFoldersParams
+
+	// ------------- Optional query parameter "connection_id" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "connection_id", r.URL.Query(), &params.ConnectionId, runtime.BindQueryParameterOptions{Type: "string", Format: "uuid"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "connection_id"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "connection_id", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListConnectorBackfillFolders(w, r, provider, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -171216,6 +171305,9 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill", wrapper.StartConnectorBackfill)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/connectors/{provider}/backfill/folders", wrapper.ListConnectorBackfillFolders)
 	})
 	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/connectors/{provider}/backfill/preview", wrapper.PreviewConnectorBackfill)

@@ -1743,6 +1743,10 @@ func (stubs) StartConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request
 	httperr.NotImplemented(w, r, "StartConnectorBackfill")
 }
 
+func (stubs) ListConnectorBackfillFolders(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.ListConnectorBackfillFoldersParams) {
+	httperr.NotImplemented(w, r, "ListConnectorBackfillFolders")
+}
+
 func (stubs) PreviewConnectorBackfill(w nethttp.ResponseWriter, r *nethttp.Request, provider crmcontracts.CaptureProvider, params crmcontracts.PreviewConnectorBackfillParams) {
 	httperr.NotImplemented(w, r, "PreviewConnectorBackfill")
 }

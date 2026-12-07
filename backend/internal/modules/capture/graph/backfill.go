@@ -13,7 +13,9 @@ import (
 	"context"
 	"errors"
 	"log/slog"
+	"maps"
 	"slices"
+	"strings"
 	"time"
 
 	"golang.org/x/sync/semaphore"
@@ -87,7 +89,7 @@ func (c *Connector) EstimateBackfill(ctx context.Context, auth connector.Auth, a
 		if err != nil {
 			return connector.BackfillEstimate{}, err
 		}
-		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after, c.presentNames(present))
+		count, err := c.api.EstimateAfter(ctx, refreshed.AccessToken, after, c.countKeys(ctx, present))
 		if err != nil {
 			return connector.BackfillEstimate{}, err
 		}
@@ -181,19 +183,30 @@ func (c *Connector) backfillPageWith(
 	return res, nil
 }
 
-// historyFolderList is the folder list the import's preview and walk share.
-func (c *Connector) historyFolderList() []string {
+// historyFolderList is the standing folders plus the installation's extras.
+// A pick replaces the extras, so the preview and the walk read what was ticked.
+func (c *Connector) historyFolderList(ctx context.Context) []string {
+	if len(connector.BackfillFoldersFrom(ctx)) > 0 {
+		return syncedFolders[:]
+	}
 	if c.historyFolders == nil {
 		return HistoryFolders(nil)
 	}
 	return c.historyFolders
 }
 
-// historyFolderIDs maps each history folder's opaque id to its well-known name.
+// pickedLabel prefixes a picked folder's path so no folder name can pass for
+// a well-known one: Sent Items attests that the owner sent a message.
+const pickedLabel = "folder:"
+
+// historyFolderIDs maps each history folder's opaque id to its well-known name,
+// or to pickedLabel and the path for a picked folder.
 // An extra folder the mailbox lacks is left out. A missing synced folder stops
 // the page, because Sent Items is the proof the owner sent mail.
+// A picked folder is looked up again, as it may have moved since the preview.
+// One deleted since is walked past with a warning; the rest of the pick holds.
 func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[string]string, error) {
-	list := c.historyFolderList()
+	list := c.historyFolderList(ctx)
 	out := make(map[string]string, len(list))
 	for _, folder := range list {
 		id, err := c.api.FolderID(ctx, access, folder)
@@ -205,18 +218,35 @@ func (c *Connector) historyFolderIDs(ctx context.Context, access string) (map[st
 		}
 		out[id] = folder
 	}
+	for _, picked := range connector.BackfillFoldersFrom(ctx) {
+		id, err := c.api.FolderID(ctx, access, picked.ID)
+		if errors.Is(err, errFolderAbsent) {
+			slog.WarnContext(ctx, "graph: a picked history folder no longer exists", "folder", picked.Path)
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		out[id] = pickedLabel + picked.Path
+	}
 	return out, nil
 }
 
-// presentNames lists the history folders found, in history order.
-func (c *Connector) presentNames(found map[string]string) []string {
+// countKeys names what the preview counts: each well-known folder found, in
+// history order, then each picked folder by its id.
+func (c *Connector) countKeys(ctx context.Context, found map[string]string) []string {
 	var out []string
-	for _, folder := range c.historyFolderList() {
+	for _, folder := range c.historyFolderList(ctx) {
 		for _, name := range found {
 			if name == folder {
 				out = append(out, folder)
 				break
 			}
+		}
+	}
+	for _, id := range slices.Sorted(maps.Keys(found)) {
+		if strings.HasPrefix(found[id], pickedLabel) {
+			out = append(out, id)
 		}
 	}
 	return out

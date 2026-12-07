@@ -2475,6 +2475,7 @@ public.capture_backfill.execution_due_at timestamp with time zone gen=- def=-
 public.capture_backfill.execution_generation bigint NOT NULL gen=- def=0
 public.capture_backfill.execution_owner_pid integer gen=- def=-
 public.capture_backfill.failed integer NOT NULL gen=- def=0
+public.capture_backfill.folders jsonb gen=- def=-
 public.capture_backfill.id uuid NOT NULL gen=- def=uuidv7()
 public.capture_backfill.inflight_captured integer NOT NULL gen=- def=0
 public.capture_backfill.inflight_scanned integer NOT NULL gen=- def=0

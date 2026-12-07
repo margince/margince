@@ -289,6 +289,7 @@ var Declared = map[string][]string{
 	"GET /v1/confirm-submissions":                                              {"contact_id", "cursor", "limit", "resolved"},
 	"GET /v1/connectors":                                                       {},
 	"GET /v1/connectors/{provider}/backfill":                                   {"connection_id"},
+	"GET /v1/connectors/{provider}/backfill/folders":                           {"connection_id"},
 	"GET /v1/connectors/{provider}/containers":                                 {"connection_id"},
 	"GET /v1/consent-purposes":                                                 {},
 	"GET /v1/consent-purposes/send-counts":                                     {"days"},

@@ -99,12 +99,15 @@ type fakeAPI struct {
 	estimate        int
 	estimateAfter   time.Time
 	listIDs         []string
-	sentIDs         map[string]bool // listed ids Graph filed under Sent Items
-	junkIDs         map[string]bool // listed ids Graph filed under Junk Email
-	archiveIDs      map[string]bool // listed ids Graph filed under Archive
-	estimateFolders []string        // the folder list the last estimate was asked to count
-	noArchive       bool            // the mailbox never created an Archive folder
-	skipIDs         map[string]bool // ids GetMIME refuses as a per-message drop
+	sentIDs         map[string]bool   // listed ids Graph filed under Sent Items
+	junkIDs         map[string]bool   // listed ids Graph filed under Junk Email
+	archiveIDs      map[string]bool   // listed ids Graph filed under Archive
+	estimateFolders []string          // the folder list the last estimate was asked to count
+	historyTree     []FolderNode      // the mailbox's folders, parents before children
+	knownFolders    map[string]bool   // opaque folder ids FolderID resolves to themselves
+	folderOf        map[string]string // listed id to the opaque folder Graph filed it under
+	noArchive       bool              // the mailbox never created an Archive folder
+	skipIDs         map[string]bool   // ids GetMIME refuses as a per-message drop
 	sentFolderErr   error
 
 	// The subscription half's state: what a round was asked for, and what
@@ -326,6 +329,8 @@ func (f *fakeAPI) ListAfter(_ context.Context, _ string, _ time.Time, pageToken 
 	for _, id := range f.listIDs {
 		folder := inboxFolderID
 		switch {
+		case f.folderOf[id] != "":
+			folder = f.folderOf[id]
 		case f.sentIDs[id]:
 			folder = sentFolderID
 		case f.junkIDs[id]:
@@ -353,8 +358,19 @@ func (f *fakeAPI) ListFolders(context.Context, string) ([]connector.NamedContain
 	return f.folders, f.foldersCut, f.foldersErr
 }
 
+func (f *fakeAPI) ListHistoryFolders(context.Context, string) ([]FolderNode, error) {
+	return f.historyTree, nil
+}
+
 func (f *fakeAPI) FolderID(_ context.Context, _, wellKnown string) (string, error) {
+	if f.knownFolders[wellKnown] {
+		return wellKnown, nil
+	}
 	switch wellKnown {
+	case "junkemail":
+		return junkFolderID, nil
+	case "deleteditems", "drafts":
+		return "", errFolderAbsent
 	case folderInbox:
 		return inboxFolderID, nil
 	case folderDeletions:
