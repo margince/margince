@@ -150,7 +150,7 @@ func TestTheArraysGoOnlyAfterTheTaskAndTheCodeRunsOnBothSchemas(t *testing.T) {
 	e := integration.Setup(t)
 	u := withArrays(t)
 	first, second := approval(t, e), approval(t, e)
-	olderSite, olderTranscript := olderSiteRead(t, e, first, second), olderTranscriptRead(t, e, second, first)
+	olderSite, olderTranscript := u.olderSiteRead(t, e, first, second), u.olderTranscriptRead(t, e, second, first)
 
 	if !u.up(t) || u.arraysPresent(t) != 2 {
 		t.Fatal("the arrays went, or their drop was not deferred, before the task ran")

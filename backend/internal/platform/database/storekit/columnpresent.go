@@ -17,7 +17,7 @@ import (
 func ColumnPresent(ctx context.Context, tx pgx.Tx, table, column string) (bool, error) {
 	var present bool
 	if err := tx.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM pg_attribute
-		WHERE attrelid = to_regclass($1) AND attname = $2 AND NOT attisdropped)`,
+		WHERE attrelid = $1::text::regclass AND attname = $2 AND NOT attisdropped)`,
 		table, column).Scan(&present); err != nil {
 		return false, fmt.Errorf("store: checking whether %s.%s exists: %w", table, column, err)
 	}
