@@ -133,6 +133,7 @@ func proveX04OpenDealsThatDependOnASingleContact(t *testing.T) {
 // The filter reads contacts and the edges to them, so a seat without either
 // grant is not offered it.
 func TestTheSingleContactFilterIsNotOfferedWithoutItsGrants(t *testing.T) {
+	t.Parallel()
 	q := setupQuiet(t)
 	for _, object := range []string{"contact", "relationship"} {
 		_, err := q.openAmount(quietSeat(q.Env, object), t, askSingleContact)
@@ -152,6 +153,7 @@ var singleContactReports = []string{"deals-by-stage", "pipeline-current", "forec
 // The drill-through opens the deals the count counted, for the asker's own
 // contact scope, on every report that carries the filter.
 func TestTheSingleContactDrillThroughOpensTheDealsTheCountCounted(t *testing.T) {
+	t.Parallel()
 	c := setupSingleContact(t)
 	seat := quietSeat(c.Env)
 	for _, report := range singleContactReports {
@@ -186,6 +188,7 @@ func TestTheSingleContactDrillThroughOpensTheDealsTheCountCounted(t *testing.T) 
 // The deal has two contacts, so it does not depend on one. The non-match can show the asker that a hidden contact exists,
 // as the withheld-seat count already does, and a match never names or counts one.
 func TestADealWithAVisibleAndAHiddenContactDoesNotDependOnOne(t *testing.T) {
+	t.Parallel()
 	c := setupQuiet(t)
 	hidden := c.SeedContact(t, "Hidden", &c.Rep3)
 	c.MakeCapturePrivate(t, "contact", hidden, c.Rep3)
@@ -205,6 +208,7 @@ func TestADealWithAVisibleAndAHiddenContactDoesNotDependOnOne(t *testing.T) {
 // One contact seated under two roles is one contact, so the deal depends on it,
 // while the seat list keeps one entry per relationship row.
 func TestAContactSeatedUnderTwoRolesIsOneContact(t *testing.T) {
+	t.Parallel()
 	c := setupQuiet(t)
 	contact := c.SeedContact(t, "Two hats", &c.Rep1)
 	deal, amount := c.deal(t, "Two roles", c.Rep1, nil)
@@ -232,6 +236,7 @@ func TestAContactSeatedUnderTwoRolesIsOneContact(t *testing.T) {
 // The seat list never asked the contact grant, and keeps answering a seat
 // without it: only the filter owes that grant.
 func TestStakeholderSeatsStillAnswersASeatWithoutTheContactGrant(t *testing.T) {
+	t.Parallel()
 	c := setupQuiet(t)
 	contact := c.SeedContact(t, "Mine", &c.Rep1)
 	deal, _ := c.deal(t, "Seated", c.Rep1, nil)
@@ -253,6 +258,7 @@ func TestStakeholderSeatsStillAnswersASeatWithoutTheContactGrant(t *testing.T) {
 // One answer on every door, on every report that carries the filter: the typed
 // query and the report, over the route and the tool.
 func TestSingleContactDealsAreOneAnswerOnEveryDoor(t *testing.T) {
+	t.Parallel()
 	d := newTwoDoors(t, "single-contact-doors", "read")
 	stages := apptest.DiscoverSeededPipeline(t, d.e)
 	for _, seats := range []int{1, 2, 0} {

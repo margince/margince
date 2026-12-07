@@ -23,6 +23,7 @@ import (
 )
 
 func TestChannelReconfirmationIsOneReviewedUndatedFollowUpAndKeepsAcceptedDeadline(t *testing.T) {
+	t.Parallel()
 	for _, change := range []string{"unchanged", "declined", "corrected", "removed", "record access lost"} {
 		t.Run(change, func(t *testing.T) {
 			e := integration.Setup(t)

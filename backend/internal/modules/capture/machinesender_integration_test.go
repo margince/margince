@@ -18,6 +18,7 @@ import (
 // Capture stamps once whether a sending system sent a received mail, from the
 // sender's own address, so every reader asks the stored answer.
 func TestCaptureMarksMailASendingSystemSent(t *testing.T) {
+	t.Parallel()
 	ctx, db := bootstrapInternalMailWorkspace(t, "acme.com")
 	company, err := db.Workspace(ctx)
 	if err != nil {

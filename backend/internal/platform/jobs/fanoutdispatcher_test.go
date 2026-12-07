@@ -20,7 +20,7 @@ func TestFanOutDispatcherKindsSelectsExactlyTheKindsThatEnqueueChildren(t *testi
 
 	dispatchers := fanOutDispatcherKinds()
 	var fanning, alone int
-	for kind, spec := range allSpecs() {
+	for kind, spec := range (Composed{}).allSpecs() {
 		if spec.FanOutTo != "" {
 			fanning++
 			if !slices.Contains(dispatchers, kind) {

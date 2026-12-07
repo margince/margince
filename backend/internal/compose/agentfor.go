@@ -120,7 +120,7 @@ func agentForReleaserTx(ctx context.Context, tx pgx.Tx, actorID string) (context
 	if !ok {
 		return nil, fmt.Errorf("compose: %s writes only for the member who approved it, and none is bound", actorID)
 	}
-	rbac, seat, err := identity.EffectiveAuthorityTx(ctx, tx, member)
+	rbac, seat, err := identity.EffectiveAuthorityTx(ctx, tx, installedRbacObjects(), member)
 	if err != nil {
 		return nil, fmt.Errorf("compose: authority of the member who approved %s: %w", actorID, err)
 	}

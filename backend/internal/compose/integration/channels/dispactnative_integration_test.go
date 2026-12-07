@@ -67,6 +67,7 @@ func linkArgs(deal, channel string) map[string]any {
 }
 
 func TestAnAgentRelinksANativeDispactChannelThroughItsMembersOwnAccount(t *testing.T) {
+	t.Parallel()
 	d := setupNativeDispact(t, true)
 	deal := apptest.CreateOpenDeal(t, d.E, apptest.DefaultPipeline(t, d.E))
 	if got := d.MCP.Call(t, "link_channel", linkArgs(deal, nativeChannel)); got.IsError {
@@ -90,6 +91,7 @@ func TestAnAgentRelinksANativeDispactChannelThroughItsMembersOwnAccount(t *testi
 }
 
 func TestAnAgentIsToldWhyANativeChannelCannotBeLinked(t *testing.T) {
+	t.Parallel()
 	d := setupNativeDispact(t, true)
 	deal := apptest.CreateOpenDeal(t, d.E, apptest.DefaultPipeline(t, d.E))
 	if got := d.MCP.Call(t, "link_channel", linkArgs(deal, "lobby")); !got.IsError || !strings.Contains(got.Text, "channel_not_private") {
@@ -98,6 +100,7 @@ func TestAnAgentIsToldWhyANativeChannelCannotBeLinked(t *testing.T) {
 }
 
 func TestAnAgentWhoseMemberConnectedNoAccountCannotLinkANativeChannel(t *testing.T) {
+	t.Parallel()
 	d := setupNativeDispact(t, false)
 	deal := apptest.CreateOpenDeal(t, d.E, apptest.DefaultPipeline(t, d.E))
 	if got := d.MCP.Call(t, "link_channel", linkArgs(deal, nativeChannel)); !got.IsError {

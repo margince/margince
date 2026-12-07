@@ -7,6 +7,7 @@ package activities
 
 import (
 	"context"
+	"sync"
 	"testing"
 	"time"
 
@@ -14,18 +15,29 @@ import (
 
 	crmcontracts "github.com/margince/margince/backend/internal/contracts"
 	"github.com/margince/margince/backend/internal/platform/database"
+	"github.com/margince/margince/backend/internal/platform/testdb"
 	"github.com/margince/margince/backend/internal/shared/kernel/ids"
 )
 
-// colleagueDomainBound binds a domain of our own for the badge's reads and
-// returns it, unbinding at cleanup. The domain is unique to the test, so a
-// parallel test's mail never comes from it.
+// bindDatabaseColleagueDomains binds, once for the process, a reader that
+// answers each test database a domain of its own. Every test has a database of
+// its own, so no test's mail comes from another test's domain.
+var bindDatabaseColleagueDomains = sync.OnceFunc(func() {
+	UseColleagueDomains(func(ctx context.Context, tx pgx.Tx) ([]string, error) {
+		var name string
+		if err := tx.QueryRow(ctx, `SELECT current_database()`).Scan(&name); err != nil {
+			return nil, err
+		}
+		return []string{databaseColleagueDomain(name)}, nil
+	})
+})
+
+func databaseColleagueDomain(name string) string { return "colleagues-" + name + ".test" }
+
+// colleagueDomainBound answers the domain the badge's reads take as the test's own.
 func colleagueDomainBound(t *testing.T) string {
-	t.Helper()
-	domain := "colleagues-" + ids.NewV7().String() + ".test"
-	UseColleagueDomains(func(context.Context, pgx.Tx) ([]string, error) { return []string{domain}, nil })
-	t.Cleanup(func() { UseColleagueDomains(nil) })
-	return domain
+	bindDatabaseColleagueDomains()
+	return databaseColleagueDomain(testdb.For(t).Name)
 }
 
 // mailFrom seeds an inbound mail the classifier judged asks_us, sent from
@@ -69,6 +81,7 @@ func badgeAndWorklist(t *testing.T, e *loadEnv, id ids.UUID, domain string) (crm
 // A colleague's invitation without the seat stamp is owed nothing on the History
 // badge, as on the Worklist. Both test the sender against our own domains.
 func TestTheBadgeAndTheWorklistAgreeAColleaguesUnstampedInvitationIsNotOwed(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	domain := colleagueDomainBound(t)
 	invitation := mailFrom(t, e, "colleague@"+domain, true)
@@ -108,6 +121,7 @@ func openOnRequestReads(t *testing.T, e *loadEnv, id ids.UUID, sender, domain st
 // The colleague test reads the sender, so a customer's invitation stays owed on
 // both surfaces.
 func TestAnOutsideInvitationStaysOwedOnTheBadgeAndTheWorklist(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	domain := colleagueDomainBound(t)
 	invitation := mailFrom(t, e, "buyer@customer.test", true)
@@ -123,6 +137,7 @@ func TestAnOutsideInvitationStaysOwedOnTheBadgeAndTheWorklist(t *testing.T) {
 // The invitation rule is about invitations. A colleague's plain mail keeps the
 // badge it had: the badge applies no sender test to it.
 func TestAColleaguesPlainMailKeepsItsBadge(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	domain := colleagueDomainBound(t)
 	plain := mailFrom(t, e, "colleague@"+domain, false)

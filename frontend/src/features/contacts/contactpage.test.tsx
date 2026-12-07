@@ -294,22 +294,60 @@ describe("a moment action that opens the composer", () => {
     expect(screen.getAllByRole("dialog").length).toBe(1);
   });
 
-  it("hands the address to the reader's own client when they have no mailbox to send from", async () => {
-    // The composer sends from the reader's own connected mailbox. Without one
-    // it could only refuse, so the address is a `mailto:` — the page's own
-    // drawer is not offered for it either.
+  it("writes to the address that was pressed, not the primary", async () => {
+    const user = userEvent.setup();
+    const emails = view.contact.emails ?? [];
+    const second = {
+      ...emails[0],
+      id: "pe-2",
+      email: "d.brandt@nordwand.example",
+      is_primary: false,
+      position: 1,
+    };
+    const twoAddresses = {
+      ...view,
+      moment: quietMoment,
+      contact: { ...view.contact, emails: [...emails, second] },
+    };
+    mount("overview", twoAddresses, [mailAllowed]);
+
+    const details = await recordDetails();
+    await user.click(
+      await within(details).findByRole("button", {
+        name: "d.brandt@nordwand.example",
+      }),
+    );
+
+    const dialog = await screen.findByRole("dialog", { name: /New email/ });
+    await within(dialog).findByRole("button", {
+      name: "Remove d.brandt@nordwand.example",
+    });
+    expect(
+      within(dialog).queryByRole("button", {
+        name: "Remove dana@brandt.example",
+      }),
+    ).toBeNull();
+  });
+
+  it("opens the drawer from the address even with no mailbox to send from", async () => {
+    // The composer says itself that there is no mailbox and holds Send, so
+    // the words are still written here and not in another mail client.
+    const user = userEvent.setup();
     mount("overview", { ...view, moment: quietMoment }, [mailAllowed], {
       "GET /connectors": () => jsonResponse({ data: [] }),
     });
 
     const details = await recordDetails();
-    const address = await within(details).findByRole("link", {
+    const address = await within(details).findByRole("button", {
       name: "dana@brandt.example",
     });
-    expect(address.getAttribute("href")).toBe("mailto:dana@brandt.example");
+    expect(address.hasAttribute("href")).toBe(false);
+    await user.click(address);
+
+    const dialog = await screen.findByRole("dialog", { name: /New email/ });
     expect(
-      within(details).queryByRole("button", { name: "dana@brandt.example" }),
-    ).toBeNull();
+      await within(dialog).findByText(en["compose.mailboxNotConnected"]),
+    ).toBeTruthy();
   });
 });
 

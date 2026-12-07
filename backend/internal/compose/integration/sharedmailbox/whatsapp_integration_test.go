@@ -83,6 +83,7 @@ func (s *sharedMailboxSuite) fileWhatsApp(t *testing.T, seat ids.UUID) {
 }
 
 func TestMailAndWhatsAppOnOneContactFollowTheContactsSharingTheSameWay(t *testing.T) {
+	t.Parallel()
 	s := newSharedMailboxSuite(t)
 	e := s.e
 	box := s.connectOpen(t)

@@ -80,6 +80,7 @@ func acmeSlackLink() LinkRequest {
 }
 
 func TestAMembersAgentRelinksAPausedSlackChannelThroughTheMembersOwnAccount(t *testing.T) {
+	t.Parallel()
 	e := agentLinkEnv(t)
 	member := e.editor()
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
@@ -117,6 +118,7 @@ func TestAMembersAgentRelinksAPausedSlackChannelThroughTheMembersOwnAccount(t *t
 }
 
 func TestTheAgentMayProveChannelAccessButNeverOpensTheMembersPersonalMessages(t *testing.T) {
+	t.Parallel()
 	e := agentLinkEnv(t)
 	member := e.editor()
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
@@ -138,6 +140,7 @@ func TestTheAgentMayProveChannelAccessButNeverOpensTheMembersPersonalMessages(t 
 }
 
 func TestAnAgentWhosePassportMayNotSendCannotLink(t *testing.T) {
+	t.Parallel()
 	e := agentLinkEnv(t)
 	member := e.editor()
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
@@ -150,6 +153,7 @@ func TestAnAgentWhosePassportMayNotSendCannotLink(t *testing.T) {
 }
 
 func TestAnAgentIsRefusedTheLinkItsMemberCouldNotMake(t *testing.T) {
+	t.Parallel()
 	e := agentLinkEnv(t)
 	member := e.editor()
 	_, humanErr := e.store.Link(member, RecordDeal, e.deal, acmeSlackLink())
@@ -160,6 +164,7 @@ func TestAnAgentIsRefusedTheLinkItsMemberCouldNotMake(t *testing.T) {
 }
 
 func TestWorkThatActsForNoMemberCannotLinkThroughAPersonalAccount(t *testing.T) {
+	t.Parallel()
 	e := agentLinkEnv(t)
 	member := e.editor()
 	if _, err := e.store.ConnectMember(member, MemberGrant{Provider: ProviderSlack, Workspace: "team", Member: "REP"}, []byte("fixture-token")); err != nil {
@@ -174,6 +179,7 @@ func TestWorkThatActsForNoMemberCannotLinkThroughAPersonalAccount(t *testing.T) 
 }
 
 func TestAMembersAgentConfirmsTheSameDispactChannelWithTheMembersAccount(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	member := e.seat(e.rep)
 	request := LinkRequest{Mode: ModeExisting, Provider: ProviderDispact, Channel: "team-acme", SummarizeHistory: new(false)}

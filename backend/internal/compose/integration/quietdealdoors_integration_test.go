@@ -46,6 +46,7 @@ func filterShapesOf(entity analyticsquery.Entity) map[string]string {
 // takes. The vocabulary a seat without the activity grant is handed leaves the
 // meeting filter out.
 func TestTheSchemaOffersTheQuietFiltersTyped(t *testing.T) {
+	t.Parallel()
 	d := newTwoDoors(t, "quiet-schema", "read")
 	var schema struct {
 		Entities []struct {
@@ -78,6 +79,7 @@ func TestTheSchemaOffersTheQuietFiltersTyped(t *testing.T) {
 }
 
 func TestTheMeetingFilterIsLeftOutOfTheVocabularyWithoutTheActivityGrant(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	for object, wantMeeting := range map[string]bool{"": true, "activity": false} {
 		var objects []string
@@ -127,6 +129,7 @@ const dealsPerAge = 6
 // report route and the two tools. Deals touched 5, 30 and 45 days ago and some
 // never touched are worth 1, 2, 4 and 8, so the sum names the deals counted.
 func TestQuietDealsAreOneAnswerOnEveryDoor(t *testing.T) {
+	t.Parallel()
 	d := newTwoDoors(t, "quiet-doors", "read")
 	stages := apptest.DiscoverSeededPipeline(t, d.e)
 	for i, daysAgo := range []int{5, 30, 45, -1} {
@@ -211,6 +214,7 @@ func (q *quietEnv) fileAt(t *testing.T, column string, record ids.UUID, at time.
 // old at 23:30 that day and one day old half an hour after midnight. Under a
 // day has passed between the two.
 func TestQuietDaysAreInstallationCalendarDays(t *testing.T) {
+	t.Parallel()
 	q := setupQuiet(t)
 	q.setZone(t, "Asia/Ho_Chi_Minh")
 	deal, _ := q.deal(t, "Instant", q.Rep1, nil)
@@ -228,6 +232,7 @@ func TestQuietDaysAreInstallationCalendarDays(t *testing.T) {
 // A date-only activity counts from the date it names, whatever zone the
 // installation holds, so two readers never disagree about a day entry.
 func TestADateOnlyActivityCountsFromItsOwnDate(t *testing.T) {
+	t.Parallel()
 	q := setupQuiet(t)
 	q.setZone(t, "Pacific/Kiritimati")
 	deal, _ := q.deal(t, "Dated", q.Rep1, nil)
@@ -239,6 +244,7 @@ func TestADateOnlyActivityCountsFromItsOwnDate(t *testing.T) {
 }
 
 func TestACompanysQuietDaysFollowTheSameRule(t *testing.T) {
+	t.Parallel()
 	q := setupQuiet(t)
 	q.setZone(t, "Asia/Ho_Chi_Minh")
 	company := q.SeedCompany(t, "Rule Co", &q.Rep1)

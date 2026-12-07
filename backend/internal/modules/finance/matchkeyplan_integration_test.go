@@ -18,6 +18,7 @@ import (
 // directory. The directory is padded and analyzed, so the connection index is no
 // cheaper path than the match-key index.
 func TestACompanysSuggestionsFindTheirCustomersByTheMatchKeyIndex(t *testing.T) {
+	t.Parallel()
 	e := setupFinance(t)
 	e.ownerExec(t, `
 		INSERT INTO finance_external_customer (connection_id, external_customer_id, display_name, sync_hash, source, captured_by)

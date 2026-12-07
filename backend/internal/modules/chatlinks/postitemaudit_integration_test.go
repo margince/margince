@@ -48,6 +48,7 @@ func lastItemAudit(t *testing.T, e *linkEnv, item ids.UUID, image, field string)
 }
 
 func TestAReJudgedItemsAuditKeepsTheEarlierFingerprint(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	for _, fingerprint := range []string{"first-fp", "second-fp"} {
@@ -68,6 +69,7 @@ func TestAReJudgedItemsAuditKeepsTheEarlierFingerprint(t *testing.T) {
 }
 
 func TestADeferredItemsAuditCountsItsHold(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	if err := e.store.DeferPostItem(e.system(), link, item, "model_unavailable", 5*time.Minute); err != nil {
@@ -82,6 +84,7 @@ func TestADeferredItemsAuditCountsItsHold(t *testing.T) {
 }
 
 func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	read, err := e.store.PendingFor(e.system(), link.ID)
@@ -135,6 +138,7 @@ func TestAnUnfiledItemWaitsAgainOnlyWhenALaterEventFindsItFiled(t *testing.T) {
 // with its own type. Without an outbox row the event ids decide. An older event
 // replayed after it changes nothing, nor does the same event on an unfiled item.
 func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	read, err := e.store.PendingFor(e.system(), link.ID)
@@ -220,6 +224,7 @@ func TestALaterEventTakesTheItemWithItsTypeAndAReplayReopensNothing(t *testing.T
 // A later event keeps the item's hold count and judgement, waiting or reopened,
 // so repeated events cannot reset the cap on retries.
 func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	if err := e.store.DeferPostItem(e.system(), link, item, "model_unavailable", time.Nanosecond); err != nil {
@@ -270,6 +275,7 @@ func TestALaterEventKeepsTheItemsHoldsAndJudgement(t *testing.T) {
 // An ended sync counts the messages the chat holds. A post that carried no line
 // left none, so it is not counted.
 func TestAnEndedSyncCountsOnlyPostsThatLeftAMessage(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	if err := e.store.MarkPosted(e.system(), link.ID, item, "", []ids.UUID{item}, nil, MessageDetailBrief); err != nil {
@@ -293,6 +299,7 @@ func TestAnEndedSyncCountsOnlyPostsThatLeftAMessage(t *testing.T) {
 // A rewrite that leaves an unfiled item out of its post marks it. A later event
 // for its re-filed activity then puts it back in the queue.
 func TestAnItemARewriteLeftOutUnfiledWaitsAgainOnTheNextEvent(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	link, item := pendingEmailItem(t, e)
 	read, err := e.store.PendingFor(e.system(), link.ID)

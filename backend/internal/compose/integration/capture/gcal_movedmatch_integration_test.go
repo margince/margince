@@ -64,6 +64,7 @@ func identityHeldBy(t *testing.T, e *integration.SearchEnv, start time.Time) int
 // import moves with it and holds the new start's identity, so a later import
 // stating the new start lands on it too.
 func TestAMovedMeetingMatchedOntoAnImportStaysOneMeeting(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)
@@ -88,6 +89,7 @@ func TestAMovedMeetingMatchedOntoAnImportStaysOneMeeting(t *testing.T) {
 // A move past the capture horizon reaches the matched meeting through the move
 // path, which creates nothing.
 func TestAMatchedMeetingMovedPastTheHorizonMovesWithTheCalendar(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)
@@ -106,6 +108,7 @@ func TestAMatchedMeetingMovedPastTheHorizonMovesWithTheCalendar(t *testing.T) {
 // guest's. The guest's calendar may hold a stale time, so it never retimes the
 // import, and moving it files no second meeting either.
 func TestAGuestsCalendarNeverRetimesAColleaguesImport(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)
@@ -157,6 +160,7 @@ func colleagueWithCalendar(t *testing.T, e *integration.SearchEnv, start time.Ti
 // This calendar moving first files no second meeting, and leaves the move to
 // the colleague's calendar, which owns the row.
 func TestAGuestsCalendarMovingAColleaguesMeetingFilesNoSecondOne(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)
@@ -175,6 +179,7 @@ func TestAGuestsCalendarMovingAColleaguesMeetingFilesNoSecondOne(t *testing.T) {
 // Once the colleague who filed the meeting disconnects their calendar, nothing
 // moves it for them, so the next calendar holding it does.
 func TestAGuestsCalendarMovesAMeetingWhoseFilerDisconnected(t *testing.T) {
+	t.Parallel()
 	env := newCaptureEnv(t)
 	e := env.e
 	start := captureNow.AddDate(0, 0, -3).Truncate(time.Hour)

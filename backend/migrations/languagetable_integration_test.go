@@ -26,6 +26,7 @@ func sqlState(err error) string {
 }
 
 func TestAConsentNoticeCannotBeStoredUnderATypoOfItsLanguage(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -41,6 +42,7 @@ func TestAConsentNoticeCannotBeStoredUnderATypoOfItsLanguage(t *testing.T) {
 }
 
 func TestAnOfferTemplateKeepsItsRegionButNotAFreeWord(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	headSchema(t, conn)
@@ -58,6 +60,7 @@ func TestAnOfferTemplateKeepsItsRegionButNotAFreeWord(t *testing.T) {
 // without losing the row. The key over such a column stays unvalidated.
 // Only the app_user key is validated, because that table is small.
 func TestTheLanguageKeysApplyOverAStoredUnknownCode(t *testing.T) {
+	t.Parallel()
 	ownerDSN, _ := dsns(t)
 	conn := connect(t, ownerDSN)
 	resetSchema(t, conn)

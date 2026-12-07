@@ -19,6 +19,7 @@ import (
 // commits. Read before the lock, it would archive the filed file with the
 // contact as its parent, checked against the contact's authority.
 func TestADiscardRacingAChatFilingReadsTheFiledParent(t *testing.T) {
+	t.Parallel()
 	h := setupHeldChat(t)
 	uploader := h.e.Admin()
 	held := h.upload(uploader, t, "true")

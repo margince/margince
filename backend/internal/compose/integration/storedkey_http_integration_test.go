@@ -41,6 +41,7 @@ func distinctStoredKey(t *testing.T, e *apptest.AppEnv) ids.WorkspaceID {
 }
 
 func TestAnImportSourceIsStoredUnderTheStoredKeyPrefix(t *testing.T) {
+	t.Parallel()
 	e, _ := setupImportAppWithStore(t)
 	stored := distinctStoredKey(t, e)
 	profile, status := importjobtest.UploadCSV(t, e, "company", "Company\nKestrel Data\n")
@@ -57,6 +58,7 @@ func TestAnImportSourceIsStoredUnderTheStoredKeyPrefix(t *testing.T) {
 }
 
 func TestAnAvatarIsStoredUnderTheStoredKeyPrefix(t *testing.T) {
+	t.Parallel()
 	store := blobstore.NewMemory()
 	e := apptest.SetupAppWithOptions(t, compose.WithBlobstore(store))
 	e.BootstrapWorkspace(t)
@@ -98,6 +100,7 @@ func TestAnAvatarIsStoredUnderTheStoredKeyPrefix(t *testing.T) {
 }
 
 func TestTheResetDeletesTheObjectsStoredUnderTheStoredKeyPrefix(t *testing.T) {
+	t.Parallel()
 	store := blobstore.NewMemory()
 	e := apptest.SetupAppWithOptions(t,
 		compose.WithBlobstore(store),

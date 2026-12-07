@@ -37,6 +37,7 @@ func dispactEnv(t *testing.T) (*linkEnv, *dispact.Client, *dispacttest.Server) {
 }
 
 func TestANameATeamChannelHoldsRefusesTheCreateAndWritesNothing(t *testing.T) {
+	t.Parallel()
 	e, chat, fake := dispactEnv(t)
 	fake.AddChannelNamed("acme-by-hand", "Acme renewal")
 	_, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
@@ -52,6 +53,7 @@ func TestANameATeamChannelHoldsRefusesTheCreateAndWritesNothing(t *testing.T) {
 }
 
 func TestANameAnotherDealsLinkHoldsStillGetsItsOwnChannel(t *testing.T) {
+	t.Parallel()
 	e, _, _ := dispactEnv(t)
 	first, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
 	if err != nil {
@@ -67,6 +69,7 @@ func TestANameAnotherDealsLinkHoldsStillGetsItsOwnChannel(t *testing.T) {
 }
 
 func TestANameAnArchivedLinkHoldsStillGetsItsOwnChannel(t *testing.T) {
+	t.Parallel()
 	e, _, _ := dispactEnv(t)
 	if _, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate}); err != nil {
 		t.Fatal(err)
@@ -78,6 +81,7 @@ func TestANameAnArchivedLinkHoldsStillGetsItsOwnChannel(t *testing.T) {
 }
 
 func TestANameRefusedForItsRulesGetsTheKindSuffixName(t *testing.T) {
+	t.Parallel()
 	e, _, _ := dispactEnv(t)
 	e.exec(t, `UPDATE deal SET name = 'dm: Acme' WHERE id = $1`, e.deal)
 	state, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
@@ -99,6 +103,7 @@ func channelCount(t *testing.T, chat *dispact.Client) int {
 }
 
 func TestANameALinkOnAProjectTheCallerMayNotReadIsRefusedNotCopied(t *testing.T) {
+	t.Parallel()
 	e, chat, _ := dispactEnv(t)
 	e.exec(t, `UPDATE project SET name = 'Acme renewal' WHERE id = $1`, e.project)
 	if _, err := e.store.Link(e.seat(e.rep), RecordProject, e.project, LinkRequest{Mode: ModeCreate}); err != nil {
@@ -120,6 +125,7 @@ func TestANameALinkOnAProjectTheCallerMayNotReadIsRefusedNotCopied(t *testing.T)
 }
 
 func TestANameALinkedChannelWasRenamedAwayFromIsRefusedNotCopied(t *testing.T) {
+	t.Parallel()
 	e, chat, fake := dispactEnv(t)
 	first, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
 	if err != nil {
@@ -138,6 +144,7 @@ func TestANameALinkedChannelWasRenamedAwayFromIsRefusedNotCopied(t *testing.T) {
 }
 
 func TestANameALinkHoldsInOtherCaseStillGetsItsOwnChannel(t *testing.T) {
+	t.Parallel()
 	e, _, _ := dispactEnv(t)
 	if _, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate}); err != nil {
 		t.Fatal(err)
@@ -149,6 +156,7 @@ func TestANameALinkHoldsInOtherCaseStillGetsItsOwnChannel(t *testing.T) {
 }
 
 func TestANameALinkOnAnotherConnectionHoldsIsRefused(t *testing.T) {
+	t.Parallel()
 	e, _, _ := dispactEnv(t)
 	if _, err := e.store.Link(e.seat(e.rep), RecordDeal, e.deal, LinkRequest{Mode: ModeCreate}); err != nil {
 		t.Fatal(err)

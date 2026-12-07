@@ -283,6 +283,30 @@ describe("company-360 deep read", () => {
     ).toBeTruthy();
   });
 
+  it("a read with no AI model to ask links to where one is connected", async () => {
+    const { calls } = stubDeepRead({
+      report: () =>
+        jsonResponse({
+          ...runningRead,
+          status: "failed",
+          status_code: "ai_not_configured",
+          status_detail:
+            "No AI model is connected, so the pages were not read. Connect one under Settings, AI.",
+          pages: [],
+          fact_count: 0,
+          finished_at: "2026-07-17T08:00:02Z",
+        }),
+    });
+    render(<CompanyScreen id="o-1" />);
+    await startDeepRead(calls);
+
+    await waitFor(() => expect(screen.getByText("Failed")).toBeTruthy());
+    expect(screen.getByText(englishCopy["connectAi.first"])).toBeTruthy();
+    expect(
+      screen.getByRole("link", { name: englishCopy["connectAi.link"] }),
+    ).toBeTruthy();
+  });
+
   it("pitches the research offer only until a read exists", async () => {
     // The panel does two jobs and must not do both at once: it explains a
     // capability nobody here has used, then reports on the read that answered

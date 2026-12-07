@@ -33,6 +33,7 @@ func enableWebsiteLeadRouting(t *testing.T, e *apptest.AppEnv, owner string) {
 }
 
 func TestWebsiteLeadRoutingNotifiesOnceFromTheOriginalPost(t *testing.T) {
+	t.Parallel()
 	for _, tc := range []struct {
 		enabled       bool
 		delivery      string
@@ -104,6 +105,7 @@ func TestWebsiteLeadRoutingNotifiesOnceFromTheOriginalPost(t *testing.T) {
 }
 
 func TestWebsiteLeadRoutingSkipsAnUnreadableAcceptedNote(t *testing.T) {
+	t.Parallel()
 	f := setupInquiryRecipient(t)
 	e := f.e
 	f.revoke(t, "activity")
@@ -126,6 +128,7 @@ func TestWebsiteLeadRoutingSkipsAnUnreadableAcceptedNote(t *testing.T) {
 }
 
 func TestWebsiteLeadRoutingRollsBackWhenItsNoticeCannotCommit(t *testing.T) {
+	t.Parallel()
 	e := setupFormsApp(t)
 	owner := apptest.SessionUserID(t, e)
 	enableWebsiteLeadRouting(t, e, owner)
@@ -163,6 +166,7 @@ func TestWebsiteLeadRoutingRollsBackWhenItsNoticeCannotCommit(t *testing.T) {
 }
 
 func TestWebsiteLeadRoutingDoesNotReannounceAnAlreadyOwnedLead(t *testing.T) {
+	t.Parallel()
 	f := setupInquiryRecipient(t)
 	e := f.e
 	admin := apptest.SessionUserID(t, e)

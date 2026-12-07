@@ -40,6 +40,7 @@ type overlapCase struct {
 }
 
 func TestAnOverlappingSecondArchiveIsANoOp(t *testing.T) {
+	t.Parallel()
 	doors := archiveDoorsOf(t)
 	e := archivingApp(t)
 	cases := make([]overlapCase, 0, len(doors)+1)

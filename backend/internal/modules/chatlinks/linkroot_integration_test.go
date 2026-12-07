@@ -77,6 +77,7 @@ func assertAnswer(t *testing.T, err error, status int, code string) {
 }
 
 func TestChoosingAConversationNarrowsTheLinkAndRetiresTheOthers(t *testing.T) {
+	t.Parallel()
 	e, member, link := wholeSlackChannel(t)
 	pulls := e.flush.pulls[link.ConnectionID]
 	state, err := e.store.SetSyncOptions(member, RecordDeal, e.deal, chooseConversation(link, "R1"))
@@ -105,6 +106,7 @@ func TestChoosingAConversationNarrowsTheLinkAndRetiresTheOthers(t *testing.T) {
 }
 
 func TestALinkFollowingAConversationCannotChooseAnother(t *testing.T) {
+	t.Parallel()
 	e, member, link := wholeSlackChannel(t)
 	state, err := e.store.SetSyncOptions(member, RecordDeal, e.deal, chooseConversation(link, "R1"))
 	if err != nil {
@@ -121,6 +123,7 @@ func TestALinkFollowingAConversationCannotChooseAnother(t *testing.T) {
 }
 
 func TestAChatThatCannotReadOneConversationKeepsTheWholeChannel(t *testing.T) {
+	t.Parallel()
 	e := setupLinks(t)
 	ctx := e.seat(e.rep)
 	state, err := e.store.Link(ctx, RecordDeal, e.deal, LinkRequest{Mode: ModeCreate})
@@ -138,6 +141,7 @@ func TestAChatThatCannotReadOneConversationKeepsTheWholeChannel(t *testing.T) {
 }
 
 func TestAChoicePinnedToAReplacedLinkIsRefused(t *testing.T) {
+	t.Parallel()
 	e, member, link := wholeSlackChannel(t)
 	stale := link
 	stale.ID = ids.NewV7()
@@ -155,6 +159,7 @@ func TestAChoicePinnedToAReplacedLinkIsRefused(t *testing.T) {
 }
 
 func TestALinkThatChangesWhileTheChatIsAskedIsNotNarrowed(t *testing.T) {
+	t.Parallel()
 	for name, change := range map[string]func(*Store, context.Context, ids.UUID) error{
 		"channel gone":          (*Store).MarkChannelGone,
 		"identity needs review": (*Store).MarkIdentityNeedsReview,
@@ -191,6 +196,7 @@ func TestALinkThatChangesWhileTheChatIsAskedIsNotNarrowed(t *testing.T) {
 }
 
 func TestAConversationOutsideTheChannelIsNotChosen(t *testing.T) {
+	t.Parallel()
 	e, member, link := wholeSlackChannel(t)
 	_, err := e.store.SetSyncOptions(member, RecordDeal, e.deal, chooseConversation(link, "R9"))
 	if !errors.Is(err, ErrChatUnreachable) {
@@ -202,6 +208,7 @@ func TestAConversationOutsideTheChannelIsNotChosen(t *testing.T) {
 }
 
 func TestOnlyAMemberWhoMayEditTheDealChoosesItsConversation(t *testing.T) {
+	t.Parallel()
 	e, _, link := wholeSlackChannel(t)
 	_, err := e.store.SetSyncOptions(e.seat(e.other), RecordDeal, e.deal, chooseConversation(link, "R1"))
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {
@@ -217,6 +224,7 @@ func TestOnlyAMemberWhoMayEditTheDealChoosesItsConversation(t *testing.T) {
 }
 
 func TestAnAgentCannotChooseTheConversationALinkFollows(t *testing.T) {
+	t.Parallel()
 	e, member, link := wholeSlackChannel(t)
 	_, err := e.store.SetSyncOptions(agentOf(member, t), RecordDeal, e.deal, chooseConversation(link, "R1"))
 	if !errors.Is(err, apperrors.ErrPermissionDenied) {

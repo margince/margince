@@ -54,6 +54,7 @@ func importedProducts(t *testing.T, e *apptest.AppEnv) map[string]importedProduc
 const importProductHeader = "sku,name,description,unit,unit_price,currency,default_tax_rate,tax_category,billing_model,billing_interval_months,active"
 
 func TestAProductFileCreatesProductsAndTheSameFileAgainChangesNothing(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	body := importProductHeader + "\n" +
 		"SUP-1Y,Annual support,Four-hour reply,year,1200.50,EUR,19,standard,recurring,12,yes\n" +
@@ -99,6 +100,7 @@ func TestAProductFileCreatesProductsAndTheSameFileAgainChangesNothing(t *testing
 }
 
 func TestTheDryRunAndTheCommitAnswerEveryProductRowAlike(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	if status := e.Call(t, http.MethodPost, "/v1/products", AnyMap{"source": "manual", "name": "Held", "sku": "HELD-1", "unit_price_minor": 100, "currency": "EUR"}, nil, nil); status != http.StatusCreated {
 		t.Fatalf("creating the product that holds a SKU → %d", status)
@@ -123,6 +125,7 @@ func TestTheDryRunAndTheCommitAnswerEveryProductRowAlike(t *testing.T) {
 }
 
 func TestUndoArchivesImportedProductsAndKeepsOneAColleagueEdited(t *testing.T) {
+	t.Parallel()
 	e := setupImportApp(t)
 	runID, _ := stageFile(t, e, "product", "sku,name,unit_price,currency\nA-1,Edited by a rep,5,EUR\nA-2,Left alone,5,EUR\n")
 	commitFile(t, e, runID)

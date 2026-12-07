@@ -67,6 +67,7 @@ var (
 )
 
 func TestAListedChatRowSaysWhetherTheCallerMayChangeItsThreadAudience(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	mine := e.chatRow(t, "workspace", e.rep)
 	theirs := e.chatRow(t, "workspace", e.other)
@@ -92,6 +93,7 @@ func TestAListedChatRowSaysWhetherTheCallerMayChangeItsThreadAudience(t *testing
 }
 
 func TestTheThreadControlIsOfferedOnlyWhereTheWriteWouldRun(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	mine := e.chatRow(t, "workspace", e.rep)
 	archived := e.chatRow(t, "workspace", e.rep)
@@ -136,6 +138,7 @@ func TestTheThreadControlIsOfferedOnlyWhereTheWriteWouldRun(t *testing.T) {
 }
 
 func TestTheDrawerOffersTheThreadWriteOnlyToAnImporter(t *testing.T) {
+	t.Parallel()
 	e := setupLoad(t)
 	imported := e.chatRow(t, "workspace", e.rep)
 	sentNotImported := e.chatRow(t, "workspace", e.other)

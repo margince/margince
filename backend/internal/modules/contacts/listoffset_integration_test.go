@@ -64,6 +64,7 @@ var offsetLists = []struct {
 }
 
 func TestAnOffsetPageStartsThatManyRowsIntoTheList(t *testing.T) {
+	t.Parallel()
 	for _, list := range offsetLists {
 		t.Run(fmt.Sprintf("%s/sort=%v", list.kind, list.sort != nil), func(t *testing.T) {
 			e := setupCapturePrivacy(t)
@@ -105,6 +106,7 @@ func TestAnOffsetPageStartsThatManyRowsIntoTheList(t *testing.T) {
 }
 
 func TestAnOffsetPageCountsTheWholeListEvenPastItsEnd(t *testing.T) {
+	t.Parallel()
 	for _, list := range offsetLists {
 		t.Run(fmt.Sprintf("%s/sort=%v", list.kind, list.sort != nil), func(t *testing.T) {
 			e := setupCapturePrivacy(t)
@@ -132,6 +134,7 @@ func TestAnOffsetPageCountsTheWholeListEvenPastItsEnd(t *testing.T) {
 }
 
 func TestAnOffsetIsRefusedBesideACursorAndPastTheCap(t *testing.T) {
+	t.Parallel()
 	for _, list := range offsetLists {
 		t.Run(fmt.Sprintf("%s/sort=%v", list.kind, list.sort != nil), func(t *testing.T) {
 			e := setupCapturePrivacy(t)
@@ -159,6 +162,7 @@ func TestAnOffsetIsRefusedBesideACursorAndPastTheCap(t *testing.T) {
 // An offset page runs the COUNT, so the count carries the reader's scope. A
 // capture-private contact counts for its owner, and another reader's total leaves it out.
 func TestAnOffsetPageCountsOnlyTheRowsTheReaderMaySee(t *testing.T) {
+	t.Parallel()
 	e := setupCapturePrivacy(t)
 	owner := e.as(e.owner, principal.RowScopeAll)
 	for i := range 5 {

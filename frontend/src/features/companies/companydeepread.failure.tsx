@@ -2,6 +2,7 @@
 // SPDX-FileCopyrightText: 2026 Gradion
 
 import type { components } from "../../api/schema";
+import { ConnectAiFirst } from "../../design-system/connectai";
 import { formatDateTimeAbbrev } from "../../format/format";
 import { useLocale, useT } from "../../i18n";
 import type { MessageKey } from "../../i18n/en";
@@ -34,6 +35,14 @@ export function SiteReadFailure({
   const { locale } = useLocale();
   if (report.status !== "failed") {
     return null;
+  }
+  // The one failure a reader can fix from here: the link says where.
+  if (report.status_code === "ai_not_configured") {
+    return (
+      <p className="t-caption companydeepread-note">
+        <ConnectAiFirst />
+      </p>
+    );
   }
   const key = report.status_code
     ? SITE_READ_FAILURE_LABELS[report.status_code]

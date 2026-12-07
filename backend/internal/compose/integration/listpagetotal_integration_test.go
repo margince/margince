@@ -97,6 +97,7 @@ func totalOfPage(t *testing.T, list pagedList, page storekit.Page) int {
 }
 
 func TestTheDealAndProjectListTotalsCountTheFilteredSet(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	for _, list := range pagedLists(t, e) {
 		for i := range 5 {
@@ -120,6 +121,7 @@ func TestTheDealAndProjectListTotalsCountTheFilteredSet(t *testing.T) {
 // A seat reads every deal and every project, whoever owns it. A total built on
 // the owner predicate would count only the reader's own rows.
 func TestTheDealAndProjectListTotalsCountWhatTheReaderReads(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	reader := e.As(e.Rep3, []ids.UUID{e.Team2}, principal.Permissions{
 		RoleKeys: []string{"custom"}, RowScope: principal.RowScopeOwn,
@@ -151,6 +153,7 @@ func TestTheDealAndProjectListTotalsCountWhatTheReaderReads(t *testing.T) {
 }
 
 func TestTheDealAndProjectListsOpenAPageByOffset(t *testing.T) {
+	t.Parallel()
 	e := Setup(t)
 	for _, list := range pagedLists(t, e) {
 		for i := range 5 {
