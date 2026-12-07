@@ -20,7 +20,8 @@
 # test manifest names every extension ledger the template holds.
 #
 # With GITHUB_OUTPUT set, scope writes run=true|false, and plan writes which
-# lanes the plan holds (go, integration, vitest).
+# lanes the plan holds (go, integration, vitest). With REPEAT_LOGS set, run
+# keeps each lane's log in that directory.
 
 set -euo pipefail
 
@@ -42,13 +43,19 @@ output() {
   fi
 }
 
+# git_diff diffs the repository with paths as they are: git quotes a path
+# with a byte past ASCII, and a quoted path matches no file as a pathspec.
+git_diff() {
+  git -C "$ROOT" -c core.quotePath=false diff "$@"
+}
+
 changed_test_files() {
   local base="$1" path
   while IFS= read -r path; do
     if is_test_file "$path"; then
       echo "$path"
     fi
-  done < <(if [[ "$base" == "-" ]]; then cat; else git -C "$ROOT" diff --name-only --diff-filter=d "$base"...HEAD; fi)
+  done < <(if [[ "$base" == "-" ]]; then cat; else git_diff --name-only --diff-filter=d "$base"...HEAD; fi)
 }
 
 scope() {
@@ -61,12 +68,20 @@ scope() {
   fi
 }
 
+# deleted_go_test_files are the Go test files the diff removes. The plan reads
+# their tests too: a new test costs what the tests it replaces cost.
+deleted_go_test_files() {
+  git_diff --name-only --no-renames --diff-filter=D "$1"...HEAD -- 'backend/*_test.go'
+}
+
 plan() {
   local base="$1" out="$2" files=() path
   while IFS= read -r path; do files+=("$path"); done < <(changed_test_files "$base")
+  mkdir -p "$(dirname "$out")"
   : >"$out"
   if ((${#files[@]} > 0)); then
-    git -C "$ROOT" diff -U0 --no-color --no-ext-diff "$base"...HEAD -- "${files[@]}" |
+    while IFS= read -r path; do files+=("$path"); done < <(deleted_go_test_files "$base")
+    git_diff -U0 --no-color --no-ext-diff --no-renames "$base"...HEAD -- "${files[@]}" |
       (cd "$ROOT/backend" && GOWORK="$ROOT/go.work" go run ./tools/changed-tests \
         -root "$ROOT" -timing "$ROOT/scripts/integration-test-timing.txt") >"$out"
   fi
@@ -78,12 +93,17 @@ plan() {
 
 # attempts prints one line per failed top-level test, with the attempt it
 # failed on. With -count, go test runs every test once before the next round,
-# so the attempt is the number of times the test had started.
+# so the attempt is the number of times the test had started. A `-timeout`
+# panic lists the tests it found running, and each of those failed too.
 attempts() {
   local count="$1" log="$2"
   awk -v count="$count" '
     /^=== RUN   / && $3 !~ /\// { started[$3]++ }
     /^--- FAIL: / && $3 !~ /\// { print "FAIL: " $3 " on attempt " started[$3] " of " count }
+    /^panic: test timed out after / { after = $NF; running = 1; next }
+    running && /^\t\tTest/ && $1 !~ /\// { print "FAIL: " $1 " on attempt " started[$1] " of " count " ran past the " after " timeout"; next }
+    running && /^\trunning tests:/ { next }
+    running && !/^\t\t/ { running = 0 }
   ' "$log"
 }
 
@@ -110,9 +130,25 @@ counted() {
   echo "$lane: $dir passed all $count attempts of $names tests"
 }
 
+# it_timeout is one integration package's `go test -timeout`: three times what
+# the plan prices its rounds at, at least IT_FLOOR seconds, and never past the
+# lane's deadline. An underestimate then fails as a timeout that names the
+# running test, while the job still has time to print and keep its logs.
+IT_FLOOR=300
+it_timeout() {
+  local count="$1" seconds="$2" deadline="$3" want
+  want=$((3 * count * ${seconds:-0}))
+  ((want >= IT_FLOOR)) || want=$IT_FLOOR
+  ((want <= deadline - SECONDS)) || want=$((deadline - SECONDS))
+  echo "$want"
+}
+
 go_lane() {
-  local which="$1" plan="$2" logs="$3" failed=0 lane count dir pattern log status
-  while IFS=$'\t' read -r lane count dir pattern; do
+  local which="$1" plan="$2" logs="$3" failed=0 lane count dir pattern seconds log status timeout
+  # The lane may take REPEAT_IT_SECONDS of the CI job's 60 minutes; the set-up
+  # before it and the summary after it take the rest.
+  local deadline=$((SECONDS + ${REPEAT_IT_SECONDS:-2400}))
+  while IFS=$'\t' read -r lane count dir pattern seconds; do
     [[ "$lane" == "$which" ]] || continue
     log="$logs/${dir//\//_}.$lane.log"
     echo "$lane: $dir, $count times: $pattern"
@@ -124,8 +160,15 @@ go_lane() {
       (cd "$ROOT/backend" && GOWORK="$ROOT/build/composition/go.work" \
         go test -v -count="$count" -timeout=30m ${TEST_SHUFFLE_SEED:+"-shuffle=$TEST_SHUFFLE_SEED"} -run "$pattern" "$pkg") >"$log" 2>&1 || status=$?
     else
+      timeout="$(it_timeout "$count" "$seconds" "$deadline")"
+      if ((timeout < 60)); then
+        echo "$lane: FAIL: $dir did not run: the lane's ${REPEAT_IT_SECONDS:-2400} s ran out before it"
+        failed=1
+        continue
+      fi
+      echo "$lane: $dir, ${seconds:-0} s a round, timeout ${INTEGRATION_TIMEOUT:-${timeout}s}"
       # A flag after the package wins over the -count=1 the script names before it.
-      IT_ARGS="-count=$count" INTEGRATION_TIMEOUT="${INTEGRATION_TIMEOUT:-1800s}" CHECK_WRITERS_RAN=1 \
+      IT_ARGS="-count=$count" INTEGRATION_TIMEOUT="${INTEGRATION_TIMEOUT:-${timeout}s}" CHECK_WRITERS_RAN=1 \
         make -C "$ROOT/backend" --no-print-directory test-it DIR="$dir" RUN="$pattern" >"$log" 2>&1 || status=$?
     fi
     if ((status != 0)); then
@@ -174,7 +217,8 @@ run() {
     echo "repeat-changed-tests: run the plan through \`make repeat-changed-tests\`; without its composition profile the lanes compose without the examples the template holds" >&2
     return 2
   fi
-  logs="$(mktemp -d)"
+  logs="${REPEAT_LOGS:-$(mktemp -d)}"
+  mkdir -p "$logs"
   # Every lane below reads TEST_SHUFFLE_SEED, as the merge gate's own runs do.
   if [[ -n "${TEST_SHUFFLE_SEED:-}" ]]; then
     printf 'repeat-changed-tests: test order seed %s; replay: make repeat-changed-tests REPEAT_BASE=%q TEST_SHUFFLE_SEED=%q\n' \
@@ -194,7 +238,7 @@ run() {
   for pid in "${pids[@]}"; do
     wait "$pid" || verdict=1
   done
-  rm -rf "$logs"
+  [[ -n "${REPEAT_LOGS:-}" ]] || rm -rf "$logs"
   if [[ "$verdict" -ne 0 ]]; then
     echo "repeat-changed-tests: a changed test failed at least once; the lines starting FAIL name it and its attempt"
   fi
